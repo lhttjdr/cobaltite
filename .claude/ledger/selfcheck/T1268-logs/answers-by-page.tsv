@@ -1,609 +1,609 @@
-statement	place	words (last)	answer today (model)	shown by	answer then	page or reason
-acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	PIC DEPENDING ON	Read*	nowhere	as today	ours: a number in a clause of the picture; no page read
-acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE IS SIZE	Read*	nowhere	as today	ours: a number in a clause of the picture; no page read
-acceptStatement	acceptFromWindow/identifier	FROM FIRST FIELD	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/integer	FROM WINDOW AUTO-SHIFT	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/integer	FROM HELP COLUMN	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/dataName	FROM HELP COLUMN	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/integer	HELP LINE THROUGH	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/dataName	HELP LINE THROUGH	Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromWindow/identifier		Any	nowhere	none	open, or closed by an arm which is new
-acceptStatement	acceptFromMnemonic/identifier_format2		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptFromOther/identifier_format2		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptFromOther/identifier	FROM STANDARD OBJECT	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, pp. 6-68, 6-71
-acceptStatement	acceptFromOther/identifier	FROM ENVIRONMENT	Read	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptFromDate/identifier_format2		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptMessageCount/identifier		Write*	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-acceptStatement	acceptScreenFormat/unitPhrase/identifier	UNIT	Read*	study	as today	RM/COBOL LR 12, p. 261
-acceptStatement	acceptScreenSizeData/identifier		Write*	nowhere	as today	ours: the target of ACCEPT
-acceptStatement	acceptFromCommandLine/identifier		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptScreenFormat/identifier		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptScreenFormat/dtAtPositioning/identifier	AT	Read*	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read,Read*	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read,Read*	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	COLUMN NUMBER PLUS	Read,Read*	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	COL IS	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION PLUS	Read,Read*	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier		Read*	nowhere	as today	ours: what stands behind a parameter of a copybook which is not replaced
-acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier		Read*	nowhere	as today	ours: what stands behind a parameter of a copybook which is not replaced
-acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS	Read*	test programs	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS	Read*	nowhere	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK	Read*	nowhere	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOR IS	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL	Read*	study	as today	HRLHLHPDF509 (ED 2.1 en); RM/COBOL LR 12, p. 261
-acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR	Read*	nowhere	changes	changes: RM/COBOL LR 12, p. 261; ACUCOBOL-GT 8.1.3, p. 6-75
-acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS	Read*	study	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS	Read*	nowhere	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE	Read*	nowhere	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER IS	Read*	nowhere	as today	HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44
-acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS	Read*	nowhere	as today	HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44
-acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL UP	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-52
-acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL UP	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-52
-acceptStatement	acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE	Read,Read*	study	as today	HRLHLHPDF50S (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-52
-acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	TIME	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-77; RM/COBOL LR 12, p. 261
-acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIMEOUT	Read*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIMEOUT	Read*	test programs	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptScreenFormat/positionSpecification/lin/identifier		Read*	test programs	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/positionSpecification/col/identifier		Read*	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-acceptStatement	acceptScreenFormat/onException/qualifiedDataName	EXCEPTION	Read,Read*,Write*	study	changes	changes: RM/COBOL LR 12, p. 262; ACUCOBOL-GT 8.1.3, p. 6-66 (key-dest)
-acceptStatement	acceptFromMnemonic/identifier		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
-acceptStatement	acceptFromMnemonic/mnemonicName/identifier		Any,Write*	study	no use	a device or a call convention
-acquireStatement	identifier	ACQUIRE	None	nowhere	none	open, or closed by an arm which is new
-addStatement	to/qualifiedDataName	TO	Update	study	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	identifier	ADD	Read*	study	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	to/identifier	TO	Update	study	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	to/identifier	TO	Update	test programs	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	identifier	ADD	Read*	study	as today	HRLHLHPDF802 (ED 2.1 en)
-addStatement	to/identifier	TO	Any,Update	study	any, meant	pairs
-allocateStatement	arithmeticExpression	ALLOCATE	Read	study	any, meant	gets an address
-allocateStatement	qualifiedDataName	ALLOCATE	None	study	any, meant	gets an address
-allocateStatement	identifier	ALLOCATE INITIALIZED TO	Read	study	any, meant	gets an address
-allocateStatement	integer	ALLOCATE INITIALIZED LOC	None	nowhere	none	open, or closed by an arm which is new
-allocateStatement	qualifiedDataName	ALLOCATE LOC RETURNING	Write	study	any, meant	gets an address
-allocateStatement	identifier	ALLOCATE LOC RETURNING	Write	study	any, meant	gets an address
-alterStatement	alterationClause/procedureName/name/integer		None	test programs	no use	a section or paragraph
-attachStatement	identifier	ATTACH METHOD TO	None	nowhere	none	open, or closed by an arm which is new
-attachStatement	identifier	ATTACH	None	nowhere	none	open, or closed by an arm which is new
-callStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-callStatement	handlePhrase/identifier	HANDLE IN	None	nowhere	none	open, or closed by an arm which is new
-callStatement	programName/identifier		Read	study	as today	HRLHLHPDF804 (ED 2.1 en)
-callStatement	using/byContent/fixedLength/integer	AS FIXED LENGTH	Length	nowhere	as today	general rule: length
-callStatement	using/byValue/modifier/sizeIs/integer	SIZE	None,Read	test programs	any, meant	by reference
-callStatement	using/byValue/arg/identifier		None,Read	study	any, meant	by reference
-callStatement	using/byValue/arg/arithmeticExpression		Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-callStatement	using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF	Length	nowhere	as today	general rule: length
-callStatement	giving/identifier	GIVING INTO	Write	study	as today	HRLHLHPDF804 (ED 2.1 en)
-callStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-callStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-callStatement	using/byValue/arg/addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-callStatement	using/byValue/arg/lengthOf/identifier	LENGTH OF	Length	study	as today	general rule: length
-cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
-cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
-cancelStatement	identifier	CANCEL	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
-chainStatement	identifier	CHAIN	Read	study	as today	HRLHLHPDF806 (ED 2.1 en)
-chainStatement	chainUsing/identifier	USING REFERENCE	None	study	none	open, or closed by an arm which is new
-chainStatement	chainUsing/identifier	USING CONTENT	None	study	none	open, or closed by an arm which is new
-chainStatement	chainUsing/identifier	USING VALUE	None	nowhere	none	open, or closed by an arm which is new
-chainStatement	chainUsing/integer	USING VALUE	None	nowhere	none	open, or closed by an arm which is new
-chainStatement	chainUsing/integer	USING VALUE SIZE	None	nowhere	none	open, or closed by an arm which is new
-chainStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-chainStatement	chainUsing/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-chainStatement	chainUsing/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-chainStatement	chainUsing/addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-checkpointStatement	dataName	CHECKPOINT QUEUE	None	nowhere	none	open, or closed by an arm which is new
-checkpointStatement	identifier	CHECKPOINT	None	nowhere	none	open, or closed by an arm which is new
-closeStatement	closeWindow/identifier	WINDOW	Read	test programs	as today	BKUIUIWNSYS003F003 (VC 11.0 ja)
-computeStatement	arithmeticExpression	MODE NEAREST-TOWARD-ZERO ROUNDED	Read	study	as today	general rule: an expression, a condition, a subject or an object
-computeStatement	booleanExpression/identifier	NOT	Read	study	as today	HRLHLHPDF809 (ED 2.1 en)
-computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	HRLHLHPDF809 (ED 2.1 en)
-computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	HRLHLHPDF809 (ED 2.1 en)
-continueStatement	arithmeticExpression	CONTINUE AFTER	Read	study	as today	general rule: an expression, a condition, a subject or an object
-createStatement	identifier	CREATE	None	study	none	open, or closed by an arm which is new
-definedStatement	identifier		None	nowhere	none	open, or closed by an arm which is new
-deleteStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
-deleteStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
-deleteStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
-deleteStatement	retryPhrase/integer	RETRY FOR	None	nowhere	none	open, or closed by an arm which is new
-deleteStatement	qualifiedDataName	DELETE KEY IS	None	nowhere	none	open, or closed by an arm which is new
-deleteStatement	identifier	DELETE RECORD VALUE	None	nowhere	none	open, or closed by an arm which is new
-detachStatement	identifier	DETACH METHOD FROM	None	nowhere	none	open, or closed by an arm which is new
-detachStatement	identifier	DETACH METHOD	None	nowhere	none	open, or closed by an arm which is new
-disableStatement	identifier	DISABLE INPUT KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-disableStatement	identifier	DISABLE INPUT KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-disableStatement	identifier	DISABLE KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-disableStatement	identifier	DISABLE WITH	Read	nowhere	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName	PIC DEPENDING ON	Read	nowhere	as today	ours: a number in a clause of the picture; no page read
-displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE IS SIZE	Read	nowhere	as today	ours: a number in a clause of the picture; no page read
-displayStatement	identifier	UPON FIRST FIELD	Read	nowhere	as today	HRLHLHPDF80D (ED 2.1 en)
-displayStatement	integer	UPON WINDOW AUTO-SHIFT	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	integer	HELP COLUMN NUMBER	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	dataName	HELP COLUMN NUMBER	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	integer	COLUMN IS THRU	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	dataName	COLUMN IS THRU	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	displayMessageBox/identifier	MESSAGE GIVING	None	study	none	open, or closed by an arm which is new
-displayStatement	displayMessageBox/identifier	MESSAGE BOX	None	study	none	open, or closed by an arm which is new
-displayStatement	dataName	DISPLAY	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	dataName	DISPLAY THROUGH	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	identifier	DISPLAY	Read	study	as today	HRLHLHPDF80D (ED 2.1 en)
-displayStatement	identifier	DISPLAY OMITTED UNIT	Read	study	as today	HRLHLHPDF80D (ED 2.1 en)
-displayStatement	displayWindow/kind/windowTitle/identifier	TITLE IS	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowPopUp/identifier	POP-UP	Write	study	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowLine/identifier	AT LINE	Read	study	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowColumn/identifier	COLUMN	Read	study	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowWidth/identifier	SIZE	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowHeight/identifier	LINES	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowColorNumber/identifier	COLOR	Read	test programs	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowColorNumber/integer	COLOR	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowForeground/identifier	FOREGROUND-COLOUR IS	Read	test programs	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowForeground/integer	FOREGROUND-COLOUR IS	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowBackground/identifier	BACKGROUND-COLOUR IS	Read	nowhere	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayWindow/kind/windowBackground/integer	BACKGROUND-COLOUR IS	Read	test programs	as today	BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145
-displayStatement	displayObject/title/identifier	TITLE IS	None	nowhere	none	open, or closed by an arm which is new
-displayStatement	identifier	DISPLAY	Read	study	as today	HRLHLHPDF80D (ED 2.1 en)
-displayStatement	dtAtPositioning/identifier	AT	Read	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	dtLineColPositioning/dtColPos/identifier	COLUMN NUMBER PLUS	Read	study	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression	COL IS	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-displayStatement	dtLineColPositioning/dtColPos/identifier	POSITION PLUS	Read	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	screenEntryPhrase/identifier		Read	nowhere	as today	ours: what stands behind a parameter of a copybook which is not replaced
-displayStatement	screenEntryPhrase/identifier		Read	nowhere	as today	ours: what stands behind a parameter of a copybook which is not replaced
-displayStatement	screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS	Read	test programs	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS	Read	nowhere	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/backgroundPhrase/integer	BACK	Read	nowhere	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/colorPhrase/identifier_format2	COLOR IS	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/controlPhrase/identifier_format2	CONTROL	Read	study	as today	HRLHLHPDF509 (ED 2.1 en); RM/COBOL LR 12, p. 261
-displayStatement	screenEntryPhrase/cursorPhrase/identifier	CURSOR	Read	nowhere	as today	RM/COBOL LR 12, p. 261; ACUCOBOL-GT 8.1.3, p. 6-75
-displayStatement	screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS	Read	study	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS	Read	nowhere	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/foregroundPhrase/integer	FORE	Read	nowhere	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36
-displayStatement	screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER IS	Read	nowhere	as today	HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44
-displayStatement	screenEntryPhrase/promptPhrase/identifier	PROMPT IS	Read	nowhere	as today	HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44
-displayStatement	screenEntryPhrase/scrollPhrase/integer	SCROLL UP	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-52
-displayStatement	screenEntryPhrase/scrollPhrase/identifier	SCROLL UP	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-52
-displayStatement	screenEntryPhrase/sizePhrase/identifier	SIZE	Read	study	as today	HRLHLHPDF50S (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-52
-displayStatement	screenEntryPhrase/timePhrase/identifier	TIME	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-77; RM/COBOL LR 12, p. 261
-displayStatement	screenEntryPhrase/timeoutPhrase/identifier	TIMEOUT	Read	study	as today	HRLHLHPDF801 (ED 2.1 en)
-displayStatement	screenEntryPhrase/timeoutPhrase/integer	TIMEOUT	Read	test programs	as today	HRLHLHPDF801 (ED 2.1 en)
-displayStatement	positionSpecification/lin/identifier		Read	test programs	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	positionSpecification/col/identifier		Read	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
-displayStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-displayStatement	uponClause/mnemonicName/identifier		None	study	no use	a device or a call convention
-divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
-divideStatement	into/identifier	BY	Update	study	as today	HRLHLHPDF80E (ED 2.1 en)
-divideStatement	remainder/qualifiedDataName	REMAINDER	Write	study	as today	HRLHLHPDF80E (ED 2.1 en)
-divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
-divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
-divideStatement	remainder/identifier	REMAINDER	Write	study	as today	HRLHLHPDF80E (ED 2.1 en)
-dropStatement	identifier	DROP	None	nowhere	none	open, or closed by an arm which is new
-enableStatement	identifier	OUTPUT WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-enableStatement	identifier	OUTPUT WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-enableStatement	identifier	ENABLE WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-enableStatement	identifier	ENABLE WITH	Read	nowhere	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-enterStatement	identifier	ENTER GIVING	None,Write	nowhere	as today	HRLHLHPDF901 (ED 2.1 en)
-enterStatement	using/arithmeticExpression	USING	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-enterStatement	mnemonicName/identifier		None,Write	study	no use	a device or a call convention
-entryStatement	dataName	STDCALL LINKAGE USING	None	study	any, meant	a prototype
-entryStatement	integer	USING DELIMITED REPEATED	None	nowhere	any, meant	a prototype
-entryStatement	integer	USING REPEATED TO	None	nowhere	any, meant	a prototype
-entryStatement	dataName	USING DELIMITED GIVING	None	nowhere	any, meant	a prototype
-entryStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-evaluateStatement	subject/arithmeticExpression		Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	subject/condition		Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	subject/arithmeticExpression		Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	subject/condition		Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	subject/identifier		Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	subject/arithmeticExpression		Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/condition		Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/arithmeticExpression	NOT	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/condition		Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/identifier	NOT	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/arithmeticExpression	NOT	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/rangeExpression/identifier	NOT	Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/rangeExpression/arithmeticExpression	NOT	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/rangeExpression/identifier	THROUGH	Read	study	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/rangeExpression/arithmeticExpression	THROUGH	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-evaluateStatement	when/object/abbreviatedClassCondition/classType/name/integer		Read	test programs	as today	general rule: an expression, a condition, a subject or an object
-examineStatement	identifier	EXAMINE	Read/Update	study	as today	HRLHLHPDF904 (ED 2.1 en)
-execDLIStatement	dliStatement/option/where/fieldCondition/identifier	LE	Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-execDLIStatement	dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-execDLIStatement	dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-execStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	LE	Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-exhibitStatement	identifier	EXHIBIT CHANGED NAMED	Read	study	as today	HRLHLHPDF906 (ED 2.1 en)
-exhibitStatement	positionSpecification/lin/identifier		None	test programs	none	open, or closed by an arm which is new
-exhibitStatement	positionSpecification/col/identifier		None	nowhere	none	open, or closed by an arm which is new
-exhibitStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-exitStatement	returningPhrase/identifier	GIVING	Read*	study	as today	HRLHLHPDF907 (ED 2.1 en)
-exitStatement	returningPhrase/integer	GIVING	Read*	test programs	as today	HRLHLHPDF907 (ED 2.1 en)
-exitStatement	raisingPhrase/identifier	RAISING	Read*	nowhere	as today	ISO/IEC FCD 1989:20xx (2010), 14.9.13, 14.9.17, pp. 481, 489
-exitStatement	returningPhrase/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-exitStatement	returningPhrase/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-exitStatement	returningPhrase/addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-freeStatement	qualifiedDataName	FREE ADDRESS OF	Update	study	as today	SC27-8713-03, p. 345
-freeStatement	identifier	FREE ADDRESS OF	Update	study	as today	SC27-8713-03, p. 345
-generateStatement	dataName	GENERATE	None	study	no use	a report group
-goToStatement	dependingOn/identifier	DEPENDING	None,Read	study	as today	HRLHLHPDF909 (ED 2.1 en)
-goToStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
-gobackStatement	identifier	GOBACK GIVING	Read*	study	as today	HRLHLHPDF908 (ED 2.1 en)
-gobackStatement	integer	GOBACK GIVING	Read*	test programs	as today	HRLHLHPDF908 (ED 2.1 en)
-gobackStatement	arithmeticExpression	GOBACK GIVING	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-gobackStatement	raisingPhrase/identifier	RAISING	Read*	nowhere	as today	ISO/IEC FCD 1989:20xx (2010), 14.9.13, 14.9.17, pp. 481, 489
-gobackStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-gobackStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-gobackStatement	addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-ifStatement	condition	IF	Read	study	as today	general rule: an expression, a condition, a subject or an object
-initializeStatement	identifier	INITIALIZE	Write	study	as today	HRLHLHPDF90B (ED 2.1 en)
-initializeStatement	replacing/entry/identifier	BY	Read	study	as today	HRLHLHPDF90B (ED 2.1 en)
-inspectStatement	identifier	INSPECT	Read/Update	study	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	convertingPhrase/identifier	CONVERTING	Read*	study	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	convertingPhrase/identifier	CONVERTING TO	Read*	study	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	tallyingPhrase/qualifiedDataName	TALLYING	Update	study	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	ALL	Read*	nowhere	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	LEADING	Read*	nowhere	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	replacingPhrase/replacingCharactersPhrase/identifier	CHARACTERS BY	Read*	test programs	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	ALL	Read*	nowhere	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	LEADING	Read*	nowhere	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	BEFORE	Read*	study	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	AFTER INITIAL OR	Read*	nowhere	as today	HRLHLHPDF90C (ED 2.1 en)
-inspectStatement	tallyingPhrase/identifier	TALLYING	Update	study	as today	HRLHLHPDF90C (ED 2.1 en)
-invokeStatement	plainIdentifier	INVOKE AWAIT	Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AWAIT AS	Read*	test programs	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AS	Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AWAIT	Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AWAIT AS	Read*	test programs	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AS OBJECT	Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE AWAIT	Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	AS OBJECT USING	Any!,Length,Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	CONTENT LENGTH OF	Length	nowhere	as today	general rule: length
-invokeStatement	identifier	USING CONTENT LENGTH	Length	nowhere	as today	general rule: length
-invokeStatement	identifier	USING BY CONTENT	Length,Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	arithmeticExpression	USING BY CONTENT	Length,Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-invokeStatement	identifier	VALUE LENGTH OF	Length	nowhere	as today	general rule: length
-invokeStatement	identifier	USING VALUE LENGTH	Length	nowhere	as today	general rule: length
-invokeStatement	integer	INVOKE USING VALUE	Length,Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	integer	VALUE SIZE IS	Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	integer	USING VALUE SIZE	Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	integer	INVOKE USING VALUE	Length,Read*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE USING VALUE	Length,Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	arithmeticExpression	INVOKE USING VALUE	Length,Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-invokeStatement	identifier	INVOKE USING NAMED	Any!,Read*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE GIVING INTO	Write*	nowhere	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	identifier	INVOKE GIVING	Write*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	onException/qualifiedDataName	EXCEPTION	Any!,Read*,Write*	study	as today	HRLHLHPDF90D (ED 2.1 en)
-invokeStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-invokeStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-invokeStatement	addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-jsonGenerateStatement	identifier	JSON GENERATE	Write*	study	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	identifier	JSON GENERATE FROM	Read*	study	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	identifier	FROM COUNT BYTES	Write*	nowhere	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	identifier	FROM COUNT CHARACTERS	Write*	study	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	indicating/identifier		Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	indicating/identifier	NULL USING IN	Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	indicating/identifier	NULL USING	Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	naming/identifier		None	study	no use	only its name is given; the group has its use
-jsonGenerateStatement	suppression/identifier		None	study	no use	only which items are left out; the group has its use
-jsonGenerateStatement	converting/identifier		Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	converting/identifier	JSON BOOLEAN	Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	converting/identifier		Read	test programs	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	converting/identifier	NULL USING	Read	nowhere	as today	SC27-8713-03, pp. 369 to 377
-jsonGenerateStatement	jsonEncoding/identifier	ENCODING	None	nowhere	none	open, or closed by an arm which is new
-jsonGenerateStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-jsonParseStatement	jsonEncoding/identifier	ENCODING	None	nowhere	none	open, or closed by an arm which is new
-jsonParseStatement	identifier	JSON PARSE	Read	study	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	identifier	JSON PARSE INTO	Write	study	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	identifier	PARSE INTO SUPPRESS	Write	test programs	no use	left out of what is set: SC27-8713-03, p. 389; 5REaL_eZtlBY1RU2381z3w (VC 12.0 en)
-jsonParseStatement	naming/identifier		None	study	no use	only its name is given; the group has its use
-jsonParseStatement	ignoring/identifier	NULL FOR	None	test programs	no use	only that it may stay
-jsonParseStatement	indicating/identifier		Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	indicating/identifier	NULL AND IN	Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	indicating/identifier	NULL AND IN	Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	indicating/identifier	NULL USING	Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	indicating/identifier	NULL AND	Write	nowhere	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	converting/identifier		Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	converting/identifier	JSON BOOLEAN	Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	converting/identifier	BOOL USING	Write	nowhere	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	converting/identifier	JSON BOOLEAN	Write	test programs	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	converting/identifier	NULL USING	Write	nowhere	as today	SC27-8713-03, pp. 382 to 391
-jsonParseStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-lockFileStatement	timeLimit/identifier	TIME LIMIT	None	nowhere	none	open, or closed by an arm which is new
-mergeStatement	keyArea/identifier	KEY AREA	None	nowhere	none	open, or closed by an arm which is new
-mergeStatement	key/qualifiedDataName	ON IS	Read	study	as today	HRLHLHPDFA01 (ED 2.1 en)
-mergeStatement	output/procedureName/name/integer		None	test programs	no use	a section or paragraph
-moveStatement	conversion/identifier	CONV	None	nowhere	none	open, or closed by an arm which is new
-moveStatement	conversion/identifier	CONVERSION TO	None	nowhere	none	open, or closed by an arm which is new
-moveStatement	corresponding/identifier	CORR	Any	study	any, meant	pairs
-moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
-moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
-moveStatement	sending/identifier		Read	study	as today	HRLHLHPDFA02 (ED 2.1 en)
-moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
-multiplyStatement	identifier	MULTIPLY	Read*	study	as today	HRLHLHPDFA03 (ED 2.1 en)
-multiplyStatement	by/identifier	BY	Update	study	as today	HRLHLHPDFA03 (ED 2.1 en)
-multiplyStatement	identifier	MULTIPLY	Read*	study	as today	HRLHLHPDFA03 (ED 2.1 en)
-multiplyStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDFA03 (ED 2.1 en)
-onStatement	identifier	ON	None	study	none	open, or closed by an arm which is new
-onStatement	identifier	ON AND EVERY	None	study	none	open, or closed by an arm which is new
-onStatement	identifier	AND EVERY UNTIL	None	study	none	open, or closed by an arm which is new
-openStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
-openStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
-openStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
-openStatement	retryPhrase/integer	RETRY FOR	None	nowhere	none	open, or closed by an arm which is new
-openStatement	identifier	OPEN	None	study	none	open, or closed by an arm which is new
-performStatement	usingResource/condition	USING AUTO	None	nowhere	none	open, or closed by an arm which is new
-performStatement	handlePhrase/identifier	HANDLE IN	None	nowhere	none	open, or closed by an arm which is new
-performStatement	handlePhrase/identifier	HANDLE IN	None	nowhere	none	open, or closed by an arm which is new
-performStatement	sectionArguments/identifier	RETURNING	None	test programs	any, meant	by reference
-performStatement	varyingThrough/dataName	VARYING KEY	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/dataName	KEY AS VALUE	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/dataName	VARYING VALUE	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/dataName	VALUE AS KEY	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/dataName	VARYING AUTO	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/dataName	VARYING	None	nowhere	none	open, or closed by an arm which is new
-performStatement	varyingThrough/identifier	VARYING THROUGH	None	nowhere	none	open, or closed by an arm which is new
-performStatement	usingResource/dataName	USING AUTO	None	nowhere	none	open, or closed by an arm which is new
-performStatement	usingResource/dataName	USING	None	nowhere	none	open, or closed by an arm which is new
-performStatement	usingResource/dataName	USING AS	None	nowhere	none	open, or closed by an arm which is new
-performStatement	times/identifier		Read	study	as today	HRLHLHPDFB01 (ED 2.1 en)
-performStatement	times/integer		Read	test programs	as today	HRLHLHPDFB01 (ED 2.1 en)
-performStatement	until/condition	UNTIL	Read	study	as today	general rule: an expression, a condition, a subject or an object
-performStatement	until/condition	UNTIL	Read	study	as today	general rule: an expression, a condition, a subject or an object
-performStatement	varying/identifier	VARYING	Write	study	as today	HRLHLHPDFB01 (ED 2.1 en)
-performStatement	varying/until/condition	UNTIL	Read	study	as today	general rule: an expression, a condition, a subject or an object
-performStatement	varying/after/identifier	AFTER	Write	study	as today	HRLHLHPDFB01 (ED 2.1 en)
-performStatement	varying/after/until/condition	UNTIL	Read	study	as today	general rule: an expression, a condition, a subject or an object
-performStatement	varying/after/by/identifier	BY	Read	study	as today	HRLHLHPDFB01 (ED 2.1 en)
-performStatement	varying/after/by/arithmeticExpression	BY	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
-performStatement	sectionArguments/sectionArgument/argument/identifier		None	study	any, meant	by reference
-performStatement	sectionArguments/sectionArgument/argument/arithmeticExpression		None	test programs	any, meant	by reference
-performStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
-raiseStatement	identifier	RAISE	None	study	none	open, or closed by an arm which is new
-readStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
-readStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
-readStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
-readStatement	retryPhrase/integer	RETRY FOR	None	nowhere	none	open, or closed by an arm which is new
-readStatement	timeLimit/identifier	TIME LIMIT	None	nowhere	none	open, or closed by an arm which is new
-readStatement	formatPhrase/identifier	FORMAT IS	None	nowhere	none	open, or closed by an arm which is new
-readStatement	startingPhrase/identifier	STARTING AT LINE	None	nowhere	none	open, or closed by an arm which is new
-readStatement	terminalPhrase/identifier	TERMINAL	None	nowhere	none	open, or closed by an arm which is new
-readStatement	indicatorsPhrase/identifier	INDIC	None	nowhere	none	open, or closed by an arm which is new
-readStatement	nullMapPhrase/identifier	NULL-MAP IS	None	nowhere	none	open, or closed by an arm which is new
-readStatement	rollingPhrase/identifier	ROLLING LINES	None	nowhere	none	open, or closed by an arm which is new
-readStatement	rollingPhrase/identifier	ROLLING THRU	None	nowhere	none	open, or closed by an arm which is new
-readStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	nowhere	none	open, or closed by an arm which is new
-readStatement	identifier_format2	READ PREVIOUS INTO	Write	study	as today	HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338
-readStatement	identifier_format2	READ PREVIOUS INTO	Write	study	as today	HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338
-readStatement	qualifiedDataName	READ REVERSED KEY	Read	study	as today	HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338
-readStatement	qualifiedDataName	READ KEY	Read	nowhere	as today	HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338
-readStatement	promptItem/identifier	WITH PROMPT	None	nowhere	none	open, or closed by an arm which is new
-readStatement	identifier	READ PREVIOUS INTO	Write	study	as today	HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338
-receiveStatement	dataName	RECEIVE	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	dataName	RECEIVE FROM THREAD	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	identifier	FROM THREAD BEFORE	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	dataName	THREAD THREAD IN	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	identifier	FROM THREAD SIZE	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	identifier	THREAD STATUS IN	None	nowhere	none	open, or closed by an arm which is new
-receiveStatement	identifier	RECEIVE MESSAGE	Write	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-receiveStatement	identifier	RECEIVE SEGMENT INTO	Write	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-receiveStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-receiveStatement	numeric/integer		None	nowhere	none	open, or closed by an arm which is new
-releaseStatement	identifier	RELEASE FROM	Read	study	as today	HRLHLHPDFB03 (ED 2.1 en)
-releaseStatement	recordName/identifier		Read/Write	study	as today	HRLHLHPDFB03 (ED 2.1 en)
-replyStatement	identifier	REPLY	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	identifier	UPON FIRST FIELD	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	integer	UPON WINDOW AUTO-SHIFT	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	integer	HELP COLUMN NUMBER	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	dataName	HELP COLUMN NUMBER	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	integer	HELP COLUMN THRU	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	dataName	HELP COLUMN THRU	None	nowhere	none	open, or closed by an arm which is new
-replyStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-resetCollectionStatement	identifier	RESET	None	study	none	open, or closed by an arm which is new
-resumeStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
-returnStatement	into/identifier	INTO	Write	study	as today	HRLHLHPDFB04 (ED 2.1 en)
-rewriteStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
-rewriteStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
-rewriteStatement	retryPhrase/integer	RETRY FOR	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	formatPhrase/identifier	FORMAT IS	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	startingPhrase/identifier	STARTING AT LINE	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	terminalPhrase/identifier	TERMINAL	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	indicatorsPhrase/identifier	INDIC	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	nullMapPhrase/identifier	NULL-MAP IS	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	rollingPhrase/identifier	ROLLING LINES	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	rollingPhrase/identifier	ROLLING THRU	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	qualifiedDataName	REWRITE KEY IS	None	nowhere	none	open, or closed by an arm which is new
-rewriteStatement	identifier	KEY IS FROM	Read	study	as today	ours: the key of a dictionary (managed COBOL), a value
-rewriteStatement	identifier	REWRITE KEY KEY	Read	nowhere	as today	ours: the key of a dictionary (managed COBOL), a value
-rewriteStatement	recordName/identifier		Read/Write	study	as today	SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)
-searchStatement	identifier	SEARCH ALL	Read	study	as today	HRLHLHPDFC01 (ED 2.1 en)
-searchStatement	when/condition	WHEN	Read	study	as today	general rule: an expression, a condition, a subject or an object
-searchStatement	identifier	SEARCH	Read	study	as today	HRLHLHPDFC01 (ED 2.1 en)
-searchStatement	identifier	SEARCH VARYING	Update	study	as today	HRLHLHPDFC01 (ED 2.1 en)
-searchStatement	when/condition	WHEN	Read	study	as today	general rule: an expression, a condition, a subject or an object
-sendStatement	dataName	SEND	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-325
-sendStatement	dataName	SEND TO THREAD	Read	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-325
-sendStatement	identifier	SEND FROM	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-sendStatement	identifier	SEND	Read	test programs	as today	ACUCOBOL-GT 8.1.3, p. 6-325
-sendStatement	integer	SEND WITH AFTER	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-sendStatement	identifier	SEND WITH AFTER	Read	nowhere	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-sendStatement	identifier	SEND BEFORE RECEIVING	Write	nowhere	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-sendStatement	identifier	SEND PAGE CONTROL	Read	nowhere	as today	ours: a value for the screen (Hitachi); no page read
-sendStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-serviceStatement	identifier	SERVICE RELOAD	None	study	none	open, or closed by an arm which is new
-setStatement	environment/identifier	ENVIRONMENT	None	study	none	open, or closed by an arm which is new
-setStatement	configuration/identifier	CONFIGURATION	None	nowhere	none	open, or closed by an arm which is new
-setStatement	to/identifier	TO	Read	study	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	environment/identifier		None	nowhere	none	open, or closed by an arm which is new
-setStatement	to/identifier	TO	Read	study	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	filePrefix/identifier	FILE-PREFIX TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	windowOf/identifier	INPUT WINDOW TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	exceptionValues/identifier	EXCEPTION	None	nowhere	none	open, or closed by an arm which is new
-setStatement	exceptionValues/integer	EXCEPTION	None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	SET FIELD	None	nowhere	none	open, or closed by an arm which is new
-setStatement	integer	BACK KEY TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	integer	SET FIXED-SCROLL-LINE TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	integer	SET FIXED-SCROLL-LINE TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	SET	byword	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	identifier	SET TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	SET TO WITH	None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	SET	byword	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	identifier	SET WITH	None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	SET WITH TO	None	nowhere	none	open, or closed by an arm which is new
-setStatement	setSizes/sizeOf/identifier	SIZE OF	None	nowhere	none	open, or closed by an arm which is new
-setStatement	setSizes/identifier		None	nowhere	none	open, or closed by an arm which is new
-setStatement	setSizes/integer		None	nowhere	none	open, or closed by an arm which is new
-setStatement	identifier	CONTENT OF CONTENT	byword	nowhere	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	identifier	CONTENT OF SIZE	Length,byword	nowhere	changes	changes: djy1776928851455 (VC 12.0 en)
-setStatement	up/identifier	UP BY	Read	study	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	up/integer	UP BY	Read	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	down/identifier	DOWN BY	Read	nowhere	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	down/integer	DOWN BY	Read	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	up/identifier	UP BY	Read	study	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	up/integer	UP BY	Read	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	down/identifier	DOWN BY	Read	nowhere	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	down/integer	DOWN BY	Read	test programs	as today	HRLHLHPDFC03 (ED 2.1 en)
-setStatement	identifier	SET SIZE	byword	nowhere	changes	changes: djy1776928851455 (VC 12.0 en)
-setStatement	qualifiedDataName	SET	Length,byword	study	changes	changes: djy1776928851455 (VC 12.0 en)
-setStatement	identifier	SET	Length,byword	test programs	changes	changes: djy1776928851455 (VC 12.0 en)
-setStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-setStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-setStatement	addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-setStatement	lengthOf/identifier	LENGTH OF	Length	study	as today	general rule: length
-sortStatement	keyArea/identifier	KEY AREA	None	nowhere	none	open, or closed by an arm which is new
-sortStatement	key/qualifiedDataName	KEY IS	Read	study	as today	HRLHLHPDFC04 (ED 2.1 en)
-sortStatement	qualifiedDataName	SORT	Update	study	as today	HRLHLHPDFC04 (ED 2.1 en)
-sortStatement	usingTable/qualifiedDataName	USING	None	study	none	open, or closed by an arm which is new
-sortStatement	output/procedureName/name/integer		None	test programs	no use	a section or paragraph
-startBackupStatement	identifier	STARTBACKUP	None	nowhere	none	open, or closed by an arm which is new
-startBackupStatement	identifier	STARTBACKUP	None	nowhere	none	open, or closed by an arm which is new
-startStatement	timeLimit/identifier	TIME LIMIT	Read*	nowhere	as today	HPE COBOL Manual for TNS/E and TNS/X, wait-time of LOCKFILE
-startStatement	formatPhrase/identifier	FORMAT IS	Read*	nowhere	as today	ILE COBOL Reference 6.1, p. 481
-startStatement	startingPhrase/identifier	STARTING AT LINE	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 518
-startStatement	terminalPhrase/identifier	TERMINAL	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in READ, ILE COBOL Reference 6.1, pp. 436, 438
-startStatement	indicatorsPhrase/identifier	INDIC	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in READ, ILE COBOL Reference 6.1, p. 440
-startStatement	nullMapPhrase/identifier	NULL-MAP IS	Read*	nowhere	as today	ILE COBOL Reference 6.1, p. 481
-startStatement	rollingPhrase/identifier	ROLLING LINES	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519
-startStatement	rollingPhrase/identifier	ROLLING THRU	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519
-startStatement	rollingPhrase/identifier	ROLLING THROUGH UP	Read*	nowhere	as today	ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519
-startStatement	identifier	FIRST RECORD KEY	Read*	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START FIRST KEY	Read*	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START KEY LAST	Read*	study	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START LOCK KEY	Read*	study	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START LOCK KEY	Read*	study	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START LOCK KEY	Read*	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	arithmeticExpression	START KEY LENGTH	Length	study	as today	general rule: length
-startStatement	qualifiedDataName	START WAIT KEY	Read*	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	identifier	START KEY INDEX	Read*	nowhere	as today	ours: the index of a key in XML syntax, a value
-startStatement	startThread/identifier		Read*	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en)
-startStatement	startThread/identifier	USING CONTENT	Read*	study	as today	HRLHLHPDFC05 (ED 2.1 en)
-startStatement	startThread/identifier	USING CONTENT RETURNING	Write	nowhere	as today	HRLHLHPDFC05 (ED 2.1 en)
-startStatement	startThread/identifier	IDENTIFIED	Write	study	as today	HRLHLHPDFC05 (ED 2.1 en)
-startStatement	startThread/identifier	RETURNING INTO STATUS	Write	study	as today	HRLHLHPDFC05 (ED 2.1 en)
-startStatement	position/identifier	AFTER POSITION	Read*	nowhere	as today	HPE COBOL Manual for TNS/E and TNS/X, START
-startStatement	size/identifier	SIZE	Read*	study	as today	ACUCOBOL-GT 8.1.3, p. 6-350
-startStatement	size/integer	SIZE	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-350
-startStatement	whileKey/identifier	WHILE LIKE	Read*	study	as today	HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364
-startStatement	startThread/onException/qualifiedDataName	EXCEPTION	Read*,Write	study	as today	HRLHLHPDFC05 (ED 2.1 en)
-stopStatement	identifier	STOP GIVING	Read*	study	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	integer	STOP GIVING	Read*	test programs	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	integer	RETURNING SIZE IS	Read*	nowhere	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	identifier	STOP NORMAL STATUS	Read*	study	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	identifier	STOP	Read*	study	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	identifier	STOP THREAD	Read*	nowhere	as today	ACUCOBOL-GT 8.1.3, p. 6-355
-stopStatement	identifier	STOP	Read*	study	as today	HRLHLHPDFC06 (ED 2.1 en)
-stopStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-stopStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
-stopStatement	addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
-stringStatement	separatedValues/identifier		None	study	none	open, or closed by an arm which is new
-stringStatement	separatedValues/identifier	INTO	None	study	none	open, or closed by an arm which is new
-stringStatement	identifier	STRING	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
-stringStatement	identifier	STRING	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
-stringStatement	identifier	STRING DELIMITED	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
-stringStatement	identifier	DELIMITED BY INTO	Write*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
-stringStatement	identifier	STRING WITH POINTER	ReadWrite*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
-subtractStatement	corresponding/identifier	CORR	Any	study	any, meant	pairs
-subtractStatement	from/identifier	FROM	Update	study	as today	HRLHLHPDFC08 (ED 2.1 en)
-subtractStatement	identifier	SUBTRACT	Read*	study	as today	HRLHLHPDFC08 (ED 2.1 en)
-subtractStatement	from/identifier	FROM	Update	study	as today	HRLHLHPDFC08 (ED 2.1 en)
-subtractStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDFC08 (ED 2.1 en)
-subtractStatement	identifier	SUBTRACT	Read*	study	as today	HRLHLHPDFC08 (ED 2.1 en)
-syncStatement	identifier	SYNC ON	None	study	none	open, or closed by an arm which is new
-transceiveStatement	identifier	TRANSCEIVE FROM	None	nowhere	none	open, or closed by an arm which is new
-transceiveStatement	identifier	TRANSCEIVE FROM INTO	None	nowhere	none	open, or closed by an arm which is new
-transformStatement	identifier	TRANSFORM	Update	study	as today	HRLHLHPDFC09 (ED 2.1 en)
-transformStatement	identifier	TRANSFORM FROM	Read	study	as today	HRLHLHPDFC09 (ED 2.1 en)
-transformStatement	identifier	TRANSFORM FROM TO	Read	study	as today	HRLHLHPDFC09 (ED 2.1 en)
-tryStatement	catchPhrase/dataName	CATCH	None	study	none	open, or closed by an arm which is new
-unstringStatement	identifier	UNSTRING	Read*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	separatedValues/identifier	INTO	None	study	none	open, or closed by an arm which is new
-unstringStatement	identifier	UNSTRING DELIMITED	Read*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	DELIMITED BY OR	Read*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	UNSTRING DELIMITED	Read*	nowhere	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	DELIMITED ALL INTO	Write*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	UNSTRING INTO DELIMITER	Write*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	DELIMITER IN COUNT	Write*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	COUNT IN POINTER	ReadWrite*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-unstringStatement	identifier	UNSTRING TALLYING	Update*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
-useStatement	errorDeclarative/dataName	EXCEPTION OUTPUT GIVING	None	nowhere	none	open, or closed by an arm which is new
-useStatement	errorDeclarative/dataName	ERROR ON GIVING	None	nowhere	none	open, or closed by an arm which is new
-useStatement	debugDeclarative/identifier	DEBUGGING ALL REFERENCES	None	test programs	any, meant	watched
-useStatement	debugDeclarative/identifier	DEBUGGING	None	test programs	any, meant	watched
-useStatement	windowDeclarative/dataName	WINDOW	None	nowhere	none	open, or closed by an arm which is new
-useStatement	beforeReportingDeclarative/identifier	BEFORE REPORTING	None	test programs	no use	a report group
-useStatement	debugDeclarative/procedureName/name/integer		None	test programs	no use	a section or paragraph
-validateStatement	identifier	VALIDATE	None	study	none	open, or closed by an arm which is new
-waitStatement	identifier	WAIT FOR BEFORE	None	nowhere	none	open, or closed by an arm which is new
-waitStatement	identifier	FOR THREAD THREAD	None	nowhere	none	open, or closed by an arm which is new
-waitStatement	identifier	FOR SIZE IN	None	nowhere	none	open, or closed by an arm which is new
-waitStatement	identifier	FOR THREAD STATUS	None	study	none	open, or closed by an arm which is new
-waitStatement	identifier	WAIT RETURNING INTO	None	study	none	open, or closed by an arm which is new
-waitStatement	identifier	WAIT STATUS IS	None	study	none	open, or closed by an arm which is new
-waitStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-waitStatement	threadPointer/justAName		None	nowhere	none	open, or closed by an arm which is new
-waitStatement	eventPointer/justAName		None	nowhere	none	open, or closed by an arm which is new
-windowEraseStatement	identifier	ERASE UNPROTECTED	None	study	none	open, or closed by an arm which is new
-windowEraseStatement	identifier	ERASE FIELD	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
-writeStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
-writeStatement	retryPhrase/integer	RETRY FOR	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	formatPhrase/identifier	FORMAT IS	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	startingPhrase/identifier	STARTING AT LINE	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	terminalPhrase/identifier	TERMINAL	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	indicatorsPhrase/identifier	INDIC	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	nullMapPhrase/identifier	NULL-MAP IS	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	rollingPhrase/identifier	ROLLING LINES	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	rollingPhrase/identifier	ROLLING THRU	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	dataName	WRITE KEY PLAIN-TEXT	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	qualifiedDataName	KEY IS ALL	None	study	none	open, or closed by an arm which is new
-writeStatement	identifier	KEY ALL FROM	Read	study	as today	ours: the key of a dictionary (managed COBOL), a value
-writeStatement	identifier	WRITE FROM KEY	Read	nowhere	as today	ours: the key of a dictionary (managed COBOL), a value
-writeStatement	identifier	WRITE AFTER POSITIONING	Read	nowhere	as today	SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)
-writeStatement	integer	WRITE AFTER POSITIONING	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	identifier	AFTER TO LINE	Read	study	as today	SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)
-writeStatement	integer	AFTER TO LINE	None	nowhere	none	open, or closed by an arm which is new
-writeStatement	identifier	KEY PROCESSING-INSTRUCTION BEFORE	Read	study	as today	ours: the key of a dictionary (managed COBOL), a value
-writeStatement	integer	KEY PROCESSING-INSTRUCTION BEFORE	None	test programs	none	open, or closed by an arm which is new
-writeStatement	recordName/identifier		Read/Write	study	as today	SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)
-writeStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
-xmlGenerateStatement	identifier	XML GENERATE	Write*	study	as today	SC27-8713-03, pp. 479, 491
-xmlGenerateStatement	identifier	XML GENERATE FROM	Read*	study	as today	SC27-8713-03, pp. 479, 491
-xmlGenerateStatement	identifier	FROM COUNT IN	Write*	study	as today	SC27-8713-03, pp. 479, 491
-xmlGenerateStatement	identifier	FROM XML-DECLARATION NAMESPACE	Read*	study	as today	SC27-8713-03, pp. 479, 491
-xmlGenerateStatement	identifier	NAMESPACE IS NAMESPACE-PREFIX	Read*	study	as today	SC27-8713-03, pp. 479, 491
-xmlGenerateStatement	codepage/integer		None	study	none	open, or closed by an arm which is new
-xmlGenerateStatement	naming/identifier		None	study	no use	only its name is given; the group has its use
-xmlGenerateStatement	typing/identifier		None	test programs	no use	only its kind is given
-xmlGenerateStatement	suppression/identifier		None	study	no use	only which items are left out; the group has its use
-xmlGenerateStatement	suppression/identifier		None	study	no use	only which items are left out; the group has its use
-xmlGenerateStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-xmlParseStatement	identifier	XML PARSE	Read	study	as today	SC27-8713-03, pp. 479, 491
-xmlParseStatement	identifier	XML PARSE VALIDATING	Read	study	as today	SC27-8713-03, pp. 479, 491
-xmlParseStatement	codepage/integer		None	study	none	open, or closed by an arm which is new
-xmlParseStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
-xmlParseStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
+statement	place	words (last)	answer of the model of the arms	today, by the program (statement -> USES)	shown by	class	answer then	page with the phrase, or ours
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	PIC DEPENDING ON	Read*	RM: ACCEPT A UNIT N -> w:A r:N ;; GC: ACCEPT A WITH PIC X(5) DEPENDING ON N -> w:A	nowhere	becomes open	none: any and form	no USES of N today: the name in the picture is asked by nobody; no page read
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE IS SIZE	Read*	GC: ACCEPT A WITH PIC X(5) LOCALE SIZE IS N -> w:A	nowhere	becomes open	none: any and form	as DEPENDING ON
+acceptStatement	acceptFromWindow/identifier	FROM FIRST FIELD	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/integer	FROM WINDOW AUTO-SHIFT	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/integer	FROM HELP COLUMN	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/dataName	FROM HELP COLUMN	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/integer	HELP LINE THROUGH	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/dataName	HELP LINE THROUGH	Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromWindow/identifier		Any	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+acceptStatement	acceptFromMnemonic/identifier_format2		Write*	MF: ACCEPT A FROM CONSOLE -> w:A	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF801IMG (ED 2.1 en)
+acceptStatement	acceptFromOther/identifier_format2		Write*	MF: ACCEPT A FROM ENVIRONMENT B -> w:A r:B ;; MF: ACCEPT A FROM COMMAND-LINE -> w:A	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF801IMG (ED 2.1 en)
+acceptStatement	acceptFromOther/identifier	FROM STANDARD OBJECT	Read	ACU: ACCEPT A FROM STANDARD OBJECT B -> w:A r:B	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-68; ACUCOBOL-GT 8.1.3, p. 6-92
+acceptStatement	acceptFromOther/identifier	FROM ENVIRONMENT	Read	MF: ACCEPT A FROM ENVIRONMENT B -> w:A r:B	study	as today	as today	picture j11 GUID-8DFE6307 (env-name)
+acceptStatement	acceptFromDate/identifier_format2		Write*	MF: ACCEPT A FROM DATE YYYYMMDD -> w:A	study	as today	as today	picture HRLHLHPDF802IMG (ED 2.1 en)
+acceptStatement	acceptMessageCount/identifier		Write*	RM: ACCEPT CDX MESSAGE COUNT -> no USES ;; MF: ACCEPT CDI MESSAGE COUNT -> no USES ;; HITACHI: ACCEPT N MESSAGE COUNT -> w:N	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+acceptStatement	acceptScreenFormat/unitPhrase/identifier	UNIT	Read*	RM: ACCEPT A UNIT N -> w:A r:N	study	as today	as today	RM/COBOL LR 12, p. 268
+acceptStatement	acceptScreenSizeData/identifier		Write*	GC: ACCEPT N FROM LINES -> w:N	nowhere	as today	as today	ours: GnuCOBOL's LINES and COLUMNS, no page read: the target of ACCEPT
+acceptStatement	acceptFromCommandLine/identifier		Write*	GC: ACCEPT A FROM ARGUMENT-VALUE -> w:A	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF801IMG (ED 2.1 en)
+acceptStatement	acceptScreenFormat/identifier		Write*	MF: ACCEPT A AT N -> w:A r:N	study	as today	as today	picture HRLHLHPDF805IMG (ED 2.1 en)
+acceptStatement	acceptScreenFormat/dtAtPositioning/identifier	AT	Read*	MF: ACCEPT A AT N -> w:A r:N	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF804IMG (ED 2.1 en; AT identifier-4)
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read,Read*	MF: ACCEPT A AT LINE N -> w:A r:N	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF805IMG (ED 2.1 en)
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read,Read*	ACU: ACCEPT A LINE N + M -> w:A r:M r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-72; ours: + and - behind the number are not drawn there, a value
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	COLUMN NUMBER PLUS	Read,Read*	GC: ACCEPT A LINE 1 COLUMN NUMBER PLUS N -> w:A r:N	study	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-27; ours: PLUS, + and - are not drawn there, a value
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	COL IS	Read	ACU: ACCEPT A LINE 1 COL (N + M) -> w:A r:M r:N	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION PLUS	Read,Read*	GC: ACCEPT A LINE 1 POSITION N + M -> w:A r:M r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-27; ours: PLUS, + and - are not drawn there, a value
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier		Read*	MF: ACCEPT A WITH :TAG: B -> w:A r:B	nowhere	as today	as today	ours: what stands behind a parameter of a copybook which is not replaced
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier		Read*	MF: ACCEPT A WITH :TAG: B -> w:A r:B	nowhere	as today	as today	ours: what stands behind a parameter of a copybook which is not replaced
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS	Read*	MF: ACCEPT A AT 0101 WITH BACKGROUND-COLOR 1 -> w:A	test programs	as today	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-65
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS	Read*	MF: ACCEPT A AT 0101 WITH BACKGROUND-COLOR IS N -> w:A r:N	nowhere	as today	as today	HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-65
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK	Read*	MF: ACCEPT A AT 0101 WITH BACK 1 -> w:A	nowhere	as today	as today	ours: no manual has BACK or FORE; kept to parse such programs, a number
+acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOR IS	Read*	ACU: ACCEPT A LINE 1 COLOR N -> w:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-65; ACUCOBOL-GT 8.1.3, p. 6-25
+acceptStatement	acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL	Read*	MF: ACCEPT A AT 0101 WITH CONTROL B -> w:A r:B	study	as today	as today	picture HRLHLHPDF805IMG (ED 2.1 en; CONTROL IS identifier-7); HRLHLHPDF509 (ED 2.1 en); RM/COBOL LR 12, p. 258
+acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR	Read*	RM: ACCEPT A LINE 1 CURSOR N -> w:A r:N	nowhere	changes	ReadWrite	RM/COBOL LR 12, p. 261; ACUCOBOL-GT 8.1.3, p. 6-75
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS	Read*	MF: ACCEPT A AT 0101 WITH FOREGROUND-COLOR 1 -> w:A	study	as today	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-65
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS	Read*	MF: ACCEPT A AT 0101 WITH FOREGROUND-COLOR N -> w:A r:N	nowhere	as today	as today	HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-65
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE	Read*	MF: ACCEPT A AT 0101 WITH FORE 1 -> w:A	nowhere	as today	as today	ours: no manual has BACK or FORE; kept to parse such programs, a number
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER IS	Read*	MF: ACCEPT A AT 0101 WITH PROMPT CHARACTER IS B -> w:A r:B	nowhere	as today	as today	HRLHLHPDF50N (ED 2.1 en); picture HRLHLHPDF805IMG (ED 2.1 en)
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS	Read*	FUJITSU: ACCEPT A AT LINE 1 WITH PROMPT IS B -> w:A r:B ;; HITACHI: ACCEPT A AT LINE 1 WITH PROMPT IS B -> w:A r:B	nowhere	as today	as today	NetCOBOL V12.2, p. 492
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL UP	Read*	ACU: ACCEPT A LINE 1 SCROLL UP BY 3 LINES -> w:A	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-65; ACUCOBOL-GT 8.1.3, p. 6-52
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL UP	Read*	ACU: ACCEPT A LINE 1 SCROLL UP BY N LINES -> w:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-65; ACUCOBOL-GT 8.1.3, p. 6-52
+acceptStatement	acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE	Read,Read*	MF: ACCEPT A AT 0101 WITH SIZE N -> w:A r:N	study	as today	as today	picture HRLHLHPDF805IMG (ED 2.1 en; SIZE IS identifier-6); RM/COBOL LR 12, p. 267
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	TIME	Read*	RM: ACCEPT A LINE 1 BEFORE TIME N -> w:A r:N	nowhere	as today	as today	RM/COBOL LR 12, p. 268; ACUCOBOL-GT 8.1.3, p. 6-77
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIMEOUT	Read*	MF: ACCEPT A AT 0101 WITH TIME-OUT AFTER N -> w:A r:N	study	as today	as today	picture HRLHLHPDF805IMG (ED 2.1 en; TIMEOUT AFTER identifier-8); HRLHLHPDF801 (ED 2.1 en)
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIMEOUT	Read*	MF: ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 -> w:A	test programs	as today	as today	picture HRLHLHPDF805IMG (ED 2.1 en; TIMEOUT AFTER identifier-8); HRLHLHPDF801 (ED 2.1 en)
+acceptStatement	acceptScreenFormat/positionSpecification/lin/identifier		Read*	GC: ACCEPT (N, M) A -> w:A r:M r:N	test programs	as today	as today	HRLHLHDMSO01U908 (ED 2.1 en)
+acceptStatement	acceptScreenFormat/positionSpecification/col/identifier		Read*	GC: ACCEPT (N, M) A -> w:A r:M r:N	nowhere	as today	as today	HRLHLHDMSO01U908 (ED 2.1 en)
+acceptStatement	acceptScreenFormat/onException/qualifiedDataName	EXCEPTION	Read,Read*,Write*	RM: ACCEPT A LINE 1 ON EXCEPTION N CONTINUE -> w:A r:N ;; ACU: ACCEPT A LINE 1 ON EXCEPTION N CONTINUE -> w:A r:N ;; GC: ACCEPT A LINE 1 ON EXCEPTION N CONTINUE -> w:A r:N	study	changes	Write	RM/COBOL LR 12, p. 262; ACUCOBOL-GT 8.1.3, p. 6-77
+acceptStatement	acceptFromMnemonic/identifier		Write*	MF: ACCEPT A FROM CONSOLE -> w:A	study	as today	as today	HRLHLHPDF801 (ED 2.1 en); picture HRLHLHPDF801IMG (ED 2.1 en)
+acceptStatement	acceptFromMnemonic/mnemonicName/identifier		Any,Write*	MF: ACCEPT A FROM B -> w:A w:B ;; HITACHI: ACCEPT A FROM B FIRST FIELD IS C -> a:A a:B a:C	study	changes	Read	ours: a mnemonic name or a function name in each page (HRLHLHPDF801, ACUCOBOL-GT 8.1.3, p. 6-69, RM/COBOL LR 12, p. 251); an item has the answer of UPON
+acquireStatement	identifier	ACQUIRE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+addStatement	to/qualifiedDataName	TO	Update	MF: ADD N TO M -> u:M r:N	study	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	identifier	ADD	Read*	MF: ADD N TO M -> u:M r:N	study	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	to/identifier	TO	Update	MF: ADD 1 TO T9(I) -> r:I u:TG9.T9	study	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	to/identifier	TO	Update	MF: ADD 1 TO T9(I) -> r:I u:TG9.T9	test programs	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	giving/identifier	GIVING	Write	MF: ADD N TO M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	identifier	ADD	Read*	MF: ADD N TO M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDF806IMG, HRLHLHPDF807IMG (ED 2.1 en)
+addStatement	to/identifier	TO	Any,Update	MF: ADD CORRESPONDING H1 TO H2 -> r:H1.HX u:H2.HX	study	any, meant	Any: the pairs	picture HRLHLHPDF808IMG (ED 2.1 en); HRLHLHPDF60U (ED 2.1 en)
+allocateStatement	arithmeticExpression	ALLOCATE	Read	MF: ALLOCATE N CHARACTERS RETURNING P1 -> r:N w:P1	study	as today	as today	SC27-8713-03, p. 313; SC27-8713-03, p. 313
+allocateStatement	qualifiedDataName	ALLOCATE	None	MF: ALLOCATE L1 -> a:L1	study	any, meant	Any: gets an address	SC27-8713-03, p. 315
+allocateStatement	identifier	ALLOCATE INITIALIZED TO	Read	GC: ALLOCATE L1 INITIALIZED TO A -> r:A a:L1	study	as today	as today	ours: TO behind INITIALIZED is of GnuCOBOL, no page read: a value (ISO/IEC FCD 1989:20xx, p. 452, has INITIALIZED alone)
+allocateStatement	integer	ALLOCATE INITIALIZED LOC	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+allocateStatement	qualifiedDataName	ALLOCATE LOC RETURNING	Write	IBM: ALLOCATE 5 CHARACTERS LOC 31 RETURNING P1 -> w:P1	study	as today	as today	SC27-8713-03, p. 313; SC27-8713-03, p. 313
+allocateStatement	identifier	ALLOCATE LOC RETURNING	Write	MF: ALLOCATE 5 CHARACTERS RETURNING P1 -> w:P1	study	as today	as today	SC27-8713-03, p. 313; SC27-8713-03, p. 313
+alterStatement	alterationClause/procedureName/name/integer		None	MF: ALTER 100 TO PROCEED TO 200 -> no USES	test programs	no use	NoUse	ours: a name of a paragraph or section, a number too, is no item
+attachStatement	identifier	ATTACH METHOD TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+attachStatement	identifier	ATTACH	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+callStatement	mnemonicName/identifier		None	MF: CALL N "S" -> a:N	study	no use	NoUse	HRLHLHPDF804 (ED 2.1 en); picture SOLARHRLHLHPDF810IMG (ED 2.1 en)
+callStatement	handlePhrase/identifier	HANDLE IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+callStatement	programName/identifier		Read	MF: CALL A -> r:A	study	as today	as today	picture SOLARHRLHLHPDF810IMG (ED 2.1 en)
+callStatement	using/byContent/fixedLength/integer	AS FIXED LENGTH	Length	IBM: CALL "S" USING A AS FIXED LENGTH 4 -> u:A	nowhere	as today	as today	SC27-8713-03, p. 318
+callStatement	using/byValue/modifier/sizeIs/integer	SIZE	None,Read	MF: CALL "S" USING BY VALUE N SIZE 4 -> r:N	test programs	as today	as today	picture SOLARHRLHLHPDF810IMG (ED 2.1 en; integer-1 SIZE IS integer-2)
+callStatement	using/byValue/arg/identifier		None,Read	MF: CALL "S" USING BY VALUE N -> r:N	study	as today	as today	picture SOLARHRLHLHPDF810IMG (ED 2.1 en)
+callStatement	using/byValue/arg/arithmeticExpression		Read	MF: CALL "S" USING BY VALUE N + M -> r:M r:N	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+callStatement	using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF	Length	MF: CALL "S" USING BY VALUE LENGTH OF (A) -> r:A	nowhere	changes	Length	general rule: its length
+callStatement	giving/identifier	GIVING INTO	Write	MF: CALL "S" GIVING INTO N -> u:N	study	as today	as today	picture SOLARHRLHLHPDF810IMG (ED 2.1 en)
+callStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+callStatement	mnemonicName/identifier		None	TANDEM: CALL "S" OF B -> a:B	study	no use	NoUse	HPE COBOL Manual for TNS/E and TNS/X, p. 311
+callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: CALL "S" USING BY VALUE ADDRESS OF PROGRAM A -> r:A	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: CALL "S" USING BY VALUE ADDRESS OF PROGRAM A -> r:A	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+callStatement	using/byValue/arg/addressOf/identifier	ADDRESS IN	Any	RM: CALL "S" USING ADDRESS IN A -> a:A ;; MF: CALL "S" USING BY VALUE ADDRESS OF A -> a:A	study	any, meant	Any: its address	general rule: its address
+callStatement	using/byValue/arg/lengthOf/identifier	LENGTH OF	Length	MF: CALL "S" USING BY VALUE LENGTH OF A -> l:A	study	as today	as today	general rule: its length
+cancelStatement	identifier	CANCEL MESSAGE	Read	HITACHI: CANCEL MESSAGE A WITH B -> r:A r:B	study	as today	as today	picture Hitachi 3021-3-605-60, p. 286 (CANCEL MESSAGE, identifiers 2 and 3)
+cancelStatement	identifier	CANCEL MESSAGE	Read	HITACHI: CANCEL MESSAGE A WITH B -> r:A r:B	study	as today	as today	picture Hitachi 3021-3-605-60, p. 286 (CANCEL MESSAGE, identifiers 2 and 3)
+cancelStatement	identifier	CANCEL	Read	MF: CANCEL A -> r:A	study	as today	as today	HRLHLHPDF805 (ED 2.1 en)
+chainStatement	identifier	CHAIN	Read	MF: CHAIN A -> r:A	study	as today	as today	picture HRLHLHPDF812IMG (ED 2.1 en; CHAIN identifier-1)
+chainStatement	chainUsing/identifier	USING REFERENCE	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	chainUsing/identifier	USING CONTENT	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	chainUsing/identifier	USING VALUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	chainUsing/integer	USING VALUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	chainUsing/integer	USING VALUE SIZE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+chainStatement	chainUsing/addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: CHAIN "S" USING ADDRESS OF PROGRAM B -> r:B	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+chainStatement	chainUsing/addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: CHAIN "S" USING ADDRESS OF PROCEDURE B -> a:B	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+chainStatement	chainUsing/addressOf/identifier	ADDRESS IN	Any	MF: CHAIN "S" USING ADDRESS OF B -> a:B	study	any, meant	Any: its address	general rule: its address
+checkpointStatement	dataName	CHECKPOINT QUEUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+checkpointStatement	identifier	CHECKPOINT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+closeStatement	closeWindow/identifier	WINDOW	Read	MF: CLOSE WINDOW A -> r:A	test programs	as today	as today	BKUIUIWNSYS003F002 (VC 11.0 ja)
+computeStatement	arithmeticExpression	MODE NEAREST-TOWARD-ZERO ROUNDED	Read	MF: COMPUTE N = M + O -> r:M w:N r:O	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+computeStatement	booleanExpression/identifier	NOT	Read	FUJITSU: COMPUTE BI = NOT BJ -> w:BI r:BJ	study	as today	as today	ours: a boolean expression of Fujitsu and Hitachi, no page read: a value
+computeStatement	qualifiedDataName	COMPUTE	Write	MF: COMPUTE N = M + O -> r:M w:N r:O	study	as today	as today	picture HRLHLHPDF816IMG (ED 2.1 en)
+computeStatement	qualifiedDataName	COMPUTE	Write	MF: COMPUTE T9(I) = M -> r:I r:M w:TG9.T9	study	as today	as today	picture HRLHLHPDF816IMG (ED 2.1 en)
+continueStatement	arithmeticExpression	CONTINUE AFTER	Read	GC: CONTINUE AFTER N SECONDS -> r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+createStatement	identifier	CREATE	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+definedStatement	identifier		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	retryPhrase/identifier	RETRY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	retryPhrase/integer	RETRY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	retryPhrase/identifier	RETRY FOR	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	retryPhrase/integer	RETRY FOR	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	qualifiedDataName	DELETE KEY IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+deleteStatement	identifier	DELETE RECORD VALUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+detachStatement	identifier	DETACH METHOD FROM	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+detachStatement	identifier	DETACH METHOD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+disableStatement	identifier	DISABLE INPUT KEY	Read	MF: DISABLE INPUT CDI WITH KEY A -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+disableStatement	identifier	DISABLE INPUT KEY	Read	MF: DISABLE INPUT CDI WITH KEY A -> r:A ;; MF: DISABLE OUTPUT CDO WITH KEY A -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+disableStatement	identifier	DISABLE KEY	Read	RM: DISABLE CDX WITH KEY A -> r:A	test programs	as today	as today	RM/COBOL LR 12, p. 300
+disableStatement	identifier	DISABLE WITH	Read	HITACHI: DISABLE CDX WITH A -> r:A	nowhere	as today	as today	picture Hitachi 3021-3-605-60, p. 143 (DISABLE ... WITH identifier 1)
+displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName	PIC DEPENDING ON	Read	GC: DISPLAY A WITH PIC X(5) DEPENDING ON N -> r:A	nowhere	becomes open	none: any and form	no USES of N today: the name in the picture is asked by nobody; no page read
+displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE IS SIZE	Read	GC: DISPLAY A WITH PIC X(5) LOCALE SIZE IS 7 -> r:A	nowhere	becomes open	none: any and form	as DEPENDING ON
+displayStatement	identifier	UPON FIRST FIELD	Read	HITACHI: DISPLAY A UPON WINDOW FIRST FIELD IS C -> r:A r:C	nowhere	as today	as today	ours: DISPLAY of Hitachi (3021-3-605-60, p. 287) does not draw FIRST FIELD, REPLY (p. 291) and ACCEPT (p. 284) do
+displayStatement	integer	UPON WINDOW AUTO-SHIFT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	integer	HELP COLUMN NUMBER	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	dataName	HELP COLUMN NUMBER	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	integer	COLUMN IS THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	dataName	COLUMN IS THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	displayMessageBox/identifier	MESSAGE GIVING	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	displayMessageBox/identifier	MESSAGE BOX	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	dataName	DISPLAY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	dataName	DISPLAY THROUGH	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	identifier	DISPLAY	Read	MF: DISPLAY A B -> r:A r:B	study	as today	as today	picture HRLHLHPDF820IMG (ED 2.1 en)
+displayStatement	identifier	DISPLAY OMITTED UNIT	Read	GC: DISPLAY OMITTED UNIT N -> r:N	study	as today	as today	RM/COBOL LR 12, p. 310
+displayStatement	displayWindow/kind/windowTitle/identifier	TITLE IS	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowPopUp/identifier	POP-UP	Write	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	study	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowLine/identifier	AT LINE	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	study	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowColumn/identifier	COLUMN	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	study	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowWidth/identifier	SIZE	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowHeight/identifier	LINES	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowColorNumber/identifier	COLOR	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q ;; MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 COLOR N -> r:N	test programs	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowColorNumber/integer	COLOR	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 COLOR N -> r:N	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowForeground/identifier	FOREGROUND-COLOUR IS	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q ;; MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 FOREGROUND-COLOR N BACKGROUND-COLOR M -> r:M r:N	test programs	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowForeground/integer	FOREGROUND-COLOUR IS	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 COLOR N -> r:N	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowBackground/identifier	BACKGROUND-COLOUR IS	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE N COLUMN M SIZE O LINES Q TITLE IS A POP-UP AREA H -> r:A w:H r:M r:N r:O r:Q ;; MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 FOREGROUND-COLOR N BACKGROUND-COLOR M -> r:M r:N	nowhere	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayWindow/kind/windowBackground/integer	BACKGROUND-COLOUR IS	Read	MF+PREPROCESS(WINDOW1): DISPLAY WINDOW LINE 1 COLUMN 1 SIZE 9 LINES 9 COLOR N -> r:N	test programs	as today	as today	picture vc11ja BKUIUIWNSY01IMG on BKUIUIWNSYS003F003; BKUIUIWNSYS003F003 (VC 11.0 ja)
+displayStatement	displayObject/title/identifier	TITLE IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	identifier	DISPLAY	Read	MF: DISPLAY A B -> r:A r:B	study	as today	as today	picture HRLHLHPDF820IMG (ED 2.1 en)
+displayStatement	dtAtPositioning/identifier	AT	Read	MF: DISPLAY A AT N -> r:A r:N	study	as today	as today	HRLHLHPDF80D (ED 2.1 en)
+displayStatement	dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read	MF: DISPLAY A AT LINE N -> r:A r:N	study	as today	as today	picture HRLHLHPDF822IMG (ED 2.1 en; AT LINE NUMBER identifier-2); HRLHLHPDF80D (ED 2.1 en)
+displayStatement	dtLineColPositioning/dtLinePos/identifier	FROM LINE	Read	ACU: DISPLAY A LINE N + M -> r:A r:M r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-137; ACUCOBOL-GT 8.1.3, p. 6-139; ours: + and - behind the number are not drawn there, a value
+displayStatement	dtLineColPositioning/dtColPos/identifier	COLUMN NUMBER PLUS	Read	GC: DISPLAY A LINE 1 COLUMN NUMBER PLUS N -> r:A r:N	study	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-137; ours: PLUS, + and - are not drawn there, a value
+displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression	COL IS	Read	ACU: DISPLAY A LINE 1 COL (N + M) -> r:A r:M r:N	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+displayStatement	dtLineColPositioning/dtColPos/identifier	POSITION PLUS	Read	GC: DISPLAY A LINE 1 POSITION N + M -> r:A r:M r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-137; ours: PLUS, + and - are not drawn there, a value
+displayStatement	screenEntryPhrase/identifier		Read	MF: DISPLAY A WITH :TAG: B -> r:A r:B	nowhere	as today	as today	ours: what stands behind a parameter of a copybook which is not replaced
+displayStatement	screenEntryPhrase/identifier		Read	MF: DISPLAY A WITH :TAG: B -> r:A r:B	nowhere	as today	as today	ours: what stands behind a parameter of a copybook which is not replaced
+displayStatement	screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS	Read	MF: DISPLAY A WITH BACKGROUND-COLOR 1 -> r:A	test programs	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138; HRLHLHPDF503 (ED 2.1 en)
+displayStatement	screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS	Read	MF: DISPLAY A WITH BACKGROUND-COLOR N -> r:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138; HRLHLHPDF503 (ED 2.1 en)
+displayStatement	screenEntryPhrase/backgroundPhrase/integer	BACK	Read	MF: DISPLAY A WITH BACK 1 -> r:A	nowhere	as today	as today	ours: no manual has BACK or FORE; kept to parse such programs, a number
+displayStatement	screenEntryPhrase/colorPhrase/identifier_format2	COLOR IS	Read	ACU: DISPLAY A LINE 1 COLOR N -> r:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138
+displayStatement	screenEntryPhrase/controlPhrase/identifier_format2	CONTROL	Read	MF: DISPLAY A WITH CONTROL B -> r:A r:B	study	as today	as today	picture HRLHLHPDF822IMG (ED 2.1 en; CONTROL IS identifier-6)
+displayStatement	screenEntryPhrase/cursorPhrase/identifier	CURSOR	Read	RM: DISPLAY A LINE 1 CURSOR N -> r:A r:N	nowhere	as today	as today	ours: no page has CURSOR in DISPLAY (RM/COBOL, p. 303, and ACUCOBOL-GT, pp. 6-137 to 6-138, do not draw it); the value as at the start of ACCEPT
+displayStatement	screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS	Read	MF: DISPLAY A WITH FOREGROUND-COLOR 1 -> r:A	study	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138; HRLHLHPDF50B (ED 2.1 en)
+displayStatement	screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS	Read	MF: DISPLAY A WITH FOREGROUND-COLOR N -> r:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138; HRLHLHPDF50B (ED 2.1 en)
+displayStatement	screenEntryPhrase/foregroundPhrase/integer	FORE	Read	MF: DISPLAY A WITH FORE 1 -> r:A	nowhere	as today	as today	ours: no manual has BACK or FORE; kept to parse such programs, a number
+displayStatement	screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER IS	Read	MF: DISPLAY A WITH PROMPT CHARACTER IS B -> r:A r:B	nowhere	as today	as today	ours: no page has PROMPT in DISPLAY (HRLHLHPDF822IMG does not draw it); the character as in ACCEPT
+displayStatement	screenEntryPhrase/promptPhrase/identifier	PROMPT IS	Read	HITACHI: DISPLAY A AT LINE 1 WITH PROMPT IS B -> r:A r:B	nowhere	as today	as today	ours: no page has PROMPT in DISPLAY (HRLHLHPDF822IMG does not draw it); the character as in ACCEPT
+displayStatement	screenEntryPhrase/scrollPhrase/integer	SCROLL UP	Read	ACU: DISPLAY A LINE 1 SCROLL UP BY 3 LINES -> r:A	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138
+displayStatement	screenEntryPhrase/scrollPhrase/identifier	SCROLL UP	Read	ACU: DISPLAY A LINE 1 SCROLL UP BY N LINES -> r:A r:N	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-138
+displayStatement	screenEntryPhrase/sizePhrase/identifier	SIZE	Read	MF: DISPLAY A WITH SIZE N -> r:A r:N	study	as today	as today	picture HRLHLHPDF822IMG (ED 2.1 en; SIZE IS identifier-5); RM/COBOL LR 12, p. 310
+displayStatement	screenEntryPhrase/timePhrase/identifier	TIME	Read	RM: DISPLAY A LINE 1 BEFORE TIME N -> r:A r:N	nowhere	as today	as today	ours: no page has BEFORE TIME in DISPLAY (RM/COBOL, p. 303, does not draw it); the value as in ACCEPT
+displayStatement	screenEntryPhrase/timeoutPhrase/identifier	TIMEOUT	Read	GC: DISPLAY A LINE 1 WITH TIME-OUT AFTER N -> r:A r:N	study	as today	as today	ours: no page has TIME-OUT in DISPLAY (HRLHLHPDF822IMG does not draw it); the value as in ACCEPT
+displayStatement	screenEntryPhrase/timeoutPhrase/integer	TIMEOUT	Read	GC: DISPLAY A LINE 1 WITH TIME-OUT AFTER 10 -> r:A	test programs	as today	as today	ours: no page has TIME-OUT in DISPLAY (HRLHLHPDF822IMG does not draw it); the value as in ACCEPT
+displayStatement	positionSpecification/lin/identifier		Read	GC: DISPLAY (N, M) A -> r:A r:M r:N	test programs	as today	as today	HRLHLHDMSO01U908 (ED 2.1 en)
+displayStatement	positionSpecification/col/identifier		Read	GC: DISPLAY (N, M) A -> r:A r:M r:N	nowhere	as today	as today	HRLHLHDMSO01U908 (ED 2.1 en)
+displayStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+displayStatement	uponClause/mnemonicName/identifier		None	MF: DISPLAY A UPON B -> r:A a:B	study	changes	Read	ACUCOBOL-GT 8.1.3, p. 6-137; ACUCOBOL-GT 8.1.3, p. 6-139; ACUCOBOL-GT 8.1.3, p. 6-56
+divideStatement	identifier	DIVIDE	Read*	MF: DIVIDE N INTO M -> u:M r:N	study	as today	as today	picture HRLHLHPDF823IMG (ED 2.1 en)
+divideStatement	into/identifier	BY	Update	MF: DIVIDE N INTO M -> u:M r:N	study	as today	as today	picture HRLHLHPDF823IMG (ED 2.1 en)
+divideStatement	remainder/qualifiedDataName	REMAINDER	Write	MF: DIVIDE N BY M GIVING O REMAINDER Q -> r:M r:N w:O w:Q	study	as today	as today	picture HRLHLHPDF826IMG (ED 2.1 en)
+divideStatement	identifier	DIVIDE	Read*	MF: DIVIDE N INTO M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDF824IMG, HRLHLHPDF825IMG (ED 2.1 en)
+divideStatement	identifier	DIVIDE	Read*	MF: DIVIDE N INTO M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDF824IMG, HRLHLHPDF825IMG (ED 2.1 en)
+divideStatement	remainder/identifier	REMAINDER	Write	MF: DIVIDE N BY M GIVING O REMAINDER T9(I) -> r:I r:M r:N w:O w:TG9.T9	study	as today	as today	picture HRLHLHPDF826IMG (ED 2.1 en)
+dropStatement	identifier	DROP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+enableStatement	identifier	OUTPUT WITH KEY	Read	MF: ENABLE OUTPUT CDO WITH KEY A -> r:A ;; MF: ENABLE INPUT CDI WITH KEY A -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+enableStatement	identifier	OUTPUT WITH KEY	Read	MF: ENABLE OUTPUT CDO WITH KEY A -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+enableStatement	identifier	ENABLE WITH KEY	Read	RM: ENABLE CDX WITH KEY A -> r:A	test programs	as today	as today	RM/COBOL LR 12, p. 320
+enableStatement	identifier	ENABLE WITH	Read	HITACHI: ENABLE CDX WITH A -> r:A	nowhere	as today	as today	picture Hitachi 3021-3-605-60, p. 144 (ENABLE ... WITH identifier 1)
+enterStatement	identifier	ENTER GIVING	None,Write	GC: ENTER C "f" USING A N + 1 GIVING M -> a:A w:M r:N	nowhere	as today	as today	HPE COBOL Manual for TNS/E and TNS/X, p. 341
+enterStatement	using/arithmeticExpression	USING	Read	GC: ENTER C "f" USING A N + 1 GIVING M -> a:A w:M r:N	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+enterStatement	mnemonicName/identifier		None,Write	TANDEM: ENTER C "f" OF B USING A -> a:A w:B ;; GC: ENTER C "f" OF B USING A -> a:A w:B	study	changes	no use	HPE COBOL Manual for TNS/E and TNS/X, p. 340
+entryStatement	dataName	STDCALL LINKAGE USING	None	MF: ENTRY "E1" USING A -> a:A ;; MF: ENTRY "E1" USING BY REFERENCE A BY VALUE B RETURNING N -> a:A a:B a:N	study	any, meant	Any: a prototype	picture HRLHLHPDF902IMG (ED 2.1 en)
+entryStatement	integer	USING DELIMITED REPEATED	None	MF: ENTRY "E1" USING A REPEATED 1 TO 5 -> a:A	nowhere	any, meant	Any: a prototype	picture HRLHLHPDF902IMG (ED 2.1 en)
+entryStatement	integer	USING REPEATED TO	None	MF: ENTRY "E1" USING A REPEATED 1 TO 5 -> a:A	nowhere	any, meant	Any: a prototype	picture HRLHLHPDF902IMG (ED 2.1 en)
+entryStatement	dataName	USING DELIMITED GIVING	None	MF: ENTRY "E1" USING BY REFERENCE A BY VALUE B RETURNING N -> a:A a:B a:N	nowhere	any, meant	Any: a prototype	picture HRLHLHPDF902IMG (ED 2.1 en)
+entryStatement	mnemonicName/identifier		None	MF: ENTRY N "E1" -> a:N	study	no use	NoUse	picture HRLHLHPDF901IMG, HRLHLHPDF902IMG (ED 2.1 en; mnemonic-name)
+evaluateStatement	subject/arithmeticExpression		Read	MF: EVALUATE N + M WHEN O CONTINUE END-EVALUATE -> r:M r:N r:O	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	subject/condition		Read	MF: EVALUATE N > M WHEN TRUE CONTINUE END-EVALUATE -> r:M r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	subject/arithmeticExpression		Read	MF: EVALUATE N + M WHEN O CONTINUE END-EVALUATE -> r:M r:N r:O	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	subject/condition		Read	MF: EVALUATE N > M WHEN TRUE CONTINUE END-EVALUATE -> r:M r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	subject/identifier		Read	MF: EVALUATE N WHEN NOT M CONTINUE WHEN NOT O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	subject/arithmeticExpression		Read	MF: EVALUATE N + M WHEN O CONTINUE END-EVALUATE -> r:M r:N r:O	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/condition		Read	MF: EVALUATE TRUE WHEN N > M CONTINUE END-EVALUATE -> r:M r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/arithmeticExpression	NOT	Read	MF: EVALUATE N WHEN NOT M CONTINUE WHEN NOT O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/condition		Read	MF: EVALUATE TRUE WHEN N > M CONTINUE END-EVALUATE -> r:M r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/identifier	NOT	Read	MF: EVALUATE N WHEN NOT M CONTINUE WHEN NOT O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/arithmeticExpression	NOT	Read	MF: EVALUATE N WHEN NOT M CONTINUE WHEN NOT O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/rangeExpression/identifier	NOT	Read	MF: EVALUATE N WHEN NOT M THRU O CONTINUE END-EVALUATE -> r:M r:N r:O	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/rangeExpression/arithmeticExpression	NOT	Read	MF: EVALUATE N WHEN NOT M + 1 THRU O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/rangeExpression/identifier	THROUGH	Read	MF: EVALUATE N WHEN NOT M THRU O CONTINUE END-EVALUATE -> r:M r:N r:O	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/rangeExpression/arithmeticExpression	THROUGH	Read	MF: EVALUATE N WHEN NOT M + 1 THRU O + Q CONTINUE END-EVALUATE -> r:M r:N r:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+evaluateStatement	when/object/abbreviatedClassCondition/classType/name/integer		Read	MF: EVALUATE N WHEN NUMERIC CONTINUE END-EVALUATE -> r:N	test programs	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+examineStatement	identifier	EXAMINE	Read/Update	MF+VSC2: EXAMINE A REPLACING ALL "a" BY "b" -> u:A ;; MF+OSVS: EXAMINE A REPLACING ALL "a" BY "b" -> u:A ;; MF+OSVS: EXAMINE A TALLYING ALL "a" -> r:A	study	as today	as today	picture HRLHLHPDF904IMG, HRLHLHPDF905IMG (ED 2.1 en)
+execDLIStatement	dliStatement/option/where/fieldCondition/identifier	LE	Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+execDLIStatement	dliStatement/option/value/identifier		Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+execDLIStatement	dliStatement/option/value/identifier		Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+execStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	LE	Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	IBM: EXEC DLI GN USING PCB(N) SEGMENT(PA) INTO(B) SEGLENGTH(M) WHERE(K1<=A) END-EXEC -> r:A w:B r:M r:N	test programs	as today	as today	SC18-9698-01, p. 305
+exhibitStatement	identifier	EXHIBIT CHANGED NAMED	Read	MF: EXHIBIT CHANGED NAMED A N -> r:A r:N	study	as today	as today	HRLHLHPDF906 (ED 2.1 en)
+exhibitStatement	positionSpecification/lin/identifier		None	any by the model: None has no other access	test programs	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+exhibitStatement	positionSpecification/col/identifier		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+exhibitStatement	mnemonicName/identifier		None	MF+MS: EXHIBIT A UPON B -> r:A a:B	study	no use	NoUse	HRLHLHDMSO01U911 (ED 2.1 en); picture HRLHLHDMSO08IMG (ED 2.1 en)
+exitStatement	returningPhrase/identifier	GIVING	Read*	MF: EXIT PROGRAM GIVING N -> r:N	study	as today	as today	picture HRLHLHPDF911IMG (ED 2.1 en)
+exitStatement	returningPhrase/integer	GIVING	Read*	MF: EXIT PROGRAM GIVING 4 -> no USES	test programs	as today	as today	picture HRLHLHPDF911IMG (ED 2.1 en)
+exitStatement	raisingPhrase/identifier	RAISING	Read*	IBM: EXIT PROGRAM RAISING A -> r:A ;; MF: EXIT PROGRAM RAISING A -> r:A	nowhere	as today	as today	ISO/IEC FCD 1989:20xx (2010), p. 481
+exitStatement	returningPhrase/addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: EXIT PROGRAM GIVING ADDRESS OF PROGRAM A -> r:A	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+exitStatement	returningPhrase/addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: EXIT PROGRAM GIVING ADDRESS OF PROCEDURE A -> a:A	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+exitStatement	returningPhrase/addressOf/identifier	ADDRESS IN	Any	MF: EXIT PROGRAM GIVING ADDRESS OF A -> a:A	study	any, meant	Any: its address	general rule: its address
+freeStatement	qualifiedDataName	FREE ADDRESS OF	Update	MF: FREE P1 -> u:P1 ;; MF: FREE TP(I) -> r:I u:TPG.TP	study	as today	as today	SC27-8713-03, p. 345
+freeStatement	identifier	FREE ADDRESS OF	Update	MF: FREE ADDRESS OF L1 -> a:L1	study	as today	as today	SC27-8713-03, p. 345
+generateStatement	dataName	GENERATE	None	MF: GENERATE N -> a:N	study	no use	NoUse	ours: a report group; report_groups.rs has its uses
+goToStatement	dependingOn/identifier	DEPENDING	None,Read	MF: GO TO END-P Q-P DEPENDING ON N -> r:N	study	as today	as today	picture HRLHLHPDF914IMG (ED 2.1 en)
+goToStatement	procedureName/sectionName/name/integer		None	MF: GO TO 100 -> no USES	test programs	no use	NoUse	ours: a name of a paragraph or section, a number too, is no item
+gobackStatement	identifier	GOBACK GIVING	Read*	MF: GOBACK GIVING N -> r:N	study	as today	as today	picture HRLHLHPDF912IMG (ED 2.1 en)
+gobackStatement	integer	GOBACK GIVING	Read*	MF: GOBACK GIVING 4 -> no USES	test programs	as today	as today	picture HRLHLHPDF912IMG (ED 2.1 en)
+gobackStatement	arithmeticExpression	GOBACK GIVING	Read	MF: GOBACK RETURNING N + 1 -> r:N	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+gobackStatement	raisingPhrase/identifier	RAISING	Read*	MF: GOBACK RAISING A -> r:A	nowhere	as today	as today	ISO/IEC FCD 1989:20xx (2010), p. 489
+gobackStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: GOBACK GIVING ADDRESS OF PROGRAM A -> r:A	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+gobackStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: GOBACK GIVING ADDRESS OF PROCEDURE A -> a:A	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+gobackStatement	addressOf/identifier	ADDRESS IN	Any	MF: GOBACK GIVING ADDRESS OF A -> a:A	study	any, meant	Any: its address	general rule: its address
+ifStatement	condition	IF	Read	MF: IF N > M CONTINUE END-IF -> r:M r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+initializeStatement	identifier	INITIALIZE	Write	MF: INITIALIZE G1 REPLACING ALPHANUMERIC BY A -> r:A w:G1.X w:G1.Y	study	as today	as today	picture HRLHLHPDF916IMG (ED 2.1 en)
+initializeStatement	replacing/entry/identifier	BY	Read	MF: INITIALIZE G1 REPLACING ALPHANUMERIC BY A -> r:A w:G1.X w:G1.Y	study	as today	as today	picture HRLHLHPDF916IMG (ED 2.1 en)
+inspectStatement	identifier	INSPECT	Read/Update	MF: INSPECT A TALLYING N FOR ALL B -> r:A r:B u:N	study	as today	as today	picture HRLHLHPDF917IMG (ED 2.1 en)
+inspectStatement	convertingPhrase/identifier	CONVERTING	Read*	MF: INSPECT A CONVERTING B TO C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDF920IMG (ED 2.1 en)
+inspectStatement	convertingPhrase/identifier	CONVERTING TO	Read*	MF: INSPECT A CONVERTING B TO C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDF920IMG (ED 2.1 en)
+inspectStatement	tallyingPhrase/qualifiedDataName	TALLYING	Update	MF: INSPECT A TALLYING N FOR ALL B -> r:A r:B u:N	study	as today	as today	picture HRLHLHPDF917IMG (ED 2.1 en)
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	ALL	Read*	MF: INSPECT A TALLYING N FOR ALL B -> r:A r:B u:N	nowhere	as today	as today	picture HRLHLHPDF917IMG (ED 2.1 en)
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	LEADING	Read*	MF: INSPECT A TALLYING T9(I) FOR LEADING B -> r:A r:B r:I u:TG9.T9	nowhere	as today	as today	picture HRLHLHPDF917IMG (ED 2.1 en)
+inspectStatement	replacingPhrase/replacingCharactersPhrase/identifier	CHARACTERS BY	Read*	MF: INSPECT A REPLACING CHARACTERS BY B BEFORE C -> u:A r:B r:C	test programs	as today	as today	picture HRLHLHPDF918IMG (ED 2.1 en)
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	ALL	Read*	MF: INSPECT A REPLACING ALL B BY C AFTER INITIAL D -> u:A r:B r:C r:D	nowhere	as today	as today	picture HRLHLHPDF918IMG (ED 2.1 en)
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	LEADING	Read*	MF: INSPECT A REPLACING LEADING B BY C -> u:A r:B r:C	nowhere	as today	as today	picture HRLHLHPDF918IMG (ED 2.1 en)
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	BEFORE	Read*	MF: INSPECT A REPLACING CHARACTERS BY B BEFORE C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDF918IMG (ED 2.1 en)
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	AFTER INITIAL OR	Read*	MF: INSPECT A REPLACING ALL B BY C AFTER INITIAL D -> u:A r:B r:C r:D ;; MF: INSPECT A REPLACING CHARACTERS BY B AFTER INITIAL C OR D -> u:A r:B r:C r:D	nowhere	as today	as today	picture HRLHLHPDF918IMG (ED 2.1 en)
+inspectStatement	tallyingPhrase/identifier	TALLYING	Update	MF: INSPECT A TALLYING T9(I) FOR LEADING B -> r:A r:B r:I u:TG9.T9	study	as today	as today	picture HRLHLHPDF917IMG (ED 2.1 en)
+invokeStatement	plainIdentifier	INVOKE AWAIT	Read*	MF: INVOKE A AS B "m" -> u:A r:B ;; MF: INVOKE A AS B C -> u:A r:B r:C	nowhere	any, meant	Any: by reference	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AWAIT AS	Read*	MF: INVOKE A AS B C -> u:A r:B r:C ;; MF: INVOKE AWAIT OB B -> r:B r:OB	test programs	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AS	Read*	MF: INVOKE A AS B "m" -> u:A r:B ;; MF: INVOKE A AS B C -> u:A r:B r:C	nowhere	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AWAIT	Read*	MF: INVOKE OB B -> r:B r:OB ;; MF: INVOKE AWAIT OB B -> r:B r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AWAIT AS	Read*	MF: INVOKE OB B -> r:B r:OB	test programs	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AS OBJECT	Read*	MF: INVOKE OB AS OBJECT B -> r:B r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE AWAIT	Read*	MF: INVOKE OB B -> r:B r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	AS OBJECT USING	Any!,Length,Read*	MF: INVOKE OB "m" USING A -> u:A r:OB	study	any, meant	Any: by reference	picture HRLHLHPDF922IMG (ED 2.1 en; BY REFERENCE identifier-3)
+invokeStatement	identifier	CONTENT LENGTH OF	Length	MF: INVOKE OB "m" USING BY CONTENT LENGTH OF A -> l:A r:OB	nowhere	as today	as today	general rule: its length
+invokeStatement	identifier	USING CONTENT LENGTH	Length	MF: INVOKE OB "m" USING BY CONTENT LENGTH A -> l:A r:OB	nowhere	as today	as today	general rule: its length
+invokeStatement	identifier	USING BY CONTENT	Length,Read*	MF: INVOKE OB "m" USING BY CONTENT A -> r:A r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	arithmeticExpression	USING BY CONTENT	Length,Read	MF: INVOKE OB "m" USING BY CONTENT N + M -> r:M r:N r:OB	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+invokeStatement	identifier	VALUE LENGTH OF	Length	MF: INVOKE OB "m" USING BY VALUE LENGTH OF A -> l:A r:OB	nowhere	as today	as today	general rule: its length
+invokeStatement	identifier	USING VALUE LENGTH	Length	MF: INVOKE OB "m" USING BY VALUE LENGTH A -> l:A r:OB	nowhere	as today	as today	general rule: its length
+invokeStatement	integer	INVOKE USING VALUE	Length,Read*	MF: INVOKE OB "m" USING BY VALUE 5 SIZE IS 4 -> r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	integer	VALUE SIZE IS	Read*	MF: INVOKE OB "m" USING BY VALUE 5 SIZE IS 4 -> r:OB	nowhere	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	integer	USING VALUE SIZE	Read*	MF: INVOKE OB "m" USING BY VALUE 5 SIZE 4 -> r:OB	nowhere	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	integer	INVOKE USING VALUE	Length,Read*	MF: INVOKE OB "m" USING BY VALUE 5 SIZE IS 4 -> r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	identifier	INVOKE USING VALUE	Length,Read*	MF: INVOKE OB "m" USING BY VALUE N -> r:N r:OB	nowhere	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en)
+invokeStatement	arithmeticExpression	INVOKE USING VALUE	Length,Read	MF: INVOKE OB "m" USING BY VALUE N + M -> r:M r:N r:OB	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+invokeStatement	identifier	INVOKE USING NAMED	Any!,Read*	HITACHI: INVOKE OB "m" USING BY CONTENT A NAMED B -> r:A r:B r:OB ;; HITACHI: INVOKE OB "m" USING BY VALUE 5 NAMED B -> r:B r:OB ;; HITACHI: INVOKE OB "m" USING NAMED B -> u:B r:OB	nowhere	becomes open	none: any and form	ours: check reads NAMED as the name of an item, so no statement shows the place; no page read
+invokeStatement	identifier	INVOKE GIVING INTO	Write*	MF: INVOKE OB "m" GIVING INTO N -> u:N r:OB	nowhere	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en; RETURNING, GIVING, INTO identifier-9)
+invokeStatement	identifier	INVOKE GIVING	Write*	MF: INVOKE OB "m" GIVING N -> u:N r:OB	study	as today	as today	picture HRLHLHPDF922IMG (ED 2.1 en; RETURNING, GIVING, INTO identifier-9)
+invokeStatement	onException/qualifiedDataName	EXCEPTION	Any!,Read*,Write*	FUJITSU: INVOKE OB "m" USING BY CONTENT A RETURNING M ON EXCEPTION N CONTINUE -> r:A w:M w:N r:OB ;; FUJITSU: INVOKE OB "m" USING BY CONTENT A ON EXCEPTION N CONTINUE -> r:A r:N r:OB ;; FUJITSU: INVOKE OB "m" ON EXCEPTION N CONTINUE -> r:N r:OB ;; IBM: INVOKE OB "m" ON EXCEPTION N CONTINUE -> r:N r:OB	study	becomes open	none: any and form	ours: no page has a name after ON EXCEPTION of these; today the answer is that of the phrase before it
+invokeStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: INVOKE OB "m" USING ADDRESS OF PROGRAM A -> r:A r:OB	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+invokeStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	ISO: INVOKE OB "m" USING ADDRESS OF FUNCTION A -> a:A r:OB	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+invokeStatement	addressOf/identifier	ADDRESS IN	Any	MF: INVOKE OB "m" USING ADDRESS OF A -> a:A r:OB	study	any, meant	Any: its address	general rule: its address
+jsonGenerateStatement	identifier	JSON GENERATE	Write*	MF: JSON GENERATE DOCU FROM G1 COUNT CHARACTERS IN N -> w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 370; SC27-8713-03, p. 374
+jsonGenerateStatement	identifier	JSON GENERATE FROM	Read*	MF: JSON GENERATE DOCU FROM G1 COUNT CHARACTERS IN N -> w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 370; SC27-8713-03, p. 374
+jsonGenerateStatement	identifier	FROM COUNT BYTES	Write*	MF: JSON GENERATE DOCU FROM G1 COUNT BYTES IN N -> w:DOCU r:G1 w:N	nowhere	as today	as today	SC27-8713-03, p. 370; SC27-8713-03, p. 374
+jsonGenerateStatement	identifier	FROM COUNT CHARACTERS	Write*	MF: JSON GENERATE DOCU FROM G1 COUNT CHARACTERS IN N -> w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 370; SC27-8713-03, p. 374
+jsonGenerateStatement	indicating/identifier		Read	IBM: JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING "Y" IN A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 374
+jsonGenerateStatement	indicating/identifier	NULL USING IN	Read	IBM: JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING "Y" IN A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 374
+jsonGenerateStatement	indicating/identifier	NULL USING	Read	IBM: JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 374
+jsonGenerateStatement	naming/identifier		None	IBM: JSON GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" SUPPRESS Y OF G1 WHEN SPACES -> w:DOCU r:G1	study	no use	NoUse	SC27-8713-03, p. 370
+jsonGenerateStatement	suppression/identifier		None	IBM: JSON GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" SUPPRESS Y OF G1 WHEN SPACES -> w:DOCU r:G1	study	no use	NoUse	SC27-8713-03, p. 370
+jsonGenerateStatement	converting/identifier		Read	IBM: JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON BOOLEAN USING A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 378; SC27-8713-03, p. 378
+jsonGenerateStatement	converting/identifier	JSON BOOLEAN	Read	IBM: JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON BOOLEAN USING A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 378; SC27-8713-03, p. 378
+jsonGenerateStatement	converting/identifier		Read	IBM: JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON NULL USING A -> r:A w:DOCU r:G1 r:G1.X	test programs	as today	as today	SC27-8713-03, p. 378; SC27-8713-03, p. 378
+jsonGenerateStatement	converting/identifier	NULL USING	Read	IBM: JSON GENERATE DOCU FROM G1 CONVERTING X OF G1 TO JSON NULL USING A -> r:A w:DOCU r:G1 r:G1.X	nowhere	as today	as today	SC27-8713-03, p. 378; SC27-8713-03, p. 378
+jsonGenerateStatement	jsonEncoding/identifier	ENCODING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+jsonGenerateStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+jsonParseStatement	jsonEncoding/identifier	ENCODING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+jsonParseStatement	identifier	JSON PARSE	Read	IBM: JSON PARSE DOCU INTO G1 -> r:DOCU w:G1	study	as today	as today	SC27-8713-03, p. 383
+jsonParseStatement	identifier	JSON PARSE INTO	Write	IBM: JSON PARSE DOCU INTO G1 -> r:DOCU w:G1	study	as today	as today	SC27-8713-03, p. 383
+jsonParseStatement	identifier	PARSE INTO SUPPRESS	Write	IBM: JSON PARSE DOCU INTO G1 SUPPRESS X OF G1 -> r:DOCU w:G1 w:G1.X	test programs	changes	no use	SC27-8713-03, p. 389; 5REaL_eZtlBY1RU2381z3w (VC 12.0 en)
+jsonParseStatement	naming/identifier		None	IBM: JSON PARSE DOCU INTO G1 NAME OF X OF G1 IS "x" -> r:DOCU w:G1	study	no use	NoUse	SC27-8713-03, p. 383
+jsonParseStatement	ignoring/identifier	NULL FOR	None	IBM: JSON PARSE DOCU INTO G1 IGNORING JSON NULL FOR X OF G1 -> r:DOCU w:G1	test programs	no use	NoUse	SC27-8713-03, p. 383
+jsonParseStatement	indicating/identifier		Write	IBM: JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING "Y" AND "N" IN A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 386; SC27-8713-03, p. 384
+jsonParseStatement	indicating/identifier	NULL AND IN	Write	IBM: JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING "Y" AND "N" IN A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 386; SC27-8713-03, p. 384
+jsonParseStatement	indicating/identifier	NULL AND IN	Write	MF: JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING "Y" AND "N" IN A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 386; SC27-8713-03, p. 384
+jsonParseStatement	indicating/identifier	NULL USING	Write	IBM: JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 386; SC27-8713-03, p. 384
+jsonParseStatement	indicating/identifier	NULL AND	Write	IBM: JSON PARSE DOCU INTO G1 INDICATING X OF G1 IS JSON NULL USING A AND B -> w:A w:B r:DOCU w:G1 w:G1.X	nowhere	as today	as today	SC27-8713-03, p. 386; SC27-8713-03, p. 384
+jsonParseStatement	converting/identifier		Write	IBM: JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 389; SC27-8713-03, p. 390
+jsonParseStatement	converting/identifier	JSON BOOLEAN	Write	IBM: JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A -> w:A r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 389; SC27-8713-03, p. 390
+jsonParseStatement	converting/identifier	BOOL USING	Write	IBM: JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A AND B -> w:A w:B r:DOCU w:G1 w:G1.X	nowhere	as today	as today	SC27-8713-03, p. 389; SC27-8713-03, p. 390
+jsonParseStatement	converting/identifier	JSON BOOLEAN	Write	IBM: JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING A AND B -> w:A w:B r:DOCU w:G1 w:G1.X	test programs	as today	as today	SC27-8713-03, p. 389; SC27-8713-03, p. 390
+jsonParseStatement	converting/identifier	NULL USING	Write	IBM: JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON NULL USING A -> w:A r:DOCU w:G1 w:G1.X	nowhere	as today	as today	SC27-8713-03, p. 389; SC27-8713-03, p. 390
+jsonParseStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+lockFileStatement	timeLimit/identifier	TIME LIMIT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+mergeStatement	keyArea/identifier	KEY AREA	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+mergeStatement	key/qualifiedDataName	ON IS	Read	MF: MERGE S1 ON ASCENDING KEY IS SK1 USING F1 F4 GIVING F3 -> w(i):FS1 w(i):FS3 a(i):L4 a(i):LN4 a(i):RK3 r:SR1.SK1	study	as today	as today	picture HRLHLHPDFA01IMG (ED 2.1 en)
+mergeStatement	output/procedureName/name/integer		None	MF: MERGE S1 ON ASCENDING KEY SK1 USING F1 F4 OUTPUT PROCEDURE 200 -> w(i):FS1 a(i):L4 a(i):LN4 r:SR1.SK1	test programs	no use	NoUse	picture HRLHLHPDFA01IMG, HRLHLHPDFC15IMG (ED 2.1 en; procedure-name)
+moveStatement	conversion/identifier	CONV	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+moveStatement	conversion/identifier	CONVERSION TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+moveStatement	corresponding/identifier	CORR	Any	MF: MOVE CORRESPONDING G1 TO G2 -> r:G1.X w:G2.X	study	any, meant	Any: the pairs	picture HRLHLHPDFA03IMG (ED 2.1 en)
+moveStatement	identifier	MOVE TO	Write	MF: MOVE A TO B C -> r:A w:B w:C	study	as today	as today	picture HRLHLHPDFA02IMG (ED 2.1 en)
+moveStatement	identifier	MOVE TO	Write	MF: MOVE A TO B C -> r:A w:B w:C	study	as today	as today	picture HRLHLHPDFA02IMG (ED 2.1 en)
+moveStatement	sending/identifier		Read	MF: MOVE A TO B C -> r:A w:B w:C	study	as today	as today	picture HRLHLHPDFA02IMG (ED 2.1 en)
+moveStatement	identifier	MOVE TO	Write	MF: MOVE A TO B C -> r:A w:B w:C	study	as today	as today	picture HRLHLHPDFA02IMG (ED 2.1 en)
+multiplyStatement	identifier	MULTIPLY	Read*	MF: MULTIPLY N BY M -> u:M r:N	study	as today	as today	picture HRLHLHPDFA04IMG (ED 2.1 en)
+multiplyStatement	by/identifier	BY	Update	MF: MULTIPLY N BY M -> u:M r:N	study	as today	as today	picture HRLHLHPDFA04IMG (ED 2.1 en)
+multiplyStatement	identifier	MULTIPLY	Read*	MF: MULTIPLY N BY M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDFA05IMG (ED 2.1 en)
+multiplyStatement	giving/identifier	GIVING	Write	MF: MULTIPLY N BY M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDFA05IMG (ED 2.1 en)
+onStatement	identifier	ON	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+onStatement	identifier	ON AND EVERY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+onStatement	identifier	AND EVERY UNTIL	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+openStatement	retryPhrase/identifier	RETRY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+openStatement	retryPhrase/integer	RETRY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+openStatement	retryPhrase/identifier	RETRY FOR	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+openStatement	retryPhrase/integer	RETRY FOR	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+openStatement	identifier	OPEN	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	usingResource/condition	USING AUTO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	handlePhrase/identifier	HANDLE IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	handlePhrase/identifier	HANDLE IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	sectionArguments/identifier	RETURNING	None	MF: PERFORM Q-S (A N + 1) RETURNING M -> a:A a:M a:N	test programs	any, meant	Any: by reference	picture enterprise-developer-9.0-ja GUID-BDFEB990, GUID-D8820FEE on GUID-FF194F09
+performStatement	varyingThrough/dataName	VARYING KEY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/dataName	KEY AS VALUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/dataName	VARYING VALUE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/dataName	VALUE AS KEY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/dataName	VARYING AUTO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/dataName	VARYING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	varyingThrough/identifier	VARYING THROUGH	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	usingResource/dataName	USING AUTO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	usingResource/dataName	USING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	usingResource/dataName	USING AS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+performStatement	times/identifier		Read	MF: PERFORM N TIMES CONTINUE END-PERFORM -> r:N	study	as today	as today	picture HRLHLHPDFB14IMG (ED 2.1 en)
+performStatement	times/integer		Read	MF: PERFORM 3 TIMES CONTINUE END-PERFORM -> no USES	test programs	as today	as today	picture HRLHLHPDFB14IMG (ED 2.1 en)
+performStatement	until/condition	UNTIL	Read	MF: PERFORM Q-P UNTIL N > 1 -> r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+performStatement	until/condition	UNTIL	Read	MF: PERFORM Q-P UNTIL N > 1 -> r:N	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+performStatement	varying/identifier	VARYING	Write	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	study	as today	as today	picture HRLHLHPDFB16IMG (ED 2.1 en)
+performStatement	varying/until/condition	UNTIL	Read	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+performStatement	varying/after/identifier	AFTER	Write	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	study	as today	as today	picture HRLHLHPDFB16IMG (ED 2.1 en)
+performStatement	varying/after/until/condition	UNTIL	Read	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+performStatement	varying/after/by/identifier	BY	Read	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	study	as today	as today	picture HRLHLHPDFB16IMG (ED 2.1 en)
+performStatement	varying/after/by/arithmeticExpression	BY	Read	MF: PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q + 1 UNTIL O > 3 -> r:M r:N u:N w:N r:O u:O w:O r:Q	nowhere	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+performStatement	sectionArguments/sectionArgument/argument/identifier		None	MF: PERFORM Q-S (A N + 1) RETURNING M -> a:A a:M a:N	study	any, meant	Any: by reference	picture enterprise-developer-9.0-ja GUID-BDFEB990, GUID-D8820FEE on GUID-FF194F09
+performStatement	sectionArguments/sectionArgument/argument/arithmeticExpression		None	MF: PERFORM Q-S (A N + 1) RETURNING M -> a:A a:M a:N	test programs	any, meant	Any: by reference	picture enterprise-developer-9.0-ja GUID-BDFEB990, GUID-D8820FEE on GUID-FF194F09
+performStatement	procedureName/sectionName/name/integer		None	MF: PERFORM 100 -> no USES	test programs	no use	NoUse	ours: a name of a paragraph or section, a number too, is no item
+raiseStatement	identifier	RAISE	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	retryPhrase/identifier	RETRY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	retryPhrase/integer	RETRY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	retryPhrase/identifier	RETRY FOR	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	retryPhrase/integer	RETRY FOR	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	timeLimit/identifier	TIME LIMIT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	formatPhrase/identifier	FORMAT IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	startingPhrase/identifier	STARTING AT LINE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	terminalPhrase/identifier	TERMINAL	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	indicatorsPhrase/identifier	INDIC	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	nullMapPhrase/identifier	NULL-MAP IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	rollingPhrase/identifier	ROLLING LINES	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	rollingPhrase/identifier	ROLLING THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	identifier_format2	READ PREVIOUS INTO	Write	MF: READ F1 PREVIOUS INTO A -> w:A w(i):FS1 w(i):R1 ;; MF: READ F1 INTO A -> w:A w(i):FS1 w(i):R1	study	as today	as today	picture HRLHLHPDFB06IMG (ED 2.1 en)
+readStatement	identifier_format2	READ PREVIOUS INTO	Write	MF: READ F1 PREVIOUS INTO A -> w:A w(i):FS1 w(i):R1 ;; ACU: READ F1 NEXT WITH LOCK INTO A -> w:A w(i):FS1 w(i):R1	study	as today	as today	picture HRLHLHPDFB06IMG, HRLHLHPDFB08IMG (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-300; RM/COBOL LR 12, p. 379
+readStatement	qualifiedDataName	READ REVERSED KEY	Read	TANDEM: READ F2 REVERSED KEY IS K2 -> w(i):FS2 w(i):R2 a(i):R2.A2 r:R2.K2	study	as today	as today	HPE COBOL Manual for TNS/E and TNS/X, p. 429
+readStatement	qualifiedDataName	READ KEY	Read	FUJITSU: READ F2 KEY IS K2 A2 -> w(i):FS2 w(i):R2 r:R2.A2 r:R2.K2 ;; MF: READ F2 KEY IS K2 -> w(i):FS2 w(i):R2 a(i):R2.A2 r:R2.K2	nowhere	as today	as today	NetCOBOL V12.2, p. 338
+readStatement	promptItem/identifier	WITH PROMPT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+readStatement	identifier	READ PREVIOUS INTO	Write	MF: READ F1 PREVIOUS INTO A -> w:A w(i):FS1 w(i):R1 ;; ACU: READ F1 NEXT WITH LOCK INTO A -> w:A w(i):FS1 w(i):R1	study	as today	as today	picture HRLHLHPDFB06IMG, HRLHLHPDFB08IMG (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-300; RM/COBOL LR 12, p. 379
+receiveStatement	dataName	RECEIVE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	dataName	RECEIVE FROM THREAD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	identifier	FROM THREAD BEFORE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	dataName	THREAD THREAD IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	identifier	FROM THREAD SIZE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	identifier	THREAD STATUS IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	identifier	RECEIVE MESSAGE	Write	MF: RECEIVE CDI MESSAGE INTO A -> w:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+receiveStatement	identifier	RECEIVE SEGMENT INTO	Write	MF: RECEIVE CDI MESSAGE INTO A -> w:A ;; MF: RECEIVE CDI SEGMENT INTO A -> w:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+receiveStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+receiveStatement	numeric/integer		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+releaseStatement	identifier	RELEASE FROM	Read	MF: RELEASE SR1 FROM A -> r:A w:SR1	study	as today	as today	picture HRLHLHPDFB11IMG (ED 2.1 en)
+releaseStatement	recordName/identifier		Read/Write	MF: RELEASE SR1 FROM A -> r:A w:SR1 ;; MF: RELEASE SR1 -> r:SR1	study	as today	as today	picture HRLHLHPDFB11IMG (ED 2.1 en)
+replyStatement	identifier	REPLY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	identifier	UPON FIRST FIELD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	integer	UPON WINDOW AUTO-SHIFT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	integer	HELP COLUMN NUMBER	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	dataName	HELP COLUMN NUMBER	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	integer	HELP COLUMN THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	dataName	HELP COLUMN THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+replyStatement	mnemonicName/identifier		None	HITACHI: REPLY A UPON B -> a:A a:B	study	no use	NoUse	picture Hitachi 3021-3-605-60, p. 291 (UPON WINDOW or a mnemonic name)
+resetCollectionStatement	identifier	RESET	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+resumeStatement	procedureName/sectionName/name/integer		None	FUJITSU: RESUME AT 100 -> no USES ;; MF: RESUME AT 100 -> no USES ;; ISO: RESUME AT 100 -> no USES	test programs	no use	NoUse	ours: a name of a paragraph or section, a number too, is no item
+returnStatement	into/identifier	INTO	Write	MF: RETURN S1 INTO A AT END CONTINUE END-RETURN -> w:A w(i):SR1	study	as today	as today	picture HRLHLHPDFB12IMG (ED 2.1 en)
+rewriteStatement	retryPhrase/identifier	RETRY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	retryPhrase/integer	RETRY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	retryPhrase/identifier	RETRY FOR	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	retryPhrase/integer	RETRY FOR	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	formatPhrase/identifier	FORMAT IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	startingPhrase/identifier	STARTING AT LINE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	terminalPhrase/identifier	TERMINAL	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	indicatorsPhrase/identifier	INDIC	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	nullMapPhrase/identifier	NULL-MAP IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	rollingPhrase/identifier	ROLLING LINES	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	rollingPhrase/identifier	ROLLING THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	qualifiedDataName	REWRITE KEY IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+rewriteStatement	identifier	KEY IS FROM	Read	MF: REWRITE R1 KEY IS B FROM A -> r:A a:B w(i):FS1 w:R1	study	as today	as today	picture HRLHLHPDFC02IMG, HRLHLHPDFC03IMG, HRLHLHPDFC40IMG (ED 2.1 en)
+rewriteStatement	identifier	REWRITE KEY KEY	Read	MF: REWRITE R1 FROM A KEY B -> r:A r:B w(i):FS1 w:R1	nowhere	as today	as today	picture j11 GUID-7FC564F6 on GUID-54161CCB (KEY key-identifier)
+rewriteStatement	recordName/identifier		Read/Write	MF: REWRITE R1 FROM A -> r:A w(i):FS1 w:R1 ;; MF: REWRITE R1 -> w(i):FS1 r:R1	study	as today	as today	picture HRLHLHPDFC02IMG, HRLHLHPDFC03IMG, HRLHLHPDFC40IMG (ED 2.1 en)
+searchStatement	identifier	SEARCH ALL	Read	MF: SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH -> r:A r:KG.KT r:KG.KT.KK w(i):KX	study	as today	as today	picture HRLHLHPDFC06IMG (ED 2.1 en)
+searchStatement	when/condition	WHEN	Read	MF: SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH -> r:A r:KG.KT r:KG.KT.KK w(i):KX	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+searchStatement	identifier	SEARCH	Read	MF: SEARCH T VARYING N WHEN T(IX) = A CONTINUE END-SEARCH -> r:A r:IX u(i):IX u:N r:TG.T	study	as today	as today	picture HRLHLHPDFC05IMG (ED 2.1 en)
+searchStatement	identifier	SEARCH VARYING	Update	MF: SEARCH T VARYING N WHEN T(IX) = A CONTINUE END-SEARCH -> r:A r:IX u(i):IX u:N r:TG.T	study	as today	as today	picture HRLHLHPDFC05IMG (ED 2.1 en)
+searchStatement	when/condition	WHEN	Read	MF: SEARCH T VARYING N WHEN T(IX) = A CONTINUE END-SEARCH -> r:A r:IX u(i):IX u:N r:TG.T	study	as today	as today	general rule: a value (an expression, a condition, a subject or an object)
+sendStatement	dataName	SEND	Read	ACU: SEND A TO THREAD B -> r:A r:B	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-325
+sendStatement	dataName	SEND TO THREAD	Read	ACU: SEND A TO THREAD B -> r:A r:B	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-325
+sendStatement	identifier	SEND FROM	Read	MF: SEND CDO FROM A -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+sendStatement	identifier	SEND	Read	MF: SEND CDO FROM A WITH B -> r:A r:B	test programs	as today	as today	picture Hitachi 3021-3-605-60, p. 145 (WITH identifier 2); additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+sendStatement	integer	SEND WITH AFTER	Read	MF: SEND CDO FROM A WITH EMI AFTER ADVANCING 3 LINES -> r:A	test programs	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+sendStatement	identifier	SEND WITH AFTER	Read	MF: SEND CDO FROM A WITH EMI AFTER ADVANCING N LINES -> r:A r:N	nowhere	as today	as today	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+sendStatement	identifier	SEND BEFORE RECEIVING	Write	HITACHI: SEND CDX FROM A BEFORE RECEIVING MESSAGE INTO B -> r:A w:B	nowhere	as today	as today	picture Hitachi 3021-3-605-60, p. 145 (BEFORE RECEIVING MESSAGE INTO identifier 4)
+sendStatement	identifier	SEND PAGE CONTROL	Read	HITACHI: SEND CDX FROM A PAGE CONTROL IS B -> r:A r:B	nowhere	as today	as today	picture Hitachi 3021-3-605-60, p. 145 (PAGE CONTROL IS identifier 3)
+sendStatement	mnemonicName/identifier		None	MF: SEND CDO FROM A WITH EMI AFTER ADVANCING B -> r:A r:B	study	no use	NoUse	additional-topics-13 (Additional Topics, HP-UX and MPE/iX 5.0)
+serviceStatement	identifier	SERVICE RELOAD	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	environment/identifier	ENVIRONMENT	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	configuration/identifier	CONFIGURATION	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	to/identifier	TO	Read	MF: SET P1 TO P2 -> w:P1 r:P2	study	as today	as today	picture HRLHLHPDFC12IMG, HRLHLHPDFC10IMG (ED 2.1 en)
+setStatement	environment/identifier		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	to/identifier	TO	Read	MF: SET P1 TO P2 -> w:P1 r:P2 ;; MF: SET IX TO N -> w:IX r:N	study	as today	as today	picture HRLHLHPDFC12IMG, HRLHLHPDFC10IMG (ED 2.1 en)
+setStatement	filePrefix/identifier	FILE-PREFIX TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	windowOf/identifier	INPUT WINDOW TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	exceptionValues/identifier	EXCEPTION	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	exceptionValues/integer	EXCEPTION	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	SET FIELD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	integer	BACK KEY TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	integer	SET FIXED-SCROLL-LINE TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	integer	SET FIXED-SCROLL-LINE TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	SET	byword	HITACHI: SET FIELD A TO ATTRIBUTE -> a:A ;; HITACHI: SET A TO B WITH C -> a:A a:B a:C	test programs	open	none: any and form	no page read; the model had an answer which the program does not give
+setStatement	identifier	SET TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	SET TO WITH	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	SET	byword	HITACHI: SET A TO B WITH C -> a:A a:B a:C ;; HITACHI: SET B WITH C TO A -> a:A a:B a:C	test programs	open	none: any and form	no page read; the model had an answer which the program does not give
+setStatement	identifier	SET WITH	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	SET WITH TO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	setSizes/sizeOf/identifier	SIZE OF	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	setSizes/identifier		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	setSizes/integer		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+setStatement	identifier	CONTENT OF CONTENT	byword	MF: SET CONTENT OF AR TO ("a" "b") -> w:AR	nowhere	as today	as today	picture GUID-924AD690; djy1776928851455 (VC 12.0 en)
+setStatement	identifier	CONTENT OF SIZE	Length,byword	MF: SET SIZE OF DL UP BY N -> u:DL r:N ;; MF: SET LENGTH OF DL UP BY N -> r:DL r:N	nowhere	changes	ReadWrite of the item	djy1776928851455 (VC 12.0 en); djy1776928851455 (VC 12.0 en); SC27-8713-03, p. 446
+setStatement	up/identifier	UP BY	Read	MF: SET IX UP BY N -> u:IX r:N ;; MF: SET P1 UP BY N -> r:N u:P1	study	as today	as today	djy1776928851455 (VC 12.0 en)
+setStatement	up/integer	UP BY	Read	MF: SET IX UP BY N -> u:IX r:N ;; MF: SET IX UP BY 1 -> u:IX	test programs	as today	as today	djy1776928851455 (VC 12.0 en)
+setStatement	down/identifier	DOWN BY	Read	MF: SET IX DOWN BY N -> u:IX r:N	nowhere	as today	as today	djy1776928851455 (VC 12.0 en)
+setStatement	down/integer	DOWN BY	Read	MF: SET IX DOWN BY 1 -> u:IX	test programs	as today	as today	djy1776928851455 (VC 12.0 en)
+setStatement	up/identifier	UP BY	Read	MF: SET IX UP BY N -> u:IX r:N ;; MF: SET ADDRESS OF L1 UP BY N -> a:L1 r:N	study	as today	as today	picture HRLHLHPDFC11IMG, HRLHLHPDFC13IMG (ED 2.1 en)
+setStatement	up/integer	UP BY	Read	MF: SET IX UP BY 1 -> u:IX	test programs	as today	as today	picture HRLHLHPDFC11IMG, HRLHLHPDFC13IMG (ED 2.1 en)
+setStatement	down/identifier	DOWN BY	Read	MF: SET IX DOWN BY N -> u:IX r:N	nowhere	as today	as today	picture HRLHLHPDFC11IMG, HRLHLHPDFC13IMG (ED 2.1 en)
+setStatement	down/integer	DOWN BY	Read	MF: SET IX DOWN BY 1 -> u:IX	test programs	as today	as today	picture HRLHLHPDFC11IMG, HRLHLHPDFC13IMG (ED 2.1 en)
+setStatement	identifier	SET SIZE	byword	MF: SET SIZE OF AR TO 3 -> w:AR ;; MF: SET SIZE OF DL TO N -> w:DL r:N	nowhere	changes	ReadWrite of the item	djy1776928851455 (VC 12.0 en)
+setStatement	qualifiedDataName	SET	Length,byword	MF: SET P1 TO P2 -> w:P1 r:P2 ;; MF: SET IX TO N -> w:IX r:N	study	as today	as today	picture HRLHLHPDFC12IMG, HRLHLHPDFC10IMG (ED 2.1 en)
+setStatement	identifier	SET	Length,byword	MF: SET TP(I) TO P1 -> r:I r:P1 w:TPG.TP	test programs	as today	as today	picture HRLHLHPDFC12IMG, HRLHLHPDFC10IMG (ED 2.1 en)
+setStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: SET PP TO ADDRESS OF PROGRAM A -> r:A w:PP	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+setStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: SET PP TO ADDRESS OF PROCEDURE A -> a:A w:PP	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+setStatement	addressOf/identifier	ADDRESS IN	Any	MF: SET P1 TO ADDRESS OF A -> a:A w:P1 ;; RM: SET P1 TO ADDRESS IN A -> a:A w:P1	study	any, meant	Any: its address	general rule: its address
+setStatement	lengthOf/identifier	LENGTH OF	Length	MF: SET LENGTH OF DL TO N -> r:DL r:N ;; IBM: SET LENGTH OF DL TO N -> r:DL r:N ;; MF: SET LENGTH OF DL TO N -> r:DL r:N ;; IBM: SET LENGTH OF DL TO LENGTH OF A -> r:DL	study	changes	ReadWrite of the item	djy1776928851455 (VC 12.0 en); djy1776928851455 (VC 12.0 en); SC27-8713-03, p. 446
+sortStatement	keyArea/identifier	KEY AREA	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+sortStatement	key/qualifiedDataName	KEY IS	Read	MF: SORT S1 ON ASCENDING KEY IS SK1 USING F1 GIVING F3 -> w(i):FS1 w(i):FS3 a(i):RK3 r:SR1.SK1	study	as today	as today	picture HRLHLHPDFC15IMG, HRLHLHPDFC16IMG (ED 2.1 en)
+sortStatement	qualifiedDataName	SORT	Update	MF: SORT KT ON ASCENDING KEY KK -> u:KG.KT r:KG.KT.KK	study	as today	as today	picture HRLHLHPDFC15IMG, HRLHLHPDFC16IMG (ED 2.1 en)
+sortStatement	usingTable/qualifiedDataName	USING	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+sortStatement	output/procedureName/name/integer		None	MF: SORT S1 ON ASCENDING KEY SK1 INPUT PROCEDURE 100 OUTPUT PROCEDURE 200 -> r:SR1.SK1	test programs	no use	NoUse	picture HRLHLHPDFA01IMG, HRLHLHPDFC15IMG (ED 2.1 en; procedure-name)
+startBackupStatement	identifier	STARTBACKUP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+startBackupStatement	identifier	STARTBACKUP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+startStatement	timeLimit/identifier	TIME LIMIT	Read*	TANDEM: START F2 KEY = K2 TIME LIMIT N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2	nowhere	as today	as today	HPE COBOL Manual for TNS/E and TNS/X, p. 478
+startStatement	formatPhrase/identifier	FORMAT IS	Read*	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2	nowhere	as today	as today	ILE COBOL Reference 6.1, p. 481
+startStatement	startingPhrase/identifier	STARTING AT LINE	Read*	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 KEY = K2 STARTING AT LINE N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2	nowhere	as today	as today	ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 518
+startStatement	terminalPhrase/identifier	TERMINAL	Read*	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 KEY = K2 TERMINAL B -> r:B w(i):FS2 a(i):R2.A2 r:R2.K2	nowhere	as today	as today	ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in READ, ILE COBOL Reference 6.1, p. 438
+startStatement	indicatorsPhrase/identifier	INDIC	Read*	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 INDICATORS ARE B -> r:B w(i):FS2 a(i):R2.A2 r(i):R2.K2	nowhere	becomes open	none: any and form	ours: READ and WRITE of ILE (p. 440, 519) give an item with the indicators, no page tells it for START
+startStatement	nullMapPhrase/identifier	NULL-MAP IS	Read*	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2	nowhere	as today	as today	ILE COBOL Reference 6.1, p. 481
+startStatement	rollingPhrase/identifier	ROLLING LINES	Read*	ILE: START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES -> w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2	nowhere	as today	as today	ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 519
+startStatement	rollingPhrase/identifier	ROLLING THRU	Read*	ILE: START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES -> w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2	nowhere	as today	as today	ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 519
+startStatement	rollingPhrase/identifier	ROLLING THROUGH UP	Read*	ILE: START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES -> w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2	nowhere	as today	as today	ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 519
+startStatement	identifier	FIRST RECORD KEY	Read*	FUJITSU: START F2 FIRST RECORD KEY IS K2 A2 -> w(i):FS2 r:R2.A2 r:R2.K2	nowhere	as today	as today	NetCOBOL V12.2, p. 503
+startStatement	identifier	START FIRST KEY	Read*	FUJITSU: START F2 FIRST KEY IS K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2 ;; HITACHI: START F2 FIRST KEY IS K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2	nowhere	as today	as today	NetCOBOL V12.2, p. 364
+startStatement	identifier	START KEY LAST	Read*	RM: START F2 KEY LAST K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2	study	as today	as today	RM/COBOL LR 12, p. 416; RM/COBOL LR 12, p. 417
+startStatement	identifier	START LOCK KEY	Read*	MF: START F2 KEY = K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2	study	as today	as today	picture HRLHLHPDFC17IMG, HRLHLHPDFC18IMG (ED 2.1 en)
+startStatement	identifier	START LOCK KEY	Read*	MF: START F2 KEY = K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2	study	as today	as today	picture HRLHLHPDFC17IMG, HRLHLHPDFC18IMG (ED 2.1 en)
+startStatement	identifier	START LOCK KEY	Read*	MF: START F2 KEY = K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2 ;; FUJITSU: START F2 KEY = K2 A2 -> w(i):FS2 r:R2.A2 r:R2.K2	nowhere	as today	as today	NetCOBOL V12.2, p. 363
+startStatement	arithmeticExpression	START KEY LENGTH	Length	GC: START F2 KEY = K2 WITH LENGTH N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2	study	as today	as today	ISO/IEC FCD 1989:20xx (2010), p. 575
+startStatement	qualifiedDataName	START WAIT KEY	Read*	MF: START F2 KEY IS K2 -> w(i):FS2 a(i):R2.A2 r:R2.K2	nowhere	as today	as today	picture HRLHLHXMLS12IMG (ED 2.1 en); HRLHLHXMLS12 (ED 2.1 en)
+startStatement	identifier	START KEY INDEX	Read*	MF: START F2 KEY IS K2 INDEX IS N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2	nowhere	as today	as today	picture HRLHLHXMLS12IMG (ED 2.1 en); HRLHLHXMLS12 (ED 2.1 en)
+startStatement	startThread/identifier		Read*	MF: START A USING B IDENTIFIED BY H STATUS IS N -> r:A r:B w:H w:N	nowhere	as today	as today	picture HRLHLHPDFC45IMG (ED 2.1 en)
+startStatement	startThread/identifier	USING CONTENT	Read*	MF: START "S" USING BY CONTENT B RETURNING P1 STATUS IS N -> r:B w:N w:P1	study	as today	as today	picture HRLHLHPDFC45IMG (ED 2.1 en)
+startStatement	startThread/identifier	USING CONTENT RETURNING	Write	MF: START "S" USING BY CONTENT B RETURNING P1 STATUS IS N -> r:B w:N w:P1	nowhere	as today	as today	picture HRLHLHPDFC45IMG (ED 2.1 en)
+startStatement	startThread/identifier	IDENTIFIED	Write	MF: START "S" USING B IDENTIFIED H STATUS N -> r:B w:H w:N	study	as today	as today	picture HRLHLHPDFC45IMG (ED 2.1 en)
+startStatement	startThread/identifier	RETURNING INTO STATUS	Write	MF: START "S" USING B IDENTIFIED H STATUS N -> r:B w:H w:N	study	as today	as today	picture HRLHLHPDFC45IMG (ED 2.1 en)
+startStatement	position/identifier	AFTER POSITION	Read*	TANDEM: START F2 KEY = A2 AFTER POSITION K2 -> w(i):FS2 r:R2.A2 a(i):R2.K2 r:R2.K2	nowhere	as today	as today	HPE COBOL Manual for TNS/E and TNS/X, p. 485; HPE COBOL Manual for TNS/E and TNS/X, p. 477
+startStatement	size/identifier	SIZE	Read*	MF: START F2 KEY = K2 WITH SIZE N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2	study	as today	as today	picture HRLHLHPDFC18IMG (ED 2.1 en; WITH SIZE identifier-1); HRLHLHPDFC05 (ED 2.1 en)
+startStatement	size/integer	SIZE	Read*	MF: START F2 KEY = K2 WITH SIZE 3 -> w(i):FS2 a(i):R2.A2 r:R2.K2	nowhere	as today	as today	picture HRLHLHPDFC18IMG (ED 2.1 en; WITH SIZE identifier-1); HRLHLHPDFC05 (ED 2.1 en)
+startStatement	whileKey/identifier	WHILE LIKE	Read*	RM: START F2 KEY = K2 WHILE KEY LIKE A -> r:A w(i):FS2 a(i):R2.A2 r:R2.K2	study	as today	as today	RM/COBOL LR 12, p. 420
+startStatement	startThread/onException/qualifiedDataName	EXCEPTION	Read*,Write	MF: START A USING B RETURNING M ON EXCEPTION N CONTINUE -> r:A r:B w:M w:N ;; MF: START A USING B ON EXCEPTION N CONTINUE -> r:A r:B r:N	study	becomes open	none: any and form	ours: no page has a name after ON EXCEPTION of these; today the answer is that of the phrase before it
+stopStatement	identifier	STOP GIVING	Read*	MF: STOP RUN GIVING N -> r:N	study	as today	as today	picture HRLHLHPDFC20IMG (ED 2.1 en)
+stopStatement	integer	STOP GIVING	Read*	MF: STOP RUN GIVING 4 -> no USES	test programs	as today	as today	picture HRLHLHPDFC20IMG (ED 2.1 en)
+stopStatement	integer	RETURNING SIZE IS	Read*	MF: STOP RUN RETURNING 4 SIZE IS 4 -> no USES	nowhere	as today	as today	picture HRLHLHPDFC20IMG (ED 2.1 en)
+stopStatement	identifier	STOP NORMAL STATUS	Read*	GC: STOP RUN WITH NORMAL STATUS N -> r:N	study	as today	as today	ISO/IEC FCD 1989:20xx (2010), p. 579
+stopStatement	identifier	STOP	Read*	RM: STOP RUN N -> r:N	study	as today	as today	RM/COBOL LR 12, p. 424
+stopStatement	identifier	STOP THREAD	Read*	ACU: STOP THREAD H -> r:H	nowhere	as today	as today	ACUCOBOL-GT 8.1.3, p. 6-354; ACUCOBOL-GT 8.1.3, p. 6-355
+stopStatement	identifier	STOP	Read*	GC: STOP N -> r:N ;; RM: STOP N -> r:N	study	as today	as today	RM/COBOL LR 12, p. 424
+stopStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	MF: STOP RUN GIVING ADDRESS OF PROGRAM A -> r:A	study	as today	as today	picture HRLHLHCLAN36IMG (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en)
+stopStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	GC: STOP RUN GIVING ADDRESS OF PROCEDURE A -> a:A	study	any, meant	Any: its address; Read after ADDRESS OF PROGRAM	general rule: its address
+stopStatement	addressOf/identifier	ADDRESS IN	Any	MF: STOP RUN GIVING ADDRESS OF A -> a:A	study	any, meant	Any: its address	general rule: its address
+stringStatement	separatedValues/identifier		None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+stringStatement	separatedValues/identifier	INTO	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+stringStatement	identifier	STRING	Read*	MF: STRING A DELIMITED BY B C DELIMITED BY SIZE INTO DOCU WITH POINTER N -> r:A r:B r:C w:DOCU u:N	study	as today	as today	picture HRLHLHPDFC21IMG (ED 2.1 en)
+stringStatement	identifier	STRING	Read*	MF: STRING A B DELIMITED BY SIZE INTO DOCU -> r:A r:B w:DOCU	study	as today	as today	picture HRLHLHPDFC21IMG (ED 2.1 en)
+stringStatement	identifier	STRING DELIMITED	Read*	MF: STRING A DELIMITED BY B C DELIMITED BY SIZE INTO DOCU WITH POINTER N -> r:A r:B r:C w:DOCU u:N	study	as today	as today	picture HRLHLHPDFC21IMG (ED 2.1 en)
+stringStatement	identifier	DELIMITED BY INTO	Write*	MF: STRING A DELIMITED BY B C DELIMITED BY SIZE INTO DOCU WITH POINTER N -> r:A r:B r:C w:DOCU u:N	study	as today	as today	picture HRLHLHPDFC21IMG (ED 2.1 en)
+stringStatement	identifier	STRING WITH POINTER	ReadWrite*	MF: STRING A DELIMITED BY B C DELIMITED BY SIZE INTO DOCU WITH POINTER N -> r:A r:B r:C w:DOCU u:N	study	as today	as today	picture HRLHLHPDFC21IMG (ED 2.1 en)
+subtractStatement	corresponding/identifier	CORR	Any	MF: SUBTRACT CORRESPONDING H1 FROM H2 -> r:H1.HX u:H2.HX	study	any, meant	Any: the pairs	HRLHLHPDF60U (ED 2.1 en)
+subtractStatement	from/identifier	FROM	Update	MF: SUBTRACT N FROM M -> u:M r:N	study	as today	as today	picture HRLHLHPDFC22IMG (ED 2.1 en)
+subtractStatement	identifier	SUBTRACT	Read*	MF: SUBTRACT N FROM M -> u:M r:N	study	as today	as today	picture HRLHLHPDFC22IMG (ED 2.1 en)
+subtractStatement	from/identifier	FROM	Update	MF: SUBTRACT N FROM T9(I) -> r:I r:N u:TG9.T9	study	as today	as today	picture HRLHLHPDFC22IMG (ED 2.1 en)
+subtractStatement	giving/identifier	GIVING	Write	MF: SUBTRACT N FROM M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDFC23IMG (ED 2.1 en)
+subtractStatement	identifier	SUBTRACT	Read*	MF: SUBTRACT N FROM M GIVING O -> r:M r:N w:O	study	as today	as today	picture HRLHLHPDFC23IMG (ED 2.1 en)
+syncStatement	identifier	SYNC ON	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+transceiveStatement	identifier	TRANSCEIVE FROM	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+transceiveStatement	identifier	TRANSCEIVE FROM INTO	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+transformStatement	identifier	TRANSFORM	Update	MF: TRANSFORM A FROM B TO C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDFC25IMG (ED 2.1 en)
+transformStatement	identifier	TRANSFORM FROM	Read	MF: TRANSFORM A FROM B TO C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDFC25IMG (ED 2.1 en)
+transformStatement	identifier	TRANSFORM FROM TO	Read	MF: TRANSFORM A FROM B TO C -> u:A r:B r:C	study	as today	as today	picture HRLHLHPDFC25IMG (ED 2.1 en)
+tryStatement	catchPhrase/dataName	CATCH	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+unstringStatement	identifier	UNSTRING	Read*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	separatedValues/identifier	INTO	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+unstringStatement	identifier	UNSTRING DELIMITED	Read*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	DELIMITED BY OR	Read*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	UNSTRING DELIMITED	Read*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O ;; MF: UNSTRING DOCU DELIMITED BY ALL A INTO C -> r:A w:C r:DOCU	nowhere	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	DELIMITED ALL INTO	Write*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O ;; MF: UNSTRING DOCU DELIMITED BY ALL A INTO C -> r:A w:C r:DOCU	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	UNSTRING INTO DELIMITER	Write*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	DELIMITER IN COUNT	Write*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	COUNT IN POINTER	ReadWrite*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+unstringStatement	identifier	UNSTRING TALLYING	Update*	MF: UNSTRING DOCU DELIMITED BY A OR B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O -> r:A r:B w:C w:D r:DOCU u:M w:N u:O	study	as today	as today	picture HRLHLHPDFC27IMG (ED 2.1 en)
+useStatement	errorDeclarative/dataName	EXCEPTION OUTPUT GIVING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+useStatement	errorDeclarative/dataName	ERROR ON GIVING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+useStatement	debugDeclarative/identifier	DEBUGGING ALL REFERENCES	None	runs/u.log: USE FOR DEBUGGING ON ALL REFERENCES OF A N -> any:A any:N; ON 100 and USE BEFORE REPORTING -> no USES	test programs	any, meant	Any: watched	ours: what USE FOR DEBUGGING watches; no page read for this list
+useStatement	debugDeclarative/identifier	DEBUGGING	None	runs/u.log: USE FOR DEBUGGING ON ALL REFERENCES OF A N -> any:A any:N; ON 100 and USE BEFORE REPORTING -> no USES	test programs	any, meant	Any: watched	ours: what USE FOR DEBUGGING watches; no page read for this list
+useStatement	windowDeclarative/dataName	WINDOW	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+useStatement	beforeReportingDeclarative/identifier	BEFORE REPORTING	None	runs/u.log: USE FOR DEBUGGING ON ALL REFERENCES OF A N -> any:A any:N; ON 100 and USE BEFORE REPORTING -> no USES	test programs	no use	NoUse	ours: a report group; report_groups.rs has its uses
+useStatement	debugDeclarative/procedureName/name/integer		None	runs/u.log: USE FOR DEBUGGING ON ALL REFERENCES OF A N -> any:A any:N; ON 100 and USE BEFORE REPORTING -> no USES	test programs	no use	NoUse	ours: what USE FOR DEBUGGING watches; no page read for this list
+validateStatement	identifier	VALIDATE	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	WAIT FOR BEFORE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	FOR THREAD THREAD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	FOR SIZE IN	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	FOR THREAD STATUS	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	WAIT RETURNING INTO	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	identifier	WAIT STATUS IS	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	threadPointer/justAName		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+waitStatement	eventPointer/justAName		None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+windowEraseStatement	identifier	ERASE UNPROTECTED	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+windowEraseStatement	identifier	ERASE FIELD	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	retryPhrase/identifier	RETRY	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	retryPhrase/integer	RETRY	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	retryPhrase/identifier	RETRY FOR	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	retryPhrase/integer	RETRY FOR	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	formatPhrase/identifier	FORMAT IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	startingPhrase/identifier	STARTING AT LINE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	terminalPhrase/identifier	TERMINAL	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	indicatorsPhrase/identifier	INDIC	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	nullMapPhrase/identifier	NULL-MAP IS	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	rollingPhrase/identifier	ROLLING LINES	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	rollingPhrase/identifier	ROLLING THRU	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	rollingPhrase/identifier	ROLLING THROUGH UP	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	dataName	WRITE KEY PLAIN-TEXT	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	qualifiedDataName	KEY IS ALL	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	identifier	KEY ALL FROM	Read	MF: WRITE R1 KEY IS B FROM A -> r:A a:B w(i):FS1 w:R1	study	as today	as today	picture HRLHLHPDFC31IMG, HRLHLHPDFC33IMG, HRLHLHPDFC34IMG (ED 2.1 en; FROM identifier-1)
+writeStatement	identifier	WRITE FROM KEY	Read	MF: WRITE R1 FROM A KEY B -> r:A r:B w(i):FS1 w:R1	nowhere	as today	as today	picture j11 GUID-C13D0E12 on GUID-9F37A708 (KEY key-identifier)
+writeStatement	identifier	WRITE AFTER POSITIONING	Read	MF+OSVS: WRITE R1 AFTER POSITIONING N LINES -> w(i):FS1 r:N r:R1 ;; IBM: WRITE R1 AFTER POSITIONING N LINES -> w(i):FS1 r:N r:R1	nowhere	as today	as today	picture HRLHLHPDFC32IMG (ED 2.1 en; AFTER POSITIONING identifier-2 LINES)
+writeStatement	integer	WRITE AFTER POSITIONING	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	identifier	AFTER TO LINE	Read	RM: WRITE R1 AFTER ADVANCING TO LINE N -> w(i):FS1 r:N r:R1	study	as today	as today	RM/COBOL LR 12, p. 436
+writeStatement	integer	AFTER TO LINE	None	any by the model: None has no other access	nowhere	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	identifier	KEY PROCESSING-INSTRUCTION BEFORE	Read	MF: WRITE R1 KEY IS B BEFORE ADVANCING N LINES -> a:B w(i):FS1 r:N r:R1	study	as today	as today	picture HRLHLHPDFC31IMG (ED 2.1 en; BEFORE ADVANCING identifier-2, mnemonic-name)
+writeStatement	integer	KEY PROCESSING-INSTRUCTION BEFORE	None	any by the model: None has no other access	test programs	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+writeStatement	recordName/identifier		Read/Write	MF: WRITE R1 FROM A -> r:A w(i):FS1 w:R1 ;; MF: WRITE R1 -> w(i):FS1 r:R1	study	as today	as today	picture HRLHLHPDFC31IMG, HRLHLHPDFC33IMG, HRLHLHPDFC34IMG (ED 2.1 en; FROM identifier-1)
+writeStatement	mnemonicName/identifier		None	MF: WRITE R1 AFTER ADVANCING A -> r:A w(i):FS1 r:R1 ;; IBM: WRITE R1 AFTER ADVANCING A -> r:A w(i):FS1 r:R1	study	no use	NoUse	picture HRLHLHPDFC31IMG (ED 2.1 en; BEFORE ADVANCING identifier-2, mnemonic-name)
+xmlGenerateStatement	identifier	XML GENERATE	Write*	IBM: XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B -> r:A r:B w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 479; SC27-8713-03, p. 479; SC27-8713-03, p. 482
+xmlGenerateStatement	identifier	XML GENERATE FROM	Read*	IBM: XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B -> r:A r:B w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 479; SC27-8713-03, p. 479; SC27-8713-03, p. 482
+xmlGenerateStatement	identifier	FROM COUNT IN	Write*	IBM: XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B -> r:A r:B w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 479; SC27-8713-03, p. 479; SC27-8713-03, p. 482
+xmlGenerateStatement	identifier	FROM XML-DECLARATION NAMESPACE	Read*	IBM: XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B -> r:A r:B w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 479; SC27-8713-03, p. 479; SC27-8713-03, p. 482
+xmlGenerateStatement	identifier	NAMESPACE IS NAMESPACE-PREFIX	Read*	IBM: XML GENERATE DOCU FROM G1 COUNT IN N WITH XML-DECLARATION NAMESPACE IS A NAMESPACE-PREFIX IS B -> r:A r:B w:DOCU r:G1 w:N	study	as today	as today	SC27-8713-03, p. 479; SC27-8713-03, p. 479; SC27-8713-03, p. 482
+xmlGenerateStatement	codepage/integer		None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+xmlGenerateStatement	naming/identifier		None	IBM: XML GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" TYPE OF X OF G1 IS ATTRIBUTE SUPPRESS Y OF G1 WHEN SPACES -> w:DOCU r:G1	study	no use	NoUse	SC27-8713-03, p. 479; SC27-8713-03, p. 479
+xmlGenerateStatement	typing/identifier		None	IBM: XML GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" TYPE OF X OF G1 IS ATTRIBUTE SUPPRESS Y OF G1 WHEN SPACES -> w:DOCU r:G1	test programs	no use	NoUse	SC27-8713-03, p. 479; SC27-8713-03, p. 479
+xmlGenerateStatement	suppression/identifier		None	IBM: XML GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" TYPE OF X OF G1 IS ATTRIBUTE SUPPRESS Y OF G1 WHEN SPACES -> w:DOCU r:G1	study	no use	NoUse	SC27-8713-03, p. 479
+xmlGenerateStatement	suppression/identifier		None	MF: XML GENERATE DOCU FROM G1 SUPPRESS X OF G1 -> w:DOCU r:G1	study	no use	NoUse	SC27-8713-03, p. 479
+xmlGenerateStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+xmlParseStatement	identifier	XML PARSE	Read	IBM: XML PARSE DOCU PROCESSING PROCEDURE Q-P -> r:DOCU	study	as today	as today	SC27-8713-03, p. 489; SC27-8713-03, p. 489
+xmlParseStatement	identifier	XML PARSE VALIDATING	Read	IBM: XML PARSE DOCU VALIDATING WITH A PROCESSING PROCEDURE Q-P -> r:A r:DOCU	study	as today	as today	SC27-8713-03, p. 489; SC27-8713-03, p. 489
+xmlParseStatement	codepage/integer		None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+xmlParseStatement	onException/qualifiedDataName	EXCEPTION	None	any by the model: None has no other access	study	open	none: any and form, or an arm which is new	no page read, or the table of new arms
+xmlParseStatement	procedureName/sectionName/name/integer		None	IBM: XML PARSE DOCU PROCESSING PROCEDURE 100 -> r:DOCU	test programs	no use	NoUse	ours: a name of a paragraph or section, a number too, is no item
