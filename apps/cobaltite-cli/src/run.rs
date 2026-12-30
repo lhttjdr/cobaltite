@@ -316,7 +316,7 @@ fn lowered_as(o: &Options, coverage: bool, has_suite: bool, sink: &mut Sink) -> 
         })?,
         _ => crate::coverage::SharedIds::default(),
     };
-    let each = each_lowered(&files, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+    let each = each_lowered(&files, 0, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
     lowered_together(each, sink)
 }
 
@@ -354,9 +354,19 @@ pub fn has_data_of_classes(before: &[Rc<Tree>], tree: &Rc<Tree>, file: &Path, si
     done.is_ok()
 }
 
+/// The model of a source of a run. `is_later`: another one comes before it, so it does not start the run.
+pub fn model_of(tree: &Rc<Tree>, options: cobaltite_semantics::Options, is_later: bool) -> Model {
+    let mut model = cobaltite_semantics::analyze(tree, options);
+    if is_later {
+        cobaltite_semantics::source_units::is_not_the_start(&mut model);
+    }
+    model
+}
+
 /// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
-/// is a test suite.
-pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
+/// is a test suite. `before`: how many sources of the run come before them.
+#[allow(clippy::too_many_arguments)]
+pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for (k, file) in files.iter().enumerate() {
@@ -372,7 +382,8 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
             continue;
         }
         trees.push(tree.clone());
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
+        let options = cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() };
+        let model = model_of(&tree, options, before + k > 0);
         let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
         let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
         tell_reached(file, sink);
@@ -402,6 +413,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
                 models.push((file.clone(), model));
             }
             Err(errors) => {
+                warn_of_text(&model, file, sink);
                 for e in errors {
                     not_executable(&e, file, &rules.unspecified, sink);
                 }
@@ -445,10 +457,20 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
 /// Warnings of `check` which a command that executes or translates the program gives too, as it goes on: the SQLCA is moved as a
 /// whole or passed on, though the copy can be asked for fields which are not filled (docs/using/input/sql.md); and VALUE OF FILE-ID
 /// overrides the name in ASSIGN (docs/using/file-id.md); and the program shows the digits of a RETURN-CODE whose size is not told
-/// (docs/using/directives.md).
+/// (docs/using/directives.md); and a program does nothing, though it may
+/// be meant otherwise, as the text before the program in a source which does not start the run (docs/using/source-units.md).
 pub fn warn_as_check(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
-    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES, ids::LAYOUT_RETURN_CODE].contains(id)) {
+    for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| [ids::SQL_SQLCA_NOT_FILLED, ids::FILES_ID_OVERRIDES, ids::LAYOUT_RETURN_CODE, ids::PROGRAM_DOES_NOTHING, ids::PROGRAM_LOST_TEXT].contains(id)) {
+        sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
+    }
+}
+
+/// [MF] The text before the first unit of a source which does not start the run ([`model_of`]), where that source is refused for another
+/// reason, which can come from it: a class behind it lacks the CLASS-CONTROL there.
+pub fn warn_of_text(model: &Model, file: &Path, sink: &mut Sink) {
+    use cobaltite_cli::semantic;
+    for (_, id, node, text) in semantic::issues(model).filter(|(certainty, id, _, _)| *id == ids::PROGRAM_LOST_TEXT && *certainty == cobaltite_semantics::Certainty::Unsure) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
     }
 }

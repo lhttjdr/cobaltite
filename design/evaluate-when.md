@@ -289,7 +289,7 @@ A program without a dependent operand keeps its operations as they are. The list
 
 - INITIALIZE in GnuCOBOL: section 12, known limits.
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
-- No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
+- A user function which can change what tells where a receiver is, is refused before the run (WHN-168, [functions of the user](mf-user-functions.md)), so nothing counts as changed by a function here.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
 - A copy of a part which is longer than its item in the run, for the argument of a function: WHN-185 and 188.
 - CORRESPONDING with a function in a subscript which gives another value each time, as RANDOM: it is held only if a pair can change its argument, and so evaluated for each pair.

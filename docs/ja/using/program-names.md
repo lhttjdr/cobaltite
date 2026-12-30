@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 <a id="small-letters-with-case"></a>
 ## CASE を使うときの小文字
 
-**`CASE` を使うときは、小文字を含むプログラム名を引用符で囲みます。**引用符がない場合、名前は書いたとおりだとするページ（HRCDRHCDIR1R）と、大文字になるとするページ（HRLHLHCLANU005）があります。結果がこの違いで変わる文では、実行がそこで止まります。`SMALL.cbl`：
+**`CASE` を使うときは、小文字を含むプログラム名を引用符で囲みます。** 引用符がない場合、名前は書いたとおりだとするページ（HRCDRHCDIR1R）と、大文字になるとするページ（HRLHLHCLANU005）があります。結果がこの違いで変わる文では、実行がそこで止まります。`SMALL.cbl`：
 
 ```cobol
       $SET CASE
@@ -238,7 +238,7 @@ cobaltite run --dialect MF SMALL.cbl
 CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
 ```
 
-- **対処：**`PROGRAM-ID. "sub".` と `END PROGRAM "sub".` と書きます。呼び出しプロトタイプも同じです。すると `SMALL.cbl` は `sub` と `none` を表示します。
+- **対処：** `PROGRAM-ID. "sub".` と `END PROGRAM "sub".` と書きます。呼び出しプロトタイプも同じです。すると `SMALL.cbl` は `sub` と `none` を表示します。
 - または、大文字と小文字だけが違う名前がなければ、すべてのファイルに `FOLDCALLNAME"UPPER"` を指定します。`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は大文字になります。`SET … TO ENTRY` の名前は自分で大文字で書きます。
 - または、大文字と小文字だけが違う名前がなければ、すべてのファイルに `NOCASE` を指定します。
 - `ON EXCEPTION` のない `CALL` は、プログラムが見つかれば実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使うので、大文字と小文字の違う `CALL` ではプログラムが見つかりません。

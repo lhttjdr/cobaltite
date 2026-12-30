@@ -95,9 +95,10 @@
 - 解析器的消息，如不支持的行：`{"severity", "kind": "syntax", "id", "text", "position"}`，`id` 为 `check.syntax.warning`；源程序无法解析时 `severity` 为 `error`，`id` 为 `check.syntax.error`；
 - 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
 - 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。
+- 没有程序的源程序、程序之前什么都不做的文本，以及不会执行的单元：`{"severity", "kind": "problem" 或 "uncertain", "id", "text", "position"}`，ID 为 `check.program.*`（[什么都不执行的源程序](../../using/source-units.md)）。图中照样有所有单元。报告某个单元时，`position` 也有它的终点。项目中没有任何源程序时，`analyze` 只在标准错误上警告；
 - `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目。解析器关于某个词的消息还有 `end_line` 和 `end_column`，`copy` 列出该词经过的 COPY 语句，最外层在前；其他的 `copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
 - 无法解析的源程序在 `errors` 中有 "could not be parsed"，在 `warnings` 中有解析器的错误及其位置；其单元[不完整](#不完整的单元)。
-- 不是该编码字符的字节在 `bad_bytes` 中，不在这里。被拒绝的选项和关于程序的发现（如未定义的名称）也不在这里：见 `check`。
+- 不是该编码字符的字节在 `bad_bytes` 中，不在这里。被拒绝的选项和关于程序的其他发现（如未定义的名称）也不在这里：见 `check`。
 - 因换行符被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
 - 其键和 `read.variables` 不含 `PREPROCESSING-PROBLEMS` 的单元从底层原样复用，即使它有问题：其清单条目保留原有的警告。用 `analyze -o` 重新生成底层，得到所有单元的预处理警告。
 

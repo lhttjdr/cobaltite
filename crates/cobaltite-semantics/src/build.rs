@@ -196,6 +196,7 @@ fn program(
         parent,
         node: unit.clone(),
         is_object,
+        is_text: false,
         is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.

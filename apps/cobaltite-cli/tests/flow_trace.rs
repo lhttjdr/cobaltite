@@ -72,7 +72,7 @@ fn is_refused(name: &str) -> bool {
 /// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
 /// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`. Others end at their first
 /// CALL, or before anything is executed: `needs-description-…`.
-const NOTHING_TO_COMPARE: [&str; 34] = [
+const NOTHING_TO_COMPARE: [&str; 36] = [
     "call-missing-gc",
     "call-missing-ibm",
     "call-missing-mf",
@@ -98,6 +98,8 @@ const NOTHING_TO_COMPARE: [&str; 34] = [
     "needs-description-commarea-ibm",
     "needs-description-dli-ibm",
     "needs-description-unreached-ibm",
+    "one-path-external-exclusive-first-mf",
+    "one-path-external-exclusive-mf",
     "return-code-untold-set-mf",
     "returned-object-1024-omitted-mf",
     "returning-end-mf",

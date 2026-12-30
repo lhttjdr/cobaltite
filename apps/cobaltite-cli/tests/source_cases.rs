@@ -330,7 +330,7 @@ fn the_guide_of_entries_partly_in_a_copybook_guid_0499c071() {
         let mut o = ask(&["java", "-o", "java"]);
         let files: Vec<PathBuf> = fs::read_dir(folder.join("java")).unwrap().map(|e| e.unwrap().path()).collect();
         if runs && o.status.success() {
-            o = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
+            o = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
             if o.status.success() {
                 o = with_input(&mut Command::new("java"), &folder).args(["-XX:-UsePerfData", "-cp", "java", "Cust"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
             }
