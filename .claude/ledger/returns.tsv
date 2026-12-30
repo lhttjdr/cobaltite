@@ -815,3 +815,4 @@ batch	task	first review	cause of each return
 302	T0377	return	round 3: list made from the hooks, not from the makers of the bytes
 303	T0702	return	code round 1: a failed OPEN keeps the stronger lock; older MF releases; guide
 303	T1209	return	design and code round 1: 39 said where 00 is right; hard links
+302	T0948	return	code round 1 (before the run): INTO against each branch of move_to not compared

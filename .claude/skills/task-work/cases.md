@@ -526,3 +526,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule that now counts rejected calls for one state (hold): what do the same rejected calls do to the other states (parentage, position)? (T1182, 2026-12-30)
 - A note or mark for a property of bytes: list every function which makes such bytes (pointers, registers, copies for CALL), not only the items which are declared (T0377, 2026-12-30).
 - An OPEN (or any call) that fails after a lock was strengthened: what does the run still hold? A file newly entered in a shared list: every version that reads the list, also those with another rule (T0702, 2026-12-30).
+- An implicit MOVE whose sender is cut or made characters (INTO, FROM, GIVING, CORRESPONDING): try every branch of `move_to` (directives, DBCS, RETURN-CODE, edited national) against the written MOVE (T0948, 2026-12-30).
