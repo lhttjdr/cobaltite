@@ -762,9 +762,6 @@ fn program<'a>(
     if let Err(e) = is_recursive.then(|| l.recursion(&heading, unit == Some("method") || by_storage)).unwrap_or(Ok(())) {
         l.fail(e);
     }
-    if let Err(e) = l.check_debugging_lines() {
-        l.fail(e);
-    }
     l.order = l.program_order().unwrap_or_else(|e| {
         l.fail(e);
         l.native_order()

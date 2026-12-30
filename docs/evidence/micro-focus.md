@@ -3488,3 +3488,16 @@ Question: where `DISPLAY` puts the sign of `SIGN LEADING` and of `COMP-3`, and w
 - Release 3.0 with a dialect of the mainframe: an included sign of `USAGE DISPLAY` is "shown exactly as stored, without conversion for readability" (release notes of Visual COBOL 3.0 and Enterprise Developer 3.0 for Eclipse, 2879364).
 - `COMP` with ten digits for `S9(9)`: KB 2487 ([21853](https://community.rocketsoftware.com/rocket-net-express-server-express-30/mainframe-express-and-mainframe-display-statement-output-differences-21853)), as with `NOTRUNC`. The page has lost each `+`.
 - Not found: a form for `COMP-2` with `COMP2"DECIMAL"` or `COMP` with `COMP"UNPACKED"`, both with a sign.
+
+
+<a id="debugging-lines-in-exec-sql"></a>
+## Micro Focus with a precompiler: debugging lines in EXEC SQL
+
+Does a line with `D` in column 7 count as text of an SQL statement? For the coprocessor of Db2 by `WITH DEBUGGING MODE`. For the precompiler of Db2 the page contradicts itself, and for Pro\*COBOL and OpenESQL nothing is told.
+
+- **Db2 for z/OS 12**, Application Programming and SQL Guide, SC27-8845-02, PDF page 308, and the page "COBOL applications that issue SQL statements" of Db2 13 (SSEPEK_13.0.0, db2z_sqlstatementscobol):
+  - "The Db2 coprocessor follows the COBOL language rules regarding debugging lines", "which depend on the WITH DEBUGGING mode setting".
+  - The precompiler "treats COBOL debugging lines ... as comment lines", and under "Debugging lines" it "ignores the 'D' in column 7 on debugging lines and treats it as a blank".
+  - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
+- **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
+- **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.

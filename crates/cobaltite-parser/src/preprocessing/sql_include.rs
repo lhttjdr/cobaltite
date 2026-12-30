@@ -157,11 +157,11 @@ impl SqlInclude {
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 let is_exec = t.has_tag(Tag::PROGRAM_TEXT_AREA) && (eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute"));
-                let is_blank = statement::is_blank_text(t.text());
+                let is_start = statement::can_start_after(t);
                 if can_start_exec_here && is_exec && self.is_sql_include(line) {
                     return;
                 }
-                can_start_exec_here = is_blank;
+                can_start_exec_here = is_start;
             }
             let d = line.pop_front().unwrap();
             // COPYEXT, which changes the order of the extensions after it.
@@ -326,6 +326,7 @@ impl SqlInclude {
         let Some(replaced) = replaced(sql_include) else { return false };
         // Pro*COBOL copies the member in itself, so it reads its text (Replaced::by_precompiler).
         let replaced = Replaced::of_precompiler(replaced.start.clone(), replaced.end.clone(), replaced.context.clone());
+        statement::before_copybook(self.source.as_mut(), line);
         let Some(stack) = self.source.find_source::<StackOfSources>() else { return false };
         if let Some(members) = &self.members {
             members.borrow_mut().push(replaced.clone());

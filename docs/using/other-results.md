@@ -80,6 +80,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: a second [`CBL_OPEN_FILE`](library-routines.md) of one run, to write a file which the run reads with deny-mode 3, while another run reads it too | `run` and compiled programs: the run stopped in each case. Java: 14657 in each case | 14657 where the other run denies writing. Where both could have the file the run stops, in Java too, as that is not done here | Close the file in the other run first, or ask for `RETURN-CODE` 14657 and try again later |
 | Micro Focus: `CBL_OPEN_FILE` to read a file which another run reads, after a handle of that run to write it could not be opened or was closed | Denied, or the run stopped | The file is opened | Nothing |
 | IBM and ISO 1985: [two `SELECT`s of one run on one indexed file](#two-selects-on-one-indexed-file) which are open together, one of them to write | The change of the one closed first was lost without a word, and the other one read old records | Both changes are kept, and each reads what the other one wrote. 39 for the second where the two have other keys or another record length | The same keys and record length in both |
+| All dialects but Hitachi: `check`, lint, the editor and `analyze` of [a program `WITH DEBUGGING MODE` which has debugging lines](#debugging-lines) | These lines were comments: `X is not defined` and `P1 is never executed` for what stands on them, and their statements were missing in the graph | They are program text, as for `run`. What is wrong on them is told, so the exit status can change either way; the statements behind them in a paragraph have higher numbers in the graph | Nothing. Take suppressions of the false findings out |
+| Micro Focus, IBM and ISO 1985: [a program after, beside or around one `WITH DEBUGGING MODE`](#debugging-lines), itself without the clause, with debugging lines | The file was refused | These lines are comments, and it runs | Write the clause in each program whose debugging lines are to be executed |
+| RM/COBOL: the same | The lines were executed | They are comments | The same |
+| RM/COBOL: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), or a program with it whose `PROGRAM-ID` or `END PROGRAM` `REPLACE` makes, with debugging lines behind | The lines were executed | Refused before the run | Write the clause, and the name of the program and its end, in the source or in the copybook |
+| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
+| Micro Focus, IBM, ISO 1985 and RM/COBOL: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
+| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in a comment-entry, as in area B behind `AUTHOR` or `REMARKS`, with [debugging lines](#debugging-lines) | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
+| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE` behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
 
 ## More than 30 digits on the way
 
@@ -1121,6 +1129,59 @@ One control block structure for one data set is the default of VSAM (SC23-6855-0
 - **Two names of one file count as one**, a symbolic link and a hard link. Some drives of a network do not tell which file a name leads to: there two hard links have their records each for itself, and the `CLOSE` which comes last wins. So it is on Windows after the `CLOSE` of a changed file, which gives the name a new file: the other hard link keeps the old records. Use the same name in both.
 - **39 is for the second `OPEN`, also where the first one is wrong.** The data file does not tell its keys. A `SELECT` with other keys which is open alone gets 00, as before, and the right one has 39 then. Write the same keys and the same record length in both.
 - **GnuCOBOL stays as it is**, as cobc 3.2 with Berkeley DB does it: each of the two has the file as it was at its `OPEN`, and the `CLOSE` which comes last wins. `CLOSE` the first one before the second one writes.
+
+
+## Debugging lines
+
+A line with `D` in column 7 is program text if its program, or one around it, has `WITH DEBUGGING MODE`, and else a comment. The clause ends with the program which has it (HRLHLHPDF203); with GnuCOBOL it holds to the end of the file. For Hitachi the clause is only a note, and these lines are comments here (3021-3-602-50). `run`, compiled programs, Java, `check`, lint, the editor and `analyze` read such a line alike. `parse`, `query`, `batch` and `format` show it as it is written.
+
+In this file only the first program has the clause:
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 1"
+           CALL "SUBPROG"
+           STOP RUN.
+       END PROGRAM MAINPROG.
+       PROGRAM-ID. SUBPROG.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 2"
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM SUBPROG.
+```
+
+It shows:
+
+```text
+debug 1
+sub
+```
+
+With `--dialect GC` it shows `debug 2` too. With the other dialects but Hitachi write `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` in `SUBPROG` as well if its lines are to be executed.
+
+`COPY`, `REPLACE` and `EXEC SQL INCLUDE` can begin in column 8 of such a line.
+
+Not with GnuCOBOL and Hitachi: these are refused before the run, and `check` tells them too.
+
+| Message | What to do |
+| --- | --- |
+| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | Put the line behind the clause |
+| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | Write the clause itself in the source or the copybook |
+| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | Take the clause itself out of the source or the copybook, or do not replace it |
+| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | Write the name and the end marker of each program with the clause, such as `END PROGRAM MAINPROG.`, and the clause where it is to count, in the source or a copybook, and not by `REPLACE` |
+
+Only told, by `check`, lint, the editor and `analyze`:
+
+| Message | What to do |
+| --- | --- |
+| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | Give `--preprocess`, or in a project remove `expand = false`; else find the missing copybook |
+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | Nothing: this is a copybook which is checked alone |
+| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine` | Nothing: that option is not read (3021-3-602-50) |
 
 ## Names of classes of Java
 

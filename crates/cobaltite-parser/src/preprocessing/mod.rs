@@ -4,6 +4,7 @@
 
 pub(crate) mod basis;
 mod copy_include;
+pub mod debugging;
 mod includes_in_comments;
 mod left;
 mod old_copy;

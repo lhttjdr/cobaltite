@@ -663,6 +663,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | UPDATE、SECURE、NO-ECHO のない `ACCEPT X AT 0101` と、画面から項目に入力するほかの ACCEPT（Micro Focus） | `write` | `write` と、`implicit` の付いた `read` とその `REACHES`。前の呼び出しが値を残しうるときは、プログラムに `next-call` |
 | `FUNCTION SUM(T(ALL))`（T に DEPENDING ON がある）と、JSON GENERATE と JSON PARSE で最後の添字を省いた T（Micro Focus） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
 | DEPENDING ON の表の後にある項目（ODOSLIDE のある Micro Focus、IBM、動くかどうかが Cobaltite の規則にまだない Fujitsu、Hitachi、RM/COBOL、1985 年の規格、GnuCOBOL） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
+| `WITH DEBUGGING MODE` のプログラムで 7 桁目が `D` の[デバッグ行](../../using/other-results.md#デバッグ行)（Hitachi を除く） | 注記：グラフには何もない | ほかの行と同じ。同じ段落でその後にある文の番号 `#n` が大きくなるので、id も変わる |
 | CRT STATUS があるときの `ACCEPT F1 AT P1`、P1 はポインター（Micro Focus） | CRT STATUS が書かれる | 書かれない |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |

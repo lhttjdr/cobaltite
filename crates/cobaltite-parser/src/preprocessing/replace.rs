@@ -140,7 +140,7 @@ impl Replace {
                 if can_start_replace_here && !in_comment_entry && !self.block.inside && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
-                can_start_replace_here = statement::is_blank_text(t.text());
+                can_start_replace_here = statement::can_start_after(t);
                 self.block.see(t);
             }
             let d = line.pop_front().unwrap();

@@ -82,6 +82,14 @@
 | Micro Focus：ある実行が deny-mode 3 で読んでいるファイルを、書くためにもう一度 [`CBL_OPEN_FILE`](library-routines.md) で開き、別の実行もそのファイルを読んでいる | `run` とコンパイルしたプログラム：どの場合も実行が止まった。Java：どの場合も 14657 | 別の実行が書き込みを拒否していれば 14657。両方がファイルを使える場合は、ここでは対応していないので、Java でも実行が止まる | 先に別の実行でファイルを閉じるか、`RETURN-CODE` が 14657 かどうかを調べて後でやり直す |
 | Micro Focus：別の実行が読んでいるファイルを `CBL_OPEN_FILE` で読む。その実行の書くためのハンドルは、開けなかったか、閉じられている | 拒否されるか、実行が止まった | 開ける | なし |
 | IBM と ISO 1985：同時に開いている、[1 つの実行の 2 つの `SELECT` が同じ索引ファイルを使い](#1-つの索引ファイルの-2-つの-select)、一方が書く | 先に閉じた側の変更が何も知らされずに失われ、もう一方は古いレコードを読んだ | どちらの変更も残り、互いの書いたものを読める。キーかレコード長が違えば、2 つ目は 39 | 両方に同じキーと同じレコード長を書く |
+| Hitachi を除くすべての方言：[デバッグ行のある `WITH DEBUGGING MODE` のプログラム](#デバッグ行)の `check`、lint、エディタ、`analyze` | これらの行は注記だった。そこにあるものに `X is not defined` や `P1 is never executed` が出て、その文はグラフになかった | `run` と同じくプログラムテキスト。そこにある誤りを報告するので、終了状態はどちらにも変わり得る。グラフでは、同じ段落でその後にある文の番号が大きくなる | 何もしない。誤った指摘のための抑制の注記は取り除く |
+| Micro Focus、IBM、ISO 1985：[`WITH DEBUGGING MODE` のプログラム](#デバッグ行)の後、隣、または外側にあり、自身にはこの句がなくデバッグ行があるプログラム | ファイル全体を拒否 | これらの行は注記で、プログラムは動く | デバッグ行を実行するプログラムごとにこの句を書く |
+| RM/COBOL：同じもの | これらの行を実行した | 注記 | 同じ |
+| RM/COBOL：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)、またはこの句があり `PROGRAM-ID` か `END PROGRAM` を `REPLACE` が作るプログラムで、その後にデバッグ行がある | これらの行を実行した | 実行前に拒否 | 句と、プログラムの名前と終わりを、ソースか登録集に直接書く |
+| 句があるときの、[デバッグ行](#デバッグ行)の 8 桁目からの `COPY` や `REPLACE`。GnuCOBOL：句の前のデバッグ行、または `REPLACE` が句を作るときのデバッグ行 | 拒否 | `COPY` と `REPLACE` を行う。その行は cobc 3.2 と同じく注記 | 何もしない |
+| Micro Focus、IBM、ISO 1985、RM/COBOL：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
+| GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
+| GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
 
 ## 30 桁を超える途中の結果
 
@@ -1123,6 +1131,59 @@ STOCK is in use, start this program again later
 - **1 つのファイルの 2 つの名前は 1 つのファイルとして扱います。** シンボリックリンクもハードリンクも同じです。ネットワークのドライブには、名前がどのファイルを指すかを示さないものがあります。そこでは 2 つのハードリンクがそれぞれ自分のレコードを持ち、最後の `CLOSE` が残ります。Windows でも、変更したファイルを `CLOSE` した後は同じです。`CLOSE` はその名前に新しいファイルを作り、もう一方のハードリンクには古いレコードが残ります。両方に同じ名前を使ってください。
 - **39 は、間違っているのが 1 つ目でも、2 つ目の `OPEN` に返ります。** データファイルは自分のキーを示しません。キーの違う `SELECT` を単独で開くと以前と同じく 00 で、そのときは正しいほうが 39 になります。両方に同じキーと同じレコード長を書いてください。
 - **GnuCOBOL は変わりません。** Berkeley DB を使う cobc 3.2 と同じく、それぞれが自分の `OPEN` のときの内容を持ち、最後の `CLOSE` が残ります。2 つ目が書く前に 1 つ目を `CLOSE` してください。
+
+
+## デバッグ行
+
+7 桁目が `D` の行は、そのプログラムか外側のプログラムに `WITH DEBUGGING MODE` があればプログラムテキスト、なければ注記です。句の効力は、それを持つプログラムの終わりまでです（HRLHLHPDF203）。GnuCOBOL ではファイルの終わりまでです。Hitachi ではこの句は注記にすぎず、これらの行はここでは注記です（3021-3-602-50）。`run`、コンパイルしたプログラム、Java、`check`、lint、エディタ、`analyze` はこの行を同じように読みます。`parse`、`query`、`batch`、`format` は書かれたとおりに示します。
+
+次のファイルでは、最初のプログラムだけに句があります。
+
+```cobol
+       PROGRAM-ID. MAINPROG.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 1"
+           CALL "SUBPROG"
+           STOP RUN.
+       END PROGRAM MAINPROG.
+       PROGRAM-ID. SUBPROG.
+       PROCEDURE DIVISION.
+      D    DISPLAY "debug 2"
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM SUBPROG.
+```
+
+表示：
+
+```text
+debug 1
+sub
+```
+
+`--dialect GC` では `debug 2` も表示します。Hitachi を除くほかの方言で `SUBPROG` のデバッグ行を実行するには、そこにも `SOURCE-COMPUTER. PC WITH DEBUGGING MODE.` を書きます。
+
+`COPY`、`REPLACE`、`EXEC SQL INCLUDE` は、この行の 8 桁目から始められます。
+
+次のものは実行前に拒否し、`check` も報告します（GnuCOBOL と Hitachi を除く）。
+
+| メッセージ | すること |
+| --- | --- |
+| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | その行を句の後に置く |
+| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | 句そのものをソースか登録集に書く |
+| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | 句そのものをソースか登録集から取り除くか、置き換えない |
+| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | 句のあるプログラムごとに名前と終わりの標識（`END PROGRAM MAINPROG.` など）を、また効かせる所に句を、`REPLACE` によらずソースか登録集に書く |
+
+次のものは `check`、lint、エディタ、`analyze` が報告するだけです。
+
+| メッセージ | すること |
+| --- | --- |
+| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | `--preprocess` を付けるか、プロジェクトで `expand = false` を取り除く。そうでなければ、ない登録集を見つける |
+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | 何もしない。単独で検査した登録集です |
+| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine` | 何もしない。このオプションは読みません（3021-3-602-50） |
 
 ## Java のクラスの名前
 

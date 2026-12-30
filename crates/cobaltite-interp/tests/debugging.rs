@@ -75,14 +75,17 @@ fn debugging_lines() {
                 assert_eq!(outcome(&source(MODE, lines), dialect, debugging), "2\n1\n", "{lines}");
             }
         }
-        let refused = lowered_if(&source(MODE, "D DISPLAY 2."), dialect, false).err();
-        assert_eq!(refused, Some(vec!["not supported: debugging lines in a program WITH DEBUGGING MODE".to_string()]));
     }
+    // Parsed as they are written, these lines are comments, and the clause is there: for IBM that is refused. For cobc the source alone tells it.
+    let written = |dialect| lowered_if(&source(MODE, "D DISPLAY 2."), dialect, false).map(|_| ());
+    assert_eq!(written(Dialect::GnuCobol), Ok(()));
+    let why = "not supported: the debugging line in line 7 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program";
+    assert!(matches!(&written(Dialect::Ibm).unwrap_err()[..], [one] if one.starts_with(why)));
     // For cobc the clause is also for the programs after it.
     let two = format!("{}CALL 'U'.\nEND PROGRAM T.\nID DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\nD DISPLAY 3.\n", source(MODE, ""));
     assert_eq!(outcome(&two, Dialect::GnuCobol, false), "1\n3\n");
-    // The manual of IBM has it for one program.
-    refused(&two, Dialect::Ibm, "debugging lines in a program which follows one WITH DEBUGGING MODE");
+    // The manual of IBM has it for one program. This is parsed without a dialect, so as for cobc, and is refused.
+    refused(&two, Dialect::Ibm, "is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found: write PROGRAM-ID and END PROGRAM");
 }
 
 const PROCEDURES: &str = "DS SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.
