@@ -587,3 +587,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A step which one way (Java) cannot do is now asked in one more statement: which programs of that statement run right there today, and can the way do the step (search its helpers for hidden items) before it is refused? (T1254, 2026-12-30)
 - "Has an answer or is open": is there a third kind, left out on purpose (NAME OF of JSON GENERATE, a mnemonic name, the name of a paragraph)? Each rule of the design is applied to one of these. (T1268, 2026-12-30)
 - "Right today, so it stays": read against the page, for phrases of the screen too: an item which gives a position or a limit often gets the final one back (CURSOR). (T1268, 2026-12-30)
+- A model proves a rule: its expected values come from the rows by a script, and each sentence of the page is compared with what the model does. (T1271, 2026-12-30)
+- A new edge: which programs are right today and get one too much? Try the plainest one: set, change, set, read. (T1271, 2026-12-30)
+- "Anything in the file changes it": the caller, the next call and an address from outside change it too. (T1271, 2026-12-30)

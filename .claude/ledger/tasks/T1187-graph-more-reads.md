@@ -38,6 +38,8 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:21 semantics-engineer: code of slices 1 and 3 started; no pool machine is up.
 - 2026-12-30 19:26 semantics-engineer: stopped before the first line of code: `between` of slice 3 gives a wrong result for DFL-997 (selfcheck/T1187-logs/code-stop.log). No product code, no commit; the worktree is at d630cc8a7, clean. Back to the design.
 - 2026-12-30 19:27 semantics-engineer: slice 1 goes on alone (PM): E6 as a test over DIALECTS, slice 3 is T1271, FORMAT 28 for the batch.
+- 2026-12-30 20:01 semantics-engineer: slice 3 is out of the branch (8c6076c5e): design/dataflow.md, flow-trace.md and cases/dataflow.tsv are those of the batch (5c24400ea). A merge with t1268-places (0adbc7ae0, built on d630cc8a7) conflicts in these three files: take those of t1268-places whole. Tried with git merge-tree.
+- 2026-12-30 20:01 semantics-engineer: code, 12 new tests, rows, guide in en, zh, ja written, not committed; the type check waits for a place of local-run.sh since 19:42.
 
 ## Result
 

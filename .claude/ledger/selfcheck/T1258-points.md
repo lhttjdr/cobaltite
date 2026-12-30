@@ -26,3 +26,8 @@ P16 (cause: told) The guide has to say what happens to the user's data, not only
    - RECORD CONTAINS, RECORDING MODE F, and for MF no clause at all: how a reader sees that it is about his file. Not affected: variable format, line sequential, GnuCOBOL, `run` and compiled programs.
    - The line of other-results.md on a record which is too short (status 44) stands beside it: say which of the two is for whom.
 P17 Wording, binding: MF line sequential has no cell with a result (it stopped at a point): one with the point accepted. `patched` took `r.text()`, the design `area_text`: a row where the first record of the FD which is used is not the one written (FILES-1306 a has it if the 8-byte record is named first).
+
+## Design review, round 2 (7b00e773f, 2026-12-30): PASS. P14 to P17 answered. Binding for the code
+
+B1 The look at the count is a statement of its own only where the branch of `writes_whole_area` is taken; it stands behind `carried()` of FROM as well, and before what FDCLEAR does.
+B2 The guide (en, zh, ja) has the four points of design/files.md, and the examples FILES-1319 b and d are run by a test.

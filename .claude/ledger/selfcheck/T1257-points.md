@@ -19,3 +19,7 @@ P12 (cause: question; missing dimension: the LENGTH of the redefinition beside t
 P13 (cause: valid) C1, C4: the longer redefinition, neither named: Java refuses today ("a part of it only by the item which REDEFINES it, or not at all"). A row: after rule 1 it is still refused, or right; not `abcd` and spaces.
 P14 Wording, binding for the code: (a) readers which take the field by MOVE and have no cell: MOVE CORRESPONDING and INITIALIZE REPLACING NUMERIC BY the item (B2: Java + for both, run -), into HIT-201. (b) CALL BY CONTENT and BY VALUE of the item itself are right today (B1, B3) and get a line in HIT-203 or a cell. (c) `members_of(.., own)`: `own` is not always `first`; each place keeps the one which it has.
 Answered: P1 to P6, P8, P10, P11. P9: the guide comes with the code; the plan has both texts.
+
+## Design review, round 2 (ac5404328, 2026-12-30): PASS. P12 to P14 answered. Binding for the code
+
+B1 The exception "at level 01 with the rules of Micro Focus spaces stay" is only for areas which have spaces there today. Records of a file are of level 01 too: where `is_reached` or `has_longer_area` holds the bytes come from the storage as now, in Micro Focus as well (FILES rows on a longer record area stay as they are).

@@ -7,12 +7,16 @@ priority: high
 size: M
 estimate_h: 4.5
 depends: [T1127]
-claims: []
+claims:
+  - crates/cobaltite-java/src/strings.rs
+  - crates/cobaltite-java/src/missing.rs
+  - crates/cobaltite-java/tests/looks.rs
+  - apps/cobaltite-cli/tests/string_turn_cases.txt
 batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
-progress: 25
-updated: 2026-12-30 19:30
+progress: 70
+updated: 2026-12-30 20:02
 ---
 
 ## Brief
@@ -29,6 +33,32 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 
 - 2026-12-30 18:39: study: 174 of 501 cells stop in Java, MF, IBM, GC; one question too narrow (missing.rs:309, 316), five users in strings.rs; T1125 does not cure it. 3 slices, 4.5 h. Decisions D1, D2. studies/T1188.md, selfcheck/T1188-points.md, T1188-matrix.tsv.
 - 2026-12-30 19:24: study passed (section 9). Design: design/string-subscripts.md "An operand which is not there", CALLS-1720 to 1732; programs selfcheck/T1188-programs.txt, results of today selfcheck/T1188-logs. One slice, 3 h; TALLYING IN and functions with a wrong argument are beyond the study. For the code: the lines `told` and `control` of selfcheck/T1188-design.tsv.
+
+- 2026-12-30 20:02: code, tests, docs written from the design (progress 70: all but review, compile in the pool and unit test). 101 programs of string_turn_cases.txt are as written with run of main (selfcheck/T1188-logs/run-of-main.log). selfcheck/T1188-code.tsv; five cells of the matrix corrected, 11 lines added.
+- 2026-12-30 20:02: three things the design does not say, met while coding: see "For the reviewer".
+
+## For the reviewer: where the code does more than the design, or stops short of it
+
+1. **Target of STRING, POINTER 0** (done, CALLS-1727 l, m): on the path "at its turn" Java never looked at the target when no sender comes, so `STRING E(K) INTO A(9:1) POINTER 0` went on where run stops. On main this is so for parameters of the first program only (found-while-coding.log, tgt.cbl); the wider question would have made it a wrong result for all. The target is asked first now.
+2. **Counter of TALLYING** (done, CALLS-1724): the rule of the design ("only where the POINTER is in the text") cannot be asked by the size of the sender, as FUNCTION TRIM gives less. `pieces.count() > 0` asks it, for the full counter too, which stopped there on main (full.cbl).
+3. **Sum of the lengths** (done, CALLS-1720): a figurative constant is 2 bytes in a national target, and [MF] a part of a LINKAGE item can be longer than the item.
+4. **Not done, the design is silent: characters which are not known in an item which IS there.** `STRING FUNCTION TRIM(B) ... POINTER 0` and `STRING W DELIMITED BY SIZE B DELIMITED BY ','` behind an overflow: run goes on, Java stops with "B is used, but what is in it is not known" (unk1.cbl, unk3.cbl; MF, CBL_ALLOC_MEM). The design says TRIM takes any characters; P9 says the stops for unknown bytes stay. Proposal: in a program which tracks unknown bytes, TRIM and an operand with a delimiter count in `can_fail` too. Today's behaviour, nothing worse.
+
+## Commands for the pool (after midnight, UTC+9)
+
+One run each, in this order; a red one goes back with page, design and code compared.
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'cargo test --locked --no-fail-fast -p cobaltite-java --test looks --test first_without_parameters --test filled_binaries --test programs --test micro_focus --test gnucobol --test files_and_calls --test pointers --test refused_when_run'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- table_and_cases string_turn_cases shared_storage_cases --nocapture'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'COBALTITE_CASES=CHK-063,CHK-064,CHK-065,CHK-066,CHK-067,CHK-079,CHK-080,CHK-141 cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- file_cases rows_of_checks_have_their_programs --nocapture'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'cargo test --locked --no-fail-fast -p cobaltite-cli --test string_subscripts --test strings_cases --test strings_dialects -- --nocapture'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'COBALTITE_THREE_WAYS=string_turn_cases.txt,shared_storage_cases.txt,string_subscripts.rs,undefined-unstring-place-ibm.cbl,strings_cases.txt,looks.rs cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways --exact --nocapture'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1188-java 'tools/dev/precheck.sh 4bc073078'
+```
+
+Counts expected: string_turn_cases 101 programs in three ways, CHK 8, no `kipped`. Any other guide test: `python3 tools/dev/tests-for.py 4bc073078`; the precheck has the docs tests, the changed test files and `results`.
 
 ## Binding for the code (design review, round 1, 2026-12-30: pass)
 
