@@ -27079,7 +27079,7 @@ close g1
 stop run.
 --- out
 02ab        .
-=== FILES-1170 into-short-group-to-dbcs: IBM: a group record of 4 bytes, a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062)
+=== FILES-1240 into-short-group-to-dbcs: IBM: a group record of 4 bytes, a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062)
 --- status 0 dialect IBM run yes compiled yes java no
 --- not yet which has DBCS characters
 --- source
@@ -27116,7 +27116,7 @@ close g1
 stop run.
 --- out
 56    .
-=== FILES-1171 into-hostfd-short-to-dbcs: Micro Focus with HOSTFD, NODBSPACE and DBCS(3): record X(4), a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062; HRLHLHDBCS16 (VC 11.0 ja) for the move)
+=== FILES-1241 into-hostfd-short-to-dbcs: Micro Focus with HOSTFD, NODBSPACE and DBCS(3): record X(4), a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062; HRLHLHDBCS16 (VC 11.0 ja) for the move)
 --- status 0 dialect MF run yes compiled yes java no
 --- not yet which has DBCS characters
 --- args --directives HOSTFD --directives NODBSPACE --directives DBCS(3) --encoding Shift_JIS
@@ -27152,7 +27152,7 @@ close g1
 stop run.
 --- out
 56    .
-=== FILES-1172 into-national-part: IBM: record N(2) NATIONAL with N"12" into the part N(2:2) of N(4) with X in it (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+=== FILES-1242 into-national-part: IBM: record N(2) NATIONAL with N"12" into the part N(2:2) of N(4) with X in it (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
