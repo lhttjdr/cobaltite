@@ -476,7 +476,7 @@ fn returning_of_a_call_uca040_hrlhlhpdf804_p201() {
 fn rest_of_a_shorter_record_p320_q101760_() {
     let (server, name, lib) = queue_manager();
     let p = Place::new("shorter");
-    p.write("in.toml", MQ);
+    p.write("in.toml", &format!("other-files = 'environment'\n{MQ}"));
     let program = |fill: &str| {
         fixed(&format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'f.out' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
