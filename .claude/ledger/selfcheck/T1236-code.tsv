@@ -1,0 +1,18 @@
+# T1236 slice 0, branch t1236-names
+reader	P1, P2, P15, P17: who builds a value of an item: grep "item_values|leaf_values|table_values|leaves_of" in crates and apps: calls.rs alone; users are names_in_items, in_item (CALL, SET, ADDRESS OF), values, texts (channels and containers of CICS): all go through Held now	crates/cobaltite-semantics/src/calls.rs
+reader	P9: index.rs, graph calls.rs and scope.rs take Call::to and candidates and get the new names unchanged: CALLS-1620, GRF-137	apps/cobaltite-cli/tests/names_in_items.rs
+reader	T1191 changes Local and within in the same file, slice 0 touches neither; slice 1 will, noted for the merge	tasks/T1236-case-items-search.md
+valid	P1, P16: 53 programs, each run with MF, IBM and GC: what the item holds is what is called; the run does not change with this task	selfcheck/T1236-logs/code-rows-run-main.log
+valid	P1: all tests of semantics/tests/calls.rs on names in items were read against the new code: two expectations change (1648, 1650), as the design says	crates/cobaltite-semantics/tests/calls.rs
+refusal	none: slice 0 refuses nothing; the new reasons are remarks (CAL001, status 0), each with its row and its words	none
+claim	P15, P16: names_from against every order of the statements, 200000 random cases: 106961 known, 0 false, 0 lost; groups against reachability, 0 wrong (scratch build of the two functions, not of the program)	selfcheck/T1236-logs/code-names-from-model.log
+claim	the guide example runs with status 0 and shows SUBB twice, as its test expects; what check tells of it is not run yet	docs/using/lint.md
+claim	NOT RUN: no test of this slice has run, no pool machine is up; what is proved is only what the two logs above show	tasks/T1236-case-items-search.md
+when	P5: every dialect, no condition: rows run in MF, IBM and GC	apps/cobaltite-cli/tests/names_in_items.rs
+told	P7, P14: search "it can name", "names are not", "item_values" in docs, design and tests: lint.md en, zh, ja get a section; own_part_checks.txt, check_for.rs, library_routines.rs keep their words (read)	docs/using/lint.md
+told	CALLS-1604 in 1620 said "known no", but the page puts names with a reason into candidates, which the index calls partly: the row is corrected, the rule is not changed	design/cases/calls.tsv
+control	(named by reading, none was run) names_from, first line without "is_filled": 1629; without "is_kept": 1612; second line: 1626; one range: 1614; is_apart and unset: 1625, 1648; a part that changes nothing dropped: 1601, 1607	crates/cobaltite-semantics/tests/calls.rs
+control	Held: circle: 1624, 1651 (other length); a plain circle has all names: 1651 first; part of no byte: 1621 (9:); part of digits: 1617; subscript of the receiver, REDEFINES, level 66, implicit: 1653; sender unset in part: 1653; more than 64: groups_and_tables_of_names	crates/cobaltite-semantics/tests/calls.rs
+control	is_open beside is_unset_in_part in sent(): the row with VALUE ZERO in 1653	crates/cobaltite-semantics/tests/calls.rs
+question	is a name told which the item holds at no time: only by a sender which changes later, CALLS-1623, still a defect	design/cases/calls.tsv
+question	P3, P4, P6, P8, P10, P11, P12, P13, P18: slice 1 (letters, pairs, FORMAT 28) or not designed (slices 2 to 4): not in this hand-over	design/names-in-items.md

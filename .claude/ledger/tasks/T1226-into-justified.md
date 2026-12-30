@@ -2,7 +2,7 @@
 id: T1226
 title: "READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right"
 short: "READ INTO：组项目送入 JUSTIFIED 字段对齐方向错"
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.25
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 35
-updated: 2026-12-30 19:42
+updated: 2026-12-30 19:48
 ---
 
 ## Brief
@@ -23,12 +23,19 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 
 - 2026-12-30 18:49 task-investigator: study written: studies/T1226.md, points, matrix. Any record, not only a group; also NOIOCONV with READ INTO and WRITE FROM. One slice, 1.25 h. Handed in at the gate, 18:52.
 - 2026-12-30 19:26 feasibility-checker: Study checked: compiled and Java tried here; Java of main puts a short record wrong (····12··), the code of T0948 right by reading. A fourth row pins the old side: FILES-262. Design: design/files.md, "JUSTIFIED counts for these group moves too"; rows 262, 326, 329, 332, 1270 to 1279. 9d0e0e75b in t1254-from; local-run docs 11 of 11; no program of the new code has run. For the engineer: First commit of the branch. as_group keeps RightText.
+- 2026-12-30 19:48 runtime-engineer: stopped before any code, back to the design: FILES-1278 cannot hold for Micro Focus without HOSTFD.
+  - Row: 2 of 4 characters, RECORD VARYING, X(8) JUSTIFIED: `······12`. With `as_group` keeping RightText the code gives `····12··`: `length_read` is made for Micro Focus only with HOSTFD (`describe_files`, ir/src/files.rs:150, RestOfArea::Spaces → rest_in_doubt), so `sent_by_into` sends the whole area with its spaces.
+  - Tried, run, compiled and Java of main (12:41), rule file `into-with-varying = "move"`, whose path keeps RightText: `~/.cobaltite/scratch-moved/T1226/code/` s1 (X(4)), g1 (group), s5 (two descriptions): Micro Focus `····12··`; IBM, ISO:1985 and HOSTFD `······12` in each way.
+  - The page is on the side of the row: "The size of the current record is determined by rules specified for the RECORD clause", then the group move (HRLHLHPDFB04, ED 2.1 en; the row names X3.23-1985 VII-45 for READ). So the design is short, not the expected value. design/files.md also says that INTO gives what READ and MOVE give where the rest of the area is spaces, which is `····12··`: the two sentences have to be parted.
+  - Way to look at (not tried): `length_read` also for Micro Focus where INTO is a group move by RECORD VARYING and `smallest != size`; its readers: ir/src/shared.rs:409, java/src/files.rs:552, 772, 1133, 1255, java/src/unknown.rs:52, llvm/src/emit.rs:1172, native/src/lib.rs:2326, interp/src/files.rs:667.
+  - Missing in the matrix: length of the record (short) x Micro Focus without HOSTFD, also NOIOCONV with a short record, with and without RECORD VARYING; and RETURN INTO of a short record (whole area today, T1263 names IBM and HOSTFD only).
+  - Tried and right in the three ways (IBM): T(2:5) `?1234 ??`, an occurrence `    1234` (part.cbl, FILES-1275).
 
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
-- 2026-12-30 19:42 → (open) runtime-engineer, code of T1226 and T1230 together
+- 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
 
 ## Binding for the code (design review, round 1, 2026-12-30: pass)
 

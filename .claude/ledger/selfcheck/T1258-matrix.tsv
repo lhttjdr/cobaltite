@@ -880,3 +880,35 @@ seq	SAME RECORD AREA; FDCLEAR (MF)	contains	write	IBM	the area	spaces	DEFECT oth
 sort file	odofix	contains	RELEASE, RELEASE FROM, SORT GIVING	IBM	spaces	spaces	same	as today	FILES-1313
 seq	odo, spaces moved with the largest N first	contains	write	IBM	spaces	spaces	same	as today	FILES-1311
 line	odo	none	write	IBM, ISO:1985	the record alone	the same	same	as today	FILES-1312
+seq	odo, N = 9 of 8	contains	write	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	MF	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1316
+seq	N in the record before the table	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 9 of 8	contains	write	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	IBM	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	IBM	stops, URR060	stops	both stop	as run	FILES-1316
+seq	N in the record before the table	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 9 of 8	contains	write	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	ISO:1985	stops, URR060	stops	both stop	as run	FILES-1316
+seq	N in the record before the table	contains	write	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 0 of 2 to 8	contains	write	MF	stops, URR060	stops	both stop	as run	FILES-1316
+seq	odo, N = 0, URR060 accepted	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1316
+seq	odo, N = 9, file not open	contains	write	MF	stops for the count	the same	both stop	as run	FILES-1317
+seq	N in the record, FROM gives 9 of 7	contains	from	MF	stops	stops	both stop	as run	FILES-1318
+seq	a table with OCCURS DEPENDING ON in one (ODOSLIDE)	F	write	MF	stops for the inner count	refused	Java refuses with a message	as today	FILES-1321
+seq	an earlier, longer record; the remedy in a loop and with REWRITE; EXTEND of an old file	contains	write, rewrite	MF, IBM	the area	spaces	DEFECT other result	as run	FILES-1319
+seq	the record of 8 bytes is the first of the FD	F	write	MF	the area	spaces	DEFECT other result	as run	FILES-1320
+line	odo, platform set	none	write	MF	the record alone	the same	same	as today	FILES-1312

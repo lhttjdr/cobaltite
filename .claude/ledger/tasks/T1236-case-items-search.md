@@ -10,7 +10,7 @@ depends: [T1149, T1223]
 branch: t1236-names
 claims: []
 batch: 304
-progress: 0
+progress: 40
 updated: 2026-12-30 19:17
 ---
 
@@ -34,6 +34,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 19:17 semantics-engineer: code of slice 0 started; no pool machine is up, code is checked with local-run.sh check only.
 
 - 2026-12-30 19:28 semantics-engineer: slice 0 written in calls.rs (`Held`, `names_from`, `entries_of`; item_values, leaf_values, table_values gone), first cargo check runs; no test of it has run.
+- 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (52 forms of 38 rows in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
@@ -56,6 +57,18 @@ Page `design/names-in-items.md`, rows CALLS-1600 to 1645, GRF-137 to 141. Produc
 - **Which writes are gifts.** Only a MOVE whose receiver is named in the statement. All storage of the bytes asked for is searched with `uses::of_storage`; each other write there is a reason, as today: `u.implicit` (MOVE CORRESPONDING), an item with REDEFINES or RENAMES over the bytes, also one inside the group asked for, a subscript in the receiver, a CALL or address (`Access::Any`), any other statement. The page says "a MOVE to one in it is a gift" and "a REDEFINES through which it is set is a reason": the second goes first. Rows: MOVE to an item which REDEFINES a part of the called group, and to a level 66 over it.
 - **An item with OCCURS DEPENDING ON, LINKAGE, EXTERNAL, GLOBAL, JUSTIFIED, edited or signed** keeps its reason of today, also where only a part of it is asked for: the test names one of each.
 - CALLS-1654 for GnuCOBOL: a name "subb" in a table beside PROGRAM-ID "SUBB" is joined in any letters from now on, as CALLS-1643 tells for an item: name it in that row and in "Affected".
+
+## Pool commands (for the run after midnight UTC+9; nothing of this has run)
+
+Slice 0, in this order:
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-semantics --test calls'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test names_in_items -- --nocapture'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test lint --test name_letters --test library_routines --test check_for --test project'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases'
+```
 
 ## Notes for others
 
