@@ -587,7 +587,7 @@ fn three_ways() {
         }
     }
     // The cases of the tables have tests which run them in the three ways, so only a selection takes them.
-    let mut of_table = selection::Known::new();
+    let mut of_table = selection::KnownOf::new();
     let mut need_more = Vec::new();
     if let Some(s) = &selection {
         for c in selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests")) {

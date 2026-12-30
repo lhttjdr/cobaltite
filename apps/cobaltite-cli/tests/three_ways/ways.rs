@@ -82,6 +82,8 @@ pub struct Outcome {
     pub messages: Vec<[String; 3]>,
     /// The way and why it does not take the program which `run` takes.
     pub refused: Vec<(String, String)>,
+    /// `run` and the ways which ended with an error and showed nothing, whether the command refused the program or it stopped at once.
+    pub silent: Vec<String>,
     /// `run` does not take it either.
     pub not_run: bool,
     /// The output of `run` has [`super::generated::END`] as its last line.
@@ -96,7 +98,7 @@ pub struct Outcome {
 
 impl Outcome {
     fn to_json(&self) -> Value {
-        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown, "result": self.result })
+        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "silent": self.silent, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown, "result": self.result })
     }
 
     pub fn of_json(v: &Value) -> Outcome {
@@ -105,6 +107,7 @@ impl Outcome {
             differs: texts(&v["differs"]),
             messages: v["messages"].as_array().unwrap().iter().map(|m| texts(m).try_into().unwrap()).collect(),
             refused: v["refused"].as_array().unwrap().iter().map(texts).map(|t| (t[0].clone(), t[1].clone())).collect(),
+            silent: texts(&v["silent"]),
             not_run: v["not_run"].as_bool().unwrap(),
             is_at_the_end: v["is_at_the_end"].as_bool().unwrap(),
             left_out: v["left_out"].as_str().map(String::from),
@@ -132,6 +135,11 @@ impl Did {
     /// Whether a defect of the program which ran ended it, not the COBOL program: a signal, a panic, a stack without room.
     fn is_broken(&self) -> bool {
         self.status.is_none() || is_broken(&self.errors)
+    }
+
+    /// Whether it ended with an error before it showed anything.
+    fn is_silent(&self) -> bool {
+        !self.is_broken() && self.status != Some(0) && self.out.is_empty()
     }
 
     fn differs(&self, other: &Did) -> String {
@@ -467,6 +475,7 @@ impl<'a> Found<'a> {
             found.tell("run", "panics", "");
             found.is_the_same = Some(true);
         }
+        found.outcome.silent.extend(ran.is_silent().then(|| "run".to_string()));
         found
     }
 
@@ -477,6 +486,9 @@ impl<'a> Found<'a> {
             Ok(Some(done)) if done.is_broken() => ("panics".to_string(), done.shown()),
             Ok(Some(done)) => (self.ran.differs(done), done.shown()),
         };
+        if matches!(&done, Ok(Some(done)) if done.is_silent()) {
+            self.outcome.silent.push(way.to_string());
+        }
         if what.is_empty() {
             return;
         }
@@ -537,6 +549,7 @@ impl<'a> Found<'a> {
             return self.tell(way, "not made", errors);
         }
         self.outcome.refused.extend(refused);
+        self.outcome.silent.push(way.to_string());
     }
 
     fn accepts(&mut self) {
@@ -922,6 +935,23 @@ mod tests {
         assert_eq!(of(3 << 8, "x"), (false, vec![], vec!["java not made".to_string()]));
         assert_eq!(of(6, ""), (false, vec![], vec!["java panics".to_string()]));
         assert_eq!(of(0, ""), (true, vec![], vec![]));
+    }
+
+    #[test]
+    fn a_way_which_shows_nothing_before_its_error_is_silent() {
+        let silent = |ran: &Did, java: Did| compared(ran, Some(ran.clone()), Ok(Some(java))).silent;
+        let (stops, shows) = (did(Some(1), "", "no"), did(Some(3), "A", "no"));
+        assert_eq!(silent(&stops, did(Some(3), "", "x")), ["run", "java"]);
+        assert_eq!(silent(&stops, stops.clone()), ["run", "java"]);
+        assert_eq!(silent(&stops, shows.clone()), ["run"]);
+        assert_eq!(silent(&shows, stops.clone()), ["java"]);
+        assert!(silent(&did(Some(0), "", ""), did(None, "", "")).is_empty(), "an end without an error, and a signal");
+        let mut again = || None;
+        let mut found = Found::of(&stops, &mut again);
+        found.is_made("compiled", made(1 << 8, "a.cbl:1:2: no\n").as_ref());
+        found.is_made("java", made(3 << 8, "x").as_ref());
+        assert_eq!(found.outcome.silent, ["run", "compiled"]);
+        assert_eq!(Outcome::of_json(&found.outcome.to_json()).silent, found.outcome.silent);
     }
 
     #[test]
