@@ -21,6 +21,7 @@ use cobaltite_runtime::Kind;
 use crate::data::operand;
 use crate::encoded::quoted_text;
 use crate::numbers::{Num, PRIMARY};
+use crate::looks::can_be_nowhere;
 use crate::places::literal;
 use crate::syntax::Result;
 use crate::texts::Text;
@@ -489,8 +490,6 @@ impl<'a> Translator<'a> {
         for (n, &o) in checks.iter().enumerate() {
             let Operation::Shares { statement, pairs } = o else { continue };
             for p in pairs {
-                // The interpreter finds both, also if they are never one storage.
-                self.pair_is_there(p);
                 let Some(late) = p.late else {
                     self.check_pair(statement, p)?;
                     continue;
@@ -502,35 +501,76 @@ impl<'a> Translator<'a> {
                         "{statement} into an item, into one which that item numbers and into another kind of item: whether the second one shares storage with an operand then"
                     ));
                 };
-                let first = if late.first.is_none() { Some(self.place_now(&p.a)?) } else { None };
+                let first = if late.first.is_none() { Some(self.place_if_there(&p.a)?) } else { None };
                 self.late_shares.push(LateShares { statement, pair: p, first, is_asked: false, of });
             }
         }
         Ok(())
     }
 
-    /// Ends the run if an operand of a pair is a parameter which the first program was called without, where the interpreter finds it.
-    fn pair_is_there(&mut self, p: &Pair) {
-        let (first, second) = match p.late {
-            None => (true, true),
-            Some(late) => (late.first.is_none(), false),
-        };
-        let areas = [(first, &p.a), (second, &p.b)].into_iter().filter(|(now, _)| *now).flat_map(|(_, p)| self.areas_in_place(p)).collect::<Vec<_>>();
-        self.check_there(&areas);
+    /// The first operand of a pair which is asked later, in local variables. If it is not there, the statement ends before the pair is asked: it
+    /// uses that operand before it changes a receiver.
+    fn place_if_there(&mut self, p: &Place) -> Result<Place> {
+        let from = self.method.lines.len();
+        let place = self.place_now(p)?;
+        for (line, _) in self.method.lines.drain(from..) {
+            // It has its indentation, which `line` gives it again.
+            let line = line.trim_start().to_string();
+            let number = line.strip_prefix("int ").and_then(|l| l.strip_suffix(';')).and_then(|l| l.split_once(" = "));
+            self.method.line(match number {
+                Some((name, code)) => format!("int {name} = Cobol.numberIfThere(() -> {code});"),
+                None => line,
+            });
+        }
+        Ok(place)
     }
 
+    /// Asks a pair whose places are there. One of a MOVE from a copy uses both of them in any case, so it is asked as it is: a place which is
+    /// not there ends the run here with the words which the MOVE has for it.
     fn check_pair(&mut self, statement: &str, p: &Pair) -> Result<()> {
+        let mut areas = self.areas_in_place(&p.a);
+        areas.extend(self.areas_in_place(&p.b));
+        areas.dedup();
         if p.allows == Allows::Copy {
+            self.check_there(&areas);
             return self.check_copy(p);
         }
         let text = quoted_text(&shared::text(statement, &p.a.name, &p.b.name));
         let decided = format!("CobolFile.decided({}, {text});", crate::files::SHARED);
         // A copy is asked in the run too: how the characters go there, where the point is accepted.
-        if is_certain(p) && p.allows != Allows::Fill {
-            self.method.line(decided);
-        } else if let Some(test) = self.shares_now(p)? {
-            self.method.line(format!("if ({test}) {decided}"));
+        if p.allows == Allows::Fill {
+            self.check_there(&areas);
+            if let Some(test) = self.shares_now(p)? {
+                self.method.line(format!("if ({test}) {decided}"));
+            }
+            return Ok(());
         }
+        let from = self.method.lines.len();
+        let test = if is_certain(p) { Some("true".to_string()) } else { self.shares_now(p)? };
+        let Some(test) = test else {
+            self.method.lines.truncate(from);
+            return Ok(());
+        };
+        let reached = [self.reached(&p.a)?, self.reached(&p.b)?];
+        let mut all = Vec::new();
+        if !areas.is_empty() {
+            all.push(Self::have_bytes(&areas));
+        }
+        all.extend([&p.a, &p.b].into_iter().filter_map(|q| self.arguments_missing(q)).map(|fewer| format!("!({fewer})")));
+        let before: Vec<String> = self.method.lines.drain(from..).into_iter().map(|(line, _)| line.trim_start().to_string()).collect();
+        let question: Vec<String> = reached.into_iter().flatten().chain((test != "true").then_some(test)).collect();
+        let is_plain = |q: &Place| areas.is_empty() && !can_be_nowhere(q) && q.cut.is_none() && self.arguments_missing(q).is_none();
+        if is_plain(&p.a) && is_plain(&p.b) {
+            before.into_iter().for_each(|line| self.method.line(line));
+            all.extend(question);
+        } else if !question.is_empty() {
+            let question = question.join(" && ");
+            all.push(match before.is_empty() {
+                true => format!("Cobol.ifThere(() -> {question})"),
+                false => format!("Cobol.ifThere(() -> {{ {} return {question}; }})", before.join(" ")),
+            });
+        }
+        self.method.line(if all.is_empty() { decided } else { format!("if ({}) {decided}", all.join(" && ")) });
         Ok(())
     }
 
@@ -582,7 +622,7 @@ impl<'a> Translator<'a> {
             }
             let late = pair.late.expect("asked late");
             if late.first == Some(n) {
-                self.late_shares[i].first = Some(self.place_now(&pair.a)?);
+                self.late_shares[i].first = Some(self.place_if_there(&pair.a)?);
             }
             if late.second != n {
                 continue;

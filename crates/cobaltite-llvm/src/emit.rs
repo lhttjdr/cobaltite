@@ -42,6 +42,8 @@ declare i32 @cbl_n_negate(ptr, i32)
 declare i32 @cbl_n_decimal(ptr, i32)
 declare void @cbl_arithmetic(ptr, i1 zeroext)
 declare i32 @cbl_computed(ptr, i32, i1 zeroext)
+declare void @cbl_ask(ptr)
+declare zeroext i1 @cbl_asked(ptr)
 declare void @cbl_store(ptr, i32, i32, ptr, i64, i1 zeroext, i1 zeroext, i32)
 declare zeroext i1 @cbl_compute_start(ptr, i1 zeroext)
 declare void @cbl_compute_end(ptr, i1 zeroext)
@@ -249,7 +251,21 @@ declare void @llvm.memmove.p0.p0.i64(ptr, ptr, i64, i1)
 
 /// A pair which an operation asks when the turn of a receiver comes: the text with the name of the statement, and the pointer and the
 /// length of the first operand, once it was found.
-type LateShares = (u32, cobaltite_ir::shared::Pair, Option<(String, String)>);
+type LateShares = (u32, cobaltite_ir::shared::Pair, Option<FirstOfPair>);
+
+/// Where the first operand of such a pair is.
+#[derive(Clone)]
+enum FirstOfPair {
+    At(String, String),
+    /// Two variables with the pointer and the length, which is 0 if the operand was not there.
+    IfThere(String, String),
+}
+
+/// Whether a place can be found in any case: it is no parameter and not where a pointer says, and no number tells where it is.
+fn is_always_there(p: &Place) -> bool {
+    let is_storage = matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_));
+    is_storage && p.subscripts.is_empty() && p.cut.is_none() && p.slides.is_none() && p.part.is_none()
+}
 
 /// Where a place is, once it was found.
 struct Address {
@@ -360,6 +376,8 @@ pub(crate) struct Gen<'a> {
     follows_not_known: bool,
     /// The pairs of the next operation which it asks when the turn of a receiver comes.
     late_shares: Vec<LateShares>,
+    /// Where the code goes on if a place is not there, while the operands of a pair are looked for (`if_there`). Else that is the end.
+    absent: Option<String>,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
     /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
@@ -448,6 +466,7 @@ impl<'a> Gen<'a> {
             held: None,
             follows_not_known: cobaltite_ir::unknown::can_arise(programs),
             late_shares: Vec::new(),
+            absent: None,
             inlines: inline::inlines(programs),
             in_arithmetic: false,
         }
@@ -485,6 +504,17 @@ impl<'a> Gen<'a> {
         let v = self.value();
         let _ = writeln!(self.allocas, "  {v} = alloca {ty}, align 8");
         v
+    }
+
+    /// A place is not there: the end, which this function of the runtime tells, or on to the next pair.
+    fn not_there(&mut self, end: &str) {
+        match self.absent.clone() {
+            Some(on) => self.line(format!("br label %{on}")),
+            None => {
+                self.line(format!("call void {end}"));
+                self.line("unreachable");
+            }
+        }
     }
 
     /// A call which gives a value.
@@ -1433,8 +1463,7 @@ impl<'a> Gen<'a> {
                 Area::Based(_) | Area::OuterBased(..) => "cbl_beyond_address",
                 _ => "cbl_beyond_parameter",
             };
-            self.line(format!("call void @{beyond}(ptr %ctx, i32 {name}, i64 {last}, i64 {all})"));
-            self.line("unreachable");
+            self.not_there(&format!("@{beyond}(ptr %ctx, i32 {name}, i64 {last}, i64 {all})"));
             self.start(&good);
         }
         let ptr = self.value();
@@ -1656,8 +1685,7 @@ impl<'a> Gen<'a> {
         self.line(format!("br i1 {present}, label %{good}, label %{missing}"));
         self.start(&missing);
         let name = self.text(self.programs[of].parameter_name(n));
-        self.line(format!("call void @cbl_missing_parameter(ptr %ctx, i32 {name})"));
-        self.line("unreachable");
+        self.not_there(&format!("@cbl_missing_parameter(ptr %ctx, i32 {name})"));
         self.start(&good);
         if self.pointers {
             // Its storage can be gone, see `cobaltite_native::pointers`.
@@ -1667,8 +1695,7 @@ impl<'a> Gen<'a> {
             self.line(format!("br i1 {is_gone}, label %{gone}, label %{there}"));
             self.start(&gone);
             let name = self.text(self.programs[of].parameter_name(n));
-            self.line(format!("call void @cbl_storage_gone(ptr %ctx, i32 {name})"));
-            self.line("unreachable");
+            self.not_there(&format!("@cbl_storage_gone(ptr %ctx, i32 {name})"));
             self.start(&there);
         }
         (ptr, len)
@@ -2102,9 +2129,33 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// Asks the point URR061 if the two operands of a pair share a byte: the first one is at `a`, the second one is found now.
-    fn shares(&mut self, statement: u32, p: &cobaltite_ir::shared::Pair, a: (&str, &str)) {
-        let b = self.place(&p.b);
+    /// Finds these places, and goes on with `then` only if each is there. The code is that of an operation if they always are.
+    fn if_there(&mut self, places: &[&Place], then: impl FnOnce(&mut Self, Vec<Address>)) {
+        if places.iter().all(|p| is_always_there(p)) {
+            let found = places.iter().map(|p| self.place(p)).collect();
+            return then(self, found);
+        }
+        let (absent, there, on) = (self.label(), self.label(), self.label());
+        self.line("call void @cbl_ask(ptr %ctx)");
+        self.absent = Some(absent.clone());
+        // The runtime looks for all numbers, as it notes which one is no occurrence.
+        self.in_arithmetic = true;
+        let found = places.iter().map(|p| self.place(p)).collect();
+        self.in_arithmetic = false;
+        self.absent = None;
+        let is_there = self.call("zeroext i1", "cbl_asked", "ptr %ctx");
+        self.line(format!("br i1 {is_there}, label %{there}, label %{on}"));
+        self.start(&absent);
+        self.call("zeroext i1", "cbl_asked", "ptr %ctx");
+        self.line(format!("br label %{on}"));
+        self.start(&there);
+        then(self, found);
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// Asks the point URR061 if the two operands of a pair, which are at `a` and `b`, share a byte.
+    fn shares(&mut self, statement: u32, p: &cobaltite_ir::shared::Pair, a: (&str, &str), b: &Address) {
         let names = (self.text(&p.a.name), self.text(&p.b.name));
         let allows = p.allows.code();
         self.line(format!(
@@ -2113,16 +2164,41 @@ impl<'a> Gen<'a> {
         ));
     }
 
+    /// Finds the first operand of a pair whose second one is found later.
+    fn first_of_pair(&mut self, p: &Place) -> FirstOfPair {
+        if is_always_there(p) {
+            let a = self.place(p);
+            return FirstOfPair::At(a.ptr, a.len);
+        }
+        let (ptr, len) = (self.alloca("ptr"), self.alloca("i64"));
+        // Without bytes it shares none.
+        self.line(format!("store ptr null, ptr {ptr}"));
+        self.line(format!("store i64 0, ptr {len}"));
+        self.if_there(&[p], |g, found| {
+            g.line(format!("store ptr {}, ptr {ptr}", found[0].ptr));
+            g.line(format!("store i64 {}, ptr {len}", found[0].len));
+        });
+        FirstOfPair::IfThere(ptr, len)
+    }
+
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, as `shares_late` of the interpreter.
     fn shares_late(&mut self, late: &mut [LateShares], n: usize) {
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");
             if when.first == Some(n) {
-                let a = self.place(&p.a);
-                *first = Some((a.ptr, a.len));
+                *first = Some(self.first_of_pair(&p.a));
             }
-            if let (true, Some((ptr, len))) = (when.second == n, &*first) {
-                self.shares(*statement, p, (ptr.as_str(), len.as_str()));
+            if when.second != n {
+                continue;
+            }
+            match first.clone().expect("found before") {
+                FirstOfPair::At(ptr, len) => self.if_there(&[&p.b], |g, b| g.shares(*statement, p, (&ptr, &len), &b[0])),
+                FirstOfPair::IfThere(ptr, len) => {
+                    let (at, size) = (self.value(), self.value());
+                    self.line(format!("{at} = load ptr, ptr {ptr}"));
+                    self.line(format!("{size} = load i64, ptr {len}"));
+                    self.if_there(&[&p.b], |g, b| g.shares(*statement, p, (&at, &size), &b[0]));
+                }
             }
         }
     }
@@ -2335,12 +2411,11 @@ impl<'a> Gen<'a> {
                 let statement = self.text(statement);
                 for p in pairs.iter() {
                     if let Some(late) = p.late {
-                        let first = late.first.is_none().then(|| self.place(&p.a)).map(|a| (a.ptr, a.len));
+                        let first = late.first.is_none().then(|| self.first_of_pair(&p.a));
                         self.late_shares.push((statement, p.clone(), first));
                         continue;
                     }
-                    let a = self.place(&p.a);
-                    self.shares(statement, p, (a.ptr.as_str(), a.len.as_str()));
+                    self.if_there(&[&p.a, &p.b], |g, found| g.shares(statement, p, (&found[0].ptr, &found[0].len), &found[1]));
                 }
             }
             Operation::Fail(text) => {

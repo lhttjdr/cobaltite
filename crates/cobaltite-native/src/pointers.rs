@@ -185,7 +185,11 @@ pub unsafe extern "C" fn cbl_based(ctx: &mut Ctx, address: u64, name: u32, len: 
             *len = range.len() as u64;
             range.start as *mut u8
         }
-        Err(text) => ctx.fail(&text),
+        Err(text) => {
+            ctx.not_there(&text);
+            *len = 0;
+            std::ptr::null_mut()
+        }
     }
 }
 

@@ -255,7 +255,7 @@ impl Check {
 // -- at the bytes ------------------------------------------------------------
 
 /// Whether what the items have can be such that there is no such place, so that finding it ends the run.
-fn can_be_nowhere(p: &Place) -> bool {
+pub(crate) fn can_be_nowhere(p: &Place) -> bool {
     !is_fixed(p) || p.slides.is_some() || matches!(p.area, Area::Based(_) | Area::OuterBased(..))
 }
 
@@ -463,7 +463,7 @@ impl Translator<'_> {
     }
 
     /// The code which looks whether a place of a parameter is in the bytes which the program was called with.
-    fn reached(&mut self, p: &Place) -> Result<Option<String>> {
+    pub(crate) fn reached(&mut self, p: &Place) -> Result<Option<String>> {
         // A place without an item of the program is not in its LINKAGE SECTION. One which `slides` is refused for the whole program
         // (`rules.rs`).
         let (Area::Parameter(_), Some(item)) = (p.area, p.item) else { return Ok(None) };

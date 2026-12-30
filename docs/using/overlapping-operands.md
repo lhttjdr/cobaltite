@@ -151,3 +151,36 @@ These run without a message, and their result follows the order of the character
 - **Micro Focus, `STRING` from an item into itself:** the characters go one at a time, so a character which was put is read again. `STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` makes `aaaaafgh` of `abcdefgh`. Where the characters cover a delimiter, as in `STRING X DELIMITED BY SPACE INTO X(2:7)`, the program stops with the point [URR068](../unspecified-behaviour.md#registered-points).
 - **IBM, `MOVE` which fills an item:** `MOVE X TO X(2:7)` with a space in `X(1:1)` makes all of `X` spaces.
 - **GnuCOBOL, `UNSTRING` into its own sender or delimiter:** both are read again for each item of `INTO`.
+
+## An operand which is not there
+
+Only operands which are there can share storage. One is not there if its record in the `LINKAGE SECTION` has no address, if the program was called without it or with fewer bytes, or if a subscript, a reference modification or the number of an `OCCURS DEPENDING ON` is out of range. Such an operand stops the program only if the statement comes to it, with the message for that item, such as `L is used, but it has no address`. If the statement has another error, the one it comes to first is told. Two operands which are both there stop the program at the start of the statement, also if it would not have come to one of them.
+
+This program shows `NO PIECES` and `0007`, as the `DIVIDE` does not come to the `REMAINDER`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4) VALUE 7.
+       01 PIECES PIC 9 VALUE 0.
+       01 WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 LEFT-OVER PIC 9(4).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF TOTAL
+           SET ADDRESS OF LEFT-OVER TO NULL
+           DIVIDE TOTAL BY PIECES GIVING PIECES REMAINDER LEFT-OVER
+             ON SIZE ERROR DISPLAY "NO PIECES"
+           END-DIVIDE
+           DISPLAY TOTAL
+           GOBACK.
+```
+
+Not yet so, and the program stops with the message for the item:
+
+- in Java for the items which `STRING` sends and into which `UNSTRING` puts something: all of them are looked for when the statement begins;
+- in compiled programs for an item without an address in the value of a `COMPUTE` or another arithmetic statement, behind a division by zero.
+
+There, ask before the statement: `IF ADDRESS OF L NOT = NULL` for an address, `IF K > 0` for a subscript.

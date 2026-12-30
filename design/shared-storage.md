@@ -37,7 +37,7 @@ Lines are those of the commit which this page was written on. "Needs" is what th
 | `shared.rs` 288 `bytes`, 334 `meet`, 339 `can_share`, 349 `can_share_bits`, 367 `is_elsewhere` | the pairs of URR061 | possibly | the base of the new module |
 | `shared.rs` 372 `is_certain` | Java: no question at run time | certainly | right |
 | `shared.rs` 380 `keep_possible` | which pairs are asked at run time | certainly not | drops an own item against a parameter unless it is GLOBAL, EXTERNAL or its address is taken here (SHS-001 to 005) |
-| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared, and when | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019); stops for operands which are not there and which control does not come to (SHS-058 to 061, 065, 093) |
+| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared, and when | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019) |
 | `held.rs` 19 `overlap`, 26 `can_share`, 31 `moves_with` | hold an operand | possibly | right |
 | `held.rs` 176 `shares` | refuse a statement | certainly | takes two parameters for two items, and two other addresses for one (SHS-014, 017) |
 | `statements.rs` 3398 `overlaps` | ACCEPT FROM ENVIRONMENT: what stays undefined | certainly not, else by bytes at run time | the whole table for one element (SHS-037) |
@@ -181,20 +181,21 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
 - An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for STRING and UNSTRING in Java and for COMPUTE in compiled programs, see below).
 
-`Operation::Shares` finds both places of each pair at the start today, and stops where one is not there. What changes:
+How it is done:
 
-- **`Operation::Shares` never reports a place.** It asks what it can find and drops the rest. The use of the operand reports the place, with the text of today, if the statement comes to it.
+- **`Operation::Shares` never reports a place.** It asks what it can find and drops the rest. The use of the operand reports the place, if the statement comes to it.
 - Nothing is lost by this, as no place which is not there at the start is there later in the statement. STRING and UNSTRING hold their subscripts, `pairs` leaves out an item of INTO whose subscript the record of READ can change, and a receiver which an earlier one numbers is `Late`.
 - `Late` stays as it is, for a receiver whose place an earlier one changes. A place of it which cannot be found drops the pair in the same way: `first` at the start, the receiver at its turn. So `COMPUTE I OWN = 1 / Z + LE(I)` with a size error goes on, with I = 0 (SHS-092, 093).
 - **What counts as not there:** each reason for which the search for a place stops. The record or the pointer has no address, the argument was left out, a subscript, a number of occurrences or a part is out of range or cannot be read, and the place goes beyond the storage it is in. Whether the *bytes* are known or defined is another question, which only `Allows::Characters` and `Fill` ask, after both places were found and only where they overlap. That stays, and it is told.
 - **The three engines:**
-  - The interpreter: `Operation::Shares` and `shares_late` take the error of `range` for "not there". No other error comes out of `range`.
+  - The interpreter: `Operation::Shares` and `shares_late` take the error of `range` for "not there" (`range_if_there`). An error of the output is no such error.
   - Compiled programs: while a pair is asked, between `cbl_ask` and `cbl_asked`, the runtime notes a place which is not there as it notes a fault of arithmetic, and skips the rest (`Ctx::not_there`, `Ctx::skips`). `cbl_asked` gives whether both are there. The stops in the code itself (`parameter`, the end of the storage in `within_with`) go to a label instead (`Gen::not_there`, `absent`), and no number is looked for in the code. A place which is always there (`is_always_there`: own storage, no subscript and no part) has none of this, and its code stays as it is.
     - `COMPUTE OWN = 1 / Z + M` stops in compiled programs after 1a too, with a pair or without one: after a division by zero `cbl_occurrence` and the numbers are skipped (`Ctx::skips`), but `cbl_based` is not. It stays `defect` in that column (SHS-061); the DIVIDE runs.
-  - Java: `pair_is_there` gives the condition instead of the stop, `Cobol.hasBytes` of the areas and the range of each subscript, and the pair stands in an `if` with it. A subscript is read there without its own check.
-    - What a pair leaves for the statement after it is declared before that `if`: `int distance` of `check_copy` and of `Allows::Fill` in `shares_now`, which `notMovedOver` and the MOVE read. It is 0 when the pair was dropped, as `Cobol.withinCopy` and `Cobol.fillsFromCopy` give for two items which are apart.
+  - Java: `check_pair` puts the question into `Cobol.ifThere(() -> …)`, which gives false for the exceptions with which Java finds that there is no such place. Before it stands `Cobol.hasBytes` for a parameter of the first program, and the number of arguments for one which some CALL leaves out, as a distance within one record needs no area. A place which is always there (`can_be_nowhere`, `areas_in_place`) has its question as it is.
+    - A first operand which is asked later is in local variables; finding them does not end the run (`place_if_there`, SHS-123). If it is not there, the question does not come: the statement uses that operand before it changes a receiver.
+    - A pair of a MOVE from a copy (`Allows::Copy`, `Fill`) is asked as it is: a MOVE uses both operands in any case, so it ends with the same words (SHS-118).
     - **STRING and UNSTRING of Java read each sender and find each receiver before the statement begins**, with a pair or without one. So SHS-058 to 060 and 065 stop in Java after 1a too, by that read and not by the pair. They stay `defect` in the column of Java; reading each operand when the statement comes to it is a rule of its own and not part of the slices here. SHS-061, 064, 092 and 093 run in Java.
-  - The looks of Java before an operation (`looks.rs`, `missing.rs`) leave out the places of a pair: they are those of the operation, which has its own. `checks.rs` of the lowering keeps its line: it has only the numbers which a place of the pair depends on, which the operation looks at too, and a subscript with undefined bytes has to be told before the pair is asked. The variable `first` of a `Late` pair is null where it is not there, and `all_shares_asked` counts such a pair as asked.
+  - `checks.rs` of the lowering keeps its line for `Operation::Shares`: it has only the numbers which a place of the pair depends on, which the operation looks at too, and a subscript with undefined bytes has to be told before the pair is asked.
 - **A copy of a MOVE** (`filled`, `sent_at`) whose pair was dropped goes on as for an item which is apart.
 
 ### Java, with the pairs of what is given away
@@ -329,7 +330,7 @@ Each can be coded and tested alone. Wrong results come first.
 
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
-| 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058, 060 to 063, 065, 093; 059, 064, 092 stay | programs which stopped run |
+| 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 123 | programs which stopped run |
 | 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
@@ -355,6 +356,7 @@ Each can be coded and tested alone. Wrong results come first.
 
 ## 13. Known limits
 
+- Compiled programs: a function in a subscript of an operand of a pair which fails itself ends the run when the pair is asked, also where the statement does not come to that operand.
 - GnuCOBOL without shared storage: a phrase of INSPECT TALLYING behind LEADING can count otherwise than cobc 3.2 (`lead2.cbl`, `lea3.cbl`). This page changes only what LEADING itself counts.
 - A receiver of `SET` whose subscript the statement changes by a pointer which shares storage with that number is asked at its turn, and has no row.
 - A pair whose place is not there is dropped without a word. The use of the operand tells the place; that two operands *would* share storage is not told then.

@@ -153,3 +153,36 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 - **Micro Focus，从一项到其自身的 `STRING`：** 字符逐个移动，所以已放入的字符会再次被读取。`STRING X(1:4) DELIMITED BY SIZE INTO X(2:7)` 把 `abcdefgh` 变成 `aaaaafgh`。字符盖住分隔符时，例如 `STRING X DELIMITED BY SPACE INTO X(2:7)`，程序以 [URR068](../unspecified-behaviour.md#已登记的点) 这一点停止。
 - **IBM，填充一项的 `MOVE`：** `X(1:1)` 为空格时，`MOVE X TO X(2:7)` 使整个 `X` 成为空格。
 - **GnuCOBOL，向自己的发送项或分隔符 `UNSTRING`：** 对 `INTO` 的每一项都重新读取两者。
+
+## 不存在的操作数
+
+只有存在的操作数才能共用存储。以下情况操作数不存在：`LINKAGE SECTION` 中的记录没有地址；调用程序时没有给出它，或给出的字节较少；下标、引用修饰或 `OCCURS DEPENDING ON` 的次数超出范围。这样的操作数只有在语句用到它时才使程序停止，并给出该项的消息，例如 `L is used, but it has no address`。如果语句还有别的错误，报告的是语句先遇到的那个。两个操作数都存在时，程序在语句开始时停止，即使语句本来不会用到其中一个。
+
+这个程序显示 `NO PIECES` 和 `0007`，因为 `DIVIDE` 不会用到 `REMAINDER`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4) VALUE 7.
+       01 PIECES PIC 9 VALUE 0.
+       01 WHERE-IT-IS USAGE POINTER.
+       LINKAGE SECTION.
+       01 LEFT-OVER PIC 9(4).
+       PROCEDURE DIVISION.
+           SET WHERE-IT-IS TO ADDRESS OF TOTAL
+           SET ADDRESS OF LEFT-OVER TO NULL
+           DIVIDE TOTAL BY PIECES GIVING PIECES REMAINDER LEFT-OVER
+             ON SIZE ERROR DISPLAY "NO PIECES"
+           END-DIVIDE
+           DISPLAY TOTAL
+           GOBACK.
+```
+
+以下情况尚未做到，程序以该项的消息停止：
+
+- Java 中，`STRING` 发送的项和 `UNSTRING` 放入内容的项：语句开始时就查找所有这些项；
+- 编译后的程序中，`COMPUTE` 或其他算术语句的值里、除以零之后的没有地址的项。
+
+这时请在语句之前先判断：地址用 `IF ADDRESS OF L NOT = NULL`，下标用 `IF K > 0`。

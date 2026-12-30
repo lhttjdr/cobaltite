@@ -4,7 +4,8 @@
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`.
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
+//! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -178,6 +179,19 @@ fn call_cases() {
 #[test]
 fn linkage_part_cases() {
     all_ways("linkage_part_cases.txt", 60);
+}
+
+/// [IBM, MF] A statement stops for two operands which share storage only if both are there, and an operand which is not there is told only
+/// if the statement comes to it: the rows of design/cases/shared-storage.tsv which name this test (HRLHLHDPF60RU031; Enterprise COBOL 6.4
+/// Language Reference, PDF p. 487).
+#[test]
+fn shared_storage_cases() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/shared-storage.tsv")).unwrap();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::shared_storage_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let rows: Vec<String> = cases("shared_storage_cases.txt").iter().map(|c| c.title[..7].to_uppercase()).collect();
+    let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
+    assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
+    all_ways("shared_storage_cases.txt", 50);
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,

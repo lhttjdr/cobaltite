@@ -7123,6 +7123,27 @@ final class Cobol {
         BYTE_MODE
     }
 
+    /**
+     * What {@code question} asks about a pair of operands, or false if one of them is not there: it has no address, or a subscript or a part is
+     * out of range. Such an operand shares nothing. What uses it ends the run, if the statement comes to it.
+     */
+    static boolean ifThere(java.util.function.BooleanSupplier question) {
+        try {
+            return question.getAsBoolean();
+        } catch (IllegalStateException | IndexOutOfBoundsException | IllegalArgumentException | ArithmeticException e) {
+            return false;
+        }
+    }
+
+    /** The number which tells where such an operand is, for a question which comes later; any, if it is not there, as that question does not come then. */
+    static int numberIfThere(java.util.function.IntSupplier number) {
+        try {
+            return number.getAsInt();
+        } catch (IllegalStateException | IndexOutOfBoundsException | IllegalArgumentException | ArithmeticException e) {
+            return Integer.MIN_VALUE;
+        }
+    }
+
     /** Whether two operands share a byte and that is not allowed. The second one starts so far after the first one. */
     static boolean isUndefined(Allows allows, int distance, int size, int size2) {
         return isUndefined(allows, distance, size, size2, "");
