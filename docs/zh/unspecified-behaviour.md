@@ -1,6 +1,6 @@
 # 手册没有确定的行为
 
-彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
+彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，只有少数另有规定的点除外。
 
 - 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。各点均已登记（见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
@@ -10,7 +10,7 @@
 
 ## 三个级别
 
-每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`。
+每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`，但在[已登记的点](#已登记的点)中其他级别标有 `(default)` 的点除外。
 
 | 级别 | 做什么 | 诊断 |
 |---|---|---|
@@ -20,6 +20,7 @@
 
 - 选择 `measured`，但该方言没有允许的来源，或者没有记录的值时，仍然拒绝。消息说明是这两种情况中的哪一种。
 - 选择 `unguaranteed`，但该点没有记录的选择时，仍然拒绝。
+- 默认为 `unguaranteed` 的点按记录的选择继续执行，并在运行之后给出一条警告，因为在那里停止会停掉结果符合一般预期的普通程序。设为 `refuse` 时它与其他点一样停止：`--unspecified refuse`、`--unspecified CODE=refuse`，或在 `cobaltite.toml` 中作同样的设置。
 - 程序运行时不做任何实测。值事先测好，记录在登记表中，并由测试固定。
 
 ## 允许的实测来源
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`：提出询问的位置可以接受的值。该位置用自己的解析函数读取值，与运行时规则使用 `choice` 相同。
 - `searched` 指向 [evidence.md](evidence/README.md) 中的查找记录。
+- `default = "unguaranteed"`：命令行和项目都没有设置时的级别。它需要 `[….unguaranteed]` 中有选择。没有这个键时为 `refuse`，不必写出。
 - 代码永不复用。不再需要的点（例如找到了手册）移到 `retired` 列表并写明原因。
 
 ### 解析器
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。
+- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取项目的默认值，否则取该点自己的默认值（几乎都是 `refuse`）。因此项目的 `default = "refuse"` 也会停止那些自己会继续执行的点。
 - 命令行优先于项目。`--unspecified LEVEL` 让每个点都取这个级别，不管项目怎么设置，例如 CI 中用 `--unspecified refuse` 做严格的运行。`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类，并优先于命令行的级别。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
 - 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
 - `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。

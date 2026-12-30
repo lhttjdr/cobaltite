@@ -163,7 +163,7 @@ No page tells the place n, nor that of Undo, in so many words. They are the poin
 | Why | the first prompt character marks the end of the field, and typing puts the cursor there | the page has the state when the cursor last moved into the field |
 | Text at `refuse` | `not supported: a key from the end of a partly filled field with PROMPT, as the pages (HRLHLHPDF50N and BKCICIADISS043 of Enterprise Developer 7.0) do not tell whether the cursor is on its last character or behind it` | `not supported: a key after Undo, as the pages (BKCICIADISS043 of Enterprise Developer 7.0, uikeyc of Server Express 4.0 SP2) do not tell where the cursor is then` |
 
-Searched for both: 042 to 046 of BKCICIADISS, HRLHLHPDF50N, uiadis, uikeyc and uiadcf in the versions named above; the example of `PROMPT` in uiadis (SE 4.0 SP2), which has no result; the tutorial ciadtu of Reuze Developer; docs.rocketsoftware.com and Yahoo! JAPAN, in English and Japanese. Google, Bing and DuckDuckGo gave no answer that could be read. For the other reading of `USC053`: the Japanese page in NE 3.0, NE 4.0 and ED 2.1 has 終端まで, "up to the end"; VC 11.0 ja has 末尾を超えて, "past the end", as the English one.
+Searched for both: BKCICIADISS042 to BKCICIADISS046, HRLHLHPDF50N, uiadis, uikeyc and uiadcf in the versions named above; the example of `PROMPT` in uiadis (SE 4.0 SP2), which has no result; the tutorial ciadtu of Reuze Developer; docs.rocketsoftware.com and Yahoo! JAPAN, in English and Japanese. Google, Bing and DuckDuckGo gave no answer that could be read. For the other reading of `USC053`: the Japanese page in NE 3.0, NE 4.0 and ED 2.1 has 終端まで, "up to the end"; VC 11.0 ja has 末尾を超えて, "past the end", as the English one.
 
 ## Decisions
 

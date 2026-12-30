@@ -2,7 +2,7 @@
 //! places and expressions of its programs, and a compiled program with what its code finds for
 //! them. `cobaltite_description::screens` executes them for both.
 
-use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
+use cobaltite_rules::unspecified::{registry, Decision, Level, Point, Policy};
 use serde::{Deserialize, Serialize};
 
 use super::FieldOptions;
@@ -18,15 +18,18 @@ pub const RUNNING: &[&str] = &[
 /// The levels of the points of [`RUNNING`] under the policy of the source file of a statement, as
 /// they were resolved when it was lowered: a point reached while running takes the policy of the
 /// source file of the statement which reaches it (docs/unspecified-behaviour.md, "Configuration").
-/// Only levels other than `refuse` are kept, by code, so that a program under the default policy
-/// carries nothing.
+/// Only levels other than the default of the point are kept, by code, so that a program under the default policy
+/// carries nothing, and a `refuse` which was chosen for a point with another default is not lost.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Levels(pub Vec<(String, String)>);
 
 impl Levels {
     pub fn of(policy: &Policy) -> Levels {
-        let level = |code: &str| policy.level_of(code, registry().point(code));
-        Levels(RUNNING.iter().map(|c| (*c, level(c))).filter(|(_, l)| *l != Level::Refuse).map(|(c, l)| (c.to_string(), l.name().to_string())).collect())
+        Levels::of_points(RUNNING.iter().filter_map(|c| registry().point(c)), policy)
+    }
+
+    fn of_points<'p>(points: impl Iterator<Item = &'p Point>, policy: &Policy) -> Levels {
+        Levels(points.map(|p| (p, policy.level_of(&p.code, Some(p)))).filter(|(p, l)| *l != p.default).map(|(p, l)| (p.code.clone(), l.name().to_string())).collect())
     }
 
     /// A policy which gives each point of [`RUNNING`] the level it had.
@@ -446,7 +449,7 @@ mod tests {
         }
     }
 
-    /// Only levels other than refuse are kept, and the policy they give back has the same level for each
+    /// Only levels other than the default of the point are kept, and the policy they give back has the same level for each
     /// point of RUNNING as the policy they came from (docs/unspecified-behaviour.md, "Configuration").
     #[test]
     fn levels_keep_the_policy_of_the_source_file() {
@@ -461,6 +464,26 @@ mod tests {
         for code in RUNNING {
             let p = registry().point(code);
             assert_eq!(back.level_of(code, p), policy.level_of(code, p), "{code}");
+        }
+    }
+
+    /// A `refuse` chosen for a point whose default goes on is kept, and nothing is where the default counts
+    /// (docs/unspecified-behaviour.md, "Configuration").
+    #[test]
+    fn a_chosen_refuse_reaches_the_run() {
+        let mut made = cobaltite_rules::unspecified::Registry::default();
+        let text = "[USC900]\nname = \"unspecified.screens.made\"\nclass = \"unknown\"\nscope = \"MF\"\nwhat = \"w\"\nsearched = \"s\"\nvalues = [\"a\"]\ndefault = \"unguaranteed\"\n[USC900.unguaranteed]\nvalue = \"a\"\nwhy = \"y\"\n";
+        made.add("screens", text).unwrap();
+        for (given, expected) in [(None, None), (Some("unguaranteed"), None), (Some("USC900=refuse"), Some("refuse")), (Some("refuse"), Some("refuse"))] {
+            let mut policy = Policy::default();
+            // The code is in no registry but that of the test, so the key is set as `take` would.
+            match given.and_then(|g| g.split_once('=')) {
+                Some((code, level)) => _ = policy.command.rules.insert(code.into(), Level::of(level).unwrap()),
+                None => given.into_iter().for_each(|g| policy.take(g).unwrap()),
+            }
+            let levels = Levels::of_points(made.points(), &policy);
+            assert_eq!(levels.0.first().map(|(_, l)| l.as_str()), expected, "{given:?}");
+            assert_eq!(matches!(made.decide("USC900", &levels.policy()), Decision::Refuse(_)), expected.is_some(), "{given:?}");
         }
     }
 

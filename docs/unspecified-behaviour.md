@@ -1,6 +1,6 @@
 # Behaviour no manual settles
 
-When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
+When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, but for a few points which say otherwise.
 
 - Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. The points are registered (see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
@@ -10,7 +10,7 @@ Related: [evidence](evidence/README.md) · [json](using/json.md) · [lint](using
 
 ## The three levels
 
-Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the default.
+Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the default, but for the points marked `(default)` at another level in [Registered points](#registered-points).
 
 | Level | What happens | Diagnostic |
 |---|---|---|
@@ -20,6 +20,7 @@ Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the def
 
 - `measured` with no allowed source for the dialect, or with no recorded value, still refuses. The message says which of the two it is.
 - `unguaranteed` for a point without a recorded choice still refuses.
+- A point whose default is `unguaranteed` goes on with its recorded choice and one warning after the run, as stopping there would stop usual programs which give what everybody expects. `refuse` stops it as any other: `--unspecified refuse`, `--unspecified CODE=refuse`, or the same in `cobaltite.toml`.
 - Nothing is measured while a program runs. Values are measured beforehand, recorded in the registry and pinned by tests.
 
 ## Allowed measurement sources
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`: what the place that asks can take. The place reads the value with its own parser, as run rules do with `choice`.
 - `searched` points to the search record in [evidence.md](evidence/README.md).
+- `default = "unguaranteed"`: the level where neither the command line nor the project says anything. It needs a choice in `[….unguaranteed]`. Without the key it is `refuse`, which is not written.
 - A code is never reused. A point that goes away, for example because a manual was found, moves to a `retired` list with the reason. If it had a name of its own, `retired-names` keeps that with the code, so a setting with either is told that it has to go.
 
 ### The resolver
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default.
+- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default of the project, else that of the point itself, which is `refuse` for nearly all. So `default = "refuse"` of the project also stops the points which go on by themselves.
 - The command line wins over the project. `--unspecified LEVEL` gives every point that level, whatever the project set, as for a strict run in CI with `--unspecified refuse`. `--unspecified KEY=LEVEL` sets a code, prefix, name or class, and wins over the level of the command line. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
 - The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
 - `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
