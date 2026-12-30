@@ -62,3 +62,39 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
 pool-run: sccache: Compile requests 46 Cache hits 0 Cache misses 3 Non-cacheable calls 43 
+== the changed tests on f81ac0f39
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+test program_address_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 26.70s
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+test every_jvm_is_started_without_a_performance_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.07s
+pool-run: sccache: Compile requests 41 Cache hits 32 Cache misses 0 Non-cacheable calls 8 
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+test the_id_is_one ... ok
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
+test strict_at_level_11_lrclan ... ok
+test routines_in_check_and_lint ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 has been running for over 60 seconds
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.91s
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out; finished in 14.58s
+pool-run: sccache: Compile requests 13 Cache hits 10 Cache misses 0 Non-cacheable calls 3 

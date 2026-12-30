@@ -1,0 +1,57 @@
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+pool-run: c-t1108-address-of-program starts from the build of none
+== 0: 
+test program_address_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 32.27s
+
+--
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.77s
+
+== 1: PGA-003 PGA-004 PGA-006 PGA-008 PGA-022 PGA-083 PGA-108 PGA-113 
+test program_address_cases ... FAILED
+
+--
+thread 'program_address_cases' (383156) panicked at apps/cobaltite-cli/tests/data_cases.rs:447:5:
+8 of 114 cases differ:
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 24.81s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+--
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 11.75s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test data_cases`
+== 2: PGA-021 PGA-022 PGA-111 PGA-119 
+test program_address_cases ... FAILED
+
+--
+thread 'program_address_cases' (412939) panicked at apps/cobaltite-cli/tests/data_cases.rs:447:5:
+4 of 114 cases differ:
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 24.45s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+--
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... FAILED
+
+--
+thread 'a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol' (434100) panicked at apps/cobaltite-cli/tests/program_address.rs:302:13:
+assertion `left == right` failed: GC java
+  left: ""
+ right: "S\nS\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 10.97s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test program_address`
+error: 2 targets failed:
+    `-p cobaltite-cli --test data_cases`
+pool-run: sccache: Compile requests 178 Cache hits 133 Cache misses 2 Non-cacheable calls 37 

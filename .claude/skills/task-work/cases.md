@@ -447,3 +447,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1174, question: two values or directives which a product's book lacks get the same answer; a default of the platform is a way to write a directive too.
 - 2026-12-30 T1172, claim: a table of a rule has a column for each dialect the rule reaches, each cell with its own page or measurement; a cell taken over from another vendor is a fault.
 - 2026-12-30 T1127, claim: a sentence on how Java (or the compiled program) holds an item is checked in the source which it writes, not from memory. A row red in one way only: find the cause there before a rule is said to cure it.
+- 2026-12-30 batch 299, tests: a program added under tests/compile also runs `flow_trace`; a new `java` or `javac` in a test runs `unit_test every_jvm…`; new sources in a test file run `three_ways` with COBALTITE_THREE_WAYS=<file>. A `Changed-results` line names its test, not a whole dialect.
