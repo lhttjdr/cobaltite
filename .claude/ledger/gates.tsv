@@ -579,3 +579,13 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:53	B299	pass	itdesign	ae7cd6d706f29783a	25 cases at 20d7b87db	
 2026-12-30 08:55	T0816	submit	design	af2f71f4b6c4f86fb	small: 6cebff899	
 2026-12-30 08:56	T0651	submit	design	af2f71f4b6c4f86fb	small: 9514ea08c	
+2026-12-30 08:58	T0651	pass	design	a684355f46be0cd11	9514ea08c	
+2026-12-30 08:58	T0651	submit	code	af2f71f4b6c4f86fb	small: 9514ea08c	
+2026-12-30 08:58	T0651	pass	code	a6ff34113a0f5e2c6	9514ea08c	
+2026-12-30 08:58	T0651	submit	unit	af2f71f4b6c4f86fb	9514ea08c	
+2026-12-30 08:58	T0651	return	unit	a9f61cc449423208f	FBR-133, 128, 130 compiled and Java not run; FBR-131 open question marked ok	code
+2026-12-30 08:58	T0816	return	design	a684355f46be0cd11	VSC2/COBOL370/DBCS set DBSPACE at level 9+ too; source spaces at level 8 without a page	
+2026-12-30 09:11	T1172	submit	design	a1fda7843983aa127	small: afa560d4f	
+2026-12-30 09:13	T1172	return	design	ab57f13bca72b1082	SUM counter in SOURCE (own report only) missing; one self-check line for two dialects	
+2026-12-30 09:13	T1170	submit	design	a795d6ec0a97f972c	small: 65f1d3df8, table of the four BLANK words	
+2026-12-30 09:13	T1170	pass	design	ab57f13bca72b1082	65f1d3df8	

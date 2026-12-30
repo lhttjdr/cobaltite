@@ -18,3 +18,7 @@ when	release: since VC-4.0, base value null for 3.0 and what is before it, which
 told	P1: grep "leaves nothing|UXJ026|3.0 and 4.0" and the zh and ja words in docs, design, crates: registry, inventory, unspecified-behaviour, execution, comments, tests corrected in en, zh, ja	docs/unspecified-inventory.tsv ; docs/dialects/compatibility/execution.md
 question	a national receiver: refused for MF before the statement, for any text (docs/dialects/compatibility/national-dbcs.md), so no row	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/national.log
 question	a rule for all dialects is changed: a row for each dialect that takes the path	apps/cobaltite-cli/tests/json_cases.txt (JNU-096, 103)
+control	null of the rule dropped in Rust and in Java, each: run and compiled, and java, of JNU-090, 099, 100, 104 turn red. Just outside: 4.0, JNU-089	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
+control	the border moved from 4.0 to 5.0: json_all_suppressed_by_release_guid_ea039140 turns red at VC-4.0	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
+control	"suppresses and not XML" before the rule is asked dropped: without_a_rule_for_json_all_suppressed turns red at JSON GENERATE without SUPPRESS; its XML line is read, as the test stops at the first	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
+valid	P8: all rows run in run, compiled and Java, check and graph: json_cases green	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/tests.log

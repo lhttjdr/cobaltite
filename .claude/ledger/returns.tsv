@@ -646,3 +646,12 @@ batch	task	first review	cause of each return
 299	T1169	return	design round 3: a new certain message hides a COPY not read; the same cause with a named unit in front missed by reviewer before
 299	T1169	return	code round 3: a word hunted in the whole text stops valid programs; no line valid in the self-check
 299	T1169	return	unit: compiled and Java translated but not started; columns yes without a call
+299	T0651	pass	code: first review; one rule, study and points before
+299	T0816	pass	code: first review; one rule, study and points before
+299	T0651	return	unit: columns yes for compiled and Java, tested with run only; an open question marked ok
+299	T0816	pass	unit: first review
+299	T0651	pass	design: first review
+299	T0816	return	design: a form added for one level, the same page of the levels beside it not read; an assumption taken over
+299	T1172	return	design: one use of the name (SOURCE) forgotten; a self-check line wider than its log
+299	T1172	return	unit: a defect row without a test; a row which says more than its program; the log of the table older than the commit
+299	T1172	return	code: a name gets qualifiers it did not have; an option which counts them (EXTEND) not looked at

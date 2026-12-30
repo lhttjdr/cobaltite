@@ -1,0 +1,10 @@
+pool-run: took i-0381f257f85a7946d (3 other runs there)
+5 of 1122 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 9.13s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 20.62s
+3 of 585 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.68s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 10.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.17s
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

@@ -440,3 +440,5 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1169, when: a new message that is certain of its cause is tried with a COPY or REPLACE that was not read in the same unit: then that alone is told.
 - 2026-12-30 T1169, question: text between two programs: try it with the program in front having a name and having none, with and without END PROGRAM.
 - 2026-12-30 T1170, valid: a phrase with several words in its diagram (BLANK LINE, NO BLANK LINE, BLANK SCREEN, NO BLANK SCREEN): a table over all words before the rule is written.
+- 2026-12-30 T0816, reader: a form added for one level or version: read the same page of the levels beside it, earlier and later, before the condition is written.
+- 2026-12-30 T1172, reader: a name gets qualifiers it did not have: also every option which counts or compares them (QUALIFY(EXTEND)). A name can be written in several clauses: a table over all clauses which can name it, before the rule.

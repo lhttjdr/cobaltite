@@ -1,0 +1,9 @@
+MUTANT the values of VSC2 and COBOL370 as before
+1
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.10s
+MUTANT level 8 converts the source
+1
+test double_byte_spaces_of_the_source ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.06s
+pool-run: sccache: Compile requests 56 Cache hits 6 Cache misses 37 Non-cacheable calls 13 

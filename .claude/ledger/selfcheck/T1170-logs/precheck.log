@@ -1,18 +1,16 @@
-pool-run: 5 runs are under way on each machine; waiting for a place
-pool-run: running now
-pool-run: took i-0e680b7631d9b4582 (4 other runs there)
-commit   ok        0 s
-text     ok        6 s
-check    ok       37 s
-clippy   ok       33 s
-rules    ok       15 s
-results  ok      181 s
-tests    ok      298 s
+pool-run: took i-0e680b7631d9b4582 (2 other runs there)
+commit   ok        1 s
+text     ok        3 s
+check    ok       18 s
+clippy   ok       32 s
+rules    ok       11 s
+results  ok      138 s
+tests    ok      130 s
 
-precheck of 09b541271 against c5ceca87b: ok (570 s)
+precheck of 65f1d3df8 against c5ceca87b: ok (333 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 45937 programs, 45725 of them in the list, 3 changed, 1 vary by the list, in 165 s
+  run results: 45975 programs, 45725 of them in the list, 3 changed, 1 vary by the list, in 134 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3621 IBM, 999 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 6 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 137 ISO, 252 ISO:1985, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -20,13 +18,13 @@ precheck of 09b541271 against c5ceca87b: ok (570 s)
   run results: 9 programs of the list are in no test any more
   run gives another result, as told: 2 programs of options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (71cd09054)
   run gives another result, as told: 1 programs of data_cases.txt::DAT-457 (71cd09054)
-  cargo test -p cobaltite-cli --test data_cases: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test data_cases: 10 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-description --lib: 103 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-interp --test screens --test screens_gnucobol --test unspecified_screens: 44 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-interp --test screens --test screens_gnucobol --test unspecified_screens: 46 passed, 0 failed, 0 ignored (3 binaries)
   cargo test -p cobaltite-ir --lib: 17 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-rules --lib --test unspecified_screens: 175 passed, 0 failed, 0 ignored (2 binaries)
   cargo test -p cobaltite-runtime --lib: 283 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --lib --test options: 65 passed, 0 failed, 0 ignored (2 binaries)
-pool-run: sccache: Compile requests 406 Cache hits 22 Cache misses 11 Non-cacheable calls 373 
+pool-run: sccache: Compile requests 251 Cache hits 2 Cache misses 6 Non-cacheable calls 243 

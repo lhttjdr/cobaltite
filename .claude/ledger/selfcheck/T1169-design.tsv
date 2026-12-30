@@ -18,7 +18,7 @@ question	P9: several sources in both orders; cobaltite test; a project	STR-239, 
 question	a message with new words: the patterns of the desktop application	gui_texts.rs units_which_do_nothing
 question	P13: the guide with its example and remedy in all ways	guide_source_units.rs
 valid	a later source of the run: what main does with each form (status and words), so that only the text as an empty first program is told and not found	~/.cobaltite/scratch-moved/T1169/later-main.log ; rows STR-239, STR-253, STR-255, STR-256
-refusal	P15, P13: the remedy goes by the divisions which the unit behind has, also where the text takes PROGRAM-ID in	~/.cobaltite/scratch-moved/T1169/source_units.log : STR-254, STR-257, STR-259, each remedy tried in run, compiled, java
+refusal	P15, P13: the remedy is one sentence, right for each form	~/.cobaltite/scratch-moved/T1169/source_units.log : STR-254, STR-257, STR-259, each remedy tried in run, compiled, java
 when	P16, P17, P18: the source which starts; another one; no program; check --for in both orders, for each command alone and together	STR-239, STR-255; text between two programs: refused in both, as today
 when	P19: another dialect with --rules MF: as Micro Focus, without a page	STR-258 for nine dialects
 claim	HRLHLHPDF201 against the examples: the header ENVIRONMENT DIVISION is left out behind PROGRAM-ID	/home/demo/Workspaces/koopa-rs-t1169-class-control/docs/evidence/README.md, 57 places by a script
@@ -28,3 +28,7 @@ question	P1, P7, P13: every section and paragraph of both divisions before a pro
 claim	what counts is whether PROGRAM-ID has the header of its division; the sections which take it in	~/.cobaltite/scratch-moved/T1169/sections-main.log (124 files: -own and -dir), /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-grammars/kg/Cobol.kg:1183
 told	"without the header of the Environment Division", "a paragraph directly before PROGRAM-ID", guide rows 1 to 3	grep over docs/using/source-units.md (en, zh, ja), design/program-structure.md, the rows STR-213, STR-255, STR-257: corrected by the one question
 cause	both returns: a rule was checked at the forms which a report or a point had named, and its words claimed all of them; what the grammar does with the other sections was not asked	the forms are made from the sections and paragraphs of both divisions in the grammar (124 files, sections-main.log and sections.log in ~/.cobaltite/scratch-moved/T1169/), and the row STR-257 is that table; no form is left which run or check tells in another way
+valid	P20: programs without PROGRAM-ID which have the word elsewhere	~/.cobaltite/scratch-moved/T1169/valid-main.log ; row STR-261
+question	P20, P21: a program with a name takes in the next PROGRAM-ID; no division is computed	STR-262; STR-254, STR-257, STR-259
+told	what the design, the guide row "SHOW without END PROGRAM" and STR-248 against STR-259 said of a taken-in PROGRAM-ID and a missing COPY	corrected in docs/using/source-units.md (en, zh, ja), json.md, design/program-structure.md; the COPY form is in STR-248 alone
+cause	third return: the word was looked for anywhere, where the page has it at one place: a heading	the places of the word PROGRAM-ID in a source: heading, END-less program, special register, comments, data-name, SQL, REPLACE, copybook: each a row (STR-257, STR-259, STR-261, STR-262)
