@@ -24,6 +24,7 @@ Split from T0360 (tasks/T0360-ub-run-rules.md, Result part D). Waits for the use
 - 2026-12-30 13:15 → 2026-12-30 14:08 runtime-engineer (evidence cut)
 
 ## Log
+- 2026-12-30 16:22 runtime-engineer: round 3 answered, 71d5407d2 in t0377-evidence-2 (replaces cca3b684d); not run: selfcheck/T0377-tomorrow.sh has it all in one command.
 - 2026-12-30 16:07 runtime-engineer: review 2 answered, cca3b684d on branch t0377-evidence-2: its interp tests have NOT all run (no pool). After them: fast-forward t0377-evidence to it, then the code gate. selfcheck/T0377-reply-2.md.
 - 2026-12-30 15:01 runtime-engineer: review 1 answered, 3371a7131; replies in selfcheck/T0377-reply-1.md.
 - 2026-12-30 14:08 runtime-engineer: handed over e4323024b. Evidence, the note by use, docs, inventory, RAD-070 to 073. Tests: logs in selfcheck/T0377-logs.
