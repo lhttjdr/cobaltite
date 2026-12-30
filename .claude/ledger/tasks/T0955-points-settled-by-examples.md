@@ -2,14 +2,17 @@
 id: T0955
 title: Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow
 short: 示例定论的 SQL 未定点
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 depends: [T0951, T0911]
 claims: []
 size: M
 estimate_h: 4
-progress: 0
+actual_min: 15
+progress: 15
+started: 2026-12-31 05:57
+updated: 2026-12-31 06:12
 ---
 
 ## Brief
@@ -26,9 +29,11 @@ From T0951; pages and quoted code in `~/.cobaltite/patches/examples/procobol.tsv
 
 ## Log
 - 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
-
+- 2026-12-31 05:57 task-investigator: loop 0 started; read task file, studies/points-2026-12-30.md, points-web/procobol.md and openesql-markup.md.
+- 2026-12-31 06:12 task-investigator: `studies/T0955.md` written (103 lines): pages for USQ085/030/041/053/089/038/042/112/027, 14 programs tried in run and Java (/tmp/T0955), code places, neighbours (T0739, T1250, T1212, T1225), affected, assumptions, size 9-12 h against 4, 6 decisions. Gate submit study; progress 15 = loop 0 handed over.
 
 ## Time
+- 2026-12-31 05:57 → 06:12 task-investigator (15 min)
 
 ## Result
 - 2026-12-30 pm: USQ081, 085 settled; 089, 030, 041, 053, 112, 038 narrowed: studies/points-2026-12-30.md; D3: 0 and 00000 at unguaranteed; D4: converted to COMP-5 at unguaranteed.

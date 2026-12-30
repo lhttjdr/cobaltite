@@ -6,14 +6,14 @@ state: review
 priority: high
 size: S
 estimate_h: 5
-actual_min: 394
+actual_min: 403
 depends: [T1212]
 claims: []
 branch: t1250-sqlda
 commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6]
 batch: 304
 progress: 100
-updated: 2026-12-31 05:31
+updated: 2026-12-31 05:54
 ---
 
 ## Brief
@@ -35,7 +35,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 01:50 → 2026-12-31 01:54 feasibility-checker (design return 4, 6 findings; 4 min)
 - 2026-12-31 02:00 → 03:01 procobol engineer (P31 code, tests, docs; 61 min)
 - 2026-12-31 03:10 → 05:31 procobol engineer (continued after session restart; 141 min)
-- 2026-12-31 05:45 → (open) procobol engineer (code return 3: P27 and self-check)
+- 2026-12-31 05:45 → 05:54 procobol engineer (code return 3: P27 and self-check; 9 min)
 
 ## Log
 
@@ -82,7 +82,7 @@ If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made
 
 ## Result
 
-Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798, 976a77943 (the ODBC type test through an overloaded call: 492 at COMP-5 sends BIGINT and 8684 at COMP sends numeric). Design b999eb63a as passed.
+Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798, 976a77943 (the ODBC type test through an overloaded call: 492 at COMP-5 sends BIGINT and 8684 at COMP sends numeric), de5f6ecc6 (P27 guide row en/zh/ja: USQ142 length remedy names Db2 and the release-dependent OpenESQL). Design b999eb63a as passed.
 
 What the code does (P31 code of the design):
 - Descriptor.settled_length and fixed_length_code from Rules::sqlda_length_of_release (is_micro_focus, versions() after meant): length of 448/449/456/457 is COMP-5 for Db2 and for OpenESQL with Micro Focus rules from Server Express 2.0 on; USQ143 before SX-2.0, without a release of Micro Focus (GC) and with 8192 in every release; fixed_length_code 454 in SX-2.2, NE-4.0, SX-4.0-SP1/SP2, NE-5.0, SX-5.0 (LEVEL-11 via meant), 452 elsewhere.
@@ -93,7 +93,7 @@ Tests (logs in selfcheck/T1250-logs):
 - openesql_sqlda: 400 programs run, compiled and Java, 8 tests green (tests.log); includes OSD-052..062, 454/455, release groups, parity, USQ142/143 messages and remedies; check/lint/graph green; the guide example runs.
 - runtime pointer 6, rules 79 (incl. unspecified_sql 47, dialect_questions), semantics ids 1, docs 11; interp sql 37 targeted and 498/502 full (4 base T1192/trial reds: GI/R ambiguous, dynamic_statements); java unspecified 2 and java sql 539/544 with T1221 lock fix temporarily applied and reverted (5 base T1192/trial reds), without it base red Cobol.java:307 javac -Werror (T1221; T1188 log).
 - ODBC (bash tools/odbc-test.sh): description lib 37 passed; interp sql 97 passed, 2 failed (base T1192/trial: a_group_in_every_statement..., one_item_for_two_uses...); order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566 passes (OSD-006/014: values and types of 492/8684 through SQLDA) (odbc.log).
-- Precheck 976a77943 against c2dba2c58 (test-only commits): commit, text, check, clippy, rules ok; tests FAILED only base T1192/trial (interp sql 498 passed, 4 failed: GI/R ambiguous, dynamic_statements password masking; precheck-tests-only.log). Precheck c2dba2c58 against ec4e3d472: commit, text, check, clippy, rules ok; results FAILED (331 programs, all base trial work T1125/T1192/T1143/T1213, none EXEC SQL), tests FAILED (base reds: T1192 4 interp + 1 ir T1125 + java base Cobol.java:307 and T1192 5); T1250 tests in precheck: openesql_sqlda 16 passed, description 109, runtime 302, rules 225, semantics 47, cli lib 0?; log precheck-base-reds.log.
+- Precheck de5f6ecc6 against 976a77943 (docs only): commit, text, check, clippy, rules, tests ok (46 passed; precheck-return3.log). Precheck 976a77943 against c2dba2c58 (test-only commits): commit, text, check, clippy, rules ok; tests FAILED only base T1192/trial (interp sql 498 passed, 4 failed: GI/R ambiguous, dynamic_statements password masking; precheck-tests-only.log). Precheck c2dba2c58 against ec4e3d472: commit, text, check, clippy, rules ok; results FAILED (331 programs, all base trial work T1125/T1192/T1143/T1213, none EXEC SQL), tests FAILED (base reds: T1192 4 interp + 1 ir T1125 + java base Cobol.java:307 and T1192 5); T1250 tests in precheck: openesql_sqlda 16 passed, description 109, runtime 302, rules 225, semantics 47, cli lib 0?; log precheck-base-reds.log.
 
 Open: none. Base reds of the trial branch remain (T1125/T1192/T1143/T1213 and T1221 Cobol.java:307), none T1250.
 

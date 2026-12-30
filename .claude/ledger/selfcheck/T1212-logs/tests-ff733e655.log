@@ -1,0 +1,22 @@
+pool-run: another run of t0739-describe is under way;pool-run: running now
+pool-run: took i-0e0a139cdb83655ae (2 other runs there)
+=== INTERP
+test another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 496 filtered out; finished in 0.76s
+=== JAVA
+test another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 538 filtered out; finished in 16.78s
+=== PARSE
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+=== CASE
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+1 of 588 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.69s
+
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 0 Non-cacheable calls 3 

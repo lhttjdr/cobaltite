@@ -2,16 +2,33 @@
 id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 7
 depends: [T1187]
-claims: []
+claims:
+  - crates/cobaltite-semantics/src/uses.rs
+  - crates/cobaltite-semantics/src/resolve.rs
+  - crates/cobaltite-semantics/src/forbidden.rs
+  - crates/cobaltite-semantics/src/lib.rs
+  - crates/cobaltite-semantics/tests/forms.rs
+  - crates/cobaltite-semantics/tests/forms/
+  - crates/cobaltite-graph/src/data.rs
+  - crates/cobaltite-graph/src/lib.rs
+  - crates/cobaltite-grammars/kg/Cobol.kg
+  - apps/cobaltite-cli/tests/reads.rs
+  - apps/cobaltite-cli/tests/reads/
+  - apps/cobaltite-cli/tests/graph/cases/
+  - apps/cobaltite-cli/tests/graph_cases.rs
+  - design/reads.md
+  - design/dataflow.md
+  - design/cases/
+  - docs/
 batch: 304
 branch: t1268-places
 progress: 35
-updated: 2026-12-31 01:20
+updated: 2026-12-31 05:59
 ---
 
 ## Brief
@@ -19,6 +36,7 @@ updated: 2026-12-31 01:20
 Design in design/reads.md on t1187-graph. First count how many of the 271 places have a right answer today: each keeps its arm and gets its line (P28 of T1187); only places without a right answer are open; the list equals what the fallback catches.
 
 ## Time
+- 2026-12-31 05:59 → (open) runtime-engineer
 
 - 2026-12-30 19:11 → 2026-12-30 19:19 design (with T1187, return 2)
 - 2026-12-30 20:18 → 2026-12-30 21:21 design, return 2, taken over by internal-designer (63 minutes, about 35 of them waiting for local-run)
@@ -28,7 +46,7 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 01:10 → 2026-12-31 01:20 design, return 6 (internal-designer, 10 minutes)
 
 ## Log
-
+- 2026-12-31 05:59 runtime-engineer: code loop starts from passed design 190d38512; read design/reads.md, points, logs; implementing forms walk and arms in uses.rs, form in graph, tests and guide
 - 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
 
 ## Study
