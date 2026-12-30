@@ -3302,14 +3302,15 @@ fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
         (1..blocks.len()).step_by(2).map(|i| (blocks[i].strip_prefix("cobol\n").unwrap().to_string(), blocks[i + 1].split("| --- | --- |\n").nth(1).unwrap().split('`').nth(1).unwrap().to_string())).collect()
     };
     let all = examples(pages[0]);
-    assert!(all.len() == 3 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
+    // The last one ends with a message: `call_cases.rs` runs it.
+    assert!(all.len() == 4 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-guide-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    for (i, (source, expected)) in all.iter().enumerate() {
+    for (i, (source, expected)) in all[..3].iter().enumerate() {
         let (file, program) = (work.join(format!("e{i}.cbl")), work.join(format!("e{i}")));
         fs::write(&file, source).unwrap();
         let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).output().unwrap();
