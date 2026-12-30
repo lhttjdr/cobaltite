@@ -541,3 +541,5 @@ Every line comes from a review return. Go through the common part and the part o
 - A unit found by its name: a contained unit with the same name; the end markers go in pairs (T1213, 2026-12-30).
 - "Is it a regular file": a device name such as /dev/stdout is one when the output is redirected (T1217, 2026-12-30).
 - Two conditions protect the same row: dropping one leaves it green. Name a row where that condition alone decides (T1217, 2026-12-30).
+- A shared question in semantics (is it a number, is it given away): does the lowering answer the same in each dialect, and does it cover registers as well as items? (T1142, 2026-12-30)
+- Text readers: 1 MB of each repeated part (list, joined words, functions, open comment, open bracket) and nesting 30 deep, with a limit of time. Hidden values: every message with the VALUE of a host variable; by USING, descriptor and SQLDA. Rust and Java: U+0085, U+00A0, characters outside the BMP (T1192, 2026-12-30).
