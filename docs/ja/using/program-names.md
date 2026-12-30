@@ -259,7 +259,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 | `SQLADR`、`SQLPRC` など SQLLIB のルーチン | Pro\*COBOL のプログラム：`--sql oracle` | はい | はい | はい |
 | `CBLTDLI`、`AIBTDLI` | 入力の記述の [`ims`](input/README.md#ims) | はい | はい | いいえ |
 | `MQCONN` など MQI の呼び出し | 入力の記述の [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) とキューマネージャー | はい | はい | いいえ |
-| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1) | はい | いいえ | いいえ |
+| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1)（コンパイルしたプログラムは単一プロセス部分のみ） | はい | はい | いいえ |
 | `MFU_ASSERT_FAIL` など単体テストのルーチン | [`cobaltite test`](../execution/mfunit.md) のテストケース | `test` | `test --compiled` | `test --java` |
 
 `MQSUB`、`CBLDCADT`、`MFU_GET_FILE` のように、名前による `CALL` も拒否されるルーチンがあります。それらにはほかの直し方だけが役立ちます。

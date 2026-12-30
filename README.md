@@ -215,7 +215,7 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Micro Focus OpenESQL | `EXEC SQL` with the statements of OpenESQL; copybook `SQLCA` | `sql = "openesql"` |
 | IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others; [calls to a real queue manager](docs/execution/communication.md#ibm-mq-the-mode-ibm-mq) | none for the copybooks; `[mq]` in the description of the input |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
-| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF`; its [`CALL` interface](docs/using/input/README.md#opentp1) in `cobaltite run` | none for the copybooks; `[opentp1]` in the description of the input |
+| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF`; its [`CALL` interface](docs/using/input/README.md#opentp1) in `cobaltite run` and compiled programs | none for the copybooks; `[opentp1]` in the description of the input |
 | Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
 | Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/execution/mfunit.md)) | none needed |
 

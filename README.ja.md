@@ -138,7 +138,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Micro Focus OpenESQL | `EXEC SQL` と OpenESQL の文；登録集 `SQLCA` | `sql = "openesql"` |
 | IBM MQ | 登録集 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` など；[本物のキュー・マネージャーへの呼び出し](docs/ja/execution/communication.md#ibm-mqモード-ibm-mq) | 登録集には不要。呼び出しには入力の記述の `[mq]` |
 | Language Environment、COBOL ランタイム | 登録集 `CEEIGZCT`、`IGZIGZCT` | 不要 |
-| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など；`cobaltite run` での [`CALL` インタフェース](docs/ja/using/input/README.md#opentp1) | 登録集には不要。インタフェースには入力の記述の `[opentp1]` |
+| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など；`cobaltite run` とコンパイルしたプログラムでの [`CALL` インタフェース](docs/ja/using/input/README.md#opentp1) | 登録集には不要。インタフェースには入力の記述の `[opentp1]` |
 | Micro Focus Dialog System | 登録集 `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。その画面は実行されません。 | 不要、または `dialog-system` |
 | Micro Focus Unit Testing Framework | 登録集 `mfunit.cpy`。`cobaltite test` 用（[mfunit.md](docs/ja/execution/mfunit.md)） | 不要 |
 

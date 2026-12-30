@@ -138,7 +138,7 @@
 | Micro Focus OpenESQL | `EXEC SQL` 及 OpenESQL 的语句；拷贝簿 `SQLCA` | `sql = "openesql"` |
 | IBM MQ | 拷贝簿 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` 等；[对真实队列管理器的调用](docs/zh/execution/communication.md#ibm-mq模式-ibm-mq) | 拷贝簿无需设置；调用用输入描述中的 `[mq]` |
 | Language Environment，COBOL 运行时 | 拷贝簿 `CEEIGZCT`、`IGZIGZCT` | 无需设置 |
-| OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF`；`cobaltite run` 中的 [`CALL` 接口](docs/zh/using/input/README.md#opentp1) | 拷贝簿无需设置；接口用输入描述中的 `[opentp1]` |
+| OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF`；`cobaltite run` 和编译后的程序中的 [`CALL` 接口](docs/zh/using/input/README.md#opentp1) | 拷贝簿无需设置；接口用输入描述中的 `[opentp1]` |
 | Micro Focus Dialog System | 拷贝簿 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。其屏幕不会被执行。 | 无需设置，或 `dialog-system` |
 | Micro Focus Unit Testing Framework | 拷贝簿 `mfunit.cpy`，用于 `cobaltite test`（[mfunit.md](docs/zh/execution/mfunit.md)） | 无需设置 |
 
