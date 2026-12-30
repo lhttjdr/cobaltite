@@ -8,3 +8,12 @@
 F2.cbl:27:12: '56  ' is not a number
 -- status 3
 ## F4
+== run
+000000123400.
+000000005600.
+-- status 0
+== java
+000000123400.
+F4.cbl:27:12: '56  ' is not a number
+-- status 3
+## F7

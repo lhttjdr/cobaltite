@@ -2,7 +2,7 @@
 id: T1189
 title: "Coverage: SEARCH ALL runs, and a copybook copied twice tells nothing false"
 short: "覆盖率：SEARCH ALL 被误拒，重复 COPY 统计不对"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -24,6 +24,8 @@ studies/found-2026-12-30.md section 2, No. 3, with the assumption of G2 (section
 ## Time
 
 - 2026-12-30 13:05 → 13:28 T1189 author (23 min)
+
+- 2026-12-30 13:29 → (open) T1189 author
 
 ## Log
 - 2026-12-30 13:15 T1189 author: G2 proved by reading every match on `Condition` in ir, llvm, interp, java, cli: only `split`/`compared_keys` (searching.rs) looks at the parts without `Observed`. `Compared::of` (conditions.rs) works before `observed` is put around; Java lowers with `coverage: false` (cobaltite-java/src/lib.rs), so it never meets it.
