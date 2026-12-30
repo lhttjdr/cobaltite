@@ -440,7 +440,6 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - 文を 1 つ追加または削除すると、同じ段落のそれより後の文の番号が変わるので、その中に書き込みを持つ集合はすべて新しい ID になる。書き込みがすべてそれより前にある集合は ID が変わらない（どちらもテストあり。`--jobs 1` と `--jobs 4`）。
   - 読み取りに届く書き込みの問い合わせ、Cypher と ArcadeDB の SQL で：
 
-
     ```cypher
     MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
     RETURN w.id, d.item
