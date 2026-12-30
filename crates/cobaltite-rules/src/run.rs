@@ -596,22 +596,77 @@ pub enum ProgramNames {
     /// of Micro Focus, for the names of CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID (HRCDRHCDIR3F). So a program
     /// with `AnyCase` does not find one with it.
     LowerCase,
+    /// CASE of Micro Focus: the names of programs which are not in others, and of ENTRY, are the same only if their case is (HRCDRHCDIR1R),
+    /// while those of contained programs are "handled in a case-insensitive manner" (HRLHLHPDFX02 of Enterprise Developer 2.1).
+    OuterCase,
+    /// CASE with FOLD-CALL-NAME"UPPER": as `AnyCase`, but the directive does not affect the name in SET ... TO ENTRY, which
+    /// CASE leaves as it is written (HRCDRHCDIR3F of Visual COBOL 11.0).
+    UpperCaseButSet,
+    /// CASE with FOLD-CALL-NAME"LOWER": the same with `LowerCase`.
+    LowerCaseButSet,
+}
+
+/// How the name of a SET ... TO ENTRY is compared with those of programs and entry points, see [`ProgramNames::pointed`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pointed {
+    pub name: String,
+    /// The name of a program or an ENTRY of a file with [`ProgramNames::LowerCase`] is put in capitals before it is compared.
+    pub folds_program: bool,
+}
+
+impl Pointed {
+    /// Whether it is the name `stored`, which [`ProgramNames::defined`] gave by the rules `names`.
+    pub fn is(&self, stored: &str, names: ProgramNames) -> bool {
+        match self.folds_program && names == ProgramNames::LowerCase {
+            true => stored.to_ascii_uppercase() == self.name,
+            false => stored == self.name,
+        }
+    }
 }
 
 impl ProgramNames {
     /// Whether names with different cases can be the same.
     pub fn has_case(self) -> bool {
-        matches!(self, ProgramNames::SameCase | ProgramNames::IbmLongMixed)
+        matches!(self, ProgramNames::SameCase | ProgramNames::IbmLongMixed | ProgramNames::OuterCase)
+    }
+
+    /// The value of the rule `run.program-names`, as TOML has it.
+    pub(crate) fn value(self) -> &'static str {
+        match self {
+            ProgramNames::AnyCase => "\"any-case\"",
+            ProgramNames::SameCase => "\"same-case\"",
+            ProgramNames::IbmCompat => "\"ibm-compat\"",
+            ProgramNames::IbmLongUpper => "\"ibm-long-upper\"",
+            ProgramNames::IbmLongMixed => "\"ibm-long-mixed\"",
+            ProgramNames::LowerCase => "\"lower-case\"",
+            ProgramNames::OuterCase => "\"same-case-outside\"",
+            ProgramNames::UpperCaseButSet => "\"upper-case-but-set\"",
+            ProgramNames::LowerCaseButSet => "\"lower-case-but-set\"",
+        }
+    }
+
+    /// The names with FOLD-CALL-NAME of Micro Focus, `to_lower` or in capitals: a rule which has no value for it stays.
+    pub(crate) fn folded(self, to_lower: bool) -> ProgramNames {
+        match (self, to_lower) {
+            (ProgramNames::AnyCase, true) => ProgramNames::LowerCase,
+            // Of a rule file: it counts as CASE.
+            (ProgramNames::OuterCase | ProgramNames::SameCase, true) => ProgramNames::LowerCaseButSet,
+            (ProgramNames::OuterCase | ProgramNames::SameCase, false) => ProgramNames::UpperCaseButSet,
+            (names, _) => names,
+        }
     }
 
     /// The name by which a program is found. `is_outer`: it is not in another program.
     pub fn defined(self, name: &str, is_outer: bool) -> String {
         match self {
             ProgramNames::SameCase | ProgramNames::IbmLongMixed => name.to_string(),
+            ProgramNames::OuterCase if is_outer => name.to_string(),
             ProgramNames::IbmCompat if is_outer => module_name(name, true),
             ProgramNames::IbmLongUpper if is_outer => module_name(name, false),
-            ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper => name.to_ascii_uppercase(),
-            ProgramNames::LowerCase => name.to_ascii_lowercase(),
+            ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::OuterCase | ProgramNames::UpperCaseButSet => {
+                name.to_ascii_uppercase()
+            }
+            ProgramNames::LowerCase | ProgramNames::LowerCaseButSet => name.to_ascii_lowercase(),
         }
     }
 
@@ -622,6 +677,19 @@ impl ProgramNames {
         match self {
             ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed if is_outer && is_dynamic => module_name(name, true),
             _ => self.defined(name, is_outer),
+        }
+    }
+
+    /// The same for the name in a SET ... TO ENTRY, which FOLD-CALL-NAME does not affect (HRCDRHCDIR3F of Visual COBOL 11.0): the
+    /// name is that of a program if one of these is. Of a contained program the case never counts. With `LowerCase` there are two for
+    /// a program which is not in another one, as no page tells what NOCASE does beside the directive: the name as it is written
+    /// against the folded one of the program, and both in capitals.
+    pub fn pointed(self, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
+        let one = |name: String| Pointed { name, folds_program: false };
+        match self {
+            ProgramNames::UpperCaseButSet | ProgramNames::LowerCaseButSet if is_outer => vec![one(name.to_string())],
+            ProgramNames::LowerCase if is_outer => vec![one(name.to_string()), Pointed { name: name.to_ascii_uppercase(), folds_program: true }],
+            _ => vec![one(self.referenced(name, is_outer, is_dynamic))],
         }
     }
 }
@@ -1125,6 +1193,9 @@ run_rules! {
             ("ibm-long-upper", ProgramNames::IbmLongUpper),
             ("ibm-long-mixed", ProgramNames::IbmLongMixed),
             ("lower-case", ProgramNames::LowerCase),
+            ("same-case-outside", ProgramNames::OuterCase),
+            ("upper-case-but-set", ProgramNames::UpperCaseButSet),
+            ("lower-case-but-set", ProgramNames::LowerCaseButSet),
         ])
     };
     /// INSPECT looks for what one phrase wants in all of the text, and then
@@ -1404,5 +1475,24 @@ mod tests {
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", false, true), "LONG-PROGRAM-NAME");
         assert_eq!([AnyCase.referenced("ab", true, true), SameCase.referenced("ab", true, true)], ["AB", "ab"]);
         assert_eq!([LowerCase.referenced("Ab", true, true), LowerCase.defined("AB", false)], ["ab", "ab"]);
+    }
+
+    /// CASE counts for programs which are not in others, and not for contained ones (HRLHLHPDFX02 of Enterprise Developer 2.1);
+    /// FOLD-CALL-NAME folds all but the name in SET ... TO ENTRY (HRCDRHCDIR3F of Visual COBOL 11.0).
+    #[test]
+    fn names_of_programs_with_case_hrcdrhcdir1r_hrcdrhcdir3f_hrlhlhpdfx02() {
+        let both = |n: super::ProgramNames| [n.defined("Ab", true), n.defined("Ab", false)];
+        assert_eq!([both(OuterCase), both(UpperCaseButSet), both(LowerCaseButSet)], [["Ab", "AB"], ["AB", "AB"], ["ab", "ab"]]);
+        assert_eq!([OuterCase, UpperCaseButSet, LowerCaseButSet].map(|n| n.has_case()), [true, false, false]);
+        let pointed = |n: super::ProgramNames, is_outer| n.pointed("Ab", is_outer, true).into_iter().map(|p| (p.name, p.folds_program)).collect::<Vec<_>>();
+        let one = |name: &str| vec![(name.to_string(), false)];
+        assert_eq!([pointed(OuterCase, true), pointed(OuterCase, false)], [one("Ab"), one("AB")]);
+        assert_eq!([pointed(UpperCaseButSet, true), pointed(UpperCaseButSet, false)], [one("Ab"), one("AB")]);
+        assert_eq!([pointed(LowerCaseButSet, true), pointed(LowerCaseButSet, false)], [one("Ab"), one("ab")]);
+        assert_eq!([pointed(AnyCase, true), pointed(SameCase, false)], [one("AB"), one("Ab")]);
+        assert_eq!([pointed(LowerCase, true), pointed(LowerCase, false)], [vec![("Ab".into(), false), ("AB".into(), true)], one("ab")]);
+        // Only the name of a file with NOCASE and FOLD-CALL-NAME"LOWER" is put in capitals.
+        let capitals = super::Pointed { name: "AB".into(), folds_program: true };
+        assert_eq!([capitals.is("ab", LowerCase), capitals.is("ab", OuterCase), capitals.is("AB", OuterCase)], [true, false, true]);
     }
 }

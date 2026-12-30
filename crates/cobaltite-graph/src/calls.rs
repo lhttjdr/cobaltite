@@ -179,6 +179,15 @@ pub(crate) fn summary(
             entry
         })
         .collect();
+    let mut entries = entries;
+    // [MF] Where letters count, `letters` is the name by which the program is stored or a CALL looks for it, if that is not `name`: null
+    // where the graph does not know it (a name in an item, or the point UCA082).
+    if let (true, Some(first), None) = (p.gives_storage_around_items(), entries.first_mut(), p.parent) {
+        let stored = cobaltite_semantics::calls::stored_letters(p);
+        if first["name"] != json!(stored) {
+            first["letters"] = json!(stored);
+        }
+    }
     let mut calls = Vec::new();
     for c in &p.calls {
         if c.is_transaction {
@@ -221,6 +230,11 @@ pub(crate) fn summary(
             .collect();
         if !of_library.is_empty() {
             call["library"] = Value::Object(of_library);
+        }
+        let wanted = c.to.iter().filter(|_| p.gives_storage_around_items()).map(|name| (name.to_uppercase(), cobaltite_semantics::calls::wanted_letters(p, c, name)));
+        let letters: Map<String, Value> = wanted.filter(|(name, wanted)| wanted.as_ref() != Some(name)).map(|(name, wanted)| (name, json!(wanted))).collect();
+        if !letters.is_empty() {
+            call["letters"] = Value::Object(letters);
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
@@ -275,34 +289,59 @@ pub(crate) fn summary(
 /// What [`links`] finds between the programs.
 pub struct Links {
     pub lines: Vec<String>,
-    /// The statements whose CALL names a program which no unit has.
+    /// The statements whose CALL names a program which no unit has, or only one which it cannot name ([`Scopes`]).
     pub not_found: Vec<String>,
     /// [MF] The vertices with [`LINKAGE_MEMORY`] because something in the project can leave an item of LINKAGE: each statement which
     /// gives away an item with others in its storage, and those others.
     pub linkage_memory: Vec<String>,
 }
 
-/// The programs of the project which are in another one, by their ids, from `within` of their summaries: that one, whether they have
-/// COMMON, and whether they are found by themselves and by what is in them.
-struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>);
+/// Where a CALL can enter a program: the id of the program, the entry of its summary, whether that is for CICS, and whether the name is
+/// that of the program and not of an ENTRY.
+type Entered<'a> = (String, &'a Value, bool, bool);
+
+/// The scope of the names of programs (HRLHLHCLANU008): the programs of the project which are in another one, by their ids, from
+/// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them;
+/// and [MF] the programs of Micro Focus.
+struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, BTreeSet<&'a str>);
 
 impl<'a> Scopes<'a> {
     fn new(summaries: &'a [Value]) -> Self {
         let of = |s: &'a Value| Some((s["program"].as_str()?, (s["within"]["program"].as_str()?, s["within"]["common"] == json!(true), s["within"]["seen_inside"] == json!(true))));
-        Scopes(summaries.iter().filter_map(of).collect())
+        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| s["program"].as_str());
+        Scopes(summaries.iter().filter_map(of).collect(), micro_focus.collect())
     }
 
-    /// Whether a CALL in the program `from` can name the program `to`: one which is in another is named only by that, and with COMMON
-    /// also by what is in that, directly or not. What is in `to`, and `to` itself, names it only if it is recursive (HRLHLHCLANU008). CICS
-    /// knows none of them. As `Linker::find` of `cobaltite_semantics::calls`.
-    fn can_name(&self, from: &str, to: &str, by_cics: bool) -> bool {
+    /// The program which has a program in it.
+    fn around(&self, program: &str) -> Option<&'a str> {
+        self.0.get(program).map(|x| x.0)
+    }
+
+    /// Which of the programs with a name, `named`, a CALL in the program `from` gets to: those in `from` itself, else in the next
+    /// program around it which has one that can be named there, else those which are in no other one (HRLHLHPDF804). More than one only
+    /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name, as `run` does it: the pages give no order;
+    /// with `wanted`, the letters which the CALL looks for, if they are known. Is no program certain to have them, both are told;
+    /// for the other dialects `run` has no ENTRY, and both are told. A contained program has no entry for CICS, which knows none of them. As
+    /// `programs_named` and `find_entry` of `cobaltite_runtime::programs`.
+    fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool, wanted: Option<&str>) -> Vec<&'e Entered<'a>> {
+        let around = std::iter::successors(Some(from), |at| self.around(at));
+        let all_in = |scope: Option<&str>| -> Vec<&'e Entered<'a>> {
+            let mut found: Vec<&'e Entered<'a>> = named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect();
+            let has_letters = |t: &Entered| t.3 && wanted.is_some() && t.1.get("letters").unwrap_or(&t.1["name"]).as_str() == wanted;
+            if self.1.contains(from) && found.iter().any(|t| has_letters(t)) {
+                found.retain(|t| t.3);
+            }
+            found
+        };
+        around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
+    }
+
+    /// Whether the program `from`, which is `around` or in it, can name the program `to` which is directly in `around`: that itself can, and
+    /// what is in it if `to` has COMMON. What is in `to`, and `to` itself, names it only if it is recursive (HRLHLHCLANU008).
+    fn can_name(&self, from: &str, to: &str) -> bool {
         let Some(&(around, is_common, is_seen_inside)) = self.0.get(to) else { return true };
-        if by_cics {
-            return false;
-        }
-        let mut of_from = std::iter::successors(Some(from), |at| self.0.get(at).map(|x| x.0));
-        let is_inside = std::iter::successors(Some(from), |at| self.0.get(at).map(|x| x.0)).any(|at| at == to);
-        of_from.any(|at| at == around) && (from == around || (is_common || from == to) && (is_seen_inside || !is_inside))
+        let is_inside = || std::iter::successors(Some(from), |at| self.around(at)).any(|at| at == to);
+        from == around || (is_common || from == to) && (is_seen_inside || !is_inside())
     }
 }
 
@@ -406,8 +445,8 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
 }
 
 /// The links between the programs of all units, from their summaries: `CALLS` from a statement to
-/// each program it can call, `PASSES` from each argument to the parameter in its place, both ways
-/// for BY REFERENCE and a COMMAREA. A program called that no unit has is a `Program` with
+/// each program it can call by the scope of names ([`Scopes`]), `PASSES` from each argument to the parameter in its place, both ways
+/// for BY REFERENCE and a COMMAREA. A program called that no unit has, or none which the caller can name, is a `Program` with
 /// `found: false`; its calls are not joined, and the statements of them are returned, for their
 /// `unknown` of `not-found`. Its id is `program:<name>`, or `missing:<name>` where a program which is there has that id and no CALL
 /// finds it: one with a name after AS by its own name (HRLHLHPDFX02), a call prototype (HRLHLHPDF601), one without a PROCEDURE DIVISION.
@@ -419,7 +458,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         m
     };
     // The programs that each name enters, with that entry.
-    let mut by_name: BTreeMap<String, Vec<(String, &Value, bool)>> = BTreeMap::new();
+    let mut by_name: BTreeMap<String, Vec<Entered>> = BTreeMap::new();
     // The programs by their ids without `@<unit>` (docs/ai/graph-export/README.md#ids): a CICS transaction
     // names a program by its PROGRAM-ID.
     let mut programs: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -432,7 +471,9 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
-            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false)));
+            // The first entry is the program itself, by its name; those of ENTRY follow (`headers` of `cobaltite_semantics::calls`).
+            let is_program = e["name"] == s["entries"][0]["name"];
+            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false), is_program));
             copied.extend(e["copied"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
         }
     }
@@ -460,14 +501,10 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 let via_s = c["via"].as_str().unwrap_or_default();
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
-                let targets: Vec<(String, &Value)> = by_name
-                    .get(name)
-                    .filter(|_| !is_own)
-                    .map(|all| all.iter().filter(|t| if via_s == "call" { !t.2 } else { t.2 }).map(|t| (t.0.clone(), t.1)).collect())
-                    .unwrap_or_default();
-                // A program which is in another one, and which this one cannot name, is not the one which gets the storage.
                 let caller = s["program"].as_str().unwrap_or_default();
-                can_leave |= goes_out && !targets.iter().any(|t| scopes.can_name(caller, &t.0, via_s != "call"));
+                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", c["letters"].get(name).map_or(Some(name), Value::as_str));
+                // The storage goes to a program which is not in the project, or to none of it that this one can name.
+                can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
                     // A routine of the run-time system, such as MFU_ASSERT_FAIL_Z: no program of the
                     // project, and not missing either.
@@ -485,16 +522,16 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     missing.insert(name.to_string());
                     not_found.insert(statement.to_string());
                 }
-                // More than one program enters by this name: two programs of one PROGRAM-ID in the
-                // files of the project (`NAME@<unit>`), or an ENTRY name of more than one. Which one a
+                // More than one program enters by this name in the scope which has it: two programs of one PROGRAM-ID in the
+                // files of the project (`NAME@<unit>`), or an ENTRY of more than one. Which one a
                 // run unit loads depends on how it is built and loaded, which the source does not
                 // tell, so each is joined, and the edges say that the call is ambiguous.
                 if targets.iter().map(|t| &t.0).collect::<BTreeSet<_>>().len() > 1 {
-                    for (program, _) in &targets {
+                    for (program, ..) in &targets {
                         ambiguous.insert((statement.to_string(), program.clone()));
                     }
                 }
-                for (program, entry) in targets {
+                for (program, entry, ..) in targets {
                     calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
                     // [MF] The item of RETURNING in the header has the storage of that of the CALL (HRLHLHDPF602), if both have
                     // one call convention: else no page tells what the program gets (HRLHLHPDF804).
@@ -605,7 +642,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", end), props);
         }
     }
-    let is_there = |from: &str, name: &str| by_name.get(name).is_some_and(|all| all.iter().any(|t| !t.2 && scopes.can_name(from, &t.0, false)));
+    let is_there = |from: &str, name: &str| !scopes.reached(from, by_name.get(name), false, None).is_empty();
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
     Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
 }

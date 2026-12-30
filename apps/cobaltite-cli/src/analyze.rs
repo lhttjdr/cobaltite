@@ -612,7 +612,7 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 
 /// The vertex lines (`nodes`) or the edge lines of a unit file, each with its line end.
 /// A unit file holds the lines of its unit as analysed, before the links: the statements whose
-/// CALL names a program which no unit has are given `not-found` here, as the lines are read, and those of
+/// CALL finds no program in any unit are given `not-found` here, as the lines are read, and those of
 /// `cobaltite_graph::Links::linkage_memory` that reason.
 fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();

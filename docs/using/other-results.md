@@ -24,6 +24,12 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus without the options of a precompiler: `EXEC SQL` with [a binary host variable of more than 8 bytes](input/sql.md#binary-host-variables-of-more-than-8-bytes-without-procobol), such as `PIC S9(19) COMP-5` | Ran | Refused before the run | Give the options of the precompiler, or take a `COMP-3` item and move it |
+| Pro\*COBOL: [a host variable whose entry is partly in a copybook of `COPY`](input/procobol-options.md#procobol-host-partly-in-copy), such as `01 P COPY M.`, or in its `REPLACING` | Ran | Refused before the run | Write the whole entry in the program or in a member of `EXEC SQL INCLUDE`; where the copybook has only `VALUE`, the period or a comment, `--unspecified USQ140=unguaranteed` keeps the result |
+| Pro\*COBOL: [a host variable described by an entry of a copybook](input/procobol-options.md#procobol-host-partly-in-copy): a level 78 in its `PICTURE` or `OCCURS`, `SAME AS`, a type, a level 66, or `REPLACE` over the whole entry | Ran | Refused before the run | Write what describes it in the program or in a member of `EXEC SQL INCLUDE` |
+| Pro\*COBOL with COMP5=YES: [a binary item whose `USAGE COMP` is written in the `REPLACING` of a `COPY`](input/procobol-options.md#procobol-comp5) | `COMP-5` | `COMP`, as in a copybook | Declare it `COMP-5` where that is wanted |
+| Pro\*COBOL with COMP5=YES: [`WHENEVER ... DO CALL "SUB" USING SQLCA`](input/procobol-options.md#procobol-comp5-sqlca), or another area which Oracle writes | Ran | Refused before the run (`UDT053`), as `CALL "SUB" USING SQLCA` | Include `SQLCA5`, or accept COMP-5 with `--unspecified UDT053=unguaranteed` |
+| Pro\*COBOL: [`WHENEVER ... DO CALL "SUB" USING P`](input/procobol-options.md#procobol-host-partly-in-copy) with a second item P in a copybook of `COPY` | The one in the program was passed | Refused before the run, as P is ambiguous for COBOL | Give the item a name of its own, or `MOVE` it to such an item and name that one |
+| Pro\*COBOL with COMP5=YES: [a `COMP`, `COMP-4`, `BINARY` or `VARYING` item whose entry has a `COPY` in it, or whose `PICTURE` needs a level 78 of a copybook](input/procobol-options.md#procobol-comp5), such as `01 N COMP COPY P9.` | `COMP-5` | Refused before the run (`USQ141`) | Write the whole entry, or declare it `COMP-5`; `--unspecified USQ141=unguaranteed` keeps `COMP-5` |
 | Java: [an index-name with `INIT-BY-TYPE`](#the-first-value-of-an-index-name) of Micro Focus | Another value | 1 | Translate again |
 | Java: [the bytes which `SYNCHRONIZED` leaves free](#bytes-which-synchronized-leaves-free) | A space for X'00' | As with `run` | Translate again |
 | Java: [characters which are no digits](#characters-which-are-no-digits) in the numbers of a group, by a `MOVE` to the group or from a program called | Digits were made of them | They stay, as with `run` | Translate again |
@@ -36,8 +42,10 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a file statement which fails](files.md) without `FILE STATUS` and `USE` procedure, where the file name is in an item (`ASSIGN TO DYNAMIC`) and the file was never opened, or the item has changed since | The message had no name, `reading F () failed with the status 47`, or that of the last `OPEN` | It has the name which is in the item, `reading F (f.dat) failed with the status 47`, as with `run` | Nothing. The message changes when you translate again |
 | Java: [`INITIALIZE` of a part of an item](#initialize-of-a-part), such as `INITIALIZE A(3:2)` | The translation was refused | The part gets spaces, as with `run`; not yet for a part of a numeric item | Translate again |
 | Java: `INITIALIZE` with `REPLACING` by a literal, or of an edited item, for an item in a table | `javac` refused the class, or the translation was refused | As with `run` | Translate again |
+| Java with a dialect other than `GC`: `INITIALIZE G(I)` with `REPLACING` by a literal, where `I` is in the storage of `G(I)` and an item which is not set stands between two which are | The later ones were those of another occurrence, without a message | All are of one occurrence, as with `run` | Translate again |
 | All dialects: [a comma and a space behind a PICTURE](#a-comma-behind-a-picture), as in `PIC 99, VALUE 5` | The comma was a part of the picture: the item was edited and one byte longer, or the program was refused | The comma is a separator | Compile and translate again; write files again whose records have such an item |
 | Java: [a report with `SUM`](#reports-in-copybooks-in-java) whose `RD`, or whose `GENERATE`, is in a copybook | The totals were 0. A statement in front of `GENERATE` in a copybook could be executed twice | As with `run` | Translate again, and make the reports again |
+| Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
 
 ## More than 30 digits on the way
 
@@ -611,6 +619,72 @@ Give the item a number before `GENERATE`, or test it with `IF A NUMERIC`.
 
 - **Who is affected:** programs translated to Java with a Report Section and `COPY`. `run` and compiled programs were right.
 - **What to do:** translate the program again, and make its reports again. Items which such a program changed, as `A` here, can be wrong in files too.
+
+## Clauses of a group on the screen
+
+**A clause at a group of the Screen Section of Micro Focus counts for every item in the group which can have it**, also when `DISPLAY` or `ACCEPT` names only one of the items. Of the same clause at several levels the innermost counts (HRLHLHPDF501). `run` and compiled programs do so; Java refuses every screen.
+
+| At a group | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `JUSTIFIED` | Left out | Counts for alphanumeric and alphabetic items, not for numbers and edited items (HRLHLHPDF50G, HRLHLHPDF40B) |
+| `BLANK WHEN ZERO`, with a number in the group | Left out, later refused | Counts for numbers without `S` and numeric-edited items (HRLHLHPDF506); with `NOBWZSTAR` not for a picture with `*` |
+| `BLANK SCREEN`, and `DISPLAY` of one item in the group | The rest of the screen stayed | The screen is cleared first, as with `DISPLAY` of the group (HRLHLHPDF505). After the window syntax (`DISPLAY WINDOW`) the run stops there with `USC038`, as with `BLANK SCREEN` at the item |
+| `CONTROL` with `NO BLANK SCREEN` at an item or a group, and `BLANK SCREEN` at a group around it | `DISPLAY` of the group cleared the screen | The words count for this item. The screen is cleared if another item shown still has `BLANK SCREEN` (HRLHLHPDF509) |
+| `BLANK SCREEN` at a group or an item which is not the first | What the entries before it show was cleared | The screen is cleared once, before anything is shown, wherever the clause is (HRLHLHPDF505) |
+| `CONTROL` with `NO` and the other form of a clause in its item, at an item or a group: `NO BLANK LINE` with `BLANK SCREEN`, `NO LOWLIGHT` with `HIGHLIGHT`, `NO LOWER` with `UPPER`, `NO ERASE EOL` with `ERASE EOS`, and each the other way round | The clause was taken away | It stays: `NO` takes away only the form which it names (HRLHLHPDF509) |
+| `CONTROL` with `BLANK SCREEN` in its item | Each item of the group cleared the screen, so that only the last one stayed | The screen is cleared once, before all of them |
+| `PROMPT CHARACTER '*'`, and `PROMPT` without a character at an item | `*` | The default prompt character, here a space |
+| `BELL`, `ERASE`, `BLANK LINE` | Carried out once, for the group | Refused before the run (`USC051`) |
+| `SIGN … SEPARATE` | Left out | Refused before the run (`USC052`) |
+
+At an item or a group, `BLANK WHEN ZERO` does nothing while the cursor is in the field: `ACCEPT` shows its zero then (HRLHLHPDF506). An earlier Cobaltite showed spaces.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GROUPED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK PIC 99 VALUE 0.
+       01 KIND-OF PIC XX VALUE "kg".
+       SCREEN SECTION.
+       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+          05 F-STOCK LINE 2 COLUMN 1 PIC 99 FROM STOCK.
+          05 LINE 3 COLUMN 1 VALUE "end".
+       PROCEDURE DIVISION.
+           DISPLAY STOCK-FORM
+           MOVE 7 TO STOCK
+           DISPLAY F-STOCK
+           STOP RUN.
+```
+
+The first `DISPLAY` shows `   kg` and `end`, and nothing for the stock. The second one clears the screen, so this is left at the end (with `keys = []` in a [description of the input](input/README.md#keys)):
+
+```text
+--- screen at the end, cursor at 2,3 ---
+
+07
+---
+```
+
+To clear the screen only with the whole form, give `BLANK SCREEN` to an entry of its own, as the examples of Micro Focus have it:
+
+```cobol
+       01 STOCK-FORM.
+          05 BLANK SCREEN.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+```
+
+**`BELL`, `ERASE`, `BLANK LINE` and `SIGN` at a group are refused by default.** Their pages allow them only for elementary items, and the page of the entries hands every clause of a group down ([evidence](../evidence/micro-focus.md#mf-screen-group-clauses)). With `01 STOCK-FORM ERASE EOS.` the message begins:
+
+```text
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
+```
+
+- Write `BELL`, `ERASE` or `BLANK LINE` at the first elementary item, and not at a group in the group: `05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` `ERASE` and `BLANK LINE` then begin at the place of this item. If the group had another `LINE` or `COLUMN`, or none, more or less of the screen was cleared before.
+- Write `SIGN LEADING SEPARATE` or `SIGN TRAILING SEPARATE` at each elementary item with `S`. `SIGN` without `SEPARATE` is not supported there either.
+- `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
+- With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, only the line on `NO` in `CONTROL` holds. For the rest such a program shows what it showed before.
 
 ## Names of classes of Java
 

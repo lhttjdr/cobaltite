@@ -76,3 +76,15 @@
 | STR | 206 to 259 | T1169 |
 | USQ | 141 (point) | T1165 |
 | DAT | 710 to 729 | T1170 |
+| DAT | 730 to 739 | integration B298 |
+| DFL | 893 to 899 | integration B298 |
+| STR | 260 to 268 | T1171 |
+| REPORT | 029 to 040 | T1172 |
+| GRF | 095 to 110 | T1161 |
+| FBR | 120 to 130 (research, ecfaad248), 131 | T0651 |
+| MLF | 120 to 139 (research, ecfaad248) | T0683 |
+| MDV | 190 to 197 (research, ecfaad248), 198 | T0816 |
+| JNU | 088 to 096 | T0374 |
+| DAT | 740 to 749 | T1151 |
+| DAT | 740 to 749 | T1170 |
+| WHN | 320 to 329 | T1137 |

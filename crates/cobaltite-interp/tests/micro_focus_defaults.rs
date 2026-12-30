@@ -175,7 +175,7 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
 /// manual settles with no value to take (crates/cobaltite-rules/unspecified/directives.toml, ledger T0361): a program
 /// which gives one in `$SET` is refused before anything runs, with the text it had and the code of the point, at the
 /// default level and at every other level of the policy. The pages searched, by code: UDI003 HRCDRHCDIR39, HRCDRHCDIR3A,
-/// HRLHLHNOTN; UDI004 GUID-E09B1605; UDI005 HRCDRHCDIR3F, HRCDRHCDIR1R; UDI010 HRDBRHSQLO0K; UDI011 HRDBRHSQLO0C,
+/// HRLHLHNOTN; UDI004 GUID-E09B1605; UDI010 HRDBRHSQLO0K; UDI011 HRDBRHSQLO0C,
 /// HRDBRHSQLO0S; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
 /// UzGKIpm87v9hkZzljl_NVA; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
 /// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
@@ -187,7 +187,6 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir8k_hrcdrhcd
     let cases = [
         ("MF", "FLAG\"SAA\" FLAGAS\"E\"", "UDI003", "as what SAA lacks is not known"),
         ("MF", "ACU NOACU", "UDI004", "the option NOACU, after ACU"),
-        ("MF", "FOLDCALLNAME\"UPPER\" CASE", "UDI005", "the option CASE, as FOLD-CALL-NAME is not known with CASE"),
         ("MF", "SQL(ESQLVERSION=2.0) SQL(ESQLVERSION=3.0)", "UDI010", "does not tell whether another value takes them back"),
         ("MF", "SQL(CONCAT=124)", "UDI011", "do not tell what the character then becomes"),
         ("MF", "SQL(NOSAVE-RETURN-CODE)", "UDI013", "what RETURN-CODE then gets"),

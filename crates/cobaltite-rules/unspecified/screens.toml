@@ -247,6 +247,30 @@ scope = "MF"
 what = "a key which enters no character, in an ACCEPT with TIME-OUT whose time starts again by X\"AF\": whether it starts the time again"
 searched = "HRLHLHPDF801 of Enterprise Developer 2.1 (\"a new keyboard action\", and in its example \"a new character\"), option 33 in BKCICIADCFS023 of Visual COBOL 11.0 and uiadis of Server Express 4.0 SP2 (a character) (docs/evidence/micro-focus.md#mf-accept-time-out)"
 
+[USC051]
+name = "unspecified.screens.group-bell-erase-blank-line"
+class = "unknown"
+scope = "MF"
+what = "BELL, ERASE or BLANK LINE at a group of the Screen Section: whether it is an error, counts for each item in the group, or once for the group"
+searched = "HRLHLHPDF504 (BELL), HRLHLHPDF50A (ERASE) and HRLHLHPDF505 (BLANK LINE) of Enterprise Developer 2.1 allow each only for elementary items, HRLHLHPDF501 has a clause of a group apply \"to all the elementary subordinate items in that group in whose descriptions it would be allowed\"; the same in the Language Reference from Object COBOL 4.1 and COBOL for UNIX 5.0 on, whose examples have none at a group (docs/evidence/micro-focus.md#mf-screen-group-clauses)"
+values = ["once"]
+
+[USC051.unguaranteed]
+value = "once"
+why = "the entry of the group is shown as an entry of its own, at its place and before its items, so the clause is carried out there when the group itself is displayed; no page tells it"
+
+[USC052]
+name = "unspecified.screens.group-sign"
+class = "unknown"
+scope = "MF"
+what = "SIGN at a group of the Screen Section: whether it is an error, or counts for the items with S in the group"
+searched = "HRLHLHPDF50R of Enterprise Developer 2.1 allows it only with elementary items whose pictures contain S, HRLHLHPDF501 has a clause of a group apply \"to all the elementary subordinate items in that group in whose descriptions it would be allowed\"; the same in the Language Reference from Object COBOL 4.1 on, whose examples have none at a group (docs/evidence/micro-focus.md#mf-screen-group-clauses)"
+values = ["left-out"]
+
+[USC052.unguaranteed]
+value = "left-out"
+why = "the page of the clause is about this clause alone, and it has no place at a group; an item with S still needs a SIGN of its own; no page tells it"
+
 # The names which they had: a setting which still has one is told why it went away.
 [retired-names]
 "unspecified.screens.window-phrase" = "USC025"

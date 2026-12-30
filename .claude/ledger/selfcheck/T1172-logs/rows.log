@@ -1,0 +1,15 @@
+##### cargo check --locked --tests -p cobaltite-semantics -p cobaltite-ir -p cobaltite-rules -p cobaltite-parser -p cobaltite-cli
+##### env COBALTITE_CASES=REPORT-001,REPORT-002,REPORT-003,REPORT-004,REPORT-005,REPORT-006,REPORT-007,REPORT-008,REPORT-009,REPORT-010,REPORT-011,REPORT-012,REPORT-013,REPORT-014,REPORT-015,REPORT-016,REPORT-017,REPORT-018,REPORT-019,REPORT-020,REPORT-021,REPORT-022,REPORT-023,REPORT-024,REPORT-025,REPORT-026,REPORT-027,REPORT-028,REPORT-029,REPORT-030,REPORT-031,REPORT-032,REPORT-033,REPORT-034,REPORT-035,REPORT-036,REPORT-037,REPORT-038,REPORT-039,REPORT-041,REPORT-042,REPORT-043,REPORT-044,REPORT-045,REPORT-046,REPORT-047,REPORT-048,REPORT-049,REPORT-050,REPORT-051,REPORT-052,REPORT-053,REPORT-054,REPORT-055,REPORT-056,REPORT-057,REPORT-058,REPORT-059,REPORT-060,REPORT-061,REPORT-062,REPORT-064,REPORT-065,REPORT-066,REPORT-067,REPORT-069 cargo test --locked --no-fail-fast -p cobaltite-cli --test table_cases -- --exact table_cases --nocapture
+66 of 678 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 9.29s
+##### cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- names_of_two_reports totals_of_a_report --nocapture
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 11.89s
+##### cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- files_and_items_of_qualified --nocapture
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.20s
+##### cargo test --locked --no-fail-fast -p cobaltite-cli --test flow_trace -- use_reporting --nocapture
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.10s
+##### cargo test --locked --no-fail-fast -p cobaltite-semantics --test options
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+##### cargo test --locked --no-fail-fast -p cobaltite-parser --test dialects -- a_report_name
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 202 filtered out; finished in 0.06s
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 0 Non-cacheable calls 6 

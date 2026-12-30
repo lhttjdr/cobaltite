@@ -14689,6 +14689,40 @@ fn whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19
     assert!(out.is_empty() && why.contains("its PROCEDURE DIVISION has RETURNING, but the CALL has none") && why.contains("(UCA018 unspecified.calls."), "{out}{why}");
 }
 
+/// A program with CASE whose WHENEVER ... DO CALL names SHOW, with these programs behind it.
+fn do_call_with_case(more: &str, programs: &[&str]) -> String {
+    let one = |name: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. {name}. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5).\n        PROCEDURE DIVISION USING L. DISPLAY 'IN {}'. END PROGRAM {name}.", name.trim_matches('"'));
+    let programs: Vec<String> = programs.iter().map(|name| one(name)).collect();
+    format!("$SET CASE\n{}", source(&format!("SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. SQL{{DELETE FROM T1}}. {more} STOP RUN. END PROGRAM P.\n{}", programs.join("\n"))))
+}
+
+/// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) is a CALL without a phrase: with CASE of Micro Focus it settles the name of
+/// a program without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005; the point UCA082).
+#[test]
+fn whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005() {
+    let toml = answer("DELETE FROM T1", "sqlcode = -1\nrepeat = true");
+    // With a description of the input ON EXCEPTION is not reached for a name of which it does not tell, so this CALL settles the name too.
+    let more = "CALL 'SHOW' USING NAME ON EXCEPTION DISPLAY 'NONE' END-CALL. SQL{DELETE FROM T1}. CALL 'show' USING NAME.";
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = outcome_for(&toml, &do_call_with_case(more, &["show"]), true);
+    let (first, second, _) = outcome_for(&toml, &do_call_with_case("", &["show"]).replacen("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\nCALL 'SHOW' USING NAME ON EXCEPTION DISPLAY 'NONE' END-CALL.\n", 1), true);
+    MICRO_FOCUS.with(|m| m.set(false));
+    let why = result.unwrap_err();
+    assert!(out == "IN show\nIN show\nIN show\n" && why.contains("there is no program \"show\""), "{out}{why}");
+    assert_eq!((first.as_str(), second), ("IN show\nIN show\n", Ok(0)));
+}
+
+/// The same where two programs have the name by the two readings, which ends the run.
+#[test]
+fn whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r() {
+    let toml = answer("DELETE FROM T1", "sqlcode = -1");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = outcome_for(&toml, &do_call_with_case("", &["show", "\"SHOW\""]), true);
+    MICRO_FOCUS.with(|m| m.set(false));
+    let why = result.unwrap_err();
+    assert!(out.is_empty() && why.contains("CALL of SHOW, which does not find the same if the name of the program show is show and if it is SHOW") && why.contains("UCA082"), "{out}{why}");
+}
+
 /// WHENEVER ... DO CALL (Pro*COBOL Programmer's Guide 10.2, 8-13) with fewer arguments than the program has parameters is executed as a
 /// written CALL is (HRLHLHPDF620S001): the run ends only where the program uses the parameter without an argument.
 #[test]
@@ -14705,7 +14739,7 @@ fn whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001() {
     assert!(why.contains("M is used, but the program was called without it"), "{why}");
 }
 
-/// The parameters of WHENEVER ... DO CALL are names of host variables (Pro*COBOL Programmer's Guide 10.2, 8-13): one with a subscript is
+/// The parameters of WHENEVER ... DO CALL are names (Pro*COBOL Programmer's Guide 10.2, 8-13): one with a subscript is
 /// refused before the run.
 #[test]
 fn whenever_do_call_with_a_subscript_8_13() {

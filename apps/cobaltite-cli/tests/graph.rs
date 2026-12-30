@@ -1752,6 +1752,34 @@ fn incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdp
     }
 }
 
+/// [MF] A source with INVOKE A AS C, which gives the method the data of A (18.2.2 of opfwin, Server Express 2.0), comes into the project and goes
+/// again: `linkage-memory` comes for its INVOKE and the neighbour of A and goes. The graph and the warnings are those of a run without
+/// `--base`, also of the sources which did not change. DFL-893.
+#[test]
+fn incremental_invoke_as_server_express_2_0_opfwin_18_2_2() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TU.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. C IS CLASS \"c\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nMOVE 'x' TO D.\nINVOKE A AS C \"m\".\nSTOP RUN.\n";
+    let root = project_of_given_storage("invoke-as", "");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+    let warnings = |manifest: &serde_json::Value| manifest["units"].as_object().unwrap().iter().map(|(unit, of)| (unit.clone(), of["warnings"].clone())).collect::<std::collections::BTreeMap<_, _>>();
+    let of_whole = |folder: &Path| warnings(&serde_json::from_str(&std::fs::read_to_string(folder.join("manifest.json")).unwrap()).unwrap());
+    analyze(&root, &base);
+    assert_eq!(with_linkage_memory(&unknown_of_vertices(&json_lines(&base.join("graph.ndjson")))), [""; 0]);
+    std::fs::write(root.join("src/tu.cbl"), source).unwrap();
+    let (vertices, manifest) = upper_run(&root, &base, &whole, "comes");
+    let told = with_linkage_memory(&vertices);
+    assert!(["data:TU/Q.D", "statement:TU//#2"].iter().all(|v| told.contains(v)), "{told:?}");
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/tu.cbl"]));
+    assert_eq!(warnings(&manifest), of_whole(&whole));
+    std::fs::remove_file(root.join("src/tu.cbl")).unwrap();
+    let (vertices, manifest) = upper_run(&root, &whole, &last, "goes");
+    assert_eq!(with_linkage_memory(&vertices), [""; 0]);
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    assert_eq!(warnings(&manifest), of_whole(&last));
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
@@ -4153,6 +4181,127 @@ fn missing_program_with_the_name_of_another_one_hrlhlhpdfx02() {
     for folder in folders {
         let _ = std::fs::remove_dir_all(folder);
     }
+}
+
+/// GRF-104 (HRLHLHCLANU008): INN comes as a separate file and goes, or is let out of its container and put back. MAIN, whose source does not change, finds
+/// it only while it is separate; OUTER calls the one in it as long as that is there. An upper layer has what a new base has, with
+/// `--whole-callers` too. GRF-107: the level `summary` has the same CALLS, and the graph of one program those in its unit.
+#[test]
+fn contained_program_in_an_upper_layer_hrlhlhclanu008() {
+    let head = |name: &str, body: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n{body}GOBACK.\n")
+    };
+    let (call, inn) = ("CALL \"INN\" USING W.\n", head("INN", "") + "END PROGRAM INN.\n");
+    let main = head("MAIN", call) + "END PROGRAM MAIN.\n";
+    let contained = head("OUTER", call) + &inn + "END PROGRAM OUTER.\n";
+    let let_out = head("OUTER", call) + "END PROGRAM OUTER.\n" + &inn;
+    let root = project_of("contained-layer", &[("main.cbl", &main), ("outer.cbl", &contained)]);
+    // The CALLS and the statements with not-found.
+    let calls = |graph: &[serde_json::Value]| -> Vec<String> {
+        let edges = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| {
+            assert!(v["properties"]["ambiguous"].is_null(), "{v}");
+            format!("{} {}", v["start"]["id"].as_str().unwrap(), v["end"]["id"].as_str().unwrap())
+        });
+        let is_not_found = |v: &&serde_json::Value| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"));
+        let mut all: Vec<String> = edges.chain(graph.iter().filter(is_not_found).map(|v| format!("{} not-found", v["id"].as_str().unwrap()))).collect();
+        all.sort();
+        all
+    };
+    let without = ["statement:MAIN//#1 not-found", "statement:OUTER//#1 program:OUTER/INN"];
+    let with_separate = ["statement:MAIN//#1 program:INN", "statement:OUTER//#1 program:OUTER/INN"];
+    let all_separate = ["statement:MAIN//#1 program:INN", "statement:OUTER//#1 program:INN"];
+    let states = [
+        (&contained, false, without, vec![]),
+        (&contained, true, with_separate, vec!["src/main.cbl"]),
+        (&contained, false, without, vec!["src/main.cbl"]),
+        (&let_out, false, all_separate, vec!["src/main.cbl", "src/outer.cbl"]),
+        (&contained, false, without, vec!["src/main.cbl", "src/outer.cbl"]),
+    ];
+    let write = |outer: &str, has_inn: bool| {
+        std::fs::write(root.join("src/outer.cbl"), outer).unwrap();
+        let file = root.join("src/inn.cbl");
+        if has_inn { std::fs::write(file, &inn).unwrap() } else { let _ = std::fs::remove_file(file); }
+    };
+    // Without the number which an edge has in its file.
+    let by_id = |graph: Vec<serde_json::Value>| -> std::collections::BTreeMap<String, serde_json::Value> {
+        let mut all: std::collections::BTreeMap<String, serde_json::Value> = graph.into_iter().map(|v| (line_id(&v), v)).collect();
+        all.values_mut().filter(|v| v["type"] == "relationship").for_each(|v| v["id"] = serde_json::Value::Null);
+        all
+    };
+    let mut folders = vec![root.clone()];
+    for (n, (outer, has_inn, expected, changed)) in states.iter().enumerate() {
+        write(outer, *has_inn);
+        let anew = outside(&root, &format!("anew-{n}"));
+        analyze(&root, &anew);
+        let graph = json_lines(&anew.join("graph.ndjson"));
+        assert_eq!(calls(&graph), expected, "{n}");
+        let listed = &manifest_of(&anew)["units"]["src/main.cbl"]["not_found"];
+        assert_eq!(listed.as_array().unwrap().len(), usize::from(expected[0].ends_with("not-found")), "{n}: {listed}");
+        let summary = outside(&root, &format!("summary-{n}"));
+        analyze_with(&root, &summary, &["--level", "summary"]);
+        assert_eq!(calls(&json_lines(&summary.join("graph.ndjson"))), expected, "{n}");
+        folders.push(summary);
+        if n > 0 {
+            let base = outside(&root, &format!("anew-{}", n - 1));
+            for (kind, extra) in [("upper", &[][..]), ("whole", &["--whole-callers"][..])] {
+                let upper = outside(&root, &format!("{kind}-{n}"));
+                let manifest = base.join("manifest.json");
+                analyze_with(&root, &upper, &[&["--base", manifest.to_str().unwrap()], extra].concat());
+                let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+                assert_eq!(changed_units(&changes, "changed"), *changed, "{n} {kind}");
+                let deletes = json_lines(&upper.join("delete.jsonl"));
+                let units: Vec<&str> = deletes.iter().filter_map(|d| d["unit"].as_str()).collect();
+                let ids: Vec<&str> = deletes.iter().filter_map(|d| d["id"].as_str()).collect();
+                let mut applied = by_id(json_lines(&base.join("graph.ndjson")));
+                applied.retain(|id, v| !ids.contains(&id.as_str()) && !(v["type"] == "node" && units.contains(&v["properties"]["unit"].as_str().unwrap())));
+                // The edges of a vertex go with it.
+                let there: std::collections::BTreeSet<String> = applied.values().filter(|v| v["type"] == "node").map(line_id).collect();
+                applied.retain(|_, v| v["type"] == "node" || ["start", "end"].iter().all(|end| there.contains(v[end]["id"].as_str().unwrap())));
+                applied.extend(by_id(json_lines(&upper.join("upsert.jsonl"))));
+                let new = by_id(graph.clone());
+                let other: Vec<_> = new.keys().chain(applied.keys()).filter(|id| new.get(*id) != applied.get(*id)).map(|id| (id, new.get(id), applied.get(id))).collect();
+                assert!(other.is_empty(), "{n} {kind}: {other:?}");
+                folders.push(upper);
+            }
+        }
+        folders.push(anew);
+    }
+    for (program, expected) in [("OUTER", &without[1..]), ("MAIN", &[][..])] {
+        let one = outside(&root, &format!("one-{program}"));
+        analyze_with(&root, &one, &["--program", program]);
+        assert_eq!(calls(&json_lines(&one.join("graph.ndjson"))), expected, "{program}");
+        folders.push(one);
+    }
+    for folder in folders {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// GRF-108 (HRLHLHCLANU008; GnuCOBOL measured with cobc 3.2): each contained program goes by the rules of its own file, in one project: INN of GnuCOBOL
+/// finds itself, INN of Micro Focus finds the separate one. GRF-102: a transaction which names INN goes to the separate one, and without that to no program.
+#[test]
+fn contained_programs_of_two_dialects_hrlhlhclanu008() {
+    let program = |name: &str, body: &str, inner: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{body}GOBACK.\n{inner}END PROGRAM {name}.\n");
+    let call = "CALL \"INN\".\n";
+    let outer = |name: &str| program(name, call, &program("INN", call, ""));
+    let root = project_of("two-dialects", &[("a.cbl", &outer("OA")), ("g.cbl", &outer("OG")), ("inn.cbl", &program("INN", "", ""))]);
+    let toml = root.join("cobaltite.toml");
+    std::fs::write(&toml, std::fs::read_to_string(&toml).unwrap() + "\n[[override]]\nfiles = \"src/a.cbl\"\ndialect = \"mf\"\n\n[[override]]\nfiles = \"src/g.cbl\"\ndialect = \"gc\"\n\n[cics.transactions]\nTI = \"INN\"\n").unwrap();
+    let (out, without) = (outside(&root, "out"), outside(&root, "without"));
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    std::fs::remove_file(root.join("src/inn.cbl")).unwrap();
+    analyze(&root, &without);
+    for (graph, is_found) in [(&graph, true), (&json_lines(&without.join("graph.ndjson")), false)] {
+        let runs: Vec<&str> = graph.iter().filter(|v| v["label"] == "RUNS").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+        assert_eq!((runs, vertices(graph)["program:INN"]["properties"]["found"] != false), (vec!["program:INN"], is_found));
+    }
+    for folder in [&root, &out, &without] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+    let mut calls: Vec<(&str, &str)> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| (v["start"]["id"].as_str().unwrap(), v["end"]["id"].as_str().unwrap())).collect();
+    calls.sort();
+    assert_eq!(calls, [("statement:OA//#1", "program:OA/INN"), ("statement:OA/INN//#1", "program:INN"), ("statement:OG//#1", "program:OG/INN"), ("statement:OG/INN//#1", "program:OG/INN")]);
 }
 
 /// A call prototype is no program (HRLHLHPDF601), and `run` refuses one without a PROCEDURE DIVISION: neither is found by a CALL, and the program which

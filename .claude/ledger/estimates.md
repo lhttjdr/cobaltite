@@ -943,3 +943,13 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - Of those returns the ones after the join found real wrong results: a file emptied before the stop (Java), a stop lost, two GnuCOBOL results. They came where two tasks met. Changed: tasks which change one function go one after the other, not beside each other.
 - From "all code there" (03:00) to the push 2 h 28 min: corrections of the seams 70 min, full test 19, the lines of three_ways 55 (they were left out of the first run of the joined tree). Next time the first run is whole.
 - Windows: the job of GitHub ends at 120 minutes and never reaches interp and java. The split waits for the user's scope.
+
+## Retrospective of batch 298 (2026-12-30 08:38)
+
+| Task | Kind | Estimate h | Actual min | Factor | Returns design / code / unit |
+| --- | --- | --- | --- | --- | --- |
+| T1063 | impl | 3.0 | 219 | 1.22 | 4 / 2 / 0 |
+| T1137 | impl | 3.5 | 171 | 0.81 | 4 / 1 / 1 |
+| T1132 | impl | 4.0 | 211 | 0.88 | 4 / 2 / 0 |
+
+Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 of 3, unit 2 of 3. The estimates of these tasks are good; the loss is in the four rounds of design each. What changes: tasks of one rule only (T1161 passed the code at its first review), the review points written before the work, and a reader before the hand-over; to be judged with batch 299. The full test lost nist to want of memory: the lane now stops databases it does not use. A wrong Java result (WHN-320) was found by an integration case, not by the unit test: cases where tasks meet are worth their time.

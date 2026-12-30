@@ -43,7 +43,7 @@ pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
 pub use in_effect::{binlit_of, is_set, named_values};
-pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
+pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_at_first, dbspace_by, dbspace_by_mf_alone, has_convspace, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
@@ -553,7 +553,7 @@ mod tests {
         }
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
-        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
+        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::OuterCase)));
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
@@ -723,14 +723,29 @@ mod tests {
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
         assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
-        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order; not with CASE.
+        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order.
         for text in ["FOLDCALLNAME\"LOWER\"", "CASE NOCASE FOLDCALLNAME\"LOWER\"", "NOCASE FOLD-CALL-NAME\"LOWER\""] {
             assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::LowerCase), "{text}");
         }
         for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
             assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
         }
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\" CASE"), [format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"))]);
+        // With CASE, in any order too: all names are folded but that of SET ... TO ENTRY (HRCDRHCDIR3F of Visual COBOL 11.0).
+        for (text, names) in [
+            ("CASE", ProgramNames::OuterCase),
+            ("FOLDCALLNAME\"LOWER\" CASE", ProgramNames::LowerCaseButSet),
+            ("CASE FOLDCALLNAME\"LOWER\"", ProgramNames::LowerCaseButSet),
+            ("CASE FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"", ProgramNames::UpperCaseButSet),
+            ("CASE FOLDCALLNAME\"UPPER\" NOFOLDCALLNAME", ProgramNames::OuterCase),
+            ("CASE FOLDCALLNAME\"LOWER\" NOCASE", ProgramNames::LowerCase),
+            ("CASE FOLDCALLNAME\"UPPER\" NOCASE", ProgramNames::AnyCase),
+            ("FOLDCALLNAME\"LOWER\" CASE NOCASE NOFOLDCALLNAME", ProgramNames::AnyCase),
+            ("FOLDCALLNAME\"LOWER\" CASE NOFOLDCALLNAME", ProgramNames::OuterCase),
+            // DIALECT"ENTCOBOL" sets FOLD-CALL-NAME"UPPER".
+            ("CASE DIALECT\"ENTCOBOL\"", ProgramNames::UpperCaseButSet),
+        ] {
+            assert_eq!(set(text).rules.run.program_names, Some(names), "{text}");
+        }
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
@@ -867,7 +882,7 @@ mod tests {
             assert_eq!(mf_alone(Some(version)), level, "{version}");
         }
         assert_eq!(mf_alone(None), (24, false));
-        for syntax in ["MF", "MF:SX-2.2", "MF:LEVEL-7", "MF:VC-2.1"] {
+        for syntax in ["MF", "MF:SX-2.2", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:VC-2.1"] {
             let version = syntax.strip_prefix("MF:");
             for before in ["", "NODBSPACE", "DBSPACE", "MF\"7\"", "MF\"6\" DBSPACE"] {
                 let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
@@ -878,6 +893,130 @@ mod tests {
                 let read = dbspace_by_mf_alone(version, is_on, is_given).map_or((is_on, is_given), |on| (on, true));
                 assert_eq!(settings.apply(&Line::Set("MF".into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {before}");
                 assert_eq!((settings.dbcs_space, settings.dbcs_space_given), read, "{syntax} {before}");
+            }
+        }
+    }
+
+    /// DBSPACE by the level of the product. Level 8 starts with NODBSPACE, and DBCS"2", SAA, VSC2 above 1 and COBOL370 set it with each product (help of Microsoft
+    /// COBOL 5.0); level 9 starts with DBSPACE (changes.1 of COBOL 3.2), and SAA, VSC2 and COBOL370 set it (system-reference-2-35 of
+    /// B2433-90046). MF"n" does not touch it in both. From level 10 on MF"n" does (cyadir of Object COBOL 4.1, HRCDRHCDIR2J).
+    #[test]
+    fn micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir() {
+        let of = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
+            settings.dbcs_space
+        };
+        for (syntax, on) in [("MF:LEVEL-7", false), ("MF:LEVEL-8", false), ("MF:LEVEL-9", true), ("MF:COBOL-3.2", true), ("MF:OC-4.1", true), ("MF:LEVEL-11", true), ("MF", true)] {
+            assert_eq!(of(syntax, ""), on, "{syntax}");
+            assert!(of(syntax, "NODBSPACE DBSPACE") && !of(syntax, "DBSPACE NODBSPACE"), "{syntax}");
+        }
+        for name in ["MF", "MFLEVEL"] {
+            for level in 1..=8 {
+                assert!(!of("MF:LEVEL-8", &format!("{name}\"{level}\"")), "{name} {level}");
+                assert!(of("MF:LEVEL-8", &format!("DBSPACE {name}\"{level}\"")), "{name} {level}");
+                assert!(of("MF:LEVEL-9", &format!("{name}\"{level}\"")) && !of("MF:LEVEL-9", &format!("NODBSPACE {name}\"{level}\"")), "{name} {level}");
+            }
+            assert!(!of("MF:LEVEL-9", &format!("NODBSPACE {name}\"9\"")) && of("MF:OC-4.1", &format!("NODBSPACE {name}\"8\"")), "{name}");
+            assert!(!of("MF:OC-4.1", &format!("{name}\"7\"")), "{name}");
+            // Without a level it sets nothing that could change: not the point UDI070.
+            for syntax in ["MF:LEVEL-8", "MF:LEVEL-9"] {
+                assert!(!of(syntax, &format!("NODBSPACE {name}")) && of(syntax, &format!("DBSPACE {name}")), "{syntax} {name}");
+            }
+        }
+        // VSC2 and COBOL370 by their pages: the helps of Microsoft COBOL 4.5 and 5.0, system-reference-2-33 and 2-44, cyadir, HRCDRHCDIR76 and HRCDRHCDIR8L.
+        for syntax in ["MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:OC-4.1", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-11.0", "MF"] {
+            let level = Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_level().unwrap_or(24);
+            let has = |line: &str| match line {
+                "SAA\"1\"" | "SAA\"2\"" | "VSC2\"4\"" => level > 7,
+                "COBOL370\"2\"" => level > 9,
+                _ => true,
+            };
+            let all = ["DBCS\"2\"", "SAA", "SAA\"1\"", "SAA\"2\"", "VSC2\"2\"", "VSC2\"3\"", "VSC2\"4\"", "VSC2", "COBOL370", "COBOL370\"1\"", "COBOL370\"2\""];
+            for line in all.into_iter().filter(|l| has(l)) {
+                assert!(of(syntax, &format!("NODBSPACE {line}")) && !of(syntax, &format!("{line} NODBSPACE")), "{syntax} {line}");
+            }
+            for line in ["DBCS\"3\"", "VSC2\"1\"", "XOPEN", "NODBCS", "NOVSC2"] {
+                assert!(!of(syntax, &format!("NODBSPACE {line}")), "{syntax} {line}");
+            }
+        }
+    }
+
+    /// Each directive which sets DBCS or DBSPACE, by product, behind NODBCS NODBSPACE, before them, and beside DBCS"3" (HRCDRHCDIR2I, 2J, 4E, 4J, 76, 7E, 8L, 8V, 8Y,
+    /// 91, 97 and 9D; cyadir; system-reference-2-33 to 2-45; the helps of Microsoft COBOL 4.5 and 5.0).
+    #[test]
+    fn micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y() {
+        const BOTH_2: (Option<u8>, bool) = (Some(2), true);
+        const BOTH_3: (Option<u8>, bool) = (Some(3), true);
+        const NOTHING: (Option<u8>, bool) = (Some(0), false);
+        let of = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
+            (settings.dbcs, settings.dbcs_space)
+        };
+        for syntax in ["MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:OC-4.1", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-4.0", "MF:VC-11.0", "MF"] {
+            let level = Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_level().unwrap_or(24);
+            let mut lines = vec![
+                ("SAA", BOTH_2), ("VSC2", BOTH_2), ("VSC2\"3\"", BOTH_2), ("VSC2\"1\"", NOTHING), ("NOVSC2", NOTHING),
+                ("VSC2\"2\"", (Some(if level < 9 { 1 } else { 2 }), true)), ("COBOL370", BOTH_3), ("COBOL370\"1\"", BOTH_3),
+                ("XOPEN", (Some(3), false)), ("XOPEN\"4\"", (Some(3), false)), ("XOPEN\"3\"", NOTHING), ("NCHAR", (Some(0), true)), ("JAPANESE\"2\"", (Some(0), true)),
+                ("DBCS\"1\"", (Some(1), false)), ("DBCS\"2\"", BOTH_2), ("DBCS\"3\"", (Some(3), false)), ("MF\"6\"", NOTHING), ("MF\"7\"", (Some(2), false)),
+            ];
+            if level > 7 {
+                lines.extend([("MF\"8\"", (Some(3), level > 9)), ("SAA\"1\"", BOTH_2), ("VSC2\"4\"", BOTH_2)]);
+            }
+            if level > 9 {
+                lines.push(("COBOL370\"2\"", BOTH_3));
+            }
+            if level > 11 {
+                lines.extend([("ENTCOBOL", BOTH_3), ("OS390", BOTH_3), ("MVS", BOTH_3), ("NOENTCOBOL", NOTHING), ("NOOS390", NOTHING), ("NOMVS", NOTHING)]);
+            }
+            for (line, expected) in lines {
+                assert_eq!(of(syntax, &format!("NODBCS NODBSPACE {line}")), expected, "{syntax} {line}");
+                assert_eq!(of(syntax, &format!("{line} NODBCS NODBSPACE")), NOTHING, "{syntax} {line}");
+                // The last one counts for each of the two by itself.
+                if !line.starts_with("NCHAR") && !line.starts_with("JAPANESE") {
+                    assert_eq!(of(syntax, &format!("NODBSPACE {line} DBCS\"3\"")), (Some(3), expected.1), "{syntax} {line}");
+                }
+            }
+        }
+        // They do not count as DBCS given, which excludes NCHAR (HRCDRHCDIR4J).
+        assert_eq!(of("MF", "ENTCOBOL NCHAR"), BOTH_3);
+    }
+
+    /// A directive or a value which the book of the product does not have is refused, with what to write: ENTCOBOL, OS390 and MVS before level 12 (cyadir),
+    /// COBOL370"2" before level 10 (system-reference-2-33; help of Microsoft COBOL 5.0), VSC2"4" and SAA with a value before level 8 (help of Microsoft COBOL 4.5).
+    #[test]
+    fn micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33() {
+        let refused = |syntax: &str, form: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            settings.apply(&Line::Set(form.into()), Place::BeforeAll)
+        };
+        let products = [("MF:LEVEL-6", 6), ("MF:LEVEL-7", 7), ("MF:LEVEL-8", 8), ("MF:LEVEL-9", 9), ("MF:COBOL-3.2", 10), ("MF:OC-4.1", 10), ("MF:NE-3.0", 11), ("MF:SX-2.2", 11), ("MF:SX-4.0-SP1", 12), ("MF:SX-4.0-SP2", 12), ("MF:LEVEL-14", 14), ("MF:VC-2.1", 16), ("MF", 24)];
+        for (form, first, write) in [
+            ("ENTCOBOL", 12, "leave it out"), ("OS390", 12, "leave it out"), ("MVS", 12, "leave it out"), ("NOENTCOBOL", 12, "leave it out"), ("NOOS390", 12, "leave it out"), ("NOMVS", 12, "leave it out"),
+            ("COBOL370\"2\"", 10, "write COBOL370"), ("VSC2\"4\"", 8, "write VSC2\"3\""), ("SAA\"1\"", 8, "write SAA"), ("SAA\"2\"", 8, "write SAA"),
+            ("COBOL370", 0, ""), ("COBOL370\"1\"", 0, ""), ("VSC2", 0, ""), ("VSC2\"3\"", 0, ""), ("SAA", 0, ""),
+        ] {
+            for (syntax, level) in products {
+                let out = refused(syntax, form);
+                assert_eq!(out.is_empty(), level >= first, "{syntax} {form}: {out:?}");
+                let start = format!("not supported: the option {form}, which came with level {first}: ");
+                assert!(out.iter().all(|t| t.starts_with(&start) && t.ends_with(&format!("so {write}"))), "{syntax} {form}: {out:?}");
+            }
+        }
+    }
+
+    /// CONVSPACE came with level 9 (system-reference-2-34 of B2433-90046; the list of directives of the help of Microsoft COBOL 5.0 has none): refused before.
+    #[test]
+    fn micro_focus_convspace_from_level_9_system_reference_2_34() {
+        for syntax in ["MF:LEVEL-1", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:NE-3.0", "MF:SX-4.0-SP2", "MF:LEVEL-14", "MF:VC-2.1", "MF"] {
+            let is_there = !["MF:LEVEL-1", "MF:LEVEL-7", "MF:LEVEL-8"].contains(&syntax);
+            for form in ["CONVSPACE", "NOCONVSPACE"] {
+                let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                let out = settings.apply(&Line::Set(form.into()), Place::BeforeAll);
+                assert_eq!(out.is_empty(), is_there, "{syntax} {form}: {out:?}");
+                assert!(out.iter().all(|t| t.starts_with(&format!("not supported: the option {form}, which came with level 9: ")) && t.ends_with("so leave it out")), "{syntax} {form}: {out:?}");
             }
         }
     }
@@ -1286,8 +1425,8 @@ mod tests {
         assert_eq!(of("DBSPACE\"MIXED\" DBSPACE"), (true, false));
         assert_eq!(of("DBSPACE\"MIXED\" NODBSPACE"), (false, false));
         assert_eq!(of("NCHAR\"2\" DBSPACE\"MIXED\""), (true, true));
-        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""], false), Some(true));
-        assert_eq!(dbspace_by("DBSPACE", &["mixed"], false), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""], false, None), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["mixed"], false, None), Some(true));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         for (text, last) in [("DBSPACE\"MIXED\" NCHAR\"2\"", "NCHAR\"2\""), ("DBSPACE\"MIXED\" JAPANESE", "JAPANESE"), ("DBSPACE\"MIXED\" SAA", "SAA")] {
             let all = refused(text);
@@ -3184,6 +3323,28 @@ mod tests {
         for line in ["FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\"", "FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\" NOFOLD-CALL-NAME"] {
             assert_eq!(applied(line).1, ProgramNames::LowerCase, "{line}");
         }
+        // "same-case" of a file counts as CASE where FOLD-CALL-NAME is given, and holds again without it.
+        let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+        rules.run.program_names = Some(ProgramNames::SameCase);
+        let mut s = Settings::new(rules.into());
+        for (line, names) in [("TRUNC", ProgramNames::SameCase), ("FOLD-CALL-NAME\"UPPER\"", ProgramNames::UpperCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::SameCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!(s.rules.run.program_names, Some(names), "{line}");
+        }
+        // FOLD-CALL-NAME from outside the source, and CASE and NOCASE in it: what is known of the rule names the directive which gave the value.
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        for (line, names) in [("FOLD-CALL-NAME\"LOWER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOCASE", ProgramNames::LowerCase), ("CASE", ProgramNames::LowerCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!((s.rules.run.program_names, s.rules.known["run.program-names"].file.as_str()), (Some(names), line));
+        }
+        // A folded value of a rule file stays with FOLD-CALL-NAME, and CASE and NOCASE take its place.
+        let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+        rules.run.program_names = Some(ProgramNames::LowerCase);
+        let mut s = Settings::new(rules.into());
+        for (line, names) in [("FOLD-CALL-NAME\"UPPER\"", ProgramNames::LowerCase), ("CASE", ProgramNames::UpperCaseButSet), ("NOFOLD-CALL-NAME", ProgramNames::OuterCase), ("NOCASE", ProgramNames::AnyCase)] {
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            assert_eq!(s.rules.run.program_names, Some(names), "{line}");
+        }
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         assert_eq!(s.apply(&Line::Set("FOLD-CALL-NAME\"LOWER\"".into()), Place::BeforeAll), [""; 0]);
         assert_eq!(s.rules.run.program_names, Some(ProgramNames::LowerCase));
@@ -3365,10 +3526,10 @@ mod tests {
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
         assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
-        // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
-        let both = format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"));
-        assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both.clone()]);
-        assert_eq!(refused("CASE FOLDCALLNAME\"UPPER\""), [both.replace("option CASE", "option FOLDCALLNAME\"UPPER\"")]);
+        // With CASE all names but that of SET ... TO ENTRY are folded, in either order (HRCDRHCDIR3F).
+        for text in ["FOLDCALLNAME\"UPPER\" CASE", "CASE FOLDCALLNAME\"UPPER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::UpperCaseButSet), "{text}");
+        }
         // These can be between programs (their pages: "$SET" is "任意").
         let anywhere = refusals(Dialect::MicroFocus, Line::Set("ZERO-LENGTH-FALSE NOMFCOMMENT MFCOMMENT".into()), Place::BetweenPrograms);
         assert_eq!(anywhere, [""; 0]);

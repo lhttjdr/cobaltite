@@ -253,13 +253,14 @@ pub struct Settings {
     pub given_mf_level: Option<u8>,
     /// FOLD-CALL-NAME"UPPER" of Micro Focus: the names of CALL, CANCEL and PROGRAM-ID are in upper
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
-    /// CASE it is refused.
+    /// CASE they are [`ProgramNames::UpperCaseButSet`](crate::ProgramNames).
     pub folds_call_names: bool,
     /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
-    /// of `AnyCase`.
+    /// of `AnyCase`, and `LowerCaseButSet` with CASE.
     pub folds_to_lower: bool,
-    /// The rule `run.program-names` is "lower-case" by FOLD-CALL-NAME"LOWER", not by a rule file, so it goes with the directive.
-    pub names_folded_by_directive: bool,
+    /// What the rule `run.program-names` was before FOLD-CALL-NAME changed it, which it is again without the directive. `None` for a
+    /// folded value of a rule file, which stays.
+    pub names_before_folding: Option<ProgramNames>,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -882,9 +883,7 @@ impl Settings {
         let bwz_star = !(is_micro_focus && default_form("BWZSTAR", &rules) == Some("NOBWZSTAR"));
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
-        // DBSPACE is the default where MF"integer" is above 7 (HRCDRHCDIR2J), and MF without a level is
-        // the latest.
-        let dbcs_space = rules.mf_level().is_none_or(|l| l > 7);
+        let dbcs_space = dbspace_at_first(rules.mf_level().map(u32::from));
         let defaults_to_p64 = is_micro_focus && p64_by_platform(&rules) && rules.storage.address == Some(4) && is_built_in(&rules, "storage.address");
         let address_untold = defaults_to_p64 && rules.platform.is_none();
         let return_code_untold = defaults_to_p64 && rules.platform.is_none() && is_built_in(&rules, "run.return-code");
@@ -939,7 +938,7 @@ impl Settings {
             given_mf_level: None,
             folds_call_names: false,
             folds_to_lower: false,
-            names_folded_by_directive: false,
+            names_before_folding: None,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -1793,24 +1792,7 @@ impl Settings {
             Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
         self.show_signs(&before, s);
-        // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
-        match (self.folds_to_lower, self.rules.run.program_names) {
-            (true, Some(ProgramNames::AnyCase)) => {
-                self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text);
-                self.names_folded_by_directive = true;
-            }
-            // Not where a rule file has it.
-            (false, Some(ProgramNames::LowerCase)) if self.names_folded_by_directive => {
-                self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text);
-                self.names_folded_by_directive = false;
-            }
-            _ => {}
-        }
-        if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
-            *self = before;
-            let why = "as FOLD-CALL-NAME is not known with CASE";
-            return Err(refused(&format!("the option {}", s.text), &unsettled_why(crate::unspecified::registry().decide("UDI005", &self.rules.unspecified), why)));
-        }
+        self.fold_names_of_programs(&s.text);
         if family == Family::MicroFocus {
             if let Err(why) = self.take_dbcs(s) {
                 *self = before;
@@ -1987,37 +1969,20 @@ impl Settings {
         self.rules.mf_level().is_some_and(|level| level < 3)
     }
 
-    /// [MF] DBCS and DBSPACE, also those which other directives set "immediately": SAA, VSC2"2" and
-    /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
-    /// VSC2"2" and "3", COBOL370 and MF above 7 set DBSPACE (HRCDRHCDIR2I, HRCDRHCDIR2J); XOPEN"4",
-    /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
+    /// [MF] DBCS and DBSPACE, also those which other directives set "immediately" ([`dbcs_by`], [`dbspace_by`]). The directives refused
+    /// are not here.
     pub(crate) fn take_dbcs(&mut self, s: &Setting) -> Result<(), String> {
         let name = s.name.replace('-', "").to_uppercase();
         let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
-        let dbcs = match (name.as_str(), s.whole.len(), level) {
-            ("DBCS", 1, Some(2)) => Some(2),
-            ("DBCS", 1, Some(n @ (1 | 3))) => Some(n),
-            ("NODBCS", 0, _) => Some(0),
-            ("DBCSSOSI", _, _) => {
-                self.dbcs_sosi = true;
-                None
-            }
-            ("NODBCSSOSI", _, _) => {
-                self.dbcs_sosi = false;
-                None
-            }
-            ("DBCHECK" | "NODBCHECK", 0, _) => {
-                self.dbcs_check = name == "DBCHECK";
-                None
-            }
-            // SAA at any level, as the page names no level of it, while it does of VSC2.
-            ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => Some(2),
-            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(7)) => Some(2),
-            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(3),
-            ("COBOL370", 0, _) => Some(3),
-            ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => Some(3),
-            _ => None,
-        };
+        let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
+        let product = self.rules.mf_level().map(u32::from);
+        match (name.as_str(), arguments.len()) {
+            ("DBCSSOSI", _) => self.dbcs_sosi = true,
+            ("NODBCSSOSI", _) => self.dbcs_sosi = false,
+            ("DBCHECK" | "NODBCHECK", 0) => self.dbcs_check = name == "DBCHECK",
+            _ => {}
+        }
+        let dbcs = mf::dbcs_by(&name, &arguments, product);
         self.dbcs = dbcs.or(self.dbcs);
         match (name.as_str(), s.whole.len(), level) {
             ("DBCS", 1, Some(1..=3)) => self.dbcs_given = true,
@@ -2030,8 +1995,7 @@ impl Settings {
             ("NONCHAR" | "NOJAPANESE", 0, _) => self.nchar = false,
             _ => {}
         }
-        let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
-        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given);
+        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given, product);
         self.dbcs_space = dbcs_space.unwrap_or(self.dbcs_space);
         self.dbcs_space_given |= dbcs_space.is_some();
         // DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
@@ -2126,6 +2090,18 @@ impl Settings {
         self.rules = Arc::new(rules);
     }
 
+    /// CASE or NOCASE, and FOLD-CALL-NAME, together, in any order (HRCDRHCDIR3F). A value of a rule file for which the directive has none stays.
+    fn fold_names_of_programs(&mut self, text: &str) {
+        let Some(now) = self.rules.run.program_names else { return };
+        let is_folded = matches!(now, ProgramNames::LowerCase | ProgramNames::UpperCaseButSet | ProgramNames::LowerCaseButSet);
+        let before = self.names_before_folding.filter(|_| is_folded).unwrap_or(now);
+        let names = if self.folds_call_names { before.folded(self.folds_to_lower) } else { before };
+        self.names_before_folding = Some(before).filter(|_| names != before);
+        if names != now {
+            self.change(&[("run.program-names", names.value())], Evidence::Manual, text);
+        }
+    }
+
     /// Whether programs do the same with both.
     /// DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), among them DBCS"3" and DBSPACE (HRCDRHCDIRB7),
     /// which are those of the default dialect, so DBCS"3" is the same as no level given. On UNIX, where the
@@ -2148,7 +2124,7 @@ impl Settings {
             // What DISPLAY does by it is in the rules.
             display_sign_separate: false,
             shown_before_dialect: None,
-            names_folded_by_directive: false,
+            names_before_folding: None,
             ..s.clone()
         };
         plain(self) == plain(other)

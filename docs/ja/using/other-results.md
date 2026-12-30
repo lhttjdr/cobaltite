@@ -26,6 +26,12 @@
 | IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | `REMAINDER"2"` の Micro Focus：[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR025`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | プリコンパイラのオプションのない Micro Focus：`EXEC SQL` で [8 バイトを超える 2 進ホスト変数](input/sql.md#procobol-を使わないときの-8-バイトを超える-2-進ホスト変数)（`PIC S9(19) COMP-5` など）を使う | 実行した | 実行前に拒否 | プリコンパイラのオプションを指定するか、`COMP-3` の項目を使って転記する |
+| Pro\*COBOL：[記述項の一部が `COPY` の登録集にあるホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`01 P COPY M.` など。または記述項がその `REPLACING` にあるもの | 動いた | 実行前に拒否 | 記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書く。登録集に `VALUE`、終止符、注記しかない場合は、`--unspecified USQ140=unguaranteed` で以前の結果になる |
+| Pro\*COBOL：[登録集の記述項が記述するホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`PICTURE` や `OCCURS` のレベル 78、`SAME AS`、型、レベル 66、記述項全体への `REPLACE` | 動いた | 実行前に拒否 | それを記述するものをプログラムか `EXEC SQL INCLUDE` のメンバーに書く |
+| COMP5=YES の Pro\*COBOL：[`USAGE COMP` が `COPY` の `REPLACING` に書かれた 2 進項目](input/procobol-options.md#procobol-comp5) | `COMP-5` | 登録集の項目と同じく `COMP` | `COMP-5` が必要なら、そう宣言する |
+| COMP5=YES の Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING SQLCA`](input/procobol-options.md#procobol-comp5-sqlca)、または Oracle が書くほかの領域 | 動いた | `CALL "SUB" USING SQLCA` と同じく実行前に拒否（`UDT053`） | `SQLCA5` を取り込むか、`--unspecified UDT053=unguaranteed` で COMP-5 を受け入れる |
+| Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING P`](input/procobol-options.md#procobol-host-partly-in-copy) で、`COPY` の登録集にもう一つの P があるもの | プログラムにあるほうを渡した | P が COBOL にとってあいまいなので実行前に拒否 | 項目にほかにない名前を付けるか、そのような項目へ `MOVE` してその名前を書く |
+| COMP5=YES の Pro\*COBOL：[記述項の中に `COPY` があるか、`PICTURE` が登録集のレベル 78 を必要とする `COMP`、`COMP-4`、`BINARY`、`VARYING` の項目](input/procobol-options.md#procobol-comp5)。`01 N COMP COPY P9.` など | `COMP-5` | 実行前に拒否（`USQ141`） | 記述項の全体を書くか、`COMP-5` と宣言する。`--unspecified USQ141=unguaranteed` では `COMP-5` のまま |
 | Java：Micro Focus の [`INIT-BY-TYPE` での指標名](#指標名の最初の値) | 別の値 | 1 | 変換し直す |
 | Java：[`SYNCHRONIZED` が空けるバイト](#synchronized-が空けるバイト) | X'00' のところが空白 | `run` と同じ | 変換し直す |
 | Java：集団への `MOVE` や呼び出したプログラムが、集団の数字項目に入れた[数字でない文字](#数字でない文字) | 数字に変わった | そのまま残る（`run` と同じ） | 変換し直す |
@@ -38,8 +44,10 @@
 | Java：`FILE STATUS` も `USE` 手続きもない[ファイルの文の失敗](files.md)で、ファイル名が項目にあり（`ASSIGN TO DYNAMIC`）、ファイルを一度も開いていないか、その後で項目が変わった場合 | メッセージに名前がない（`reading F () failed with the status 47`）か、最後の `OPEN` のときの名前 | そのとき項目にある名前。`reading F (f.dat) failed with the status 47`。`run` と同じ | 何もしなくてよい。変換し直すとメッセージが変わる |
 | Java：[項目の一部の `INITIALIZE`](#項目の一部の-initialize)（`INITIALIZE A(3:2)` など） | 変換が拒否された | その部分が空白になる（`run` と同じ）。数字項目の一部はまだ対応していない | 変換し直す |
 | Java：表の中の項目に対する、定数による `REPLACING` を指定した `INITIALIZE`、または表の中の編集項目の `INITIALIZE` | `javac` がクラスを拒否、または変換が拒否された | `run` と同じ | 変換し直す |
+| Java で `GC` 以外の方言：定数による `REPLACING` を指定した `INITIALIZE G(I)` で、`I` が `G(I)` の記憶域にあり、設定する 2 つの項目の間に設定しない項目があるもの | 後の項目は別の要素のものになり、メッセージはなかった | `run` と同じく、すべて同じ要素のもの | 変換し直す |
 | すべての方言：[PICTURE の後のコンマと空白](#picture-の後のコンマ)。例：`PIC 99, VALUE 5` | コンマが文字列の一部になり、項目は 1 バイト長い編集項目になるか、プログラムが拒否された | コンマは分離符 | コンパイルと変換をやり直す。この項目を含むレコードのファイルは書き直す |
 | Java：`RD` か `GENERATE` がコピーブックにある、[`SUM` のある報告書](#java-でのコピーブックにある報告書) | 合計が 0 だった。コピーブックで `GENERATE` の前にある文が二度実行されることがあった | `run` と同じ | 変換し直し、報告書を作り直す |
+| Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 
 ## 30 桁を超える途中の結果
 
@@ -613,6 +621,72 @@ T000021
 
 - **影響を受けるプログラム：** Java に変換した、報告書節と `COPY` のあるプログラム。`run` とコンパイルしたプログラムは正しい結果でした。
 - **すること：** プログラムを変換し直し、報告書を作り直します。そのプログラムが変えた項目（ここでは `A`）は、ファイルの中でも誤っていることがあります。
+
+## 画面の集団項目の句
+
+**Micro Focus の画面節で集団項目に書いた句は、集団の中で、その句を書ける項目のすべてに効きます。** `DISPLAY` や `ACCEPT` が中の一つの項目だけを指定するときも同じです。同じ句が複数のレベルにあれば、最も内側のものが効きます（HRLHLHPDF501）。`run` とコンパイルしたプログラムがこのように動きます。Java は画面をすべて拒否します。
+
+| 集団項目の句 | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `JUSTIFIED` | 無視 | 英数字項目と英字項目に効く。数字項目と編集項目には効かない（HRLHLHPDF50G、HRLHLHPDF40B） |
+| `BLANK WHEN ZERO`（集団に数の項目があるとき） | 無視、その後は拒否 | `S` のない数字項目と数字編集項目に効く（HRLHLHPDF506）。`NOBWZSTAR` では `*` のある PICTURE には効かない |
+| `BLANK SCREEN`（集団の中の一つの項目を `DISPLAY` するとき） | 画面の残りがそのまま残った | 集団の `DISPLAY` と同じく、先に画面を消去する（HRLHLHPDF505）。ウィンドウ構文（`DISPLAY WINDOW`）を使った後では、項目に `BLANK SCREEN` を書いたときと同じく、そこで `USC038` で止まる |
+| 項目や集団項目の `CONTROL` に `NO BLANK SCREEN` があり、外側の集団項目に `BLANK SCREEN` があるとき | 集団の `DISPLAY` で画面を消去した | 語はその項目に効く。表示するほかの項目に `BLANK SCREEN` が残っていれば、画面を消去する（HRLHLHPDF509） |
+| 最初でない集団項目や項目の `BLANK SCREEN` | それより前の記述項が表示したものが消えた | 句がどこにあっても、何かを表示する前に画面を一度消去する（HRLHLHPDF505） |
+| 項目や集団項目の `CONTROL` の項目に、`NO` と句のもう一方の形があるとき：`BLANK SCREEN` に `NO BLANK LINE`、`HIGHLIGHT` に `NO LOWLIGHT`、`UPPER` に `NO LOWER`、`ERASE EOS` に `NO ERASE EOL`、およびそれぞれの逆 | 句が取り消された | 句は残る。`NO` が取り消すのは、それが指す形だけ（HRLHLHPDF509） |
+| `CONTROL` の項目に `BLANK SCREEN` があるとき | 集団の項目ごとに画面を消去し、最後の項目だけが残った | すべての項目の前に一度消去する |
+| `PROMPT CHARACTER '*'`（項目に文字のない `PROMPT` があるとき） | `*` | 既定のプロンプト文字。ここでは空白 |
+| `BELL`、`ERASE`、`BLANK LINE` | 集団に対して一度実行 | 実行の前に拒否（`USC051`） |
+| `SIGN … SEPARATE` | 無視 | 実行の前に拒否（`USC052`） |
+
+項目に書いても集団項目に書いても、カーソルがフィールドにある間 `BLANK WHEN ZERO` は働きません。そのとき `ACCEPT` はゼロを表示します（HRLHLHPDF506）。以前の Cobaltite は空白を表示しました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GROUPED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK PIC 99 VALUE 0.
+       01 KIND-OF PIC XX VALUE "kg".
+       SCREEN SECTION.
+       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+          05 F-STOCK LINE 2 COLUMN 1 PIC 99 FROM STOCK.
+          05 LINE 3 COLUMN 1 VALUE "end".
+       PROCEDURE DIVISION.
+           DISPLAY STOCK-FORM
+           MOVE 7 TO STOCK
+           DISPLAY F-STOCK
+           STOP RUN.
+```
+
+最初の `DISPLAY` は `   kg` と `end` を表示し、在庫の場所には何も表示しません。二つ目は画面を消去するので、最後に残るのは次のとおりです（[入力の記述](input/README.md#keys)に `keys = []` を書いた場合）。
+
+```text
+--- screen at the end, cursor at 2,3 ---
+
+07
+---
+```
+
+画面全体を表示するときだけ消去するには、Micro Focus の例のように、`BLANK SCREEN` を独立した記述項に書きます。
+
+```cobol
+       01 STOCK-FORM.
+          05 BLANK SCREEN.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+```
+
+**集団項目の `BELL`、`ERASE`、`BLANK LINE`、`SIGN` は既定で拒否します。** それぞれのページは基本項目にだけ許し、画面記述項のページは集団項目のどの句も中の項目に渡すからです（[根拠](../../evidence/micro-focus.md#mf-screen-group-clauses)）。`01 STOCK-FORM ERASE EOS.` と書くと、メッセージは次のように始まります。
+
+```text
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
+```
+
+- `BELL`、`ERASE`、`BLANK LINE` は、集団の中の集団項目ではなく、最初の基本項目に書きます。`05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` `ERASE` と `BLANK LINE` はこの項目の位置から始まります。集団項目に別の `LINE` や `COLUMN` があったとき、またはなかったときは、以前に消去した範囲と違います。
+- `S` のある基本項目それぞれに `SIGN LEADING SEPARATE` か `SIGN TRAILING SEPARATE` を書きます。`SEPARATE` のない `SIGN` は、そこでも対応していません。
+- `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
+- `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、`CONTROL` の `NO` の行だけが当てはまります。そのほかについては、そのプログラムの表示は以前と同じです。
 
 ## Java のクラスの名前
 

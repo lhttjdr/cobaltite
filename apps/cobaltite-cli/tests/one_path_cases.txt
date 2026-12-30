@@ -1,0 +1,1707 @@
+=== FBR-120a LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, record sequential: the second is locked out, the first goes on (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-120b LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, relative: the second is locked out, the first goes on (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-120c LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, indexed: the second is locked out, the first goes on (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization indexed record key k-f locking is exclusive file status is s.
+select g assign to "one.dat" organization indexed record key k-g locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-120d the same by the rules of Windows (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- platform windows
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-121a the clause for the file which is open (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-121b the clause for the file which comes: it cannot have for itself what another one has (HRLHLHDMSO01U913, HRLHLHPDF61F, HRLHLHPDFA07)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-121c the same, record sequential, which has no clause otherwise (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential file status is s.
+select g assign to "one.dat" organization sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-121d the clause counts, not AUTOLOCK, which is for files without one (HRCDRHCDIR1F, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2" AUTOLOCK
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122a OPEN LOCKING IS EXCLUSIVE INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open locking is exclusive input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122b OPEN NO LOCKING INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open no locking input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122c OPEN INPUT and OPEN LOCKING EXCLUSIVE INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open locking exclusive input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122d OPEN INPUT and OPEN NO LOCKING INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential file status is s.
+select g assign to "one.dat" organization sequential file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open no locking input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122e OPEN NO LOCKING INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization indexed record key k-f file status is s.
+select g assign to "one.dat" organization indexed record key k-g file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open no locking input f perform tell
+open input g perform tell
+read f perform tell display r-f read f display r-f
+close f open input g perform tell read g display r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+00
+aaaaa
+bbbbb
+00
+aaaaa
+=== FBR-122f one OPEN NO LOCKING for both, and for another file which stays open (HRLHLHDMSO01U914, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+select h assign to "two.dat" organization relative file status is s.
+select i assign to "two.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+fd h.
+01 r-h.
+ 02 k-h pic x.
+ 02 filler pic x(4).
+fd i.
+01 r-i.
+ 02 k-i pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open output h move "ccccc" to r-h write r-h close h
+open no locking input h f g perform tell open input i perform tell
+read h display r-h close h open input i perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+9/065
+9/065
+ccccc
+00
+=== FBR-123a LOCKING of the OPEN counts, not EXCLUSIVE of the SELECT (HRLHLHDMSO01U914)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open locking is manual input f perform tell
+open locking is automatic input g perform tell
+close f g open locking is manual i-o f perform tell
+open locking is automatic input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+00
+00
+=== FBR-123b LOCKING of the OPEN counts, not EXCLUSIVE of the SELECT (HRLHLHDMSO01U914)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization indexed record key k-f locking is exclusive file status is s.
+select g assign to "one.dat" organization indexed record key k-g locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open locking is manual input f perform tell
+open locking is automatic input g perform tell
+close f g open locking is manual i-o f perform tell
+open locking is automatic input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+00
+00
+=== FBR-123c SHARING WITH ALL OTHER beside LOCKING IS EXCLUSIVE counts first (HRLHLHCPRO01U019)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive sharing with all other file status is s.
+select g assign to "one.dat" organization relative sharing with all other locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+=== FBR-124a no clause with MS: AUTOMATIC, two for INPUT (HRLHLHDMSO01U913)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-124b no clause with MS: AUTOMATIC, two for INPUT (HRLHLHDMSO01U913)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization indexed record key k-f file status is s.
+select g assign to "one.dat" organization indexed record key k-g file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-127a CLOSE between the two, and the other way round (HRLHLHDMSO01U913, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell close f open input g perform tell close g open input f perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+00
+=== FBR-127b CANCEL of the program which left the file open (HRLHLHPDF805, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+call "SUB" open input f perform tell cancel "SUB" open input f perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open input g display s goback.
+end program SUB.
+end program M.
+--- out
+00
+9/065
+00
+=== FBR-129a LOCKING IS EXCLUSIVE in the SELECT without MS (HRLHLHDMSO01U913)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+--- told not supported: locking is exclusive
+=== FBR-129b NO LOCKING in the OPEN without MS (HRLHLHDMSO01U914)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+select g assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open no locking input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+--- told not supported: open no locking input f
+=== FBR-131a line sequential, EXCLUSIVE in both SELECTs: two for INPUT, as the table has no such override (HRLHLHPDF61FU904)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization line sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization line sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-131b line sequential, NO LOCKING in the OPEN (HRLHLHPDF61FU904)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization line sequential file status is s.
+select g assign to "one.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open no locking input f perform tell
+open locking is exclusive input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-131c line sequential by SEQUENTIAL"LINE", EXCLUSIVE in SELECT and OPEN (HRLHLHPDF61FU904, HRCDRHCDIR5X)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2" SEQUENTIAL"LINE"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential locking is exclusive file status is s.
+select g assign to "one.dat" locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open no locking input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-125 record sequential without a clause, two for INPUT: as without MS (HRLHLHDMSO01U913 and HRLHLHPDF61FU904 disagree)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential file status is s.
+select g assign to "one.dat" organization sequential file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+read f read g display r-f r-g
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+aaaaaaaaaa
+=== FBR-131d line sequential, EXCLUSIVE: I-O beside INPUT stays locked out (HRLHLHPDFA07)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization line sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization line sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open extend g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+=== FBR-132a without FILE STATUS the run ends (BKFHFHSHAFS012)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell open input g display "not here"
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+--- told failed with the status 9/065
+=== FBR-132b the USE for INPUT is executed (HRLHLHPDFC0C, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+declaratives.
+dec section.
+use after error procedure input.
+dp.
+display "use".
+end declaratives.
+main section.
+mp.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+use
+9/065
+=== FBR-132c SORT USING a file which another one has open INPUT for itself (HRLHLHCPRO01U019, HRLHLHPDF61F)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization sequential locking is exclusive file status is s.
+select w assign to "w".
+select h assign to "out.dat" organization sequential file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+sd w.
+01 r-w.
+ 02 k-w pic x.
+ 02 filler pic x(4).
+fd h.
+01 r-h.
+ 02 k-h pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+sort w on ascending key k-w using g giving h
+display "sorted" stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+--- told failed with the status 9/065
+=== FBR-132d the same without the clause: both read it (HRLHLHPDFA07)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential file status is s.
+select g assign to "one.dat" organization sequential file status is s.
+select w assign to "w".
+select h assign to "out.dat" organization sequential file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+sd w.
+01 r-w.
+ 02 k-w pic x.
+ 02 filler pic x(4).
+fd h.
+01 r-h.
+ 02 k-h pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+sort w on ascending key k-w using g giving h
+display "sorted" stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+sorted
+=== FBR-133a the second SELECT is that of a contained program, which leaves the file open (HRLHLHDMSO01U913, HRLHLHPDF61F, HRLHLHCPRO01U019)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell call "SUB" close f call "SUB" open input f perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+identification division.
+program-id. SUB.
+environment division.
+input-output section.
+file-control.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open input g if s1 = "9" and s2 = x"41" display "SUB 9/065" else display "SUB " s end-if goback.
+end program SUB.
+end program M.
+--- out
+00
+SUB 9/065
+SUB 00
+9/065
+=== FBR-133b the same file by another way to write its path (HRLHLHDMSO01U913, HRLHLHPDF61F, HRLHLHCPRO01U019)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "./one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+=== FBR-134a OPTIONAL, and the file is not there: no file is open (HRLHLHPDF209, HRLHLHPDFA07)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select optional f assign to "no.dat" organization relative locking is exclusive file status is s.
+select optional g assign to "no.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+05
+05
+=== FBR-134b OPTIONAL, and the file is there (HRLHLHPDF209, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select optional g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+9/065
+=== FBR-135a a version which does not look at the files of its run unit, OC-4.1: both read (same_proc_excl_detection in main.1; HRLHLHDMSO01U913)
+--- status 0 dialect MF:OC-4.1 run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+=== FBR-135b a version which does not look at the files of its run unit, LEVEL-10: both read (same_proc_excl_detection in main.1; HRLHLHDMSO01U913)
+--- status 0 dialect MF:LEVEL-10 run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open input g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+=== FBR-135c the same, I-O: the point UFI024 is asked first (same_proc_excl_detection in main.1)
+--- status stops dialect MF:OC-4.1 run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open i-o g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+--- told UFI024
+=== FBR-135d the same, accepted (same_proc_excl_detection in main.1)
+--- status 0 dialect MF:OC-4.1 run yes compiled yes java yes
+--- unguaranteed UFI024
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative locking is exclusive file status is s.
+select g assign to "one.dat" organization relative locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f perform tell
+open i-o g perform tell
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+00
+00
+=== FBR-136a each pair of modes with the clause, relative: none goes together (HRLHLHPDFA07, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization relative access sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization relative access sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f open input g perform tell close f
+open input f open i-o g perform tell close f
+open input f open extend g perform tell close f
+open input f open output g perform tell close f
+open i-o f open input g perform tell close f
+open i-o f open i-o g perform tell close f
+open i-o f open extend g perform tell close f
+open i-o f open output g perform tell close f
+open extend f open input g perform tell close f
+open extend f open i-o g perform tell close f
+open extend f open extend g perform tell close f
+open extend f open output g perform tell close f
+open output f open input g perform tell close f
+open output f open i-o g perform tell close f
+open output f open extend g perform tell close f
+open output f open output g perform tell close f
+
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+=== FBR-136b the same, record sequential (HRLHLHPDFA07, HRLHLHPDF61F)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set MS"2"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "one.dat" organization sequential locking is exclusive file status is s.
+select g assign to "one.dat" organization sequential locking is exclusive file status is s.
+data division.
+file section.
+fd f.
+01 r-f.
+ 02 k-f pic x.
+ 02 filler pic x(4).
+fd g.
+01 r-g.
+ 02 k-g pic x.
+ 02 filler pic x(4).
+working-storage section.
+01 s.
+ 02 s1 pic x.
+ 02 s2 pic x.
+procedure division.
+open output f move "aaaaa" to r-f write r-f move "bbbbb" to r-f write r-f close f
+open input f open input g perform tell close f
+open input f open i-o g perform tell close f
+open input f open extend g perform tell close f
+open input f open output g perform tell close f
+open i-o f open input g perform tell close f
+open i-o f open i-o g perform tell close f
+open i-o f open extend g perform tell close f
+open i-o f open output g perform tell close f
+open extend f open input g perform tell close f
+open extend f open i-o g perform tell close f
+open extend f open extend g perform tell close f
+open extend f open output g perform tell close f
+open output f open input g perform tell close f
+open output f open i-o g perform tell close f
+open output f open extend g perform tell close f
+open output f open output g perform tell close f
+
+stop run.
+tell.
+if s1 = "9" and s2 = x"41" display "9/065" else display s end-if.
+--- out
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065
+9/065

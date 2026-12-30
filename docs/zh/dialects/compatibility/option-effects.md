@@ -79,7 +79,7 @@
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
   - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。在 `MS` 下，不带 `NAMED` 和 `CHANGED` 的 `EXHIBIT` 就是 `EXHIBIT NAMED`（HRLHLHDMSO01U911）。那里的位置、`ERASE` 和 `UPON` 尚未支持，会被拒绝。
   - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；没有其他文件打开同一路径时，它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
-  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`START` 的 `LOCK` 和 `WAIT` 以及 `READ` 的 `WAIT` 在运行时不起作用。只有运行单元的两个文件打开同一路径时，锁定方式和 `READ` 的 `LOCK` 才起作用：见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
+  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`START` 的 `LOCK` 和 `WAIT` 以及 `READ` 的 `WAIT` 在运行时不起作用。只有两个文件（在一个运行中或在两个运行中）打开同一路径时，锁定方式和 `READ` 的 `LOCK` 才起作用：见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。使用 `EXCLUSIVE` 时，第二个 `OPEN` 为 9/065，`INPUT` 也一样，行顺序文件除外（HRLHLHPDF61F、HRLHLHPDF61FU904）。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
   - Server Express 4.0 SP2 的“Language Reference – Additional Topics”第 11 章（`atamso.htm`，日文）有 HRLHLHDMSO01 的规则，但有两处不同：
     - 它把不超过 `S9(5)` 的 `COMP-0` 变成 `PIC S9(4) COMP`，它的消息 1213（`emsynt.htm`）也是如此；而同一级别的英文页面（Net Express 5.0 和 Server Express 4.0 SP2 的 lhdmso01）以及 Visual COBOL 3.0 到 11.0 的 HRLHLHDMSO01U906 写的是 `S9(4)`。因此五位的从级别 19（Visual COBOL 3.0）起以及没有级别时等于 `DISPLAY`，低于 19 则被拒绝：级别 12 两种说法都有，级别 13 到 18 以及 12 以下这里没有这样的页面。
@@ -422,7 +422,7 @@
 - Micro Focus 的 `DPC-IN-DATA`（Visual COBOL 11.0 的 GUID-CBAA6E54）：使用 `DECIMAL-POINT IS COMMA` 时，用 `"XML"`（默认值）时 `XML GENERATE` 以逗号作小数点写出数字，用 `"JSON"` 时 `JSON GENERATE` 这样写，用 `"ALL"` 时两者都这样写，用 `NODPC-IN-DATA` 时两者都不这样写。对 IBM，`JSON GENERATE`“无论”有无该子句都写句点（Enterprise COBOL 6.4 的 Language Reference），而 `XML GENERATE` 中带小数的数字在 IBM 下仍然被拒绝。
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
 - Micro Focus 的 `LANGLEVEL"n"`、`MFLEVEL"n"` 和 `MF"n"`（HRCDRHCDIR4E）：接受从 1 到该版本级别的每个级别。
-  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。
+  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。级别 8 和 9 的产品有[自己的规则](#各产品的-dbspace)。
   - 到 `"10"` 为止，超过 30 个字符的数据名被拒绝，因为该页面把它截断。级别 11 的产品除外：其页面没有这样说（cyadir），且其中的词可以有 31 个字符（lrclan）。
   - 级别 10 及以下的产品无论有什么指令，都拒绝超过 30 个字符的名称，文件名和过程名也一样：一个词 "not more than 30 characters"（Object COBOL 4.1 的 lrclan）。
   - 只有从 `"15"` 起，或有 `INITPTR` 时，`INITIALIZE` 才把指针和对象引用设为 `NULL`（[execution](execution.md)）。
@@ -431,7 +431,10 @@
   - 列表中有 `MF` 或 `NOMF` 的 `DIALECT` 取代它之前的级别。
   - 拒绝：不是该版本级别的数；级别 10 和 11 时的 `"11"`，因为它需要 `EARLY-RELEASE`（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），以及 Net Express 3.0 和 3.1 的 `"11"`，因为没有找到其指令手册；第一行代码之后的该指令。
   - 测试：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e` 和 `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。如何设置：[input](../../using/input/README.md#级别langlevelmflevel-和-mf)。
-- Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。与 `CASE` 同时使用时两者都会被拒绝。
+- Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。
+- Micro Focus 的 `CASE`（HRCDRHCDIR1R）：不在其他程序中的程序的名字，以及 `ENTRY` 的名字，区分大小写（`run.program-names = "same-case-outside"`）。内含程序的名字从不区分大小写（Enterprise Developer 2.1 的 HRLHLHPDFX02）。
+  - 与 `FOLD-CALL-NAME` 同时使用时，`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字与没有 `CASE` 时一样转换大小写。`SET … TO ENTRY` 中的名字保持原样（HRCDRHCDIR3F），并与转换后的名字比较（`"upper-case-but-set"`、`"lower-case-but-set"`）。
+  - 名字按语句所在文件的指令处理，`ENTRY` 的名字也是如此。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`）。其他方言不受影响（测试 `control_characters_by_sequence_numbers`）。
   - 第一列的制表符先由默认的 `SOURCETABSTOP`（HRCDRHCDIRCE）展开到其制表位，所以该行是程序文本，从该制表位开始；使用 `NO-SOURCETABSTOP` 时，制表符仍是一个小于空格的字符，该行是注释行。
   - 没有哪一页直接说明这个顺序。证据是间接的：Upgrading to Visual COBOL for Visual Studio 10.0 的“Building the project”（Upgrading_to_VC_for_VS_100.pdf 第 15 页；Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 第 148–149 页是同样的文字；其 HTML 页是 GUID-66D06BD6）说，COBOL 的制表符宽 8 个字符而 IDE 的宽 4 个，所以代码行可能从序号区和指示区（第 1 到 7 列）开始，而不是从第 8 列开始；`SOURCETABSTOP(n)` 可以修正这一点，n 是编译时一个制表符展开成的空格数。可见各区是在制表符展开之后才区分的。
@@ -547,3 +550,18 @@
 | 使用 `TRACE` 的 `READY TRACE` | 无论有没有 `OUTDD` 都不执行 |
 
 其他设备和 `NOOUTDD` 与没有该指令时相同。测试：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` 和 `display_with_outdd_hrcdrhcdir4z_udi079_udi030`。
+
+## 各产品的 DBSPACE
+
+产品（`--dialect MF:LEVEL-8`）决定没有任何指令时的 `DBSPACE`，以及 `MF"n"` 是否改变它。检索记录见 [evidence](../../../evidence/micro-focus.md#dbspace-default-by-level)。
+
+| 产品 | 默认 | `MF"n"`、`MFLEVEL"n"` |
+| --- | --- | --- |
+| 级别 7 及以前 | `NODBSPACE` | 不改变 |
+| 级别 8（3.0 版） | `NODBSPACE` | 不改变 |
+| 级别 9（3.1 版） | `DBSPACE` | 不改变 |
+| 级别 10 及以后 | `DBSPACE` | 7 以上设置 `DBSPACE`；7 及以下默认为 `NODBSPACE` |
+
+- 在每个产品中，`DBCS"2"`、`SAA`、不带值或值大于 1 的 `VSC2` 以及 `COBOL370` 都设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L），从级别 12 起才有的 `ENTCOBOL`、`OS390` 和 `MVS` 也设置（HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。其中多数也设置 `DBCS`（[哪个级别](national-dbcs.md)）。
+- 在 `NODBSPACE` 下，源程序中的双字节空格也会变成两个单字节空格，除非设置了 `NOCONVSPACE`（[options.md](options.md)）。级别 8 及以前除外：`CONVSPACE` 从级别 9 才有，所以源程序保持不变，`$SET CONVSPACE` 和 `NOCONVSPACE` 被拒绝。
+- 程序有什么变化：[使用指南](../../using/directive-results.md#级别-8-和-9-的产品的-dbspace)。

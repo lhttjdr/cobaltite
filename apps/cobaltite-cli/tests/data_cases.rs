@@ -11,7 +11,8 @@
 //! writes `yes`. `no` of the first three has the words of the refusal, `--- not yet` (`not_yet/mod.rs`). A row `unsettled` has `stops`, as no page decides; it can be executed today (`wrong`), until it is refused or is
 //! a registered point. The graph has `n/a` where the program is refused, and `check` where only a call at run time is.
 //! `--- told` is a part of the message, words which only the refusal of the row has. `--- file` is another file
-//! beside the source. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
+//! beside the source; `keys.toml` is the description of the input with the keys of a program which uses the screen, for `run` and the
+//! compiled program. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
 //! nodes of the graph, as `paragraph:M/S1/P1`.
 
 use std::collections::BTreeMap;
@@ -90,6 +91,11 @@ impl Case {
         all.extend(self.options.iter().cloned());
         all.push("../M.cbl".to_string());
         all
+    }
+
+    /// The description of the input, from the folder where a way runs.
+    fn input(&self) -> Option<&'static str> {
+        self.files.iter().any(|f| f.0 == "keys.toml").then_some("../keys.toml")
     }
 
     /// The bytes of the source, in the encoding which the options name.
@@ -506,11 +512,11 @@ fn guide_on_data_descriptions() {
         let made = command(&["java", "-o", "."]);
         all.push(if made.status.success() {
             let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
-            let classes = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&folder).output().unwrap();
+            let classes = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&folder).output().unwrap();
             assert!(classes.status.success(), "{}", shown(&classes));
             let name = source.split("PROGRAM-ID. ").nth(1).unwrap().split('.').next().unwrap();
             let class = files.iter().filter_map(|n| n.strip_suffix(".java")).find(|n| n.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("{name}: {files:?}"));
-            Command::new("java").args(["-cp", "."]).arg(class).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+            Command::new("java").args(["-XX:-UsePerfData", "-cp", "."]).arg(class).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
         } else {
             made
         });
@@ -578,6 +584,208 @@ fn guide_on_data_descriptions() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// DAT-730: a CONSTANT before AS of INVOKE, which only the method can change (18.2.2 of opfwin, Server Express 2.0): nothing about CONSTANT, in the
+/// ways, check and lint, and the same as without the clause, though the graph has the item as one which is changed. DAT-731: as the receiver of
+/// RETURNING it is refused, once in each (bfc1742953038379).
+#[test]
+fn constant_in_invoke_opfwin_18_2_2_bfc1742953038379() {
+    let program = |constant: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nCLASS-CONTROL. OB IS CLASS \"ob\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(5) VALUE \"hello\"{constant}.\n01 N PIC S9(9) COMP-5.\n01 Y PIC X(5) VALUE \"other\".\nPROCEDURE DIVISION.\nDISPLAY \"in\"\n{statement}\nDISPLAY K\nSTOP RUN.\n")
+    };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-invoke-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("src")).unwrap();
+    fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let command = |arguments: &[&str], source: &str| {
+        fs::write(folder.join("src/M.cbl"), source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    };
+    let read = |source: &str| ["check", "lint"].map(|c| command(&[c, "--project", ".", "src/M.cbl"], source));
+    for statement in ["INVOKE K AS OB \"size\" RETURNING N", "INVOKE K AS OB \"setValue\" USING Y"] {
+        let (with, without) = (program(" CONSTANT", statement), program("", statement));
+        let all = |name: &str, source: &str| made(name, source, &["--dialect", "MF"]).into_iter().chain(read(source)).map(|o| shown(&o)).collect::<Vec<_>>();
+        let (of_constant, of_item) = (all("constant-invoke-ways", &with), all("constant-invoke-ways", &without));
+        assert!(of_constant.iter().all(|o| !o.contains("CONSTANT") && !o.contains("cannot be given a value")), "{statement}: {of_constant:?}");
+        assert_eq!(of_constant, of_item, "{statement}");
+        let o = command(&["analyze", "--compress", "none", "--project", ".", "-o", "graph"], &with);
+        assert!(o.status.success(), "{}", shown(&o));
+        let graph: Vec<serde_json::Value> = fs::read_to_string(folder.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let uses: Vec<_> = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:M//#2" && v["end"]["id"] == "data:M/K").map(|v| v["properties"]["access"].clone()).collect();
+        assert_eq!(uses, ["update"], "{statement}");
+        fs::remove_dir_all(folder.join("graph")).unwrap();
+    }
+    let returning = program(" CONSTANT", "INVOKE OB \"m\" RETURNING K");
+    let told = "K cannot be given a value, as it is described with CONSTANT";
+    for o in made("constant-invoke-returning", &returning, &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).matches(told).count() == 1, "{}", shown(&o));
+    }
+    let [checked, linted] = read(&returning).map(|o| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)));
+    assert_eq!((checked.matches(told).count(), linted.matches(told).count()), (1, 1), "{checked}\n{linted}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// DAT-732: CONSTANT without VALUE is an error (GUID-7F6B6B3B); with a missing copybook behind the item that is the error of the ways, which
+/// write nothing, and check has the clause as uncertain only: nothing is certain beside the gap.
+#[test]
+fn constant_without_value_before_a_missing_copybook_guid_7f6b6b3b() {
+    let told = "K cannot have CONSTANT, as it has no VALUE";
+    let program = |more: &str| with_items(&format!("01 K PIC X CONSTANT.\n{more}"), "DISPLAY \"RAN\"");
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-before-a-gap-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let severities = |source: &str| {
+        fs::write(folder.join("M.cbl"), source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+        let of = |text: &str| all["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains(text)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        (of(told), of("MISSING"))
+    };
+    for o in made("constant-alone", &program(""), &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).matches(told).count() == 1, "{}", shown(&o));
+    }
+    assert_eq!(severities(&program("")), (vec!["error".to_string()], Vec::new()));
+    for o in made("constant-gap", &program("COPY MISSING."), &["--dialect", "MF"]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("MISSING"), "{}", shown(&o));
+    }
+    let (constant, missing) = severities(&program("COPY MISSING."));
+    assert!(constant.iter().all(|s| s != "error") && !missing.is_empty(), "{constant:?} {missing:?}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The section of docs/using/other-results.md on the clauses of a group on the screen (HRLHLHPDF501, 505, 506, 50G), the same in the three
+/// languages: what its program shows with `run` and compiled, what it shows first, the program with BLANK SCREEN in an entry of its own,
+/// and the refusal it quotes with its remedy (HRLHLHPDF50A).
+#[test]
+fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let [blocks, chinese, japanese] = pages.map(|p| {
+        let p = p.replace('\r', "");
+        let all: Vec<String> = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        let at = all.iter().position(|b| b.contains("PROGRAM-ID. GROUPED.")).unwrap();
+        all[at..at + 4].to_vec()
+    });
+    assert!(blocks == chinese && blocks == japanese);
+    let [program, shows, own_entry, message] = &blocks[..] else { unreachable!() };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-guide-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("in.toml"), "format = 1\nkeys = []\n").unwrap();
+    let cobaltite = |command: &str, name: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--dialect", "MF", name]).current_dir(&folder).stdin(Stdio::null());
+        c
+    };
+    let shown_by = |source: &str| -> Vec<String> {
+        fs::write(folder.join("m.cbl"), source).unwrap();
+        let mut all = vec![cobaltite("run", "m.cbl").args(["--input", "in.toml"]).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "m.cbl").args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folder.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        all.iter().map(|o| if o.status.success() { String::from_utf8_lossy(&o.stdout).to_string() } else { panic!("{}", shown(o)) }).collect()
+    };
+    let is = |source: &str, expected: &str| shown_by(source).iter().for_each(|out| assert_eq!(out, expected, "{source}"));
+    is(program, shows);
+    let second = "           MOVE 7 TO STOCK\n           DISPLAY F-STOCK\n";
+    assert!(program.contains(second));
+    is(&program.replace(second, ""), "--- screen at the end, cursor at 3,4 ---\n   kg\n\nend\n---\n");
+    let group = "       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.\n          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.\n";
+    assert!(program.contains(group));
+    is(&program.replace(group, own_entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    // Refused, with the message of the page, and what it asks for.
+    let refused = program.replace("BLANK SCREEN JUSTIFIED BLANK WHEN ZERO", "ERASE EOS");
+    fs::write(folder.join("m.cbl"), &refused).unwrap();
+    for (command, more) in [("run", &[][..]), ("compile", &["-o", "program"])] {
+        let o = cobaltite(command, "m.cbl").args(more).output().unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message.trim_end()), "{}", shown(&o));
+    }
+    let entry = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    let item = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.";
+    assert!(refused.contains(item));
+    is(&refused.replace("STOCK-FORM ERASE EOS.\n", "STOCK-FORM.\n").replace(item, entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Colours and REVERSE-VIDEO of a group on a terminal, which `script` gives, with `run` and compiled: its item is cyan, the colour 3, on
+/// red, the colour 4 (HRLHLHPDF501, HRLHLHPDF503, HRLHLHPDF50B, HRLHLHPDF50P). DAT-747: the screen of a description tells no colours.
+#[cfg(target_os = "linux")]
+#[test]
+fn colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-colours-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S FOREGROUND-COLOR 3 BACKGROUND-COLOR 4 REVERSE-VIDEO.\n 05 LINE 2 COL 1 PIC 99 FROM N.\n 05 LINE 3 COL 1 PIC 99 FROM N FOREGROUND-COLOR 2.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    for (way, text) in on_terminal(&folder, &["--dialect", "MF", "--format", "FREE", "m.cbl"]) {
+        // Cyan is 6, red is 1 and green is 2 for the terminal.
+        for look in ["\x1b[38;5;6m\x1b[48;5;1m\x1b[7m05", "\x1b[38;5;2m\x1b[48;5;1m\x1b[7m05"] {
+            assert!(text.contains(look), "{way}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The bell of DAT-704 and DAT-706 on a terminal, with `run` and compiled, as the screen of a description tells none: once for DISPLAY S,
+/// and not for DISPLAY J of DAT-704, whose group rings by USC051=unguaranteed only when it is displayed itself (HRLHLHPDF504).
+#[cfg(target_os = "linux")]
+#[test]
+fn bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504() {
+    let all = cases("data_cases");
+    for id in ["DAT-704", "DAT-706"] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-bell-{id}-{}", std::process::id()));
+        case.write(&folder);
+        let here = folder.join("w");
+        fs::create_dir_all(&here).unwrap();
+        let arguments = case.arguments();
+        for (way, text) in on_terminal(&here, &arguments.iter().map(String::as_str).collect::<Vec<_>>()) {
+            assert_eq!(text.matches('\x07').count(), 1, "{id} {way}: {text:?}");
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+/// DAT-800: HIGHLIGHT with NO LOWLIGHT in the item of CONTROL, and LOWLIGHT with NO HIGHLIGHT, on a terminal with `run` and compiled: each
+/// clause stays, also with CONTROL at a group (HRLHLHPDF501, HRLHLHPDF509), so green, the colour 2, is bright, and 10, bright green, is not.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-light-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 D PIC X(12) VALUE \"NO LOWLIGHT\".\n01 E PIC X(12) VALUE \"NO HIGHLIGHT\".\nSCREEN SECTION.\n01 S.\n 05 LINE 2 COL 1 VALUE \"bright\" FOREGROUND-COLOR 2 HIGHLIGHT CONTROL D.\n 05 LINE 3 COL 1 VALUE \"dark\" FOREGROUND-COLOR 10 LOWLIGHT CONTROL E.\n 05 CONTROL D.\n  10 LINE 4 COL 1 VALUE \"group-bright\" FOREGROUND-COLOR 2 HIGHLIGHT.\n 05 CONTROL E.\n  10 LINE 5 COL 1 VALUE \"group-dark\" FOREGROUND-COLOR 10 LOWLIGHT.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    // Also for a source of another dialect with the rules of Micro Focus.
+    let sources = [&["--dialect", "MF"][..], &["--dialect", "ACU", "--rules", "MF"], &["--dialect", "RM", "--rules", "MF"], &["--dialect", "GC", "--rules", "MF"]];
+    let all = sources.iter().flat_map(|s| on_terminal(&folder, &[s, &["--format", "FREE", "m.cbl"][..]].concat()));
+    for (way, text) in all {
+        let (bright, dark) = ("\x1b[38;5;10m\x1b[48;5;0m", "\x1b[38;5;2m\x1b[48;5;0m");
+        for look in [format!("{bright}bright"), format!("{dark}dark"), format!("{bright}group-bright"), format!("{dark}group-dark")] {
+            assert!(text.contains(&look), "{way}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// What a program writes on a terminal of 25 lines and 80 columns, which `script` of util-linux gives, with `run` and compiled.
+#[cfg(target_os = "linux")]
+fn on_terminal(folder: &Path, arguments: &[&str]) -> Vec<(&'static str, String)> {
+    let mut commands = vec![("run", format!("{} run {}", env!("CARGO_BIN_EXE_cobaltite"), arguments.join(" ")))];
+    match native::options() {
+        Ok(options) => {
+            let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(arguments).args(options).args(["-o", "program"]).current_dir(folder).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            commands.push(("compiled", "./program".to_string()));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let shows = |(way, command): (&'static str, String)| {
+        let command = format!("stty rows 25 cols 80; {command}");
+        let o = Command::new("script").args(["-qec", &command, "/dev/null"]).env("TERM", "xterm-256color").current_dir(folder).stdin(Stdio::null()).output().expect("script of util-linux");
+        assert!(o.status.success(), "{way}: {}", shown(&o));
+        (way, String::from_utf8_lossy(&o.stdout).to_string())
+    };
+    commands.into_iter().map(shows).collect()
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -618,12 +826,12 @@ fn each_in_every_way(file: &str) {
             }
             found.push((way, mark, shown(o)));
         };
-        add(0, Did::Ran(cobaltite("run", case, &run).output().unwrap()));
+        add(0, Did::Ran(cobaltite("run", case, &run).args(case.input().iter().flat_map(|i| ["--input", i])).output().unwrap()));
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             add(1, match made.status.success() {
                 false => Did::Refused(made),
-                true => Did::Ran(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
+                true => Did::Ran(Command::new(compiled.join("program")).envs(case.input().map(|i| ("COBALTITE_INPUT", i))).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
             });
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();

@@ -8,7 +8,8 @@ use cobaltite_rules::libraries;
 use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
-use cobaltite_runtime::programs::{self, Named};
+use cobaltite_runtime::letters::Wanted;
+use cobaltite_runtime::programs::{self, By, Named};
 use cobaltite_runtime::statements;
 
 use crate::{bytes, Ctx, ProgramMeta};
@@ -16,6 +17,10 @@ use crate::{bytes, Ctx, ProgramMeta};
 impl Named for ProgramMeta {
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn name_in_capitals(&self) -> Option<&cobaltite_runtime::letters::InCapitals> {
+        self.name_in_capitals.as_ref()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -99,9 +104,9 @@ impl Ctx {
         let from = &self.meta.programs[caller as usize];
         let all = &self.meta.programs;
         let lower = name.to_lowercase();
-        let is_program = !libraries::is_before_programs(from.library, name) && !matches!(programs::find_program(all, from.rules.program_names, caller as usize, name, is_dynamic), Ok(None));
+        let is_program = !libraries::is_before_programs(from.library, name) && !matches!(programs::find_program(all, from.rules.program_names, caller as usize, By::Call, name, is_dynamic, self.reading()), Ok(None));
         !is_program
-            && matches!(programs::find_entry(all, name, is_dynamic), Ok(None))
+            && matches!(programs::find_entry(all, programs::names_for_entries(&from.rules), By::Call, name, is_dynamic), Ok(None))
             && !all.iter().any(|p| matches!(&p.unit, crate::UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower))
     }
 
@@ -118,7 +123,7 @@ impl Ctx {
         if number == name || is_extension || self.is_described(caller, name) {
             return None;
         }
-        match programs::find_entry(&self.meta.programs, name, true) {
+        match programs::find_entry(&self.meta.programs, programs::names_for_entries(&self.meta.programs[caller as usize].rules), By::Call, name, true) {
             Ok(None) => {}
             Ok(Some(_)) => return None,
             Err(text) => self.fail(&text),
@@ -194,14 +199,14 @@ impl Ctx {
 
     /// Which program a name stands for in program `caller`, as the interpreter's `find`. A name of
     /// several programs ends the run.
-    pub(crate) fn find_program(&mut self, caller: u32, name: &str, is_dynamic: bool) -> Option<usize> {
+    pub(crate) fn find_program(&mut self, caller: u32, by: By, name: &str, is_dynamic: bool) -> Option<usize> {
         let from = &self.meta.programs[caller as usize];
         // [GC] Its own routine is before a program of the user, as in cobaltite-ir.
         if libraries::is_before_programs(from.library, name) {
             return None;
         }
         let names = from.rules.program_names;
-        match programs::find_program(&self.meta.programs, names, caller as usize, name, is_dynamic) {
+        match programs::find_program(&self.meta.programs, names, caller as usize, by, name, is_dynamic, self.reading()) {
             Ok(found) => found,
             Err(text) => self.fail(&text),
         }
@@ -342,11 +347,17 @@ impl Ctx {
 /// several programs ends the run, and so do bytes which are no character of the encoding of the
 /// source: `what` is the text which says where the name is, as "the name of the program in NAMED".
 /// [MF] The name of a function of the source ends it as well (UCA079); `is_cancel` tells CANCEL from CALL.
+/// `has_phrase`: the CALL has ON EXCEPTION or ON OVERFLOW.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_cancel: bool, what: u32) -> i32 {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_cancel: bool, what: u32, has_phrase: bool) -> i32 {
     let library = ctx.meta.programs[caller as usize].library;
     let name = ctx.name_as_in_item(bytes(name, len), library, |c| c.text(what).to_string());
-    if let Some(id) = ctx.find_program(caller, &name, is_dynamic) {
+    let by = if is_cancel { By::Cancel } else { By::Call };
+    if !ctx.settles(caller, &Wanted { name: &name, in_capitals: None, by, is_dynamic }, has_phrase) {
+        return -1;
+    }
+    if let Some(id) = ctx.find_program(caller, by, &name, is_dynamic) {
         return id as i32;
     }
     let all = &ctx.meta.programs;
@@ -359,13 +370,13 @@ pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *con
     -1
 }
 
-/// [MF] Which entry point the name in an item stands for, if no program has it: the program in
+/// [MF] Which entry point the name in an item stands for in program `caller`, if no program has it: the program in
 /// `program` and the number of the entry point, which is returned, or -1 for none. A name of several
 /// ends the run, as for the interpreter.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_find_entry(ctx: &mut Ctx, name: *const u8, len: u64, is_dynamic: bool, program: *mut i32) -> i32 {
+pub unsafe extern "C" fn cbl_find_entry(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, program: *mut i32) -> i32 {
     let name = name_in(ctx, name, len);
-    match programs::find_entry(&ctx.meta.programs, &name, is_dynamic) {
+    match programs::find_entry(&ctx.meta.programs, programs::names_for_entries(&ctx.meta.programs[caller as usize].rules), By::Call, &name, is_dynamic) {
         Ok(Some((id, k))) => {
             *program = id as i32;
             k as i32

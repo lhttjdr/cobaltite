@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,18 @@
 | 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
 | 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
+| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，同时另有同名的程序 `SUB`、库例程，或者输入描述中对该名字的应答 | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082` | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，正在执行的 `PROGRAM-ID. sub.` 不带引号，并且对名字为 `sub` 或 `SUB` 的 `entryCallback` 使用 `active` 或 `finalize` | Micro Focus | 名字按原样使用 | 在该 `INVOKE` 处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有不带 `ON EXCEPTION` 的 `CALL "SUB"` | Micro Focus | `there is no program "SUB"` | 调用该程序 | 无需修改 |
+| 有 `CASE`，调用原型 `f` 不带引号，同时有程序 `"f"` 或 `"F"` | Micro Focus | 原型有效 | 在 `CALL` 处拒绝，编号 `UCA082` | [给原型的名字加引号](#small-letters-with-case) |
+| 使用 `NOCASE` 的文件中有带 `ON EXCEPTION` 的 `CALL`，被调用的 `PROGRAM-ID. sub.` 在使用 `CASE` 的文件中 | Micro Focus | 执行 `ON EXCEPTION` | 在该语句处拒绝，编号 `UCA082` | 写成 `PROGRAM-ID. "SUB".`，或者两个文件使用相同的指令 |
+| 有 `CASE`，没有 `PROGRAM-ID` 的程序所在文件的名字含小写字母，例如 `sub.cbl` | Micro Focus | 名字是 `SUB` | 名字是 `sub`，与文件名的写法一致（HRLHLHPDFX01、HRCDRHCDIR1R） | 写 `CALL "sub"`，或者使用 `NOCASE` |
+| 有 `CASE`，用大小写不同的名字指内含程序 | Micro Focus | 找不到，或者调用了独立程序 | 调用内含程序（HRLHLHPDFX02） | 给独立程序换一个名字 |
+| 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
+| 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
+| 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA082`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
+| `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>
@@ -194,6 +206,44 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 较早的 Cobaltite 在 `SET` 处停止，消息是 `there is no program "NOPE"`，不会显示 `after SET`。
 
 - **办法：** 把具有该名字的程序也交给命令，或改正名字。
+
+<a id="small-letters-with-case"></a>
+## 使用 CASE 时的小写字母
+
+**使用 `CASE` 时，含小写字母的程序名要加引号。**不加引号时，一页手册说名字保持原样（HRCDRHCDIR1R），另一页说转换为大写（HRLHLHCLANU005）。如果语句的结果取决于这一点，运行会在该语句处停止。`SMALL.cbl`：
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "sub" ON EXCEPTION DISPLAY "none" END-CALL
+           CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. sub.
+       PROCEDURE DIVISION.
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM sub.
+```
+
+```sh
+cobaltite run --dialect MF SMALL.cbl
+```
+
+```
+CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+```
+
+- **解决办法：**写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`，调用原型也一样。这时 `SMALL.cbl` 显示 `sub` 和 `none`。
+- 或者对所有文件设置 `FOLDCALLNAME"UPPER"`，前提是没有两个名字只差大小写。`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字都会变成大写；`SET … TO ENTRY` 中的名字需要自己写成大写。
+- 或者对所有文件设置 `NOCASE`，前提是没有两个名字只差大小写。
+- 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。
+- `cobaltite check --json --for run,compile` 会在运行之前指出这些语句，ID 为 `run.program.letters`。
+- 要接受按原样书写的名字，把 `UCA082` 设为 `unguaranteed`。转换为 Java 时会拒绝这个级别。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

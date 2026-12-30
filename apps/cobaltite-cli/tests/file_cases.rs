@@ -3,7 +3,7 @@
 //! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
 //! which have to have the same bytes in the three ways. The programs of `indexed_cases.txt` are the same for the rows of
 //! `design/cases/indexed-file-format.tsv` which name this test; a letter after the number tells several of one row apart. Those of
-//! `checks_cases.txt` are for `design/cases/checks-of-operations.tsv`.
+//! `checks_cases.txt` are for `design/cases/checks-of-operations.tsv`, those of `one_path_cases.txt` for `design/cases/files-between-runs.tsv`.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
@@ -185,6 +185,7 @@ fn file_cases() {
     let mut cases = cases("file_cases.txt");
     cases.extend(self::cases("indexed_cases.txt"));
     cases.extend(self::cases("checks_cases.txt"));
+    cases.extend(self::cases("one_path_cases.txt"));
     assert!(cases.len() > 300, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
@@ -212,7 +213,7 @@ fn file_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
-    let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt", "checks_cases.txt"]);
+    let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt", "checks_cases.txt", "one_path_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -329,12 +330,22 @@ fn table_and_programs(table: &str, programs: &str) {
 /// programs are marked with. The other rows are tested elsewhere, or tell why not.
 #[test]
 fn rows_of_indexed_files_have_their_programs() {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/indexed-file-format.tsv")).unwrap().replace("\r\n", "\n");
+    rows_with_several_programs("indexed-file-format.tsv", "indexed_cases.txt");
+}
+
+/// The same for two files of one run on one path.
+#[test]
+fn rows_of_one_path_have_their_programs() {
+    rows_with_several_programs("files-between-runs.tsv", "one_path_cases.txt");
+}
+
+fn rows_with_several_programs(table: &str, programs: &str) {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap().replace("\r\n", "\n");
     let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("file_cases.rs::file_cases"));
     let mut told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
     let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let selection = selection::Selection::given();
-    for case in cases("indexed_cases.txt") {
+    for case in cases(programs) {
         let id = case.title.split(' ').next().unwrap();
         if !selection.has(id) {
             continue;

@@ -75,7 +75,7 @@ ids! {
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
-    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
+    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
     DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
@@ -180,6 +180,7 @@ ids! {
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";
 
     // Of check --for only.
+    RUN_NAME_LETTERS = "run.program.letters", "a CALL, CANCEL or SET ... TO ENTRY which finds a program only by one reading of a name without quotation marks, with CASE";
     RUN_SHARED_NAME = "run.program.shared-name", "a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have";
 
     // Of run and test only.

@@ -1,0 +1,62 @@
+MUTANTS A: SELECT also for line sequential, OPEN never
+>             (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => Some(Shares::NoOther),
+>                 _ if true => Locking::Exclusive,
+8 of 36 cases differ:
+FBR-122a OPEN LOCKING IS EXCLUSIVE INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-122b OPEN NO LOCKING INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-122c OPEN INPUT and OPEN LOCKING EXCLUSIVE INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-122d OPEN INPUT and OPEN NO LOCKING INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-122e OPEN NO LOCKING INPUT and OPEN INPUT (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-122f one OPEN NO LOCKING for both, and for another file which stays open (HRLHLHDMSO01U914, HRLHLHPDF61F)
+FBR-131a line sequential, EXCLUSIVE in both SELECTs: two for INPUT, as the table has no such override (HRLHLHPDF61FU904)
+FBR-131c line sequential by SEQUENTIAL"LINE", EXCLUSIVE in SELECT and OPEN (HRLHLHPDF61FU904, HRCDRHCDIR5X)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 23.88s
+MUTANTS B: SELECT never, OPEN also for line sequential
+>             (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => None,
+>                 _ if false => Locking::Exclusive,
+19 of 36 cases differ:
+FBR-120a LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, record sequential: the second is locked out, the first goe
+FBR-120b LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, relative: the second is locked out, the first goes on (HRL
+FBR-120c LOCKING IS EXCLUSIVE in both SELECTs, two for INPUT, indexed: the second is locked out, the first goes on (HRLH
+FBR-120d the same by the rules of Windows (HRLHLHDMSO01U913, HRLHLHPDF61F)
+FBR-121a the clause for the file which is open (HRLHLHDMSO01U913, HRLHLHPDF61F)
+FBR-121b the clause for the file which comes: it cannot have for itself what another one has (HRLHLHDMSO01U913, HRLHLHPD
+FBR-121c the same, record sequential, which has no clause otherwise (HRLHLHDMSO01U913, HRLHLHPDF61F)
+FBR-121d the clause counts, not AUTOLOCK, which is for files without one (HRCDRHCDIR1F, HRLHLHPDF61F)
+FBR-127b CANCEL of the program which left the file open (HRLHLHPDF805, HRLHLHPDF61F)
+FBR-131b line sequential, NO LOCKING in the OPEN (HRLHLHPDF61FU904)
+FBR-131c line sequential by SEQUENTIAL"LINE", EXCLUSIVE in SELECT and OPEN (HRLHLHPDF61FU904, HRCDRHCDIR5X)
+FBR-132a without FILE STATUS the run ends (BKFHFHSHAFS012)
+FBR-132b the USE for INPUT is executed (HRLHLHPDFC0C, HRLHLHPDF61F)
+FBR-132c SORT USING a file which another one has open INPUT for itself (HRLHLHCPRO01U019, HRLHLHPDF61F)
+FBR-133a the second SELECT is that of a contained program, which leaves the file open (HRLHLHDMSO01U913, HRLHLHPDF61F, H
+FBR-133b the same file by another way to write its path (HRLHLHDMSO01U913, HRLHLHPDF61F, HRLHLHCPRO01U019)
+FBR-134b OPTIONAL, and the file is there (HRLHLHPDF209, HRLHLHPDF61F)
+FBR-136a each pair of modes with the clause, relative: none goes together (HRLHLHPDFA07, HRLHLHPDF61F)
+FBR-136b the same, record sequential (HRLHLHPDFA07, HRLHLHPDF61F)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 19.02s
+pool-run: sccache: Compile requests 81 Cache hits 66 Cache misses 1 Non-cacheable calls 13 
+MUTANT C: the marks of readers by name, in Rust and in Java
+MUTANT C: the marks of readers by name, in Rust and in Java
+1
+1
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... FAILED
+thread '<unnamed>' (1360807) panicked at apps/cobaltite-cli/tests/two_runs.rs:759:13:
+  left: "00\n00\n"
+ right: "9/065\n"
+thread '<unnamed>' (1360812) panicked at apps/cobaltite-cli/tests/two_runs.rs:759:13:
+  left: "00\n00\n"
+ right: "9/065\n"
+thread '<unnamed>' (1360806) panicked at apps/cobaltite-cli/tests/two_runs.rs:759:13:
+  left: "00\n00\n"
+ right: "9/065\n"
+thread '<unnamed>' (1360808) panicked at apps/cobaltite-cli/tests/two_runs.rs:759:13:
+  left: "00\n00\n"
+ right: "9/065\n"
+thread '<unnamed>' (1360813) panicked at apps/cobaltite-cli/tests/two_runs.rs:759:13:
+  left: "00\n00\n"
+ right: "9/065\n"
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 43.50s
+error: test failed, to rerun pass `-p cobaltite-cli --test two_runs`
+error: 1 target failed:
+pool-run: sccache: Compile requests 49 Cache hits 0 Cache misses 31 Non-cacheable calls 18 

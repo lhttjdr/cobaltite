@@ -1,0 +1,35 @@
+test selection::selection_of_cases ... ok
+test every_row_has_its_program ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test source_cases ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test old_copy_in_check_lint_and_the_graph_hrcdrhcdir90 ... ok
+test old_copy_compiled_and_in_java_hrcdrhcdir90 ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.81s
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s
+--- evaluate_when on the branch
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.07s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.50s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.37s
+--- joined with batch298 b2407d84e: source_cases, then WHN-214 and 240 with the warning left out
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.83s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+WHN-214b MF, run, URR061=unguaranteed: Some(0)
+WHN-214b MF, compiled, URR061=unguaranteed: Some(0)
+WHN-214b MF, java, URR061=unguaranteed: Some(0)
+WHN-214b IBM, run, URR061=unguaranteed: Some(0)
+WHN-214b IBM, compiled, URR061=unguaranteed: Some(0)
+WHN-214b IBM, java, URR061=unguaranteed: Some(0)
+WHN-240b MF, run, URR061=unguaranteed: Some(0)
+WHN-240b MF, compiled, URR061=unguaranteed: Some(0)
+WHN-240b MF, java, URR061=unguaranteed: Some(0)
+WHN-240b IBM, run, URR061=unguaranteed: Some(0)
+WHN-240b IBM, compiled, URR061=unguaranteed: Some(0)
+WHN-240b IBM, java, URR061=unguaranteed: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 3.12s

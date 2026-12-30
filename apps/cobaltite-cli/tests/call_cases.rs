@@ -93,7 +93,7 @@ fn table_and_cases() {
         rows.push(row[0].to_string());
         let Some(case) = cases.iter().find(|c| id(c) == row[0]) else {
             // A row of another test, or of a form which nobody looked at.
-            if row[7].contains("call_cases.rs") {
+            if row[7].contains("call_cases.rs::call_cases") {
                 wrong.push(format!("{} has no case", row[0]));
             }
             continue;
@@ -159,6 +159,14 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
+/// The class of the first program, which starts the run where none is called M: `Sub` for `PROGRAM-ID. "sub"`.
+fn first_class(source: &str) -> String {
+    let source = source.to_ascii_lowercase();
+    let name = source.split_once("program-id.").map_or("m", |(_, rest)| rest.trim_start().trim_start_matches(['"', '\'']));
+    let name = name.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap();
+    name[..1].to_ascii_uppercase() + &name[1..]
+}
+
 fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
     let mut c = Command::new("javac");
     c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
@@ -184,13 +192,26 @@ fn linkage_part_cases() {
 /// 264; HRLHLHPDF40K, HRLHLHPDFC03): groups, tables, the other dialect, one argument or two. Each belongs to a row which names this test.
 #[test]
 fn address_cases() {
+    each_has_its_row("address_cases.txt", "call_cases.rs::address_cases");
+    all_ways("address_cases.txt", 80);
+}
+
+/// The rows which name this test are those whose cases are in the file.
+fn each_has_its_row(file: &str, test: &str) {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
-    let named: Vec<&str> = table.lines().filter(|l| l.contains("call_cases.rs::address_cases")).map(|l| l.split('\t').next().unwrap()).collect();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains(test)).map(|l| l.split('\t').next().unwrap()).collect();
     let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
-    let rows: Vec<String> = cases("address_cases.txt").iter().map(row).collect();
+    let rows: Vec<String> = cases(file).iter().map(row).collect();
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
-    all_ways("address_cases.txt", 80);
+}
+
+/// [MF] More programs on the letters of the names of programs with CASE and FOLD-CALL-NAME (HRCDRHCDIR1R, HRCDRHCDIR3F, HRLHLHPDFX02):
+/// `calls-1318-item` is one of CALLS-1318. Each belongs to a row which names this test.
+#[test]
+fn name_letters_cases() {
+    each_has_its_row("name_letters_cases.txt", "call_cases.rs::name_letters_cases");
+    all_ways("name_letters_cases.txt", 10);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.
@@ -201,6 +222,7 @@ fn all_ways(file: &str, least: usize) {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
+    let more = cases("call_cases.txt");
     let cases = cases(file);
     assert!(cases.len() > least, "{} cases", cases.len());
     if file == "call_cases.txt" {
@@ -234,7 +256,7 @@ fn all_ways(file: &str, least: usize) {
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
     // that case has no use for, as CobolSort, is compiled with the case which has it.
     let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
-    let with_files = cases.iter().find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
+    let with_files = cases.iter().chain(&more).find(|c| c.java == "yes" && c.told.is_none() && c.source.contains("file-control")).expect("a case with files");
     let folder = runtime.join("j");
     fs::create_dir_all(&folder).unwrap();
     fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();
@@ -293,7 +315,7 @@ fn all_ways(file: &str, least: usize) {
                 let made = javac(&java, Some(&folder), &files);
                 let ran = if made.status.success() {
                     let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();
-                    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap()
+                    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg(if java.join("M.class").exists() { "M".to_string() } else { first_class(&case.source) }).current_dir(&java).stdin(Stdio::null()).output().unwrap()
                 } else {
                     made
                 };

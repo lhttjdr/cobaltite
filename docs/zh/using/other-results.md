@@ -26,6 +26,12 @@
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 没有预编译器选项的 Micro Focus：`EXEC SQL` 使用[超过 8 字节的二进制宿主变量](input/sql.md#没有-procobol-时超过-8-字节的二进制宿主变量)，如 `PIC S9(19) COMP-5` | 能运行 | 运行之前被拒绝 | 给出预编译器的选项，或改用 `COMP-3` 项再转存 |
+| Pro\*COBOL：[条目有一部分在 `COPY` 副本文件中的宿主变量](input/procobol-options.md#procobol-host-partly-in-copy)，如 `01 P COPY M.`，或条目在其 `REPLACING` 中 | 可以运行 | 运行前拒绝 | 把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中；副本文件中只有 `VALUE`、句点或注释时，`--unspecified USQ140=unguaranteed` 保持原来的结果 |
+| Pro\*COBOL：[由副本文件中的条目描述的宿主变量](input/procobol-options.md#procobol-host-partly-in-copy)：`PICTURE` 或 `OCCURS` 中的 78 级、`SAME AS`、类型、66 级，或改写整个条目的 `REPLACE` | 可以运行 | 运行前拒绝 | 把描述它的内容写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中 |
+| 使用 COMP5=YES 的 Pro\*COBOL：[`USAGE COMP` 写在 `COPY` 的 `REPLACING` 中的二进制项](input/procobol-options.md#procobol-comp5) | `COMP-5` | `COMP`，与副本文件中的项相同 | 需要 `COMP-5` 时，声明为 `COMP-5` |
+| 使用 COMP5=YES 的 Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING SQLCA`](input/procobol-options.md#procobol-comp5-sqlca)，或 Oracle 写入的其他区域 | 可以运行 | 运行前拒绝（`UDT053`），与 `CALL "SUB" USING SQLCA` 相同 | 包含 `SQLCA5`，或用 `--unspecified UDT053=unguaranteed` 接受 COMP-5 |
+| Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING P`](input/procobol-options.md#procobol-host-partly-in-copy)，而 `COPY` 副本文件中另有一个 P | 传递程序中的那一个 | 运行前拒绝，因为 P 对 COBOL 有歧义 | 给该项起一个唯一的名字，或用 `MOVE` 传送到这样的项并写那个项的名字 |
+| 使用 COMP5=YES 的 Pro\*COBOL：[条目中有 `COPY`，或 `PICTURE` 需要副本文件中 78 级的 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项](input/procobol-options.md#procobol-comp5)，如 `01 N COMP COPY P9.` | `COMP-5` | 运行前拒绝（`USQ141`） | 写出整个条目，或声明为 `COMP-5`；`--unspecified USQ141=unguaranteed` 保持 `COMP-5` |
 | Java：Micro Focus 的 [`INIT-BY-TYPE` 下的索引名](#索引名的初始值) | 其他值 | 1 | 重新翻译 |
 | Java：[`SYNCHRONIZED` 空出的字节](#synchronized-空出的字节) | X'00' 处是空格 | 与 `run` 相同 | 重新翻译 |
 | Java：由对组的 `MOVE` 或被调用的程序放入组内数值项的[非数字字符](#非数字字符) | 变成了数字 | 保持不变，与 `run` 相同 | 重新翻译 |
@@ -38,8 +44,10 @@
 | Java：没有 `FILE STATUS` 和 `USE` 过程的[文件语句失败](files.md)，文件名在数据项中（`ASSIGN TO DYNAMIC`），而文件从未打开，或该项后来改变了 | 消息中没有文件名，`reading F () failed with the status 47`，或是上次 `OPEN` 时的文件名 | 消息中是该项当时的文件名，`reading F (f.dat) failed with the status 47`，与 `run` 相同 | 无需处理。重新翻译后消息才会改变 |
 | Java：[对数据项的一部分执行 `INITIALIZE`](#对数据项的一部分执行-initialize)，如 `INITIALIZE A(3:2)` | 翻译被拒绝 | 该部分变成空格，与 `run` 相同；数值项的一部分尚不支持 | 重新翻译 |
 | Java：对表中的项执行 `REPLACING` 后为字面量的 `INITIALIZE`，或对表中的编辑项执行 `INITIALIZE` | `javac` 拒绝该类，或翻译被拒绝 | 与 `run` 相同 | 重新翻译 |
+| Java，`GC` 以外的方言：`REPLACING` 后为字面量的 `INITIALIZE G(I)`，其中 `I` 位于 `G(I)` 的存储中，并且两个被设置的项之间有一个不设置的项 | 后面的项属于另一个表元素，没有任何消息 | 全部属于同一个表元素，与 `run` 相同 | 重新翻译 |
 | 所有方言：[PICTURE 后面跟着逗号和空格](#picture-后面的逗号)，例如 `PIC 99, VALUE 5` | 逗号被当成图形的一部分：该项成为编辑项并多出一个字节，或者程序被拒绝 | 逗号是分隔符 | 重新编译和翻译；记录中含有这种项的文件要重新写出 |
 | Java：[带 `SUM` 的报表](#java-中位于-copybook-的报表)，其 `RD` 或 `GENERATE` 在 copybook 中 | 合计为 0。copybook 中 `GENERATE` 前面的语句可能执行两次 | 与 `run` 相同 | 重新翻译，并重新生成报表 |
+| Micro Focus：[屏幕节组项上的子句](#屏幕上组项的子句)，例如 `01 S BLANK SCREEN JUSTIFIED` | 有的只对组项本身有效，`JUSTIFIED` 完全无效 | 对组中的各项有效，与写在每一项上相同；`BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 写在组项上会被拒绝（`USC051`、`USC052`） | 把子句写在需要它的项上 |
 
 ## 中间结果超过 30 位
 
@@ -613,6 +621,72 @@ T000021
 
 - **受影响的程序：** 翻译为 Java、有报表节并使用 `COPY` 的程序。`run` 和编译后的程序一直是正确的。
 - **怎么做：** 重新翻译程序，并重新生成报表。这种程序改变过的项（如这里的 `A`）在文件中也可能是错的。
+
+## 屏幕上组项的子句
+
+**Micro Focus 屏幕节中组项上的子句，对组中每个可以有该子句的项都有效**，即使 `DISPLAY` 或 `ACCEPT` 只指定其中一项。同一子句出现在多个层次时，最内层的有效（HRLHLHPDF501）。`run` 和编译后的程序都是如此；Java 拒绝所有屏幕。
+
+| 组项上的子句 | 早期 Cobaltite | 现在 |
+| --- | --- | --- |
+| `JUSTIFIED` | 被忽略 | 对字母数字项和字母项有效，对数字项和编辑项无效（HRLHLHPDF50G、HRLHLHPDF40B） |
+| `BLANK WHEN ZERO`，组中有数字项 | 被忽略，后来被拒绝 | 对不带 `S` 的数字项和数字编辑项有效（HRLHLHPDF506）；在 `NOBWZSTAR` 下对带 `*` 的图像无效 |
+| `BLANK SCREEN`，并且 `DISPLAY` 组中的一项 | 屏幕的其余部分保留 | 先清除屏幕，与 `DISPLAY` 该组相同（HRLHLHPDF505）。使用过窗口语法（`DISPLAY WINDOW`）之后，运行在此以 `USC038` 停止，与 `BLANK SCREEN` 写在该项上时相同 |
+| 项或组项的 `CONTROL` 中有 `NO BLANK SCREEN`，而外层组项有 `BLANK SCREEN` | `DISPLAY` 该组时清除屏幕 | 这些词对该项有效。如果所显示的另一项仍有 `BLANK SCREEN`，屏幕会被清除（HRLHLHPDF509） |
+| `BLANK SCREEN` 写在不是第一个的组项或项上 | 它前面的条目所显示的内容被清除 | 无论子句写在哪里，屏幕都在显示任何内容之前清除一次（HRLHLHPDF505） |
+| 项或组项的 `CONTROL` 数据项中有 `NO` 加上某子句的另一种形式：`NO BLANK LINE` 与 `BLANK SCREEN`、`NO LOWLIGHT` 与 `HIGHLIGHT`、`NO LOWER` 与 `UPPER`、`NO ERASE EOL` 与 `ERASE EOS`，以及各自相反的情形 | 子句被取消 | 子句保留：`NO` 只取消它指明的那种形式（HRLHLHPDF509） |
+| `CONTROL` 的数据项中有 `BLANK SCREEN` | 组中的每一项都清除屏幕，只剩下最后一项 | 在显示所有项之前清除一次 |
+| `PROMPT CHARACTER '*'`，而项上有不带字符的 `PROMPT` | `*` | 默认的提示字符，这里是空格 |
+| `BELL`、`ERASE`、`BLANK LINE` | 对该组执行一次 | 运行之前拒绝（`USC051`） |
+| `SIGN … SEPARATE` | 被忽略 | 运行之前拒绝（`USC052`） |
+
+无论写在项上还是组项上，光标位于字段中时 `BLANK WHEN ZERO` 不起作用：此时 `ACCEPT` 显示其中的零（HRLHLHPDF506）。早期 Cobaltite 显示空格。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GROUPED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK PIC 99 VALUE 0.
+       01 KIND-OF PIC XX VALUE "kg".
+       SCREEN SECTION.
+       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+          05 F-STOCK LINE 2 COLUMN 1 PIC 99 FROM STOCK.
+          05 LINE 3 COLUMN 1 VALUE "end".
+       PROCEDURE DIVISION.
+           DISPLAY STOCK-FORM
+           MOVE 7 TO STOCK
+           DISPLAY F-STOCK
+           STOP RUN.
+```
+
+第一条 `DISPLAY` 显示 `   kg` 和 `end`，库存处没有内容。第二条清除屏幕，所以最后剩下以下内容（[输入描述](input/README.md#keys)中为 `keys = []`）：
+
+```text
+--- screen at the end, cursor at 2,3 ---
+
+07
+---
+```
+
+如果只想在显示整个画面时清除屏幕，请把 `BLANK SCREEN` 写成单独的条目，Micro Focus 的示例就是这样写的：
+
+```cobol
+       01 STOCK-FORM.
+          05 BLANK SCREEN.
+          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.
+```
+
+**组项上的 `BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 默认被拒绝。** 它们各自的页面只允许用于基本项，而屏幕条目的页面把组项的每个子句都传给下面的项（[证据](../../evidence/micro-focus.md#mf-screen-group-clauses)）。写 `01 STOCK-FORM ERASE EOS.` 时，消息的开头是：
+
+```text
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
+```
+
+- 请把 `BELL`、`ERASE` 或 `BLANK LINE` 写在第一个基本项上，而不是组中的组项上：`05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` 此时 `ERASE` 和 `BLANK LINE` 从该项的位置开始。如果组项原来有别的 `LINE` 或 `COLUMN`，或者没有，以前清除的范围会有所不同。
+- 请在每个带 `S` 的基本项上写 `SIGN LEADING SEPARATE` 或 `SIGN TRAILING SEPARATE`。没有 `SEPARATE` 的 `SIGN` 在那里也不支持。
+- `--unspecified USC051=unguaranteed` 在显示组项本身时执行一次该子句，并给出警告。`--unspecified USC052=unguaranteed` 忽略 `SIGN`。
+- 对其他方言的源代码使用 Micro Focus 的规则时，例如 `--dialect ACU --rules MF`，只有 `CONTROL` 中 `NO` 的那一行适用。除此之外，这样的程序显示的内容与以前相同。
 
 ## Java 的类名
 

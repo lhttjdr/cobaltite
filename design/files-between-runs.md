@@ -29,7 +29,7 @@ Two processes that have one Micro Focus file open must not lose each other's rec
 
 ### Files beside the data
 
-All names are made from the resolved path of the data (`beside`): symbolic links and `..` lead to one lock, hard links do not. For a file with several names (`number_of_linked`) each run also makes a mark in `/var/tmp`, `cobaltite-<device>-<number>-<checksum of the name>-<how>`, before it takes the locks beside the data (`apart_by_names`). `<how>` is `w` or `r`, and `s` for a file which can be beside a writer, `o` for a writer which shares with readers only, `u` where only the words of `SHARING` allow it (UFI025). Under the gate `cobaltite-<device>-<number>-gate` a run makes its mark and then looks for those of other names: 9/065, or a refusal if both could have a relative or indexed file open.
+All names are made from the resolved path of the data (`beside`): symbolic links and `..` lead to one lock, hard links do not. For a file with several names (`number_of_linked`) each run also makes a mark in `/var/tmp`, `cobaltite-<device>-<number>-<checksum of the name>-<how>`, before it takes the locks beside the data (`apart_by_names`). `<how>` is `w` or `r`, and `s` for a file which can be beside a writer, `o` for a writer which shares with readers only, `u` where only the words of `SHARING` allow it (UFI025), `a` for a reader which has the file for itself (`EXCLUSIVE`) and so keeps other readers out too. Under the gate `cobaltite-<device>-<number>-gate` a run makes its mark and then looks for those of other names: 9/065, or a refusal if both could have a relative or indexed file open.
 
 | Suffix | Content | Meaning |
 | --- | --- | --- |
@@ -166,6 +166,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 - **A run that cannot have the locks goes on with a warning** when nobody else can lose something by it, and is refused when it would replace records beside another run. A program that has the file for itself does not have to end for that.
 - **A reader is not told that no lock can be had beside the file.** It undoes nothing of what others write. A later OPEN that writes is still told. Of a file with several names a reader without its mark is told: a run that writes by another name then gets 00 and not 9/065.
 - **Every dialect looks for changes beside the file.** Otherwise it would read old records with status 00.
+- **LOCKING IS EXCLUSIVE and NO LOCKING of the directive MS are for no other**, as LOCK MODE IS EXCLUSIVE, also with INPUT: "open to one run unit only" (HRLHLHPDF61F), and INPUT can be overridden "only to Exclusive" (HRLHLHPDF61FU904). The lowering gives such a file, or such an OPEN, `NoOther`, so that run, compiled programs and Java have nothing of their own to decide. A line sequential file keeps what its mode says, as that page has no override for it. A sequential file without the clause has the table too; the page of MS calls EXCLUSIVE its default, the other page gives INPUT no lock, and which of them holds is not settled ([evidence](../docs/evidence/micro-focus.md#ms-locking-exclusive-input)).
 - **COBOL 3.2 and Object COBOL 4.1** look at other runs, but on UNIX not at the files of their own run unit (UFI024).
 
 ## Refusals
@@ -178,7 +179,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 | It is not known whether the lock is still there: IGNORE LOCK, a failed statement, UNLOCK of another SELECT | the statement that reaches the record | UFI034, UFI035, UFI036 |
 | RELATIVE KEY after READ NEXT with 9/068 | the next use of the item ([unknown contents](unknown-contents.md#relative-key-after-a-locked-record)) | UFI037 |
 | The record was deleted by another file after the READ | REWRITE, DELETE | UFI028 |
-| Two runs that describe the records differently, SORT USING or GIVING beside I-O, EXTERNAL programs that differ | OPEN, or the CALL that brings the differing program | none (not yet) |
+| Two runs that describe the records differently, SORT USING or GIVING beside I-O, EXTERNAL programs that differ, also in whether the file is for no other | OPEN, or the CALL that brings the differing program | none (not yet) |
 | Changes beside the file: of a later version, for a program that cannot apply them, of another description, not matching the data file, damaged, not readable for this user | OPEN; if they get damaged while the file is open, the next statement | none |
 | The side file with changes that are not in the data file was removed by something else, and the run becomes a user again | OPEN | none |
 | The same, another run has made a new one, and the run that changed records is no user | CLOSE: status 30 and a warning, the data file stays | none |

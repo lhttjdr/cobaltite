@@ -1,0 +1,4 @@
+# T1161: the design is the table of the study with GRF-105 to 108 added before the code was finished; the proof of the code counts for it too
+claim	the rows GRF-095 to 108 are in the table of the area, with pages and tests; step 4 of the design page names the one function	design/cases/graph-and-dataflow.tsv ; design/graph-and-dataflow.md
+question	added against the study: a routine and an ENTRY with the name of a contained program, summary and --program, two dialects in one project, SIB with an INN of its own, INN let out of its container in an upper layer, a transaction	design/cases/graph-and-dataflow.tsv rows GRF-099, 102, 104 to 108
+cause	a page cited for more than it says, taken over from the reviewer's advice without opening it	every citation of 804 and 902 of the branch was opened again: GRF-106 and 110, design step 4, calls.rs, graph_cases.rs, guide en/zh/ja; no other place	selfcheck/T1161-logs

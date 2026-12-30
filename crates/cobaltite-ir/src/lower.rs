@@ -63,7 +63,7 @@ pub(crate) struct Lowerer<'a> {
     pub error_map: Option<String>,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
-    pub programs_named: Vec<String>,
+    pub programs_named: Vec<NamedProgram>,
     /// [MF] The programs of the source whose word IDENTIFIERLEN cuts: as it is written, and the name they have.
     pub cut_programs: Vec<crate::CutName>,
     /// [MF] See [`Program::called_names`].
@@ -557,7 +557,7 @@ fn program<'a>(
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
-        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).map(|q| outside_name(q).map_or_else(|| q.name.clone(), |n| n.to_uppercase())).collect(),
+        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).flat_map(NamedProgram::of).collect(),
         cut_programs: model.programs.iter().filter(|q| !q.is_prototype()).filter_map(cut_name).collect(),
         called_names: Default::default(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
@@ -894,6 +894,7 @@ fn program<'a>(
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
+        Unit::Program if by_file && rules.program_names.has_case() => sem::calls::letters_of_name(p),
         Unit::Program if by_file => p.name.clone(),
         Unit::Program => match l.name_with_prefix(&heading).map_err(|e| vec![e])? {
             Some(name) if rules.program_names.has_case() => name,
@@ -927,6 +928,12 @@ fn program<'a>(
         },
         _ => written_name.clone(),
     };
+    let name_in_capitals = sem::calls::open_capitals(p).filter(|_| matches!(unit, Unit::Program)).map(|capitals| crate::InCapitals {
+        name: by_mapname(p, &capitals),
+        program_id: written_name.clone(),
+    });
+    // MAPNAME can have made both the same, as it cuts the name.
+    let name_in_capitals = name_in_capitals.filter(|c| c.name != name);
     let name_without_as = outside_name(p).filter(|_| matches!(unit, Unit::Program)).map(|_| rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()));
     if matches!(unit, Unit::Program) && p.parent.is_some() {
         // Which CALL sees it from where, and whether it can have AS, depends on the rule.
@@ -950,6 +957,7 @@ fn program<'a>(
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
+        name_in_capitals,
         written_name,
         name_without_as,
         parent: p.parent,
@@ -1184,6 +1192,24 @@ pub(crate) fn sign_place(sign: Option<sem::Sign>) -> SignPlace {
 fn cut_name(p: &sem::Program) -> Option<crate::CutName> {
     let written = sem::whole_program_name(p).filter(|_| outside_name(p).is_none())?;
     Some(crate::CutName { written, cut: p.name.clone(), most: p.settings.identifier_length.unwrap_or_default() })
+}
+
+/// The name of a program of the source, as CALL finds it but for MAPNAME.
+pub(crate) struct NamedProgram {
+    pub name: String,
+    /// It is not in another program.
+    pub is_outer: bool,
+}
+
+impl NamedProgram {
+    /// Both names, if it has a second one: the point UCA082.
+    fn of(p: &sem::Program) -> Vec<NamedProgram> {
+        let is_outer = p.parent.is_none();
+        let letters = sem::calls::outside_letters(p);
+        // For a dialect without a rule a CALL is refused before anything asks for these.
+        let name = p.settings.rules.run.program_names.map_or_else(|| letters.to_uppercase(), |names| names.defined(&letters, is_outer));
+        [Some(name), sem::calls::open_capitals(p)].into_iter().flatten().map(|name| NamedProgram { name, is_outer }).collect()
+    }
 }
 
 /// Another outermost program of the source to which MAPNAME gives the same name.

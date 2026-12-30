@@ -222,7 +222,8 @@ fn of_programs(file: &str, text: &str) -> Vec<TableCase> {
         let (mut source, mut known, mut needs_more, mut is_source) = (String::new(), Vec::new(), false, true);
         for line in lines {
             match line.strip_prefix("--- ").map(|part| part.split(' ').next().unwrap()) {
-                Some("java") => known.push("java"),
+                // `run` with what it does wrong, where Java is right.
+                Some("java" | "run") => known.push("java"),
                 Some("compiled") => known.push("compiled"),
                 Some("waits") => {}
                 Some(part) => {

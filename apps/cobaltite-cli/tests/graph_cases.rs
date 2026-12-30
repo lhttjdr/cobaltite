@@ -514,6 +514,302 @@ fn scope_of_contained_programs_hrlhlhclanu008() {
     }
 }
 
+/// A program for the scope of names: it shows the name of its caller and its own, which is the last part of its id, and then has `body`. The
+/// first program of a run is called `MAIN` and shows nothing. `clauses` is what stands behind its name, `inner` the programs in it.
+fn named(id: &str, clauses: &str, body: &str, inner: &str) -> String {
+    let name = id.rsplit('/').next().unwrap();
+    let (linkage, using, shows) = if id == "MAIN" { ("", "", String::new()) } else { ("LINKAGE SECTION.\n01 C PIC X(20).\n", " USING C", format!("DISPLAY C \">{id}\".\n")) };
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}{clauses}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ME PIC X(20) VALUE \"{id}\".\n{linkage}\
+         PROCEDURE DIVISION{using}.\n{shows}{body}\nGOBACK.\n{inner}END PROGRAM {name}.\n"
+    )
+}
+
+/// The CALL of a program, which shows it where there is none.
+fn call(name: &str) -> String {
+    format!("CALL {name} USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n")
+}
+
+/// Who calls whom in a project of these sources: in the graph and in the output of `run`, each pair as `MAIN>OUTER`. `none` is a program which is not
+/// found; `?` stands behind each of several in the graph.
+fn who_calls(name: &str, dialect: &str, sources: &[String]) -> (BTreeSet<String>, BTreeSet<String>, Vec<serde_json::Value>) {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-scope-{name}-{dialect}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+    let files: Vec<PathBuf> = (0..sources.len()).map(|i| root.join(format!("src/s{i}.cbl"))).collect();
+    for (file, source) in files.iter().zip(sources) {
+        std::fs::write(file, source).unwrap();
+    }
+    let graph = graph_of(&root, &format!("scope-{name}-{dialect}"));
+    let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "free", "--dialect", dialect]).args(&files).output().unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let run = String::from_utf8(done.stdout).unwrap().lines().map(|l| l.replace(' ', "")).collect();
+    (pairs(&graph), run, graph)
+}
+
+/// The pairs of [`who_calls`] in a graph. PASSES has the same ones, there and back, for each CALL which goes to a program.
+fn pairs(graph: &[serde_json::Value]) -> BTreeSet<String> {
+    let text = |v: &serde_json::Value| v.as_str().unwrap().to_string();
+    let caller = |statement: &str| statement.strip_prefix("statement:").unwrap().split_once("//").unwrap().0.to_string();
+    let (mut out, mut joined) = (BTreeSet::new(), BTreeSet::new());
+    for v in graph {
+        if v["label"] == "CALLS" {
+            let (from, to) = (caller(&text(&v["start"]["id"])), text(&v["end"]["id"]));
+            let several = if v["properties"]["ambiguous"] == true { "?" } else { "" };
+            if let (Some(to), true) = (to.strip_prefix("program:"), v["properties"]["via"] == "call") {
+                joined.insert((from.clone(), to.to_string()));
+            }
+            out.insert(format!("{from}>{}{several}", to.strip_prefix("program:").unwrap_or(&to)));
+        } else if v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")) {
+            out.insert(format!("{}>none", caller(&text(&v["id"]))));
+        }
+    }
+    let program = |v: &serde_json::Value| text(v).strip_prefix("data:").unwrap().rsplit_once('/').unwrap().0.to_string();
+    let (mut there, mut back) = (BTreeSet::new(), BTreeSet::new());
+    for v in graph.iter().filter(|v| v["label"] == "PASSES") {
+        let (from, to) = (program(&v["start"]["id"]), program(&v["end"]["id"]));
+        if v["properties"]["back"] == true { back.insert((to, from)) } else { there.insert((from, to)) };
+    }
+    assert_eq!((&there, &back), (&joined, &joined));
+    out
+}
+
+fn set_of(pairs: &str) -> BTreeSet<String> {
+    pairs.split_whitespace().map(str::to_string).collect()
+}
+
+/// GRF-095 to 097 (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): a program in another one is not called from a separate file, with COMMON neither; its container calls
+/// it, not the separate one of its name. What is not found is a `Program` with `found: false`.
+#[test]
+fn calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804() {
+    let main = named("MAIN", "", &(call("\"INN\"") + &call("\"OUTER\"")), "");
+    for dialect in ["mf", "ibm", "gc"] {
+        for clauses in ["", " IS COMMON"] {
+            let outer = named("OUTER", "", &call("\"INN\""), &named("OUTER/INN", clauses, "", ""));
+            let (graph, run, all) = who_calls("elsewhere", dialect, &[main.clone(), outer.clone()]);
+            let expected = set_of("MAIN>none MAIN>OUTER OUTER>OUTER/INN");
+            assert_eq!((&graph, &run), (&expected, &expected), "{dialect}{clauses}");
+            let missing: Vec<&serde_json::Value> = all.iter().filter(|v| v["properties"]["found"] == false).collect();
+            assert!(missing.len() == 1 && missing[0]["id"] == "program:INN" && missing[0]["properties"]["name"] == "INN", "{dialect}{clauses}: {missing:?}");
+
+            let (graph, run, all) = who_calls("beside", dialect, &[main.clone(), outer, named("INN", "", "", "")]);
+            let expected = set_of("MAIN>INN MAIN>OUTER OUTER>OUTER/INN");
+            assert_eq!((&graph, &run), (&expected, &expected), "{dialect}{clauses}");
+            assert!(!all.iter().any(|v| v["properties"]["found"] == false), "{dialect}{clauses}");
+        }
+    }
+}
+
+/// GRF-098 (HRLHLHCLANU008): of two programs OUTER, in two files or in one, each calls its own INN. GRF-101: two separate programs INN are both told, as
+/// the source does not tell which is loaded; of two in one program `run` calls neither.
+#[test]
+fn calls_with_programs_of_one_name_hrlhlhclanu008() {
+    let outer = || named("OUTER", "", &call("\"INN\""), &named("OUTER/INN", "", "", ""));
+    for dialect in ["mf", "ibm", "gc"] {
+        let (graph, ..) = who_calls("twice", dialect, &[outer(), outer()]);
+        assert_eq!(graph, set_of("OUTER@src/s0.cbl>OUTER@src/s0.cbl/INN OUTER@src/s1.cbl>OUTER@src/s1.cbl/INN"), "{dialect}");
+        let (graph, ..) = who_calls("in-one-file", dialect, &[outer() + &outer()]);
+        assert_eq!(graph, set_of("OUTER>OUTER/INN OUTER~2>OUTER~2/INN"), "{dialect}");
+        let inn = || named("INN", "", "", "");
+        let (graph, ..) = who_calls("separate", dialect, &[named("MAIN", "", &call("\"INN\""), ""), inn(), inn()]);
+        assert_eq!(graph, set_of("MAIN>INN@src/s1.cbl? MAIN>INN@src/s2.cbl?"), "{dialect}");
+    }
+    let both = named("OUTER/INN", "", "", "").repeat(2);
+    let (graph, run, _) = who_calls("in-one-program", "mf", &[named("MAIN", "", &call("\"OUTER\""), ""), named("OUTER", "", &call("\"INN\""), &both), named("INN", "", "", "")]);
+    assert_eq!((graph, run), (set_of("MAIN>OUTER OUTER>OUTER/INN? OUTER>OUTER/INN~2?"), set_of("MAIN>OUTER")));
+}
+
+/// GRF-099 (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): beside INN and below its neighbour it is called only with COMMON; else the separate one is, or none. The one of
+/// the nearest program around the caller is called, also where one further out has COMMON; IBM has no two programs of one name in one separate program
+/// (p. 86), and the graph does as `run`.
+#[test]
+fn calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804() {
+    let main = named("MAIN", "", &call("\"OUTER\""), "");
+    let inn = || named("INN", "", "", "");
+    for dialect in ["mf", "ibm", "gc"] {
+        let outer = |clauses: &str| {
+            let below = named("OUTER/SIB/LOW", "", &call("\"INN\""), "");
+            let beside = named("OUTER/SIB", "", &(call("\"INN\"") + &call("\"LOW\"")), &below);
+            named("OUTER", "", &call("\"SIB\""), &(named("OUTER/INN", clauses, "", "") + &beside))
+        };
+        let rest = "MAIN>OUTER OUTER>OUTER/SIB OUTER/SIB>OUTER/SIB/LOW";
+        for (name, sources, found) in [
+            ("common", vec![main.clone(), outer(" IS COMMON"), inn()], "OUTER/INN"),
+            ("not-common", vec![main.clone(), outer(""), inn()], "INN"),
+            ("nothing", vec![main.clone(), outer("")], "none"),
+        ] {
+            let (graph, run, _) = who_calls(name, dialect, &sources);
+            let expected = set_of(&format!("{rest} OUTER/SIB>{found} OUTER/SIB/LOW>{found}"));
+            assert_eq!((&graph, &run), (&expected, &expected), "{dialect} {name}");
+        }
+        let near = named("OUTER/SIB", "", &(call("\"INN\"") + &call("\"LOW\"")), &(named("OUTER/SIB/INN", " IS COMMON", "", "") + &named("OUTER/SIB/LOW", "", &call("\"INN\""), "")));
+        let outer = named("OUTER", "", &(call("\"SIB\"") + &call("\"INN\"")), &(named("OUTER/INN", " IS COMMON", "", "") + &near));
+        let (graph, run, _) = who_calls("nearest", dialect, &[main.clone(), outer, inn()]);
+        let expected = set_of(&format!("{rest} OUTER>OUTER/INN OUTER/SIB>OUTER/SIB/INN OUTER/SIB/LOW>OUTER/SIB/INN"));
+        assert_eq!((&graph, &run), (&expected, &expected), "{dialect} nearest");
+    }
+}
+
+/// GRF-100 (HRLHLHCLANU008): INN itself names INN only if it is recursive, and DEEP in it only if INN has COMMON too; else they call the separate one.
+/// [MF] LOCAL-STORAGE makes it recursive. For IBM a contained program cannot be recursive (Enterprise COBOL 6.4 Language Reference, p. 102): with
+/// RECURSIVE the graph does as `run`, and without it p. 86 bars INN and DEEP from the name. GnuCOBOL finds it always (measured with cobc 3.2), and `run` then ends, as it is not recursive.
+#[test]
+fn calls_from_inside_a_contained_program_hrlhlhclanu008() {
+    let body = format!("IF C NOT = \"OUTER/INN\" AND C NOT = \"OUTER/INN/DEEP\"\n{}{}END-IF.", call("\"INN\""), call("\"DEEP\""));
+    let sources = |clauses: &str, storage: &str| {
+        let inn = named("OUTER/INN", clauses, &body, &named("OUTER/INN/DEEP", "", &call("\"INN\""), "")).replacen("LINKAGE SECTION.", &format!("{storage}LINKAGE SECTION."), 1);
+        [named("MAIN", "", &call("\"OUTER\""), ""), named("OUTER", "", &call("\"INN\""), &inn), named("INN", "", "", "")]
+    };
+    let local = "LOCAL-STORAGE SECTION.\n01 LS PIC X.\n";
+    let rest = "MAIN>OUTER OUTER>OUTER/INN OUTER/INN>OUTER/INN/DEEP";
+    for (n, (dialect, clauses, storage, of_itself, of_deep)) in [
+        ("mf", "", "", "INN", "INN"),
+        ("mf", " IS COMMON", "", "INN", "INN"),
+        ("mf", "", local, "OUTER/INN", "INN"),
+        ("mf", " IS COMMON", local, "OUTER/INN", "OUTER/INN"),
+        ("ibm", "", "", "INN", "INN"),
+        ("ibm", " IS COMMON", "", "INN", "INN"),
+        ("ibm", " IS RECURSIVE", "", "OUTER/INN", "INN"),
+        ("ibm", " IS COMMON RECURSIVE", "", "OUTER/INN", "OUTER/INN"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (graph, run, _) = who_calls(&format!("inside-{n}"), dialect, &sources(clauses, storage));
+        let expected = set_of(&format!("{rest} OUTER/INN>{of_itself} OUTER/INN/DEEP>{of_deep}"));
+        assert_eq!((&graph, &run), (&expected, &expected), "{dialect}{clauses} {storage}");
+    }
+    for (clauses, of_deep) in [("", "INN"), (" IS COMMON", "OUTER/INN")] {
+        let (graph, run, _) = who_calls("inside", "gc", &sources(clauses, ""));
+        assert_eq!(graph, set_of(&format!("{rest} OUTER/INN>OUTER/INN OUTER/INN/DEEP>{of_deep}")), "{clauses}");
+        assert_eq!(run, set_of("MAIN>OUTER OUTER>OUTER/INN"), "{clauses}");
+    }
+}
+
+/// GRF-102 (HRLHLHCLANU008): LINK and XCTL do not go to a contained program, with COMMON neither, from its container neither; a separate one is reached.
+#[test]
+fn cics_does_not_know_contained_programs_hrlhlhclanu008() {
+    for verb in ["LINK", "XCTL"] {
+        let link = format!("EXEC CICS {verb} PROGRAM(\"INN\") END-EXEC.");
+        let sources = [named("MAIN", "", &link, ""), named("OUTER", "", &link, &named("OUTER/INN", " IS COMMON", "", ""))];
+        assert_eq!(who_calls("cics", "mf", &sources).0, set_of("MAIN>none OUTER>none"), "{verb}");
+        let [main, outer] = sources;
+        assert_eq!(who_calls("cics-separate", "mf", &[main, outer, named("INN", "", "", "").replace(" USING C", "")]).0, set_of("MAIN>INN OUTER>INN"), "{verb}");
+    }
+}
+
+/// GRF-109 (HRLHLHCLANU008): a separate program can be named by what is in it. Enterprise COBOL bars that (6.4 Language Reference, p. 86), and has no
+/// contained programs in a recursive one (p. 102): there the graph does as `run`.
+#[test]
+fn calls_of_the_separate_program_around_hrlhlhclanu008() {
+    for (dialect, clauses, storage) in [("mf", "", "LOCAL-STORAGE SECTION.\n01 LS PIC X.\n"), ("ibm", " IS RECURSIVE", "")] {
+        let body = format!("IF C NOT = \"OUTER/INN\"\n{}END-IF.", call("\"INN\""));
+        let outer = named("OUTER", clauses, &body, &named("OUTER/INN", "", &call("\"OUTER\""), "")).replacen("LINKAGE SECTION.", &format!("{storage}LINKAGE SECTION."), 1);
+        let (graph, run, _) = who_calls("around", dialect, &[named("MAIN", "", &call("\"OUTER\""), ""), outer]);
+        let expected = set_of("MAIN>OUTER OUTER>OUTER/INN OUTER/INN>OUTER");
+        assert_eq!((&graph, &run), (&expected, &expected), "{dialect}");
+    }
+}
+
+/// GRF-110 (ours: as `cobaltite run`; HRLHLHPDF804 allows both names in a CALL and the pages give no order): [MF] a separate program is called before an ENTRY of its name in another one, in each order of the files; two
+/// ENTRY of the name beside it do not make it ambiguous. For IBM and GnuCOBOL, whose ENTRY `run` does not have, each is told.
+#[test]
+fn calls_of_a_program_before_an_entry_as_run() {
+    let main = named("MAIN", "", &(call("\"SUBP\"") + &call("\"INN\"")), "");
+    let entry = |name: &str| named(name, "", &format!("GOBACK.\nENTRY \"INN\" USING C.\nDISPLAY C \">{name}/ENTRY\"."), "");
+    let inn = || named("INN", "", "", "");
+    let expected = set_of("MAIN>SUBP MAIN>INN");
+    for (n, sources) in [vec![main.clone(), inn(), entry("SUBP")], vec![main.clone(), entry("SUBP"), inn()], vec![main, entry("SUBP"), entry("SUBQ"), inn()]].iter().enumerate() {
+        let (graph, run, _) = who_calls(&format!("before-entry-{n}"), "mf", sources);
+        assert_eq!((&graph, &run), (&expected, &expected), "{n}");
+        for dialect in ["ibm", "gc"] {
+            let of_entries = if n < 2 { "MAIN>SUBP?" } else { "MAIN>SUBP? MAIN>SUBQ?" };
+            assert_eq!(who_calls(&format!("before-entry-{n}"), dialect, sources).0, set_of(&format!("MAIN>SUBP MAIN>INN? {of_entries}")), "{dialect} {n}");
+        }
+    }
+}
+
+/// GRF-111 (HRCDRHCDIR1R; the order of a program and an ENTRY as `cobaltite run`): [MF] where the letters of a name count, a program INN does not hide
+/// the ENTRY "inn" from CALL "inn", which `run` takes. The graph has the names in capitals and tells both, but for a program whose name is certainly
+/// the one written. With NOCASE it is INN alone.
+#[test]
+fn letters_of_a_program_and_an_entry_hrcdrhcdir1r() {
+    let quoted = |directive: &str, id: &str, name: &str, source: String| format!("$set {directive}\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let main = |directive: &str, second: &str| quoted(directive, "MAIN", "\"MAIN\"", named("MAIN", "", &(call("\"subp\"") + second), ""));
+    let inn = |directive: &str, name: &str| quoted(directive, "INN", name, named("INN", "", "", ""));
+    let entry = |directive: &str, name: &str| {
+        let body = format!("GOBACK.\nENTRY \"{name}\" USING C.\nDISPLAY C \">SUBP/ENTRY\".");
+        quoted(directive, "SUBP", "\"subp\"", named("SUBP", "", &body, ""))
+    };
+    let (both, only) = ("MAIN>SUBP MAIN>INN? MAIN>SUBP?", "MAIN>SUBP MAIN>INN");
+    let (of_entry, of_program) = ("MAIN>SUBP MAIN>SUBP/ENTRY", "MAIN>SUBP MAIN>INN");
+    let item = "MOVE \"inn\" TO PN\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\n";
+    let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8).\n01 ME ", 1);
+    for (name, sources, graph, run) in [
+        ("case", [main("case", &call("\"inn\"")), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("case-written", [main("case", &call("\"INN\"")), inn("case", "\"INN\""), entry("case", "inn")], only, Some(of_program)),
+        ("case-item", [with_item(main("case", item)), inn("case", "\"INN\""), entry("case", "inn")], both, Some(of_entry)),
+        ("nocase", [main("nocase", &call("\"inn\"")), inn("nocase", "\"INN\""), entry("nocase", "inn")], only, Some(of_program)),
+        ("nocase-caller", [main("nocase", &call("\"inn\"")), inn("case", "\"inn\""), entry("nocase", "inn")], both, Some(of_entry)),
+        ("lower", [main("case fold-call-name\"lower\"", &call("\"INN\"")), inn("case fold-call-name\"lower\"", "\"INN\""), entry("case fold-call-name\"lower\"", "inn")], only, Some(of_program)),
+        // The point UCA082: whether the name of the program is Inn or INN.
+        ("case-word", [main("case", &call("\"Inn\"")), inn("case", "Inn"), entry("case", "Inn")], both, None),
+        ("case-item-word", [with_item(main("case", item)), inn("case", "Inn"), entry("case", "inn")], both, None),
+    ] {
+        let (found, shown, _) = who_calls(&format!("letters-{name}"), "mf", &sources);
+        assert_eq!(found, set_of(graph), "{name}");
+        if let Some(run) = run {
+            assert_eq!(shown, set_of(run), "{name}");
+        }
+    }
+}
+
+/// GRF-103 (HRLHLHCLANU008; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): of the two names in an item one cannot be named, the other one is joined; the container reaches both.
+#[test]
+fn calls_by_an_item_with_two_names_hrlhlhclanu008() {
+    let both = "PERFORM 2 TIMES\nCALL PN USING ME ON EXCEPTION DISPLAY ME \">none\" END-CALL\nMOVE \"SUBP\" TO PN\nEND-PERFORM.\n";
+    let with_item = |source: String| source.replacen("01 ME ", "01 PN PIC X(8) VALUE \"INN\".\n01 ME ", 1);
+    let main = with_item(named("MAIN", "", &format!("{both}{}", call("\"OUTER\"")), ""));
+    let outer = with_item(named("OUTER", "", both, &named("OUTER/INN", "", "", "")));
+    for dialect in ["mf", "ibm", "gc"] {
+        let (graph, run, _) = who_calls("item", dialect, &[main.clone(), outer.clone(), named("SUBP", "", "", "")]);
+        let expected = set_of("MAIN>none MAIN>SUBP MAIN>OUTER OUTER>OUTER/INN OUTER>SUBP");
+        assert_eq!((&graph, &run), (&expected, &expected), "{dialect}");
+    }
+}
+
+/// GRF-105 (HRLHLHCLANU008): a contained program with the name of a routine of the library does not hide the routine from the other programs, which `run`
+/// calls there too. GRF-106: nor does it the ENTRY of its name in another program, which a CALL can name (HRLHLHPDF902). Its
+/// container gets the contained one, as `cobaltite run` does: the pages give no order of a program and an ENTRY.
+#[test]
+fn routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902() {
+    let upper = |more: &str| format!("CALL \"CBL_TOUPPER\" USING ME{more}.\nDISPLAY ME.\n");
+    let main = named("MAIN", "", &(upper(" BY VALUE 20") + &call("\"OUTER\"")), "").replacen("\"MAIN\"", "\"main\"", 1);
+    let outer = named("OUTER", "", &upper("").replace("DISPLAY ME.\n", ""), &named("OUTER/CBL_TOUPPER", "", "", ""));
+    let (graph, run, _) = who_calls("routine", "mf", &[main, outer]);
+    assert_eq!(graph, set_of("MAIN>routine:CBL_TOUPPER MAIN>OUTER OUTER>OUTER/CBL_TOUPPER"));
+    assert_eq!(run, set_of("MAIN MAIN>OUTER OUTER>OUTER/CBL_TOUPPER"));
+
+    // [MF] A routine which stays in its argument gives nothing away; a program of its name does, where the CALL gets to it.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n05 A PIC X.\n05 D PIC X.\nPROCEDURE DIVISION.\nCALL \"CBL_TOUPPER\" USING A BY VALUE 1.\nCALL \"GONE\".\nSTOP RUN.\n";
+    let own = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CBL_TOUPPER.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM CBL_TOUPPER.\n";
+    let around = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nPROCEDURE DIVISION.\nGOBACK.\n{own}END PROGRAM OUTER.\n");
+    assert!(linkage_memory_of("routine-contained", "mf", &[main, &around]).is_empty());
+    assert_eq!(linkage_memory_of("routine-separate", "mf", &[main, own]), ["data:MA/R.D", "statement:MA//#1"]);
+    // cobc 3.2 calls its own routine, whatever program has the name.
+    let sleeps = "CALL \"C$SLEEP\" USING ME.";
+    let sources = [named("MAIN", "", sleeps, ""), named("OUTER", "", sleeps, &named("OUTER/C$SLEEP", "", "", "").replace("C$SLEEP.\n", "\"C$SLEEP\".\n"))];
+    assert_eq!(who_calls("routine", "gc", &sources).0, set_of("MAIN>routine:C$SLEEP OUTER>routine:C$SLEEP"));
+
+    let main = named("MAIN", "", &(call("\"SUBP\"") + &call("\"INN\"") + &call("\"OUTER\"")), "");
+    let outer = named("OUTER", "", &call("\"INN\""), &named("OUTER/INN", "", "", ""));
+    let entry = named("SUBP", "", "GOBACK.\nENTRY \"INN\" USING C.\nDISPLAY C \">SUBP\".", "");
+    let (graph, run, _) = who_calls("entry", "mf", &[main, outer, entry]);
+    let expected = set_of("MAIN>SUBP MAIN>OUTER OUTER>OUTER/INN");
+    assert_eq!((&graph, &run), (&expected, &expected));
+}
+
 /// LKP-181 (HRLHLHCLANU045F009, HRLHLHPDF402): a method in an expression gets the item and is a reason; the parentheses of CUSTOM-ATTRIBUTE in
 /// a data entry are neither.
 #[test]

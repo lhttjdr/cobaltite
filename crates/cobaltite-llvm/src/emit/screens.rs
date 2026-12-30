@@ -97,6 +97,7 @@ impl Entries {
             erase: p.erase,
             has_bell: p.has_bell,
             control: p.control.as_ref().map(|c| self.item(c)),
+            clearing: p.clearing,
         }
     }
 

@@ -2,12 +2,17 @@
 //! interpreter and compiled programs both go by these functions.
 
 use cobaltite_rules::unspecified::{registry, Policy};
-use cobaltite_rules::ProgramNames;
+use crate::letters::{InCapitals, Reading};
+use cobaltite_rules::{Pointed, ProgramNames, RunRules, Surroundings};
 
 /// What finding a program by its name needs to know of one.
 pub trait Named {
     /// As CALL finds it, see [`ProgramNames::defined`].
     fn name(&self) -> &str;
+    /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
+    fn name_in_capitals(&self) -> Option<&InCapitals> {
+        None
+    }
     /// The program which contains it.
     fn parent(&self) -> Option<usize>;
     fn is_common(&self) -> bool;
@@ -23,13 +28,17 @@ pub trait Named {
     fn entries(&self) -> Vec<&str> {
         Vec::new()
     }
-    /// The rules of its names, for the names of its entry points.
+    /// The rules of its names, by which its own name and those of its entry points are stored.
     fn names(&self) -> ProgramNames;
 }
 
 impl<T: Named> Named for &T {
     fn name(&self) -> &str {
         (*self).name()
+    }
+
+    fn name_in_capitals(&self) -> Option<&InCapitals> {
+        (*self).name_in_capitals()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -61,18 +70,67 @@ impl<T: Named> Named for &T {
     }
 }
 
+/// What names a program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum By {
+    Call,
+    Cancel,
+    /// SET ... TO ENTRY, whose name FOLD-CALL-NAME of Micro Focus does not affect (HRCDRHCDIR3F).
+    Entry,
+}
+
+impl By {
+    /// The names which one in the statement is, by the rules `names` of the program with the statement.
+    fn wanted(self, names: ProgramNames, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
+        match self {
+            By::Call | By::Cancel => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
+            By::Entry => names.pointed(name, is_outer, is_dynamic),
+        }
+    }
+}
+
+/// Which of the ways to compare the name in a SET ... TO ENTRY, see [`ProgramNames::pointed`]: all others have the first alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    First,
+    Second,
+}
+
+impl Way {
+    fn of(self, mut wanted: Vec<Pointed>) -> Pointed {
+        match self {
+            Way::Second if wanted.len() > 1 => wanted.swap_remove(1),
+            _ => wanted.swap_remove(0),
+        }
+    }
+}
+
+/// The rules by which a program with these rules looks for an entry point: its own for Micro Focus, whose directives CASE and NOCASE
+/// are about the names in the file with the statement (HRCDRHCDIR1R).
+pub fn names_for_entries(rules: &RunRules) -> Option<ProgramNames> {
+    (rules.surroundings == Surroundings::MicroFocus).then_some(rules.program_names)
+}
+
 /// [MF] The program and which of its entry points a CALL of this name finds, if no program has
 /// the name: only programs which are not in others have them (HRLHLHPDF902 of Visual COBOL 11.0).
-/// The interpreter and compiled programs both go by this.
-pub fn find_entry<P: Named>(programs: &[P], name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
-    let mut found = programs.iter().enumerate().filter(|(_, p)| p.parent().is_none()).flat_map(|(i, p)| {
-        let wanted = p.names().referenced(name, true, is_dynamic);
-        p.entries().into_iter().enumerate().filter(move |(_, e)| *e == wanted).map(move |(k, _)| (i, k)).collect::<Vec<_>>()
-    });
-    match (found.next(), found.next()) {
-        (Some(_), Some(_)) => Err(several_entries(name)),
-        (first, _) => Ok(first),
+/// `names` are the rules of the program with the statement, as for a program: one of Micro Focus with CASE does not find `ENTRY "E"`
+/// by `e`, whatever the file with the ENTRY has. A program of another dialect, `None` ([`names_for_entries`]), finds it by the rules of
+/// the file with the ENTRY. The interpreter and compiled programs both go by this.
+pub fn find_entry<P: Named>(programs: &[P], names: Option<ProgramNames>, by: By, name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
+    match entries_named(programs, names, by, name, is_dynamic, Way::First)[..] {
+        [] => Ok(None),
+        [one] => Ok(Some(one)),
+        _ => Err(several_entries(name)),
     }
+}
+
+/// All entry points which the name stands for.
+pub(crate) fn entries_named<P: Named>(programs: &[P], names: Option<ProgramNames>, by: By, name: &str, is_dynamic: bool, way: Way) -> Vec<(usize, usize)> {
+    let of = |(i, p): (usize, &P)| {
+        let wanted = way.of(by.wanted(names.unwrap_or_else(|| p.names()), name, true, is_dynamic));
+        p.entries().into_iter().enumerate().filter(|(_, e)| wanted.is(e, p.names())).map(|(k, _)| (i, k)).collect::<Vec<_>>()
+    };
+    programs.iter().enumerate().filter(|(_, p)| p.parent().is_none()).flat_map(of).collect()
 }
 
 /// [MF] All entry points of the programs, each with its program and its number there, in the order in which compiled
@@ -126,8 +184,11 @@ pub fn is_in_scope<P: Named>(programs: &[P], program: usize, current: usize) -> 
 /// Which program a name stands for, in the program `current`, whose rules give `names`: one in this program or in those
 /// around it, if the name can be referenced ([`is_in_scope`]), or one which is not in another. `is_dynamic`: for a CALL which
 /// loads the program, or a CANCEL.
-pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
-    match programs_named(programs, names, current, name, is_dynamic)[..] {
+///
+/// `reading`: that which the run has settled for programs whose name is open, else that the names are as they are written.
+#[allow(clippy::too_many_arguments, reason = "each is one fact of the statement")]
+pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usize, by: By, name: &str, is_dynamic: bool, reading: Reading) -> Result<Option<usize>, String> {
+    match programs_named(programs, names, current, by, name, is_dynamic, reading, Way::First)[..] {
         [] => Ok(None),
         [one] => Ok(Some(one)),
         _ => Err(several_programs(name)),
@@ -136,10 +197,13 @@ pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usiz
 
 /// All programs which a name stands for there, as [`find_program`] looks for them: more than one if they are in the same
 /// program, or in none, and have the same name.
-pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: usize, name: &str, is_dynamic: bool) -> Vec<usize> {
+#[allow(clippy::too_many_arguments, reason = "each is one fact of the statement")]
+pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: usize, by: By, name: &str, is_dynamic: bool, reading: Reading, way: Way) -> Vec<usize> {
+    let [outer, contained] = [true, false].map(|is_outer| way.of(by.wanted(names, name, is_outer, is_dynamic)));
     let has_name = |p: &P| {
-        let wanted = names.referenced(name, p.parent().is_none(), is_dynamic);
-        p.is_program() && p.name() == wanted
+        let wanted = if p.parent().is_none() { &outer } else { &contained };
+        let stored = p.name_in_capitals().filter(|_| reading == Reading::InCapitals).map_or(p.name(), |c| &c.name);
+        p.is_program() && wanted.is(stored, p.names())
     };
     let all_in = |around: Option<usize>| -> Vec<usize> {
         let is_seen = |j: usize| around.is_none() || is_in_scope(programs, j, current);
@@ -195,4 +259,52 @@ pub fn external_record(name: &str, size: usize, program: &str, first: usize, can
         return Err(format!("the EXTERNAL record {name} has {size} bytes in {program}, but {first} bytes in the program before"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Given {
+        name: &'static str,
+        entries: Vec<&'static str>,
+        names: ProgramNames,
+    }
+
+    impl Named for Given {
+        fn name(&self) -> &str {
+            self.name
+        }
+        fn parent(&self) -> Option<usize> {
+            None
+        }
+        fn is_common(&self) -> bool {
+            false
+        }
+        fn is_seen_inside(&self) -> bool {
+            false
+        }
+        fn is_program(&self) -> bool {
+            true
+        }
+        fn entries(&self) -> Vec<&str> {
+            self.entries.clone()
+        }
+        fn names(&self) -> ProgramNames {
+            self.names
+        }
+    }
+
+    /// A program of Micro Focus looks for an ENTRY by its own rules (HRCDRHCDIR1R of Visual COBOL 11.0), one of another dialect by those of the
+    /// file with the ENTRY: ENTRY "E" of a file with NOCASE, and `e` in the CALL.
+    #[test]
+    fn entries_by_the_rules_of_the_caller_hrcdrhcdir1r() {
+        let rules = cobaltite_rules::Rules::of(cobaltite_rules::Dialect::GnuCobol).run.complete().unwrap_or_else(|all| panic!("{all:?}"));
+        let micro_focus = RunRules { surroundings: Surroundings::MicroFocus, program_names: ProgramNames::OuterCase, ..rules };
+        let other = RunRules { program_names: ProgramNames::SameCase, ..rules };
+        let programs = [Given { name: "S", entries: vec!["E"], names: ProgramNames::AnyCase }];
+        let find = |rules: &RunRules, name: &str| find_entry(&programs, names_for_entries(rules), By::Call, name, true);
+        assert_eq!([find(&micro_focus, "e"), find(&micro_focus, "E")], [Ok(None), Ok(Some((0, 0)))]);
+        assert_eq!([find(&other, "e"), find(&other, "E")], [Ok(Some((0, 0))), Ok(Some((0, 0)))]);
+    }
 }

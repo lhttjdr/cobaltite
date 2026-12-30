@@ -259,6 +259,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -305,7 +306,6 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
-| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
@@ -603,6 +603,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC048` | `unspecified.screens.two-times` | unknown | MF | refuse |
 | `USC049` | `unspecified.screens.time-out-status` | unknown | MF | refuse |
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
+| `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
+| `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -707,6 +709,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -872,6 +876,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA079`: `CALL` or `CANCEL` of the name of a function (HRLHLHPDF804, HRLHLHPDFX08). A literal is refused before the run, an item at the statement. No level accepts it.
   - `UCA080`: a program and a function of one source with the same name (HRLHLHPDFX08, HRLHLHPDF206). It is refused before the run. No level accepts it.
   - `UCA081`: a look at the returning item of a function to which nothing has given a value in this activation (HRLHLHDPF602, HRLHLHCPRO01U052). `unguaranteed`: zero for a numeric item, spaces for others. Compiled programs do the same; Java does not have functions of the user.
+- `UCA082` (MF): the letters of a program name with `CASE`. What to do: [names with small letters](using/program-names.md#small-letters-with-case). The search is in [evidence](evidence/micro-focus.md#mf-case-default).
+  - Asked at a `CALL`, `CANCEL` or `SET ... TO ENTRY` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
+  - Asked too at a `SET ... TO ENTRY` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
+  - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -902,6 +910,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default, and by `measured`, as no source may be measured for MF. `MF` alone, after `NOMF` or after the level of the release changes nothing and is taken.
   - `unguaranteed` sets the level of the release with its `DBCS"3"` and `DBSPACE`, with a warning.
   - Not with the products of the levels 10 and 11, where it sets `MF"10"` (cyadir).
+  - With the products of the levels 8 and 9 it is not asked for `DBSPACE`, which `MF` leaves as it is there ([DBSPACE by product](dialects/compatibility/option-effects.md#dbspace-by-product)).
 - `UDI071` (MF): whether `INITIALIZE` sets pointers and object references with the products of the levels 13 and 14. The books of level 14 do not agree: REUZE Developer 6.0d sets them (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX leaves them below MF15 (HRLHLHPDF90B, [evidence](evidence/micro-focus.md#mf-level-effects)).
   - Refused by default, and by `measured`, as no source may be measured for MF, for an item or a group with one, before anything runs. Not with `REPLACING` of other categories.
   - `unguaranteed` sets them to `NULL`, with a warning, as level 12 does.
@@ -1116,7 +1125,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `URR066` (MF): the name which `EXHIBIT NAMED` shows of an item with subscripts, as written or with their values, or of a part of an item. The page has only "including any qualifiers and subscripts" (HRLHLHPDF906). No level accepts it ([evidence](evidence/micro-focus.md#mf-exhibit)).
 - `URR067` (MF): what `EXHIBIT CHANGED` compares with when it was executed before the `CANCEL` of its program, or before the last call of its `INITIAL` program. The run ends at the statement; `unguaranteed` keeps the values shown last ([evidence](evidence/micro-focus.md#mf-exhibit)).
 - `URR069` (MF): a statement which changes a whole group with `OCCURS UNBOUNDED` and the item after `DEPENDING ON` in it. HRLHLHPDF40F gives such a receiver its maximum length, and an unbounded group has none. It is refused by default, before anything runs. `unguaranteed` gives it the length by the number before the statement, with a warning, as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210). Not a point: IBM, which tells the length, and GnuCOBOL, which writes behind the storage and is refused at every level. The search is in [evidence](evidence/README.md#mf-unbounded-receiver), who is affected in [the guide](using/occurs-unbounded.md). Tests: `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` and `table_cases` of `cobaltite-cli`, at the default level and at `unguaranteed`, in `run`, compiled programs and Java.
-- `USC003` to `USC046` and `USC048` to `USC050`: the screen of Micro Focus (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- `USC003` to `USC046` and `USC048` to `USC052`: the screen of Micro Focus (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them, but `USC051` and `USC052` (below); the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- `USC051` (MF): `BELL`, `ERASE` or `BLANK LINE` at a group of the Screen Section. Their pages allow each only for elementary items (HRLHLHPDF504, HRLHLHPDF50A, HRLHLHPDF505), and HRLHLHPDF501 hands every clause of a group down to its items ([evidence](evidence/micro-focus.md#mf-screen-group-clauses)). Refused by default before the program runs; `unguaranteed` carries the clause out once, when the group itself is displayed. What to write instead: [the guide](using/other-results.md#clauses-of-a-group-on-the-screen).
+- `USC052` (MF): `SIGN` at a group of the Screen Section, by the same two pages (HRLHLHPDF50R, HRLHLHPDF501). Refused by default before the program runs; `unguaranteed` leaves it out, and an item with `S` still needs its own.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
@@ -1702,6 +1713,21 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - What to do: give a table of groups with an indicator for each item (7-15).
 - Tests: `groups_and_for_of_pro_cobol_4_17_7_13_7_16` (crates/cobaltite-rules), `one_indicator_table_for_a_table_of_groups_usq139` (sql/cases.rs).
 - What was searched is in [evidence/sql.md](evidence/sql.md#procobol-groups-and-for).
+
+`USQ140`: a host variable of Pro\*COBOL whose level, name and description are in the program, and of whose entry only the `VALUE` clause, the period or nothing is in a `COPY` which stands in it, such as `01 P PIC X(5) COPY VAL.` Pro\*COBOL does not parse `COPY`, and files of `COPY` "should not contain definitions of Host variables" (26, 2.2.8, GUID-0499C071). No page tells whether it takes an entry whose definition is not in the copybook.
+
+- By default the program is refused where an SQL statement uses the item, before anything runs.
+- `unguaranteed`: the item is the host variable which the whole entry describes, with the warning of the point.
+- What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE` ([guide](using/input/procobol-options.md#procobol-host-partly-in-copy)).
+- Not a point: a word of the description, such as `PICTURE`, in the copybook. That is a definition there, and is refused at every level.
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
+
+`USQ141`: with COMP5=YES of Pro\*COBOL, a `COMP`, `COMP-4` or `BINARY` item where the precompiler does not read all that it would change or need: a part of the entry with the `USAGE` or of the entry of the item is in a `COPY`, as in `01 N COMP COPY P9.`, `01 N PIC S9(4) COMP COPY VAL.` or `01 G COMP.` with `05 N COPY P9.`, or its `PICTURE` needs a level 78 of a copybook, as in `PIC S9(ML)`. Also if no SQL statement uses it, and for an item with `VARYING`, whose length the precompiler makes. The pages disagree: "All COMP data items (if they are potential host variables)" are converted (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382). None tells whether the precompiler changes an entry of which it does not read all. An entry which it reads whole is changed, also below a group of a copybook, and the items of a copybook take the `USAGE` from it.
+
+- By default the program is refused before anything runs.
+- `unguaranteed`: the item is COMP-5, with the warning of the point.
+- What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE`, or declare the item COMP-5 ([guide](using/input/procobol-options.md#procobol-comp5)).
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
 
 `USQ134`: `EXECUTE` of Pro\*COBOL whose `USING` has host tables beside single items, without `ARRAYLEN ... EXECUTE`. They "must be either all scalars or all arrays" (Pro\*COBOL Programmer's Guide 10.2, E-30), and no page tells what `EXECUTE` does with both.
 

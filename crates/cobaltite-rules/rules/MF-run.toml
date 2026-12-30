@@ -128,9 +128,9 @@ floating-point = "binary"
 moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
-# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R), and the names of contained
-# programs have a case everywhere (HRLHLHPDFX02). Server Express 4.0 SP2, which is for UNIX, has
-# NOCASE in all environments (cyadir).
+# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R). Server Express 4.0 SP2, which is for UNIX, has
+# NOCASE in all environments (cyadir). The names of contained programs are "handled in a case-insensitive manner" with
+# CASE too (HRLHLHPDFX02 of Enterprise Developer 2.1).
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"

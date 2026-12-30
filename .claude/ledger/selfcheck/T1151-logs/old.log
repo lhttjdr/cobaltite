@@ -1,0 +1,19 @@
+DAT-750 EXTERNAL AS "rec" and AS "REC" in two programs (HRLH | 'S[a]\nM[b]\n' 
+DAT-751 REC EXTERNAL and AS "rec" (HRLHLHCLANU005 (ED 2.1 en | 'S[a]\nM[b]\n' 
+DAT-752 rec EXTERNAL and BY "REC" (HRLHLHCLANU005 (ED 2.1 en | SAME
+DAT-753 rec EXTERNAL and REC EXTERNAL (HRLHLHCLANU005 (ED 2. | SAME
+DAT-754 AS "rec" and AS "REC" in one program (HRLHLHCLANU005 | '' /tmp/claude-1000/s/880630107846/scratchpad/t1151/w/M.cbl:6:12: B has the external name REC, as A has, but those of a program have to differ (HRLHLHPDF
+DAT-755 AS "rec" twice in one program (HRLHLHPDF409 (ED 2.1  | SAME
+DAT-756 AS "rec" with one character and AS "REC" with two (H | '' /tmp/claude-1000/s/880630107846/scratchpad/t1151/w/M.cbl:8:1: the EXTERNAL record REC has 2 bytes in S, but 1 bytes in the program before
+DAT-757 AS "rec" with one character, and with two in a progr | SAME
+DAT-758 AS X"726563" and AS "rec"; AS "re" & "c" and AS "rec | SAME
+DAT-759 AS X"41" and the record A in one program (HRLHLHPDF4 | 'bb\n' 
+DAT-760 AS "rec" and AS "REC" in a program and one in it (HR | 'S[a]\nM[b]\n' 
+DAT-761 two names of characters other than ASCII: AS "顧客" in | SAME
+DAT-762 an EXTERNAL file and the item with its name, AS "fna | SAME
+DAT-763 an EXTERNAL file and the item with its name, AS "fna | 'abcd\n' 
+DAT-764 GnuCOBOL: AS "rec" and AS "REC" (measured: cobc 3.2) | SAME
+DAT-765 GnuCOBOL: REC EXTERNAL and AS "rec" (measured: cobc  | SAME
+DAT-766 IBM: AS "rec" and AS "REC" (ours: IBM Enterprise COB | SAME
+DAT-767 the rules of MF for a program of the dialect IBM (HR | 'S[a]\nM[b]\n' 
+DAT-768 EXTINDEX: the index I of a table in AS "rec" and in  | 'S[a]\nM[x]\n' 

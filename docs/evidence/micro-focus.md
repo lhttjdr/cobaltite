@@ -2021,10 +2021,13 @@ These places were searched for the six sections above.
 - **What it does:** "CASE leaves the case of external symbols as is"; "NOCASE folds external symbols to upper case". The symbols are "such as Program-ID and names of called programs".
 - **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
 - **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
-- **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`.
-- **Not settled:** an unquoted `PROGRAM-ID. s.` with `CASE`. The page of `CASE` keeps it as `s`. The page of `FOLD-CALL-NAME` and HRLHLHCLANU005 fold an unquoted name to upper case, without naming `CASE`. An unquoted name in capital letters is the same in both readings.
+- **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`. What `NOCASE` does with that name beside `"LOWER"` no page tells, which is the point UCA082 too.
+- **Not settled, the point UCA082:** an unquoted `PROGRAM-ID. s.` with `CASE`: `s` or `S`. No page names both `CASE` and the unquoted name and gives the result. An unquoted name in capital letters is the same in both readings.
+  - **Kept as `s`:** the page of `CASE`. The User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`) has the only example with a result: after `program-id. mainprog.`, `call "mainprog"` finds the program and "you could not call this program with" `call "MAINPROG"`; "this is case sensitive. By default, you must specify the program name in lower case". It does not name `CASE`, and the System Reference of the same product (`system-reference-2-33`) has `NOCASE` as the default, so the two books do not agree.
+  - **Folded to `S`:** HRLHLHCLANU005 and the page of `FOLD-CALL-NAME`, later than that User Guide, without naming `CASE`. Significant Changes in Behavior or Usage (`yxh1768308603529` of Visual COBOL 12.0, under Release 2.2, Interface Mapping Toolkit): for a program-id "in lowercase and … not surrounded by quotes, its corresponding entry-point name is now forced to uppercase when used in a Service Interface Operation. Previously, the case was preserved." That is a rule of service interfaces, not of `CALL`, and does not name `CASE`.
+  - **Vendor posts, cited only:** Rocket community 19454: `$SET CASE` "is causing the external names to be generated as lowercase" (the names are externals of Pro*COBOL, no PROGRAM-ID is shown). 15896: `CASE` affects the symbol the compiler creates, and "only on Unix" is the search case sensitive.
 - **Files:** a program which is not loaded yet is found by the name of its file (`nZ7hlJJ0N2REdHa4r4xLeA`), whose letters count on UNIX. A post on the Rocket community forum (`upper-and-lower-cases-10994`) names `FOLD-CALL-NAME` for this.
-- **Not found:** an example with a result; a note of the change of the default.
+- **Not found:** an example with a result for a version whose default is `CASE`; a note of the change of the default. The places are in [the list of searches](#mf-case-hash-octal-searched).
 
 <a id="mf-hash-in-names"></a>
 
@@ -2106,6 +2109,10 @@ These places were searched for the four sections above.
 - **Local:** every HTML page of `reference/micro-focus/` for `NOCASE`, `FOLD-CALL-NAME`, case-sensitive, `RECORD DELIMITER`, octal and 8 進, and for examples with `#` in a data name; the Enterprise COBOL 6.2 Language Reference.
 - **Mirrors:** the table of contents and 14 pages of Visual COBOL 12.0 (docs.rocketsoftware.com). amc.rocketsoftware.co.jp gave no answer. microfocus.com answered 403.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. For the name of a program the forum post above; for `#`, `RECORD DELIMITER` and `o"52"` only the pages above.
+- **Web, for the unquoted PROGRAM-ID with `CASE`:** WebSearch in English, Japanese and Chinese, also limited to the Rocket and OpenText communities, docs.rocketsoftware.com, amc.rocketsoftware.co.jp and microfocus.co.jp. Google, Bing and Yahoo! JAPAN were not searched, as no browser was available.
+  - Read: Rocket community 15896, 19454 and 20270 (no word on letters); the DB2 Application Building Guide 7 of IBM (`db2ax86`: `/case`, with `Program-ID. "static".` in quotation marks).
+  - Not read: OpenText community 516810 (came back empty; the search result says that the called program needs `$SET CASE` or the call needs capitals); Program Names and Entry Points of Visual COBOL 6.0 (`BKCYCYPACKS015`) and the Visual COBOL book for Java developers (microfocus.com, 403), of which the search result says that names are case-sensitive on UNIX; the comp.lang.cobol thread on narkive.com (503); amc.rocketsoftware.co.jp (certificate not verified). The Internet Archive was not reached for them.
+  - Examples read, without a result for this point: the function `mfexp` in the DB2 chapter (`dbedb2` of Net Express 5.0; GUID-60434FE1-BF4C-43DF-B7BA-732E3E47DEDE of Enterprise Developer 2.1), `$set case` with the literal of an `ENTRY`; `program-id. TestCases.` with `$set case` (GUID-1C55D4F2-0D69-4914-AF89-91B1842D6D63 of 11.0), which nothing calls by that name.
 
 <a id="mf-move-floating"></a>
 
@@ -3350,3 +3357,60 @@ Searched:
 - WebSearch in English, Japanese and Chinese: the same pages. IBM's APAR PH15434 has IGYDS1066-S, by which IBM discards such a REDEFINES in LINKAGE; that is IBM's compiler. A post of 2005 (gnucobol-users, msg00016) says that Micro Focus allows REDEFINES at any level, nothing on a record between.
 - A browser without a window, 5 queries each: Yahoo! JAPAN gave the CONSTANT and OCCURS clauses and the messages of Server Express 4.0 on amc.rocketsoftware.co.jp; Bing only pages on other subjects; Google a captcha; DuckDuckGo nothing.
 - Not read: microfocus.com and ibmmainframes.com (403), computer-programming-forum.com (an empty page).
+
+<a id="ms-locking-exclusive-input"></a>
+## LOCKING IS EXCLUSIVE of the directive MS and two OPENs for INPUT
+
+Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For sequential files without the clause, and for line sequential files, the pages contradict each other.
+
+| Source | What it says |
+| --- | --- |
+| HRLHLHDMSO01U913 (SELECT) and U914 (OPEN) of Visual COBOL 11.0 (ja), `yZSng6BUl67v~~gmjKzp_g` and `JgnZhOsLLx27ZxZqcgGV_g` of 12.0 (en), atamso 11.5.1 and 11.5.2 of Server Express 4.0 SP2, additional-topics-61 of the HP reprint: the same words | "For SEQUENTIAL and LINE SEQUENTIAL files only EXCLUSIVE locking is allowed"; there "the default LOCKING mode is EXCLUSIVE", for relative and indexed files AUTOMATIC; "If the NO LOCKING phase is specified EXCLUSIVE is implied". Nothing on INPUT |
+| Sharing Files on Multi-user Systems: HRLHLHPDF61F (VC 3.0 to 11.0 ja), `rdpPVTfcvdrCMCw5cFtigA` (12.0 en), lhpdf61f, language-reference-46 of the HP reprint | "A file which is in exclusive mode is open to one run unit only; any other run unit which attempts to access it receives a "File locked" error and is denied access" |
+| Default Record Locking: HRLHLHPDF61FU904, `QQTME9wy0w08DWvgfKjEDQ` (12.0 en) | INPUT has no lock; the SELECT can change it "only to Exclusive" for record sequential, relative and indexed files, and not for line sequential ones |
+| fhmusr 6.2 of Object COBOL 4.1, user-guide-35 of the HP reprint | "Your program cannot open a file in exclusive mode if another user is already accessing the file" |
+| HRLHLHCPRO01U019 | The rules hold between file connectors of one run unit too |
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
+
+<a id="dbspace-default-by-level"></a>
+## The default of DBSPACE at levels 7 to 11
+
+Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
+
+| Level | Source | What it says |
+| --- | --- | --- |
+| 7 | COBOL On-line Reference Version 1.0.19 of Microsoft COBOL 4.5, read in a third party's copy | Default NODBSPACE |
+| 8 | COBOL On-line Reference Version 1.3.01, Micro Focus and Microsoft 1992, read in a third party's copy | Default NODBSPACE; set by DBCS"2", NCHAR"2", JAPANESE"2", SAA, VSC2"2" and VSC2"3". "When VSC2 is specified without integer, VSC2"3" is assumed", and "4" is "Synonymous". Its pages of MF and COBOL370 do not name it |
+| 9 | system-reference-2-35 and 2-38 (B2433-90046, April 1994; default MF"9") | Default NODBSPACE; set by SAA, VSC2"2", VSC2"3" and COBOL370, not by MF |
+| 9 | `changes.1` of COBOL 3.2.20, "COMPATIBILITY ISSUES IN RELEASE V3.1", also in the notes of 4.1.10 | "The default is NCHAR(2) DBSPACE. For compatibility with previous products use NCHAR(1) NODBSPACE" |
+| 10 on | cyadir of Object COBOL 4.1, HRCDRHCDIR2J of later versions | "If integer is greater than 7, the default is DBSPACE. Otherwise, it is NODBSPACE"; set immediately by MF"integer" above 7 |
+
+- The note on 3.1 is later than the book of 1994 and speaks of this very change, so it wins for level 9. It confirms the help for level 8.
+- `COBOL370` sets it at level 8 too, by the book of level 9, as the help of level 8 is silent.
+- Level 8 has no CONVSPACE: the list of all topics of that help (`TOPIC_LIST.html` of cobol2.hlp at <https://dos-help.soulsphere.org/cobol2.hlp/>, read with curl) has CONFIRM, CONSTANT, CONVERTPTR, CONVERTRET and COPYEXT with their pages, and none for it. The book of level 9 has it as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34). The list of the help of level 7 was not read: the file is only on a disk image of a third party's collection. What level 8 does not have yet is taken as not there at level 7 either.
+- ENTCOBOL, OS390 and MVS set DBSPACE and DBCS"3" from their first book on, cyadir of Server Express 4.0 SP2 (level 12), to the pages of 12.0. The books of levels 10 and 11 do not have them, nor does the list of level 8.
+- COBOL370 "Must be 1" at levels 8 and 9 (help of level 8; system-reference-2-33); "2" is in cyadir of Object COBOL 4.1. At level 7 VSC2 has "1" to "3" and SAA no parameter.
+- XOPEN of level 8: no value is "4", and "National Character Support is enabled using the DBCS "3" directive"; NCHAR and JAPANESE of level 8: "2" "enables the DBSPACE directive", and no value is "2".
+- VSC2"2" "Sets the DBCS "1" and DBSPACE directives" in the helps of levels 7 and 8, and DBCS"2" from level 9 on (system-reference-2-34 and 2-44).
+- VSC2 and COBOL370 set DBSPACE with every product from level 9 on (system-reference-2-33 and 2-44; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1; HRCDRHCDIR76 and HRCDRHCDIR8L of 2.1 to 11.0): VSC2 "if integer > 1", COBOL370 with each value. VSC2 without a value is "3" at levels 7 to 9 and "4" later; COBOL370 without one is "1" at level 9, "1" and "2" on one page of cyadir of Object COBOL 4.1, and "2" later.
+- cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
+
+Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.
+
+<a id="mf-screen-group-clauses"></a>
+## Micro Focus: BELL, ERASE, BLANK LINE and SIGN at a group of the Screen Section
+
+Question: what these clauses do at a group. Two pages do not agree, so they are the points `USC051` and `USC052`.
+
+- HRLHLHPDF501 of Enterprise Developer 2.1: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed."
+- The page of each clause: "allowed only with elementary items" (HRLHLHPDF504, `BELL`; HRLHLHPDF50R, `SIGN`; HRLHLHPDF50S, `SIZE`), "only for elementary items" (HRLHLHPDF50A, `ERASE`; HRLHLHPDF505, `BLANK LINE`, where `BLANK SCREEN` "can be specified in any screen description entry").
+- The other clauses say that they apply to the items at group level (HRLHLHPDF502, 503, 507, 509, 50B, 50D to 50F, 50H, 50J, 50L, 50N to 50Q, 50U), or say nothing of groups (`BLANK WHEN ZERO`, HRLHLHPDF506; `JUSTIFIED`, HRLHLHPDF50G; `ZERO-FILL`, HRLHLHPDF50Y), so that HRLHLHPDF501 decides.
+
+Searched without an answer:
+
+- The same chapter in Object COBOL 4.1 (lrpdf5), COBOL for UNIX 5.0 (language-reference-39 to 41), Net Express 3.0 to 4.0, Server Express 1.0 to 4.0, Mainframe Express 2.5 and 3.0, Enterprise Developer 2.1 to 7.0, English and Japanese: the same sentences.
+- The messages of the compiler (emsynt of Server Express 1.0 to 4.0 SP2): none on such a clause at a group.
+- Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
+- The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
+- X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).

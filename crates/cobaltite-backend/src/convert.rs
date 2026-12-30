@@ -192,10 +192,20 @@ struct Builder {
 impl Builder {
     fn tokens(&mut self, all: &[TokenRef]) {
         let mut previous_end = 0usize;
+        let mut operands: FastMap<(Option<Rc<str>>, i32), usize> = FastMap::default();
         for t in all {
             if self.index.contains_key(&key(t)) {
                 continue;
             }
+            // A word which REPLACING or REPLACE wrote over a copybook is the one of its operand, with a tag.
+            let place = (t.start().resource().cloned(), t.start().position_in_file);
+            if t.has_tag(Tag::OVER_COPYBOOK) && !t.is_replacement() {
+                if let Some(&operand) = operands.get(&place) {
+                    self.index.insert(key(t), operand);
+                    continue;
+                }
+            }
+            operands.entry(place).or_insert(self.tokens.len());
             let ranges: Vec<_> =
                 t.ranges().iter().filter(|r| self.file.has(&r.start)).collect();
             let from_main = !ranges.is_empty() && !t.is_replacement();
@@ -307,9 +317,9 @@ fn expansions(all: &[TokenRef], b: &Builder) -> Vec<Expansion> {
     let (mut inside, mut in_line) = (false, false);
     for t in all {
         let Some(&token) = b.index.get(&key(t)) else { continue };
-        // What REPLACING puts into the text is the very token of that
-        // phrase, each time.
-        let replaced = !seen.insert(key(t)) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
+        // What REPLACING puts into the text is the token of that phrase, each time: the very one, or the one of its place
+        // (`Builder::tokens`).
+        let replaced = !seen.insert(token) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
         let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.file.name);
         if !(replaced && inside) && source.is_none() {
             if inside {

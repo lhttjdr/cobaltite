@@ -273,7 +273,7 @@ not supported: MOVE ALL to N, as no page tells how many character positions a nu
 | 31 文字を超える文字列の、数への転記 | 最後の 31 文字だけを数えた | 最後の 38 文字を数える |
 | 集団項目の `PICTURE` 句。たとえば `01 A PIC X(3).` の後に `02 B PIC X.` がある場合 | 動き、PICTURE は無視された。`A` の長さは `B` の長さだった | どの方言でも実行の前に拒否：`A cannot have a PICTURE clause, as it has items in it`。句を取り除くか、下の項目のレベル番号を変える |
 | `PIC **9` のように PICTURE に `*` がある項目の `BLANK WHEN ZERO`、レベル 11 までの版（`--dialect MF:SX-2.2`、`MF:NE-3.1`、`MF:OC-4.1`） | 動き、ゼロのとき項目は空白になった | 実行前に拒否される。これらの版の省略値は `NOBWZSTAR` だから：`BLANK WHEN ZERO cannot be given for the picture **9, which has *`。`BWZSTAR` を指定する（レベル 11）か、句を取る。Object COBOL 4.1 以前では `BWZSTAR` も `EARLY-RELEASE` が要るので拒否される |
-| `S` の付いた数字項目（`SIGN SEPARATE` も）、`DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目（`PICTURE` がなく `VALUE "ABC"` だけの項目も）、集団項目の `BLANK WHEN ZERO`。データ項目、報告書、画面のどれでも | `S` の付いた項目や、たいていの 2 進・パック 10 進項目に値を入れると異常終了した。`SIGN SEPARATE` では 5 も -5 も `S05` と表示した。値を入れなければ動いた。`COMP-1`、`INDEX`、`POINTER`、`X(3)`、集団項目も動いたが、句は働かなかった。IBM と RM/COBOL の短い `COMP` 項目も動いた。`cobaltite java` は異常終了しなかった。`S99` は 1 文字長い `S05` と表示し、`PIC 99 COMP` のあるプログラムのクラスは `javac` が拒否した | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
+| `S` の付いた数字項目（`SIGN SEPARATE` も）、`DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目（`PICTURE` がなく `VALUE "ABC"` だけの項目も）、集団項目（Micro Focus の画面節の集団項目を除く）の `BLANK WHEN ZERO`。データ項目、報告書、画面のどれでも | `S` の付いた項目や、たいていの 2 進・パック 10 進項目に値を入れると異常終了した。`SIGN SEPARATE` では 5 も -5 も `S05` と表示した。値を入れなければ動いた。`COMP-1`、`INDEX`、`POINTER`、`X(3)`、集団項目も動いたが、句は働かなかった。IBM と RM/COBOL の短い `COMP` 項目も動いた。`cobaltite java` は異常終了しなかった。`S99` は 1 文字長い `S05` と表示し、`PIC 99 COMP` のあるプログラムのクラスは `javac` が拒否した | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
 | `PIC SZZ9`、`S9,999`、`S99CR`、`SX(3)`：`9`、`V`、`P` 以外の記号と `S` | 最初に値を入れたときに異常終了した。値を入れなければ動いた | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) |
 | `cobaltite java`：Z がゼロで A の文字が数でないときの `DIVIDE A BY Z GIVING R ON SIZE ERROR …`、方言が Micro Focus か IBM の場合 | `ON SIZE ERROR` 句が実行された | `run` やコンパイルしたプログラムと同じく、プログラムが止まる：A を先に読む（Micro Focus ではエラー 163）。A にほかの文字が入り得るなら、`DIVIDE` の前に `IF A NUMERIC` で調べる |
 
@@ -512,7 +512,7 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 
 - `-(4)9` と `-9(4)` は符号を示し、`S9(4)` より 1 バイト長くなります。レコードの中の項目では、レコードの配置が変わります。負にならない数は `S` を取るだけで済みます。
 - `COMP` の集団の中では、項目に `USAGE DISPLAY` を書きます。
-- 集団項目（報告書と画面の集団も）では、その中の数の項目それぞれに句を書きます。
+- 集団項目（報告書と画面の集団も）では、その中の数の項目それぞれに句を書きます。Micro Focus の画面節の集団項目には書けます。そこでは[集団の中の数の項目に効きます](other-results.md#画面の集団項目の句)。
 - `COMP-1` と `COMP-2`：`ZZ9.99 BLANK WHEN ZERO` のような編集用の PICTURE の項目に転記します。
 - `INDEX`：`SET N TO X` のあと、数字項目 `N` を編集項目に転記します。`POINTER`：表示する数がないので、句を取ります。
 - `X(3)` のような PICTURE や、`PICTURE` のない `VALUE "ABC"`：句を取るか、`ZZ9` のような数の PICTURE を書きます。

@@ -90,7 +90,7 @@
   - `ACCEPTREFRESH` があると（HRCDRHCDIR10）、画面節の画面の `ACCEPT` の前に、`USING` の各項目がそのフィールドに転記され、`TO` だけのフィールドは空白かゼロになります。`FROM` と `TO` の両方を持つフィールドは、ページがどちらを優先するかを述べていないので `run` は拒否します。
   - `MS` の色 0 から 15（8 から 15 は前景で強調、背景で点滅）、`SPECIAL-NAMES` の `PRINTER IS` と `SWITCH-n` は以前から使えます。文字のない `PROMPT` はこれまでどおり空白を表示します。`MS` では、`NAMED` も `CHANGED` もない `EXHIBIT` は `EXHIBIT NAMED` です（HRLHLHDMSO01U911）。そこの位置指定、`ERASE`、`UPON` はまだ対応しておらず、拒否します。
   - `UNLOCK` は `LOCKING IS MANUAL` のロック（Server Express 4.0 SP2 の atamso）、つまり実行単位がそのファイルに保持しているすべてのロック（Visual COBOL 11.0 の HRLHLHPDFC0A）を解除します。ほかのファイルが同じパスを開いていなければ、状態を `00` にするだけです。ファイルは開いていなければならず、そうでなければ実行は終わります。ページにそれ以上の記述がないからです。`UNLOCK` のページは Micro Focus 自体のものなので、`MS` がなくても同じです。
-  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`START` の `LOCK` と `WAIT`、`READ` の `WAIT` は実行時に何も変えません。ロックの種類と `READ` の `LOCK` が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照してください。
+  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`START` の `LOCK` と `WAIT`、`READ` の `WAIT` は実行時に何も変えません。ロックの種類と `READ` の `LOCK` が意味を持つのは、1 つまたは 2 つの実行の 2 つのファイルが同じパスを開くときだけです。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照してください。`EXCLUSIVE` では、行順ファイルを除き、`INPUT` でも 2 つ目の `OPEN` は 9/065 になります（HRLHLHPDF61F、HRLHLHPDF61FU904）。
   - 位置も画面の句もない `DISPLAY` と `ACCEPT` はコンソールのままです。端末上では出力は同じです。
   - Server Express 4.0 SP2 の「Language Reference – Additional Topics」第 11 章（`atamso.htm`、日本語）には HRLHLHDMSO01 の規則がありますが、違いが 2 つあります：
     - `S9(5)` までの `COMP-0` を `PIC S9(4) COMP` にしており、そのメッセージ 1213（`emsynt.htm`）も同じですが、同じレベルの英語のページ（Net Express 5.0 と Server Express 4.0 SP2 の lhdmso01）と Visual COBOL 3.0 から 11.0 の HRLHLHDMSO01U906 は `S9(4)` です。そのため 5 桁のものはレベル 19（Visual COBOL 3.0）以降とレベルのないときは `DISPLAY` で、19 未満では拒否します：レベル 12 には両方があり、レベル 13 から 18 と 12 未満についてはそのようなページがここにありません。
@@ -433,7 +433,7 @@
 - Micro Focus の `DPC-IN-DATA`（Visual COBOL 11.0 の GUID-CBAA6E54）：`DECIMAL-POINT IS COMMA` のとき、デフォルトの `"XML"` では `XML GENERATE` が、`"JSON"` では `JSON GENERATE` が、`"ALL"` では両方が、数値の小数点をコンマで書きます。`NODPC-IN-DATA` ではどちらもそうしません。IBM では `JSON GENERATE` はこの句に「かかわらず」ピリオドを書き（Enterprise COBOL 6.4 の Language Reference）、`XML GENERATE` の小数のある数値は拒否したままです。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `LANGLEVEL"n"`、`MFLEVEL"n"`、`MF"n"`（HRCDRHCDIR4E）：1 からそのリリースのレベルまで、すべてのレベルを受け付けます。
-  - 予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定で（HRCDRHCDIR2J）、前後どちらにあっても `DBSPACE` を決める指令が優先します。
+  - 予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定で（HRCDRHCDIR2J）、前後どちらにあっても `DBSPACE` を決める指令が優先します。レベル 8 と 9 の製品には[別の規則](#製品ごとの-dbspace)があります。
   - `"10"` までは、30 文字を超えるデータ名を拒否します。ページがそれを切り詰めるとしているからです。レベル 11 の製品は除きます。そのページにこの記述はなく（cyadir）、語は 31 文字まで許されます（lrclan）。
   - レベル 10 までの製品では、どの指令があっても、30 文字を超える名前を拒否します。ファイルや手続きの名前も同じです。語は "not more than 30 characters" です（Object COBOL 4.1 の lrclan）。
   - `INITIALIZE` がポインタとオブジェクト参照を `NULL` にするのは、`"15"` 以上のとき、または `INITPTR` があるときだけです（[execution](execution.md)）。
@@ -442,7 +442,10 @@
   - 一覧に `MF` か `NOMF` がある `DIALECT` は、その前のレベルに取って代わります。
   - 拒否するもの：リリースのレベルでない数、レベル 10 と 11 での `"11"`（`EARLY-RELEASE` が必要なため。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）、指令の手引きが見つからなかった Net Express 3.0 と 3.1 での `"11"`、最初のコード行より後の指令。
   - テスト：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e`、`micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。設定のしかた：[input](../../using/input/README.md#レベルlanglevelmflevelmf)。
-- Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。`CASE` とともに指定された場合はどちらも拒否されます。
+- Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。
+- Micro Focus の `CASE`（HRCDRHCDIR1R）：ほかのプログラムの中にないプログラムの名前と `ENTRY` の名前は、大文字と小文字を区別します（`run.program-names = "same-case-outside"`）。内部プログラムの名前は区別しません（Enterprise Developer 2.1 の HRLHLHPDFX02）。
+  - `FOLD-CALL-NAME` と一緒に使うと、`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は `CASE` がないときと同じように変換されます。`SET … TO ENTRY` の名前は書いたとおりのままで（HRCDRHCDIR3F）、変換後の名前と比べます（`"upper-case-but-set"`、`"lower-case-but-set"`）。
+  - 名前は文のあるファイルの指令に従います。`ENTRY` の名前も同じです。
 - Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。
   - 1 桁目のタブは、既定の `SOURCETABSTOP`（HRCDRHCDIRCE）によって先にタブ位置まで展開されるため、その行はプログラムテキストで、そのタブ位置から始まります。`NO-SOURCETABSTOP` のときは、タブは空白より小さい 1 文字のままで、その行はコメント行です。
   - この順序をそのまま述べたページはありません。根拠は間接的です：Upgrading to Visual COBOL for Visual Studio 10.0 の「Building the project」（Upgrading_to_VC_for_VS_100.pdf の 15 ページ。Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 の 148～149 ページにも同じ文があり、HTML ページは GUID-66D06BD6）によると、COBOL のタブは 8 文字、IDE のタブは 4 文字なので、コード行が 8 桁目ではなく一連番号領域と標識領域（1～7 桁目）から始まることがあり、`SOURCETABSTOP(n)` でそれを直せます。n はコンパイル時にタブを展開する空白文字数です。つまり領域はタブを展開した後で決まります。
@@ -560,3 +563,18 @@ Micro Focus の `OUTDD` があると、`UPON` のない、または `SYSOUT` か
 | `TRACE` のある `READY TRACE` | `OUTDD` の有無にかかわらず実行しません |
 
 ほかの装置と `NOOUTDD` は、この指令がないときと同じです。テスト：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d`、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`。
+
+## 製品ごとの DBSPACE
+
+指令がないときの `DBSPACE` と、`MF"n"` がそれを変えるかどうかは、製品（`--dialect MF:LEVEL-8`）で決まります。調査の記録は [evidence](../../../evidence/micro-focus.md#dbspace-default-by-level) にあります。
+
+| 製品 | 既定 | `MF"n"`、`MFLEVEL"n"` |
+| --- | --- | --- |
+| レベル 7 まで | `NODBSPACE` | 変えない |
+| レベル 8（リリース 3.0） | `NODBSPACE` | 変えない |
+| レベル 9（リリース 3.1） | `DBSPACE` | 変えない |
+| レベル 10 以降 | `DBSPACE` | 7 より上は `DBSPACE` を設定する。7 までは `NODBSPACE` が既定 |
+
+- どの製品でも、`DBCS"2"`、`SAA`、値のない `VSC2` と 1 より大きい `VSC2`、`COBOL370` は `DBSPACE` を設定します（HRCDRHCDIR76、HRCDRHCDIR8L）。レベル 12 で加わった `ENTCOBOL`、`OS390`、`MVS` も設定します（HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）。`VSC2"1"`、`DBCS"3"`、`XOPEN` は設定しません。その後の `NODBSPACE` で元に戻ります。その多くは `DBCS` も設定します（[どのレベルか](national-dbcs.md)）。
+- `NODBSPACE` では、`NOCONVSPACE` がない限り、ソースの 2 バイト空白も 1 バイトの空白 2 個になります（[options.md](options.md)）。レベル 8 までは違います。`CONVSPACE` はレベル 9 からなので、ソースはそのままで、`$SET CONVSPACE` と `NOCONVSPACE` は拒否します。
+- プログラムで何が変わるか：[使い方の説明](../../using/directive-results.md#レベル-8-と-9-の製品の-dbspace)。

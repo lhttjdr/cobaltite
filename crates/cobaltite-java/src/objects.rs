@@ -487,7 +487,9 @@ impl<'a> Translator<'a> {
         // and cobolcompx, and of the exception number and the POINTER of "CompatibilityError",
         // "malloc" and "dealloc" of Base.
         let is_left = |k: &str| ["invoke", "add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
-        if calls_back && known.as_deref().is_none_or(is_left) {
+        // "active" and "finalize" ask whether such a program is executing (clentr01, clentr05).
+        let asks = |k: &str| ["active", "finalize"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        if calls_back && known.as_deref().is_none_or(|k| is_left(k) || asks(k)) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
         }

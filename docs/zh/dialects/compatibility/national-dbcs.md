@@ -53,13 +53,13 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - 级别 11 而没有 `platform`：拒绝，并提示写上 `DBCS"3"`，因为它在两个平台上都不是默认值。
 - 在 2.1 至 4.0（`MF:VC-2.1` 至 `MF:VC-4.0`，以及 `MF:LEVEL-16` 至 `MF:LEVEL-19`）中，`DBCS` 的页面在所有平台上都给出 `NODBCS`，所以 `UDI007` 在 Windows 上也适用。
 - 程序中有 `NODBCS` 时不涉及这个点，这些数据项被拒绝，因为没有页面说明此时它们是什么。
-- `SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。
+- `SAA`、不带值或值大于 1 的 `VSC2` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上、`XOPEN`，以及从级别 12 起的 `ENTCOBOL`、`OS390` 和 `MVS` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR76、HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）。级别 8 及以前，`VSC2"2"` 设置 `DBCS"1"`（Microsoft COBOL 4.5 和 5.0 的帮助），此时 `PIC G` 和 `PIC N` 被拒绝。以最后一个指令为准。
 
 字符和空格：
 
 - 字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。
 - 固定格式和可变格式的列按该代码页的字节计数，所以 EUC 的半角片假名占两列（FLAGEUC 的消息 1092，HRCDRHCDIRCH；HRLHLHINTR01U999）；IBM 和 GC 也一样（[input.md](../../using/input/README.md#源程序的编码)）。
-- 在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
+- 在 `DBSPACE`（`MF"7"` 以上的默认值；[级别 8 和 9 的产品](option-effects.md#各产品的-dbspace)）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。
 - `DBSPACE"MIXED"` 从 2.3 Update 1 起被接受；`MF:VC-2.3` 及以前拒绝，因为 2.3 的页面没有 MIXED（ED23 的 HRCDRHCDIR2J）。它是 `DBSPACE` 的一种形式，所以 DBCS 空格和填充与 `DBSPACE` 相同；它自己的规则只针对与 `SPACE` 的比较（HRCDRHCDIR2J）。
   - 在 `IF`、`EVALUATE` 和 `PERFORM UNTIL` 中，数据项与 `SPACE` 的等于或不等于比较按该页面进行。PIC G 或 N 的项，若每两个字节是一个 DBCS 空格或两个单字节空格，则等于 `SPACE`。字母数字项（也包括组项和引用修改的部分），若只含单字节空格和 DBCS 空格，则等于 `SPACE`；DBCS 空格可在任何字节位置，但须在项内。
   - 长度不同的两个数据项，在较短者的长度内没有差异时，若较长者的其余部分按上述规则等于 `SPACE`，则相等。
@@ -75,7 +75,7 @@ Micro Focus 的 UTF-8 数据项（`PIC U`、`U"…"`、`UX"…"`）在每个级�
 - `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
 - 把 DBCS 数据项 `MOVE` 到更长的字母数字项，只在 `NODBSPACE` 下执行，用 x"20" 填充（[证据](../../evidence/micro-focus.md#mf-dbcs-strictness)）：
   - `NODBSPACE` 时 DBCS 空格是两个单字节空格 x"2020"（HRCDRHCDIR2J），因此 HRLHLHDBCS16 的 DBCS 空格与 Mixed Data Items 的单字节空格是相同的字节。
-  - `DBSPACE`（`MF"7"` 以上的默认值）时拒绝：各页面互相矛盾（HRLHLHDBCS16 为 DBCS 空格，Mixed Data Items 为单字节空格，一般 `MOVE` 页面不允许这种 `MOVE`），消息列出这些页面。
+  - `DBSPACE`（`MF"7"` 以上以及级别 9 的产品的默认值）时拒绝：各页面互相矛盾（HRLHLHDBCS16 为 DBCS 空格，Mixed Data Items 为单字节空格，一般 `MOVE` 页面不允许这种 `MOVE`），消息列出这些页面。
   - 奇数个填充字节，即半个 DBCS 空格，被拒绝，因为没有页面说明。
   - 没有固定长度的发送项或接收项（引用修改、可变长度）被拒绝，因为填充多少要到运行时才知道。
 - DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。带引号的字面量即使含 DBCS 字符也被拒绝，因为它是字母数字的（HRLHLHDBCS01S015）；带引号的 NCHAR 字面量属于指令 `NCHAR`，它与 `DBCS` 互斥（HRCDRHCDIR4J）。

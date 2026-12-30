@@ -100,7 +100,7 @@ A unit of an incremental run is in one of these states:
 1. The output folder is removed and made.
 2. Each unit is analysed on its thread, which writes its unit file. The key is made after the parse and dropped if a file is newer than the start of the parse.
 3. Where two units have a program of one name, those units are analysed again with `@<unit>` in their ids.
-4. `shared` and `links` are made from all summaries. A called program which is not there gets `program:<name>`, or `missing:<name>` where a program which is there has that id and no CALL finds it (`S2 AS "EXTY"` with `CALL "S2"`, a call prototype, a program without a PROCEDURE DIVISION).
+4. `shared` and `links` are made from all summaries. Which programs a CALL gets to is asked in one place, `Scopes::reached` of `calls.rs`, by `within` of the summaries: the nearest scope which has the name (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87), and in it for Micro Focus a program before an ENTRY (ours: as cobaltite run; the pages give no order), as `programs_named` and `find_entry` of the run; where letters count, the summaries have `letters`, and without a program certain to have those of the CALL both are told (GRF-111); CALLS, PASSES, `ambiguous`, `not-found` and `linkage-memory` go by it (GRF-095 to 110). A called program which is not there, or which the caller cannot name, gets `program:<name>`, or `missing:<name>` where a program which is there has that id and no CALL finds it (`S2 AS "EXTY"` with `CALL "S2"`, a call prototype, a program without a PROCEDURE DIVISION).
 5. `graph.ndjson` is written from the unit files in the order of the units, then `schema.sql` and last `manifest.json`.
 
 ### An upper layer

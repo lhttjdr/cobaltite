@@ -175,11 +175,11 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
 - Done as the pages tell, when the source is read:
-  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere; in a source in UTF-8 it is refused where the number of spaces matters.
+  - `CONVSPACE` (26), the default from level 9 on, which brought it (up to level 8 it is refused, and the source stays as it is), with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere; in a source in UTF-8 it is refused where the number of spaces matters.
     - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
     - Refused in UTF-8: U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](../../evidence/README.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
-    - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
-    - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
+    - With `DBSPACE`, the default above `MF"7"` ([products of levels 8 and 9](option-effects.md#dbspace-by-product)), it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
+    - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2` without a value or above 1, `COBOL370`, `MF` above 7, and from level 12 on `ENTCOBOL`, `OS390` and `MVS` set `DBSPACE` (2I, 2J, 76, 8L, 9D, 91, 8Y), but `MF` not with a product of level 8 or 9.
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
   - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:

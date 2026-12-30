@@ -4044,3 +4044,59 @@ end program M.
 null
 --- told
 B is used, but it has no address
+=== calls-1395-ibm INITIALIZE of an occurrence whose number is in the storage which gets another address, IBM (Enterprise COBOL 6.4 Language Reference, pp. 264 352)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(6) value "999999".
+01 w2 pic x(6) external.
+01 v pic 9 value 2.
+procedure division.
+move "123456" to w2 call "S" using x v display w2 " " x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w2 pic x(6) external.
+linkage section.
+01 s0 pic x(6).
+01 g redefines s0.
+ 05 ge occurs 3.
+  10 a pic 9.
+  10 b pic 9.
+01 l redefines s0 pic 9.
+01 v pic 9.
+procedure division using s0 v.
+set address of s0 to address of w2 initialize ge(l) replacing numeric by v goback.
+end program S.
+--- out
+223456 999999
+=== calls-1396-behind INITIALIZE of an item and of a part of a parameter which goes beyond the argument (HRLHLHPDF90B HRLHLHEXAM04)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+ 05 x1 pic x value "a".
+ 05 filler pic x(5) value "bcdef".
+procedure division.
+call "S" using x1 display x "." goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 7.
+linkage section.
+01 l pic x.
+procedure division using l.
+display "in" initialize n l(1:n) display n goback.
+end program S.
+--- out
+in
+--- told
+L goes up to byte 7, but the program was called with something of 6 bytes

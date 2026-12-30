@@ -5048,3 +5048,456 @@ end program S.
 --- out
 before
 11234 .1234
+=== WHN-308a MF
+01 t typedef constant pic x.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 v1 usage t.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 vv pic 9 value 2.
+procedure division.
+initialize v(i) replacing numeric by vv
+display w
+--- out
+2x23y45z6
+=== WHN-308b MF
+01 t typedef constant pic x.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 v1 usage t.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 vv pic 9 value 2.
+procedure division.
+display "no"
+initialize v(i)
+display w
+--- told
+not yet: INITIALIZE of V, in which V1 would have to keep its value
+--- out
+=== WHN-309a GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "13542".
+procedure division.
+call "S" using x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 j pic 9 value 0.
+01 vv pic 9 value 3.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+01 tg redefines t.
+   02 ge occurs 2.
+      03 a pic 9.
+      03 b pic 9.
+   02 filler pic x.
+01 tl redefines t.
+   02 li pic 9.
+   02 filler pic x(4).
+procedure division using t.
+initialize i c(i) replacing numeric data by vv
+display i " " t
+move 1 to i
+move 5 to i c(i)
+display i " " t
+move "35142" to t
+move 1 to i
+move c(i) to i j c(i)
+display i j " " t
+move "13542" to t
+initialize ge(1) replacing numeric data by n(li)
+display t
+goback.
+end program S.
+--- out
+3 13342
+5 13345
+33 35342
+35542
+=== WHN-309b MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "13542".
+procedure division.
+call "S" using x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 j pic 9 value 0.
+01 vv pic 9 value 3.
+01 n5 value "34567".
+   02 n pic 9 occurs 5.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+01 tg redefines t.
+   02 ge occurs 2.
+      03 a pic 9.
+      03 b pic 9.
+   02 filler pic x.
+01 tl redefines t.
+   02 li pic 9.
+   02 filler pic x(4).
+procedure division using t.
+initialize i c(i) replacing numeric data by vv
+display i " " t
+goback.
+end program S.
+--- out
+3 33542
+=== WHN-310a GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '1354'
+--- told
+C goes up to byte 7, but the program was called with something of 6 bytes
+--- out
+3 1334
+=== WHN-310b MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '1354'
+--- out
+3 3354
+5 5354
+=== WHN-310c MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 vv pic 9 value 3.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 c pic 9 occurs 5.
+procedure division using p.
+initialize i c(i) replacing numeric data by vv
+display i " " c(1) c(2) c(3) c(4)
+move 1 to i
+initialize i c(i) replacing numeric data by 5
+display i " " c(1) c(2) c(3) c(4)
+goback.
+end program M.
+--- input
+format = 1
+parm = '13542'
+--- out
+3 3354
+5 5354
+=== WHN-320a MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2x23y45z6
+=== WHN-320b MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing alphanumeric by "q" numeric by 2
+display w
+--- out
+2q23y45z6
+=== WHN-320c MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+call "S" using tb i
+display w
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 tb.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 l pic 9.
+procedure division using tb l.
+initialize v(l) replacing numeric by 2
+goback.
+end program S.
+--- out
+2x23y45z6
+=== WHN-320d MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 k pic 9(10) value 5000000000.
+procedure division.
+display "before"
+initialize v(k) replacing numeric by 2
+display w
+--- told
+a subscript of V is 5000000000
+--- out
+before
+=== WHN-320e MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+01 k pic 9(10) value 0.
+procedure division.
+display "before"
+initialize v(k) replacing numeric by 2
+display w
+--- told
+a subscript of V is 0
+--- out
+before
+=== WHN-321a MF IBM ISO:1985 RM
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2x23x41x9
+=== WHN-321b MF IBM ISO:1985 RM
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2 alphanumeric by "q"
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2q23x41x9
+=== WHN-322 MF IBM ISO:1985 RM
+01 w pic x(12) value "1a2b3c4d5e6f".
+01 tb redefines w.
+   05 v occurs 2.
+      10 c occurs 3.
+         15 n pic 9.
+         15 x pic x.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2a2b2c4d5e6f
+=== WHN-323a MF IBM ISO:1985 RM
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i)
+display w
+--- out
+0x03y45z6
+=== WHN-323b MF IBM ISO:1985 RM
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+procedure division.
+initialize v(a(1))
+display w
+--- out
+0x03y45z6
+=== WHN-324 MF
+01 f value "x1y2z3w4".
+   02 fe occurs 2.
+      03 fi occurs 2.
+         04 filler pic x.
+         04 fa pic 9.
+01 fr redefines f.
+   02 filler pic x.
+   02 i pic 9.
+procedure division.
+initialize fe(i) replacing numeric by 7
+display f
+--- out
+x7x7z3w4
+=== WHN-325 MF
+--- java initialize v(i) numeric to value
+01 tb.
+   05 v occurs 3.
+      10 a pic 9 value 3.
+      10 x pic x.
+      10 b pic 9 value 4.
+01 w redefines tb pic x(9).
+01 i redefines tb pic 9.
+procedure division.
+move "1x93y45z6" to w
+initialize v(i) numeric to value
+display w
+--- out
+3x43y45z6
+=== WHN-326 MF IBM ISO:1985 RM GC
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+procedure division.
+move "2q2" to v(a(1))
+display w
+move 1 to a(1)
+move zero to v(a(1))
+display w
+move 1 to a(1)
+move spaces to v(a(1))
+display "[" w "]"
+--- out
+2q23y45z6
+0003y45z6
+[   3y45z6]
+=== WHN-327a GC
+--- run defect
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i) replacing numeric by 2
+display w
+--- out
+2x93y25z6
+=== WHN-327b GC
+--- run defect
+01 w value "1x93y45z6".
+   05 v occurs 3.
+      10 a pic 9.
+      10 x pic x.
+      10 b pic 9.
+procedure division.
+initialize v(a(1)) replacing numeric by 2
+display w
+--- out
+2x93y25z6
+=== WHN-327c GC
+--- run defect
+01 w.
+   05 vg occurs 3.
+      10 v.
+         15 a pic 9 value 1.
+         15 x pic x value "x".
+         15 b pic 9 value 9.
+procedure division.
+move 3 to a(2) move 4 to b(2)
+initialize v(a(1)) replacing numeric by 2
+display a(1) x(1) b(1) a(2) x(2) b(2) a(3) x(3) b(3)
+--- out
+2x93x21x9
+=== WHN-327d GC
+--- waits INITIALIZE of GnuCOBOL which finds the subscript again for each item
+01 w pic x(9) value "1x93y45z6".
+01 tb redefines w.
+   05 v occurs 3.
+      10 a pic 9.
+      10 filler pic x.
+      10 b pic 9.
+01 i redefines w pic 9.
+procedure division.
+initialize v(i)
+display w
+--- out
+0x93y45z6

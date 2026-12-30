@@ -443,6 +443,72 @@ def form_notes(other, rows, before, now):
     return out + [f"{key} left the list of open forms, and no row names it" for key in sorted(set(before) - set(now) - set(rows))]
 
 
+# ---- rows of the case tables whose tests do not go the way which the row names ----
+
+WAYS = {
+    "compiled": r"\bcompile|compiled|native|\.exe\b",
+    "java": r"java",
+    "check": r"\bcheck",
+    "graph": r"analyze|graph|flow",
+}
+EVERY_WAY = r"every_way|three_ways|all_ways|in_each_way"
+FN = re.compile(r"^( *)(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)", re.M)
+
+
+def functions(source):
+    """Name -> the text of each function, without its comments."""
+    source = re.sub(r"(^|\s)//[^\n]*", r"\1", source)
+    out = {}
+    for m in FN.finditer(source):
+        end = re.search(rf"^{m[1]}}}", source[m.start():], re.M)
+        out[m[2]] = source[m.start():m.start() + end.end()] if end else source[m.start():]
+    return out
+
+
+def reached(name, all_functions):
+    """The text of a test and of the functions of its file which it calls."""
+    seen, left = {}, [name]
+    while left:
+        f = left.pop()
+        if f in all_functions and f not in seen:
+            seen[f] = all_functions[f]
+            left += re.findall(r"\b(\w+)\b", seen[f])
+    return "\n".join(seen.values())
+
+
+def not_gone(changed, sources):
+    """Rows (table, header, cells) with `yes` for a way which no named test goes, as far as words tell. A test of a whole table is left out."""
+    out, known = [], {}
+    for table, header, cells in changed:
+        row = dict(zip(header, cells))
+        tests = [t.strip() for t in re.split(r"[;,] *", row.get("test", "")) if ".rs::" in t]
+        if not tests or any("_cases" in t.split(".rs::")[1] or "cases_" in t.split(".rs::")[1] or "[" in t for t in tests):
+            continue
+        text = ""
+        for test in tests:
+            file, name = test.split("::", 1)
+            if file not in known:
+                known[file] = functions(sources(file))
+            text += reached(name, known[file])
+        if not text or re.search(EVERY_WAY, text):
+            continue
+        ways = [way for way, words in WAYS.items() if row.get(way) == "yes" and not re.search(words, text)]
+        if ways:
+            out.append(f"{table.split('/')[-1]} {cells[0]}: {', '.join(ways)} `yes`, but {' and '.join(t.split('::')[1] for t in tests)} "
+                       "shows no call of it: call it, or write `read`")
+    return out
+
+
+def rows_changed(change):
+    out = []
+    for path in sorted(change.files):
+        if path.startswith(CASES) and path.endswith(".tsv"):
+            header, *lines = [line.split("\t") for line in change.new(path).splitlines()] or [[]]
+            added = change.added.get(path, set())
+            out += [(path, header, cells) for n, cells in enumerate(lines, 2) if n in added]
+    return out
+
+
 def not_in_guide(change):
     """New points no manual settles which the guide does not name: a program which ran before may stop there now."""
     out = []
@@ -497,7 +563,7 @@ def notes(change):
     """What is no fault, but goes into the report."""
     ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
     windows = [n for path in sorted(change.files) for n in on_windows(path, change.new(path), change.added.get(path, set()))]
-    return not_in_guide(change) + form_changes(change) + ends + windows
+    return not_in_guide(change) + form_changes(change) + not_gone(rows_changed(change), change.new) + ends + windows
 
 
 def form_changes(change):

@@ -6098,7 +6098,9 @@ class CobolFile {
      */
     private boolean isApartByNames(Path path, long[] number) {
         boolean writes = openedAs != OpenMode.INPUT;
-        String shares = !canBeShared(false) ? "" : !canBeShared(true) ? "u" : writes && !isByWords(Sharing.ALL_OTHER) ? "o" : "s";
+        // A reader which shares with no other keeps other readers out too (HRLHLHPDF61F).
+        boolean isAlone = !writes && shares.contains(Shares.NO_OTHER);
+        String how = isAlone ? "a" : !canBeShared(false) ? "" : !canBeShared(true) ? "u" : writes && !isByWords(Sharing.ALL_OTHER) ? "o" : "s";
         Path folder = Path.of("/var/tmp");
         String file = "cobaltite-" + Long.toHexString(number[0]) + "-" + Long.toHexString(number[1]) + "-";
         String ours = file + String.format("%016x", RunRecords.sum(RunLock.bytesOf(RunLock.resolved(path)))) + "-";
@@ -6111,7 +6113,7 @@ class CobolFile {
         boolean isApart = false;
         boolean isWithoutMark = false;
         try {
-            Path place = folder.resolve(ours + (writes ? "w" : "r") + shares);
+            Path place = folder.resolve(ours + (writes ? "w" : "r") + how);
             RunLock own = RunLock.ofThisRun(place);
             try {
                 namesLock = own != null ? own.another() : RunLock.take(place, false, RunLock.TRIES);
@@ -6130,12 +6132,12 @@ class CobolFile {
                     if (rest.startsWith(ours) || rest.equals(file + "gate")) {
                         continue;
                     }
-                    String how = rest.substring(rest.lastIndexOf('-') + 1);
-                    if (!how.startsWith("w") && !how.startsWith("r")) {
+                    String mark = rest.substring(rest.lastIndexOf('-') + 1);
+                    if (!mark.startsWith("w") && !mark.startsWith("r")) {
                         continue;
                     }
-                    // Two which only read go together, and those of this run were looked at before.
-                    if (!writes && !how.startsWith("w") || RunLock.ofThisRun(other) != null) {
+                    // Two which only read go together, but where one of them has the file for itself, and those of this run were looked at before.
+                    if (!writes && !isAlone && !mark.startsWith("w") && !mark.equals("ra") || RunLock.ofThisRun(other) != null) {
                         continue;
                     }
                     try {
@@ -6147,12 +6149,12 @@ class CobolFile {
                         warnOfNames(other, e);
                         continue;
                     }
-                    String theirs = how.substring(1);
-                    if (shares.isEmpty() || theirs.isEmpty() || writes && how.startsWith("w") && (shares.equals("o") || theirs.equals("o"))) {
+                    String theirs = mark.substring(1);
+                    if (isForNobody(how) || isForNobody(theirs) || writes && mark.startsWith("w") && (how.equals("o") || theirs.equals("o"))) {
                         return false;
                     }
                     // The records of a sequential file are written where they are, so it can go on.
-                    isRefused |= isKeyed() || shares.equals("u") || theirs.equals("u");
+                    isRefused |= isKeyed() || how.equals("u") || theirs.equals("u");
                 }
             } catch (IOException | java.nio.file.DirectoryIteratorException e) {
                 warnOfNames(folder, e);
@@ -6171,6 +6173,11 @@ class CobolFile {
                 gate.free();
             }
         }
+    }
+
+    /** Whether the file of a mark in the folder of the names shares with nobody. */
+    private static boolean isForNobody(String how) {
+        return how.isEmpty() || how.equals("a");
     }
 
     private void warnOfNames(Path place, Exception why) {

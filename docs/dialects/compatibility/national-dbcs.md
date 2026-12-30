@@ -71,8 +71,9 @@ Which level of `DBCS` applies:
 - At level 11 without a `platform`: refused, with the advice to give `DBCS"3"`, as it is the default on neither.
 - With 2.1 to 4.0 (`MF:VC-2.1` to `MF:VC-4.0`, and `MF:LEVEL-16` to `MF:LEVEL-19`) the page of `DBCS` gives `NODBCS` on every platform, so `UDI007` holds on Windows too.
 - With `NODBCS` in the program the point does not arise, and these items are refused, as no page tells what they are then.
-- `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
-  higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I).
+- `SAA`, `VSC2` without a value or above 1, and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
+  higher, `XOPEN`, and from level 12 on `ENTCOBOL`, `OS390` and `MVS` set `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR76, HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
+  Up to level 8 `VSC2"2"` sets `DBCS"1"` (helps of Microsoft COBOL 4.5 and 5.0), with which `PIC G` and `PIC N` are refused. The last directive counts.
 
 Characters and spaces:
 
@@ -81,7 +82,7 @@ Characters and spaces:
 - The columns of fixed and variable format count bytes of that code page, so an EUC katakana of half width takes
   two (FLAGEUC, message 1092, HRCDRHCDIRCH; HRLHLHINTR01U999); IBM and GC too ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
 - With `DBSPACE`, the default above
-  `MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
+  `MF"7"` ([products of levels 8 and 9](option-effects.md#dbspace-by-product)), the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
   (HRCDRHCDIR2J).
 - `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on; with `MF:VC-2.3` and before it is refused, as the page of 2.3 has no MIXED (HRCDRHCDIR2J of ED23). It is a form of `DBSPACE`, so the DBCS space and the padding are those of `DBSPACE`; its own rules are for comparisons with `SPACE` (HRCDRHCDIR2J).
   - In `IF`, `EVALUATE` and `PERFORM UNTIL`, a comparison for equal or not equal of a data item with `SPACE` follows the page. A PIC G or N item is equal to `SPACE` if each pair of bytes is a DBCS space or two single-byte spaces. An alphanumeric item (also a group or a reference-modified part) is equal to `SPACE` if it has only single-byte spaces and DBCS spaces, the DBCS spaces at any byte offset but within the item.
@@ -102,7 +103,7 @@ What the statements do with DBCS items:
   ([evidence](../../evidence/micro-focus.md#mf-dbcs-strictness)):
   - With `NODBSPACE` a DBCS space is two single-byte spaces, x"2020" (HRCDRHCDIR2J), so the DBCS spaces of
     HRLHLHDBCS16 and the single-byte spaces of Mixed Data Items are the same bytes.
-  - With `DBSPACE`, the default above `MF"7"`, it is refused: the pages conflict (DBCS spaces in HRLHLHDBCS16,
+  - With `DBSPACE`, the default above `MF"7"` and with a product of level 9, it is refused: the pages conflict (DBCS spaces in HRLHLHDBCS16,
     single-byte spaces in Mixed Data Items, no such `MOVE` in the general `MOVE` page), and the message names them.
   - An odd number of padding bytes, half a DBCS space, is refused, as no page tells it.
   - A sending or receiving item without a fixed length (reference modification, a variable length) is refused, as how much is padded is only known when it runs.

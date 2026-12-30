@@ -300,7 +300,7 @@ It shows `SCREW00035`. `PRODUCT-CODE` has the items of `PROD-CD`, and `PROD-CD` 
 - Set it with `$SET OLDCOPY` before the entries, with `--directives OLDCOPY`, or in a project with `directives = ['OLDCOPY']`. It counts up to `$SET NOOLDCOPY`. A `DIALECT` turns it off, so write it behind that.
 - `REPLACING` is done first, with the names as they are in the copybook. A phrase which takes the first entry away, `REPLACING ==01 OLD== BY == ==`, is for programs without `OLDCOPY`.
 - The names in the copybook which refer to its first entry do not change. For `DEPENDING ON N OF OLD`, write `REPLACING OLD BY` and your name.
-- For Pro\*COBOL such an item is in a copybook, so it cannot be a host variable ([EXEC SQL and COPY](input/procobol-options.md#procobol-exec-sql-in-copy)).
+- For Pro\*COBOL the description of such an item is in a copybook, so it cannot be a host variable ([EXEC SQL and COPY](input/procobol-options.md#procobol-exec-sql-in-copy)).
 
 **Who is affected.** Without `OLDCOPY` nothing changes. A program with `OLDCOPY` which has only these two forms runs. In the cases below the manuals do not tell the result, or it is not done yet. The program is then refused with a message that begins `not supported: COPY M with OLDCOPY`:
 

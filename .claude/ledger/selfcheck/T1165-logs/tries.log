@@ -20,7 +20,8 @@ PHC-002 [run] 1 '' a.cbl:9:36: not supported: the host variable P, whose entry i
 PHC-003a [run] 1 '' a.cbl:8:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at a.cbl: line 6 (DOT.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed 
 PHC-003b [run] 1 '' a.cbl:8:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at a.cbl: line 6 (LIT.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed 
 PHC-003c [run] 1 '' a.cbl:8:36: not supported: the host variable P, whose entry is partly in the COPY at a.cbl: line 6 (PICT.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not conta
-PHC-004 [run] 1 '' a.cbl:9:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at a.cbl: line 6, which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Ther
+PHC-004a [run] 1 '' a.cbl:9:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at a.cbl: line 6, which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Ther
+PHC-004b [run] 1 '' a.cbl:9:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at a.cbl: line 6, which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Ther
 PHC-005 [run] 1 '' a.cbl:9:38: not supported: the host variable P, whose entry is partly in the COPY at a.cbl: line 7 (NUM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contai
 PHC-006 [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of F is partly in the COPY at a.cbl: line 7 (PICM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not
 PHC-007 [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of G has its definition in the program and goes on in the COPY at a.cbl: line 6 (DOT.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not p
@@ -84,11 +85,53 @@ PHC-045a [run] 0 'hello\n'
 PHC-045b [run] 0 'hello\n' 
 PHC-045c [run] 0 'hello\n' 
 PHC-045d [run] 0 'inner\n' 
-PHC-045e [run] 1 '' a.cbl:10:59: P is ambiguous: it has 2 definitions // a.cbl:10:59: P is ambiguous
+PHC-045e [run] 1 '' a.cbl:10:59: P is ambiguous: it has 2 definitions, and the CALL of COBOL which WHENEVER ... DO CALL becomes (Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13) sees those in copybooks of COPY too; give the item a name which no other one has, or move it to an item  // a.cbl:10:59: P is ambiguous
 PHC-046 [run] 1 '' a.cbl:7:59: not supported: the bytes of SQLCA, as no page settles whether COMP5=YES of Pro*COBOL makes the COMP items which SQLLIB writes (SQLCA, ORACA, SQLDA, SQLCODE) COMP-5, in another order of the bytes (Visual COBOL 12.0, wsr1742952511382 and cpe174295251
 PHC-047 [run] 1 '' a.cbl:10:53: not supported: the host variable SELDSC, as the entry of SQLDNUM is in a copybook of COPY (DSC.cpy: line 2), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not co
-PHC-048 [run] 0 'N COMP-5\n' 
+PHC-048a [run] 1 '' a.cbl:6:8: not supported: N, a binary item whose entry is partly in the COPY at a.cbl: line 6 (P9.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2
+PHC-048b [run] 1 '' a.cbl:6:8: not supported: N, a binary item whose entry is partly in the COPY at a.cbl: line 6 (V1.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2
+PHC-048c [run] 1 '' a.cbl:6:8: not supported: V, an item with VARYING, which has a binary length, and whose entry is partly in the COPY at a.cbl: line 6 (VAR0.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to
+PHC-048d [run] 1 '' a.cbl:7:8: not supported: N, a binary item whose PICTURE needs ML, which is in the COPY at a.cbl: line 6 (ML.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for W
+PHC-048e [run] 1 '' a.cbl:7:12: not supported: N, a binary item whose entry is partly in the COPY at a.cbl: line 7 (P9.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.
+PHC-048f [run] 1 '' a.cbl:8:8: not supported: N, a binary item whose PICTURE needs MB, which is in the COPY at a.cbl: line 6 (MB.cpy: line 1), with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for W
 PHC-049 [run] 1 '' a.cbl:8:36: not supported: the host variable P, whose entry is partly in the COPY at a.cbl: line 6 (PICM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not conta
+PHC-050a [run] 0 'COMP-5\n' a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PI
+PHC-050b [run] 0 'COMP-5\n' a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PI
+PHC-050c [run] 0 'COMP-5\n' a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PI
+PHC-050d [run] 0 'COMP-5\n' a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PI
+PHC-050e [run] 0 'COMP-5\n' a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PI
+PHC-051a [run] 0 'COMP-5\n' 
+PHC-051b [run] 0 'COMP-5\n' 
+PHC-051c [run] 0 'COMP\n' 
+PHC-051d [run] 0 'COMP-5\n' 
+PHC-051e [run] 0 'COMP-5\n' 
+PHC-052a [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (its text is replaced by REPLACE at a.cbl: line 6), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command sho
+PHC-052b [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (ELNP.cpy: line 2), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of H
+PHC-052c [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (ELN.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Ho
+PHC-052d [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (ELN.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Ho
+PHC-052e [run] 1 '' a.cbl:11:36: not supported: the host variable P, whose entry is written by the COPY at a.cbl: line 7, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of
+PHC-052f [run] 0 'world\n' 
+PHC-052g [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (E05.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Ho
+PHC-052h [run] 1 '' a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (E05.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Ho
+PHC-053a [run] 1 '' a.cbl:10:36: not supported: the host variable R, as the entry of F is partly in the COPY at a.cbl: line 7 (PICM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should no
+PHC-053b [run] 1 '' a.cbl:12:36: not supported: the host variable R, as the entry of F2 is in a copybook of COPY (ONEF.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain def
+PHC-054a [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of A is in a copybook of COPY (WH.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definit
+PHC-054b [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of T5 is in a copybook of COPY (TYP.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain defin
+PHC-054c [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of MAX-LEN is in a copybook of COPY (K78.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain 
+PHC-054d [run] 1 '' a.cbl:9:36: not supported: the host variable P, as the entry of MAX-LEN is in a copybook of COPY (K78.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain 
+PHC-055a [run] 0 'hello\nworld\n' 
+PHC-055b [run] 0 'world\n' 
+PHC-055c [run] 0 'world\n' 
+PHC-056a [run] 1 '' a.cbl:10:36: P is ambiguous: it has 2 definitions, and the entry of one goes on in the COPY at a.cbl: line 6 (PICM.cpy: line 1), which Pro*COBOL does not read (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11. // a.cbl:10:36: P is ambiguous
+PHC-056b [run] 1 '' a.cbl:9:36: P is ambiguous: it has 2 definitions, and the entry of one goes on in the COPY at a.cbl: line 6 (PICM.cpy: line 1), which Pro*COBOL does not read (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1 // a.cbl:9:36: P is ambiguous
+PHC-056c [run] 0 'world\n' 
+PHC-057 [run] 0 'world\n' 
+PHC-058a [run] 0 'RAN\n' 
+PHC-058b [run] 1 '' a.cbl:8:8: not supported: P has DBCS characters, as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)
+PHC-058c [run] 0 'RAN\n' 
+PHC-059a [run] 1 '' a.cbl:10:36: not supported: the host variable P, as the entry of BASE-LEN is in a copybook of COPY (BASE.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not conta
+PHC-059b [run] 1 '' a.cbl:10:36: not supported: the host variable P, as the entry of OLD is in a copybook of COPY (ELEM.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain de
+PHC-059c [run] 1 '' a.cbl:16:36: not supported: the host variable P, as the entry of MAX-LEN is in a copybook of COPY (GL78.cpy: line 1), which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contai
 --- as the message says
 OLC-067-program [run] 0 'RAN\n' 
 OLC-067-member [run] 0 'RAN\n' 
@@ -140,11 +183,16 @@ PHC-003c-member [run] 0 'RAN\n'
 PHC-003c-member [compile -o made] 0  
 PHC-003c-member [java -o .] 0  
 PHC-003c-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
-PHC-004-program [run] 0 'RAN\n' 
-PHC-004-member [run] 0 'RAN\n' 
-PHC-004-member [compile -o made] 0  
-PHC-004-member [java -o .] 0  
-PHC-004-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-004a-program [run] 0 'RAN\n' 
+PHC-004a-member [run] 0 'RAN\n' 
+PHC-004a-member [compile -o made] 0  
+PHC-004a-member [java -o .] 0  
+PHC-004a-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-004b-program [run] 0 'RAN\n' 
+PHC-004b-member [run] 0 'RAN\n' 
+PHC-004b-member [compile -o made] 0  
+PHC-004b-member [java -o .] 0  
+PHC-004b-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
 PHC-005-program [run] 0 'RAN\n' 
 PHC-005-member [run] 0 'RAN\n' 
 PHC-005-member [compile -o made] 0  
@@ -310,6 +358,76 @@ PHC-049-member [run] 0 'RAN\n'
 PHC-049-member [compile -o made] 0  
 PHC-049-member [java -o .] 0  
 PHC-049-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-052b-program [run] 0 'RAN\n' 
+PHC-052b-member [run] 0 'RAN\n' 
+PHC-052b-member [compile -o made] 0  
+PHC-052b-member [java -o .] 0  
+PHC-052b-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-052c-program [run] 0 'RAN\n' 
+PHC-052c-member [run] 0 'RAN\n' 
+PHC-052c-member [compile -o made] 0  
+PHC-052c-member [java -o .] 0  
+PHC-052c-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-052d-program [run] 0 'RAN\n' 
+PHC-052d-member [run] 0 'RAN\n' 
+PHC-052d-member [compile -o made] 0  
+PHC-052d-member [java -o .] 0  
+PHC-052d-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-052g-program [run] 0 'RAN\n' 
+PHC-052g-member [run] 0 'RAN\n' 
+PHC-052g-member [compile -o made] 0  
+PHC-052g-member [java -o .] 0  
+PHC-052g-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-052h-program [run] 0 'RAN\n' 
+PHC-052h-member [run] 0 'RAN\n' 
+PHC-052h-member [compile -o made] 0  
+PHC-052h-member [java -o .] 0  
+PHC-052h-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-053a-program [run] 1 '' a.cbl:8:36: R is not defined
+PHC-053a-member [run] 1 '' a.cbl:8:36: R is not defined
+PHC-053a-member [compile -o made] 1  a.cbl:8:36: R is not defined
+PHC-053a-member [java -o .] 1  a.cbl:8:36: R is not defined
+PHC-053a-member [check] 1  a.cbl:8:36: problem: R is not defined
+PHC-053b-program [run] 1 '' a.cbl:8:36: R is not defined
+PHC-053b-member [run] 1 '' a.cbl:8:36: R is not defined
+PHC-053b-member [compile -o made] 1  a.cbl:8:36: R is not defined
+PHC-053b-member [java -o .] 1  a.cbl:8:36: R is not defined
+PHC-053b-member [check] 1  a.cbl:8:36: problem: R is not defined
+PHC-054a-program [run] 0 'RAN\n' 
+PHC-054a-member [run] 0 'RAN\n' 
+PHC-054a-member [compile -o made] 0  
+PHC-054a-member [java -o .] 0  
+PHC-054a-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-054b-program [run] 0 'RAN\n' 
+PHC-054b-member [run] 0 'RAN\n' 
+PHC-054b-member [compile -o made] 0  
+PHC-054b-member [java -o .] 0  
+PHC-054b-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-054c-program [run] 0 'RAN\n' 
+PHC-054c-member [run] 0 'RAN\n' 
+PHC-054c-member [compile -o made] 0  
+PHC-054c-member [java -o .] 0  
+PHC-054c-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-054d-program [run] 0 'RAN\n' 
+PHC-054d-member [run] 0 'RAN\n' 
+PHC-054d-member [compile -o made] 0  
+PHC-054d-member [java -o .] 0  
+PHC-054d-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-059a-program [run] 0 'RAN\n' 
+PHC-059a-member [run] 0 'RAN\n' 
+PHC-059a-member [compile -o made] 0  
+PHC-059a-member [java -o .] 0  
+PHC-059a-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-059b-program [run] 0 'RAN\n' 
+PHC-059b-member [run] 0 'RAN\n' 
+PHC-059b-member [compile -o made] 0  
+PHC-059b-member [java -o .] 0  
+PHC-059b-member [check] 0  a.cbl:8:36: remark: P is given a value, but it is never used [DAT001]
+PHC-059c-program [run] 1 '' a.cbl:14:8: the length of P is not known: bad repetition (MAX-LEN) in picture X(MAX-LEN) // a.cbl:16:36: not supported: P, as it does not have storage of its own, nor is it a parameter
+PHC-059c-member [run] 1 '' a.cbl:14:8: the length of P is not known: bad repetition (MAX-LEN) in picture X(MAX-LEN) // a.cbl:16:36: not supported: P, as it does not have storage of its own, nor is it a parameter
+PHC-059c-member [compile -o made] 1  a.cbl:14:8: the length of P is not known: bad repetition (MAX-LEN) in picture X(MAX-LEN) // a.cbl:16:36: not supported: P, as it does not have storage of its own, nor is it a parameter
+PHC-059c-member [java -o .] 1  a.cbl:14:8: the length of P is not known: bad repetition (MAX-LEN) in picture X(MAX-LEN) // a.cbl:16:36: not supported: P, as it does not have storage of its own, nor is it a parameter
+PHC-059c-member [check] 0  a.cbl:14:17: uncertain: bad repetition (MAX-LEN) in picture X(MAX-LEN)
 --- analyze
 []
 === suites

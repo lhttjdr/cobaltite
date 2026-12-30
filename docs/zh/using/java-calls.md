@@ -16,6 +16,7 @@ cobaltite java --dialect MF MAIN.cbl -o generated
 | `EXTERNAL` 数据项作为实参，被调用的程序又用其名字修改它，或者相反 | 两处修改丢失一处 | 两者是同一存储 |
 | 数据项作为实参，被调用程序的外层程序的 `GLOBAL` 声明部分（或它调用的程序）又修改它 | 两处修改丢失一处 | 两者是同一存储 |
 | `GLOBAL` 声明部分、方法或 entryCallback 调用或取消（`CANCEL`）还在运行的程序 | 该程序重新开始，数据丢失 | 运行以 `cobaltite run` 的消息结束；`RECURSIVE` 程序可以再次调用，每次调用有自己的形参 |
+| Micro Focus 中，entryCallback 的名字是运行的第一个程序，并对它使用 `active` 或 `finalize` | `active` 得到 0，`finalize` 销毁该对象 | `active` 得到 1（clentr01）；`finalize` 使运行结束，因为该程序正在执行（clentr05） |
 | 数据项作为实参，被调用的程序又通过指针（`SET ADDRESS OF`）访问它 | 两处修改丢失一处 | 两者是同一存储 |
 | 带下标的实参 `USING I T(I)`，被调用的程序修改 `I` | 值进入另一个元素 | `CALL` 时的那个元素 |
 | 实参的下标或引用修改越界，而被调用的程序不读取它；或 `BY CONTENT` 且该程序不存在 | 执行被调用的程序或 `ON EXCEPTION` | 运行在 `CALL` 处结束；请在 `CALL` 之前给下标、起始位置或长度一个范围内的值 |

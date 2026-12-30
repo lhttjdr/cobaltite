@@ -115,7 +115,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
@@ -183,7 +183,7 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   "gzip"}`, or `{"form": "jsonl", "compression": "none"}` with `--units-plain`; the `file` of each
   unit names its own file.
 - A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
-  names a program which no unit has get `not-found` when `graph.ndjson` and `upsert.jsonl` are
+  finds no program in any unit get `not-found` when `graph.ndjson` and `upsert.jsonl` are
   written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 

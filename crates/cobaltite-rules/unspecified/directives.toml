@@ -57,13 +57,6 @@ scope = "MF"
 what = "which directives NOACU sets back after ACU"
 searched = "GUID-E09B1605 (ACU) of Visual COBOL, which tells what ACU sets but not what NOACU gives back"
 
-[UDI005]
-name = "unspecified.directives.fold-call-name-with-case"
-class = "unknown"
-scope = "MF"
-what = "how program names are matched with FOLD-CALL-NAME together with CASE"
-searched = "HRCDRHCDIR3F (FOLD-CALL-NAME) and HRCDRHCDIR1R (CASE) of Visual COBOL; neither tells the other"
-
 [UDI009]
 name = "unspecified.directives.numcheck-binary"
 class = "unknown"
@@ -512,6 +505,7 @@ what = "which program a CALL or CANCEL finds with the whole name of a program wh
 searched = "GUID-E0DE015B (IDENTIFIERLEN) of Visual COBOL 11.0 and its page of 12.0, which speak of identifier names; COBCH1006 of the messages of 12.0, by which the word is cut; HRCDRHCDIR99 (TRUNCCALLNAME), whose default does not cut the name of CALL; HRLHLHPDF902 (CALL), by which the system then looks for a file with that name, whose name is that of the user"
 
 [retired]
+UDI005 = "how program names are matched with FOLD-CALL-NAME together with CASE: settled by HRCDRHCDIR3F, which tells the names it folds, and that a .obj file needs CASE with it, so they are folded (T0997)"
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"
 UDI042 = "proposed by the inventory (T0356) for a test of CMPR2, the same place as UDI032 (T0361)"
@@ -529,4 +523,5 @@ UDI060 = "proposed by the inventory (T0356) as UDI007 for AUTOCLOSE of PREPROCES
 
 # The names which they had: a setting which still has one is told why it went away.
 [retired-names]
+"unspecified.directives.fold-call-name-with-case" = "UDI005"
 "unspecified.directives.init-connect-fails" = "UDI012"

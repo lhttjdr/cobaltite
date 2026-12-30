@@ -2,17 +2,18 @@
 id: T0816
 title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
 short: DBSPACE
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.3
 progress: 0
-worktree: /home/demo/Workspaces/koopa-rs-t0816-dbspace-cblproto
-branch: t0816-dbspace-cblproto
+worktree: ../koopa-rs-t0651-exclusive
+branch: t0651-exclusive
 depends: [T0813]
 claims: [default of DBSPACE]
 commits: []
+batch: 299
 ---
 
 ## Brief
@@ -22,6 +23,8 @@ Compare the default of DBSPACE with the pages of each level up to 11 (B2433-9004
 ## Time
 
 - 2026-12-29 12:06 → 12:07 runtime-engineer, read only; put aside for T1115
+
+- 2026-12-30 08:41 → (open) runtime-engineer
 
 ## Log
 

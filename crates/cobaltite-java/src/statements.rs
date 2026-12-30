@@ -796,6 +796,7 @@ impl<'a> Translator<'a> {
                 let Some(item) = to.item.filter(|_| to.part.is_none() && to.cut.is_none()) else { return unsupported(s) };
                 // In an area the bytes which the IR has go there as they are.
                 if self.is_viewed(item) {
+                    let to = &self.found_once(to, pieces.len())?;
                     let area = self.area_of(item, to)?;
                     for (offset, bytes) in pieces {
                         let text = crate::areas::characters(bytes);
@@ -871,6 +872,16 @@ impl<'a> Translator<'a> {
         Ok(Some(Place { subscripts, address, ..t.clone() }))
     }
 
+    /// The place of an operation which finds it once, and which Java writes in so many lines: the first of them can change a subscript, which can
+    /// be in what is set, so each is in a local variable then. GnuCOBOL finds them again for each item (measured with cobc 3.2, WHN-327), and so do
+    /// the lines.
+    fn found_once(&mut self, to: &Place, lines: usize) -> Result<Place> {
+        match lines > 1 && self.ir.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol {
+            true => self.held_at(to),
+            false => Ok(to.clone()),
+        }
+    }
+
     /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes
     /// which the IR has for the items it sets, put into each of these items. `to` is where `item` is: its subscripts are those of each of them.
     fn initialize_replacing(&mut self, item: ItemId, to: &Place, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
@@ -879,6 +890,7 @@ impl<'a> Translator<'a> {
             let name = self.program.items[item].name.as_deref().unwrap_or("FILLER");
             return self.no(format!("INITIALIZE {name} REPLACING, as it has OCCURS or REDEFINES"));
         }
+        let to = &self.found_once(to, all.len())?;
         let base = self.program.items[item].layout.map_or(0, |l| l.offset) as usize;
         for (offset, bytes) in pieces {
             let mut at = *offset;

@@ -80,7 +80,7 @@ impl Gen<'_> {
             return;
         }
         let program = self.alloca("i32");
-        let k = self.call("i32", "cbl_find_entry", &format!("ptr %ctx, ptr {name}, i64 {len}, i1 true, ptr {program}"));
+        let k = self.call("i32", "cbl_find_entry", &format!("ptr %ctx, i32 {}, ptr {name}, i64 {len}, i1 true, ptr {program}", self.program));
         let id = self.value();
         self.line(format!("{id} = load i32, ptr {program}"));
         // The program and the entry point in one number.
