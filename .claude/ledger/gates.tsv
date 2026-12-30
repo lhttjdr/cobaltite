@@ -1013,3 +1013,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:47	T1213	submit	design	feasibility-checker	round 2, tip of t1213-debugging: P22 to P26; the end of the clause is found by the name of its program instead of a count; matrix 1552 cells	
 2026-12-30 16:48	T1217	submit	design	feasibility-checker	round 2, tip of t1217-plain-write: P26 to P30, the narrow rule (table Asked in design/files.md), 60 rows; matrix 506 cells	
 2026-12-30 16:48	T1221	submit	design	T1189-author	f1d39771e in t1221-jacoco: the two sentences of the row section, COV-134 to 136; model with ALTER and empty sections: 20641 zeros, 4152 ones, none wrong; the code of the record is begun	
+2026-12-30 16:50	T1197	submit	code	coder T1197	6a84a586f on 0d633e669: the 11 points of review 1; compiles without warnings, docs tests green; NO program executed (no machine), one collected command in the task file	

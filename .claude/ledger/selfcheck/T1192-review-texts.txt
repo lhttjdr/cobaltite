@@ -265,3 +265,86 @@ SET @S = CONCAT('CREATE LOGIN L WITH PASSWORD = ''', @B, ''''); SET @B = 'Secret
 SET S = CONCAT('SET ENCRYPTION PASSWORD = ''', 'Secret9')
 BEGIN EXECUTE IMMEDIATE REPLACE('ALTER USER U IDENTIFIED BY #', '#', 'Secret9'); END;
 SELECT A FROM T WHERE B = 1; UPDATE S SET C = 2, PASSWORD = 'Secret9'
+# --- round 4
+EXEC (N'CREATE LOGIN L WITH PASSWORD = ''' + CONCAT('Sec', 'Secret9') + '''')
+EXEC (CONCAT(CONCAT('CREATE LOGIN L WITH PASS', 'WORD = '''), 'Secret9', ''''))
+EXEC (CONCAT_WS('', 'CREATE LOGIN L WITH PASSWORD = ''', 'Secret9', ''''))
+EXEC (CONCAT_WS(' ', 'CREATE LOGIN L', 'WITH PASSWORD', '=', QUOTENAME('Secret9', '''')))
+EXEC (REPLACE(REPLACE('CREATE LOGIN #L WITH PASSWORD = ''#P''', '#L', 'L'), '#P', 'Secret9'))
+SET @S = REPLACE(REPLACE(@S, '#L', 'L'), '#P', 'Secret9'); EXEC (@S)
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ''#'''; SET @S = REPLACE(@S, '#', 'Secret9'); EXEC (@S)
+SET @S = 'CREATE LOGIN L WITH PASSWORD = '''; SET @S += 'Secret9'; EXEC (@S)	told
+SET @S = 'CREATE LOGIN L WITH PASSWORD = '''; SET @S = @S + 'Secret9'''; EXEC (@S)	told
+SET @S = TRANSLATE('CREATE LOGIN L WITH PASSWORD = ''abc''', 'abc', 'Secret9')
+SELECT @S = STRING_AGG(X, '') FROM (VALUES ('CREATE LOGIN L WITH PASSWORD = '''), ('Secret9')) V(X)
+SET @S = IIF(1 = 1, 'CREATE LOGIN L WITH PASSWORD = ''Secret9''', '')
+SET @S = CASE WHEN 1 = 1 THEN 'CREATE LOGIN L WITH PASSWORD = ''' ELSE 'X' END + 'Secret9'''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ''' + CASE WHEN 1 = 1 THEN 'Secret9' ELSE 'Secret9' END + ''''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ''' + (SELECT 'Secret9') + ''''
+SET @S = ('CREATE LOGIN L WITH PASSWORD = ''') + ('Secret9') + ''''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ''' + ISNULL(@X, 'Secret9') + ''''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ''' + LTRIM(RTRIM('Secret9')) + ''''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = N' + '''' + 'Secret9' + ''''
+SET @S = 'CREATE LOGIN L WITH PASSWORD = ' + '''Sec' + 'Secret9' + ''''
+SET @S = FORMATMESSAGE('ALTER LOGIN %s WITH PASSWORD = %s', 'L', QUOTENAME('Secret9', ''''))
+SET @S = FORMATMESSAGE(@F, 'L', 'Secret9'), @F = 'CREATE LOGIN %s WITH PASSWORD = ''%s'''
+EXEC xp_sprintf @S OUTPUT, 'CREATE LOGIN %s WITH PASSWORD = ''%s''', 'L', 'Secret9'
+RAISERROR('CREATE LOGIN %s WITH PASSWORD = ''%s''', 0, 1, 'L', 'Secret9')
+EXEC @P 'L', 'Secret9'
+EXEC @R = @P 'L', 'Secret9'
+EXEC @P @loginame = 'L', @x = 'Secret9'
+EXEC @P 'L', Secret9
+EXECUTE @P 'L', @B; SET @B = 'Secret9'
+EXEC @P;1 'L', 'Secret9'
+INSERT INTO T EXEC @P 'L', 'Secret9'
+EXEC sp_cursoropen @cursor = @C OUTPUT, @stmt = N'SELECT PWDENCRYPT(@b)', @paramdef = N'@b sysname', @b = 'Secret9'
+EXEC sp_prepexecrpc @H OUTPUT, N'[sys].[sp_addlogin]', N'L', N'Secret9'
+EXEC sp_cursorprepexec @H OUTPUT, @C OUTPUT, N'@b sysname', N'SELECT PWDENCRYPT(@b)', 2, 8193, @N OUTPUT, 'Secret9'
+EXEC sp_cursorprepare @H OUTPUT, N'@b sysname', N'SELECT PWDENCRYPT(''Secret9'')', 1
+BEGIN OPEN C FOR 'SELECT A FROM T WHERE B = F(''IDENTIFIED BY '' || :B)' USING 'Secret9'; END;
+BEGIN OPEN C FOR S USING 'Secret9'; END;
+BEGIN EXECUTE IMMEDIATE 'ALTER USER U IDENTIFIED BY "' || REPLACE('Secret9', '"', '') || '"'; END;
+BEGIN EXECUTE IMMEDIATE 'BEGIN P(:A); END;' USING A, 'Secret9'; END;	told
+BEGIN EXECUTE IMMEDIATE CONCAT(CONCAT('ALTER USER U IDENTIFIED BY "', 'Secret9'), '"'); END;
+BEGIN EXECUTE IMMEDIATE 'ALTER USER ' || 'U' || CHR(32) || 'IDENTIFIED' || ' BY ' || 'Secret9'; END;
+BEGIN DBMS_SQL.PARSE(C, CONCAT('ALTER USER U IDENTIFIED BY ', 'Secret9'), 1); END;
+UPDATE T SET B = 1 ALTER LOGIN L WITH NAME = V, L.PASSWORD = 'Secret9'
+UPDATE T SET B = 1; ALTER LOGIN L WITH NAME = V, PASSWORD = 'Secret9'
+SELECT A FROM T WHERE B = 'SECRET' OPEN MASTER KEY DECRYPTION BY PASSWORD = 'Secret9'
+SELECT A FROM T WHERE B = 'CREATE LOGIN L WITH PASSWORD = ''Secret9''' AND C = 1
+SELECT A FROM T WHERE B = 'ALTER USER U IDENTIFIED BY Secret9' AND PASSWORD = 'x'
+SELECT A FROM T WHERE B = 'EXEC sp_addlogin ''L'', ''Secret9''' AND PASSWORD = 'x'
+SELECT A FROM T WHERE B = CONCAT('SET ENCRYPTION PASSWORD = ''', 'Secret9') AND PASSWORD = 'x'
+SELECT A FROM T WHERE PASSWORD = CONCAT('zzz', 'zzz')
+SELECT A FROM T WHERE PASSWORD = 'zzz' AND B = CONCAT('a', 'b')
+UPDATE T SET PASSWORD = REPLACE('zzz', 'a', 'b') WHERE A = 1
+SELECT A FROM T WHERE B = 'PASSWORD' AND PASSWORD = 'zzz'
+SELECT A FROM T WHERE B = 'IDENTIFIED BY' AND PASSWORD = 'zzz'
+EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY Secret9 */ PROFILE P'	told
+EXEC ('CREATE LOGIN L WITH PASSWORD = ''Secret9'' -- PASSWORD = ''Secret9''')	told
+EXEC MINE 'CREATE LOGIN %s WITH PASSWORD = ''%s''', 'L', 'Secret9'
+EXEC DBO.RUN_SQL N'ALTER LOGIN L WITH PASSWORD = @P', 'Secret9'
+EXEC DBO.RUN_SQL @SQL = N'ALTER LOGIN L WITH PASSWORD = @P', @VALUE = 'Secret9'
+CALL MINE('ALTER USER U IDENTIFIED BY :P', 'Secret9')
+BEGIN PKG.RUN('ALTER USER U IDENTIFIED BY :P', 'Secret9'); END;
+BEGIN PKG.RUN(REPLACE(S, 'x', 'y'), 'Secret9'); END;	told
+BEGIN DBMS_SQL.PARSE(C, 'BEGIN SP(''IDENTIFIED BY '' || :P); END;', 1); DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9'); END;
+SET @F = 'CREATE LOGIN %s WITH PASSWORD = ''%s'''; SET @S = FORMATMESSAGE(@F, 'L', 'Secret9'); EXEC (@S)
+SET @S = REPLACE(@F, '#', 'Secret9'), @F = 'ALTER LOGIN L WITH PASSWORD = ''#'''
+DECLARE @F VARCHAR(99) = 'ALTER LOGIN L WITH PASSWORD = ''#'''; EXEC (REPLACE(@F, '#', 'Secret9'))
+DECLARE @F VARCHAR(99) = 'ALTER LOGIN L WITH PASSWORD = ''#'''; DECLARE @S VARCHAR(99) = REPLACE(@F, '#', 'Secret9'); EXEC (@S)
+SET @S = REPLACE(:N, '#', 'Secret9'); EXEC (@S)
+EXEC xp_sprintf @S OUTPUT, 'CREATE LOGIN %s WITH PASSWORD = ''%s''', 'L', 'Secret9'; EXEC (@S)
+EXEC master..xp_sprintf @S OUTPUT, @F, 'L', 'Secret9'; EXEC (@S)
+EXEC xp_cmdshell 'x Secret9'	told
+EXEC xp_regwrite 'HKEY_LOCAL_MACHINE', 'K', 'DefaultPassword', 'REG_SZ', 'Secret9'
+EXEC sp_rename 'Secret9', 'b'	told
+EXEC sp_addrole 'R', 'Secret9'	told
+EXEC sp_help_x 'Secret9'
+EXEC sp_droplogin 'a' EXEC sp_addlogin 'L', 'Secret9'
+EXEC sp_getapplock 'a', 'b'; CREATE LOGIN L WITH PASSWORD = 'Secret9'
+EXEC msdb.dbo.sysmail_add_account_sp 'a','b','c','d','e','SMTP',25,'U','x','Secret9'
+SELECT @F = 'ALTER LOGIN L WITH PASSWORD = ''#''', @S = REPLACE(@F, '#', 'Secret9')
+SET @F = 'ALTER LOGIN L WITH PASSWORD = ''#'''; SET @S = REPLACE(@F, '#', 'Secret9')
+SET @F = 'ALTER LOGIN L WITH PASSWORD = ''#'''; SET @S = REPLACE(@F, '#', 'Secret9'); EXEC (@S)
+EXEC MINE('ALTER LOGIN L WITH PASSWORD = @P', 'Secret9')

@@ -824,3 +824,4 @@ batch	task	first review	cause of each return
 303	T1203	return	design round 1: other dialects, call prototype; ten rows of others deleted
 303	T1221	return	design round 4: ALTER and an empty section, two sentences
 302	T0614	return	code round 1 (before the run): mixed dialects, a user rule file, kinds of receiver
+302	T1192	return	design round 4: rule per statement; made one for the whole block
