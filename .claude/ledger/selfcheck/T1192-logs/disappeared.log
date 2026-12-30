@@ -81,10 +81,10 @@
 61	narrow form: the query of a cursor
 	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***
 	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x
-	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
-	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
 	old open c for select a from t where password = '***'
 	new open c for select a from t where password = 'x'
+	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
+	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
 36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
 	old SET @PWD = *** W
 	new SET @PWD = CASE W
@@ -97,8 +97,8 @@
 	new EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''''''''''''''))'')')
 	old EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
 	new EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
-	old EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
-	new EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
+	old EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', ''''***'''')'')')
+	new EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', '''''''''''''''')'')')
 31	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
 	old E q'[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
 	new E q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
@@ -129,10 +129,10 @@
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (values)
 	old begin execute immediate q'[create user u identified by *** 'p' profile p]'; end;
 	new begin execute immediate q'[create user u identified by values '***' profile p]'; end;
-1	NOT EXPLAINED E
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
 	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
 	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
-1	NOT EXPLAINED EN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
 	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
 	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
@@ -157,10 +157,10 @@
 	new N EXEC sp_addlogin 'L', '***' END
 	old EGIN EXEC sp_addlogin 'L', '***' ***
 	new EGIN EXEC sp_addlogin 'L', '***' END
-1	NOT EXPLAINED E
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
 	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
 	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
-1	NOT EXPLAINED EN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
 	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
 	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)

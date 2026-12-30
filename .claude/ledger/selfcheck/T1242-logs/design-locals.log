@@ -1,0 +1,11 @@
+loc MF:VC-11.0 run : 1 13:1: the length of D is not known: the rules of MF do not tell the size of USAGE STRING / 13:1: not supported: DECLARE D AS STRING = "ABC", as it does not have storage of its own, nor is it a parameter / 13:51: not supported: D
+loc MF:VC-11.0 check : 0 13:1: uncertain: the length of D is not known: the rules of MF do not tell the size of USAGE STRING / 13:57: remark: N is used, but never given a value [DAT003]
+loc MF run : 1 13:1: the length of D is not known: the rules of MF do not tell the size of USAGE STRING / 13:1: not supported: DECLARE D AS STRING = "ABC", as it does not have storage of its own, nor is it a parameter / 13:51: not supported: D
+loc MF check : 0 13:1: uncertain: the length of D is not known: the rules of MF do not tell the size of USAGE STRING / 13:57: remark: N is used, but never given a value [DAT003]
+loc2 MF:VC-11.0 run : 1  error: 13:18: Incomplete parse. Last successful match: managedTypeName < typeName < declareStatement < managedStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text wh
+loc2 MF:VC-11.0 check : 1  error: 13:18: Incomplete parse. Last successful match: managedTypeName < typeName < declareStatement < managedStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text wh
+loc3 MF:VC-11.0 run : 3 13:64: N does not have a valid number in it, but X"20202020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+loc3 MF:VC-11.0 check : 0 13:57: remark: X is given a value, but it is never used [DAT001] / 13:88: remark: N is used, but never given a value [DAT003]
+loc4 MF:VC-11.0 run : 0 @bc
+loc4 MF:VC-11.0 check : 0 13:113: remark: D is binary, which not all compilers can use in STRING [PRT001]
+loc5 MF:VC-11.0 run : 1  error: 13:48: Incomplete parse. Last successful match: managedTypeName < typeName < declareStatement < managedStatement < statement < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text wh

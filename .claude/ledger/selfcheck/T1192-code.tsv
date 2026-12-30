@@ -3,7 +3,7 @@ reader	P1: every output with the text of a statement asks cobaltite_core::passwo
 reader	P1: three places did not ask and were found by trying: the warning about COPY INTO, columns 73 to 80 in lint SQL008, comments of the program kept in Java; corrected (PWD-025, 026, 027)	crates/cobaltite-parser/src/preprocessing/copy_include.rs ; crates/cobaltite-lint/src/rules/sql.rs ; crates/cobaltite-java/src/comments.rs
 reader	P1: no text of a statement: parser errors (only positions), check, flow, uses, layout, dialects, batch (test), flow trace (names of COBOL). LSP sends the messages of check and lint and the names under the pointer (by reading). The source itself: parse, query, HTML of coverage; the class of Java holds the statement it executes: told in the guide	apps/cobaltite-lsp/src/analysis.rs:308 ; apps/cobaltite-cli/src/coverage_report.rs:387 ; apps/cobaltite-cli/tests/json.rs
 valid	P2: 100 forms with the page of each: quotes, N'...', hashed, host variable, several lines, comments, lower case, OLD_PASSWORD, credentials, connection strings, dynamic texts, joined with + and ||. REKEY is in neither reference (searched in the three texts)	crates/cobaltite-core/tests/data/sqlserver-db2-passwords.txt ; crates/cobaltite-core/src/password/rows.txt ; selfcheck/T1192-logs/precheck.log
-valid	P4: a column PASSWORD or SECRET in SELECT, UPDATE, WITH, CREATE TABLE, a table SWIFT, a value sp_password, GRANT ON sp_setapprole stay (PWD-020). In a statement which is no query or change of rows PASSWORD = 'x' is hidden: told in the guide	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; selfcheck/T1192-logs/precheck.log
+valid	P4: the value of a column PASSWORD or SECRET in one plain SELECT, INSERT, UPDATE, DELETE stays (PWD-020), and in the query of a cursor (PWD-033); a table SWIFT, a value sp_password, GRANT ON sp_setapprole too. What is hidden without need is told in the guide (PWD-038)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; design/openesql-passwords.md
 refusal	none new: nothing is refused	none
 claim	P3: the database, the answers of a description and the Java class get the text with the password: the answers in the test are for it, and the class has it in CobolSql.statement	crates/cobaltite-interp/tests/sql/cases.rs ; apps/cobaltite-cli/tests/json.rs ; selfcheck/T1192-logs/precheck.log
 claim	P5: Rust and Java read the same rows (test compares both lists) and show the same for more than 50000 texts, cut at each place, at each place of a text and in each notation	crates/cobaltite-java/tests/descriptions.rs ; selfcheck/T1192-logs/rust-against-java.log
@@ -13,44 +13,50 @@ told	P6: sql.md (section renamed, example tested), json.md, graph-export README 
 question	two places answer alike: Rust and Java by one test over all forms; a list of names: another database's name is read too, on purpose	design/openesql-passwords.md
 question	a page named: the sentence after it (KEY_SOURCE and IDENTITY_VALUE to be stored securely; WITH HINT is given back by GETHINT, so it is shown)	docs/evidence/sql.md
 reader	P7: a skipped part is cut from the whole statement (without_passwords of semantics), for unknown, format, not understood, index.json and the desktop; the IR messages about a part use it too. Every form alone and in an IF went through unknown, format, ir, java, check --for, lint, export (PWD-037). Other callers of in_statement get a whole statement (grep)	crates/cobaltite-semantics/src/syntax.rs ; crates/cobaltite-ir/src/syntax.rs ; apps/cobaltite-cli/tests/json.rs ; selfcheck/T1192-logs/precheck.log
-valid	P8: each form at 25 places of a text in 14 notations, about 30900 texts, 0 with a password (matrix); host variables which hold a statement behind a query or INSERT (PWD-036)	selfcheck/T1192-matrix.tsv ; crates/cobaltite-core/tests/data/combinations.rs ; selfcheck/T1192-logs/precheck.log
+valid	P8: each form at 25 places of a text in 14 notations, about 30900 texts, 0 with a password (matrix); every host variable can hold a statement (PWD-036)	selfcheck/T1192-matrix.tsv ; crates/cobaltite-core/tests/data/combinations.rs ; selfcheck/T1192-logs/precheck.log
 valid	P9: U&, BX, q quotes of Oracle, PWD in both quotes, doubled, empty, not closed, sp_addlogin;1, brackets with ]] (PWD-029 to 032)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; selfcheck/T1192-logs/precheck.log
-valid	P10: the query of DECLARE CURSOR, OPEN FOR, a view, EXEC and OPENQUERY, UPDATE and INSERT in a block, MERGE stay readable (PWD-033)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; selfcheck/T1192-logs/precheck.log
-claim	limits told in the guide in three languages: a variable of PL/SQL or SQL PL, the command of xp_cmdshell (PWD-035 pins that it is shown)	docs/using/input/sql.md ; docs/zh/using/input/sql.md ; docs/ja/using/input/sql.md
+valid	P10: the query of DECLARE CURSOR and OPEN ... FOR stays readable (PWD-033); in a view, EXEC, OPENQUERY, a block and MERGE it is hidden without need, by decision of review 2 (PWD-038)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt
 cause	return 1: the dimension "place of the statement in the text" (with "part or whole") was missing: the reader decided by the first word of the text it was given, and I tried each form only alone and first. The matrix has it now, and the test makes every combination	selfcheck/T1192-matrix.tsv
-control	return 1, ; ends a query: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a variable by its use: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a variable as what it is used: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a statement in SELECT @S =: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a word begins a query: dropped alone, red: passwords_in_host_variables_of_dynamic_statements passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_of_statements_of_oracle_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, CREATE and the like end a query: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, COPY INTO: dropped alone, red: passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, SET ENCRYPTION: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, SET only with ENCRYPTION: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, as before the parenthesis: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, WITH and BY PASSWORD =: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a declared variable: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, AS before the type: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a type with a schema: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, the number of a procedure: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a comment in a comment: dropped alone, red: passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, comments not even: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, quotes given to a function: dropped alone, red: passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, an expression after an option: dropped alone, red: passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, contiguous: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a host variable holds a statement: dropped alone, red: passwords_in_host_variables_of_dynamic_statements passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls-return1.log
-control	return 1, not in a query: dropped alone, red: passwords_in_host_variables_of_dynamic_statements passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_of_statements_of_oracle_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a marker holds a statement: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a host variable holds a statement: dropped alone, red: passwords_in_host_variables_of_dynamic_statements passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls-return1.log
-control	return 1, not in a query: dropped alone, red: passwords_in_host_variables_of_dynamic_statements passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_of_statements_of_oracle_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a marker holds a statement: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls-return1.log
-control	return 1, U&: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return1.log
-control	return 1, q quotes: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, a value in quotes: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, quotes written twice in the literal: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, an empty value: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1, literals opened by their place: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_statements_of_oracle_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
-control	return 1: OPEN MASTER KEY, ADD SIGNATURE, VALUES behind BY, ; within parentheses, ]] in a literal, Statement before another part: no test turned red, so these conditions were taken out	selfcheck/T1192-logs/controls-return1.log
+valid	P11: words of a query which begin none (event of a trigger, name of a database or credential), and CREATE, BACKUP, CALL as a column: what stands before a value decides nothing any more; 33 beginnings x 8 functions and 25 x 38 statements, alone and in EXEC, 2164 texts: 0 shown, 1223 at e01cda0fa, 979 at b3038e6fc (PWD-039)	selfcheck/T1192-matrix.tsv ; crates/cobaltite-core/tests/data/combinations.rs
+valid	P12: SELECT @H = PWDENCRYPT(...), UPDATE SET @H =, WHERE @N =, SET @B +=, CASE, CONCAT; literal and host variable (PWD-034, 039)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; crates/cobaltite-core/src/password.rs
+valid	P13: values of a dynamic text by place, by name in any order, by host variable, with an unknown text: sp_executesql, sp_prepexec, sp_execute, EXEC (...) AT, EXECUTE IMMEDIATE ... USING (PWD-040)	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; crates/cobaltite-core/src/password.rs
+claim	no value which e01cda0fa or b3038e6fc hid is shown now but in the narrow form (query of a cursor): 52661 texts through the three readers; the other parts which are no longer hidden are words and signs (U&, CASE, END)	selfcheck/T1192-logs/disappeared.log
+claim	limits told in the guide in three languages: a variable of PL/SQL or SQL PL, xp_cmdshell (PWD-035), a comment within the statement	docs/using/input/sql.md ; docs/zh/using/input/sql.md ; docs/ja/using/input/sql.md
+cause	return 2: the reader decided by the words around a value when it may be SHOWN, so each word with a second meaning was a gap. Turned round: in doubt hidden, one narrow form is shown. Search: is_plain and is_column are the only places which show a value beside a word of the list	crates/cobaltite-core/src/password/rows.rs ; design/openesql-passwords.md
+control	return 2, PLAIN shown at all: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN only the whole statement: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN first word: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN OPEN C FOR: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN FOR SELECT: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN AT and FOR of Pro*COBOL: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN no text with a statement: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN no function or procedure: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN no variable: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN no word of another statement: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN one SET: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, COLUMN needed: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, COLUMN table and parentheses: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, COLUMN comma only with SET: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC a password is a parameter: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_behind_everything	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC a text not known: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables passwords_behind_everything	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC only then: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC ? in the text: dropped alone, red: passwords_behind_everything	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC text by name: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC definitions by name: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC EXEC gate: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN CURSOR in DECLARE: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, PLAIN no ; within: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, COLUMN comma directly: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, DYNAMIC of Oracle in a literal: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, VARIABLE +=: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_behind_everything	selfcheck/T1192-logs/controls-return2.log
+control	return 2, VARIABLE names in a value: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, EXPRESSION ends at a word: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, EXPRESSION quotes of a function: dropped alone, red: passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return2.log
+control	return 2, EXPRESSION a number: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, LABEL: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_behind_everything	selfcheck/T1192-logs/controls-return2.log
+control	return 2, WORD beside a literal: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, WORD of an executed procedure: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
+control	return 2, EXPRESSION a sole word: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return2.log
 control	@ before a parameter: dropped alone, red: each_row_of_the_list_hides_its_argument passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	a named argument has no place: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	semicolon parts: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log

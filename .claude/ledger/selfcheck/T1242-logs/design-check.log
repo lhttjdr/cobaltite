@@ -1,1 +1,239 @@
 ## r1.py
+multiply MF run plain: 0 001003001 / 00010 / 0006
+multiply MF run inner: 1 13:15: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:71: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:140: T (FUNCTION NUMVAL (P (1:1))) is alpha
+comp MF run plain: 0 0002 / 0002 / 0002
+comp MF run inner: 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:146: K (FUNCTION NUMVAL (P (1:1))) is alpha
+comp IBM run plain: 0 0002 / 0002 / 0002
+comp IBM run inner: 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:146: K (FUNCTION NUMVAL (P (1:1))) is alpha
+comp GC run plain: 0 0002 / 0002 / 0002
+comp GC run inner: 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:146: K (FUNCTION NUMVAL (P (1:1))) is alpha
+twodim MF run plain: 0 121111
+twodim MF run inner: 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+twodim IBM run plain: 0 121111
+twodim IBM run inner: 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+twodim GC run plain: 0 121111
+twodim GC run inner: 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+partsub MF run : 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+partsub IBM run : 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+partsub GC run : 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+lens MF run : 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic
+lens IBM run : 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic
+lens GC run : 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmetic
+qual MF run plain: 0 001002001
+qual MF run inner: 1 13:10: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+qual IBM run plain: 0 001002001
+qual IBM run inner: 1 13:10: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+qual GC run plain: 0 001002001
+qual GC run inner: 1 13:10: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic
+mvlit MF check plain: 0 13:55: remark: "abcde" does not fit in X (FUNCTION NUMVAL (Q)), which has 3 characters [DAT006]
+mvlit MF check inner: 0 13:14: remark: "ab" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006] / 13:61: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvlit IBM check plain: 0 13:55: remark: "abcde" does not fit in X (FUNCTION NUMVAL (Q)), which has 3 characters [DAT006]
+mvlit IBM check inner: 0 13:14: remark: "ab" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006] / 13:61: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvlit GC check plain: 0 13:55: remark: "abcde" does not fit in X (FUNCTION NUMVAL (Q)), which has 3 characters [DAT006]
+mvlit GC check inner: 0 13:14: remark: "ab" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006] / 13:61: remark: "abcde" does not fit in X (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvown MF check plain: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (Q)) (1:2), which has 2 characters [DAT006] / 13:60: remark: "abc" does not fit in X (2) (1:2), which has
+mvown MF check inner: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006] / 13:66: remark: "abc" does not fit in X (2) (1:2), whic
+mvown IBM check plain: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (Q)) (1:2), which has 2 characters [DAT006] / 13:60: remark: "abc" does not fit in X (2) (1:2), which has
+mvown IBM check inner: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006] / 13:66: remark: "abc" does not fit in X (2) (1:2), whic
+mvown GC check plain: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (Q)) (1:2), which has 2 characters [DAT006] / 13:60: remark: "abc" does not fit in X (2) (1:2), which has
+mvown GC check inner: 0 13:15: remark: X is given a value, but it is never used [DAT001] / 13:15: remark: "abc" does not fit in X (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006] / 13:66: remark: "abc" does not fit in X (2) (1:2), whic
+mvnum MF check plain: 1 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: problem: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+mvnum MF check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvnum IBM check plain: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" is not a number, but it is moved to T (FUNCTION NUMVAL (Q)), which is numeric [DAT007]
+mvnum IBM check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvnum GC check plain: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" is not a number, but it is moved to T (FUNCTION NUMVAL (Q)), which is numeric [DAT007]
+mvnum GC check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))), which has 1 character [DAT006]
+mvnumown MF check plain: 0 13:14: remark: T is given a value, but it is never used [DAT001]
+mvnumown MF check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006]
+mvnumown IBM check plain: 0 13:14: remark: T is given a value, but it is never used [DAT001]
+mvnumown IBM check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006]
+mvnumown GC check plain: 0 13:14: remark: T is given a value, but it is never used [DAT001]
+mvnumown GC check inner: 0 13:14: remark: T is given a value, but it is never used [DAT001] / 13:14: remark: "ab" does not fit in T (FUNCTION NUMVAL (P (1:1))) (1:2), which has 1 character [DAT006]
+cmp MF check plain: 0 13:91: remark: X (FUNCTION NUMVAL (Q)) (1:2) can never be equal to "001" [DAT005] / 13:134: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+cmp MF check inner: 0 13:36: remark: T (FUNCTION NUMVAL (P (1:1))) can never be equal to "001" [DAT005] / 13:103: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005] / 13:146: remark: X (2) (1:2) can never be equal to "00
+cmp IBM check plain: 0 13:91: remark: X (FUNCTION NUMVAL (Q)) (1:2) can never be equal to "001" [DAT005] / 13:134: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+cmp IBM check inner: 0 13:36: remark: T (FUNCTION NUMVAL (P (1:1))) can never be equal to "001" [DAT005] / 13:103: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005] / 13:146: remark: X (2) (1:2) can never be equal to "00
+cmp GC check plain: 0 13:91: remark: X (FUNCTION NUMVAL (Q)) (1:2) can never be equal to "001" [DAT005] / 13:134: remark: X (2) (1:2) can never be equal to "001" [DAT005]
+cmp GC check inner: 0 13:36: remark: T (FUNCTION NUMVAL (P (1:1))) can never be equal to "001" [DAT005] / 13:103: remark: X (FUNCTION NUMVAL (P (1:1))) (1:2) can never be equal to "001" [DAT005] / 13:146: remark: X (2) (1:2) can never be equal to "00
+init MF check plain: 1 13:12: remark: T is given a value, but it is never used [DAT001] / 13:62: problem: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+init MF check inner: 0 13:12: remark: T is given a value, but it is never used [DAT001]
+init MF run plain: 0 13:62: warning: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+init MF run inner: 0 13:68: warning: "ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)
+initown MF check plain: 0 13:12: remark: T is given a value, but it is never used [DAT001]
+initown MF check inner: 0 13:12: remark: T is given a value, but it is never used [DAT001]
+initown MF run plain: 1 13:12: not supported: T (FUNCTION NUMVAL (Q)) (1:2)
+initown MF run inner: 1 13:12: not supported: T (FUNCTION NUMVAL (P (1:1))) (1:2)
+timesown MF run plain: 1 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, but has to be an integer / 13:78: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is not a number / 13:78: T (2) (1:2) is not a num
+timesown MF run inner: 1 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, but has to be an integer / 13:84: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is not a number / 13:84: T (2) (1:2) 
+timesown IBM run plain: 1 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, but has to be an integer / 13:78: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is not a number / 13:78: T (2) (1:2) is not a num
+timesown IBM run inner: 1 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, but has to be an integer / 13:84: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is not a number / 13:84: T (2) (1:2) 
+timesown GC run plain: 1 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, but has to be an integer / 13:78: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (Q)) (1:2) is not a number / 13:78: T (2) (1:2) is not a num
+timesown GC run inner: 1 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, but has to be an integer / 13:84: T (2) (1:2) is alphanumeric, but has to be an integer / 13:9: T (FUNCTION NUMVAL (P (1:1))) (1:2) is not a number / 13:84: T (2) (1:2) 
+addown MF run plain: 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:50: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:75: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cann
+addown MF run inner: 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:56: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:81: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric
+addown IBM run plain: 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:50: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:75: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cann
+addown IBM run inner: 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:56: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:81: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric
+addown GC run plain: 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:50: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:75: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cann
+addown GC run inner: 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:56: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:81: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric
+## r2.py
+proto idx MF run : 0 abcz  abc
+proto fit MF run plain: 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto fit MF run inner: 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto fit MF check plain: 0 20:16: uncertain: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto fit MF check inner: 0 20:16: uncertain: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto short MF run plain: 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto short MF run inner: 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto short MF check plain: 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto short MF check inner: 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto num MF run plain: 1 20:38: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto num MF run inner: 1 20:38: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto numbad MF run : 1 20:16: the CALL of S does not fit its call prototype: T (2) is not described as the parameter L of its prototype: a numeric parameter needs the same data definition (COBCH1059, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-m
+proto numbad2 MF run plain: 1 20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto numbad2 MF run inner: 1 20:16: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto own MF run : 1 20:16: the CALL of S does not fit its call prototype: X (2) (1:2) has 2 bytes, fewer than the 3 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with 
+proto own2 MF run plain: 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto own2 MF run inner: 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto own3 MF run plain: 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto own3 MF run inner: 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto own3i MF run : 0 abcz  abc
+proto fn MF run : 1 20:16: not supported: FUNCTION TRIM (X (1)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L / 20:16: not supported: FUNCTION TRIM (X (1))
+proto fnpart MF run : 1 20:16: not supported: FUNCTION TRIM (X (1)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L / 20:16: not supported: FUNCTION TRIM (X
+proto content MF run plain: 1 20:27: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto content MF run inner: 1 20:27: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto colon MF run : 0 abcz  abc
+proto colon2 MF run plain: 1 20:16: not supported: GX::X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto colon2 MF run inner: 1 20:16: not supported: GX::X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto ret MF run : 0 001005001
+proto ret2 MF run plain: 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+proto ret2 MF run inner: 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+proto ret2 MF check plain: 0 20:10: uncertain: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+proto ret2 MF check inner: 0 20:10: uncertain: not supported: RETURNING T (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+proto retbad MF run : 1 20:10: the CALL of S does not fit its call prototype: the item of RETURNING X (2) is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto delim MF run plain: 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto delim MF run inner: 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto delim1 MF run : 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecified.calls.prototype-mismatch-mf, unknown: a CALL with a lite
+proto val MF run : 0 +0000000007
+proto val2 MF run plain: 1 22:16: not supported: F (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+proto val2 MF run inner: 1 22:16: not supported: F (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the parameter L
+--- slice 2
+alloc MF check plain: 0 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+alloc MF check inner: 1 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+alloc MF run plain: 0 x
+alloc MF run inner: 0 x
+alloc-own MF check : 1 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+upper MF check plain: 0 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+upper MF check inner: 1 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+upper MF run plain: 0 ABC
+upper MF run inner: 0 ABC
+upper-own MF check : 1 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+cal002 MF check plain: 0 13:16: remark: X (FUNCTION NUMVAL (Q)) has 3 bytes, but L of S has 9 bytes [CAL002]
+cal002 MF check inner: 0 
+cal002 IBM check plain: 0 13:16: remark: X (FUNCTION NUMVAL (Q)) has 3 bytes, but L of S has 9 bytes [CAL002]
+cal002 IBM check inner: 0 
+cal002 GC check plain: 0 13:16: remark: X (FUNCTION NUMVAL (Q)) has 3 bytes, but L of S has 9 bytes [CAL002]
+cal002 GC check inner: 0 
+cal002own MF check plain: 0 
+cal002own MF check inner: 0 
+cal002own IBM check plain: 0 
+cal002own IBM check inner: 0 
+cal002own GC check plain: 0 
+cal002own GC check inner: 0 
+calnum MF check plain: 1 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+calnum MF check inner: 0 12:1: uncertain: the length of GP is not known, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known
+calnum IBM check plain: 1 17:16: problem: LN (FUNCTION NUMVAL (Q)) is binary, but L of S is DISPLAY
+calnum IBM check inner: 0 
+calnum GC check plain: 1 17:16: problem: LN (FUNCTION NUMVAL (Q)) is binary, but L of S is DISPLAY
+calnum GC check inner: 0 
+## r3.py
+callitem MF check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) names are not all known: the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+callitem MF check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not known: NT (FUNCTION NUMVAL (P (1:1))) is part of an item [CAL001]
+callitem MF run plain: 0 S
+callitem MF run inner: 0 S
+callitem IBM check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) names are not all known: the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+callitem IBM check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not known: NT (FUNCTION NUMVAL (P (1:1))) is part of an item [CAL001]
+callitem IBM run plain: 0 S
+callitem IBM run inner: 0 S
+callitem GC check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) names are not all known: the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+callitem GC check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) names are not known: NT (FUNCTION NUMVAL (P (1:1))) is part of an item [CAL001]
+callitem GC run plain: 0 S
+callitem GC run inner: 0 S
+callitem-own MF check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) (1:1) names are not known: NT (FUNCTION NUMVAL (Q)) (1:1) is part of an item [CAL001] / 16:43: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) i
+callitem-own MF check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001] / 16:49: remark: the programs which NT (2) (1:1) names are not known: NT
+callitem-own IBM check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) (1:1) names are not known: NT (FUNCTION NUMVAL (Q)) (1:1) is part of an item [CAL001] / 16:43: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) i
+callitem-own IBM check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001] / 16:49: remark: the programs which NT (2) (1:1) names are not known: NT
+callitem-own GC check plain: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (Q)) (1:1) names are not known: NT (FUNCTION NUMVAL (Q)) (1:1) is part of an item [CAL001] / 16:43: remark: the programs which NT (2) (1:1) names are not known: NT (2) (1:1) i
+callitem-own GC check inner: 0 16:6: remark: the programs which NT (FUNCTION NUMVAL (P (1:1))) (1:1) names are not known: NT (FUNCTION NUMVAL (P (1:1))) (1:1) is part of an item [CAL001] / 16:49: remark: the programs which NT (2) (1:1) names are not known: NT
+move MF check plain: 0 16:43: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (Q)), and the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+move MF check inner: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) [CAL001]
+move IBM check plain: 0 16:43: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (Q)), and the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+move IBM check inner: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) [CAL001]
+move GC check plain: 0 16:43: remark: the programs which PG names are not all known: PG is given the value of NT (FUNCTION NUMVAL (Q)), and the subscript of NT (FUNCTION NUMVAL (Q)) is not a literal; it can name S [CAL001]
+move GC check inner: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) [CAL001]
+move-own MF check plain: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (Q)) (1:1) [CAL001]
+move-own MF check inner: 0 16:55: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+move-own IBM check plain: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (Q)) (1:1) [CAL001]
+move-own IBM check inner: 0 16:55: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+move-own GC check plain: 0 16:49: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (Q)) (1:1) [CAL001]
+move-own GC check inner: 0 16:55: remark: the programs which PG names are not known: PG is given part of NT (FUNCTION NUMVAL (P (1:1))) (1:1) [CAL001]
+uses elem MF plain 1 14:16: problem: S uses 7 bytes of L, but A has only 5 bytes / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem IBM plain 1 14:16: problem: S uses 7 bytes of L, but A has only 5 bytes / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem GC plain 1 14:16: problem: S uses 7 bytes of L, but A has only 5 bytes
+uses elem MF inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem IBM inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem GC inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+uses elem-own MF plain 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem-own IBM plain 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem-own GC plain 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+uses elem-own MF inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem-own IBM inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002] / 14:16: remark: A is used by S, but never given a value [DAT003]
+uses elem-own GC inner 0 14:16: remark: A has 5 bytes, but L of S has 13 bytes [CAL002]
+uses name MF  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses name IBM  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses name GC  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses sub MF  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses sub IBM  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses sub GC  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses sub-part MF  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses sub-part IBM  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses sub-part GC  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses in-part MF  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses in-part IBM  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses in-part GC  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses fn MF  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses fn IBM  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses fn GC  1 14:16: problem: S uses 3 bytes of L, but A has only 1 byte
+uses fn-part MF  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses fn-part IBM  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses fn-part GC  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses own-part MF  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses own-part IBM  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses own-part GC  0 14:16: remark: A has 1 byte, but L of S has 3 bytes [CAL002]
+uses qual MF  1 14:16: problem: S uses 5 bytes of L, but A has only 1 byte
+uses qual IBM  1 14:16: problem: S uses 5 bytes of L, but A has only 1 byte
+uses qual GC  1 14:16: problem: S uses 5 bytes of L, but A has only 1 byte
+uses qual-part MF  0 14:16: remark: A has 1 byte, but L of S has 5 bytes [CAL002]
+uses qual-part IBM  0 14:16: remark: A has 1 byte, but L of S has 5 bytes [CAL002]
+uses qual-part GC  0 14:16: remark: A has 1 byte, but L of S has 5 bytes [CAL002]
+## r6.py
+remedy-a MF check plain: 0 
+remedy-a MF check inner: 0 
+remedy-a MF run plain: 0 001000001
+remedy-a MF run inner: 0 001000001
+c MF check plain: 0 14:16: remark: S uses 4 bytes of L, but LN (FUNCTION NUMVAL (Q)) has only 2 bytes, so also what comes after it [CAL002]
+c MF check inner: 0 
+c IBM check plain: 0 14:16: remark: S uses 4 bytes of L, but LN (FUNCTION NUMVAL (Q)) has only 2 bytes, so also what comes after it [CAL002]
+c IBM check inner: 0 
+c GC check plain: 0 14:16: remark: S uses 4 bytes of L, but LN (FUNCTION NUMVAL (Q)) has only 2 bytes, so also what comes after it [CAL002]
+c GC check inner: 0 
+remedy-c MF check plain: 0 
+remedy-c MF check inner: 0 
+remedy-c MF run plain: 0 +0003
+remedy-c MF run inner: 0 +0003
+remedy-c IBM check plain: 0 
+remedy-c IBM check inner: 0 
+remedy-c IBM run plain: 0 0003
+remedy-c IBM run inner: 0 0003
+remedy-c GC check plain: 0 
+remedy-c GC check inner: 0 
+remedy-c GC run plain: 0 +0003
+remedy-c GC run inner: 0 +0003

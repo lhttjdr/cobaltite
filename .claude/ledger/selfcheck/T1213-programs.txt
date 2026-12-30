@@ -895,18 +895,34 @@ a.cbl:the debugging lines from line 8 on are read as comments: WITH DEBUGGING MO
 --- dialects MF
 --- stops
        PROGRAM-ID. M.
-       ENVIRONMENT DIVISION.
-       CONFIGURATION SECTION.
-       SOURCE-COMPUTER. PC.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 N PIC 9 VALUE 1.
        PROCEDURE DIVISION.
-      D    DISPLAY "D"
            COPY CLA.
+      D    DISPLAY "D"
            STOP RUN.
 --- file CLA.cpy
-           DISPLAY N
+           DISPLAY N.
+--- told
+something is missing here: COPY CLA.
+--- check
+!are read as comments
+
+=== DBL-061 SOURCE-COMPUTER without the clause, and behind it a COPY which was not read: nothing of the clause is told (ours: the clause cannot be there)
+--- dialects MF
+--- stops
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       COPY CLA.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.
+--- file CLA.cpy
+       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
 --- told
 something is missing here: COPY CLA.
 --- check

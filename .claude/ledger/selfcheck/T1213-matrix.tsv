@@ -1000,11 +1000,12 @@ all	own clause	fixed	item, statement	analyze --base	read: the key has the versio
 all	own clause	fixed	item, statement	lint, allow comment on the line	MET001 beside it (tried)	works	DBL-076
 MF	own clause	fixed	item, statement	check --for run,compile,java	refused 1 for each (tried, DBL-016)	0	DBL-080
 MF	own clause	fixed	item, statement	check, lint of OLC-082	OLD is not defined	nothing	DBL-079
-MF	own clause	fixed	item, statement	check, lint, graph of CPR-016 to 019, RPL-018	CPR-018: tried	as run	DBL-078
+MF	own clause	fixed	item, statement	check, lint, graph of CPR-016 to 019, RPL-018	check and lint silent (tried); the graph lacks the statements, as with DBL-006	as run	DBL-078
 MF	own clause	fixed	item, statement	REPLACE, EXEC SQL INCLUDE in column 8	refused, or not done (tried)	done	DBL-081
 Pro*COBOL	own clause	fixed	item, statement	EXEC SQL on and with such lines	graph and lint lack them, ir has them (tried)	the same in all	DBL-082
 all	own clause	fixed	item, statement	a copybook checked alone, with and without a line	nothing told (tried)	told	DBL-058, DBL-059
 MF	own clause	fixed	item, statement	a COPY not read in the PROCEDURE DIVISION	the COPY alone is told (tried)	the same	DBL-057
+MF	own clause	fixed	item, statement	a COPY not read behind a SOURCE-COMPUTER without the clause	the COPY alone is told (tried)	the same	DBL-061
 HITACHI	own clause	fixed	item, statement	check, lint, graph	X is not defined (tried)	comments, and told why	DBL-060
 HITACHI	own clause	fixed	item, statement	run, compiled, Java	refused: no rules (tried)	the same	none: Hitachi programs are not executed
 FUJITSU, ACU, ILE, TANDEM, ISO:2002 and later	own clause	fixed	item, statement	check	X is not defined (tried)	as ISO 1985	DBL-001 by the same code; the unit test of debugging_reach has every dialect

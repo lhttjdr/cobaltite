@@ -1,0 +1,110 @@
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.30s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... FAILED
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+
+failures:
+
+---- a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 stdout ----
+
+thread 'a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02' (2070421) panicked at apps/cobaltite-cli/tests/source_cases.rs:552:17:
+sql lint: Some(1) /home/ubuntu/t/tmp/line-in-block-2070418/sql-0/a.cbl:7:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+a.cbl: preprocessing: COPY TAB. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 10.80s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+three_ways: 0 of 51461 programs of the tests, in 7 s
+three_ways: 80 generated: 4 sources of 20 of them, 27 run alone
+three_ways: 80 programs: 33 refused by run too, 47 compiled, 41 in Java, 14 differ, in 13 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1154 tests in which no program is found
+three_ways: 80 of 61356 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (2086668) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+3 are wrong, see /home/ubuntu/t/tmp/three-ways-2086666/found.txt:
+java panics	generated::IBM compute-rounded comp-5-unsigned Linkage from comp-unsigned External	IBM
+java panics	generated::IBM compute-rounded packed-unsigned Linkage from comp-unsigned Local	IBM
+java panics	generated::IBM compute-rounded double Linkage from comp-5-unsigned ElementByExpression	IBM
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 29 filtered out; finished in 13.66s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.14s
+three_ways: 0 of 51461 programs of the tests, in 10 s
+three_ways: 80 generated: 4 sources of 20 of them, 27 run alone
+three_ways: 80 programs: 33 refused by run too, 47 compiled, 41 in Java, 14 differ, in 16 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1154 tests in which no program is found
+three_ways: 80 of 61356 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (2099451) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+3 are wrong, see /home/ubuntu/t/tmp/three-ways-2099443/found.txt:
+java panics	generated::IBM compute-rounded comp-5-unsigned Linkage from comp-unsigned External	IBM
+java panics	generated::IBM compute-rounded packed-unsigned Linkage from comp-unsigned Local	IBM
+java panics	generated::IBM compute-rounded double Linkage from comp-5-unsigned ElementByExpression	IBM
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 29 filtered out; finished in 16.70s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+ 05:37:46 up 46 min,  5 users,  load average: 103.20, 82.28, 68.10
+               total        used        free      shared  buff/cache   available
+Mem:              61          10           9           2          44          50
+Swap:              0           0           0
+TRIAL
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.47s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test a_project_which_does_not_read_its_parts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 1.25s
+
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 
