@@ -1588,9 +1588,10 @@ pub struct Statement {
     /// Behind which edge of the statement around it: that statement, and the case as [`Probe::Branch`] has it. None where the phrase has no
     /// edge which is counted, as WHEN of SEARCH.
     pub behind: Option<(usize, String)>,
-    /// The section or paragraph to whose start it brings control whenever it is executed: a PERFORM without TIMES, UNTIL and VARYING, and a
-    /// GO TO without DEPENDING ON which no ALTER changes.
-    pub enters: Option<ProcedureId>,
+    /// The sections or paragraphs to whose start it brings control whenever it is executed: a PERFORM without TIMES, UNTIL and VARYING
+    /// (also with arguments or as a function), and a GO TO without DEPENDING ON which no ALTER changes. A statement can call several
+    /// sections as functions, and every one of them is entered.
+    pub enters: Vec<ProcedureId>,
 }
 
 /// Coverage: a place in a program which is counted each time control gets there.

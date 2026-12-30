@@ -510,7 +510,7 @@ pub fn procedures(p: &Program, states: &[State], of_copies: &dyn Fn(usize) -> bo
             continue;
         }
         // A PERFORM of a paragraph in it does not come to its start, also not that of the first one.
-        if (0..p.statements.len()).any(|s| p.statements[s].enters == Some(i) && is(s, &State::Executed)) {
+        if (0..p.statements.len()).any(|s| p.statements[s].enters.contains(&i) && is(s, &State::Executed)) {
             out[i] = State::Executed;
             continue;
         }

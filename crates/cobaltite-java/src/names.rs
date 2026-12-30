@@ -92,6 +92,16 @@ pub(crate) fn common_prefix<'n>(names: &[&'n str]) -> &'n str {
 #[derive(Clone, Default, Debug)]
 pub(crate) struct Scope(HashSet<String>);
 
+/// The names which the classes of the runtime and of Java have: no class of a program takes one of these.
+pub(crate) fn program_scope() -> Scope {
+    let mut scope = Scope::with(&[
+        "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql",
+        "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "CobolByteFiles", "CobolWholeFiles", "Unspecified", "Factory", "Instance",
+    ]);
+    JAVA_LANG.iter().chain(&IMPORTED).for_each(|n| scope.reserve(n));
+    scope
+}
+
 impl Scope {
     pub fn with(names: &[&str]) -> Scope {
         Scope(names.iter().map(|n| n.to_string()).collect())

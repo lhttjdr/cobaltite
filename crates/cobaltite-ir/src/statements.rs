@@ -465,7 +465,7 @@ impl Lowerer<'_> {
                 if self.coverage && number.is_none() {
                     return crate::syntax::internal(&s, "a statement without its number in the flow of control");
                 }
-                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number, tests_after: is_loop_tested_after(&s), behind, enters: None });
+                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number, tests_after: is_loop_tested_after(&s), behind, enters: Vec::new() });
                 self.statement_at.insert(key, self.statements.len() - 1);
                 self.statements.len() - 1
             }
@@ -2608,7 +2608,9 @@ impl Lowerer<'_> {
             return self.perform_with_arguments(&names, &arguments, s, context.procedure);
         }
         if phrase.is_none() {
-            self.enters(names.first().copied());
+            if let Some(&first) = names.first() {
+                self.enters(first);
+            }
         }
         let mut frame = None;
         if let (Some(&first), Some(&last)) = (names.first(), names.last()) {
@@ -2824,9 +2826,12 @@ impl Lowerer<'_> {
     }
 
     /// See [`crate::Statement::enters`].
-    pub(crate) fn enters(&mut self, procedure: Option<ProcedureId>) {
+    pub(crate) fn enters(&mut self, procedure: ProcedureId) {
         if let Some(&s) = self.within.last() {
-            self.statements[s].enters = procedure;
+            let list = &mut self.statements[s].enters;
+            if !list.contains(&procedure) {
+                list.push(procedure);
+            }
         }
     }
 
@@ -2864,7 +2869,7 @@ impl Lowerer<'_> {
             (None, &[target]) => {
                 match altered {
                     Some(paragraph) => self.may_be_altered(paragraph, s),
-                    None => self.enters(Some(self.procedure(&names[0])?)),
+                    None => self.enters(self.procedure(&names[0])?),
                 }
                 self.because("", s);
                 self.leave(End::Jump(target), s);

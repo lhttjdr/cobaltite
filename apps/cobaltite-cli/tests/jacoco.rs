@@ -309,6 +309,14 @@ fn parameterized_sections_enter_their_section() {
     assert_eq!((counted.get("section:ENDS/SEC"), told.get("section:ENDS/SEC")), (Some(true), Some(true)), "{said}");
     assert_eq!((counted.get("paragraph:ENDS/SEC/PARA"), told.get("paragraph:ENDS/SEC/PARA")), (Some(true), Some(true)), "{said}");
     assert_eq!(told.get("statement:ENDS/SEC/PARA#1"), Some(true), "{said}");
+    // Two distinct sections in one statement, each only as a function: both are entered, not only the last.
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(5) VALUE 0.\n01 T PIC S9(9) COMP-5 VALUE 0.\nPROCEDURE DIVISION.\nMAIN-P.\n    COMPUTE T = SEC1(K) + SEC2(K).\n    GOBACK.\nSEC1 SECTION(I AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nP1.\n    COMPUTE R = I + 1.\nSEC2 SECTION(J AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nP2.\n    COMPUTE R = J + 2.\nEND PROGRAM ends.\n";
+    let Some(kit) = Kit::of("MF", "parameterized-two", &[("ends.cbl", two)], &[]) else { return };
+    let (told, said, counted) = kit.once("Ends");
+    for section in ["SEC1", "SEC2"] {
+        assert_eq!((counted.get(&format!("section:ENDS/{section}")), told.get(&format!("section:ENDS/{section}"))), (Some(true), Some(true)), "{section}: {said}");
+    }
+    assert_eq!((told.get("paragraph:ENDS/SEC1/P1"), told.get("paragraph:ENDS/SEC2/P2")), (Some(true), Some(true)), "{said}");
 }
 
 /// COV-031, COV-032, COV-035, COV-036, COV-127 to COV-129: the edges of each kind of statement.
@@ -347,6 +355,18 @@ fn copybooks_which_are_copied_several_times() {
     assert_eq!(["FIRST-COPY", "SECOND-COPY", "BOTH"].map(|p| told.get(&format!("paragraph:ENDS//{p}"))), [None; 3], "{said}");
     assert_eq!((told.get("statement:ENDS//BOTH#1"), told.get("statement:OTHER//MAIN-P#1")), (None, None), "{said}");
     assert!(said.contains("They are in a copybook which is copied several times."), "{said}");
+}
+
+/// COV-142: a class whose name has a suffix for a name already taken: its missing `.java` is told as no text, not as no Java code.
+#[test]
+fn a_class_with_a_suffix_keeps_its_missing_text() {
+    let a = program("ends", "", "MAIN-P.\n    DISPLAY 'a'.\n    GOBACK.\n");
+    let b = program("ends", "", "MAIN-P.\n    DISPLAY 'b'.\n    GOBACK.\n");
+    let Some(kit) = Kit::new("suffix", &[("a.cbl", &a), ("b.cbl", &b)], &[]) else { return };
+    kit.java("Ends", "", &[RECORD]);
+    std::fs::remove_file(kit.folder.join("classes/Ends2.java")).unwrap();
+    let (_, said) = kit.told(Some("r.txt"), &kit.sources);
+    assert!(said.contains("Ends2.java, as cobaltite java --classes writes it, is not beside Ends2.class."), "{said}");
 }
 
 /// COV-101, COV-105, COV-106, COV-107, COV-124, COV-125: the runs of a report against those of the record.

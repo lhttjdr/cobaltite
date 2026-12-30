@@ -1241,3 +1241,19 @@ fn without_gaps(body: Vec<String>) -> Vec<String> {
     }
     out
 }
+
+/// The Java class names of these programs, in their order, with the suffix which a name already taken gets.
+pub fn class_names(programs: &[ir::Program]) -> Vec<String> {
+    let mut classes = names::program_scope();
+    programs
+        .iter()
+        .map(|p| match p.unit {
+            ir::Unit::Factory => "Factory".into(),
+            ir::Unit::Object => "Instance".into(),
+            _ => {
+                let outside = p.name_without_as.as_ref().map(|_| &p.name);
+                classes.add(&names::class_name(outside.unwrap_or(&p.written_name)))
+            }
+        })
+        .collect()
+}

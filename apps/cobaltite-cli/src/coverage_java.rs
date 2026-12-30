@@ -120,18 +120,18 @@ pub type NotKnown = BTreeMap<Why, [usize; 3]>;
 pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], places: &jacoco_lines::Places) -> (Value, Vec<NotKnown>) {
     let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
     let shared = shared(programs, &names);
-    // The class name of a program's outermost program, as the Java translation names its class (before a suffix for a name already taken).
-    let expected_class = |i: usize| {
+    // The class of a program's outermost program, as the Java translation names it, with the suffix for a name already taken.
+    let class_names = cobaltite_java::class_names(programs);
+    let outer_class = |i: usize| {
         let mut outer = i;
         while let Some(parent) = programs[outer].parent {
             outer = parent;
         }
-        let p = &programs[outer];
-        cobaltite_java::class_name(if p.name_without_as.is_some() { &p.name } else { &p.written_name })
+        class_names.get(outer).map(String::as_str)
     };
     let bad_text = |i: usize| -> Option<String> {
-        let want = expected_class(i);
-        places.without_text.iter().find(|class| **class == want).cloned()
+        let want = outer_class(i)?;
+        places.without_text.iter().find(|class| class.as_str() == want).cloned()
     };
     let states: Vec<Vec<State>> = programs.iter().enumerate().zip(&names).map(|((i, p), file)| probes(p, file, &places.states, &shared, bad_text(i).as_deref())).collect();
     let coverage = cobaltite_interp::Coverage { counts: states.iter().map(|all| all.iter().map(|s| u64::from(*s == State::Executed)).collect()).collect(), vectors: Vec::new() };
