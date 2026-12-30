@@ -1000,3 +1000,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:13	T1242	submit	design	feasibility-checker	61cc65370 (t1242-own-part): design/own-part.md, OWP-001 to 058 (52 rows), matrix, selfcheck/T1242-design.tsv; docs tests green	
 2026-12-30 16:13	T1203	submit	design	feasibility-checker	f84d2c9df (t1203-returning): design/calls.md 'Programs within another one', CALLS-1500 to 1509 and 1520 to 1545, matrix, selfcheck/T1203-design.tsv; docs tests green	
 2026-12-30 16:15	T1217	submit	design	feasibility-checker	t1217-plain-write: design/files.md (WRITE without ADVANCING beside WRITE with it), 38 rows; selfcheck/T1217-programs.txt, T1217-matrix.tsv (406), T1217-design.tsv; docs tests green	
+2026-12-30 16:15	B302	submit	itdesign	integration-designer	it/B302.md, 28 cases (101 to 128); tests in it302 (green on 36dc5115e, not run on 041bf5e0a) and it302-wait (compiled, not run)	
