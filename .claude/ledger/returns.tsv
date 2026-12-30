@@ -765,3 +765,5 @@ batch	task	first review	cause of each return
 302	T0948	pass	design round 3
 302	T1149	pass	unit round 2
 302	T0377	return	unit: crates changed not run whole; a place without a row
+303	T1182	return	design round 2: "the later manual is silent" without reading the neighbouring command
+302	T1197	return	design round 2: a rule that stood only in the model; a key shared by all dialects
