@@ -1,0 +1,1272 @@
+=== SCR-001 T+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-001 | abc{Tab}de{Enter} | A=abc;B=de;C=0203
+--- SCR-002 | a{Tab}b{Tab}Z{Enter} | A=a;B=b   Z;C=0205
+--- SCR-011 | abc{Tab}de{BackTab}Z{Enter} | A=abc;B=Ze;C=0202
+--- SCR-012 | abc{Tab}{BackTab}Z{Enter} | A=Zbc;B=;C=0102
+--- SCR-013 | abc{Tab}de{BackTab}{BackTab}Z{Enter} | A=Zbc;B=de;C=0102
+--- SCR-023 | abc{Tab}{Left}Z{Enter} | A=abc Z;B=;C=0201
+--- SCR-030 | ab{End}{Right}Z{Enter} | A=ab;B=Z;C=0202
+--- SCR-031 | {Tab}{End}{Right}Z{Enter} | A=;B=    Z;C=0205
+--- SCR-045 | abc{Down}xy{Enter} | A=abc;B=   xy;C=0205
+--- SCR-061 | abc{Tab}de{Home}Z{Enter} | A=Zbc;B=de;C=0102
+--- SCR-062 | abc{Tab}de{Home}{Home}Z{Enter} | A=Zbc;B=de;C=0102
+--- SCR-068 | ab{End}{End}Z{Enter} | A=ab;B=Z;C=0202
+--- SCR-069 | {Tab}ab{End}{End}Z{Enter} | A=;B=Zb;C=0202
+--- SCR-092 | abc{Tab}de{ClearField}Z{Enter} | A=abc;B=Z;C=0202
+=== SCR-003 X+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-003 | abc{Tab}Z{Enter} | X=abc Z;C=0105
+--- SCR-014 | abc{BackTab}Z{Enter} | X=Zbc;C=0102
+--- SCR-015 | {BackTab}Z{Enter} | X=Z;C=0102
+--- SCR-016 | abcde{BackTab}Z{Enter} | X=Zbcde;C=0102
+--- SCR-021 | ab{Left}Z{Enter} | X=aZ;C=0103
+--- SCR-022 | {Left}Z{Enter} | X=Z;C=0102
+--- SCR-029 | ab{Right}c{Enter} | X=ab c;C=0105
+--- SCR-050 | {Up}x{Enter} | X=x;C=0102
+--- SCR-063 | abc{Home}Z{Enter} | X=Zbc;C=0102
+--- SCR-067 | ab{End}Z{Enter} | X=ab  Z;C=0105
+--- SCR-070 | ab{End}{End}Z{Enter} | X=Zb;C=0102
+--- SCR-071 | abcde{End}Z{Enter} | X=Zbcde;C=0102
+--- SCR-089 | abc{Left}{Left}{ClearToEnd}{Enter} | X=a;C=0102
+--- SCR-101 | abc{Left}{Left}{Insert}Z{Enter} | X=aZbc;C=0103
+--- SCR-104 | ab{F3}{Esc}{PgUp}{PgDn}c{Enter} | X=abc;C=0104
+--- SCR-133 | abcde{Left}Z{Enter} | X=abcZe;C=0105
+--- SCR-136 | abcde{ClearToEnd}{Enter} | X=abcd;C=0105
+--- SCR-138 | abcde{Backspace}Z{Enter} | X=abcdZ;C=0105
+=== SCR-004 N+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic 9(5) value 0.
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-004 | 12{Tab}9{Enter} | X=12009;C=0105
+--- SCR-017 | 12{BackTab}9{Enter} | X=92000;C=0102
+--- SCR-072 | 12{End}9{Enter} | X=12009;C=0105
+--- SCR-134 | 12345{Left}9{Enter} | X=12395;C=0105
+--- SCR-137 | 12345{ClearToEnd}{Enter} | X=12340;C=0105
+=== SCR-005 E+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic zz9.99.
+01 C pic 9(4) value 0101.
+procedure division.
+    move 0 to X accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-005 | 12{Tab}9{Enter} | X= 12.09;C=0106
+--- SCR-018 | 12{BackTab}9{Enter} | X= 92.00;C=0103
+--- SCR-024 | 12{Left}9{Enter} | X= 19.00;C=0104
+--- SCR-025 | 12.3{Left}{Left}9{Enter} | X= 19.30;C=0104
+--- SCR-064 | 12{Home}9{Enter} | X= 92.00;C=0103
+--- SCR-073 | 12{End}9{Enter} | X= 12.09;C=0106
+--- SCR-098 | 12{Enter} | X= 12.00;C=0104
+--- SCR-135 | 123.45{Left}9{Enter} | X=123.95;C=0106
+=== SCR-006 S+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+01 C pic 9(4) value 0101.
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-006 | {Tab}{Tab}Z{Enter} | A=;B=Z;C=0202
+--- SCR-026 | {Tab}{Left}Z{Enter} | A=Z;B=;C=0102
+--- SCR-027 | abcde{Tab}{Left}Z{Enter} | A=abcdZ;B=;C=0105
+--- SCR-032 | ab{Right}c{Enter} | A=ab;B=c;C=0202
+--- SCR-033 | {Right}c{Enter} | A=;B=c;C=0202
+--- SCR-034 | {Tab}ab{Right}c{Enter} | A=;B=abc;C=0204
+--- SCR-035 | abc{Left}{Left}{Right}d{Enter} | A=abd;B=;C=0104
+--- SCR-057 | abc{Down}xy{Enter} | A=abc;B=xy;C=0203
+--- SCR-078 | {End}Z{Enter} | A=;B=Z;C=0202
+--- SCR-079 | abcde{End}Z{Enter} | A=abcde;B=Z;C=0202
+--- SCR-129 | ab{End}{BackTab}Z{Enter} | A=Zb;B=;C=0102;W=USC053
+--- SCR-149 | ab{End}{Enter} | A=ab;C=0103;W=USC053
+=== SCR-007 Sn
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-007 | a{Tab}b{Tab}{Enter} | A=a;B=b
+--- SCR-008 | a{Tab}b{Tab}Z{Enter} | A=a;B=bZ;W=USC053
+--- SCR-028 | ab{Tab}{Left}Z{Enter} | A=abZ;B=;W=USC053
+--- SCR-036 | abc{Left}{Right}d{Enter} | A=abcd;B=;W=USC053
+--- SCR-080 | ab{End}Z{Enter} | A=abZ;B=;W=USC053
+--- SCR-130 | ab{End}{Enter} | A=ab;B=
+--- SCR-131 | abcd{Left}{Down}{Enter} | A=abcd;B=
+--- SCR-140 | ab{Left}{End}Z{Enter} | A=abZ;B=;W=USC053
+--- SCR-143 | abc{Left}{Right}d{Enter} | STOPS=USC053 | USC053=refuse
+--- SCR-147 | ab{End}{Enter} | A=ab;B= | USC053=refuse
+--- SCR-172 | ab{End}{End}Z{Enter} | A=abZ;B=;W=USC053
+--- SCR-178 | ab {Left}{Right}c{Enter} | A=ab c;B=;W=USC053
+--- SCR-179 | ab {Backspace}{Left}{Right}c{Enter} | A=abc;B=;W=USC053
+--- SCR-188 | ab{Right}{Left}c{Enter} | A=abc;B=;W=USC053
+=== SCR-009 Sauto
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A auto.
+ 02 line 2 column 1 pic x(5) to B auto.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-009 | a{Tab}b{Tab}{Enter} | A=a;B=b
+--- SCR-118 | abcde{BackTab}{BackTab}Z{Enter} | A=Zbcde;B=
+=== SCR-010 Treq+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept G at 0101 with required
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-010 | {Tab}x{Enter} | A=x;B=;C=0102
+--- SCR-060 | {Down}x{Enter} | A=x;B=;C=0102
+=== SCR-019 S1
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x.
+01 B pic x.
+screen section.
+01 S.
+ 02 line 1 column 1 pic x to A .
+ 02 line 2 column 1 pic x to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-019 | a{Tab}b{BackTab}Z{Enter} | A=Z;B=b
+=== SCR-020 Tfull
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101 with full
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-020 | abcdede{BackTab}fghij{Enter} | A=abcde;B=fghij
+=== SCR-037 Xp+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101 with prompt "."
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-037 | ab{Right}c{Enter} | X=abc;C=0104
+=== SCR-038 Tp+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept G at 0101 with prompt "."
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-038 | ab{Right}c{Enter} | A=ab;B=c;C=0202
+--- SCR-132 | ab{End}{Right}Z{Enter} | A=ab;B=Z;C=0202;W=USC053
+=== SCR-039 Xps+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101 with prompt "." secure
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-039 | ab{Right}c{Enter} | X=ab c;C=0105
+=== SCR-040 Ssec+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+01 C pic 9(4) value 0101.
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A secure.
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-040 | ab{Right}c{Enter} | A=ab c;B=;C=0105
+=== SCR-041 Snum+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 A pic 9(5) value 0.
+01 B pic x(5).
+01 C pic 9(4) value 0101.
+screen section.
+01 S.
+ 02 line 1 column 1 pic 9(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-041 | 1{Right}2{Enter} | A=10200;B=;C=0104
+=== SCR-042 Ev+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic zz9.99.
+01 C pic 9(4) value 0101.
+procedure division.
+    move 12.34 to X accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-042 | {Right}{Right}9{Enter} | X= 12.94;C=0106
+=== SCR-043 Z2
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic zz9.
+ 02 filler pic x(77).
+ 02 B pic x(5).
+procedure division.
+    move 12 to A accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-043 | {Right}{Right}x{Enter} | A= 12;B=x
+=== SCR-044 Xpc+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101 with prompt
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-044 | ab{Right}c{Enter} | X=abc;C=0104
+=== SCR-046 T
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-046 | abc{Down}xy{Up}Z{Enter} | A=abc Z;B=   xy
+--- SCR-082 | abc{Tab}{BackTab}Z{Undo}{Enter} | A=abc;B=
+--- SCR-083 | abcde{BackTab}Z{Undo}{Enter} | A=abcde;B=
+--- SCR-125 | abc{Tab}{Left}{Left}{BackTab}Z{Enter} | A=Zbc;B=
+--- SCR-187 | abc{Tab}{Left}{Left}Z{Undo}Y{Enter} | A=abc Y;B=;W=USC054
+=== SCR-047 Tside+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(114).
+ 02 B pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-047 | abc{Down}x{Enter} | A=abcx;B=;C=0105
+=== SCR-048 Tgap+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(315).
+ 02 B pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-048 | a{Down}x{Enter} | A=a;B= x;C=0503
+=== SCR-049 Tthree
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(114).
+ 02 B pic x(5).
+ 02 filler pic x(36).
+ 02 D pic x(5).
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "D=[" at 1401 D "]"
+    stop run.
+--- SCR-049 | a{Down}x{Enter} | A=a;B=;D= x
+=== SCR-051 M+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(170).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X1=[" at 1201 X(1:5) "]"
+    display "X80=[" at 1301 X(80:1) "]"
+    display "X81=[" at 1401 X(81:5) "]"
+    display "X161=[" at 1501 X(161:5) "]"
+    display "X170=[" at 1601 X(170:1) "]"
+    display "C=[" at 1701 C "]"
+    stop run.
+--- SCR-051 | abc{Down}Z{Enter} | X1=abc;X81=   Z;C=0205
+--- SCR-075 | abc{End}Z{Enter} | X1=abc;X80=Z;C=0201
+=== SCR-052 M
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(170).
+procedure division.
+    accept X at 0101
+    display "X1=[" at 1201 X(1:5) "]"
+    display "X80=[" at 1301 X(80:1) "]"
+    display "X81=[" at 1401 X(81:5) "]"
+    display "X161=[" at 1501 X(161:5) "]"
+    display "X170=[" at 1601 X(170:1) "]"
+    stop run.
+--- SCR-052 | {Down}{Down}ab{Up}Z{Enter} | X1=;X81=  Z;X161=ab
+--- SCR-076 | {End}{End}Z{Enter} | X1=;X170=Z
+--- SCR-077 | ab{End}{End}{End}Z{Enter} | X1=Zb;X170=
+--- SCR-087 | abc{Down}Z{Undo}{Enter} | X1=abc;X81=
+=== SCR-053 Te
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(6).
+ 02 filler pic x(74).
+ 02 B pic zz9.99.
+procedure division.
+    move 12.34 to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-053 | {Down}9{Enter} | A=;B= 92.34
+--- SCR-054 | abc{Down}9{Enter} | A=abc;B= 12.94
+--- SCR-055 | abcd{Down}9{Enter} | A=abcd;B= 12.94
+--- SCR-120 | {Down}{Up}x{Enter} | A= x;B= 12.34
+=== SCR-056 Tes
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(8).
+ 02 filler pic x(72).
+ 02 B pic zz9.99-.
+procedure division.
+    move -12.34 to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-056 | abcdef{Down}9{Enter} | A=abcdef;B= 12.39-
+=== SCR-058 Sv
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5) value "pqrs".
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) using A .
+ 02 line 2 column 1 pic x(5) using B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-058 | ab{Down}Z{Enter} | A=ab;B=pqZs
+=== SCR-059 Svn
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5) value "pq".
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) using A .
+ 02 line 2 column 1 pic x(5) using B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-059 | abcd{Down}Z{Enter} | A=abcd;B=pqZ;W=USC053
+--- SCR-119 | {Down}{Down}x{Enter} | A=;B=xq
+=== SCR-065 Sord
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 3 column 1 pic x(5) to A.
+ 02 line 1 column 1 pic x(5) to B.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-065 | {Home}Z{Enter} | A=Z;B=
+=== SCR-066 Tbreq
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101 with required
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-066 | a{Tab}{Home}x{Enter} | A=a;B=x
+=== SCR-074 Z
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic zz9.
+procedure division.
+    move 0 to X accept X at 0101
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-074 | 12{End}3{Enter} | X= 13
+--- SCR-139 | 12{Left}9{Enter} | X= 19
+--- SCR-170 | 123{Left}9{Enter} | X=193
+=== SCR-081 Xv
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5) value "vwxyz".
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-081 | abc{Undo}{Enter} | X=vwxyz
+--- SCR-086 | abc{Undo}Z{Enter} | X=Zwxyz;W=USC054
+--- SCR-126 | ab{ClearToEnd}{Undo}{Enter} | X=vwxyz
+--- SCR-127 | ab{ClearField}{Undo}{Enter} | X=vwxyz
+--- SCR-144 | abc{Undo}Z{Enter} | STOPS=USC054 | USC054=refuse
+=== SCR-084 Xv+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(5) value "vwxyz".
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-084 | {Undo}Z{Enter} | X=Zwxyz;C=0102
+--- SCR-085 | abc{Undo}{Home}Z{Enter} | X=Zwxyz;C=0102
+=== SCR-088 N
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic 9(5) value 0.
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-088 | 12{Undo}{Enter} | X=00000
+=== SCR-090 Mx
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(170) value all "x".
+procedure division.
+    accept X at 0101
+    display "X1=[" at 1201 X(1:5) "]"
+    display "X80=[" at 1301 X(80:1) "]"
+    display "X81=[" at 1401 X(81:5) "]"
+    display "X161=[" at 1501 X(161:5) "]"
+    display "X170=[" at 1601 X(170:1) "]"
+    stop run.
+--- SCR-090 | {Right}{ClearToEnd}{Enter} | X1=x;X81=xxxxx
+=== SCR-091 Mx+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic x(170) value all "x".
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X1=[" at 1201 X(1:5) "]"
+    display "X80=[" at 1301 X(80:1) "]"
+    display "X81=[" at 1401 X(81:5) "]"
+    display "X161=[" at 1501 X(161:5) "]"
+    display "X170=[" at 1601 X(170:1) "]"
+    display "C=[" at 1701 C "]"
+    stop run.
+--- SCR-091 | {Down}{ClearField}{Enter} | X1=xxxxx;X81=;X161=xxxxx;C=0201
+=== SCR-093 Efull
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic zz9.99.
+procedure division.
+    move 0 to X accept X at 0101 with full
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-093 | 1{Enter}23{Enter} | X=123.00
+=== SCR-094 Zfull
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic zz9.
+procedure division.
+    move 0 to X accept X at 0101 with full
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-094 | 1{Enter}23{Enter} | X=123
+=== SCR-095 Xfull
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5).
+procedure division.
+    accept X at 0101 with full
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-095 | ab{Enter}cde{Enter} | X=abcde
+=== SCR-096 Xreq
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5).
+procedure division.
+    accept X at 0101 with required
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-096 | {Right}{Right}{Enter}a{Enter} | X=a
+=== SCR-097 Ereq
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic zz9.99.
+procedure division.
+    move 0 to X accept X at 0101 with required
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-097 | {Enter}1{Enter} | X=  1.00
+=== SCR-099 E0+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic zzz.99.
+01 C pic 9(4) value 0101.
+procedure division.
+    move 0 to X accept X at 0101
+    display "X=[" at 1201 X "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-099 | {Enter} | X=   .00;C=0104
+=== SCR-100 V+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 X pic 9(3)v99 value 0.
+01 Y redefines X pic x(5).
+01 C pic 9(4) value 0101.
+procedure division.
+    accept X at 0101
+    display "X=[" at 1201 Y "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-100 | 123{Enter} | X=12300;C=0104
+=== SCR-102 Tn
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic 9(4).
+ 02 filler pic x(76).
+ 02 B pic x(3).
+procedure division.
+    move 0 to A move "pqr" to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-102 | {Insert}1{Tab}Z{Enter} | A=1000;B=Zpq
+=== SCR-103 Tq
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(2).
+procedure division.
+    move "pq" to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-103 | a{Tab}{Backspace}Z{Enter} | A=a;B=Zq
+=== SCR-105 Sn3
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+01 D pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+ 02 line 3 column 1 pic x(5) to D.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "D=[" at 1401 D "]"
+    stop run.
+--- SCR-105 | {End}Z{Enter} | A=;B=;D=Z
+=== SCR-107 Sone
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    stop run.
+--- SCR-107 | {End}Z{Enter} | A=Z
+--- SCR-108 | {Down}x{Enter} | A=x
+=== SCR-109 Xms
+--- dialect MF accept
+$SET MS
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5) value space.
+procedure division.
+    accept X at 0101 with update
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-109 | ab{Right}c{Enter} | X=abc
+=== SCR-110 Snopr
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+01 K pic x(20) value "NO PROMPT".
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A control K.
+ 02 line 2 column 1 pic x(5) to B.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-110 | ab{Right}c{Enter} | A=ab c;B=
+=== SCR-111 Ssec
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A secure.
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-111 | ab{End}Z{Enter} | A=ab  Z;B=
+=== SCR-112 Tocc
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 filler occurs 3.
+  03 T pic x(5).
+  03 filler pic x(75).
+procedure division.
+    accept G at 0101
+    display "T1=[" at 1201 T(1) "]"
+    display "T2=[" at 1301 T(2) "]"
+    display "T3=[" at 1401 T(3) "]"
+    stop run.
+--- SCR-112 | a{Tab}b{Tab}c{Home}Z{Enter} | T1=Z;T2=b;T3=c
+--- SCR-113 | ab{Down}{Down}Z{Up}{BackTab}Y{Enter} | T1=ab;T2=Y;T3=  Z
+=== SCR-114 Link
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5).
+procedure division.
+    call "u" using X
+    display "X=[" at 1201 X "]"
+    stop run.
+end program t.
+identification division.
+program-id. u.
+data division.
+linkage section.
+01 L pic x(5).
+procedure division using L.
+    accept L at 0101
+    goback.
+end program u.
+--- SCR-114 | abc{BackTab}Z{Enter} | X=Zbc
+=== SCR-115 Tred
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 R pic x(85).
+01 G redefines R.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-115 | abc{Tab}de{BackTab}Z{Enter} | A=abc;B=Ze
+=== SCR-117 Tjust
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5) just.
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-117 | ab{Tab}{BackTab}Z{Undo}{Enter} | A=   ab;B=
+=== SCR-122 Esgn
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic zz9.99-.
+procedure division.
+    move -12.34 to X accept X at 0101
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-122 | {End}9{Enter} | X= 12.39-
+=== SCR-123 Tz2
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic zz9.
+procedure division.
+    move 12 to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-123 | {Down}{Right}{Right}3{Enter} | A=;B= 13
+=== SCR-124 M75
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(10) value "vwxyzvwxyz".
+procedure division.
+    accept X at 0176
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-124 | abcdef{Undo}{Enter} | X=abcdevwxyz
+=== SCR-128 Sreq
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A required.
+ 02 line 2 column 1 pic x(5) to B required.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-128 | {Tab}x{Enter} | A=x;B=
+=== SCR-171 SM
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(170).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(170) to A.
+ 02 line 5 column 1 pic x(5) to B.
+procedure division.
+    display S accept S
+    display "A1=[" at 1201 A(1:5) "]"
+    display "A80=[" at 1301 A(80:1) "]"
+    display "A81=[" at 1401 A(81:5) "]"
+    display "A101=[" at 1501 A(101:5) "]"
+    display "B=[" at 1601 B "]"
+    stop run.
+--- SCR-171 | abc{End}Z{Enter} | A1=abcZ;B=;W=USC053
+--- SCR-173 | abc{Down}Z{Enter} | A1=abc;B=Z;W=USC053
+=== SCR-174 SMx
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(170).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(170) using A.
+ 02 line 5 column 1 pic x(5) to B.
+procedure division.
+    move all "x" to A(1:100) display S accept S
+    display "A1=[" at 1201 A(1:5) "]"
+    display "A80=[" at 1301 A(80:1) "]"
+    display "A81=[" at 1401 A(81:5) "]"
+    display "A101=[" at 1501 A(101:5) "]"
+    display "B=[" at 1601 B "]"
+    stop run.
+--- SCR-174 | {Down}Z{Enter} | A81=Zxxxx
+--- SCR-175 | {End}{End}Z{Enter} | A81=xxxxx;A101=Z;W=USC053
+--- SCR-176 | {End}{Down}Z{Enter} | A80=Z;A101=;B=;W=USC053
+--- SCR-177 | {Down}Z{Undo}{Enter} | A81=xxxxx
+=== SCR-180 Su
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(10) value "Tokyo".
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(10) using A.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    stop run.
+--- SCR-180 | {Right}{Right}{Right}{Right}{Right}-to{Enter} | A=Tokyo-to;W=USC053
+=== SCR-189 SM1
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(170).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(170) to A.
+procedure division.
+    display S accept S
+    display "A1=[" at 1201 A(1:5) "]"
+    display "A81=[" at 1301 A(81:5) "]"
+    stop run.
+--- SCR-189 | abc{Down}Z{Enter} | A1=abcZ
+=== SCR-196 Sc1+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 A pic x(5).
+01 C pic 9(4) value 0104.
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A.
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "C=[" at 1301 C "]"
+    stop run.
+--- SCR-196 | {Tab}Z{Enter} | A=Z;C=0102
+=== SCR-197 Sc2+cursor
+--- dialect MF accept
+identification division.
+program-id. t.
+environment division.
+configuration section.
+special-names.
+    cursor is C.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+01 C pic 9(4) value 0104.
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    display "C=[" at 1401 C "]"
+    stop run.
+--- SCR-197 | {Right}Z{Enter} | A=;B=Z;C=0202
+=== SCR-151 Xaf
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 X pic x(5).
+01 F pic 99 comp-x value 1.
+01 P.
+ 02 filler pic 99 comp-x value 1.
+ 02 filler pic x value "6".
+ 02 P-N pic 99 comp-x.
+ 02 filler pic 99 comp-x value 1.
+procedure division.
+    move 14 to P-N call x"af" using F P
+    move 15 to P-N call x"af" using F P
+    accept X at 0101 with time-out after 20
+    display "X=[" at 1201 X "]"
+    stop run.
+--- SCR-151 | ab{Home}{Enter} | STOPS=USC050
+=== SCR-146 Splain
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 A pic x(5).
+01 B pic x(5).
+screen section.
+01 S.
+ 02 line 1 column 1 pic x(5) to A .
+ 02 line 2 column 1 pic x(5) to B .
+procedure division.
+    display S accept S
+    display "x"
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-146 | ab{End}{Enter} | A=ab;B=
+=== SCR-150 Ttime
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(5).
+ 02 filler pic x(75).
+ 02 B pic x(5).
+procedure division.
+    accept G at 0101 with prompt "." time-out after 2
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-150 | ab{End} | A=ab;B=

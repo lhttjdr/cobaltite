@@ -40,7 +40,7 @@
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
 - [strings and functions](using/strings-functions.md)：函数或字符串语句被拒绝或使程序停止时，应该修改什么（Micro Focus、IBM、ISO 1985、RM/COBOL 和 GnuCOBOL）。
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus 的 `EXHIBIT NAMED` 或 `EXHIBIT CHANGED` 被拒绝或使运行停止时，应该写什么或设置什么。
-- [有时限的 `ACCEPT`](using/screens.md)：Micro Focus 屏幕上的 `TIME-OUT AFTER`，如何设置其单位，以及何时会停止运行。
+- [屏幕上的 `ACCEPT`](using/screens.md)：Micro Focus 的 `TIME-OUT AFTER`，如何设置其单位，以及何时停止运行；Tab、Backtab、方向键、Home、End 和 Undo 把光标移到哪里，以及还没有的键。
 - [other results](using/other-results.md)：哪些程序计算、写出或显示的内容与早期 Cobaltite 不同，以及应该怎么做。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么，`LINKAGE` 数据项的部分引用可以到哪里（`SSRANGE`），以及 `NATIVE"EBCDIC"` 按什么顺序比较和排序。
 - [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。

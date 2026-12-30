@@ -1,6 +1,6 @@
-# 時間制限のある `ACCEPT`：`TIME-OUT AFTER`
+# 画面の `ACCEPT`：時間制限と、キーでカーソルがどこへ行くか
 
-Micro Focus のプログラムで画面の `ACCEPT` が時間切れで終わるとき、またはそのような `ACCEPT` で止まるときに知っておくことです。
+Micro Focus のプログラムで画面の `ACCEPT` が時間切れ（`TIME-OUT AFTER`）で終わるとき、またはそのような `ACCEPT` で止まるときに知っておくことと、各キーの働きです：[キーでカーソルがどこへ行くか](#キーでカーソルがどこへ行くか)。
 
 関連：[Micro Focus の画面](../dialects/compatibility/screens.md#micro-focus-の画面) · [入力の記述のキー](input/README.md#キー) · [すべての文書](../README.md)
 
@@ -67,3 +67,103 @@ keys = ["ab"]
 ## `BEFORE TIME 0`
 
 ウィンドウ構文（`PREPROCESS"window1"`）の `BEFORE TIME` が 0 のとき、`ACCEPT` の前に打たれたキーを読むようになりました。古い版の Cobaltite はそれを見ずに `ACCEPT` を終わらせていました。前のキーを読んではならないプログラムのための設定は、まだありません。
+
+## キーでカーソルがどこへ行くか
+
+**Tab、Backtab、矢印、Home、End、Undo は Adis のキー機能のとおりに動きます（Enterprise Developer 7.0 の BKCICIADISS043）。以前の Cobaltite では別の場所へ行くものがあったので、これらのキーの後に打ったものは別の場所に入ります。** これは Micro Focus の場合で、端末でも入力の記述の `keys` でも、`run` でもコンパイルしたプログラムでも同じです。GnuCOBOL には独自のキーがあります。
+
+UNIX の端末では、Micro Focus の `ACCEPT` で Insert キーは何もしません。上書きと挿入を切り替えるには Ctrl+T を押してください。Windows では Insert キーです。記述の `{Insert}` はどのシステムでもモードを切り替えます。
+
+| キー | カーソルの行き先 |
+| --- | --- |
+| Tab | 次のフィールドの先頭。最後のフィールドではその最後の文字で、ベルが鳴る |
+| Backtab | フィールドの先頭。先頭からは、前のフィールドの先頭 |
+| Home | すぐに最初のフィールドの先頭 |
+| End | 行の最後の文字、次にフィールドの最後の文字、次に最後のフィールドの先頭 |
+| Up、Down | 上または下で、同じ桁がフィールドにある最も近い行。複数行のフィールドの中の行も含む |
+| Left、Right | 小数点と挿入された文字は飛び越す。最後の位置に打った後の Left は、最後から 2 番目の文字へ行く |
+| Undo | フィールドまたはその行が、最初の内容ではなく、カーソルが入ってきたときの内容に戻る |
+
+`PROMPT` があると（画面節の項目にはどれにもあります）、キーにとって文字列は打たれたものの終わりで終わります。そこからの Right は次のフィールドへ行きます（HRLHLHPDF50N）。
+
+### 例
+
+`G` は `A` と `B` の集団で、どちらも `X(5)`、1 行目と 2 行目の先頭にあります。
+
+| フィールド | キー | 以前 | 現在 |
+| --- | --- | --- | --- |
+| `G` | `abc{Down}xy{Enter}` | A `abc`、B `xy` | A `abc`、B `   xy` |
+| `G` | `abc{Tab}de{BackTab}Z{Enter}` | A `Zbc`、B `de` | A `abc`、B `Ze` |
+| `X(5)` | `abc{BackTab}Z{Enter}` | `abcZ` | `Zbc` |
+| `X(5)` | `abc{Tab}Z{Enter}` | `abcZ` | `abc Z` |
+| `G` | `abc{Tab}de{Home}Z{Enter}` | A `abc`、B `Ze` | A `Zbc`、B `de` |
+| `G` | `ab{End}{End}Z{Enter}` | A `ab  Z`、B 空白 | A `ab`、B `Z` |
+| `G` | `abc{Tab}{BackTab}Z{Undo}{Enter}` | A 空白、B 空白 | A `abc`、B 空白 |
+| 画面節の `G` | `ab{Right}c{Enter}` | A `ab c`、B 空白 | A `ab`、B `c` |
+| 画面節の `G` | `ab{End}Z{Enter}` | A `ab  Z`、B 空白 | A `abZ`、B 空白、警告 `USC053` 付き |
+| 画面節の `G` | `abc{Left}{Right}d{Enter}` | A `abcd`、B 空白 | A `abcd`、B 空白、警告 `USC053` 付き |
+| `vwxyz` の入った `X(5)` | `abc{Undo}Z{Enter}` | `Zwxyz` | `Zwxyz`、警告 `USC054` 付き |
+| `ZZ9` | `123{Left}9{Enter}` | `129` | `193` |
+| `X(5)` | `abcde{Left}Z{Enter}` | `abcdZ` | `abcZe` |
+| `FULL` 付きの `ZZ9.99` | `1{Enter}23{Enter}` | 受け付けられない：Enter がカーソルを最初の数字に置いた | `123.00` |
+
+対処：記述の `keys` でこれらのキーを含むものを確かめ、以前の結果が必要なところを直してください。たとえばフィールドの途中から前のフィールドへは `{BackTab}{BackTab}` です。
+
+数で小数点より前の数字を打った後、`CURSOR` は小数点の桁になり、その次の桁ではありません。端末の Ctrl+Home と Ctrl+End は、GnuCOBOL でも、もう Home と End ではなく、何もしません。
+
+### 警告 `USC053` と `USC054`
+
+`PROMPT` があり途中まで入ったフィールドで、カーソルが最後の文字の上にあるのかその後ろにあるのか（`USC053`）、また Undo の後にどこにあるのか（`USC054`）は、どのページにもありません。Cobaltite は、続けて打てるように文字列の後ろに置き、Undo の後はフィールドに入ってきた場所に置きます。そのような場所からキーが打たれると、実行の終わりに一度知らせます：
+
+```cobol
+       identification division.
+       program-id. edits.
+       data division.
+       working-storage section.
+       01 g.
+          03 a      pic x(5).
+          03 filler pic x(75).
+          03 b      pic x(5).
+       procedure division.
+           accept g at 0101 with prompt
+           display a at 1201
+           display b at 1301
+           stop run.
+```
+
+```toml
+format = 1
+keys = ["ab{End}c{Down}x{Enter}"]
+```
+
+```text
+warning: USC053 unspecified.screens.end-with-prompt, unknown: the last place to which a key moves the cursor in a field with PROMPT which is partly filled: its last character, or behind it: behind-last is used, which no manual guarantees (the first prompt character marks the end of the field, and typing puts the cursor there) (reached 1 times)
+```
+
+`a` は `abc`、`b` は `x` です。そのようなキーで実行を止めたいときは、`--unspecified USC053=refuse` を指定するか、`cobaltite.toml` に次のように書きます：
+
+```toml
+[unspecified]
+rules = { USC053 = "refuse", USC054 = "refuse" }
+```
+
+```text
+not supported: a key from the end of a partly filled field with PROMPT, as the pages (HRLHLHPDF50N and BKCICIADISS043 of Enterprise Developer 7.0) do not tell whether the cursor is on its last character or behind it
+```
+
+この場所に頼らずに続けるには、先に Home を押してください。
+
+### まだないキー
+
+ベルを鳴らさずに読み飛ばします。
+
+| 機能 | Windows | UNIX |
+| --- | --- | --- |
+| Terminate program | Ctrl+K | Ctrl+K |
+| Change case | Ctrl+F | Ctrl+F |
+| Retype character | Ctrl+Y | Ctrl+R |
+| Insert character | Ctrl+O | Insert、Ctrl+V |
+| Restore character | Ctrl+R | Ctrl+U |
+| Clear to end of screen、Clear screen | Ctrl+End、Ctrl+Home | Ctrl+D、Ctrl+E |
+| Start of field | なし | Ctrl+W |
+| ほかのキーでの Backtab と End | なし | Ctrl+L、Ctrl+O |

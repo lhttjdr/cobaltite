@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use cobaltite_runtime::screen::program::{control_words, Blank, Clearing, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
 use cobaltite_rules::unspecified::registry;
-use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
+use cobaltite_runtime::screen::{shown, Area, Doubt, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::executing::Problem;
@@ -18,6 +18,18 @@ mod gnucobol;
 use gnucobol::GnuCobol;
 
 type Done<T> = Result<T, Problem>;
+
+/// What a key of a terminal is for this dialect and system, or `None` if it is passed over. Insert mode is Insert on Windows and Ctrl+T on UNIX,
+/// where Insert is another key, Insert character (Adis keys 23 and 16: BKCICIADISS042, uiadis of Server Express 4.0 SP2), which is not there
+/// yet. In cobc 3.2 Insert is the key, and Ctrl+T does nothing. A description of the input has keys by their names, so it is not asked for one.
+fn key_here(key: Key, is_gnucobol: bool, is_unix: bool) -> Option<Key> {
+    let has_control_t = is_unix && !is_gnucobol;
+    match key {
+        Key::Insert if has_control_t => None,
+        Key::InsertMode if !has_control_t => None,
+        key => Some(key),
+    }
+}
 
 /// The parts of the statements of what executes them.
 pub type Text<E> = <<E as Executes>::Parts as Parts>::Text;
@@ -422,6 +434,8 @@ pub trait Screens: Executes {
                 Waited::Key(key) => key,
                 // For BEFORE TIME nothing was typed, and CRT STATUS and ON EXCEPTION are refused in the IR.
                 Waited::Late => {
+                    // The end by the time is as Enter for the place which CURSOR gets.
+                    self.take_place(typing.uses(Key::Enter, wanted.is_some()))?;
                     screen = self.take_view()?;
                     is_time_out = form.is_time_out;
                     if is_time_out {
@@ -431,6 +445,8 @@ pub trait Screens: Executes {
                 }
                 Waited::Over => return Err(Problem::Text("there is nothing more to ACCEPT".into())),
             };
+            // An item for CURSOR without a place gets none.
+            self.take_place(typing.uses(key, wanted.is_some()))?;
             screen = self.take_view()?;
             let reaction = typing.key(key);
             match clock {
@@ -784,9 +800,36 @@ trait Shared: Executes {
         Ok(())
     }
 
+    /// A place of the cursor which no page tells is used: the point is accepted, with a notice after the run, or the run ends.
+    fn take_place(&self, doubt: Option<Doubt>) -> Done<()> {
+        doubt.map_or(Ok(()), |d| d.decided(&self.on_screen().levels.policy()).map_err(Problem::Text))
+    }
+
     fn terminal_key(&mut self) -> Done<Key> {
-        let key = self.terminal().expect("the screen is on it").key()?;
-        key.ok_or_else(|| Problem::Text("there is nothing more to ACCEPT".into()))
+        loop {
+            let key = self.terminal().expect("the screen is on it").key()?.ok_or_else(|| Problem::Text("there is nothing more to ACCEPT".into()))?;
+            if let Some(key) = key_here(key, self.has_screens_of_gnucobol(), cfg!(unix)) {
+                return Ok(key);
+            }
+        }
+    }
+
+    /// The next key of the terminal which comes within `limit`. Those which are passed over do not give more time.
+    fn key_of_terminal(&mut self, limit: Duration) -> Done<Waited> {
+        let start = self.now();
+        let mut left = limit;
+        loop {
+            let waited = self.terminal().expect("the screen is on it").key_within(left)?;
+            let Waited::Key(key) = waited else { return Ok(waited) };
+            if let Some(key) = key_here(key, self.has_screens_of_gnucobol(), cfg!(unix)) {
+                return Ok(Waited::Key(key));
+            }
+            left = limit.saturating_sub(self.now().saturating_duration_since(start));
+            // With a limit of zero the keys which wait already are looked at.
+            if left.is_zero() && !limit.is_zero() {
+                return Ok(Waited::Late);
+            }
+        }
     }
 
     /// What is typed next. `described` are the rest of the keys which are in a
@@ -850,7 +893,7 @@ trait Shared: Executes {
                 left
             }
         };
-        Ok(self.terminal().expect("the screen is on it").key_within(limit)?)
+        self.key_of_terminal(limit)
     }
 
     // -- places --------------------------------------------------------------
@@ -1042,7 +1085,7 @@ trait Shared: Executes {
                 Control::Required => l.field.is_required = on,
                 Control::ZeroFill => l.field.fills_with_zeros = on,
                 Control::Upper(upper) => change(&mut l.field.is_upper, upper, on),
-                Control::Prompt => l.field.prompt = None,
+                Control::Prompt => (l.field.prompt, l.field.has_prompt) = (None, false),
                 Control::Blank(b) => change(&mut l.blank, b, on),
                 Control::Erase(e) => change(&mut l.erase, e, on),
                 Control::Nothing => {}
@@ -1162,7 +1205,26 @@ fn draw(form: &Form, current: Option<usize>, screen: &mut Screen) {
 
 #[cfg(test)]
 mod tests {
+    use super::key_here;
     use cobaltite_runtime::screen::{keys_of, Key};
+
+    /// Each cell of the table "Key of a terminal" in design/screens.md: Insert and Ctrl+T by dialect and system (BKCICIADISS042; uiadis of
+    /// Server Express 4.0 SP2; cobc 3.2).
+    #[test]
+    fn insert_and_control_t_bkciciadiss042_uiadis() {
+        let (insert, control_t) = (Key::Insert, Key::InsertMode);
+        for (is_gnucobol, is_unix, of_insert, of_control_t) in [
+            (false, true, None, Some(control_t)),
+            (false, false, Some(insert), None),
+            (true, true, Some(insert), None),
+            (true, false, Some(insert), None),
+        ] {
+            assert_eq!((key_here(insert, is_gnucobol, is_unix), key_here(control_t, is_gnucobol, is_unix)), (of_insert, of_control_t), "{is_gnucobol} {is_unix}");
+            for other in [Key::Character('t'), Key::Home, Key::Undo, Key::Function(3)] {
+                assert_eq!(key_here(other, is_gnucobol, is_unix), Some(other));
+            }
+        }
+    }
 
     #[test]
     fn keys() {

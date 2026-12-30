@@ -32,7 +32,7 @@
 - 最後のフィールドから先に進んで終わった `ACCEPT`（`AUTO` など）の後の `CRT STATUS`：Language Reference は文字の 1（"PIC 9 DISPLAY"）、"Adis" の本は数値の 1 としています（BKCICIADISS031、032）。
 - 32 未満の文字の `DISPLAY`（何かを消去するものを除く）："Adis" の本では、そのコードの文字を表示します。たとえば 7 はひし形で、"or in some environments a space" です（BKCICIADISS011）。
 
-これらの拒否と、下のウィンドウ構文と Adis のバッファーの拒否は、どれも「マニュアルが決めていない動作」の登録表の点で、`USC003` から `USC046` と、`USC048` から `USC052` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。メッセージは元の文を保ち、コードと調べた場所を加えます。下の `USC051` と `USC052` を除き、どれにも測定元も記録された選択もないので、`[unspecified]` や `--unspecified` のどのレベルでも受け入れません（テストは `crates/cobaltite-interp/tests/unspecified_screens.rs` と `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
+これらの拒否と、下のウィンドウ構文と Adis のバッファーの拒否は、どれも「マニュアルが決めていない動作」の登録表の点で、`USC003` から `USC046` と、`USC048` から `USC054` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。メッセージは元の文を保ち、コードと調べた場所を加えます。下の `USC051` から `USC054` を除き、どれにも測定元も記録された選択もないので、`[unspecified]` や `--unspecified` のどのレベルでも受け入れません。`USC053` と `USC054` は既定で警告付きで続行します（テストは `crates/cobaltite-interp/tests/unspecified_screens.rs` と `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
 
 この 2 つの食い違いは、バージョンの間ではなく、同じバージョンの中にあります。Object COBOL 4.1 と Server Express 4.0 SP2 では、それぞれ同じバージョンの Language Reference（lrpdf2）と "Adis" の本（uiadis）の間で食い違っており、Visual COBOL 8.0 と 11.0（HRLHLHPDF205 と BKCICIADISS018、032）も同じです。Visual COBOL と Enterprise Developer 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 2.0 と 2.2 SP1 の Language Reference は同じことを書いています。microfocus.com の Visual COBOL 2.3 から 5.0 の英語ページもこれらと一致します。2026-12-17 に "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" と "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" で検索しましたが、どちらかを決めるページは見つかりませんでした。
 
@@ -44,6 +44,14 @@
 - グループの各基本項目はそれぞれ 1 つのフィールドで、`FILLER` は位置を占めるだけです。画面のその位置にある内容は変わりません（BKCICIADISS013、015）。
 - `AT` の位置が画面の外にあると、画面は 1 行上にスクロールします。グループのうち画面を超える行は失われます（BKCICIADISS021）。
 - 項目は画面上でバイト数と同じ桁数を占め（EUC などの DBCS エンコーディングで、記憶域と表示のサイズが異なる文字を除く）、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。`COMP"UNPACKED"` を指定した `COMP` 項目の画面への `DISPLAY` は拒否します（HRLHLHPDF80D）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
+
+ほかのキーは Adis のキーの既定の機能を持ちます（Enterprise Developer 7.0 の BKCICIADISS043。版による違いはありません）。`run` でもコンパイルしたプログラムでも同じです。各キーの働きと、以前の Cobaltite と結果が違うもの：[利用ガイド](../../using/screens.md#キーでカーソルがどこへ行くか)。ケースは SCR-001 から SCR-197。Java には画面がありません。
+
+- Up と Down は桁を保ち、Backtab はまずフィールドの先頭へ、Home はすぐに最初のフィールドへ、End は行の終わり、フィールドの終わり、最後のフィールドの順に行きます。Undo は、カーソルが入ってきたときのフィールドまたは行の内容に戻します。
+- 複数行にわたるフィールドの各行は、End、Undo と消去のキーにとって一つのフィールドです（Server Express 4.0 SP2 の uiadis、General Data Entry）。
+- 打つキーはシステムによって違います（Windows は BKCICIADISS042、UNIX は uiadis）：挿入モードは Windows では Insert、UNIX では Ctrl+T で、UNIX の Insert は読み飛ばします。
+- ページが述べていないところの読み方。どれも実行の後に警告を一つ出し、`refuse` では拒否します：`PROMPT` があるとき、途中まで入ったフィールドでキーが行ける最後の場所は文字列の後ろ、最初のプロンプト文字のところです（`USC053`）。Undo の後のカーソルは、フィールドまたは行に入ってきた場所にあります（`USC054`）。
+- まだなくて読み飛ばすもの：Terminate program（Ctrl+K）、Change case（Ctrl+F）、Retype character（Ctrl+Y、UNIX では Ctrl+R）、Insert character（Ctrl+O、UNIX では Insert と Ctrl+V）、Restore character（Ctrl+R、UNIX では Ctrl+U）、Clear to end of screen と Clear screen（Ctrl+End と Ctrl+Home、UNIX では Ctrl+D と Ctrl+E）、Start of field（UNIX の Ctrl+W）、UNIX で Backtab と End になる Ctrl+L と Ctrl+O。`X"AF"` でキーに別の機能を与えることはできません。
 
 Backspace と Delete は、ページの記述どおり Adis の復元バッファーとオーバーフロー バッファーを後入れ先出しで使います（Server Express 4.0 SP2 の `uikeyc` の Standard Adis Key Functions にある Backspace Character、Delete Character、Insert Single Character と各クリア機能、Visual COBOL 11.0 BKCICIADISS043 の機能 14）。各規則はテストで固定しています（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 

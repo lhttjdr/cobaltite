@@ -67,6 +67,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `call_cases` | `call_cases` | |
 | `control_cases` | `control_cases` | `rows_and_programs` |
 | `directive_cases` | `directive_cases` | |
+| `screen_cases` | `screen_cases` (run and compiled) | `the_table_has_the_cases` |
 | `file_cases` | `file_cases`, for `files.tsv`, `indexed-file-format.tsv`, `checks-of-operations.tsv` and `files-between-runs.tsv` | `every_row_has_its_program`, `rows_of_indexed_files_have_their_programs`, `rows_of_checks_have_their_programs`, `rows_of_one_path_have_their_programs` |
 | `table_cases` | `table_cases` | |
 | `graph_cases` | `cases_of_the_table` | `rows_and_lines_agree` |

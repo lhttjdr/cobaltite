@@ -166,7 +166,10 @@ fn first_key(limit: Duration, mut poll: impl FnMut(Duration) -> io::Result<bool>
     }
 }
 
-/// The numbers of function keys are those of Micro Focus.
+/// Which key of a terminal is which key, for all dialects and systems: what Insert and Ctrl+T do differs, see `key_here` of
+/// `cobaltite_description::screens`. Ctrl+Home and Ctrl+End are not Home and End: with Micro Focus they are Clear screen and Clear to end of
+/// screen (Adis keys 22 and 21, BKCICIADISS042), which are not there yet, and in cobc 3.2 they do nothing. The numbers of function keys are
+/// those of Micro Focus.
 fn key_of(k: &KeyEvent) -> Option<Key> {
     let (has_control, has_alt) = (k.modifiers.contains(KeyModifiers::CONTROL), k.modifiers.contains(KeyModifiers::ALT));
     let has_shift = k.modifiers.contains(KeyModifiers::SHIFT);
@@ -177,6 +180,8 @@ fn key_of(k: &KeyEvent) -> Option<Key> {
         KeyCode::Char('z') if has_control => Key::ClearToEnd,
         KeyCode::Char('x') if has_control => Key::ClearField,
         KeyCode::Char('a') if has_control => Key::Undo,
+        // Adis key 23 at a terminal of UNIX (uiadis of Server Express 4.0 SP2).
+        KeyCode::Char('t') if has_control => Key::InsertMode,
         // That is what Backspace sends in some terminals.
         KeyCode::Char('h') if has_control => Key::Backspace,
         KeyCode::Char(c @ 'a'..='z') if has_alt => Key::Function(c.to_ascii_uppercase() as u8),
@@ -189,8 +194,8 @@ fn key_of(k: &KeyEvent) -> Option<Key> {
         KeyCode::Right => Key::Right,
         KeyCode::Up => Key::Up,
         KeyCode::Down => Key::Down,
-        KeyCode::Home => Key::Home,
-        KeyCode::End => Key::End,
+        KeyCode::Home if !has_control => Key::Home,
+        KeyCode::End if !has_control => Key::End,
         KeyCode::Backspace => Key::Backspace,
         KeyCode::Delete => Key::Delete,
         KeyCode::Insert => Key::Insert,
@@ -217,6 +222,31 @@ mod tests {
         assert_eq!(of(KeyCode::F(11), KeyModifiers::ALT), Some(Key::Function(97)));
         assert_eq!(of(KeyCode::Char('b'), KeyModifiers::ALT), Some(Key::Function(66)));
         assert_eq!(of(KeyCode::Char('@'), KeyModifiers::CONTROL | KeyModifiers::ALT), Some(Key::Character('@')));
+    }
+
+    /// The keys which go from field to field, bring back and clear (BKCICIADISS042), and those which are none: Ctrl+Home and Ctrl+End, which
+    /// were taken for Home and End, and the keystrokes of functions which are not there yet or are Undefined, on Windows (BKCICIADISS042)
+    /// and on UNIX (uiadis of Server Express 4.0 SP2).
+    #[test]
+    fn keys_of_adis_bkciciadiss042_uiadis() {
+        let of = |code, modifiers| key_of(&KeyEvent::new(code, modifiers));
+        let (none, control) = (KeyModifiers::NONE, KeyModifiers::CONTROL);
+        let plain = [
+            (KeyCode::Up, Key::Up), (KeyCode::Down, Key::Down), (KeyCode::Left, Key::Left), (KeyCode::Right, Key::Right), (KeyCode::Tab, Key::Tab),
+            (KeyCode::BackTab, Key::BackTab), (KeyCode::Home, Key::Home), (KeyCode::End, Key::End), (KeyCode::Enter, Key::Enter),
+            (KeyCode::Backspace, Key::Backspace), (KeyCode::Delete, Key::Delete), (KeyCode::Insert, Key::Insert),
+        ];
+        for (code, key) in plain {
+            let modifiers = if code == KeyCode::BackTab { KeyModifiers::SHIFT } else { none };
+            assert_eq!(of(code, modifiers), Some(key), "{code:?}");
+        }
+        let with_control = [('a', Key::Undo), ('x', Key::ClearField), ('z', Key::ClearToEnd), ('t', Key::InsertMode), ('h', Key::Backspace)];
+        for c in 'a'..='z' {
+            assert_eq!(of(KeyCode::Char(c), control), with_control.iter().find(|w| w.0 == c).map(|w| w.1), "Ctrl+{c}");
+        }
+        assert_eq!((of(KeyCode::Home, control), of(KeyCode::End, control)), (None, None));
+        // Without Ctrl it is a character, and with AltGr too.
+        assert_eq!((of(KeyCode::Char('t'), none), of(KeyCode::Char('t'), control | KeyModifiers::ALT)), (Some(Key::Character('t')), Some(Key::Character('t'))));
     }
 
     /// A key which waits is given also with a limit of zero, behind a release and a change of the size, which are no

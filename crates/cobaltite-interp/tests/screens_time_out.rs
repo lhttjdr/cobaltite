@@ -120,6 +120,11 @@ fn text(at: u64, text: &str) -> Typed {
     text.chars().map(|c| (at, Key::Character(c))).collect()
 }
 
+/// Insert mode at a terminal of this system, and the key which is passed over: Insert is Adis key 23 on Windows and 16 on UNIX, where Ctrl+T is
+/// 23 (BKCICIADISS042; uiadis of Server Express 4.0 SP2).
+const INSERT_MODE: Key = if cfg!(unix) { Key::InsertMode } else { Key::Insert };
+const PASSED_OVER: Key = if cfg!(unix) { Key::Insert } else { Key::InsertMode };
+
 /// What ON EXCEPTION and NOT ON EXCEPTION show on line 5.
 const ENDS: &str = "ON EXCEPTION DISPLAY 'EXCEPTION' AT 0501 NOT ON EXCEPTION DISPLAY 'NORMAL   ' AT 0501 END-ACCEPT";
 
@@ -318,7 +323,9 @@ fn what_the_items_have_hrlhlhpdf801() {
     assert_eq!(shown("01 A PIC X(5) VALUE 'abcde'.", "A", "UPPER PROMPT '*'", text(1000, "xy")), "IXYcde");
     assert_eq!(shown("01 A PIC X(5).", "A", "SECURE", text(1000, "xy")), "Ixy");
     // Insert mode: what was there goes to the right.
-    assert_eq!(shown("01 A PIC X(5) VALUE 'abc'.", "A", "UPDATE", [vec![(500, Key::Insert)], text(1000, "xy")].concat()), "Ixyabc");
+    assert_eq!(shown("01 A PIC X(5) VALUE 'abc'.", "A", "UPDATE", [vec![(500, INSERT_MODE)], text(1000, "xy")].concat()), "Ixyabc");
+    // The other key changes no mode, and rings no bell.
+    assert_eq!(shown("01 A PIC X(5) VALUE 'abc'.", "A", "UPDATE", [vec![(500, PASSED_OVER)], text(1000, "xy")].concat()), "Ixyc");
     // PROMPT is on the screen only.
     assert_eq!(shown("01 A PIC X(5).", "A", "PROMPT '*'", text(1000, "xy")), "Ixy");
     for (data, before) in [("01 A PIC X(3) VALUE 'abc'.", "Iabc"), ("01 A PIC 9(4) VALUE 12.", "I0012"), ("01 A PIC Z(3)9 VALUE '  12'.", "I  12"), ("01 A PIC S9(4) SIGN TRAILING SEPARATE VALUE -12.", "I0012-")] {
@@ -380,6 +387,49 @@ fn unit_and_new_start_uiadis() {
         let ran = run_source(&format!("$SET {directives}\n{source}"), Clock::new(text(500, "x")));
         assert_eq!((ran.result, ran.time), (Ok(0), 1000), "{directives}");
     }
+}
+
+/// A key which is passed over at a terminal, such as Insert on UNIX, does not start the time again and is none for USC050 and USC004; the key of
+/// insert mode is one (BKCICIADISS042; uiadis of Server Express 4.0 SP2; HRLHLHPDF801; BKUIUIWNSYS003F001).
+#[test]
+fn keys_passed_over_give_no_time_bkciciadiss042_uiadis() {
+    let data = format!("01 A PIC X(5).\n{AF}");
+    let accept = |keys: Typed| run("", &data, &format!("{} ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 {ENDS}.", set(15, 1)), keys);
+    let ran = accept([text(3000, "x"), vec![(6000, PASSED_OVER), (8000, PASSED_OVER)]].concat());
+    assert_eq!((ran.result, ran.lines.last().map(String::as_str), ran.time, ran.clock.bells), (Ok(0), Some("EXCEPTION"), 13_000, 0));
+    let limits: Vec<u128> = ran.clock.limits.iter().map(|l| l.as_millis()).collect();
+    assert_eq!(limits, [10_000, 10_000, 7000, 5000]);
+    let error = accept(vec![(6000, INSERT_MODE)]).result.unwrap_err();
+    assert!(error.contains(&format!("not supported: {INSERT_MODE:?} in an ACCEPT with TIME-OUT whose time starts again")) && error.contains("(USC050 "), "{error}");
+    // One which waits is passed over with no time left, too, and the character behind it counts.
+    let ran = run("", &data, "ACCEPT A AT 0101 WITH TIME-OUT AFTER 0.\nDISPLAY 'I' AT 0301 A.", [vec![(0, PASSED_OVER)], text(0, "y"), vec![(0, Key::Enter)]].concat());
+    assert_eq!((ran.result, ran.lines.last().map(String::as_str)), (Ok(0), Some("Iy")));
+    // BEFORE TIME, 250 hundredths of a second from the start.
+    let before = source("", "01 A PIC X(3) VALUE 'abc'.", "ACCEPT A AT 0101 BEFORE TIME 250.\nDISPLAY 'I' AT 0301 A.");
+    let ran = run_source(&format!("$SET PREPROCESS\"window1\" ENDP\n{before}"), Clock::new(vec![(1000, PASSED_OVER), (2000, PASSED_OVER)]));
+    assert_eq!((ran.result, ran.lines.last().map(String::as_str), ran.time), (Ok(0), Some("Iabc"), 2500));
+}
+
+/// A line typed into an ACCEPT of the console while the screen is used: neither key of insert mode changes it (uiadis of Server Express 4.0 SP2).
+#[test]
+fn a_line_of_the_console_has_no_insert_mode_uiadis() {
+    let keys = [vec![(0, Key::Insert)], text(0, "a"), vec![(0, Key::InsertMode)], text(0, "b"), vec![(0, Key::Enter)]].concat();
+    let ran = run("", "01 A PIC X(5) VALUE 'vwxyz'.", "DISPLAY 'S' AT 0101.\nACCEPT A FROM CONSOLE.\nDISPLAY 'I' AT 0501 A.", keys);
+    // The key of insert mode rings the bell, as each key which such a line has no use for.
+    assert_eq!((ran.result, ran.lines.last().map(String::as_str), ran.clock.bells), (Ok(0), Some("Iab"), 1));
+}
+
+/// The end by the time takes the place of the cursor only for an item of CURSOR (USC053; HRLHLHPDF50N, HRLHLHPDF801).
+#[test]
+fn doubtful_place_at_the_end_of_the_time_hrlhlhpdf50n() {
+    let points = |special: &str| {
+        cobaltite_rules::unspecified::take_reached();
+        let ran = run(special, "01 A PIC X(5).\n01 C PIC 9(4) VALUE 0101.", "ACCEPT A AT 0101 WITH PROMPT '.' TIME-OUT AFTER 2.\nDISPLAY C AT 0301.", [text(0, "ab"), vec![(0, Key::End)]].concat());
+        assert_eq!(ran.result, Ok(0));
+        (cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect::<Vec<_>>(), ran.lines.last().cloned().unwrap())
+    };
+    assert_eq!(points(""), (vec![], "0101".to_string()));
+    assert_eq!(points("CURSOR IS C"), (vec!["USC053".to_string()], "0103".to_string()));
 }
 
 /// "any subsequent time-out" (uiadis of Server Express 4.0 SP2): the setting stays for the run, whichever program
@@ -472,7 +522,8 @@ fn guide_on_time_out_hrlhlhpdf801_uiadis() {
     let pages = [include_str!("../../../docs/using/screens.md"), include_str!("../../../docs/zh/using/screens.md"), include_str!("../../../docs/ja/using/screens.md")].map(|p| p.replace("\r\n", "\n"));
     let blocks = |page: &str, kind: &str| page.split(&format!("```{kind}\n")).skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>();
     let (programs, toml) = (blocks(&pages[0], "cobol"), blocks(&pages[0], "toml"));
-    assert!(programs.len() == 1 && toml.len() == 1 && pages.iter().all(|p| blocks(p, "cobol") == programs && blocks(p, "toml") == toml));
+    // The others are of the part about the keys (apps/cobaltite-cli/tests/screen_cases.rs).
+    assert!(programs.len() == 2 && toml.len() == 3 && pages.iter().all(|p| blocks(p, "cobol") == programs && blocks(p, "toml") == toml));
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(&programs[0]);
     assert!(results.valid, "{:?}", results.errors);

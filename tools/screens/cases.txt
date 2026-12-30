@@ -1731,3 +1731,33 @@
 @code DISPLAY S.
 @data 01 N PIC 99 VALUE 5.
 @screen 01 S SIGN LEADING SEPARATE. 05 LINE 2 COL 1 PIC 99 FROM N.
+## w01a
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys ab|{CtrlHome}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w01b
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys ab|{CtrlEnd}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w01c
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys ab{Tab}cd|{CtrlHome}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w01d
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys ab{Tab}cd|{CtrlEnd}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w01e
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys abc{Home}|{CtrlT}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w01f
+@code ACCEPT S. DISPLAY '[' A '][' B ']' UPON SYSERR.
+@keys abc{Home}|{Insert}Z|{Enter}
+@data 01 A PIC X(5). 01 B PIC X(5).
+@screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.

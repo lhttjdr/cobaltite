@@ -12,7 +12,7 @@ use super::FieldOptions;
 /// docs/unspecified-behaviour.md). The others are decided when the statement is lowered.
 pub const RUNNING: &[&str] = &[
     "USC003", "USC004", "USC005", "USC030", "USC031", "USC032", "USC033", "USC034", "USC035", "USC036", "USC037", "USC038", "USC039",
-    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046", "USC047", "USC049", "USC050",
+    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046", "USC047", "USC049", "USC050", "USC053", "USC054",
 ];
 
 /// The levels of the points of [`RUNNING`] under the policy of the source file of a statement, as
@@ -45,8 +45,8 @@ impl Levels {
 
 /// The text with which a statement on the screen stops at a point of behaviour no manual settles:
 /// that of the place, with what the registry adds (the code, what was searched, the levels which
-/// could accept it). No point of the screen has a value which these statements can take, so one
-/// which is accepted all the same is refused too, with its value and the place which cannot take it
+/// could accept it). But for `USC053` and `USC054`, which [`super::Doubt`] decides, no point of the screen has a value which these
+/// statements can take, so one which is accepted all the same is refused too, with its value and the place which cannot take it
 /// (docs/unspecified-behaviour.md, "The interpreter, Java and compiled programs").
 pub fn unsettled(decision: Decision<'_>, place: &str) -> String {
     match decision {

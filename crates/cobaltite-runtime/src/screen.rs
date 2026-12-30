@@ -332,7 +332,11 @@ pub enum Key {
     End,
     Backspace,
     Delete,
+    /// Adis key 23 in a description of the input and on Windows; at a terminal of UNIX it is Adis key 16, see `key_here` of
+    /// `cobaltite_description::screens`.
     Insert,
+    /// Ctrl+T, Adis key 23 at a terminal of UNIX (uiadis of Server Express 4.0 SP2).
+    InsertMode,
     ClearField,
     ClearToEnd,
     Undo,
@@ -356,6 +360,10 @@ pub struct FieldOptions {
     pub is_upper: Option<bool>,
     /// Shown for spaces at the end.
     pub prompt: Option<u8>,
+    /// For Micro Focus: PROMPT is on (HRLHLHPDF50N), also where its character is not known, so `prompt` is not. It does nothing for a number
+    /// or with SECURE: ask [`Field::ends_at_prompt`].
+    #[serde(default)]
+    pub has_prompt: bool,
     /// Only for GnuCOBOL: NO ECHO, UPDATE, and SIZE.
     pub is_hidden: bool,
     pub updates: bool,
@@ -386,17 +394,35 @@ pub struct Field {
     is_blank_when_zero: bool,
     shape: Shape,
     content: Vec<u8>,
-    /// As it was at first.
-    original: (Shape, Vec<u8>),
+    /// What it was when the cursor last came into it, or into this line of it: what Undo gives back.
+    was: Was,
     /// Among the characters of a text, or the digits of a number on this side of
-    /// the decimal point.
+    /// the decimal point. Behind the last one after the last place was typed: the cursor is on the last character then, see
+    /// [`Field::settled`].
     position: usize,
     is_after_point: bool,
     is_changed: bool,
+    /// Up to where characters were typed into a text, or 0 after a key which took some away: a space typed at the end is no prompt.
+    typed: usize,
+    /// For a number: where in the field its digits stand, all those it can have, and where the cursor is on the decimal point.
+    slots: Vec<usize>,
+    point: usize,
     comma_is_point: bool,
     /// That of the source of the program, `None` for UTF-8: see [`Field::in_encoding`].
     encoding: Option<Encoding>,
 }
+
+#[derive(Clone, Debug)]
+struct Was {
+    shape: Shape,
+    content: Vec<u8>,
+    typed: usize,
+    is_changed: bool,
+    place: Place,
+}
+
+/// A place of the cursor in a field: `is_after_point` and `position` of [`Field`].
+type Place = (bool, usize);
 
 /// An encoding of the source of a program other than UTF-8, such as Shift_JIS, in which the characters typed into its
 /// items are, as its literals have them. What executes the program gives its functions.
@@ -462,6 +488,22 @@ impl Field {
             }
             _ => None,
         };
+        let mut slots = Vec::new();
+        let mut point = 0;
+        if let Some((most, scale, ..)) = number {
+            // The places of the digits are those where two numbers with all digits differ, so what is inserted is none.
+            let filled = |digit: &str| {
+                let mut all = content.clone();
+                let value: i128 = digit.repeat(most + scale).parse().unwrap_or(0);
+                write_number(&kind, &mut all, Decimal::new(value, scale as i32), (most + scale).max(1) as u32);
+                shown(&kind, &all)
+            };
+            let (nines, eights) = (filled("9"), filled("8"));
+            slots = (0..content.len()).filter(|&i| nines[i] != eights[i]).collect();
+            let first = slots.len().checked_sub(scale).and_then(|i| slots.get(i)).copied().unwrap_or(content.len().saturating_sub(1));
+            let is_point = first > 0 && nines[first - 1] == if comma_is_point { b',' } else { b'.' };
+            point = if is_point { first - 1 } else { first };
+        }
         let shape = match number {
             None => Shape::Text,
             Some((most, scale, has_sign, value)) => {
@@ -474,7 +516,7 @@ impl Field {
                     Kind::Edited(_) => {
                         let mut zero = vec![0; content.len()];
                         let _ = move_to(&kind, &mut zero, Source::Literal(Decimal::ZERO, 1));
-                        zero.iter().filter(|b| b.is_ascii_digit()).count().saturating_sub(scale)
+                        slots.iter().filter(|i| zero[**i].is_ascii_digit()).count().saturating_sub(scale)
                     }
                     _ => most,
                 };
@@ -490,12 +532,15 @@ impl Field {
             paint,
             kind,
             is_blank_when_zero,
-            original: (shape.clone(), content.clone()),
+            was: Was { shape: shape.clone(), content: content.clone(), typed: 0, is_changed: false, place: (matches!(shape, Shape::Number { most: 0, .. }), 0) },
             is_after_point: matches!(shape, Shape::Number { most: 0, .. }),
             shape,
             content,
             position: 0,
             is_changed: false,
+            typed: 0,
+            slots,
+            point,
             comma_is_point,
             encoding: None,
         }
@@ -583,11 +628,11 @@ impl Field {
         (bytes, out)
     }
 
-    /// The characters of the content from `from` on, each by itself.
-    fn characters_from(&self, from: usize) -> Vec<Vec<u8>> {
+    /// The characters of this part of the content, each by itself.
+    fn characters_in(&self, part: std::ops::Range<usize>) -> Vec<Vec<u8>> {
         let starts = self.starts();
         let mut out: Vec<Vec<u8>> = Vec::new();
-        for (i, b) in self.content.iter().enumerate().skip(from) {
+        for (i, b) in self.content.iter().enumerate().take(part.end).skip(part.start) {
             match out.last_mut() {
                 Some(last) if !starts[i] => last.push(*b),
                 _ => out.push(vec![*b]),
@@ -638,50 +683,224 @@ impl Field {
         out
     }
 
-    /// Where the cursor is in the field.
+    /// Where the cursor is in the field: always on one of its characters. While the digits before the decimal point of an edited number are
+    /// typed it is on the point (uiadis of Object COBOL 4.1).
     pub fn cursor(&self) -> usize {
+        self.offset((self.is_after_point, self.position))
+    }
+
+    /// Where a place is in the field.
+    fn offset(&self, (is_after_point, position): Place) -> usize {
         let last = self.content.len().saturating_sub(1);
         // On the first byte of a character, also when the field is full.
-        let Shape::Number { before, after, .. } = &self.shape else { return self.character_start(self.position.min(last)) };
-        let digits: Vec<usize> = (0..self.content.len()).filter(|&i| shown(&self.kind, &self.content)[i].is_ascii_digit()).collect();
+        let Shape::Number { before, after, .. } = &self.shape else { return self.character_start(position.min(last)) };
         // Counted from the last digit, as those before may not be shown.
-        let behind = match self.is_after_point {
-            true => after.len() - self.position.min(after.len()),
-            false => after.len() + before.len() - self.position.min(before.len()),
+        let behind = match is_after_point {
+            true => after.len().saturating_sub(position).max(1),
+            false if position >= before.len() && !after.is_empty() => return self.point,
+            false => after.len() + before.len().saturating_sub(position).max(1),
         };
-        match digits.len().checked_sub(behind) {
-            Some(i) => digits.get(i).copied().unwrap_or(last),
-            None => digits.first().copied().unwrap_or(last),
+        self.slots.len().checked_sub(behind).or(Some(0)).and_then(|i| self.slots.get(i)).copied().unwrap_or(last)
+    }
+
+    fn set(&mut self, place: Place) {
+        (self.is_after_point, self.position) = place;
+    }
+
+    /// The place which is shown for that of the cursor. After the last place was typed it is that of the last character ("End of field effects",
+    /// BKCICIADCFS023); in a number without decimal places which can have more digits it is behind the last one, where the decimal point is
+    /// (HRLHLHPDF50D), as it is on the point in one with them.
+    fn settled(&self) -> Place {
+        match (&self.shape, self.is_after_point) {
+            (Shape::Text, _) => (false, self.character_start(self.position)),
+            (Shape::Number { after, .. }, true) => (true, self.position.min(after.len().saturating_sub(1))),
+            (Shape::Number { before, .. }, false) if self.position < before.len() => (false, self.position),
+            (Shape::Number { before, after, most, .. }, false) if after.is_empty() => (false, if before.len() == *most { before.len().saturating_sub(1) } else { before.len() }),
+            (Shape::Number { before, .. }, false) if self.has_point() => (false, before.len()),
+            _ => (true, 0),
         }
     }
 
-    /// Goes to the character which is so far into the field.
+    /// Whether the decimal point has a place in the field.
+    fn has_point(&self) -> bool {
+        !self.slots.contains(&self.point)
+    }
+
+    /// The first digit which is not suppressed, among those before the decimal point; as many as there are if all are.
+    fn suppressed(&self) -> usize {
+        let Shape::Number { before, shown, .. } = &self.shape else { return 0 };
+        before.iter().take_while(|b| **b == b'0').count().min(before.len().saturating_sub(*shown))
+    }
+
+    /// The first character: of a text, or the first digit which is not suppressed, or the decimal point if all before it are.
+    fn first(&self) -> Place {
+        match &self.shape {
+            Shape::Number { most: 0, .. } => (true, 0),
+            _ => (false, self.suppressed()),
+        }
+    }
+
+    /// The last character: of a text, or the last digit; with PROMPT, the first prompt character.
+    fn last(&self) -> Place {
+        match &self.shape {
+            Shape::Text => (false, self.character_start(self.end_of_text())),
+            Shape::Number { before, after, .. } if after.is_empty() => (false, before.len().saturating_sub(1).max(self.suppressed())),
+            Shape::Number { after, .. } => (true, after.len() - 1),
+        }
+    }
+
+    /// Whether the end of the field for the cursor is that of what was typed: PROMPT is on, in a text which is not SECURE (HRLHLHPDF50N).
+    fn ends_at_prompt(&self) -> bool {
+        self.options.has_prompt && self.shape == Shape::Text && !self.options.is_secure
+    }
+
+    /// Up to where a text has characters: the last one which is no space, or the last place typed into.
+    fn end_of_characters(&self) -> usize {
+        self.content.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1).max(self.typed).min(self.content.len())
+    }
+
+    /// The last place for a key in a text, with the first prompt character as the end where PROMPT is on.
+    fn end_of_text(&self) -> usize {
+        let last = self.content.len().saturating_sub(1);
+        if self.ends_at_prompt() { self.end_of_characters().min(last) } else { last }
+    }
+
+    /// The first prompt character of a field which is partly filled.
+    fn first_prompt(&self) -> Option<usize> {
+        Some(self.end_of_characters()).filter(|n| self.ends_at_prompt() && (1..self.content.len()).contains(n))
+    }
+
+    /// The place behind that of the cursor, in the field.
+    fn next(&self) -> Option<Place> {
+        let at = self.settled();
+        match &self.shape {
+            Shape::Text => {
+                let starts = self.starts();
+                (at.1 + 1..=self.end_of_text()).find(|i| starts[*i]).map(|i| (false, i))
+            }
+            Shape::Number { before, after, .. } => match at {
+                (true, i) => (i + 1 < after.len()).then_some((true, i + 1)),
+                (false, i) if i + 1 < before.len() => Some((false, i + 1)),
+                _ => (!after.is_empty()).then_some((true, 0)),
+            },
+        }
+    }
+
+    /// The place before that of the cursor, in the field.
+    fn previous(&self) -> Option<Place> {
+        let at = self.settled();
+        match &self.shape {
+            Shape::Text => {
+                let starts = self.starts();
+                (0..at.1).rev().find(|i| starts[*i]).map(|i| (false, i))
+            }
+            Shape::Number { before, most, .. } => match at {
+                (true, i) if i > 0 => Some((true, i - 1)),
+                (true, _) if *most == 0 => None,
+                (true, _) if before.len() > self.suppressed() => Some((false, before.len() - 1)),
+                (true, _) => self.has_point().then_some((false, before.len())),
+                (false, i) => (i > self.suppressed()).then(|| (false, i - 1)),
+            },
+        }
+    }
+
+    /// The digits which are not suppressed.
+    fn digits(&self) -> Vec<Place> {
+        let Shape::Number { before, after, .. } = &self.shape else { return Vec::new() };
+        (self.suppressed()..before.len()).map(|i| (false, i)).chain((0..after.len()).map(|i| (true, i))).collect()
+    }
+
+    /// Where Up and Down come to at this offset: in a number from a protected place to the first digit to the right of it, or else to the last
+    /// one (functions 5 and 6 of BKCICIADISS043).
+    fn place_at(&self, offset: usize) -> Place {
+        match self.shape {
+            Shape::Text => (false, self.character_start(offset.min(self.end_of_text()))),
+            Shape::Number { .. } => self.digits().into_iter().find(|p| self.offset(*p) >= offset).unwrap_or(self.last()),
+        }
+    }
+
+    /// The part of the field on the line of the screen where the cursor is.
+    fn on_line(&self, columns: usize) -> std::ops::Range<usize> {
+        let start = (self.at + self.cursor()) / columns * columns;
+        start.saturating_sub(self.at)..(start + columns - self.at).min(self.content.len())
+    }
+
+    /// The characters which start on the line of the cursor.
+    fn line(&self, columns: usize) -> std::ops::Range<usize> {
+        let (starts, on_line) = (self.starts(), self.on_line(columns));
+        let from = |at: usize| (at..self.content.len()).find(|i| starts[*i]).unwrap_or(self.content.len());
+        from(on_line.start)..from(on_line.end)
+    }
+
+    /// The last character on the line of the cursor, for End.
+    fn end_of_line(&self, columns: usize) -> Place {
+        match self.shape {
+            Shape::Text => (false, self.character_start((self.line(columns).end.saturating_sub(1)).min(self.end_of_text()))),
+            Shape::Number { .. } => {
+                let end = self.on_line(columns).end;
+                self.digits().into_iter().rfind(|p| self.offset(*p) < end).unwrap_or(self.last())
+            }
+        }
+    }
+
+    /// Keeps what the field is, as the cursor came into it or into this line of it.
+    fn keep(&mut self) {
+        self.was = Was { shape: self.shape.clone(), content: self.content.clone(), typed: self.typed, is_changed: self.is_changed, place: (self.is_after_point, self.position) };
+    }
+
+    /// Undo: "the current field (or line)" is again what it was (function 25 of BKCICIADISS043), and the cursor is where it came in. Gives
+    /// whether that is another place than the start of the field or line, or the cursor was at another one: no page tells the place then.
+    fn undo(&mut self, columns: usize) -> bool {
+        let (before, was) = (self.cursor(), self.was.clone());
+        let start = |f: &Field| match f.shape {
+            Shape::Text => f.line(columns).start,
+            Shape::Number { .. } => f.offset(f.first()),
+        };
+        match self.shape {
+            Shape::Number { .. } => (self.shape, self.content, self.is_changed) = (was.shape, was.content, was.is_changed),
+            Shape::Text => {
+                // As far as characters go which the end of the line cuts in two, now or then.
+                let (line, now, then) = (self.on_line(columns), self.starts(), self.starts_of(&was.content));
+                let is_start = |i: usize| i == now.len() || now[i] && then[i];
+                let from = (0..=line.start).rev().find(|i| is_start(*i)).unwrap_or(0);
+                let to = (line.end..=now.len()).find(|i| is_start(*i)).unwrap_or(now.len());
+                self.content[from..to].copy_from_slice(&was.content[from..to]);
+                // Another line may have changed with this one, as an insert moves its characters there.
+                self.is_changed = was.is_changed || self.content != was.content;
+            }
+        }
+        self.typed = was.typed;
+        self.set(was.place);
+        let start = start(self);
+        before != self.cursor() || self.cursor() != start
+    }
+
+    /// Goes to the character which is so far into the field: the first place there or behind it, else the last one. The places of a number are
+    /// its digits and the decimal point.
     pub fn go_to(&mut self, offset: usize) {
-        (self.position, self.is_after_point) = (0, matches!(self.shape, Shape::Number { most: 0, .. }));
-        while self.cursor() < offset && self.step(true) {}
+        let place = match &self.shape {
+            Shape::Text => {
+                let starts = self.starts();
+                let place = (offset..starts.len()).find(|i| starts[*i]);
+                (false, place.unwrap_or(self.character_start(self.content.len().saturating_sub(1))))
+            }
+            Shape::Number { before, after, .. } => {
+                let behind = Some((false, before.len())).filter(|_| self.has_point() && !after.is_empty());
+                let first = self.first();
+                let mut all: Vec<Place> = [first].into_iter().chain(self.digits()).chain(behind).collect();
+                all.sort();
+                all.into_iter().find(|p| self.offset(*p) >= offset).unwrap_or(self.last())
+            }
+        };
+        self.set(place);
     }
 
-    /// Moves by one, if it can.
-    fn step(&mut self, forward: bool) -> bool {
-        let Shape::Number { before, after, most, .. } = &self.shape else {
-            let starts = self.starts();
-            let is_inside = |i: &usize| starts.get(*i).is_some_and(|s| *s);
-            let next = match forward {
-                true => (self.position + 1..self.content.len()).find(is_inside),
-                false => (0..self.position).rev().find(is_inside),
-            };
-            self.position = next.unwrap_or(self.position);
-            return next.is_some();
-        };
-        match (self.is_after_point, forward) {
-            (false, true) if self.position < before.len() && (self.position + 1 < *most || !after.is_empty()) => self.position += 1,
-            (false, true) if !after.is_empty() => (self.position, self.is_after_point) = (0, true),
-            (true, true) if self.position + 1 < after.len() => self.position += 1,
-            (true, false) if self.position == 0 && *most > 0 => (self.position, self.is_after_point) = (before.len().saturating_sub(1), false),
-            (_, false) if self.position > 0 => self.position -= 1,
-            _ => return false,
-        }
-        true
+    /// Goes to the character before, in a text.
+    fn step_back(&mut self) -> bool {
+        let starts = self.starts();
+        let before = (0..self.position).rev().find(|i| starts.get(*i).is_some_and(|s| *s));
+        self.position = before.unwrap_or(self.position);
+        before.is_some()
     }
 
     fn type_text(&mut self, c: char, inserts: bool, kept: &mut Buffers) -> bool {
@@ -722,6 +941,9 @@ impl Field {
             kept.push(true, Piece::Text(out));
         }
         self.position = at + new.len();
+        // A space typed at the end is no prompt (option 3 of uiadcf in Server Express 4.0 SP2), also after an insert before it.
+        let moved = if inserts && at < self.typed { new.len() } else { 0 };
+        self.typed = (self.typed + moved).max(self.position).min(size);
         self.is_changed = true;
         true
     }
@@ -780,11 +1002,7 @@ impl Field {
         let digits: String = before.iter().chain(after).map(|b| *b as char).collect();
         let value: i128 = digits.parse().unwrap_or(0);
         let number = Decimal::new(if *is_negative { -value } else { value }, after.len() as i32);
-        let count = digits.len().max(1) as u32;
-        let _ = move_to(&self.kind, &mut self.content, Source::Literal(number, count));
-        if let Kind::Number(n) = &self.kind {
-            n.put(&mut self.content, number, false, false);
-        }
+        write_number(&self.kind, &mut self.content, number, digits.len().max(1) as u32);
         self.is_changed = true;
     }
 
@@ -798,29 +1016,30 @@ impl Field {
 
     /// The keys which take characters away, with the restore and overflow buffers of Adis (BKCICIADISS043, Standard
     /// Adis Key Functions in uikeyc of Server Express 4.0 SP2). `Err` says why what they do cannot be known.
-    fn erase(&mut self, key: Key, inserts: bool, kept: &mut Buffers) -> Result<bool, Adis> {
+    /// A line of the field, `columns` wide, is one of its own for the clears.
+    fn erase(&mut self, key: Key, inserts: bool, columns: usize, kept: &mut Buffers) -> Result<bool, Adis> {
         // "Data entry of simple numeric and numeric-edited fields with no zero suppression is similar to that for
         // alphanumeric fields" (uiadis of Server Express 4.0 SP2).
         let is_simple = matches!(&self.shape, Shape::Number { shown, most, .. } if shown == most);
         // What a clear takes from a number, from the cursor or from the start, as it is shown.
         let cleared = {
             let all = shown(&self.kind, &self.content);
-            let from = if key == Key::ClearField { 0 } else { self.cursor().min(all.len()) };
-            all[from..].to_vec()
+            // From the decimal point the first digit behind it is the first one cleared.
+            let is_at_point = !self.is_after_point && matches!(&self.shape, Shape::Number { before, after, .. } if self.position >= before.len() && !after.is_empty());
+            let from = match key {
+                Key::ClearField => 0,
+                _ if is_at_point => self.offset((true, 0)),
+                _ => self.cursor(),
+            };
+            all[from.min(all.len())..].to_vec()
         };
-        let (shape, content) = &self.original;
-        let size = content.len();
+        let size = self.content.len();
+        let line = self.line(columns);
+        let first = self.first();
+        self.typed = 0;
         match (&mut self.shape, key) {
-            (_, Key::Undo) => {
-                (self.shape, self.content) = (shape.clone(), content.clone());
-                (self.position, self.is_changed) = (0, false);
-                self.is_after_point = matches!(self.shape, Shape::Number { most: 0, .. });
-                // The page of Undo names no buffer; but the digits typed over had other places.
-                kept.forget_places();
-                return Ok(true);
-            }
             (Shape::Text, Key::Backspace) => {
-                if !self.step(false) {
+                if !self.step_back() {
                     return Ok(false);
                 }
                 let at = self.position;
@@ -852,12 +1071,11 @@ impl Field {
             }
             (Shape::Text, _) => {
                 // From left to right, each character into the restore buffer.
-                let from = if key == Key::ClearField { 0 } else { self.position.min(size) };
-                self.characters_from(from).into_iter().for_each(|c| kept.push(false, Piece::Text(c)));
-                self.content[from..].fill(b' ');
-                if key == Key::ClearField {
-                    self.position = 0;
-                }
+                let from = if key == Key::ClearField { line.start } else { self.position.min(size) };
+                let end = line.end.max(from);
+                self.characters_in(from..end).into_iter().for_each(|c| kept.push(false, Piece::Text(c)));
+                self.content[from..end].fill(b' ');
+                self.position = from;
             }
             (Shape::Number { before, after, .. }, Key::Backspace) => {
                 match (self.is_after_point, self.position) {
@@ -923,7 +1141,8 @@ impl Field {
                 after[if from.0 { from.1 } else { 0 }..].fill(b'0');
                 if key == Key::ClearField {
                     *is_negative = false;
-                    (self.position, self.is_after_point) = (0, before.is_empty() && !after.is_empty() && self.is_after_point);
+                    // To its start, which is before the decimal point, but in a number which has no digits there.
+                    (self.position, self.is_after_point) = (0, first.0);
                 }
                 self.render();
             }
@@ -934,20 +1153,30 @@ impl Field {
 
     /// Whether the field can be left as it is.
     fn is_complete(&self) -> bool {
-        let is_empty = |b: u8| b == b' ';
+        !self.is_missing() && self.has_all()
+    }
+
+    /// REQUIRED, and it is empty.
+    fn is_missing(&self) -> bool {
+        self.options.is_required && self.is_empty()
+    }
+
+    fn is_empty(&self) -> bool {
         match &self.shape {
-            Shape::Text => {
-                let text = &self.content;
-                let has_any = text.iter().any(|b| !is_empty(*b));
-                let is_full = text.first().zip(text.last()).is_none_or(|(a, b)| !is_empty(*a) && !is_empty(*b));
-                (has_any || !self.options.is_required) && (is_full || !has_any || !self.options.has_to_be_full)
-            }
-            Shape::Number { before, after, most, shown, .. } => {
-                let is_zero = before.iter().chain(after).all(|b| *b == b'0');
-                // Without zero suppression FULL has no effect.
-                let is_full = shown == most || before.len() == *most;
-                (!is_zero || !self.options.is_required) && (is_full || is_zero || !self.options.has_to_be_full)
-            }
+            Shape::Text => self.content.iter().all(|b| *b == b' '),
+            Shape::Number { before, after, .. } => before.iter().chain(after).all(|b| *b == b'0'),
+        }
+    }
+
+    /// It is not one with FULL which is partly filled.
+    fn has_all(&self) -> bool {
+        if !self.options.has_to_be_full || self.is_empty() {
+            return true;
+        }
+        match &self.shape {
+            Shape::Text => self.content.first().zip(self.content.last()).is_none_or(|(a, b)| *a != b' ' && *b != b' '),
+            // Without zero suppression FULL has no effect.
+            Shape::Number { before, most, shown, .. } => shown == most || before.len() == *most,
         }
     }
 
@@ -966,6 +1195,14 @@ impl Field {
             }
             _ => self.content[end..].fill(fill),
         }
+    }
+}
+
+/// Puts a number into the characters of an item which is one.
+fn write_number(kind: &Kind, content: &mut [u8], number: Decimal, count: u32) {
+    let _ = move_to(kind, content, Source::Literal(number, count));
+    if let Kind::Number(n) = kind {
+        n.put(content, number, false, false);
     }
 }
 
@@ -1063,6 +1300,31 @@ impl Adis {
     }
 }
 
+const END_WITH_PROMPT: &str = "a key from the end of a partly filled field with PROMPT, as the pages (HRLHLHPDF50N and BKCICIADISS043 of Enterprise Developer 7.0) do not tell whether the cursor is on its last character or behind it";
+const AFTER_UNDO: &str = "a key after Undo, as the pages (BKCICIADISS043 of Enterprise Developer 7.0, uikeyc of Server Express 4.0 SP2) do not tell where the cursor is then";
+
+/// Where the cursor is after a key, as no page tells it in so many words: points of behaviour no manual settles whose default goes on
+/// (crates/cobaltite-rules/unspecified/screens.toml).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Doubt {
+    /// USC053
+    EndWithPrompt,
+    /// USC054
+    AfterUndo,
+}
+
+impl Doubt {
+    /// Takes the place, and the notice goes to the sink; or the text of the refusal under `policy`.
+    pub fn decided(self, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+        let all = cobaltite_rules::unspecified::registry();
+        let (decision, why) = match self {
+            Doubt::EndWithPrompt => (all.decide("USC053", policy), END_WITH_PROMPT),
+            Doubt::AfterUndo => (all.decide("USC054", policy), AFTER_UNDO),
+        };
+        decision.noted().map(|_| ()).map_err(|r| r.with(&format!("not supported: {why}")))
+    }
+}
+
 impl Buffers {
     fn push(&mut self, overflow: bool, piece: Piece) {
         self.count += 1;
@@ -1154,12 +1416,14 @@ pub struct Form {
     functions: Vec<u8>,
     columns: usize,
     kept: Buffers,
+    /// The place of the cursor is one which no page tells, and no key took its place from it yet.
+    doubt: Option<Doubt>,
 }
 
 impl Form {
     /// There has to be at least one field.
     pub fn new(fields: Vec<Field>, functions: Vec<u8>, columns: usize) -> Form {
-        Form { fields, current: 0, inserts: false, functions, columns, kept: Buffers::default() }
+        Form { fields, current: 0, inserts: false, functions, columns, kept: Buffers::default(), doubt: None }
     }
 
     /// After earlier ACCEPTs which left in the restore buffer, and in the overflow buffer, what is not a space, as
@@ -1192,11 +1456,13 @@ impl Form {
             self.current = i;
             let offset = place - self.fields[i].at;
             self.fields[i].go_to(offset);
+            self.fields[i].keep();
         }
         found.is_some()
     }
 
-    fn select(&mut self, field: usize, at_end: bool) -> Reaction {
+    /// The cursor goes to this place, if the current field can be left for another one: "each key validates" (BKCICIADISS040, GUID-405EF5D3).
+    fn select(&mut self, field: usize, place: Place) -> Reaction {
         if field != self.current {
             if !self.fields[self.current].is_complete() {
                 return Reaction::Refused;
@@ -1205,16 +1471,52 @@ impl Form {
             self.kept.entered = self.kept.count;
         }
         self.current = field;
-        self.fields[field].go_to(if at_end { usize::MAX } else { 0 });
+        self.fields[field].set(place);
         Reaction::Done
     }
 
-    /// The nearest field on another line.
-    fn vertical(&self, down: bool) -> Option<usize> {
-        let (line, column) = (self.cursor() / self.columns, self.cursor() % self.columns);
-        let of = |f: &Field| (f.at / self.columns, f.at % self.columns);
-        let others = self.fields.iter().enumerate().filter(|(_, f)| if down { of(f).0 > line } else { of(f).0 < line });
-        others.min_by_key(|(_, f)| (of(f).0.abs_diff(line), of(f).1.abs_diff(column))).map(|(i, _)| i)
+    fn select_first(&mut self, field: usize) -> Reaction {
+        self.select(field, self.fields[field].first())
+    }
+
+    /// The nearest place in the same column on a line above or below which is in a field, the current one included (functions 5 and 6 of
+    /// BKCICIADISS043), and whether lines of the current field were passed over, as PROMPT is on and they are behind what was typed.
+    fn vertical(&self, down: bool) -> (Option<(usize, Place)>, bool) {
+        let end = self.fields.iter().map(|f| f.at + f.size()).max().unwrap_or(0);
+        let (mut at, mut has_passed) = (self.cursor(), false);
+        loop {
+            at = match at.checked_sub(self.columns) {
+                _ if down => at + self.columns,
+                Some(above) => above,
+                None => return (None, has_passed),
+            };
+            if at >= end {
+                return (None, has_passed);
+            }
+            let Some(i) = self.fields.iter().position(|f| (f.at..f.at + f.size()).contains(&at)) else { continue };
+            let (field, offset) = (&self.fields[i], at - self.fields[i].at);
+            if i == self.current && field.ends_at_prompt() && offset > field.end_of_characters() {
+                has_passed = true;
+                continue;
+            }
+            return (Some((i, field.place_at(offset))), has_passed);
+        }
+    }
+
+    /// The field and the line of the screen where the cursor is.
+    fn field_and_line(&self) -> (usize, usize) {
+        (self.current, self.cursor() / self.columns)
+    }
+
+    /// The point which has to be decided before this key is carried out, as it takes its place from one which no page tells, or `None`. Home does
+    /// not, nor Enter or a function key; but where an item gets the place of the cursor (CURSOR), these two give it to that at the end. The end
+    /// by the time is as Enter.
+    pub fn uses(&mut self, key: Key, gives_cursor: bool) -> Option<Doubt> {
+        match key {
+            Key::Home => None,
+            Key::Enter | Key::Function(_) if !gives_cursor => None,
+            _ => self.doubt.take(),
+        }
     }
 
     /// The end by TIME-OUT: what was typed stays as Enter would leave it, but FULL and REQUIRED are not asked
@@ -1223,9 +1525,37 @@ impl Form {
         self.fields[self.current].leave();
     }
 
+    /// What a key does, by the default functions of the keys of Adis (BKCICIADISS043; design/screens.md).
     pub fn key(&mut self, key: Key) -> Reaction {
+        let (before, was_at) = (self.field_and_line(), self.cursor());
+        let is_in_last = self.current == self.fields.len() - 1;
+        let (mut is_doubtful, mut has_passed) = (false, false);
+        let reaction = self.carry_out(key, &mut is_doubtful, &mut has_passed);
+        if self.field_and_line() != before {
+            self.fields[self.current].keep();
+        }
+        let has_moved = (self.current, self.cursor()) != (before.0, was_at);
+        let is_at_prompt = self.fields[self.current].first_prompt() == Some(self.fields[self.current].cursor());
+        let ends_there = match key {
+            Key::End => true,
+            Key::Tab => is_in_last,
+            Key::Left | Key::Right | Key::Up | Key::Down => has_moved,
+            _ => false,
+        };
+        if ends_there && is_at_prompt || has_passed && (has_moved || !is_at_prompt) {
+            self.doubt = Some(Doubt::EndWithPrompt);
+        } else if is_doubtful {
+            self.doubt = Some(Doubt::AfterUndo);
+        } else if has_moved || (key, reaction) == (Key::Home, Reaction::Done) {
+            self.doubt = None;
+        }
+        reaction
+    }
+
+    /// `is_doubtful`: Undo left the cursor where no page tells it. `has_passed`: Up or Down passed over lines behind what was typed.
+    fn carry_out(&mut self, key: Key, is_doubtful: &mut bool, has_passed: &mut bool) -> Reaction {
         let last = self.fields.len() - 1;
-        let inserts = self.inserts;
+        let (inserts, columns) = (self.inserts, self.columns);
         let field = &mut self.fields[self.current];
         let done = |did: bool| if did { Reaction::Done } else { Reaction::Refused };
         match key {
@@ -1238,13 +1568,21 @@ impl Form {
                     return done(did);
                 }
                 if self.current < last {
-                    return self.select(self.current + 1, false);
+                    return self.select_first(self.current + 1);
                 }
                 field.leave();
                 Reaction::Ended(Ended::Full)
             }
+            // REQUIRED: at the first character (HRLHLHPDF50O).
+            Key::Enter if field.is_missing() => {
+                field.set(field.first());
+                Reaction::Refused
+            }
+            // FULL: a number at its decimal point, or behind the last digit, for more digits before it; a text where it was (HRLHLHPDF50D).
             Key::Enter if !field.is_complete() => {
-                field.go_to(0);
+                if let Shape::Number { before, .. } = &field.shape {
+                    field.set((false, before.len()));
+                }
                 Reaction::Refused
             }
             Key::Enter => {
@@ -1256,29 +1594,74 @@ impl Form {
                 Reaction::Ended(Ended::Function(n))
             }
             Key::Function(_) => Reaction::Refused,
-            Key::Tab if self.current < last => self.select(self.current + 1, false),
-            Key::BackTab if self.current > 0 => self.select(self.current - 1, false),
-            Key::Tab | Key::BackTab => Reaction::Refused,
-            Key::Right if field.step(true) => Reaction::Done,
-            Key::Left if field.step(false) => Reaction::Done,
-            Key::Right if self.current < last => self.select(self.current + 1, false),
-            Key::Left if self.current > 0 => self.select(self.current - 1, true),
-            Key::Left | Key::Right => Reaction::Refused,
-            Key::Up | Key::Down => match self.vertical(key == Key::Down) {
-                Some(i) => self.select(i, false),
+            Key::Tab if self.current < last => self.select_first(self.current + 1),
+            // Function 11: "in the last field its last character", and it is unsuccessful all the same.
+            Key::Tab => {
+                field.set(field.last());
+                Reaction::Refused
+            }
+            Key::BackTab if field.offset(field.settled()) != field.offset(field.first()) => self.select_first(self.current),
+            Key::BackTab if self.current > 0 => self.select_first(self.current - 1),
+            Key::BackTab => Reaction::Refused,
+            Key::Right => match field.next() {
+                Some(place) => self.select(self.current, place),
+                None if self.current < last => self.select_first(self.current + 1),
                 None => Reaction::Refused,
             },
-            Key::Home => self.select(self.current, false),
-            Key::End => self.select(self.current, true),
-            Key::Insert => {
+            Key::Left => match field.previous() {
+                Some(place) => self.select(self.current, place),
+                None if self.current > 0 => self.select(self.current - 1, self.fields[self.current - 1].last()),
+                None => Reaction::Refused,
+            },
+            Key::Up | Key::Down => {
+                let (found, passed) = self.vertical(key == Key::Down);
+                *has_passed = passed;
+                match found {
+                    Some((i, place)) => self.select(i, place),
+                    None => Reaction::Refused,
+                }
+            }
+            Key::Home => self.select_first(0),
+            Key::End => {
+                let (at, of_line, of_field) = (field.settled(), field.end_of_line(columns), field.last());
+                // An empty field has no last character.
+                let is_empty = field.ends_at_prompt() && field.end_of_characters() == 0;
+                match () {
+                    _ if is_empty => self.select_first(last),
+                    _ if at < of_line => self.select(self.current, of_line),
+                    _ if at != of_field => self.select(self.current, of_field),
+                    // Behind the last character, and not on it.
+                    _ if field.first_prompt().is_some() => Reaction::Done,
+                    _ => self.select_first(last),
+                }
+            }
+            Key::Insert | Key::InsertMode => {
                 // Numbers are only typed over.
                 self.inserts = !self.inserts;
                 Reaction::Done
             }
-            Key::Backspace | Key::Delete | Key::ClearField | Key::ClearToEnd | Key::Undo => match field.erase(key, inserts, &mut self.kept) {
-                Ok(did) => done(did),
-                Err(why) => Reaction::Unsettled(why),
-            },
+            Key::Undo => {
+                *is_doubtful = field.undo(columns);
+                // The page of Undo names no buffer; but the digits typed over had other places.
+                self.kept.forget_places();
+                Reaction::Done
+            }
+            Key::Backspace | Key::Delete | Key::ClearField | Key::ClearToEnd => {
+                let (was, typed) = ((field.is_after_point, field.position), field.typed);
+                // Only Backspace knows that the last place was typed: it does not move first then.
+                if key != Key::Backspace {
+                    field.set(field.settled());
+                }
+                match field.erase(key, inserts, columns, &mut self.kept) {
+                    Ok(true) => Reaction::Done,
+                    Ok(false) => {
+                        field.set(was);
+                        field.typed = typed;
+                        Reaction::Refused
+                    }
+                    Err(why) => Reaction::Unsettled(why),
+                }
+            }
         }
     }
 }
@@ -1527,6 +1910,179 @@ mod tests {
         // 'ABCD表' in PIC X(6), Insert, x: 'xABCD ', not 'xABCD' X'95'.
         let mut f = form("ABCD表");
         assert_eq!(typed(&mut f, &[Key::Insert, Key::Character('x')]), (sjis("xABCD "), 1));
+    }
+
+    /// End goes to the first byte of the last character, in UTF-8 and in Shift_JIS, and from there to the start of the last field (function 10 of
+    /// BKCICIADISS043; the characters of the encoding: GUID-12D27CD2). With PROMPT the end of a text is behind all bytes of its last character, and Undo
+    /// takes a character which the end of a line cuts in two as a whole.
+    #[test]
+    fn end_with_characters_of_several_bytes_bkciciadiss043() {
+        let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
+        let encoding = || Encoding {
+            name: "Shift_JIS".into(),
+            starts: |b, e| cobaltite_core::util::character_starts_with(b, Some(e)),
+            bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+        };
+        let prompt = FieldOptions { has_prompt: true, ..FieldOptions::default() };
+        let of = |at: usize, content: &[u8], options, encoding| Form::new(vec![Field::new(at, &Kind::Text, content, options, Paint::default(), false).in_encoding(encoding)], Vec::new(), 80);
+        for (content, encoding) in [("AB表".as_bytes().to_vec(), None), (sjis("AB表"), Some(encoding()))] {
+            let mut f = of(0, &content, FieldOptions::default(), encoding);
+            assert_eq!([f.key(Key::End), f.key(Key::End)].map(|r| (r, f.cursor())).map(|r| r.0), [Reaction::Done; 2]);
+            assert_eq!(f.cursor(), 0);
+            f.key(Key::End);
+            assert_eq!(f.cursor(), 2);
+        }
+        let mut f = of(0, &sjis("A表  "), prompt, Some(encoding()));
+        f.key(Key::End);
+        assert_eq!((f.cursor(), f.key(Key::Left), f.cursor()), (3, Reaction::Done, 1));
+        // From column 79: 表 has its second byte on the next line.
+        let mut f = of(78, &sjis("A表BC"), FieldOptions::default(), Some(encoding()));
+        assert_eq!((f.key(Key::Right), f.key(Key::Character('x')), f.fields[0].content.clone()), (Reaction::Done, Reaction::Done, sjis("Ax BC")));
+        assert_eq!((f.key(Key::Left), f.key(Key::Undo)), (Reaction::Done, Reaction::Done));
+        assert_eq!(f.fields[0].content, sjis("Ax BC"), "the cursor came into the line again after x");
+        let mut f = of(78, &sjis("A表BC"), FieldOptions::default(), Some(encoding()));
+        [Key::ClearToEnd, Key::Undo].iter().for_each(|k| _ = f.key(*k));
+        assert_eq!(f.fields[0].content, sjis("A表BC"));
+    }
+
+    fn edited(picture: &str, digits: u32, scale: i32) -> Kind {
+        Kind::Edited(Editing::numeric(picture, digits, scale, false, false).unwrap())
+    }
+
+    /// The places of a number are its digits which are not suppressed, and its decimal point: inserted characters, also zeros and slashes, are
+    /// skipped (uiadis of Object COBOL 4.1; functions 3, 4, 12, 17 and 20 of BKCICIADISS043).
+    #[test]
+    fn places_in_numbers_bkciciadiss043_uiadis() {
+        use Key::*;
+        let c = Character;
+        // All digits before the point are suppressed: the first character is the point, and digits typed there come before it.
+        let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
+        assert_eq!((f.cursor(), after_keys(&mut f, &[c('5')])), (3, ("  5.00".into(), 3, Reaction::Done)));
+        // So also where CURSOR has the start of the field, and where Backtab, Left or Clear Field comes back from the decimals.
+        for keys in [&[BackTab][..], &[Left], &[ClearField], &[Right, BackTab], &[c('.'), c('1'), Left, Left, Undo]] {
+            let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
+            assert!(f.go_to(0));
+            f.key(Right);
+            assert_eq!(f.cursor(), 4, "Right skips the point");
+            keys.iter().for_each(|k| _ = f.key(*k));
+            assert_eq!(after_keys(&mut f, &[c('5')]), ("  5.00".into(), 3, Reaction::Done), "{keys:?}");
+        }
+        let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
+        assert!(f.go_to(4));
+        assert_eq!(after_keys(&mut f, &[c('5')]), ("   .50".into(), 5, Reaction::Done));
+        // Without a point character the place is the first decimal digit, and from there Left has no digit to go to.
+        let mut f = form(&edited("ZZZV99", 5, 2), "   00");
+        assert_eq!((f.cursor(), f.key(Left)), (3, Reaction::Refused));
+        assert_eq!(after_keys(&mut f, &[Right]), ("   00".into(), 4, Reaction::Done));
+        let mut f = form(&edited("ZZZV99", 5, 2), "   00");
+        assert!(f.go_to(0));
+        assert_eq!(after_keys(&mut f, &[c('5')]), ("  500".into(), 3, Reaction::Done));
+        // Zeros typed first are suppressed too.
+        let mut f = form(&edited("ZZ9", 3, 0), "  0");
+        assert_eq!(after_keys(&mut f, &[c('0'), c('0'), c('5')]), ("  5".into(), 2, Reaction::Done));
+        assert_eq!((f.key(Left), f.cursor()), (Reaction::Refused, 2));
+        // Inserted zeros and slashes.
+        let mut f = form(&edited("909", 2, 0), "000");
+        assert_eq!(after_keys(&mut f, &[c('4')]), ("400".into(), 2, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[c('5'), Left]), ("405".into(), 0, Reaction::Done));
+        let mut f = form(&edited("99/99/99", 6, 0), "00/00/00");
+        assert_eq!(after_keys(&mut f, &[c('1'), c('2')]), ("12/00/00".into(), 3, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[Left]), ("12/00/00".into(), 1, Reaction::Done));
+        assert_eq!(after_keys(&mut f, &[Right, Right, Right]), ("12/00/00".into(), 6, Reaction::Done));
+        // The last digit goes with Delete after the last place was typed, as with Clear to End of Field.
+        let mut f = form(&zoned(3, 0, false), "000");
+        assert_eq!(after_keys(&mut f, &[c('1'), c('2'), c('3'), Delete]), ("120".into(), 2, Reaction::Done));
+    }
+
+    /// When a place is one which no page tells, and which key uses it (USC053, USC054; HRLHLHPDF50N, BKCICIADISS043).
+    #[test]
+    fn doubtful_places_hrlhlhpdf50n_bkciciadiss043() {
+        use Key::*;
+        let options = FieldOptions { has_prompt: true, has_to_be_full: true, ..FieldOptions::default() };
+        let two = |options| {
+            let mut second = field(&Kind::Text, "     ", options);
+            second.at = 80;
+            Form::new(vec![field(&Kind::Text, "     ", options), second], vec![1], 80)
+        };
+        let after = |options, keys: &[Key]| {
+            let mut f = two(options);
+            [Character('a'), Character('b')].iter().chain(keys).for_each(|k| _ = f.key(*k));
+            f
+        };
+        let (prompt, end, undo) = (FieldOptions { has_to_be_full: false, ..options }, Some(Doubt::EndWithPrompt), Some(Doubt::AfterUndo));
+        let cases: &[(FieldOptions, &[Key], Option<Doubt>)] = &[
+            (prompt, &[], None),
+            (prompt, &[End], end),
+            (prompt, &[Left, Right], end),
+            // Refused as the field is not full, so the cursor is where typing put it.
+            (options, &[Tab], None),
+            (options, &[Right], None),
+            // A key which is refused, or does nothing here, leaves the place as it is.
+            (prompt, &[End, Function(2)], end),
+            (options, &[End, Enter], end),
+            (prompt, &[End, Home], None),
+            (prompt, &[End, Tab], None),
+            (FieldOptions { is_secure: true, ..prompt }, &[End], None),
+            (FieldOptions::default(), &[End], None),
+            (prompt, &[Undo], undo),
+            (prompt, &[Undo, Home], None),
+            (prompt, &[Home, Undo], None),
+        ];
+        for (options, keys, expected) in cases {
+            assert_eq!(after(*options, keys).uses(Character('c'), false), *expected, "{keys:?}");
+        }
+        assert_eq!(after(prompt, &[End]).uses(Home, true), None);
+        for key in [Enter, Function(1), Function(2)] {
+            let mut f = after(prompt, &[End]);
+            assert_eq!((f.uses(key, false), f.uses(key, true), f.uses(key, true)), (None, end, None), "{key:?}");
+        }
+        // Down to the first prompt character of the same field is a place like that, and one line further is passed over.
+        let mut long = field(&Kind::Text, &format!("{:170}", "x".repeat(100)), prompt);
+        long.at = 0;
+        let mut f = Form::new(vec![long], Vec::new(), 80);
+        assert!(f.go_to(20));
+        assert_eq!((f.key(Down), f.cursor(), f.uses(Character('c'), false)), (Reaction::Done, 100, end));
+        // Where Home cannot leave the field it does not take the place away.
+        let mut f = after(options, &[]);
+        f.fields[0].options.has_to_be_full = false;
+        [Tab, Character('c'), End].iter().for_each(|k| _ = f.key(*k));
+        assert_eq!((f.key(Home), f.uses(Character('d'), false)), (Reaction::Refused, end));
+    }
+
+    /// Undo brings back only the line of the cursor (function 25 of BKCICIADISS043): what an insert moved into the next line stays there, so the item is
+    /// changed; with nothing else changed it is as if nothing was typed.
+    #[test]
+    fn undo_of_a_line_bkciciadiss043() {
+        use Key::*;
+        let of = |keys: &[Key]| {
+            let mut first = field(&Kind::Text, "vwxyzVWXYZ", FieldOptions::default());
+            first.at = 75;
+            let mut f = Form::new(vec![first], Vec::new(), 80);
+            keys.iter().for_each(|k| _ = f.key(*k));
+            f.fields[0].changed().map(|c| String::from_utf8(c).unwrap())
+        };
+        assert_eq!(of(&[Insert, Character('a'), Undo]), Some("vwxyzzVWXY".into()));
+        assert_eq!(of(&[Character('a'), Undo]), None);
+        assert_eq!(of(&[Character('a'), End, Right, Character('b'), Undo]), Some("awxyzVWXYZ".into()));
+    }
+
+    /// A space typed at the end counts as typed (option 3 of uiadcf in Server Express 4.0 SP2), also after an insert in front of it, and not after a
+    /// key which takes characters away (HRLHLHPDF50N).
+    #[test]
+    fn typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf() {
+        use Key::*;
+        let end = |keys: &[Key]| {
+            let mut f = Form::new(vec![field(&Kind::Text, "      ", FieldOptions { has_prompt: true, ..FieldOptions::default() })], Vec::new(), 80);
+            keys.iter().chain(&[End]).for_each(|k| _ = f.key(*k));
+            f.cursor()
+        };
+        let (a, space) = (Character('a'), Character(' '));
+        assert_eq!(end(&[a, space]), 2);
+        assert_eq!(end(&[a, space, Home, Insert, a]), 3);
+        assert_eq!(end(&[a, space, space, Backspace]), 1);
+        assert_eq!(end(&[a, space, Left, ClearToEnd]), 1);
+        assert_eq!(end(&[a, space, Undo, a]), 1);
+        assert_eq!(end(&[a, space, Home, a]), 2);
     }
 
     /// The keys of a field of one ACCEPT, and then its content, its cursor and what the last key did.
