@@ -876,6 +876,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
   Where the two programs describe it otherwise, as in two dialects, the field gets the number as by a `MOVE`, so one of IBM keeps four digits.
+  Not yet: what a program of Micro Focus gives with `GIVING` to a caller of another dialect.
   A program of Micro Focus ends the run at the `CALL` of one of another dialect, as in `run` ([guide](../using/calls.md#return-code-of-a-program-of-another-dialect)).
 - **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and

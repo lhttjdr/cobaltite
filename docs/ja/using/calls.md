@@ -655,6 +655,8 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 
 **プログラムは、呼び出したプログラムの `RETURN-CODE` を数として受け取ります。両者の方言が違うときも同じです。** 「set to the value of the RETURN-CODE special register in the called program」とあります（Enterprise COBOL 6.4 Language Reference、p. 24）。IBM と RM/COBOL では `S9(4) BINARY`、GnuCOBOL と ISO 1985 では `S9(9) COMP-5` です。
 
+**Java ではまだのもの：Micro Focus のプログラムが `GOBACK GIVING` か `EXIT PROGRAM GIVING` で返す数。** 別の方言の呼び出す側の `RETURN-CODE` は元の値のままで、メッセージも出ません。`run` とコンパイルしたプログラムはその数を受け取ります。呼び出されるプログラムに `GOBACK GIVING 7` の代わりに `MOVE 7 TO RETURN-CODE` と `GOBACK` を書けば、どの方法でも正しくなります。
+
 GnuCOBOL のプログラムが IBM のプログラムを呼び出します。`cobaltite.toml`：
 
 ```toml
@@ -747,7 +749,7 @@ not supported: PRICE has RETURNING in its header, and is called without it: R ha
 
 - 数字だけの文字の項目、たとえば `0042` が入る `PIC X(4)` には、同じ長さの数字項目 `PIC 9(4)` を書きます。`java` は二つの項目に同じ記述を求めるので、これを拒否します。
 - この句が受け取るのは数字項目だけです。集団項目や数字でない文字の場合は、見出しを直すしかありません。
-- 4 バイトの項目なら、これまでどおり続きます。`RETURN-CODE` はそのバイトを受け取ります。
+- 4 バイトの項目なら、これまでどおり続きます。`RETURN-CODE` はそのバイトを受け取ります。`OCCURS DEPENDING ON` のある集団項目は、プログラムが戻るときの長さで数えます。
 - コンパイルしたプログラムはこの句がなくても続き、`RETURN-CODE` にその項目の値は入りません。まだ `run` と同じではありません。`java` はこのような `CALL` を拒否します。
 
 ### Micro Focus のプログラムが別の方言のプログラムを呼び出すとき
@@ -760,4 +762,4 @@ the size of the system area of STOCK is not known, as that of addresses is not
 
 - 以前のビルドは、Java では GnuCOBOL と ISO 1985 に対してこの `CALL` を実行し、IBM に対しては `RTNCODE-SIZE` で止まりました。
 - **対処：** この二つを一緒に実行する方法はありません。両方のプログラムを同じ方言にしてください。
-- 逆に、別の方言のプログラムが Micro Focus のプログラムを呼び出す場合は動きます。
+- 逆に、別の方言のプログラムが Micro Focus のプログラムを呼び出す場合は動きます。ただし Java の `GIVING` は除きます（[上記](#return-code-of-a-program-of-another-dialect)）。

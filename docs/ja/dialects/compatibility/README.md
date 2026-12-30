@@ -946,7 +946,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 一緒に翻訳するファイルは、`cobaltite run` と同じく、方言、規則、エンコーディングが違ってもかまいません（プロジェクトの `[[override]]`、[仕組み](../../translation/java.md#プログラムと呼び出し)）。
 
 - 各プログラムは自分のファイルの方言と規則に従い、そのリテラルは自分のファイルのエンコーディングのバイトを持ちます。
-- `RETURN-CODE` は呼び出す側に数として渡り、方言で記述が違うときは `MOVE` によります。`run`、コンパイルしたプログラム、Java で同じです。Micro Focus のプログラムは、別の方言のプログラムの `CALL` で止まります（[ガイド](../../using/calls.md#return-code-of-a-program-of-another-dialect)）。
+- `RETURN-CODE` は呼び出す側に数として渡り、方言で記述が違うときは `MOVE` によります。`run`、コンパイルしたプログラム、Java で同じですが、Micro Focus のプログラムが `GOBACK GIVING` か `EXIT PROGRAM GIVING` で返す数は、Java ではまだです。Micro Focus のプログラムは、別の方言のプログラムの `CALL` で止まります（[ガイド](../../using/calls.md#return-code-of-a-program-of-another-dialect)）。
 - `run.invalid-zoned` と `run.zoned-moves` は実行単位全体に効き、インタプリターと同じく、実行を始めるプログラムのものです。
 - 実行を始める 2 つのプログラムで `run.invalid-zoned` または `run.zoned-moves` が違い、その両方から届くプログラムは拒否します。何をするかが実行の始まりによって変わるためです。
 - プログラムが INVOKE するクラスは、そのプログラムの実行に属します（Micro Focus OO COBOL：オブジェクト参照はどのクラスも指せるため、すべてのクラス）。

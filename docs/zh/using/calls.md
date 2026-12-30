@@ -655,6 +655,8 @@ Berta,Berta
 
 **程序以数值得到它所调用程序的 `RETURN-CODE`，两者方言不同时也是如此。** 它“set to the value of the RETURN-CODE special register in the called program”（Enterprise COBOL 6.4 Language Reference，p. 24）。对 IBM 和 RM/COBOL，它是 `S9(4) BINARY`；对 GnuCOBOL 和 ISO 1985，它是 `S9(9) COMP-5`。
 
+**Java 中尚未支持：Micro Focus 的程序用 `GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 给出的数。** 其他方言调用者的 `RETURN-CODE` 保持原值，没有消息；`run` 和编译后的程序则得到该数。请在被调用的程序中写 `MOVE 7 TO RETURN-CODE` 和 `GOBACK`，代替 `GOBACK GIVING 7`，这样三种方式都正确。
+
 GnuCOBOL 的程序调用 IBM 的程序。`cobaltite.toml`：
 
 ```toml
@@ -747,7 +749,7 @@ not supported: PRICE has RETURNING in its header, and is called without it: R ha
 
 - 如果数据项是由数字组成的字符，如内容为 `0042` 的 `PIC X(4)`，就写同样长度的数字项 `PIC 9(4)`。`java` 拒绝这种写法，因为它要求两个数据项的描述相同。
 - 该短语只接受数字项。对于组项，或不是数字的字符，只能修改首部。
-- 4 个字节的数据项照旧继续：`RETURN-CODE` 得到它的字节。
+- 4 个字节的数据项照旧继续：`RETURN-CODE` 得到它的字节。带 `OCCURS DEPENDING ON` 的组项按程序返回时的长度计算。
 - 编译后的程序没有该短语也会继续，`RETURN-CODE` 中没有该数据项的值：尚未与 `run` 相同。`java` 拒绝这样的 `CALL`。
 
 ### Micro Focus 的程序调用其他方言的程序
@@ -760,4 +762,4 @@ the size of the system area of STOCK is not known, as that of addresses is not
 
 - 早期版本在 Java 中对 GnuCOBOL 和 ISO 1985 执行了该 `CALL`，对 IBM 则以 `RTNCODE-SIZE` 停止。
 - **怎么办：** 没有任何方式能一起执行这两者。请给两个程序同一种方言。
-- 反过来，其他方言的程序调用 Micro Focus 的程序，可以运行。
+- 反过来，其他方言的程序调用 Micro Focus 的程序，可以运行，但 Java 中的 `GIVING` 除外（[见上文](#return-code-of-a-program-of-another-dialect)）。

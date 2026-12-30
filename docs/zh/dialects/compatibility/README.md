@@ -946,7 +946,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 一起翻译的文件可以有不同的方言、规则和编码（项目的 `[[override]]`），与 `cobaltite run` 相同（[做法](../../translation/java.md#程序和调用)）：
 
 - 每个程序遵循它自己文件的方言和规则，它的字面量具有它自己文件的编码中的字节；
-- `RETURN-CODE` 以数值交给调用者，各方言的描述不同时按 `MOVE` 处理，`run`、编译后的程序和 Java 都是如此；Micro Focus 的程序在 `CALL` 其他方言的程序时停止（[指南](../../using/calls.md#return-code-of-a-program-of-another-dialect)）；
+- `RETURN-CODE` 以数值交给调用者，各方言的描述不同时按 `MOVE` 处理，`run`、编译后的程序和 Java 都是如此，但 Micro Focus 的程序用 `GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 给出的数在 Java 中尚未支持；Micro Focus 的程序在 `CALL` 其他方言的程序时停止（[指南](../../using/calls.md#return-code-of-a-program-of-another-dialect)）；
 - `run.invalid-zoned` 和 `run.zoned-moves` 对整个运行单元有效，与解释器相同，取运行开始时那个程序的规则；
 - 能从两个开始运行、而 `run.invalid-zoned` 或 `run.zoned-moves` 不同的程序到达的程序会被拒绝：它做什么将取决于运行从哪里开始；
 - 程序 INVOKE 的类属于该程序的运行（Micro Focus OO COBOL：任何类都算，因为对象引用可以指向任何类）；

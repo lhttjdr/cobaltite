@@ -213,14 +213,15 @@ pub fn is_same_number(from: &Place, to: &Place) -> bool {
 }
 
 /// Why RETURN-CODE of `caller`, which called `called` without RETURNING, cannot get the item of RETURNING in the header of `called`: it has
-/// another size. `None` if it has the same one, or if there is no such item.
-pub fn refused_returning_item(caller: &Program, called: &Program) -> Option<String> {
+/// another size. `None` if it has the same one, or if there is no such item. `given`: the bytes which it has now, as OCCURS DEPENDING ON can
+/// make it shorter than its description.
+pub fn refused_returning_item(caller: &Program, called: &Program, given: usize) -> Option<String> {
     let (item, size) = (called.returning.as_ref()?, caller.return_code.size);
-    (item.size != size).then(|| {
+    (given != size).then(|| {
         format!(
-            "not supported: {} has RETURNING in its header, and is called without it: {1} has {2} bytes, and RETURN-CODE has {size}. Give the CALL \
+            "not supported: {} has RETURNING in its header, and is called without it: {1} has {given} bytes, and RETURN-CODE has {size}. Give the CALL \
              the phrase RETURNING, with a numeric item described as {1}, or with PIC 9 of its length where {1} has digits as characters",
-            called.name, item.name, item.size
+            called.name, item.name
         )
     })
 }

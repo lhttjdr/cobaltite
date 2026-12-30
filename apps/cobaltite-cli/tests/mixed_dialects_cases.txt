@@ -892,6 +892,59 @@ goback.
 in A
 --- told
 B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+=== calls-1749-odo-ibm GC calls IBM without RETURNING, which its header has with OCCURS DEPENDING ON: 2 bytes now, 4 at most (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status stops dialect GC called IBM compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 3 depending on n.
+procedure division returning r.
+move 1 to n
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4.
+=== calls-1749-odo-mf GC calls MF without RETURNING, which its header has with OCCURS DEPENDING ON: 2 bytes now, 4 at most (HRLHLHPDF804)
+--- status stops dialect GC called MF compiled wrong java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 3 depending on n.
+procedure division returning r.
+move 1 to n
+goback.
+--- out
+in A
+--- told
+B has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4.
 === calls-1750-a GC calls IBM by a name in an item (Enterprise COBOL 6.4 Language Reference, p. 24)
 --- status 7 dialect GC called IBM compiled yes java yes
 identification division.
@@ -1197,6 +1250,59 @@ move 7 to r
 goback.
 --- out
 back
+=== calls-1755-odo-ibm GC calls IBM without RETURNING, which its header has with OCCURS DEPENDING ON: 4 bytes now, 8 at most (Enterprise COBOL 6.4 Language Reference, p. 24)
+--- status 0 dialect GC called IBM compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+cbl dynam
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 7 depending on n.
+procedure division returning r.
+move 3 to n
+move 'abc' to r(2:3)
+goback.
+--- out
+in A
+back
+=== calls-1755-odo-mf GC calls MF without RETURNING, which its header has with OCCURS DEPENDING ON: 4 bytes now, 8 at most (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java no
+--- not yet where its header has something else
+identification division.
+program-id. A.
+procedure division.
+display 'in A'
+call 'B'
+display 'back'
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r.
+  05 n pic 9.
+  05 t pic x occurs 1 to 7 depending on n.
+procedure division returning r.
+move 3 to n
+move 'abc' to r(2:3)
+goback.
+--- out
+in A
+back
 === calls-1756-1 GC calls MF with RETURNING and a number, as the message of CALLS-1749 tells (HRLHLHPDF804)
 --- status 0 dialect GC called MF compiled yes java no
 --- not yet where its header has something else
@@ -1343,3 +1449,61 @@ move '0042' to r
 goback.
 --- out
       0
+=== calls-1766-gc GC calls MF, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-ibm IBM calls MF, which gives 7 with GOBACK GIVING (HRLHLHPDF804)
+--- status 0 dialect IBM called MF compiled yes java wrong
+cbl dynam
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+goback giving 7.
+--- out
+      7
+=== calls-1766-exit GC calls MF, which gives 7 with EXIT PROGRAM GIVING (HRLHLHPDF804)
+--- status 0 dialect GC called MF compiled yes java wrong
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v
+move 0 to return-code
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+exit program giving 7.
+--- out
+      7

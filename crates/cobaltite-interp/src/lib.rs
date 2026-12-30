@@ -1745,7 +1745,7 @@ impl<'a> Machine<'a> {
         }
         // [GC, ISO 1985] The item of RETURNING in the header goes to RETURN-CODE as its bytes, which have to be as many.
         if self.current.returning.is_none() {
-            if let Some(text) = cobaltite_ir::refused_returning_item(&self.programs[caller.program], program) {
+            if let Some(text) = cobaltite_ir::refused_returning_item(&self.programs[caller.program], program, given.len()) {
                 self.callers.push(caller);
                 return Err(Problem::Text(text));
             }
