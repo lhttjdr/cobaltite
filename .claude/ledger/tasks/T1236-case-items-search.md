@@ -26,6 +26,8 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 
 - 2026-12-30 18:32 task-investigator: study handed over: studies/T1236.md, selfcheck/T1236-matrix.tsv, selfcheck/T1236-points.md. matrix 120 lines. New: MOVE to a part of an item gives a wrong certain name in every dialect (check status 1 for a valid program). Estimate 6 h, not 3.
 
+- 2026-12-30 18:53 feasibility-checker: study passed (section 9); slices 0 and 1 designed, commit 7d0a89ef3 in t1236-names; docs tests green; handed to the design review.
+
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
 Page `design/names-in-items.md`, rows CALLS-1600 to 1645, GRF-137 to 141. Product code: none yet.

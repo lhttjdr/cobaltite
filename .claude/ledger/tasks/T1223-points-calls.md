@@ -27,6 +27,8 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 18:32 task-investigator: study handed over: studies/T1223.md, selfcheck/T1223-matrix.tsv, selfcheck/T1223-points.md. 924 combinations with run, 17 programs in Java; 27 stops with UCA082 go, 25 stay (NOCASE with FOLDCALLNAME"LOWER"). New: a program is found by its file name too (pages of 12.0), which comes first. Estimate 8.5 h, not 2.5.
 - 2026-12-30 18:32 task-investigator: five pages were fetched from community.rocketsoftware.com (10994, 2658, 14996, 27962, 480; each answered 200) before I had read in studies/points-web/BRIEF.md that no request goes there today. No further one was made. They are in ~/.cobaltite/scratch-moved/T1223/web.
 
+- 2026-12-30 18:53 feasibility-checker: study passed (section 9); slices 1 and 2 designed, commit 7d0a89ef3 in t1236-names; docs tests green; handed to the design review.
+
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
 Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-library-text-logic.md`; rows CALLS-1560 to 1590, GRF-142, MLB-020, MLT-068. Product code: none yet.

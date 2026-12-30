@@ -1073,3 +1073,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:52	T1254	submit	study	task-investigator	studies/T1254.md, selfcheck/T1254-points.md, selfcheck/T1254-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	
 2026-12-30 18:52	T1226	submit	study	task-investigator	studies/T1226.md, selfcheck/T1226-points.md, selfcheck/T1226-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	
 2026-12-30 18:52	T1230	submit	study	task-investigator	studies/T1230.md, selfcheck/T1230-points.md, selfcheck/T1230-matrix.tsv; run and Java tried on main of 12-30 12:41, compiled not	
+2026-12-30 18:53	T1236	submit	design	feasibility-checker	7d0a89ef3 t1236-names: design/names-in-items.md, CALLS-1600 to 1645, GRF-137 to 141; slices 0 and 1; slice 0 alone at once	
+2026-12-30 18:53	T1223	submit	design	feasibility-checker	7d0a89ef3 t1236-names: design/mf-file-names-of-programs.md, CALLS-1560 to 1590, GRF-142, MLB-020, MLT-068; slices 1 and 2; new point UCA083	

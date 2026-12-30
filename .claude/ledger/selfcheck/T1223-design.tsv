@@ -2,8 +2,8 @@
 reader	P7: who finds a program by name: grep find_program, programs_named, findings, can_find, can_miss, look in all crates: each has a line in "In each way"; CICS cics.rs:368 stays, CALLS-1584	crates/cobaltite-ir/src/programs.rs:63 crates/cobaltite-java/src/calls.rs:368
 reader	P6: who has the file of a program: build.rs base_of_file alone; index.rs:236 has a name of its own for a unit without programs	crates/cobaltite-semantics/src/build.rs:151
 reader	T1236 on the same branch changes Asked and the graph summary: the file is asked for each pair of a name; both raise FORMAT once together	design/names-in-items.md
-valid	P8: 36 layouts with run, check and Java text; IBM and GC: 5	selfcheck/T1223-logs/design-layouts-run-check.log selfcheck/T1223-logs/design-layouts-other-dialects.log
-valid	P7: 20 layouts executed in Java give the same as run	selfcheck/T1223-logs/design-layouts-java.log selfcheck/T1223-logs/design-layouts-java-2.log
+valid	P8: 38 layouts with run, check and Java text; IBM and GC: 4 each	selfcheck/T1223-logs/design-layouts-run-check.log selfcheck/T1223-logs/design-layouts-other-dialects.log
+valid	P7: 22 layouts executed in Java give the same as run	selfcheck/T1223-logs/design-layouts-java.log selfcheck/T1223-logs/design-layouts-java-2.log
 claim	P7: the basename reaches run, compiled and Java: CALLS-1356 and 1357 through build.rs:158, lower.rs:976, ProgramMeta	crates/cobaltite-ir/src/lower.rs:976
 claim	P6: file name of the first program only: cycomp; order: prcall; CALL and CANCEL only: HRLHLHPDF804, 805 against HRLHLHPDFC03; each page opened	studies/T1223.md
 claim	P12: UCA052: leaves the buffer in all three: byte_files.rs:460 puts only which 1; Java leavesBuffer marks alone. UCA059 stays: rows MLM-116, 139, 147, 149, 150 take the details of CBL_CHECK_FILE_EXIST as their unknown bytes	crates/cobaltite-runtime/src/byte_files.rs:460 crates/cobaltite-java/src/CobolByteFiles.java:532
