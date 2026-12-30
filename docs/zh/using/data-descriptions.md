@@ -18,7 +18,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 | 改变基本 `TYPEDEF` 带有 `CONSTANT` 的项、含有它的组项（没有其他项与常量共用存储时 `INITIALIZE` 除外）或它的重定义 | 该项被改变 | `U cannot be given a value, as its type T is described with CONSTANT` | 从类型中去掉 `CONSTANT`，或逐个改变组中的其他项 |
 | `INITIALIZE` 一个组，其中有基本类型带 `CONSTANT` 的项和与它共用存储的另一项，如 `V0 PIC X`、`V1 REDEFINES V0 USAGE T`、`V2 PIC X` | 通过另一项改变了常量的字节 | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | 从类型中去掉 `CONSTANT`，或逐个初始化 `V1` 旁边的项（`V2`） |
 | `SET ADDRESS OF L TO ADDRESS OF K`，`K` 带有 `CONSTANT` | `L` 使用该常量的存储 | `the address of K cannot be given to L, as K is described with CONSTANT` | 把 `K` 传送到另一个项，取那个项的地址 |
-| `CONSTANT` 不在级别 01、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
+| `CONSTANT` 不在级别 01 且有名字时（级别 21 起的 `05 CONSTANT` 没有名字，不是常量，见下文）、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
 | 对带 `CONSTANT` 的项使用 `REDEFINES` | 它位于该常量之上 | `B cannot redefine K, which is described with CONSTANT` | 去掉两个子句之一：去掉 `CONSTANT` 一词，或去掉 `REDEFINES` 并把常量传送到另一个项 |
 | `REDEFINES` 与其对象之间有另一个项 | 它位于其对象之上 | `C cannot redefine A, as B, which is between the two, has storage of its own` | [紧接在对象之后](#位于另一个项之后的-redefines) |
 | 带 `REDEFINES` 的项或其中的项带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 它覆盖了被重定义项的初值。在 `LINKAGE SECTION` 中，只有对该项的 `INITIALIZE … TO VALUE` 才使用它 | `C cannot have VALUE, as B, which it is in, redefines A` | [按消息所说](#重定义中的-value)：用 `MOVE`，或把 `VALUE` 写在字节相同的项上 |
@@ -33,7 +33,8 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 
 - `READ` 记录中有这种项的文件，以及向该文件的另一条记录 `MOVE`。这时该项可能改变；
 - 组的 `INITIALIZE`，带任何短语都可以：常量保持其值，其他项被初始化，因为不能作为 `MOVE` 接收项的项会被跳过（HRLHLHPDF90B）。只有当组中另一个项与常量共用存储时才被拒绝，消息见上表；组类型带 `CONSTANT` 时按 `UDT075` 拒绝；
-- 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。该项会改变。
+- 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。该项会改变；
+- 级别 21 起的 `05 CONSTANT PIC X VALUE "Q"`：该描述项没有名字，级别号后面的词被当作名字，因此不适用 `CONSTANT` 规则，`INITIALIZE G WITH FILLER` 把它作为 FILLER 初始化。
 
 ## 名为 CONSTANT 的项
 

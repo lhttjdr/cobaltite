@@ -860,6 +860,29 @@ pub fn call_of_dynamic(text: &str, server: crate::Server) -> Result<CallText, St
     read_call(text, server, true)
 }
 
+/// What follows the closing parenthesis of the first parenthesis group of `list`, if it closes.
+fn after_parenthesis(list: &str) -> Option<&str> {
+    let mut depth = 0usize;
+    let close = outside(list).find_map(|(i, c)| {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 { return Some(i); }
+            }
+            _ => {}
+        }
+        None
+    });
+    close.map(|i| list[i + 1..].trim_start())
+}
+
+/// Whether `after` continues an expression: a comma, an arithmetic operator of SQL.kg, or `CONCAT`.
+fn continues_expression(after: &str) -> bool {
+    let is_concat = after.get(..6).is_some_and(|w| w.eq_ignore_ascii_case("CONCAT")) && !after[6..].starts_with(|c: char| c.is_alphanumeric() || c == '_');
+    after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||") || is_concat
+}
+
 fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<CallText, String> {
     // The first `=` is that of the result, which only a `?` can be before.
     fn after_result(t: &str) -> Option<&str> {
@@ -877,25 +900,8 @@ fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<Call
     let (name, arguments) = if let Some(rest) = after_word(t, "CALL") {
         let (name, list) = after_name(rest);
         // Parentheses right behind the name are those of the parameters, or one expression of a list (`(?)` and `(1 + 2) * 3`).
-        if list.starts_with('(') && enclosed(list).is_none() {
-            let mut depth = 0usize;
-            let close = outside(list).find_map(|(i, c)| {
-                match c {
-                    '(' => depth += 1,
-                    ')' => {
-                        depth = depth.saturating_sub(1);
-                        if depth == 0 { return Some(i); }
-                    }
-                    _ => {}
-                }
-                None
-            });
-            let after = close.map_or("", |i| list[i + 1..].trim_start());
-            let is_concat = after.get(..6).is_some_and(|w| w.eq_ignore_ascii_case("CONCAT")) && !after[6..].starts_with(|c: char| c.is_alphanumeric() || c == '_');
-            let continues = after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||") || is_concat;
-            if !continues {
-                return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
-            }
+        if list.starts_with('(') && enclosed(list).is_none() && !continues_expression(after_parenthesis(list).unwrap_or("")) {
+            return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
         }
         if is_dynamic && !list.is_empty() && enclosed(list).is_none() {
             return Err("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651 of Visual COBOL 12.0)".into());
@@ -914,6 +920,9 @@ fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<Call
             if before.is_empty() || before.ends_with(|c: char| c.is_whitespace() || c == ')') {
                 inside = inside[..before.len()].trim_end();
             }
+        }
+        if inside.starts_with('(') && enclosed(inside).is_none() && !continues_expression(after_parenthesis(inside).unwrap_or("")) {
+            return Err("EXECSP with something after its parameters (gmc1742952483983 of Visual COBOL 12.0)".into());
         }
         (name, parameters(inside))
     } else {
@@ -2146,6 +2155,7 @@ mod tests {
             ("CALL P WITH FOO", "CALL with something after its parameters"),
             // Row OES-102.
             ("CALL P (1) FOO", "CALL with something after its parameters"),
+            ("EXECSP P (:N) FOO", "EXECSP with something after its parameters"),
             ("BEGIN P(?); END;", "a block of statements"),
         ] {
             let failed = call(text).unwrap_err();

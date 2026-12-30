@@ -548,6 +548,15 @@ fn a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520() {
         let told = shown(&o);
         assert!(!o.status.success() && !told.contains("Usage:") && told.contains(message), "{:?}: {told}", way);
     }
+    // Another undefined name has its plain message, not the reserved-word text of CONSTANT.
+    fs::write(
+        folder.join("M.cbl"),
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 CONSTANT PIC X VALUE \"Q\".\n       PROCEDURE DIVISION.\n           DISPLAY OTHER\n           STOP RUN.\n",
+    )
+    .unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--rules", "rules.toml", "M.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let told = shown(&o);
+    assert!(!o.status.success() && told.contains("OTHER is not defined") && !told.contains("reserved from level 21"), "{told}");
     fs::remove_dir_all(&folder).unwrap();
 }
 

@@ -18,7 +18,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 | 基本項目の `TYPEDEF` に `CONSTANT` がある項目、それを含む集団項目（定数と記憶域を共有する別の項目がない場合の `INITIALIZE` によるものを除く）、またはその再定義の変更 | 項目が変わった | `U cannot be given a value, as its type T is described with CONSTANT` | 型から `CONSTANT` を取るか、集団項目のほかの項目を 1 つずつ変える |
 | 基本型に `CONSTANT` がある項目と同じ記憶域を共有する別の項目がある集団項目の `INITIALIZE`（`V0 PIC X`、`V1 REDEFINES V0 USAGE T`、`V2 PIC X` など） | 別の項目を通じて定数のバイトが変わった | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | 型から `CONSTANT` を取るか、`V1` の周りの項目（`V2`）を 1 つずつ初期化する |
 | `SET ADDRESS OF L TO ADDRESS OF K` で、`K` に `CONSTANT` がある | `L` が定数の記憶域を持った | `the address of K cannot be given to L, as K is described with CONSTANT` | `K` を別の項目に転記し、そのアドレスを取る |
-| レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
+| レベル 01 以外で名前がある場合（レベル 21 以降の `05 CONSTANT` は名前がなく定数ではない。後述）、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
 | `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
 | `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした。`LINKAGE SECTION` では、その項目の `INITIALIZE … TO VALUE` だけがそれを使った | `C cannot have VALUE, as B, which it is in, redefines A` | [メッセージのとおり](#再定義の中の-value)。`MOVE` を使うか、同じバイトの項目に `VALUE` を書く |
@@ -33,7 +33,8 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 
 - そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`。このとき項目は変わりえます
 - 集団項目の `INITIALIZE`。どの句を付けても、定数は値を保ち、ほかの項目が初期化されます。`MOVE` の受け取り側になれない項目は除かれるからです（HRLHLHPDF90B）。集団項目の別の項目が定数と記憶域を共有するときだけ拒否し、メッセージは上の表のとおりです。集団型の `CONSTANT` は `UDT075` で拒否します
-- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります
+- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります。
+- レベル 21 以降の `05 CONSTANT PIC X VALUE "Q"` は名前のない項目で、レベル番号の後ろの語を名前として扱うため `CONSTANT` の規則は適用されず、`INITIALIZE G WITH FILLER` は FILLER として初期化します
 
 ## CONSTANT という名前の項目
 

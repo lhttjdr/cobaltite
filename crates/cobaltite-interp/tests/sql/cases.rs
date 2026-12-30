@@ -20685,6 +20685,7 @@ fn calls_through_odbc_iaq1742951816041() {
         ("postgresql", "CALL :NAME(:N)", "a stored procedure whose name is not written"),
         ("postgresql", "CALL CBL_ODBC_F1(:N) WITH X", "CALL with something after its parameters"),
         ("postgresql", "CALL CBL_ODBC_F1 WITH FOO", "CALL with something after its parameters"),
+        ("postgresql", "EXECSP CBL_ODBC_F1(:N) FOO", "EXECSP with something after its parameters"),
         ("db2", "CALL CBL_ODBC_F1(A = :N)", "the parameter A by its name, which is only checked with kind = \"postgresql\" yet"),
     ] {
         let toml = format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");

@@ -578,7 +578,8 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - 戻ってくる値は PostgreSQL が返す行から、プロシージャがパラメーターを宣言した順か、パラメーターの名前で取ります。行の列が受け取るホスト変数と 1 対 1 でなければ拒否します。行を見なければ分からないときは、呼び出しの後です。結果と戻ってくるパラメーターが両方あるときは、PostgreSQL の関数が両方を持つことはないため、呼び出しの前に拒否します。テスト `calls_of_postgresql_through_odbc_iaq1742951816041`、`calls_for_postgresql_iaq1742951816041`。
   - パラメーターは、送るもの（`IN`、`INPUT`、または語なし）、戻るもの（`OUT`、`OUTPUT`）、その両方（`INOUT`）です。戻るだけのものと結果は、呼び出しの前に読みません。NULL は標識変数で受け取り、なければ拒否します。
   - リテラルは書いたとおりに送ります。名前で渡すパラメーターは PostgreSQL では `name => ?` で、確かめていないほかのサーバーでは拒否します。`WITH RECOMPILE` は無視します。
-  - 拒否するもの：省いたパラメーター、リテラルのあとの方向、パラメーターとしての `DECLARE CURSOR`、名前がホスト変数にあるプロシージャ。
+  - 拒否するもの：省いたパラメーター、リテラルのあとの方向、パラメーターとしての `DECLARE CURSOR`、名前がホスト変数にあるプロシージャ、および ODBC でパラメーターの後ろにテキストがあるもの（`CALL P (1) FOO`、`CALL P WITH FOO`、`EXECSP P (:N) FOO`）：`CALL with something after its parameters` または `EXECSP with something after its parameters`。
+  - **影響を受けるプログラム**：ODBC で `CALL P WITH FOO` や `EXECSP P (:N) FOO` を使う OpenESQL のプログラムです。古い版では動き、ドライバーが `{call P WITH FOO()}` や `{call P((?) FOO)}` を受け取ってその SQLCODE エラーを出しました。今はドライバーの前に `not supported with a database through ODBC yet: CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)` または `not supported with a database through ODBC yet: EXECSP with something after its parameters (gmc1742952483983 of Visual COBOL 12.0)` で止まります。語を直すか省いてください。ODBC ではなく入力の記述の答えで実行するときは、文はこれまでどおりテキストとして送られます（OES-102）。
   - ホスト テーブルがあると、要素の組ごとに 1 回、`FOR` が示す数だけ呼び出します（yiw1742952217328）。複数の組の 1 つでのエラーは点 `USQ087` です。テスト `calls_with_host_tables_through_odbc_yiw1742952217328`。
 - ストアド プロシージャの結果セットには、その呼び出しのカーソルが要ります。「forward only read only」です（yiw1742952217328）。テスト `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`。
   - `GET NEXT RESULT SET` は次の結果セットを使えるようにします。複数の問い合わせのカーソルでも同じです。次がなければ 100 と `02000` です（qez1742952484255）。その間にある文の行数は結果セットではないので、読み飛ばします。開いていないカーソルに対しては拒否します。
