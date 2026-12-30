@@ -848,7 +848,7 @@ impl Translator<'_> {
         let valued: Vec<std::ops::Range<usize>> = if keeps_default {
             let first_root = first_of(self.program, record);
             (0..self.program.items.len())
-                .filter(|&i| self.program.items[i].value.is_some() && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
+                .filter(|&i| crate::assigned::has_value_everywhere(&self.program.items[i]) && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
                 .map(|i| self.all_occurrences(i, 0))
                 .collect()
         } else {

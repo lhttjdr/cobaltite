@@ -19,14 +19,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | IBM with `URR061=unguaranteed`: [`MOVE` to several items](overlapping-operands.md#go-on-with-the-steps-in-order), where one has changed the sender and a later one starts within it | The later one got what the statement had put there | It gets what the sender was before the statement | None, or move the sender to an item of its own |
 | GnuCOBOL: [a position such as `A(W + W:1)` which is computed from numbers with decimals, or with a division](strings-functions.md) | The sum was cut | Each operand and each quotient is cut, as cobc 3.2 does | Compute the position into an integer item first |
 | Java: `WRITE` or `REWRITE` in an open file with records of several lengths, where `OCCURS DEPENDING ON` makes the record shorter than the shortest one | The record was written, status 00 | Not written, status 44, as with `run`; [Micro Focus and IBM stop the run](occurs-count.md) | Translate again, and write the files again |
-| Java with Micro Focus, IBM or ISO 1985: [`WRITE` or `REWRITE` of a record which `OCCURS DEPENDING ON` makes shorter](#the-end-of-a-short-record-in-java), in a file whose records all have one length | Spaces behind the short record | What the record area has there, often the end of an earlier record, as with `run` | Translate again; where you want spaces, move them to the record before each one is filled |
+| Java with Micro Focus, IBM or ISO 1985: [`WRITE` or `REWRITE` of a record which `OCCURS DEPENDING ON` makes shorter](#the-end-of-a-short-record-in-java), in a file whose records all have one length and which is not written with `ADVANCING` | Spaces behind the short record | What the record area has there, often the end of an earlier record, as with `run` | Translate again; where you want spaces, move them to the record before each one is filled |
 | Java: [`ON EXCEPTION` and `NOT ON EXCEPTION`](#exceptions-of-environment-value) of `DISPLAY … UPON ENVIRONMENT-VALUE` or `ENVIRONMENT-NAME` | Micro Focus: neither was executed; GnuCOBOL: refused | Executed, as with `run` | Translate again |
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
 | Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the byte of `run.data-without-value` (spaces or the byte of `DEFAULTBYTE`; X"00" for IBM) | Translate again |
-| Java with Micro Focus: [a zero with a minus sign which a number has from the `VALUE` of its group](#the-first-value-of-a-group-in-java), such as `VALUE "000p"` with a `PIC S9(4)` in it | The sign was lost, without a message | A `MOVE` to another number takes it along, and one to an edited item which shows signs stops the run (`UAR022`), as with `run` | Translate again. To have no sign, `ADD 0` to the item first |
+| Java, where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`): [a zero with a minus sign which a number has from the `VALUE` of its group](#the-first-value-of-a-group-in-java), such as `VALUE "000p"` with a `PIC S9(4)` in it | The sign was lost, without a message | A `MOVE` to another number takes it along, and one to an edited item which shows signs stops the run (`UAR022`), as with `run` | Translate again. To have no sign, `ADD 0` to the item first |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -297,7 +297,7 @@ With `--dialect MF` or `IBM` the run stops at the first `WRITE` with `UFI056`, w
 
 ## The end of a short record in Java
 
-**In a file whose records all have one length, `WRITE` and `REWRITE` in Java give the whole record area to the file, as `run` and compiled programs do.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E). Java wrote the short record and spaces.
+**In a file whose records all have one length, and which is not written with `ADVANCING`, `WRITE` and `REWRITE` in Java give the whole record area to the file, as `run` and compiled programs do.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E). Java wrote the short record and spaces.
 
 Your file is affected if all of this is so:
 
@@ -305,7 +305,7 @@ Your file is affected if all of this is so:
 - A record of the file ends with a table with `OCCURS DEPENDING ON`, and is written with fewer occurrences than the most.
 - All records have one length: by `RECORD CONTAINS n`, by `RECORDING MODE F`, or with Micro Focus without any clause on the length or with a range `RECORD CONTAINS n TO m`, such as `1 TO 8`. With IBM and ISO 1985 a range makes records of several lengths, so such a file is not affected.
 
-Not affected are files of variable format, `LINE SEQUENTIAL` files, and GnuCOBOL. A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
+Not affected are files of variable format, `LINE SEQUENTIAL` files, files written with `ADVANCING` (printer files), and GnuCOBOL. A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
 
 **Behind a short record is often the end of an earlier one.** After `SECRET12` the record `AA` is `AACRET12` in the file. Who gives such a file to others gives them that too. Where you want spaces, move them to the record before each record is filled, not only once, and with the largest number of occurrences:
 
@@ -483,7 +483,7 @@ With `--dialect GC` it shows this; Java showed `00100 002`. With `--dialect MF` 
 
 - it uses a group as a whole in which a number is redefined by another item, and names neither of the two (the first example below);
 - it uses an item which redefines a shorter one, or the group around it, or the record area of a file whose first record is shorter than another one (the second example);
-- with Micro Focus, a number gets a zero with a minus sign from the `VALUE` of its group (the third example).
+- where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`), a number gets a zero with a minus sign from the `VALUE` of its group (the third example).
 
 A number which another item redefines had zeros where the program names neither of the two:
 
@@ -535,10 +535,10 @@ AB12XY99
 ```
 
 - Without a `VALUE` these bytes are those of data without one, such as X"00" for IBM. A file can get them: with a first record of 4 bytes and a second one of 8, of which the program sets only the first 4, a `WRITE` of the second one wrote spaces behind them and writes X"00" now, as with `run`. Move spaces to the longer record first where you want them.
-- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, Java puts the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM and GnuCOBOL. `run` and compiled programs have X"00" there, not yet corrected; where the page asks for another byte, Java follows the page.
+- Behind a record of data without a `VALUE`, apart from the bytes of an item with one, Java puts the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`, the byte of `DEFAULTBYTE` where it is given (HRCDRHCDIR2L; `DEFAULTBYTE"64"` gives X"4040"), and X"00" for IBM and GnuCOBOL. `run` and compiled programs have X"00" there, not yet corrected; where the page asks for another byte, Java follows the page, unless the start is not known (a parameter of the first program or a record at an address) or a subscript can reach behind the first description: there spaces or the storage stay, as before.
 - Where the program uses the group as a whole and does not name the longer item, Java refuses it, not yet done: `a part of it only by the item which REDEFINES it, or not at all`.
 
-For Micro Focus, a zero with a minus sign keeps it ([numbers](numbers.md#zero-with-a-minus-sign)). `000p` is such a zero in a `PIC S9(4)`:
+Where the rules keep the sign of zero (Micro Focus by default; `run.sign-of-zero`), a zero with a minus sign keeps it ([numbers](numbers.md#zero-with-a-minus-sign)). `000p` is such a zero in a `PIC S9(4)`:
 
 ```cobol
        IDENTIFICATION DIVISION.

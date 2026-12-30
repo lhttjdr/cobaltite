@@ -21,14 +21,14 @@
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
 | Java：文件已打开，且记录有多种长度，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录比最短的记录还短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
-| Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
+| Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同且不用 `ADVANCING` 写出的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
 | Java，IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`STRING` 或 `UNSTRING` 执行不到某个不存在的操作数](string-subscripts.md#不存在的操作数)，例如 `K` 为 0 时溢出之后的 `E(K)` | 运行停止：`a subscript of E is 0, and has to be from 1 to 3` | 继续运行，与 `run` 相同 | 重新翻译 |
 | Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
 | Java：作为整体使用的组，其中[一个数字项被另一个项重新定义](#java-中组的初值)，而程序没有使用这两个项的名称 | 组中的这个位置是零 | 是组的 `VALUE` 的字符；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，与 `run` 相同 | 重新翻译 |
 | Java：[重新定义较短的项的项](#java-中组的初值)，而程序使用了两者或整个组；以及第一个记录比另一个记录短的文件的记录区 | 较长的项中，第一个项末尾之后的部分开始时是空格 | 是组的 `VALUE` 的末尾；没有 `VALUE` 时是 `run.data-without-value` 的字节（空格或 `DEFAULTBYTE` 的字节；IBM 为 X"00"） | 重新翻译 |
-| Java，Micro Focus：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
+| Java，规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`）：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
@@ -299,7 +299,7 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 
 ## Java 中短记录的末尾
 
-**对所有记录长度相同的文件，Java 中的 `WRITE` 和 `REWRITE` 把整个记录区写入文件，与 `run` 和编译的程序相同。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前 Java 写出短记录和空格。
+**对所有记录长度相同且不用 `ADVANCING` 写出的文件，Java 中的 `WRITE` 和 `REWRITE` 把整个记录区写入文件，与 `run` 和编译的程序相同。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前 Java 写出短记录和空格。
 
 以下各项都成立时，您的文件受影响：
 
@@ -307,7 +307,7 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 - 文件的某个记录以带 `OCCURS DEPENDING ON` 的表结尾，并且写出时出现次数少于最大次数。
 - 所有记录长度相同：写有 `RECORD CONTAINS n` 或 `RECORDING MODE F`；对 Micro Focus，还可以没有任何关于长度的子句，或写有范围 `RECORD CONTAINS n TO m`（如 `1 TO 8`）。对 IBM 和 ISO 1985，范围使记录有几种长度，这样的文件不受影响。
 
-可变格式的文件、`LINE SEQUENTIAL` 文件和 GnuCOBOL 不受影响。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
+可变格式的文件、`LINE SEQUENTIAL` 文件、用 `ADVANCING` 写出的文件（打印文件）和 GnuCOBOL 不受影响。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
 
 **短记录后面常常是前一个记录的末尾。** 在 `SECRET12` 之后，记录 `AA` 在文件中是 `AACRET12`。把这样的文件交给别人时，也就交出了这些内容。需要空格时，请在填写每个记录之前（而不是只做一次）以最大的出现次数把空格传送到记录：
 
@@ -485,7 +485,7 @@ bc
 
 - 把组作为整体使用，组中一个数字项被另一个项重新定义，而程序没有使用这两个项的名称（下面第一个例子）；
 - 使用重新定义较短的项的数据项，或包含它的组，或第一个记录比另一个记录短的文件的记录区（下面第二个例子）；
-- 使用 Micro Focus，并且组的 `VALUE` 使某个数字项成为带负号的零（下面第三个例子）。
+- 规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`），组的 `VALUE` 使某个数字项成为带负号的零（下面第三个例子）。
 
 数字项被另一个项重新定义，而程序没有使用这两个项的名称时，这个位置曾是零：
 
@@ -537,10 +537,10 @@ AB12XY99
 ```
 
 - 没有 `VALUE` 时，这些字节是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"。它们可能写入文件：第一个记录 4 字节、第二个记录 8 字节，而程序只设置前 4 字节时，`WRITE` 第二个记录以前在后面写空格，现在写 X"00"，与 `run` 相同。需要空格时，请先把空格传送到较长的记录。
-- 对于没有 `VALUE` 的数据记录，除带有 `VALUE` 的数据项的字节外，Java 在后面放入 `run.data-without-value` 的字节：Micro Focus、RM/COBOL 以及使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 的 GnuCOBOL 为空格；给出 `DEFAULTBYTE` 时为该字节（HRCDRHCDIR2L，例如 `DEFAULTBYTE"64"` 为 X"4040"）；IBM 和 GnuCOBOL 为 X"00"。`run` 和编译的程序在此处是 X"00"，尚未更正；页面要求其他字节时，Java 按页面处理。
+- 对于没有 `VALUE` 的数据记录，除带有 `VALUE` 的数据项的字节外，Java 在后面放入 `run.data-without-value` 的字节：Micro Focus、RM/COBOL 以及使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 的 GnuCOBOL 为空格；给出 `DEFAULTBYTE` 时为该字节（HRCDRHCDIR2L，例如 `DEFAULTBYTE"64"` 为 X"4040"）；IBM 和 GnuCOBOL 为 X"00"。`run` 和编译的程序在此处是 X"00"，尚未更正；页面要求其他字节时，Java 按页面处理；但起始位置未知时（第一个程序的参数或地址处的记录），或有下标能到达第一个描述之后时，仍保留空格或存储中的字节，与以前相同。
 - 程序把组作为整体使用，而没有使用较长的项的名称时，Java 会拒绝，尚未实现：`a part of it only by the item which REDEFINES it, or not at all`。
 
-对 Micro Focus，带负号的零保留负号（[数字](numbers.md#带负号的零)）。`000p` 在 `PIC S9(4)` 中就是这样的零：
+规则保留零的符号时（默认 Micro Focus；`run.sign-of-zero`），带负号的零保留负号（[数字](numbers.md#带负号的零)）。`000p` 在 `PIC S9(4)` 中就是这样的零：
 
 ```cobol
        IDENTIFICATION DIVISION.

@@ -102,7 +102,8 @@ fn behind_the_first_description_hrcdrhcdir2l() {
         let procedure = "IF R = 'abcd' DISPLAY 'SPACES' \
             ELSE IF R(5:2) = X\"4040\" DISPLAY '4040' \
             ELSE IF R(5:2) = X\"4141\" DISPLAY '4141' \
-            ELSE DISPLAY 'OTHER' END-IF END-IF END-IF. DISPLAY A. STOP RUN.";
+            ELSE IF R(5:2) = X\"0000\" DISPLAY 'ZERO' \
+            ELSE DISPLAY 'OTHER' END-IF END-IF END-IF END-IF. DISPLAY A. STOP RUN.";
         source(name, &data, procedure)
     };
     check_groups_by("behind-low-values", &[vec![format!("$SET DEFAULTBYTE\"0\"\n{}", record("LOWBEHIND", "01"))]], &[], Dialect::MicroFocus);
@@ -129,6 +130,34 @@ fn behind_the_first_description_hrcdrhcdir2l() {
         "IF R = 'abcd' DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. DISPLAY A. STOP RUN.",
     );
     assert_eq!(java_shown("behind-other-value", &[vec![other]], Dialect::MicroFocus), ["SPACES\nabcd\n"]);
+}
+
+/// Under NOBOUND and NOBOUNDOPT a subscript can reach behind the table: the record is one which a subscript reaches, so the storage
+/// stays behind the first description (X"00" where run has it), not the byte of the rule (HRCDRHCDIR2L).
+#[test]
+fn behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l() {
+    let data = "01 G.\n 05 E PIC X OCCURS 2.\n01 R REDEFINES G PIC X(6).\n01 I PIC 9 VALUE 3.";
+    let program = format!(
+        "$SET NOBOUND NOBOUNDOPT\n{}",
+        source(
+            "NOBOUNDBEHIND",
+            data,
+            "IF R(3:2) = LOW-VALUES DISPLAY 'ZERO' ELSE DISPLAY 'OTHER' END-IF. IF I = 0 DISPLAY E(I) END-IF. STOP RUN.",
+        )
+    );
+    check_groups_by("behind-nobound", &[vec![program]], &[], Dialect::MicroFocus);
+}
+
+/// Where the start of the record is not known (a parameter of the first program), spaces stay behind the first description, even where
+/// DEFAULTBYTE gives another byte; run refuses a program called without its parameter, so the Java text is pinned (HRCDRHCDIR2L).
+#[test]
+fn behind_a_parameter_of_the_first_program_stays_spaces_hrcdrhcdir2l() {
+    let program = "$SET DEFAULTBYTE\"64\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. PARAMBEHIND.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+        01 L PIC X(4).\n01 R REDEFINES L PIC X(6).\nPROCEDURE DIVISION USING L.\n\
+        IF R(5:2) = SPACES DISPLAY 'SPACES' END-IF. DISPLAY L '|' R. GOBACK.\n"
+        .to_string();
+    let java = &translated_together(&[program], Dialect::MicroFocus).unwrap()[0].source;
+    assert!(java.contains("new Cobol.Area(6") && !java.contains("@@"), "{java}");
 }
 
 /// A number which has a zero with a minus sign from the `VALUE` of its group is in an area where the rules keep that sign, for Micro Focus
