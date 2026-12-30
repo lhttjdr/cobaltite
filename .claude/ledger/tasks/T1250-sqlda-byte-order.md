@@ -11,7 +11,7 @@ depends: [T1212]
 claims: []
 branch: t1250-sqlda
 commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6, 49fdfefd3]
-batch: 304
+batch: 305
 progress: 100
 updated: 2026-12-31 07:08
 ---

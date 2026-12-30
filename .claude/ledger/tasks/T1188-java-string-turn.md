@@ -12,7 +12,7 @@ claims:
   - crates/cobaltite-java/src/missing.rs
   - crates/cobaltite-java/tests/looks.rs
   - apps/cobaltite-cli/tests/string_turn_cases.txt
-batch: 304
+batch: 305
 branch: t1188-java
 worktree: koopa-rs-t1188-java
 progress: 95

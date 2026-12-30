@@ -9,7 +9,7 @@ estimate_h: 7.5
 depends: [T1149, T1223]
 branch: t1236-names
 claims: []
-batch: 304
+batch: 305
 progress: 95
 updated: 2026-12-31 00:06
 commits: [43329fd9d]

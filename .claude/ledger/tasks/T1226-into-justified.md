@@ -10,7 +10,7 @@ depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-batch: 304
+batch: 305
 progress: 95
 updated: 2026-12-30 23:09
 ---

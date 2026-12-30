@@ -8,7 +8,7 @@ size: M
 estimate_h: 1.5
 depends: []
 claims: []
-batch: 304
+batch: 305
 branch: t1187-graph
 actual_min: 168
 progress: 85

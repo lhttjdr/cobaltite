@@ -8,7 +8,7 @@ size: S
 estimate_h: 2
 depends: [T1217]
 claims: []
-batch: 304
+batch: 305
 branch: t1257-code
 worktree: koopa-rs-t1257-code
 actual_min: 303
