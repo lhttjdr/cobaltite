@@ -15,7 +15,7 @@ use crate::*;
 type Part = crate::syntax::Part;
 
 impl Lowerer<'_> {
-    fn sort_file(&self, name: &Rc<Tree>) -> Result<FileId> {
+    pub(crate) fn sort_file(&self, name: &Rc<Tree>) -> Result<FileId> {
         // [MF] The class initialization code uses the File Section of its class (17.4 of lrooxt in Object COBOL 4.1).
         let found = match self.is_class_initialization() {
             true => self.resolved(name)?,

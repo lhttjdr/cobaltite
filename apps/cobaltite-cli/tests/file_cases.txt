@@ -9252,7 +9252,7 @@ stop run.
 --- out
 00001234.
 === FILES-321 into-fixed-ibm: IBM: READ INTO of a numeric record with decimals, no RECORD clause: MOVE rules (Enterprise COBOL 6.5 READ)
---- status 0 dialect IBM run wrong compiled wrong java wrong
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -9281,7 +9281,7 @@ stop run.
 --- out
  12.30.
 === FILES-322 into-fixed-packed-ibm: IBM: the same, COMP-3 (Enterprise COBOL 6.5 READ)
---- status 0 dialect IBM run wrong compiled wrong java wrong
+--- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -22042,3 +22042,5145 @@ goback.
 --- out
 before
 --- told N is used, but the program was called without it
+=== FILES-1042 into-zoned: IBM: record S9(3)V9 with -12.3, one description, into S9(6)V99 with a separate sign (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00001230-.
+=== FILES-1043 into-comp: IBM: record S9(3)V9 COMP into an edited item (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+   -12.30.
+=== FILES-1044 into-comp-5: IBM: record S9(3)V9 COMP-5 into S9(6)V99 (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-5.
+working-storage section.
+01 t1 pic s9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0000123p.
+=== FILES-1045 into-comp-1: IBM: record COMP-1 with 12.5 into a number and into an edited item (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 comp-1.
+fd g2.
+01 r2 comp-1.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.5 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 12.5 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00001250+.
+    12.50.
+=== FILES-1046 into-separate: IBM: record S9(3)V9 SIGN LEADING SEPARATE into a number (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 sign leading separate.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00001230-.
+=== FILES-1047 into-edited-record: IBM: record ZZ9.99 with 12.30 into a number: de-edited (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic zz9.99.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00001230+.
+=== FILES-1048 into-national-number: IBM: record 9(3)V9 NATIONAL into 9(6)V99; not yet in Java, which has no numbers of USAGE NATIONAL (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet not supported in Java: R1, a number with USAGE NATIONAL
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic 9(3)v9 national.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00001230.
+=== FILES-1049 into-signed-to-x: IBM: record S9(4) with -12 into X(9): the digits without the sign (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(4).
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0012     .
+=== FILES-1050 into-comp-to-x: IBM: record S9(4) COMP with -12 into X(9), and S9(4) COMP-3 into X(9) JUSTIFIED (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(4) comp.
+fd g2.
+01 r2 pic s9(4) comp-3.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2 pic x(9) justified right.
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move -12 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+0012     .
+     0012.
+=== FILES-1051 into-scaled-to-x: IBM: record 99PP with 1200 into X(6) (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic 99pp.
+working-storage section.
+01 t1 pic x(6).
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move 1200 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+1200  .
+=== FILES-1052 into-integer-to-x: IBM: record 9(4) with 12 into X(9) (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic 9(4).
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0012     .
+=== FILES-1053 into-decimals-to-x: IBM: record 9(3)V9 into X(9): refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is a number with decimals, so it cannot be moved to T, which is alphanumeric: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1054 into-float-to-x: IBM: record COMP-1 into X(9): refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R comp-1.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.5 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is floating point, so it cannot be moved to T, which is alphanumeric: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1055 into-edited-x-to-number: IBM: record XBXX (alphanumeric-edited) into 9(9): refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic xbxx.
+working-storage section.
+01 T pic 9(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move "123" to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is alphanumeric-edited, so it cannot be moved to T, which is numeric: READ INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+=== FILES-1056 into-remedy-group: IBM: the remedy for decimals into X(9): the record is a group with the item 9(3)V9 (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra pic 9(3)v9.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123     .
+=== FILES-1057 into-group-record: IBM: a group record with 0123 into S9(6)V99, and into an edited item: a group move (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra1 pic 9(3)v9.
+fd g2.
+01 r2.
+03 ra2 pic 9(3)v9.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move "0123" to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+0123     .
+0123     .
+=== FILES-1058 into-group-to-justified: IBM: a group record with 0123 into X(9) JUSTIFIED (Enterprise COBOL 6.5 Language Reference, p. 438, 418, 203)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra1 pic 9(3)v9.
+working-storage section.
+01 t1 pic x(9) justified right.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+     0123.
+=== FILES-1059 into-group-odo-ibm: IBM: a group record with OCCURS DEPENDING ON, 5 occurrences in the program, a record of 2 bytes read, into 9(8) (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(6).
+fd g1 recording mode v record contains 2 to 6.
+01 r1.
+03 q1 pic 9.
+03 q2 pic 9 occurs 1 to 5 depending on n.
+working-storage section.
+01 n pic 9 value 5.
+01 t1 pic 9(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "12" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+12      .
+=== FILES-1060 into-x-record: IBM: record X(4) with 0123 into 9(6)V99, and X(4) JUSTIFIED the same (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic x(4).
+fd g2.
+01 r2 pic x(4) justified right.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move "0123" to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00012300.
+00012300.
+=== FILES-1061 into-national: IBM: record N(2) NATIONAL with N"12" into N(3) (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic n(2) national.
+working-storage section.
+01 t1 pic n(3) national.
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move n"12" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"003100320020" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1062 into-short-x: IBM: record X(4), a record of 2 bytes read, into 9(6)V99: only what was read is sent (ours: p. 192 of Enterprise COBOL 6.5 Language Reference tells it for RECORD VARYING only)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00005600.
+=== FILES-1063 into-short-group: IBM: a group record of 4 bytes, a record of 2 bytes read, into 9(6)V99 (ours: only the bytes read are sent, as row 1062; the group move is that of Enterprise COBOL 6.5 Language Reference, p. 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1.
+03 ra pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+56      .
+=== FILES-1064 into-short-number: IBM: record 9(4), records of 4 and of 2 bytes: the second one is not a number (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "1234" to w1-2
+write w1-2
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00123400.
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1065 into-short-comp: IBM: record 9(9) COMP, a record of 2 bytes read: the bytes behind it would make a number (892739616) (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(9) comp.
+working-storage section.
+01 t1 pic 9(10)v99.
+01 x1 redefines t1 pic x(12).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1066 into-short-float: IBM: record COMP-1, a record of 2 bytes read (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 comp-1.
+working-storage section.
+01 t1 pic 9(10)v99.
+01 x1 redefines t1 pic x(12).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1067 into-short-relative: IBM: relative file, record 9(6), a record of 2 bytes read (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat" organization relative.
+select g1 assign to "f1.dat" organization relative.
+data division.
+file section.
+fd w1 record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(6).
+fd g1.
+01 r1 pic 9(6).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "12" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1068 into-short-not-read: IBM: record 9(4): READ of a record of 2 bytes without INTO, then READ INTO AT END at the end, and READ INTO after CLOSE: the length is not asked (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat" file status is s.
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+working-storage section.
+01 s pic xx.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1
+read g1 into t1 at end display "END" end-read
+display s " " x1 "."
+close g1
+read g1 into t1
+display s
+open input g1
+display x1 "."
+close g1
+stop run.
+--- out
+END
+10 ????????.
+47
+????????.
+=== FILES-1069 into-relative: IBM: relative file, S9(3)V9 COMP-3: READ by key, READ NEXT at the end, INVALID KEY (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat" organization relative access dynamic relative key k.
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-3.
+working-storage section.
+01 k pic 9(4) value 1.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+move all "?" to x1
+read g1 next into t1 at end display "END" end-read
+display x1 "."
+move 9 to k
+read g1 into t1 invalid key display "INV" end-read
+display x1 "."
+close g1
+stop run.
+--- out
+   -12.30.
+END
+?????????.
+INV
+?????????.
+=== FILES-1070 into-indexed: IBM: indexed file, a group record with the key 9(3)V9, READ by key into an edited item (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat" organization indexed access dynamic record key rk.
+data division.
+file section.
+fd g1.
+01 r1.
+03 rk pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+move 12.3 to rk
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123     .
+=== FILES-1071 into-external: IBM: record 9(3)V9 of an EXTERNAL file, and a record without a name (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1 external.
+01 r1 pic 9(3)v9.
+fd w2.
+01 w2-1 pic x(4).
+fd g2.
+01 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+    12.30.
+    12.30.
+=== FILES-1072 into-lines: IBM: line sequential file, record 9(3)V9 into an edited item (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat" organization line sequential.
+data division.
+file section.
+fd g1.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+    12.30.
+=== FILES-1073 into-modes: IBM: RECORDING MODE F, RECORDING MODE V and RECORD CONTAINS 4: record 9(3)V9 into 9(6)V99 (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+select g3 assign to "f3.dat".
+data division.
+file section.
+fd g1 recording mode f.
+01 r1 pic 9(3)v9.
+fd g2 recording mode v.
+01 r2 pic 9(3)v9.
+fd g3 record contains 4.
+01 r3 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+01 t3 pic 9(6)v99.
+01 x3 redefines t3 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 12.3 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output g3
+move 12.3 to r3
+write r3
+close g3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+stop run.
+--- out
+00001230.
+00001230.
+00001230.
+=== FILES-1074 into-contains-0: IBM: RECORD CONTAINS 0, record 9(3)V9 into an edited item (Enterprise COBOL 6.5 Language Reference, p. 438, 191)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 record contains 0.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+   12.30.
+=== FILES-1075 into-longer-number-ibm: IBM: RECORD CONTAINS 10, record 9(3)V9, which the program wrote, and with 0123456789 in the file (Enterprise COBOL 6.5 Language Reference, p. 438, 439)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 r1 pic 9(3)v9.
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00001230.
+00001230.
+=== FILES-1076 into-longer-x-ibm: IBM: RECORD CONTAINS 10, record X(4) with 0123456789 in the file, into 9(6)V99 and X(9): cut to the description (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic x(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00012300.
+0123     .
+=== FILES-1077 into-longer-group-ibm: IBM: RECORD CONTAINS 10, a group record of 4 bytes with 0123456789 in the file, into 9(6)V99 and X(9) (Enterprise COBOL 6.5 Language Reference, p. 439, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1.
+03 ra1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2.
+03 ra2 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+0123    .
+0123     .
+=== FILES-1078 into-longer-number-mf: Micro Focus: RECORD CONTAINS 10, record 9(3)V9, which the program wrote, and with 0123456789 in the file (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 r1 pic 9(3)v9.
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00001230.
+00001230.
+=== FILES-1079 into-longer-group-mf: Micro Focus: RECORD CONTAINS 10, a group record of 4 bytes with 0123456789 in the file, into 9(6)V99 and X(9): a group move of the area (ours: the RECORD clause gives the size, as HRLHLHPDFB04 (ED 2.1 en) has it for RETURN; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1.
+03 ra1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2.
+03 ra2 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+01234567.
+012345678.
+=== FILES-1080 into-longer-x-mf: Micro Focus: RECORD CONTAINS 10, record X(4) with 0123456789 in the file, into 9(6)V99 and X(9): the area (ours: as row 1079)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic x(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+45678900.
+012345678.
+=== FILES-1081 into-hostfd-edited: Micro Focus with HOSTFD: record 9(3)V9 with 12.3 into an edited item (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+    12.30.
+=== FILES-1082 into-hostfd-packed: Micro Focus with HOSTFD: record S9(3)V9 COMP-3 with -12.3 into S9(6)V99 (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-3.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+00001230-.
+=== FILES-1083 into-kinds-hostfd: Micro Focus with HOSTFD: COMP and COMP-1 into an edited item, SIGN SEPARATE, edited and COMP-3 into a number, 99PP and S9(4) COMP into X, a group into a number (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+select g3 assign to "f3.dat".
+select g4 assign to "f4.dat".
+select g5 assign to "f5.dat".
+select g6 assign to "f6.dat".
+select g7 assign to "f7.dat".
+select g8 assign to "f8.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp.
+fd g2.
+01 r2 comp-1.
+fd g3.
+01 r3 pic s9(3)v9 sign leading separate.
+fd g4.
+01 r4 pic zz9.99.
+fd g5.
+01 r5 pic 99pp.
+fd g6.
+01 r6 pic s9(3)v9 comp-3.
+fd g7.
+01 r7 pic s9(4) comp.
+fd g8.
+01 r8.
+03 ra8 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+01 t3 pic s9(6)v99 sign trailing separate.
+01 x3 redefines t3 pic x(9).
+01 t4 pic s9(6)v99 sign trailing separate.
+01 x4 redefines t4 pic x(9).
+01 t5 pic x(6).
+01 x5 redefines t5 pic x(6).
+01 t6 pic s9(6)v99 sign trailing separate.
+01 x6 redefines t6 pic x(9).
+01 t7 pic x(9).
+01 x7 redefines t7 pic x(9).
+01 t8 pic s9(6)v99 sign trailing separate.
+01 x8 redefines t8 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 12.5 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output g3
+move -12.3 to r3
+write r3
+close g3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+open output g4
+move 12.3 to r4
+write r4
+close g4
+open input g4
+move all "?" to x4
+read g4 into t4
+display x4 "."
+close g4
+open output g5
+move 1200 to r5
+write r5
+close g5
+open input g5
+move all "?" to x5
+read g5 into t5
+display x5 "."
+close g5
+open output g6
+move -12.3 to r6
+write r6
+close g6
+open input g6
+move all "?" to x6
+read g6 into t6
+display x6 "."
+close g6
+open output g7
+move -12 to r7
+write r7
+close g7
+open input g7
+move all "?" to x7
+read g7 into t7
+display x7 "."
+close g7
+open output g8
+move "0123" to r8
+write r8
+close g8
+open input g8
+move all "?" to x8
+read g8 into t8
+display x8 "."
+close g8
+stop run.
+--- out
+   -12.30.
+    12.50.
+00001230-.
+00001230+.
+1200  .
+00001230-.
+0012     .
+0123     .
+=== FILES-1084 into-hostfd-group: Micro Focus with HOSTFD: a group record with 0123 into an edited item (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra1 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123     .
+=== FILES-1085 into-decimals-to-x-hostfd: Micro Focus with HOSTFD: record 9(3)V9 into X(9): refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told T cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters
+=== FILES-1086 into-hostfd-short: Micro Focus with HOSTFD: record 9(3)V9, a record of 2 bytes read (HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+fd g1 recording mode v.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter (HOSTFD, HRLHLHPDFB02) (UFI041
+=== FILES-1087 into-hostfd-short-spaces: Micro Focus with HOSTFD and UFI041=unguaranteed: record 9(3)V9, a record of 2 bytes read: spaces behind the record make no number (HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- unguaranteed UFI041
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+fd g1 recording mode v.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told (error 163, COBRT163
+=== FILES-1088 into-kinds-mf: Micro Focus: COMP and COMP-1 into an edited item, SIGN SEPARATE, edited and COMP-3 into a number, 99PP and S9(4) COMP into X, a group into a number (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+select g3 assign to "f3.dat".
+select g4 assign to "f4.dat".
+select g5 assign to "f5.dat".
+select g6 assign to "f6.dat".
+select g7 assign to "f7.dat".
+select g8 assign to "f8.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp.
+fd g2.
+01 r2 comp-1.
+fd g3.
+01 r3 pic s9(3)v9 sign leading separate.
+fd g4.
+01 r4 pic zz9.99.
+fd g5.
+01 r5 pic 99pp.
+fd g6.
+01 r6 pic s9(3)v9 comp-3.
+fd g7.
+01 r7 pic s9(4) comp.
+fd g8.
+01 r8.
+03 ra8 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+01 t3 pic s9(6)v99 sign trailing separate.
+01 x3 redefines t3 pic x(9).
+01 t4 pic s9(6)v99 sign trailing separate.
+01 x4 redefines t4 pic x(9).
+01 t5 pic x(6).
+01 x5 redefines t5 pic x(6).
+01 t6 pic s9(6)v99 sign trailing separate.
+01 x6 redefines t6 pic x(9).
+01 t7 pic x(9).
+01 x7 redefines t7 pic x(9).
+01 t8 pic s9(6)v99 sign trailing separate.
+01 x8 redefines t8 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 12.5 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output g3
+move -12.3 to r3
+write r3
+close g3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+open output g4
+move 12.3 to r4
+write r4
+close g4
+open input g4
+move all "?" to x4
+read g4 into t4
+display x4 "."
+close g4
+open output g5
+move 1200 to r5
+write r5
+close g5
+open input g5
+move all "?" to x5
+read g5 into t5
+display x5 "."
+close g5
+open output g6
+move -12.3 to r6
+write r6
+close g6
+open input g6
+move all "?" to x6
+read g6 into t6
+display x6 "."
+close g6
+open output g7
+move -12 to r7
+write r7
+close g7
+open input g7
+move all "?" to x7
+read g7 into t7
+display x7 "."
+close g7
+open output g8
+move "0123" to r8
+write r8
+close g8
+open input g8
+move all "?" to x8
+read g8 into t8
+display x8 "."
+close g8
+stop run.
+--- out
+   -12.30.
+    12.50.
+00001230-.
+00001230+.
+1200  .
+00001230-.
+0012     .
+0123     .
+=== FILES-1089 into-short-name: Micro Focus: record 9(3)V9, a record of 2 bytes read, without HOSTFD: spaces behind the record make no number (HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+fd g1 recording mode v.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told (error 163, COBRT163
+=== FILES-1090 into-constant-varying-mf: Micro Focus: RECORD CONTAINS VARYING-L, a constant of 4, record 9(3)V9 into an edited item: no RECORD VARYING (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select k assign to "k.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd k.
+01 kr pic x.
+78 varying-l value 4.
+fd g1 record contains varying-l characters.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+   12.30.
+=== FILES-1091 into-constant-varying-ibm: IBM: RECORD CONTAINS VARYING-L, a constant of 4, record 9(3)V9 into an edited item: no RECORD VARYING (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select k assign to "k.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd k.
+01 kr pic x.
+78 varying-l value 4.
+fd g1 record contains varying-l characters.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+   12.30.
+=== FILES-1092 into-is-varying-ibm: IBM: RECORD IS VARYING, record 9(3)V9 into an edited item: a group move (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 record is varying.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123    .
+=== FILES-1093 into-return: IBM: RETURN INTO, one record S9(3)V9 COMP-3 which RELEASE FROM filled from S9(5)V99 (Enterprise COBOL 6.5 Language Reference, p. 444, 313)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s.
+01 r pic s9(3)v9 comp-3.
+working-storage section.
+01 a pic s9(5)v99 value -12.34.
+01 t pic -(5)9.99.
+01 x redefines t pic x(9).
+procedure division.
+p1.
+sort s on ascending key r input procedure inp output procedure outp
+stop run.
+inp.
+release r from a.
+outp.
+move all "?" to x
+return s into t at end continue end-return
+display x ".".
+--- out
+   -12.30.
+=== FILES-1094 into-from-ibm: IBM: WRITE FROM and REWRITE FROM of S9(5)V99 into S9(3)V9 COMP-3, then READ INTO (Enterprise COBOL 6.5 Language Reference, p. 313)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-3.
+working-storage section.
+01 a pic s9(5)v99 value -12.34.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+write r1 from a
+close g1
+open input g1
+move all "?" to x1
+close g1
+open i-o g1
+read g1
+move -5.67 to a
+rewrite r1 from a
+close g1
+open input g1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+    -5.60.
+=== FILES-1095 into-same-area-ibm: IBM: SAME RECORD AREA, RECORD CONTAINS 10, record 9(4), INTO an item of the other file which starts behind the 4 bytes: refused before the file is touched (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "g.dat".
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f record contains 10.
+01 r pic 9(4).
+fd g.
+01 gr.
+03 g4 pic x(4).
+03 gt pic 9(6).
+procedure division.
+p1.
+open output f
+move 12 to r
+write r
+close f
+open input f
+read f into gt
+display gt
+stop run.
+--- out
+--- told READ with F and GT, which share storage
+=== FILES-1096 into-group: GC: READ INTO of a group record with 0123 into S9(6)V99 with a separate sign, and into an edited item: characters, no group move (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra1 pic 9(3)v9.
+fd g2.
+01 r2.
+03 ra2 pic 9(3)v9.
+working-storage section.
+01 t1 pic s9(6)v99 sign trailing separate.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move "0123" to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00012300+.
+   123.00.
+=== FILES-1097 into-number-to-group: IBM: record S9(3)V9 with -12.3, and COMP-3, into a group: the bytes as they are (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9.
+fd g2.
+01 r2 pic s9(3)v9 comp-3.
+working-storage section.
+01 t1.
+03 t1a pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move -12.3 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+if x2 = x"00123D202020202020" display "bytes" else display "other"
+end-if
+close g2
+stop run.
+--- out
+012s     .
+bytes
+=== FILES-1098 into-national-group-move: IBM: a group record with an item N(2) with N"12" into N(3): a group move (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1.
+03 ra pic n(2) national.
+working-storage section.
+01 t1 pic n(3) national.
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move n"12" to ra
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"003100322020" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1099 into-national-to-number: IBM: record N(2) NATIONAL with N"12" into 9(6) (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic n(2) national.
+working-storage section.
+01 t1 pic 9(6).
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move n"12" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+000012.
+=== FILES-1100 into-alphabetic-to-x: IBM: record A(4) with abc into X(6), and XBXX with 123 into X(9) (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic a(4).
+fd g2.
+01 r2 pic xbxx.
+working-storage section.
+01 t1 pic x(6).
+01 x1 redefines t1 pic x(6).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output g1
+move "abc" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move "123" to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+abc   .
+1 23     .
+=== FILES-1101 into-alphabetic-to-number-ibm: IBM: record A(4) with digits into 9(6)V99: refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1.
+01 w1-1 pic x(4).
+fd g1.
+01 R pic a(4).
+working-storage section.
+01 T pic 9(6)v99.
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is alphabetic, so it cannot be moved to T, which is numeric: READ INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+=== FILES-1102 into-number-to-alphabetic-ibm: IBM: record 9(4) into A(8): refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(4).
+working-storage section.
+01 T pic a(8).
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move 123 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is numeric, so it cannot be moved to T, which is alphabetic: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1103 into-alphabetic-to-number-mf: Micro Focus: record A(4) with digits into 9(6)V99: refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1.
+01 w1-1 pic x(4).
+fd g1.
+01 R pic a(4).
+working-storage section.
+01 T pic 9(6)v99.
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is alphabetic, so it cannot be moved to T, which is numeric: READ INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+=== FILES-1104 into-number-to-alphabetic-mf: Micro Focus: record 9(4) into A(8): refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(4).
+working-storage section.
+01 T pic a(8).
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move 123 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is numeric, so it cannot be moved to T, which is alphabetic: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1105 into-alphabetic-iso: ISO:1985: record A(4) with digits into 9(6)V99: refused before the run, as MOVE is to be (X3.23-1985 VII-45, VI-104)
+--- status stops dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1.
+01 w1-1 pic x(4).
+fd g1.
+01 R pic a(4).
+working-storage section.
+01 T pic 9(6)v99.
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told alphabetic
+=== FILES-1106 into-remedies: IBM: the remedies: record X(4) with 0123 into 9(6)V99, a group with 9(4) with 123 into A(8) (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic x(4).
+fd g2.
+01 r2.
+03 ra2 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic a(8).
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move "0123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 123 to ra2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00012300.
+0123    .
+=== FILES-1107 into-short-number-to-x: IBM: record 9(4), a record of 2 bytes read, into a group and into X(8) (ours: only the bytes read are sent, as row 1062, and no number is needed)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+fd w2 recording mode v record contains 2 to 6.
+01 w2-1 pic x(2).
+01 w2-2 pic x(4).
+01 w2-3 pic x(6).
+fd g2 recording mode v.
+01 r2 pic 9(4).
+working-storage section.
+01 t1.
+03 t1a pic x(8).
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(8).
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "56" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+56      .
+56      .
+=== FILES-1108 into-short-edited-to-x: IBM: record Z,ZZ9.99, a record of 2 bytes read, into X(8) (ours: as row 1107)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic z,zz9.99.
+working-storage section.
+01 t1 pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+56      .
+=== FILES-1109 into-short-to-edited: IBM: record 9(4), a record of 2 bytes read, into ZZZZ9.99 (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1110 into-short-comp-to-x: IBM: record S9(9) COMP, a record of 2 bytes read, into X(8): the characters need the number (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic s9(9) comp.
+working-storage section.
+01 t1 pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1111 into-short-comp-to-group: IBM: record S9(9) COMP, a record of 2 bytes read, into a group (ours: as row 1107)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic s9(9) comp.
+working-storage section.
+01 t1.
+03 t1a pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+56      .
+=== FILES-1112 into-hostfd-short-to-x: Micro Focus with HOSTFD: record 9(4), a record of 2 bytes read, into X(8), then into 9(6)V99 (ours: as row 1107; HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+fd w2 recording mode v.
+01 w2-1 pic x(2).
+01 w2-2 pic x(4).
+fd g2 recording mode v.
+01 r2 pic 9(4).
+working-storage section.
+01 t1 pic x(8).
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "56" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+56      .
+--- told R2 is used, but READ left it undefined, as the record of G2 was shorter (HOSTFD, HRLHLHPDFB02) (UFI041
+=== FILES-1113 into-return-short: IBM: RETURN INTO a number after SORT USING a file whose record of 2 bytes is shorter than the SD record 9(9) COMP (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status stops dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "f.dat".
+select g assign to "f.dat".
+select s assign to "s.wrk".
+data division.
+file section.
+fd w recording mode v record contains 2 to 6.
+01 w2 pic x(2).
+01 w6 pic x(6).
+fd g recording mode v.
+01 q pic 9(9) comp.
+sd s.
+01 r pic 9(9) comp.
+working-storage section.
+01 t pic 9(10)v99.
+procedure division.
+p1.
+open output w
+move "56" to w2
+write w2
+close w
+sort s on ascending key r using g output procedure outp
+stop run.
+outp.
+return s into t at end continue end-return
+display t.
+--- out
+--- told undefined
+=== FILES-1114 into-kinds-iso: ISO:1985: COMP and COMP-1 into an edited item, SIGN SEPARATE, edited and COMP-3 into a number, 99PP and S9(4) COMP into X, a group into a number (X3.23-1985 VII-45, VI-104, VI-105)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select g2 assign to "f2.dat".
+select g3 assign to "f3.dat".
+select g4 assign to "f4.dat".
+select g5 assign to "f5.dat".
+select g6 assign to "f6.dat".
+select g7 assign to "f7.dat".
+select g8 assign to "f8.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp.
+fd g2.
+01 r2 comp-1.
+fd g3.
+01 r3 pic s9(3)v9 sign leading separate.
+fd g4.
+01 r4 pic zz9.99.
+fd g5.
+01 r5 pic 99pp.
+fd g6.
+01 r6 pic s9(3)v9 comp-3.
+fd g7.
+01 r7 pic s9(4) comp.
+fd g8.
+01 r8.
+03 ra8 pic 9(3)v9.
+working-storage section.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+01 t2 pic -(5)9.99.
+01 x2 redefines t2 pic x(9).
+01 t3 pic s9(6)v99 sign trailing separate.
+01 x3 redefines t3 pic x(9).
+01 t4 pic s9(6)v99 sign trailing separate.
+01 x4 redefines t4 pic x(9).
+01 t5 pic x(6).
+01 x5 redefines t5 pic x(6).
+01 t6 pic s9(6)v99 sign trailing separate.
+01 x6 redefines t6 pic x(9).
+01 t7 pic x(9).
+01 x7 redefines t7 pic x(9).
+01 t8 pic s9(6)v99 sign trailing separate.
+01 x8 redefines t8 pic x(9).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output g2
+move 12.5 to r2
+write r2
+close g2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output g3
+move -12.3 to r3
+write r3
+close g3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+open output g4
+move 12.3 to r4
+write r4
+close g4
+open input g4
+move all "?" to x4
+read g4 into t4
+display x4 "."
+close g4
+open output g5
+move 1200 to r5
+write r5
+close g5
+open input g5
+move all "?" to x5
+read g5 into t5
+display x5 "."
+close g5
+open output g6
+move -12.3 to r6
+write r6
+close g6
+open input g6
+move all "?" to x6
+read g6 into t6
+display x6 "."
+close g6
+open output g7
+move -12 to r7
+write r7
+close g7
+open input g7
+move all "?" to x7
+read g7 into t7
+display x7 "."
+close g7
+open output g8
+move "0123" to r8
+write r8
+close g8
+open input g8
+move all "?" to x8
+read g8 into t8
+display x8 "."
+close g8
+stop run.
+--- out
+   -12.30.
+    12.50.
+00001230-.
+00001230+.
+1200  .
+00001230-.
+0012     .
+0123     .
+=== FILES-1115 into-decimals-to-x-iso: ISO:1985: record 9(3)V9 into X(9): refused before the run (X3.23-1985 VII-45, VI-104, VI-105)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told T cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters
+=== FILES-1116 into-longer-group-iso: ISO:1985: RECORD CONTAINS 10, a group record of 4 bytes with 0123456789 in the file, into 9(6)V99 and X(9): a group move of the area (ours: the RECORD clause gives the size, as row 1079; X3.23-1985 VI-105 for the group move)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1.
+03 ra1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2.
+03 ra2 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+01234567.
+012345678.
+=== FILES-1117 into-varying-lines: Micro Focus: line sequential file with RECORD VARYING, record A(4) into 9(6)V99: INTO follows MOVE, so refused before the run (HRLHLHPDF40I, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat" organization line sequential.
+data division.
+file section.
+fd g1 record varying from 2 to 4.
+01 R pic a(4).
+working-storage section.
+01 T pic 9(6)v99.
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move "abcd" to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is alphabetic, so it cannot be moved to T, which is numeric: READ INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+=== FILES-1118 into-noioconv: Micro Focus with NOIOCONV: READ INTO, record A(4) with 0123 into 9(6)V99: a group move, no refusal (HRCDRHCDIR3U (VC 11.0 ja))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1.
+01 w1-1 pic x(4).
+fd g1.
+01 r1 pic a(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123    .
+=== FILES-1119 into-longer-to-x-ibm: IBM: RECORD CONTAINS 10, record 9(4) with 0123456789 in the file into X(9) and into a group, record Z,ZZ9 with "  123ABCDE" into X(9): the bytes of a value end at its description (Enterprise COBOL 6.5 Language Reference, p. 438, 439)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+select w3 assign to "f3.dat".
+select g3 assign to "f3.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(4).
+fd w3 record contains 10.
+01 w3-1 pic x(10).
+fd g3 record contains 10.
+01 r3 pic z,zz9.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+01 t3 pic x(9).
+01 x3 redefines t3 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output w3
+move "  123ABCDE" to w3-1
+write w3-1
+close w3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+stop run.
+--- out
+0123     .
+0123     .
+  123    .
+=== FILES-1120 into-longer-to-x-mf: Micro Focus: RECORD CONTAINS 10, record 9(4) with 0123456789 in the file into X(9) and into a group, record Z,ZZ9 with "  123ABCDE" into X(9): the bytes of a value end at its description (ours: a value does not depend on what is behind its description; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+select w3 assign to "f3.dat".
+select g3 assign to "f3.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(4).
+fd w3 record contains 10.
+01 w3-1 pic x(10).
+fd g3 record contains 10.
+01 r3 pic z,zz9.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+01 t3 pic x(9).
+01 x3 redefines t3 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output w3
+move "  123ABCDE" to w3-1
+write w3-1
+close w3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+stop run.
+--- out
+0123     .
+0123     .
+  123    .
+=== FILES-1121 into-longer-to-x-iso: ISO:1985: RECORD CONTAINS 10, record 9(4) with 0123456789 in the file into X(9) and into a group, record Z,ZZ9 with "  123ABCDE" into X(9): the bytes of a value end at its description (ours: a value does not depend on what is behind its description; X3.23-1985 VII-45 does not tell it)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+select w3 assign to "f3.dat".
+select g3 assign to "f3.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(4).
+fd w3 record contains 10.
+01 w3-1 pic x(10).
+fd g3 record contains 10.
+01 r3 pic z,zz9.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+01 t3 pic x(9).
+01 x3 redefines t3 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output w3
+move "  123ABCDE" to w3-1
+write w3-1
+close w3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+stop run.
+--- out
+0123     .
+0123     .
+  123    .
+=== FILES-1122 into-longer-packed-ibm: IBM: RECORD CONTAINS 10, record S9(3) COMP-3 with 12 and ABCDEFGH behind it in the file, into X(9) and into a group (Enterprise COBOL 6.5 Language Reference, p. 438, 439)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1.
+03 wp1 pic s9(3) comp-3.
+03 wf1 pic x(8).
+fd g1 record contains 10.
+01 r1 pic s9(3) comp-3.
+fd w2 record contains 10.
+01 w2-1.
+03 wp2 pic s9(3) comp-3.
+03 wf2 pic x(8).
+fd g2 record contains 10.
+01 r2 pic s9(3) comp-3.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move 12 to wp1
+move "ABCDEFGH" to wf1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move 12 to wp2
+move "ABCDEFGH" to wf2
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+if x2 = x"012C20202020202020" display "bytes" else display "other"
+end-if
+close g2
+stop run.
+--- out
+012      .
+bytes
+=== FILES-1123 into-longer-packed-mf: Micro Focus: RECORD CONTAINS 10, record S9(3) COMP-3 with 12 and ABCDEFGH behind it in the file, into X(9) and into a group (ours: a value does not depend on what is behind its description; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1.
+03 wp1 pic s9(3) comp-3.
+03 wf1 pic x(8).
+fd g1 record contains 10.
+01 r1 pic s9(3) comp-3.
+fd w2 record contains 10.
+01 w2-1.
+03 wp2 pic s9(3) comp-3.
+03 wf2 pic x(8).
+fd g2 record contains 10.
+01 r2 pic s9(3) comp-3.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move 12 to wp1
+move "ABCDEFGH" to wf1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move 12 to wp2
+move "ABCDEFGH" to wf2
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+if x2 = x"012C20202020202020" display "bytes" else display "other"
+end-if
+close g2
+stop run.
+--- out
+012      .
+bytes
+=== FILES-1126 into-decimals-to-justified: IBM: record 9(3)V9 into X(9) JUSTIFIED: refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9) justified right.
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is a number with decimals, so it cannot be moved to T, which is alphanumeric: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1127 into-group-odo-iso: ISO:1985: a group record with OCCURS DEPENDING ON, 5 occurrences in the program, a record of 2 bytes read, into 9(8) (X3.23-1985 VII-45, VI-104, VI-105)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(6).
+fd g1 recording mode v record contains 2 to 6.
+01 r1.
+03 q1 pic 9.
+03 q2 pic 9 occurs 1 to 5 depending on n.
+working-storage section.
+01 n pic 9 value 5.
+01 t1 pic 9(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "12" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+12      .
+=== FILES-1128 into-global: IBM: record 9(3)V9 of a GLOBAL file read in a contained program (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f global.
+01 r pic 9(3)v9.
+procedure division.
+p1.
+open output f
+move 12.3 to r
+write r
+close f
+open input f
+call "inner"
+close f
+stop run.
+identification division.
+program-id. inner.
+data division.
+working-storage section.
+01 t pic zzzz9.99.
+procedure division.
+p1.
+read f into t
+display t "."
+exit program.
+end program inner.
+end program M.
+--- out
+   12.30.
+=== FILES-1129 into-longer-number-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS 10, record 9(3)V9, which the program wrote, and with 0123456789 in the file (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 r1 pic 9(3)v9.
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00001230.
+00001230.
+=== FILES-1130 into-longer-number-iso: ISO:1985: RECORD CONTAINS 10, record 9(3)V9, which the program wrote, and with 0123456789 in the file (X3.23-1985 VII-45, VI-104, VI-105)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 r1 pic 9(3)v9.
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(3)v9.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic 9(6)v99.
+01 x2 redefines t2 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+00001230.
+00001230.
+=== FILES-1131 into-longer-x-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS 10, record X(4) with 0123456789 in the file, into 9(6)V99 and X(9): the area (ours: as row 1079)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic x(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+45678900.
+012345678.
+=== FILES-1132 into-longer-x-iso: ISO:1985: RECORD CONTAINS 10, record X(4) with 0123456789 in the file, into 9(6)V99 and X(9): the area (ours: as row 1079)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic x(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic x(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+45678900.
+012345678.
+=== FILES-1133 into-longer-group-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS 10, a group record of 4 bytes with 0123456789 in the file, into 9(6)V99 and X(9): a group move of the area (ours: the RECORD clause gives the size, as HRLHLHPDFB04 (ED 2.1 en) has it for RETURN; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1.
+03 ra1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2.
+03 ra2 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+01 t2 pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+stop run.
+--- out
+01234567.
+012345678.
+=== FILES-1134 into-decimals-to-x-mf: Micro Focus: record 9(3)V9 into X(9): refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told T cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters
+=== FILES-1135 into-constant-varying-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS VARYING-L, a constant of 4, record 9(3)V9 into an edited item: no RECORD VARYING (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select k assign to "k.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd k.
+01 kr pic x.
+78 varying-l value 4.
+fd g1 record contains varying-l characters.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+   12.30.
+=== FILES-1136 into-is-varying-hostfd: Micro Focus with HOSTFD: RECORD IS VARYING, record 9(3)V9 into an edited item: a group move (HRLHLHPDFB04 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 record is varying.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 t1 pic zzzz9.99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123    .
+=== FILES-1137 into-from-hostfd: Micro Focus with HOSTFD: WRITE FROM and REWRITE FROM of S9(5)V99 into S9(3)V9 COMP-3, then READ INTO (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-3.
+working-storage section.
+01 a pic s9(5)v99 value -12.34.
+01 t1 pic -(5)9.99.
+01 x1 redefines t1 pic x(9).
+procedure division.
+p1.
+open output g1
+write r1 from a
+close g1
+open input g1
+move all "?" to x1
+close g1
+open i-o g1
+read g1
+move -5.67 to a
+rewrite r1 from a
+close g1
+open input g1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+    -5.60.
+=== FILES-1138 into-same-area-mf: Micro Focus: SAME RECORD AREA, RECORD CONTAINS 10, record 9(4), INTO an item of the other file which starts behind the 4 bytes: refused before the file is touched (HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+select g assign to "g.dat".
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f record contains 10.
+01 r pic 9(4).
+fd g.
+01 gr.
+03 g4 pic x(4).
+03 gt pic 9(6).
+procedure division.
+p1.
+open output f
+move 12 to r
+write r
+close f
+open input f
+read f into gt
+display gt
+stop run.
+--- out
+--- told READ with F and GT, which share storage
+=== FILES-1139 into-return-group: GC: RETURN INTO of a group record with 0123 into S9(6)V99 with a separate sign: characters, no group move (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s.
+01 r.
+03 ra pic 9(3)v9.
+working-storage section.
+01 a pic s9(5)v99 value -12.34.
+01 t pic s9(6)v99 sign trailing separate.
+01 x redefines t pic x(9).
+procedure division.
+p1.
+sort s on ascending key ra input procedure inp output procedure outp
+stop run.
+inp.
+move "0123" to r
+release r.
+outp.
+move all "?" to x
+return s into t at end continue end-return
+display x ".".
+--- out
+00012300+.
+=== FILES-1140 into-alphabetic-to-number-hostfd: Micro Focus with HOSTFD: record A(4) with digits into 9(6)V99: refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1.
+01 w1-1 pic x(4).
+fd g1.
+01 R pic a(4).
+working-storage section.
+01 T pic 9(6)v99.
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is alphabetic, so it cannot be moved to T, which is numeric: READ INTO moves the record as MOVE does; a record with PICTURE X is moved as an integer
+=== FILES-1141 into-number-to-alphabetic-hostfd: Micro Focus with HOSTFD: record 9(4) into A(8): refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(4).
+working-storage section.
+01 T pic a(8).
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move 123 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is numeric, so it cannot be moved to T, which is alphabetic: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1142 into-number-to-alphabetic-iso: ISO:1985: record 9(4) into A(8): refused before the run, as MOVE is to be (X3.23-1985 VII-45, VI-104)
+--- status stops dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic 9(4).
+working-storage section.
+01 T pic a(8).
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move 123 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told alphabetic
+=== FILES-1143 into-short-edited-to-number: IBM: record Z,ZZ9.99, a record of 2 bytes read, into 9(6)V99 (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic z,zz9.99.
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1144 into-short-signed-to-x: IBM: record S9(4), a record of 2 bytes read, into X(8): the sign is in the bytes which were not read (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic s9(4).
+working-storage section.
+01 t1 pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1145 into-short-scaled-to-x: IBM: record 999PP, a record of 2 bytes read, into X(8): the zeros stand behind the number (Enterprise COBOL 6.5 Language Reference, p. 439, 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 999pp.
+working-storage section.
+01 t1 pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1146 into-varying-alphabetic: Micro Focus: record sequential file with RECORD VARYING, record A(4) into 9(6)V99: a group move (HRLHLHPDFB04 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 record varying from 2 to 4.
+01 w1-1 pic x(4).
+fd g1 record varying from 2 to 4.
+01 r1 pic a(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output w1
+move "0123" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0123    .
+=== FILES-1147 into-longer-to-x-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS 10, record 9(4) with 0123456789 in the file into X(9) and into a group, record Z,ZZ9 with "  123ABCDE" into X(9): the bytes of a value end at its description (ours: a value does not depend on what is behind its description; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+select w3 assign to "f3.dat".
+select g3 assign to "f3.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1 pic x(10).
+fd g1 record contains 10.
+01 r1 pic 9(4).
+fd w2 record contains 10.
+01 w2-1 pic x(10).
+fd g2 record contains 10.
+01 r2 pic 9(4).
+fd w3 record contains 10.
+01 w3-1 pic x(10).
+fd g3 record contains 10.
+01 r3 pic z,zz9.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+01 t3 pic x(9).
+01 x3 redefines t3 pic x(9).
+procedure division.
+p1.
+open output w1
+move "0123456789" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move "0123456789" to w2-1
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+display x2 "."
+close g2
+open output w3
+move "  123ABCDE" to w3-1
+write w3-1
+close w3
+open input g3
+move all "?" to x3
+read g3 into t3
+display x3 "."
+close g3
+stop run.
+--- out
+0123     .
+0123     .
+  123    .
+=== FILES-1148 into-longer-packed-hostfd: Micro Focus with HOSTFD: RECORD CONTAINS 10, record S9(3) COMP-3 with 12 and ABCDEFGH behind it in the file, into X(9) and into a group (ours: a value does not depend on what is behind its description; HRLHLHPDFB02 (ED 2.1 en) does not tell it)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1.
+03 wp1 pic s9(3) comp-3.
+03 wf1 pic x(8).
+fd g1 record contains 10.
+01 r1 pic s9(3) comp-3.
+fd w2 record contains 10.
+01 w2-1.
+03 wp2 pic s9(3) comp-3.
+03 wf2 pic x(8).
+fd g2 record contains 10.
+01 r2 pic s9(3) comp-3.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move 12 to wp1
+move "ABCDEFGH" to wf1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move 12 to wp2
+move "ABCDEFGH" to wf2
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+if x2 = x"012C20202020202020" display "bytes" else display "other"
+end-if
+close g2
+stop run.
+--- out
+012      .
+bytes
+=== FILES-1149 into-longer-packed-iso: ISO:1985: RECORD CONTAINS 10, record S9(3) COMP-3 with 12 and ABCDEFGH behind it in the file, into X(9) and into a group (ours: a value does not depend on what is behind its description; X3.23-1985 VII-45 does not tell it)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select w2 assign to "f2.dat".
+select g2 assign to "f2.dat".
+data division.
+file section.
+fd w1 record contains 10.
+01 w1-1.
+03 wp1 pic s9(3) comp-3.
+03 wf1 pic x(8).
+fd g1 record contains 10.
+01 r1 pic s9(3) comp-3.
+fd w2 record contains 10.
+01 w2-1.
+03 wp2 pic s9(3) comp-3.
+03 wf2 pic x(8).
+fd g2 record contains 10.
+01 r2 pic s9(3) comp-3.
+working-storage section.
+01 t1 pic x(9).
+01 x1 redefines t1 pic x(9).
+01 t2.
+03 t2a pic x(9).
+01 x2 redefines t2 pic x(9).
+procedure division.
+p1.
+open output w1
+move 12 to wp1
+move "ABCDEFGH" to wf1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+open output w2
+move 12 to wp2
+move "ABCDEFGH" to wf2
+write w2-1
+close w2
+open input g2
+move all "?" to x2
+read g2 into t2
+if x2 = x"012C20202020202020" display "bytes" else display "other"
+end-if
+close g2
+stop run.
+--- out
+012      .
+bytes
+=== FILES-1150 into-hostfd-closed: Micro Focus with HOSTFD: READ INTO of a file which is not open: its status, and not UFI039 for the record; then READ INTO (HRLHLHPDFB02 (ED 2.1 en); ours: the statement keeps its status, as WRITE FROM)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat" file status is s.
+data division.
+file section.
+fd g1.
+01 r1 pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+close g1
+read g1 into t1
+display s
+open input g1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+47
+00001230.
+=== FILES-1151 into-x-to-national: IBM: record X(4) with 12AB into N(5): each character becomes a national one (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic x(4).
+working-storage section.
+01 t1 pic n(5) national.
+01 x1 redefines t1 pic x(10).
+procedure division.
+p1.
+open output g1
+move "12AB" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"00310032004100420020" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1152 into-national-to-group: IBM: record N(2) NATIONAL with N"12" into a group: the bytes as they are (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic n(2) national.
+working-storage section.
+01 t1.
+03 t1a pic x(6).
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move n"12" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"003100322020" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1153 into-at-pointer: Micro Focus: RECORD CONTAINS 10, INTO an item at the address of the record: refused where the statement runs, in Java too (HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record contains 10.
+01 r pic x(4).
+linkage section.
+01 b pic x(4).
+procedure division.
+p1.
+open output f
+move "abcd" to r
+write r
+close f
+open input f
+set address of b to address of r
+read f into b
+display b
+stop run.
+--- out
+--- told READ with F and B, which share storage
+=== FILES-1154 into-national-edited: IBM: record X(3) with 123 into NBNN: each character becomes a national one; not yet in Java, which has no MOVE to a national-edited item (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet not supported in Java: MOVE to the national-edited item T1
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic x(3).
+working-storage section.
+01 t1 pic nbnn national.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move "123" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"0031002000320033" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1155 into-hostfd-signdiscard: Micro Focus with HOSTFD and SIGNDISCARD: record S9(4) with -12 into a group: the digits, as MOVE (HRLHLHPDFB02 (ED 2.1 en), GUID-FC4EC52A (VC 11.0 ja))
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD --directives SIGNDISCARD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(4).
+working-storage section.
+01 t1.
+03 t1a pic x(6).
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output g1
+move -12 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+0012  .
+=== FILES-1156 into-hostfd-binary-to-group: Micro Focus with HOSTFD: record BINARY-LONG into a group: refused as MOVE is (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 binary-long.
+working-storage section.
+01 t1.
+03 t1a pic x(8).
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move 5 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told HRLHLHPDFA02
+=== FILES-1157 into-hostfd-dbcs: Micro Focus with HOSTFD and DBCS(3): record G(2) into X(4); not yet in Java, which has no DBCS items (HRLHLHDBCS16 (VC 11.0 ja))
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet which has DBCS characters
+--- args --directives HOSTFD --directives DBCS(3) --encoding Shift_JIS
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic g(2) usage display-1.
+working-storage section.
+01 t1 pic x(4).
+01 x1 redefines t1 pic x(4).
+procedure division.
+p1.
+open output g1
+move spaces to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+if x1 = x"81408140" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes
+=== FILES-1159 into-receivers: IBM: record S9(3)V9 COMP-3 with -12.3 into an element T(K), and 9(4) into a part X(2:4) (Enterprise COBOL 6.5 Language Reference, p. 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+select h assign to "h.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic s9(3)v9 comp-3.
+fd h.
+01 hr pic 9(4).
+working-storage section.
+01 two pic 9 value 2.
+01 t1g.
+03 t1 pic s9(4) sign trailing separate occurs 3.
+01 x1 redefines t1g pic x(15).
+01 y pic x(6).
+procedure division.
+p1.
+open output g1
+move -12.3 to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1(two)
+display x1 "."
+close g1
+open input g1 close g1
+open output h move 123 to hr write hr close h
+open input h move all "?" to y read h into y(2:4) display y "." close h
+stop run.
+--- out
+?????0012-?????.
+?0123?.
+=== FILES-1160 into-short-before-subscript: IBM: a short record of a number, and a receiver whose subscript READ of another file left undefined: the record is told first (ours: the order of `run`; Enterprise COBOL 6.5 Language Reference, p. 442)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select nw assign to "n.dat".
+select ng assign to "n.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+fd nw record varying from 1 to 2.
+01 nw1 pic x.
+01 nw2 pic xx.
+fd ng record varying from 1 to 2.
+01 ng1.
+03 filler pic x.
+03 n pic 9.
+01 ng2 pic x.
+working-storage section.
+01 t1g.
+03 t1 pic 9(6)v99 occurs 2.
+01 x1 redefines t1g pic x(8).
+procedure division.
+p1.
+open output nw move "x" to nw1 write nw1 close nw
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+open input ng read ng
+read g1 into t1(n)
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter ("READ statement notes"
+=== FILES-1161 into-hostfd-short-before-subscript: Micro Focus with HOSTFD: the same (ours: the order of `run`; HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+select nw assign to "n.dat".
+select ng assign to "n.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1 pic 9(4).
+fd nw record varying from 1 to 2.
+01 nw1 pic x.
+01 nw2 pic xx.
+fd ng record varying from 1 to 2.
+01 ng1.
+03 filler pic x.
+03 n pic 9.
+01 ng2 pic x.
+working-storage section.
+01 t1g.
+03 t1 pic 9(6)v99 occurs 2.
+01 x1 redefines t1g pic x(8).
+procedure division.
+p1.
+open output nw move "x" to nw1 write nw1 close nw
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+open input ng read ng
+read g1 into t1(n)
+display x1 "."
+close g1
+stop run.
+--- out
+--- told R1 is used, but READ left it undefined, as the record of G1 was shorter (HOSTFD, HRLHLHPDFB02) (UFI041
+=== FILES-1162 into-edited-to-alphabetic: IBM: record ZZ9.99 into A(8): refused before the run (Enterprise COBOL 6.5 Language Reference, p. 438, 417)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 R pic zz9.99.
+working-storage section.
+01 T pic a(8).
+01 TX redefines T pic x(8).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told R is numeric-edited, so it cannot be moved to T, which is alphabetic: READ INTO moves the record as MOVE does; a record which is a group is moved as its characters
+=== FILES-1163 into-longer-decimals-to-x-mf: Micro Focus: RECORD CONTAINS 10, record 9(3)V9 into X(9): refused before the run (HRLHLHPDFB02, HRLHLHPDFA02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told T cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters
+=== FILES-1164 into-longer-decimals-to-x-iso: ISO:1985: RECORD CONTAINS 10, record 9(3)V9 into X(9): refused before the run (X3.23-1985 VII-45, VI-104, VI-105)
+--- status stops dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 record contains 10.
+01 R pic 9(3)v9.
+working-storage section.
+01 T pic x(9).
+01 TX redefines T pic x(9).
+procedure division.
+p1.
+open output g1
+move 12.3 to R
+write R
+close g1
+open input g1
+move all "?" to TX
+read g1 into T
+display TX "."
+close g1
+stop run.
+--- out
+--- told T cannot receive a number with decimals: READ INTO moves R as MOVE does; a record which is a group is moved as its characters
+=== FILES-1165 into-hostnummove: Micro Focus with HOST-NUMMOVE: record 9(4) with 1a2b into a number: stops as MOVE does (HRCDRHCDIR8U (VC 11.0 ja), HRLHLHPDFB02 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+--- args --directives HOST-NUMMOVE
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic 9(4).
+working-storage section.
+01 t1 pic 9(6)v99.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move "1a2b" to r1(1:4)
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+--- told HOST-NUMMOVE
+=== FILES-1166 into-return-code: Micro Focus, on a platform which is told: record S9(4) COMP with 7 into RETURN-CODE (HRLHLHPDFB02 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic s9(4) comp.
+working-storage section.
+01 n pic 9(4).
+procedure division.
+p1.
+open output f
+move 7 to r
+write r
+close f
+open input f
+read f into return-code
+close f
+move return-code to n
+display n
+move 0 to return-code
+stop run.
+--- out
+0007
+=== FILES-1169 into-group-odo-to-dbcs: IBM: a group record with OCCURS DEPENDING ON, 4 of at most 10 bytes, into G(6): the bytes as far as they were read; not yet in Java, which has no DBCS items (Enterprise COBOL 6.5 Language Reference, p. 438, 418)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet which has DBCS characters
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1 recording mode v.
+01 r1.
+03 rn pic 99.
+03 rt pic x occurs 1 to 8 depending on k.
+working-storage section.
+01 k pic 9 value 2.
+01 t1 pic g(6) usage display-1.
+01 x1 redefines t1 pic x(12).
+procedure division.
+p1.
+open output g1
+move "02ab" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+02ab        .
+=== FILES-1170 into-short-group-to-dbcs: IBM: a group record of 4 bytes, a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet which has DBCS characters
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v record contains 2 to 6.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+01 w1-3 pic x(6).
+fd g1 recording mode v.
+01 r1.
+03 ra pic x(4).
+working-storage section.
+01 t1 pic g(3) usage display-1.
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+56    .
+=== FILES-1171 into-hostfd-short-to-dbcs: Micro Focus with HOSTFD, NODBSPACE and DBCS(3): record X(4), a record of 2 bytes read, into G(3): the bytes which were read; not yet in Java, which has no DBCS items (ours: only the bytes read are sent, as row 1062; HRLHLHDBCS16 (VC 11.0 ja) for the move)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet which has DBCS characters
+--- args --directives HOSTFD --directives NODBSPACE --directives DBCS(3) --encoding Shift_JIS
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w1 assign to "f1.dat".
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd w1 recording mode v.
+01 w1-1 pic x(2).
+01 w1-2 pic x(4).
+fd g1 recording mode v.
+01 r1 pic x(4).
+working-storage section.
+01 t1 pic g(3) usage display-1.
+01 x1 redefines t1 pic x(6).
+procedure division.
+p1.
+open output w1
+move "56" to w1-1
+write w1-1
+close w1
+open input g1
+move all "?" to x1
+read g1 into t1
+display x1 "."
+close g1
+stop run.
+--- out
+56    .
+=== FILES-1172 into-national-part: IBM: record N(2) NATIONAL with N"12" into the part N(2:2) of N(4) with X in it (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select g1 assign to "f1.dat".
+data division.
+file section.
+fd g1.
+01 r1 pic n(2) national.
+working-storage section.
+01 t1 pic n(4) national.
+01 x1 redefines t1 pic x(8).
+procedure division.
+p1.
+open output g1
+move n"12" to r1
+write r1
+close g1
+open input g1
+move all "?" to x1
+move all n"X" to t1
+read g1 into t1(2:2)
+if x1 = x"0058003100320058" display "bytes" else display "other"
+end-if
+close g1
+stop run.
+--- out
+bytes

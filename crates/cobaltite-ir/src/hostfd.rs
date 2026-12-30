@@ -337,7 +337,7 @@ fn own_files(operation: &Operation) -> Vec<FileId> {
 }
 
 /// The files whose record area is there only while they are open, and which an operation reaches: UFI039 asks before it
-/// whether they are open. `position` is that of the operation: the implicit MOVE of WRITE and REWRITE FROM and the
+/// whether they are open. `position` is that of the operation: the implicit MOVE of WRITE and REWRITE FROM and of READ INTO and the
 /// implicit FILL of FDCLEAR at the position of their file statement are not uses of its record area, whose statement
 /// keeps its status 47, 48 or 49 when the file is not open.
 pub fn operation_files(program: &Program, operation: &Operation, position: &Position) -> Vec<(FileId, String)> {

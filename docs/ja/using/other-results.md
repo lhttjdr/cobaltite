@@ -55,6 +55,7 @@
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
+| IBM、ISO 1985、Micro Focus、GnuCOBOL：[`READ ... INTO` と `RETURN ... INTO`](read-into.md#レコード記述が一つで-record-varying-がないとき)。ファイルのレコード記述が一つで、数字項目か集団項目、または `RECORD CONTAINS` より短いもの | レコードの文字を転記した：12.3 が 123.00 になるか、止まった | `MOVE` と同じようにレコードを転記する。`MOVE` にできないものは実行前に拒否し、数にするには短すぎるレコードでは実行が止まる | 数がほしいときは何もしない。文字がほしいときはレコードを集団項目にする |
 
 ## 30 桁を超える途中の結果
 

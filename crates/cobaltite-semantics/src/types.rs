@@ -129,7 +129,7 @@ pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*con
     let comma = p.pictures.decimal_point_is_comma;
     let mut c = Checker { model, id, targets: targets.clone(), issues: Vec::new(), seen: HashSet::new(), comma, rules: &p.settings.rules, locals: HashMap::new() };
     if let Some(from) = arg.child_named("identifier").and_then(|n| c.operand(&n)) {
-        c.move_item(arg, &from, &to);
+        c.move_item(arg, &from, &to, None);
     } else if let Some(node) = arg.child_named("literal") {
         let l = literal(&node, comma)?;
         c.move_literal(arg, &text_of(&node), &l, &to);
@@ -750,6 +750,7 @@ impl Checker<'_> {
                     continue;
                 }
                 "moveStatement" => self.move_statement(c),
+                "readStatement" | "returnStatement" => self.into(c),
                 "initializeStatement" => self.initialize(c),
                 "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
                 "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
@@ -780,7 +781,7 @@ impl Checker<'_> {
             s.children_named("identifier").into_iter().filter_map(|n| self.operand(&n).map(|o| (n, o))).collect();
         if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
             for (node, to) in receivers {
-                self.move_item(&node, &from, &to);
+                self.move_item(&node, &from, &to, None);
             }
             return;
         }
@@ -945,14 +946,44 @@ impl Checker<'_> {
         true
     }
 
-    fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand) {
+    /// INTO of READ and RETURN moves the record as MOVE does, if the file has one description of it and it is no group move: what cannot be
+    /// moved is told as of a MOVE (Table 51 of the Language Reference of Enterprise COBOL 6.5, pp. 417 and 418; HRLHLHPDFA02, rules 3a to 3c;
+    /// X3.23-1985 VI-104). GnuCOBOL moves characters (measured with cobc 3.2). Of a dialect whose manual was not read for INTO, which has no rule
+    /// `files.into-with-varying` (RM/COBOL, Fujitsu, Hitachi), nothing is told.
+    fn into(&mut self, s: &Rc<Tree>) {
+        if self.rules.run.surroundings == Some(cobaltite_rules::Surroundings::GnuCobol) {
+            return;
+        }
+        let Some(rule) = self.rules.run.into_with_varying else { return };
+        let into = s.child_named("into").unwrap_or_else(|| s.clone());
+        let Some(node) = ["identifier", "identifier_format2"].iter().find_map(|n| into.child_named(n)) else { return };
+        let model = self.model;
+        let Some((owner, file)) = s.child_named("fileName").and_then(|n| crate::no_rewind::described(model, self.id, text_of(&n).trim())) else { return };
+        let [record] = file.records[..] else { return };
+        let has_lines = crate::no_rewind::is_line_sequential(owner, file);
+        if crate::into::is_group_move(&model.programs[self.id], file, s, rule, has_lines) {
+            return;
+        }
+        let item = &owner.items[record];
+        let (Some(kind), Some(to)) = (kind(item), self.operand(&node)) else { return };
+        let from = Operand { text: item.name.clone().unwrap_or_else(|| "the record".to_string()), length: length(owner, record, &kind), justified: item.justified, kind };
+        let verb = if s.is_node_named("readStatement") { "READ" } else { "RETURN" };
+        let is_number = to.kind.is_calculable() || to.kind == Kind::NumericEdited;
+        // A pointer goes nowhere in another form either.
+        let has_pointer = from.kind == Kind::Pointer || to.kind == Kind::Pointer;
+        let how = (!has_pointer).then(|| crate::into::as_move(verb, "the record", is_number));
+        self.move_item(&node, &from, &to, how.as_deref());
+    }
+
+    /// `how`: what is told behind the reason, where the move is that of another statement.
+    fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
         let (a, b) = (&from.text, &to.text);
         match self.can_move(&from.kind, &to.kind) {
             Some(true) => {}
             Some(false) => {
                 let is_pointer = to.kind == Kind::Pointer;
                 let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
-                let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}", to.kind.name());
+                let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}{}", to.kind.name(), how.unwrap_or_default());
                 self.report(Certainty::Sure, ids::MOVES_KINDS, node, text);
             }
             None => {

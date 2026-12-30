@@ -133,6 +133,11 @@ fn after_looks(look: &Option<String>, code: &str) -> Vec<String> {
     look.iter().map(|l| format!("Cobol.done({l})")).chain([code.to_string()]).collect()
 }
 
+/// READ and RETURN, whose INTO is a MOVE.
+fn is_read(s: &Tree) -> bool {
+    s.is_node_named("readStatement") || s.is_node_named("returnStatement")
+}
+
 impl<'a> Translator<'a> {
     // -- methods and sentences -----------------------------------------------
 
@@ -295,6 +300,29 @@ impl<'a> Translator<'a> {
         Ok(reach)
     }
 
+    /// The MOVE of INTO of READ and RETURN, as [`Self::move_statement`] has a written one. `sends`: writes the move of a sender which is not in the
+    /// storage of the program, or only a part of it.
+    pub(crate) fn moves_of_into(&mut self, moves: &[&'a Operation], s: &Rc<Tree>, mut sends: impl FnMut(&mut Self, &'a Operand, &'a Place) -> Result<bool>) -> Result<()> {
+        for &o in moves {
+            match o {
+                Operation::Fail(text) if text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND) => self.return_code_beyond(text, s)?,
+                // The guard is written with the move, as in `move_statement`.
+                Operation::Fail(_) if self.program.settings_at(s).host_num_move => {}
+                Operation::Move { from, to } => {
+                    if let [t] = to.as_slice() {
+                        if sends(self, from, t)? {
+                            continue;
+                        }
+                    }
+                    self.declare_number_for_return_code(o)?;
+                    self.operation(o, s)?;
+                }
+                _ => return unsupported(s),
+            }
+        }
+        Ok(())
+    }
+
     /// The operations of a MOVE, part by part (`held.rs`).
     fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         let parts = self.statement_parts(s);
@@ -450,7 +478,7 @@ impl<'a> Translator<'a> {
                 let is_kept = self.is_kept(from);
                 let taken = if is_kept { None } else { self.take_not_known_for(from, to)? };
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
-                if !is_kept && s.is_node_named("moveStatement") {
+                if !is_kept && (s.is_node_named("moveStatement") || is_read(s)) {
                     if let Some(guard) = self.host_num_move_guard(from, s)? {
                         self.method.line(guard);
                     }

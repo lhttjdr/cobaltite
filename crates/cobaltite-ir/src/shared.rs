@@ -428,6 +428,17 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_copy = sent.is_some();
+        // INTO: "the record areas associated with file-name-1 and identifier-1 must not be the same storage area" (Enterprise COBOL 6.5 Language
+        // Reference, p. 438), also behind the record description which is sent. With its item, by which Java finds where a pointer can lead.
+        let sent = sent.or_else(|| match operation {
+            Operation::Move { from: Operand::Item(from), to } if matches!(statement, "readStatement" | "returnStatement") => {
+                let name = node.child_named("fileName")?;
+                let file = if statement == "returnStatement" { self.sort_file(&name) } else { self.file(&name) }.ok()?;
+                let area = &self.files[file].as_ref()?.record;
+                from.item.is_some().then(|| Operation::Move { from: Operand::Item(Place { item: from.item, ..area.clone() }), to: to.clone() })
+            }
+            _ => None,
+        });
         let operation = sent.as_ref().unwrap_or(operation);
         // The receivers of its operations before this one, as those of one operation.
         let before: Vec<Place> = self.turn.as_ref().map(|t| t.changed_by_move()).unwrap_or_default();
@@ -466,6 +477,11 @@ impl Lowerer<'_> {
             true
         });
         if pairs.is_empty() {
+            return;
+        }
+        // INTO has two moves of one record, of which one is carried out.
+        let is_asked = |o: &Operation| matches!(o, Operation::Shares { pairs: asked, .. } if is_read && format!("{asked:?}") == format!("{pairs:?}"));
+        if self.blocks[block].operations[..at].last().is_some_and(|(o, _)| is_asked(o)) {
             return;
         }
         let position = self.source_place(node);

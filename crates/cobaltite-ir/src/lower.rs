@@ -953,13 +953,13 @@ fn program<'a>(
             return Err(wrong(format!("AS {} in the PROGRAM-ID of {}, which is in another program and cannot have it", text_of(&literal).trim(), p.name)));
         }
     }
-    // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and the FILL of FDCLEAR.
+    // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and of READ INTO, and the FILL of FDCLEAR.
     let hostfd_implicit: Vec<(Position, FileId)> = l
         .blocks
         .iter()
         .flat_map(|b| &b.operations)
         .filter_map(|(o, at)| match o {
-            Operation::Write { file, .. } | Operation::Rewrite { file, .. } => Some((at.clone(), *file)),
+            Operation::Write { file, .. } | Operation::Rewrite { file, .. } | Operation::Read { file, .. } => Some((at.clone(), *file)),
             _ => None,
         })
         .collect();

@@ -155,7 +155,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
   - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。`BWZSTAR` 下，该项为零时显示为空白。级别 12 起默认是 `BWZSTAR`（Server Express 4.0 至 5.1 的 rhcdir1l、HRCDRHCDIR1L），级别 11 及以前默认是 `NOBWZSTAR`（cyadir）。Object COBOL 4.1 及更早的版本中 `BWZSTAR` 需要 `EARLY-RELEASE`，所以在那里被拒绝。
   - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。该页没有提到 `RETURN INTO`，它仍按 `MOVE` 的规则传送。
-  - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。
+  - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。没有该子句且只有一个记录描述时，`INTO` 就是对记录的 `MOVE`，带 `HOSTFD` 时也一样：见[指南](../../using/read-into.md)。
   - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
   - `NOTERMPAGE`（6Y）：报表的最后一页不填充（见下文 TERMPAGE）。
   - `NOREWRITE-LS`（5Q）：拒绝对行顺序文件的 `OPEN I-O`。只能从源程序外给出，因为页面不允许它出现在 `$SET` 中。

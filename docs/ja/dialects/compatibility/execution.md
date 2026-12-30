@@ -382,7 +382,7 @@ GnuCOBOL では、文字を数へ `MOVE` すると cobc 3.2 と同じ数にな�
 - 数字以外を含む文字定数は、`USAGE DISPLAY` の整数と `COMP-3` へは実行前に拒否します。cobc は定数の文字をそのまま置きます。
 - `DECIMAL-POINT IS COMMA` ではコンマが小数点になり、ピリオドは無視されます。実行を始めたプログラムではなく、文のあるプログラムの句に従います。
 - `COMP-1` と `COMP-2` へは、各文字を下位 4 ビットによって 1 桁の数字とみなします。
-- `READ INTO` と `RETURN INTO` は、レコードの記述にかかわらず、レコードの文字をこの方法で転記します。
+- `READ INTO` と `RETURN INTO` は、レコードの記述にかかわらず、集団項目でも、レコードの文字をこの方法で転記します。
 
 `cobaltite run` とコンパイルしたプログラムはこのとおりに動きます（cobaltite-interp のテスト `zoned_moves`、`zoned_moves_to_characters` と `zoned_moves_refused`、`tests/compile/zoned-moves-gc.cbl`）。Java ができることはそれより少なくなります（cobaltite-java の `zoned_moves`）：
 

@@ -17,6 +17,7 @@ use cobaltite_semantics::{Category, Definition, ItemId};
 
 use crate::data::{is_inside, is_national, is_text, size_of};
 use crate::areas::assigned;
+use crate::looks::Form;
 use crate::names::class_name;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
@@ -33,6 +34,17 @@ const POINTS_OF_OBJECTS: [&str; 28] = [
     "UFI009", "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
     "UFI045", "UFI046", "UFI047", "UFI049", "UFI055", "UFI056", "UFI061", "UFI064", "UFI066", "UFI067", "UFI069", "URR054", "URR055",
 ];
+/// INTO of READ and RETURN, by the operations behind the one which reads.
+struct ForInto<'a> {
+    s: Rc<Tree>,
+    /// The text which ends the run where the record is shorter than the value which is sent.
+    too_short: Option<&'a str>,
+    /// The move of the bytes which were read, where the record is shorter than the value.
+    short: Option<&'a Operation>,
+    /// The others: one MOVE, with what it needs.
+    moves: Vec<&'a Operation>,
+}
+
 /// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
@@ -921,11 +933,7 @@ impl<'a> Translator<'a> {
             Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
             _ => return unsupported(s),
         };
-        let into = match operations[1..] {
-            [] => None,
-            [Operation::Move { from, to }] if to.len() == 1 => Some((from, &to[0])),
-            _ => return unsupported(s),
-        };
+        let into = self.for_into(&operations[1..], file, s);
         let name = self.fields.files[file].clone();
         let has_status = self.ir.files[file].status.is_some();
         let has_record = self.fields.file_records[file].is_some() || into.is_some();
@@ -975,7 +983,7 @@ impl<'a> Translator<'a> {
             if into.is_some() {
                 let text = self.method.names.add("text");
                 self.method.line(format!("String {text} = {next};"));
-                self.set_record(file, into, &text, &after, true)?;
+                self.set_record(file, into.as_ref(), &text, &after, true)?;
             } else if has_record {
                 self.set_record(file, None, &next, &after, true)?;
             } else {
@@ -1023,7 +1031,7 @@ impl<'a> Translator<'a> {
             };
             self.method.open(&format!("if ({is_there})"));
             if has_record {
-                self.set_record(file, into, &text, &after, true)?;
+                self.set_record(file, into.as_ref(), &text, &after, true)?;
             } else {
                 after.iter().for_each(|n| self.method.line(n));
             }
@@ -1088,10 +1096,35 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// What INTO does by the operations behind the one which reads. `None` without INTO.
+    fn for_into(&self, operations: &[&'a Operation], file: FileId, s: &Rc<Tree>) -> Option<ForInto<'a>> {
+        let f = &self.ir.files[file];
+        let is_length = |p: &Place| f.length_read.as_ref().is_some_and(|l| l.area == p.area && l.address == p.address);
+        let is_as_read = |p: &Place| matches!(p.cut.as_deref(), Some(cut) if matches!(&cut.count, Expression::Item(n) if is_length(n)));
+        // The length is a number of the program itself: Java asks the file for it.
+        let mut moves: Vec<&'a Operation> = operations.iter().copied().filter(|o| !matches!(o, Operation::Move { to, .. } if is_length(&to[0]))).collect();
+        if moves.is_empty() {
+            return None;
+        }
+        let sent = |o: &&'a Operation| match o {
+            Operation::Move { from: Operand::Item(p), .. } if f.record.area == p.area && f.record.address == p.address => Some(p),
+            _ => None,
+        };
+        let records: Vec<&'a Place> = moves.iter().filter_map(sent).collect();
+        // Only this text, and no other which ends a run.
+        let is_too_short = |o: &&'a Operation| matches!(o, Operation::Fail(text) if records.iter().any(|p| *text == undefined::message(&p.name, &f.name)));
+        let too_short = moves.iter().position(|o| is_too_short(o)).map(|i| moves.remove(i)).and_then(|o| if let Operation::Fail(text) = o { Some(text.as_str()) } else { None });
+        let short = match records[..] {
+            [first, second] if is_as_read(first) && !is_as_read(second) => moves.iter().position(|o| sent(o).is_some()).map(|i| moves.remove(i)),
+            _ => None,
+        };
+        Some(ForInto { s: s.clone(), too_short, short, moves })
+    }
+
     /// What was read goes to the record, and to the item of INTO. `after` is
     /// done between them.
     /// `read`: it is what READ gave, which can be shorter than the area.
-    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String], read: bool) -> Result<()> {
+    fn set_record(&mut self, file: FileId, into: Option<&ForInto<'a>>, text: &str, after: &[String], read: bool) -> Result<()> {
         if let Some((area, _)) = self.record_area(file) {
             let line = format!("{area}.set({text});");
             let marks = self.read_to(file, &area);
@@ -1123,38 +1156,108 @@ impl<'a> Translator<'a> {
             self.method.line(format!("Cobol.shortRead({name}.length(), {size}, {});", crate::encoded::quoted_text(&refused)));
         }
         after.iter().for_each(|n| self.method.line(n));
-        if let Some((from, to)) = into {
-            self.reach_of_operands([from])?;
-            self.reach_of_places([to])?;
+        if let Some(into) = into {
+            self.into(file, into, text)?;
+        }
+        Ok(())
+    }
+
+    /// The moves of INTO, after the record has its characters.
+    fn into(&mut self, file: FileId, into: &ForInto<'a>, text: &str) -> Result<()> {
+        let name = self.fields.files[file].clone();
+        let record = self.ir.files[file].record.clone();
+        let is_record = |o: &Operand| matches!(o, Operand::Item(p) if p.area == record.area && p.address == record.address);
+        let all: Vec<&'a Operation> = into.short.iter().copied().chain(into.moves.iter().copied()).collect();
+        let sender = all.iter().rev().find_map(|o| match o {
+            Operation::Move { from: Operand::Item(p), to } if is_record(&Operand::Item(p.clone())) => Some((p, &to[0])),
+            _ => None,
+        });
+        if let Some((from, to)) = sender {
+            // What is not there because the record is too short is asked first, then what the item needs, as `run` has it.
+            if let Some(text) = into.too_short {
+                self.method.line(format!("Cobol.shortRead({name}.length(), {}, {});", from.size, crate::encoded::quoted_text(text)));
+            }
+            for o in &all {
+                if let Operation::Move { from, to } = o {
+                    self.reach_of_operands([from])?;
+                    self.reach_of_places([&to[0]])?;
+                    break;
+                }
+            }
+            if into.short.is_none() {
+                self.record_defined(file, from)?;
+            }
             for line in self.into_checks(to)? {
                 self.method.line(line);
             }
-            let has_length = self.ir.files[file].length_read.is_some();
-            // The record has its characters by now. One which is a number or edited is moved as that, not as characters.
-            let has_value = |p: &Place| p.cut.is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);
-            if matches!(from, Operand::Item(p) if !has_length && p.item.is_some() && has_value(p)) {
-                let code = self.moved(from, to)?;
-                self.method.line(code + ";");
-                return Ok(());
-            }
-            let size = self.ir.files[file].record.size;
-            let name = self.fields.files[file].clone();
-            let text = match from {
-                _ if has_length => Text {
-                    code: format!("Cobol.strip({name}.whole({text}))"),
-                    varies: true,
-                    ..Text::known(format!("{name}.whole({text})"), size)
-                },
-                // Only as many occurrences as the record says.
-                Operand::Item(p) if p.cut.is_some() => self.text_of(p)?,
-                _ => Text::of(text.to_string(), size),
-            };
-            let length = has_length.then(|| format!("Math.min({name}.length(), {size})"));
-            let text = self.read_into(from, to, text, length)?;
-            let code = self.moved_text(text, to)?;
-            self.method.line(code + ";");
+        }
+        if let Some(short) = into.short {
+            let size = sender.map_or(record.size, |(p, _)| p.size);
+            self.method.open(&format!("if ({name}.length() < {size})"));
+            self.moves_of_into(&[short], &into.s, |t, from, to| t.sends_record(file, from, to, text, &into.s))?;
+            self.method.close(" else {");
+            self.method.indent += 1;
+        }
+        self.moves_of_into(&into.moves, &into.s, |t, from, to| t.sends_record(file, from, to, text, &into.s))?;
+        if into.short.is_some() {
+            self.method.close("");
         }
         Ok(())
+    }
+
+    /// [MF] HOSTFD: before a value is moved which is the record: what is behind a shorter one is not to be used (UFI041). `undefined_before` leaves the
+    /// sender to this place, as nothing is read there.
+    fn record_defined(&mut self, file: FileId, from: &Place) -> Result<()> {
+        if from.cut.is_none() && undefined::rest_in_doubt(&self.ir.files[file]) {
+            for line in self.defined_places(&[from], Form::Before)? {
+                self.method.line(line);
+            }
+        }
+        Ok(())
+    }
+
+    /// Writes the move of INTO, if it sends the characters of the record: they are what was read, as the record need not have a field. A value is moved
+    /// from its item, as by any MOVE (`false`).
+    fn sends_record(&mut self, file: FileId, from: &'a Operand, to: &'a Place, text: &str, s: &Rc<Tree>) -> Result<bool> {
+        let record = &self.ir.files[file].record;
+        let Operand::Item(p) = from else { return Ok(false) };
+        let is_as_read = self.ir.files[file].length_read.as_ref().is_some_and(|l| matches!(p.cut.as_deref(), Some(cut) if matches!(&cut.count, Expression::Item(n) if n.area == l.area && n.address == l.address)));
+        let has_text = is_as_read || matches!(&*p.kind, Kind::Text | Kind::RightText) || p.item.is_none_or(|i| p.size != size_of(&self.program.items[i]));
+        if p.area != record.area || p.address != record.address || !has_text {
+            return Ok(false);
+        }
+        let (area, name) = (record.size, self.fields.files[file].clone());
+        // [MF] HOST-NUMMOVE: of a number whose bytes go to a group, as `operation` has it for a MOVE.
+        if !is_as_read {
+            if let Some(guard) = self.host_num_move_guard(from, s)? {
+                self.method.line(guard);
+            }
+        }
+        // A record can be longer than what INTO sends of it. A sender with a table in it has its own length.
+        let size = if is_as_read || p.cut.is_none() { p.size } else { area };
+        let length = is_as_read.then(|| format!("Math.min({name}.length(), {size})"));
+        let text = match &length {
+            // Exactly what was read.
+            Some(length) => {
+                let read = format!("{name}.whole({text}).substring(0, {length})");
+                Text { code: format!("Cobol.strip({read})"), varies: true, ..Text::known(read, size) }
+            }
+            // Only as many occurrences as the record says.
+            None if p.cut.is_some() => self.text_of(p)?,
+            None if size < area => Text::of(format!("Cobol.left({text}, {size})"), size),
+            None => Text::of(text.to_string(), size),
+        };
+        let text = self.read_into(from, to, text, length)?;
+        // A number is made of the characters which national ones stand for; `moved` takes it from an item.
+        let is_number = number_of(to).is_some() || to.kind.numeric_editing().is_some();
+        let code = if p.kind.is_national() && is_number {
+            let narrow = format!("Cobol.narrow({})", text.full);
+            self.moved_text(Text { code: format!("Cobol.strip({narrow})"), varies: true, ..Text::known(narrow, size / 2) }, to)?
+        } else {
+            self.moved_from_text(from, to, text)?
+        };
+        self.method.line(code + ";");
+        Ok(true)
     }
 
     /// An item which is not in a table.
