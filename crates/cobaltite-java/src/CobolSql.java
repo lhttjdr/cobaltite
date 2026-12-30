@@ -15138,12 +15138,24 @@ final class CobolSql {
         private static List<Host> answeredUses(CobolDescription.Answer a, List<Host> uses, List<String> ways, String text) {
             for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
                 CobolDescription.ItemName item = set.first;
+                int matching = 0;
                 int count = 0;
-                for (int i = 0; i < uses.size() && i < ways.size(); i++) {
+                boolean element = false;
+                for (int i = 0; i < uses.size(); i++) {
                     String name = withoutColons(uses.get(i).name);
-                    if (comesBack(ways.get(i)) && (sameIgnoringCase(name, withoutColons(item.text)) || uses.get(i).occurs != null && item.groups.isEmpty() && sameIgnoringCase(name, item.name))) {
-                        count++;
+                    if (uses.get(i).occurs != null && item.groups.isEmpty() && !item.subscripts.isEmpty() && sameIgnoringCase(name, item.name)) {
+                        element = true;
                     }
+                    if (sameIgnoringCase(name, withoutColons(item.text)) || uses.get(i).occurs != null && item.groups.isEmpty() && sameIgnoringCase(name, item.name)) {
+                        matching++;
+                        if (i < ways.size() && comesBack(ways.get(i))) {
+                            count++;
+                        }
+                    }
+                }
+                // An element of a host table of a CALL with tables sets the elements of the rows (BKDBDBESQLS017 of Visual COBOL 11.0).
+                if (!element && matching > 0 && count == 0) {
+                    throw wrong("not supported: an answer which sets " + item.text + ", as no parameter of the call gives a value back: " + shortly(text));
                 }
                 if (count > 1) {
                     throw wrong("not supported: an answer which sets " + item.text + ", which stands for " + count

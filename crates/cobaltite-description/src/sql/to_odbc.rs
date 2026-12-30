@@ -1011,7 +1011,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let name = h.name.trim_start_matches(':');
                 name.eq_ignore_ascii_case(wanted) || h.occurs.is_some() && item.groups.is_empty() && name.eq_ignore_ascii_case(&item.name)
             };
+            let matching = uses.iter().filter(|h| is_it(h)).count();
             let count = uses.iter().zip(ways).filter(|(h, way)| way.comes_back() && is_it(h)).count();
+            // An element of a host table of a CALL with tables sets the elements of the rows
+            // (BKDBDBESQLS017 of Visual COBOL 11.0), which are not among the parameters which come back.
+            let element = uses.iter().any(|h| h.occurs.is_some() && item.groups.is_empty() && !item.subscripts.is_empty() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name));
+            if !element && matching > 0 && count == 0 {
+                return wrong(format!("not supported: an answer which sets {}, as no parameter of the call gives a value back: {}", item.text, short(text)));
+            }
             if count > 1 {
                 return wrong(format!("not supported: an answer which sets {}, which stands for {count} parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: {}", item.text, short(text)));
             }

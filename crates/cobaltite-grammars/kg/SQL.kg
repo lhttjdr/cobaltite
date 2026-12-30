@@ -2499,6 +2499,7 @@ def execspStatement =
       | (%not (WITH RECOMPILE)) extendedValueExpression
       )
       [ argumentMode ]
+      [ unknown: --> (',' | 'WITH' | eof) ]
 
     where def argumentKeyword =  identifier  end
     # The page of EXECSP has only OUT and OUTPUT (gmc1742952483983 of Visual COBOL 12.0); dbesql.htm of Net Express 5.1 has the words of

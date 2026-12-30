@@ -20997,6 +20997,42 @@ fn every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651() {
             }
         }
     }
+    // None, IN or INPUT on both uses sends them both: nothing comes back. An answer without sets
+    // leaves N, IA and IB as they were; one with sets for N is refused, as no parameter of the
+    // call gives a value back. Row OES-089.
+    let sent_only = ("+0004+0001-0001\n".to_string(), Ok(0));
+    let no_back = "not supported: an answer which sets N, as no parameter of the call gives a value back: ";
+    for sent in ["", " IN", " INPUT", " input"] {
+        for arguments in [format!(":N:IA{sent}, :N:IB{sent}"), format!(":N:IB{sent}, :N:IA{sent}")] {
+            for call in [format!("CALL P({arguments})"), format!("EXECSP P {arguments}")] {
+                assert_eq!(run(&[answer(&call, "sqlcode = 0")], &format!("SQL{{{call}}}")), sent_only, "{call}");
+                let cursor = [answer(&call, "rows = []"), answer("CLOSE C1", "sqlcode = 0")];
+                assert_eq!(run(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), sent_only, "{call}");
+                let (out, result) = run(&[answer(&call, sets)], &format!("SQL{{{call}}}"));
+                assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{call}: {out}{result:?}");
+                let (out, result) = run(&[answer(&call, "rows = []"), answer("CLOSE C1", sets)], &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}"));
+                assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{call}: {out}{result:?}");
+            }
+            let markers = arguments.replace(":N:IA", "?").replace(":N:IB", "?");
+            let using = if arguments.starts_with(":N:IA") { ":N:IA, :N:IB" } else { ":N:IB, :N:IA" };
+            let prepare = format!("MOVE '<<call P({markers})>>' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+            let text = format!("{{call P({markers})}}");
+            assert_eq!(run(&[other(), answer(&text, "sqlcode = 0")], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}")), sent_only, "{text}");
+            let cursor = [other(), answer(&text, "rows = []"), answer("CLOSE C1", "sqlcode = 0")];
+            assert_eq!(run(&cursor, &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}")), sent_only, "{text}");
+            let (out, result) = run(&[other(), answer(&text, sets)], &format!("{prepare} SQL{{EXECUTE S1 USING {using}}}"));
+            assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{text}: {out}{result:?}");
+            let (out, result) = run(&[other(), answer(&text, "rows = []"), answer("CLOSE C1", sets)], &format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING {using}}} SQL{{CLOSE C1}}"));
+            assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with(no_back)), "{text}: {out}{result:?}");
+        }
+    }
+    for guide in [
+        include_str!("../../../../docs/using/input/openesql.md"),
+        include_str!("../../../../docs/zh/using/input/openesql.md"),
+        include_str!("../../../../docs/ja/using/input/openesql.md"),
+    ] {
+        assert!(guide.contains("as no parameter of the call gives a value back"), "the guide of OpenESQL in its language");
+    }
 }
 
 /// Another word behind a parameter, or a second one, is refused, and not taken as IN: of a static call before the program runs, of a prepared one
@@ -21009,13 +21045,18 @@ fn another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651() {
     let of_prepared = "as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651";
     for (statement, what) in [
         ("CALL P(:N FOO)", "FOO behind :N "), ("CALL P(:N FOO, :I)", "FOO behind :N "), ("CALL P(:I, K = :N RESULT)", "RESULT behind :N "), ("CALL P(:N IN OUT)", "OUT behind :N IN "),
-        ("EXECSP P :N FOO", "FOO behind :N "), ("EXECSP P :I, :N FOO WITH RECOMPILE", "FOO WITH RECOMPILE behind :N "), ("EXECSP P :N OUT IN", "IN behind :N OUT "), ("EXECSP P :N CURSOR", "CURSOR behind :N "),
+        ("EXECSP P :N FOO", "FOO behind :N "), ("EXECSP P :I, :N FOO WITH RECOMPILE", "FOO behind :N "), ("EXECSP P :N OUT IN", "IN behind :N OUT "), ("EXECSP P :N CURSOR", "CURSOR behind :N "),
+        ("EXECSP P :N FOO, :I", "FOO behind :N "), ("EXECSP P :N CURSOR, :I", "CURSOR behind :N "), ("EXECSP P :N IN OUT, :I", "OUT behind :N IN "),
         ("CALL P(:N AT TIME ZONE 'UTC')", "AT TIME ZONE 'UTC' behind :N "), ("CALL P(:N IS NULL)", "IS NULL behind :N "),
         ("DECLARE C1 CURSOR FOR CALL P(:N FOO)", "FOO behind :N "), ("DECLARE C1 CURSOR FOR EXECSP P :N FOO", "FOO behind :N "),
     ] {
         let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
         let words = if statement.contains("EXECSP") { of_execsp } else { of_call };
         assert!(errors.iter().any(|e| e.contains(&format!("not supported: {what}in ")) && e.contains(words) && e.ends_with("correct it, or leave it out")), "{statement}: {errors:?}");
+        if statement.contains(", :I") {
+            assert_eq!(errors.len(), 1, "{statement}: {errors:?}");
+            assert!(!errors.iter().any(|e| e.contains("not understood")), "{statement}: {errors:?}");
+        }
     }
     for call in ["CALL P(:N CURSOR, :I OUT)", "EXECSP P :N WITH RECOMPILE", "CALL P(:N IN)", "CALL P('x', :N + 1)"] {
         assert_eq!(odbc_with_braces("SQL", "", &answer(call, "sqlcode = 0"), &format!("SQL{{{call}}} DISPLAY SQLCODE.")), ("+0000000000\n".into(), Ok(0)), "{call}");
