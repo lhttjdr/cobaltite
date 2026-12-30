@@ -1,0 +1,6 @@
+# T1221, code. What the review looks at first (coordinator, 2026-12-30 16:55); lines without evidence are open
+# (1) COV-132 with all programs once, --nocapture: counts of 0, 1, not known, Skipped
+# (2) a test of its own for joined runs, changed text, class not measured, ENTRY, copies, and each <how>: other-main, running, cut, no-trace, full, dumped
+# (3) each remedy in a message tried exactly as written
+# (4) COV-118: without the property nothing changes
+# (5) guide en, zh, ja: who is affected, what to set, COV-063 tested; docs/ai/ai-loop.md:32 measured again
