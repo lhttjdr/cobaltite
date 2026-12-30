@@ -1096,3 +1096,28 @@ fn a_directive_of_a_rule_file() {
         e.stop();
     }
 }
+
+/// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
+/// nothing.
+#[test]
+fn what_is_no_program_is_told() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nGOBACK.\n";
+    let lost = format!("*> A NOTE\nENVIRONMENT DIVISION.\n{program}");
+    let folder = Folder::new("no-program", &[("cobaltite.toml", toml), ("src/L.cbl", &lost), ("src/N.cbl", "*> A NOTE\n"), ("src/R.cpy", "01 R PIC X.\n")]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    for (file, text, told) in [("src/L.cbl", &*lost, Some((1, 1, "the text before PROGRAM-ID M is a program of its own"))), ("src/N.cbl", "*> A NOTE\n", Some((2, 0, "there is no program; if this is a copybook"))), ("src/R.cpy", "01 R PIC X.\n", None), ("src/B.cbl", "hello world this is no cobol\n", Some((1, 0, "Incomplete parse")))] {
+        let uri = folder.uri(file);
+        editor.open(&uri, text);
+        let (_, found) = editor.diagnostics(&uri);
+        match told {
+            Some((severity, line, words)) => {
+                let one = found.iter().find(|d| d["message"].as_str().unwrap().starts_with(words)).unwrap_or_else(|| panic!("{file}: {found:?}"));
+                assert_eq!((&one["severity"], &one["range"]["start"]["line"]), (&json!(severity), &json!(line)), "{file}");
+                assert!(words == "there is no program; if this is a copybook" || !found.iter().any(|d| d["message"].as_str().unwrap().starts_with("there is no program")), "{file}: {found:?}");
+            }
+            None => assert!(found.is_empty(), "{file}: {found:?}"),
+        }
+    }
+    editor.stop();
+}

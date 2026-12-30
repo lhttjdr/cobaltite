@@ -1,0 +1,17 @@
+pool-run: took i-0bab1282ce7ac648f (1 other runs there)
+== MUT 0
+== MUT 21
+report-087 report-088 test qualify_beside_a_report_group_sc26_4301_page_213 ... FAILED
+== MUT 22
+report-081 report-086 == MUT 23
+report-089 == MUT 24
+report-091 == MUT 25
+report-085 == MUT 26
+report-092 == MUT 27
+report-093 == MUT 28
+report-072 report-073 report-092 == MUT 29
+report-078 report-090 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 30
+report-083 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 31
+report-094 pool-run: sccache: Compile requests 21 Cache hits 2 Cache misses 10 Non-cacheable calls 8 

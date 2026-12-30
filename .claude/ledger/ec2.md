@@ -818,3 +818,7 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 08:01 pm: i-0572c386aee9afbd6 (ends 08:26) gets no new runs; places for the full test of 298.
 - 2026-12-30 08:17 pm: full test of batch 298 (b2407d84e) on 3 machines; one shared machine for the others.
 - 2026-12-30 08:38 pm: batch 298 pushed (998d853e3); day 18.3 USD at the end of the full test.
+## Note
+- 2026-12-30 09:36 pm: T0665 was in main since batch 296, closed late.
+- 2026-12-30 09:36 pm: second machine again (load 107 on one).
+- 2026-12-30 11:07 pm: batch 299 pushed (dabc8d493); day about 23 USD.

@@ -73,7 +73,7 @@
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
 | `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`、`run.program.letters`） |
-| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
+| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题，或本意可能不同的情况：源程序中没有程序，或程序什么都不做 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
 | `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下）；降级（lowering）时的拒绝是这一类别，而不是 `not-executable` |
@@ -110,6 +110,10 @@
 | `check.dialect.patch-unlisted` | 未列出的方言补丁，按它之前的发行版处理（[规则文件](rule-files.md#未列出的补丁)）；不属于任何文件 |
 | `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` 与 `cobaltite.toml` 给文件指定的编码不同；文件按 `cobaltite.toml` 的编码读取。每个这样的文件一条，文件名在文本里 |
+| `check.program.none` | 没有找到程序、类或其他源单元的源程序（[什么都不执行的源程序](source-units.md)） |
+| `check.program.lost-text` | Micro Focus 中写在所属程序或类的头之前的部，它们自成一个什么都不做的程序，或吞没其 PROGRAM-ID；以及吞没下一个程序的 PROGRAM-ID 的程序。`run`、`compile` 和 `java` 在启动运行的源程序中拒绝它们。在其他源程序中，PROGRAM-ID 被吞没的情况同样被拒绝，其余的只以此 ID 警告，类别为 `uncertain` |
+| `check.program.not-executed` | 没有 PROGRAM-ID、因此不是程序的文本，或只有语句的程序，它们不会执行 |
+| `check.program.does-nothing` | Micro Focus 中没有过程部的程序，它没有名字，或包含另一个程序，或在另一个程序之前 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |
 | `check.names.ambiguous` | 有多个定义的名字 |
@@ -151,7 +155,7 @@
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
-| `check.data.blank-when-zero` | 组项的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
+| `check.data.blank-when-zero` | 组项（Micro Focus 屏幕的组项除外）的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
 | `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |

@@ -71,8 +71,9 @@ Which level of `DBCS` applies:
 - At level 11 without a `platform`: refused, with the advice to give `DBCS"3"`, as it is the default on neither.
 - With 2.1 to 4.0 (`MF:VC-2.1` to `MF:VC-4.0`, and `MF:LEVEL-16` to `MF:LEVEL-19`) the page of `DBCS` gives `NODBCS` on every platform, so `UDI007` holds on Windows too.
 - With `NODBCS` in the program the point does not arise, and these items are refused, as no page tells what they are then.
-- `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
-  higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I).
+- `SAA`, `VSC2` without a value or above 1, and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
+  higher, `XOPEN`, and from level 12 on `ENTCOBOL`, `OS390` and `MVS` set `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR76, HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
+  Up to level 8 `VSC2"2"` sets `DBCS"1"` (helps of Microsoft COBOL 4.5 and 5.0), with which `PIC G` and `PIC N` are refused. The last directive counts.
 
 Characters and spaces:
 

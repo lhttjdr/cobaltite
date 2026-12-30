@@ -344,6 +344,8 @@ pub enum Key {
 /// What ACCEPT tells of a field.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FieldOptions {
+    /// BLANK WHEN ZERO does nothing while the cursor is in the field: an item of the SCREEN SECTION of Micro Focus (HRLHLHPDF506).
+    pub shows_zero: bool,
     /// It goes on as soon as the field is full.
     pub skips: bool,
     pub is_secure: bool,
@@ -378,6 +380,10 @@ pub struct Field {
     pub options: FieldOptions,
     pub paint: Paint,
     kind: Kind,
+    /// An item with BLANK WHEN ZERO and [`FieldOptions::shows_zero`], which `kind` does not have then: "This clause has no effect when the
+    /// cursor is in the field. That is, the contents of the field are always displayed, even if zero, if this is the current
+    /// input field" (HRLHLHPDF506). So `content` has the zeros, and `left` and `changed` do not.
+    is_blank_when_zero: bool,
     shape: Shape,
     content: Vec<u8>,
     /// As it was at first.
@@ -439,11 +445,20 @@ pub fn shown(kind: &Kind, bytes: &[u8]) -> Vec<u8> {
 impl Field {
     /// `content` has the characters of an item of this kind, see [`can_edit`].
     pub fn new(at: usize, kind: &Kind, content: &[u8], options: FieldOptions, paint: Paint, comma_is_point: bool) -> Field {
-        let number = match kind {
-            Kind::Number(n) => Some((n.digits as usize - n.scale as usize, n.scale as usize, n.signed, n.get(content).ok())),
+        let is_blank_when_zero = options.shows_zero && matches!(kind, Kind::Edited(e) if e.is_numeric && e.blank_when_zero());
+        let kind = match kind {
+            Kind::Edited(e) if is_blank_when_zero => Kind::Edited(e.clone().without_blank_when_zero()),
+            k => k.clone(),
+        };
+        let mut content = content.to_vec();
+        if is_blank_when_zero && content.iter().all(|b| *b == b' ') {
+            let _ = move_to(&kind, &mut content, Source::Literal(Decimal::ZERO, 1));
+        }
+        let number = match &kind {
+            Kind::Number(n) => Some((n.digits as usize - n.scale as usize, n.scale as usize, n.signed, n.get(&content).ok())),
             Kind::Edited(e) if e.is_numeric => {
                 let (digits, scale) = e.size();
-                Some((digits.saturating_sub(scale), scale, e.has_sign(), e.number(content).ok()))
+                Some((digits.saturating_sub(scale), scale, e.has_sign(), e.number(&content).ok()))
             }
             _ => None,
         };
@@ -455,10 +470,10 @@ impl Field {
                     let (a, b) = all.split_at(all.len() - scale);
                     (a.trim_start_matches('0').as_bytes().to_vec(), b.as_bytes().to_vec())
                 };
-                let shown = match kind {
+                let shown = match &kind {
                     Kind::Edited(_) => {
                         let mut zero = vec![0; content.len()];
-                        let _ = move_to(kind, &mut zero, Source::Literal(Decimal::ZERO, 1));
+                        let _ = move_to(&kind, &mut zero, Source::Literal(Decimal::ZERO, 1));
                         zero.iter().filter(|b| b.is_ascii_digit()).count().saturating_sub(scale)
                     }
                     _ => most,
@@ -469,12 +484,12 @@ impl Field {
                 Shape::Number { before: padded(before, shown), after, is_negative: value.is_negative(), shown, most, has_sign }
             }
         };
-        let content = content.to_vec();
         Field {
             at,
             options,
             paint,
-            kind: kind.clone(),
+            kind,
+            is_blank_when_zero,
             original: (shape.clone(), content.clone()),
             is_after_point: matches!(shape, Shape::Number { most: 0, .. }),
             shape,
@@ -592,12 +607,22 @@ impl Field {
     }
 
     /// The characters of the item. `None` if nothing was typed.
-    pub fn changed(&self) -> Option<&[u8]> {
-        self.is_changed.then_some(&self.content)
+    pub fn changed(&self) -> Option<Vec<u8>> {
+        self.is_changed.then(|| if self.is_blank() { vec![b' '; self.content.len()] } else { self.content.clone() })
+    }
+
+    /// Whether BLANK WHEN ZERO makes it blank when the cursor is not in it.
+    fn is_blank(&self) -> bool {
+        self.is_blank_when_zero && matches!(&self.shape, Shape::Number { before, after, .. } if before.iter().chain(after).all(|b| *b == b'0'))
     }
 
     pub fn size(&self) -> usize {
         self.content.len()
+    }
+
+    /// What is on the screen when the cursor is not in it.
+    pub fn left(&self) -> Vec<u8> {
+        if self.is_blank() { vec![b' '; self.content.len()] } else { self.shown() }
     }
 
     /// What is on the screen while it is edited.
@@ -1321,6 +1346,26 @@ mod tests {
 
     fn form(kind: &Kind, content: &str) -> Form {
         Form::new(vec![field(kind, content, FieldOptions::default())], Vec::new(), 80)
+    }
+
+    /// An item of the SCREEN SECTION with BLANK WHEN ZERO shows its zero only while the cursor is in it, and is moved as spaces
+    /// (HRLHLHPDF506); one of the data, which has spaces, shows them.
+    #[test]
+    fn blank_when_zero_in_the_current_field_hrlhlhpdf506() {
+        for (picture, shown) in [("99", "00"), ("ZZ9", "  0"), ("**9", "**0"), ("Z9.99", " 0.00")] {
+            let scale = if picture.contains('.') { 2 } else { 0 };
+            let digits = picture.bytes().filter(|b| *b != b'.').count() as u32;
+            let kind = Kind::Edited(Editing::numeric(picture, digits, scale, false, true).unwrap());
+            let blank = vec![b' '; picture.len()];
+            let of = |f: Field| Form::new(vec![f.clone(), f], Vec::new(), 80);
+            let mut f = of(Field::new(0, &kind, &blank, FieldOptions { shows_zero: true, ..FieldOptions::default() }, Paint::default(), false));
+            assert_eq!((String::from_utf8(f.fields[0].shown()).unwrap().as_str(), f.fields[0].left()), (shown, blank.clone()), "{picture}");
+            assert!(f.fields[0].changed().is_none(), "{picture}");
+            f.key(Key::Character('0'));
+            assert_eq!((f.fields[0].changed(), f.fields[0].left()), (Some(blank.clone()), blank.clone()), "{picture}");
+            let f = of(Field::new(0, &kind, &blank, FieldOptions::default(), Paint::default(), false));
+            assert_eq!((f.fields[0].shown(), f.fields[0].left()), (blank.clone(), blank), "{picture}");
+        }
     }
 
     #[test]

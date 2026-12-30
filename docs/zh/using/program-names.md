@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -210,7 +210,7 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 <a id="small-letters-with-case"></a>
 ## 使用 CASE 时的小写字母
 
-**使用 `CASE` 时，含小写字母的程序名要加引号。**不加引号时，一页手册说名字保持原样（HRCDRHCDIR1R），另一页说转换为大写（HRLHLHCLANU005）。如果语句的结果取决于这一点，运行会在该语句处停止。`SMALL.cbl`：
+**使用 `CASE` 时，含小写字母的程序名要加引号。** 不加引号时，一页手册说名字保持原样（HRCDRHCDIR1R），另一页说转换为大写（HRLHLHCLANU005）。如果语句的结果取决于这一点，运行会在该语句处停止。`SMALL.cbl`：
 
 ```cobol
       $SET CASE
@@ -238,7 +238,7 @@ cobaltite run --dialect MF SMALL.cbl
 CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
 ```
 
-- **解决办法：**写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`，调用原型也一样。这时 `SMALL.cbl` 显示 `sub` 和 `none`。
+- **解决办法：** 写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`，调用原型也一样。这时 `SMALL.cbl` 显示 `sub` 和 `none`。
 - 或者对所有文件设置 `FOLDCALLNAME"UPPER"`，前提是没有两个名字只差大小写。`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字都会变成大写；`SET … TO ENTRY` 中的名字需要自己写成大写。
 - 或者对所有文件设置 `NOCASE`，前提是没有两个名字只差大小写。
 - 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。

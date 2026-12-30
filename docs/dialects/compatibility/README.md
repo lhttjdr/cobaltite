@@ -949,8 +949,9 @@ Three rules differ from those of other compilers.
   - `PIC 99, .` with a space before the period of the entry: IBM has the comma in the item (p. 794). With ISO from 2002 on and Hitachi it is refused by default ([UDT076](../../unspecified-behaviour.md#registered-points)).
   - Not yet: a comma at the end of the pseudo-text of `REPLACE` and `COPY … REPLACING`. It is dropped.
 - `BLANK WHEN ZERO` is only for an elementary item which is numeric without `S`, or numeric-edited without `*`, and whose `USAGE` is `DISPLAY` (with IBM also `NATIONAL`). Micro Focus takes `*` with `BWZSTAR`. Anything else but `*`, and a picture with `S` beside other symbols than `9`, `V` and `P`, is refused before the run in every dialect, in data items, reports and screens (HRLHLHPDF404, HRLHLHPDF40G, HRLHLHPDF40Q; SC27-8713-03, pp. 195 and 218; X3.23-1985, VI-22 and VI-30; RM/COBOL Language Reference 12, pp. 117 and 125; cobc 3.2, measured). `S` with `ISO:1985` is [UDT072](../../unspecified-behaviour.md#registered-points). What to do: [the user guide](../../using/numbers.md#blank-when-zero-with-a-sign-or-a-usage).
+  - A group of the Screen Section of Micro Focus can have the clause: it counts for the numbers in it (HRLHLHPDF501; [screens](screens.md#the-screen-of-micro-focus)).
   - Not yet refused: the clause with `*`, as `PIC **9`, in other dialects than Micro Focus. The program runs, and the item is blank when it is zero.
-  - Not yet: the compile option S of RM/COBOL; the clause at a group of the Screen Section of Micro Focus which has a number in it (HRLHLHPDF501); the clause at a screen item of GnuCOBOL which shows a number and has no `PICTURE`.
+  - Not yet: the compile option S of RM/COBOL; the clause at a screen item of GnuCOBOL which shows a number and has no `PICTURE`.
 - `CONSTANT`, `REDEFINES` and level 78 of Micro Focus are refused before the run where their pages forbid them, in every version, by `check` too. What to do: [the user guide](../../using/data-descriptions.md).
   - `CONSTANT` is for items of level 01 of the `WORKING-STORAGE` and `LINKAGE SECTION`, not with `COMP-1`, `COMP-2`, `PIC 1`, pointers, `REDEFINES`, `EXTERNAL-FORM`, index-names or `THREAD-LOCAL`, and with `VALUE` (GUID-7F6B6B3B). No statement can name it as an operand which it could change (bfc1742953038379); an item whose elementary `TYPEDEF` has the clause is such a constant (HRLHLHPDF40Q).
   - Between `REDEFINES` and its object no entry has storage of its own (HRLHLHPDF40K).
@@ -995,7 +996,7 @@ Not yet: `ANY LENGTH`, external floating-point items. The message names the clau
 These forms are taken by `check`, `run`, compiled programs and Java:
 
 - The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01), with `CASE` in the letters of the file (HRCDRHCDIR1R). A later one is refused.
-- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused.
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused. A division before the header of a program or class, which would be such a program without a name, is refused in the source which starts the run and told as a warning in another one, or refused there too if it takes in the `PROGRAM-ID` (HRLHLHPDF101, [sources which execute nothing](../../using/source-units.md)).
 - An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206), from Net Express 3.1 and Server Express 2.0 on. A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 

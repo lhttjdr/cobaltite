@@ -27,6 +27,12 @@ ids! {
     DIALECT_COBCPY = "check.dialect.cobcpy-replaced", "COBCPY of the directives from outside the source, which counts in place of the folders given";
     ENCODING_ENVIRONMENT = "check.encoding.environment-disagrees", "COBALTITE_ENCODING is not the encoding which the cobaltite.toml gives a file; the file is read in that of the cobaltite.toml";
 
+    // Which programs a source has.
+    PROGRAM_NONE = "check.program.none", "a source in which no program is found, nor a class or another source unit";
+    PROGRAM_LOST_TEXT = "check.program.lost-text", "divisions of Micro Focus before the header of the program or class they are for, which are a program of their own that does nothing";
+    PROGRAM_NOT_EXECUTED = "check.program.not-executed", "text without a PROGRAM-ID which is no program, or a program of sentences alone, which are not executed";
+    PROGRAM_DOES_NOTHING = "check.program.does-nothing", "a program of Micro Focus without a Procedure Division which has no name, or contains or precedes another one";
+
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";
     NAMES_NO_PROCEDURE = "check.names.no-procedure", "a section or paragraph which is not there";
@@ -75,7 +81,7 @@ ids! {
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
-    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
+    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
     DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.

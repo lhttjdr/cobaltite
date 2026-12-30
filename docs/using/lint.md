@@ -250,7 +250,7 @@ The text after the comment marker:
   - 2 the settings or the command line are wrong;
   - 3 a file could not be read.
 
-  A finding of severity info does not change it.
+  A finding of severity info does not change it, nor does what `check` is not certain of, such as a source without a program.
 
 ## Where it is
 

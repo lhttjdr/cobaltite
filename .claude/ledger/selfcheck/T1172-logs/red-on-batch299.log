@@ -1,0 +1,10 @@
+pool-run: took i-0bc5e5670584d428c (2 other runs there)
+pool-run: t1172-base starts from the build of none
+24d9bbef6
+test the_graph_has_what_the_runs_show ... FAILED
+2 differences between the runs and the graph:
+one-path-external-exclusive-mf: there is nothing to compare: Empty
+one-path-external-exclusive-first-mf: there is nothing to compare: Empty
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 47 filtered out; finished in 4.06s
+error: test failed, to rerun pass `-p cobaltite-cli --test flow_trace`
+pool-run: sccache: Compile requests 160 Cache hits 119 Cache misses 0 Non-cacheable calls 35 

@@ -8,11 +8,14 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options, Rules};
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, Rules::of(Dialect::MicroFocus))
+}
+
+fn lowered_with(source: &str, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(Dialect::MicroFocus);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -357,6 +360,8 @@ fn windowed_with(set: &str, data: &str, procedure: &str) -> Result<Vec<cobaltite
         lines("PROCEDURE DIVISION."),
         lines(procedure)
     );
+    // What is behind column 72 would be cut, and the test would be of another program.
+    assert!(source.lines().skip(1).all(|l| l.chars().count() <= 72), "a line is too long:\n{source}");
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
@@ -454,7 +459,12 @@ fn window_screen(set: &str, data: &str, procedure: &str) -> Result<Screen, Strin
 
 /// The same, with these keys typed.
 fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<Screen, String> {
-    struct Shown(Option<Screen>, std::collections::VecDeque<Key>);
+    window_screen_and_bells(set, data, procedure, keys).map(|s| s.0)
+}
+
+/// The same, and how often the bell rang.
+fn window_screen_and_bells(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<(Screen, usize), String> {
+    struct Shown(Option<Screen>, std::collections::VecDeque<Key>, usize);
     impl Terminal for Shown {
         fn size(&self) -> std::io::Result<(usize, usize)> {
             Ok((25, 80))
@@ -464,6 +474,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
             Ok(())
         }
         fn bell(&mut self) -> std::io::Result<()> {
+            self.2 += 1;
             Ok(())
         }
         fn key(&mut self) -> std::io::Result<Option<Key>> {
@@ -471,7 +482,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
         }
     }
     let programs = windowed_with(set, data, &format!("{procedure}\nSTOP RUN.")).unwrap_or_else(|e| panic!("{e:?}\n{procedure}"));
-    let mut shown = Shown(None, keys.into());
+    let mut shown = Shown(None, keys.into(), 0);
     let mut out = Vec::new();
     let world = World {
         input: &mut std::io::empty(),
@@ -485,7 +496,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
         terminal: Some(&mut shown),
     };
     run_in(&programs, world).map_err(|e| e.to_string())?;
-    Ok(shown.0.expect("it was shown"))
+    Ok((shown.0.expect("it was shown"), shown.2))
 }
 
 /// The foreground and the background of a place on the screen, line and column from 1.
@@ -727,4 +738,268 @@ fn restore_and_overflow_buffers_of_adis_bkciciadiss043() {
     check("", data, "ACCEPT X AT 0101 DISPLAY X AT 0201.", "['{Insert}xy{Delete}{Enter}']", &end("2,5", "xyBC\nxyBC\n"));
     let out = typed(&source("", data, "ACCEPT X AT 0101 ACCEPT X AT 0101."), "['x{Enter}', '{Right}{Backspace}']");
     assert!(out.contains("do not tell whether the end of an ACCEPT empties these buffers; only Clear Screen is said to (USC032 "), "{out}");
+}
+
+/// HRLHLHPDF506: BLANK WHEN ZERO of an item of the screen "has no effect when the cursor is in the field", so the first field shows its
+/// zero at the start of the ACCEPT, and the second one, where the cursor is not, is blank; at the end both are. An item of the data with
+/// the clause has spaces, and they are what is shown: the page is about the Screen Section.
+#[test]
+fn blank_when_zero_of_the_current_field_hrlhlhpdf506() {
+    let data = "01 N PIC 99 VALUE 0.\n01 M PIC 999 VALUE 0.\n01 D PIC 99 BLANK WHEN ZERO VALUE 0.\nSCREEN SECTION.\n01 S.\n \
+                05 LINE 1 COL 1 PIC 99 USING N BLANK WHEN ZERO.\n 05 LINE 2 COL 1 PIC **9 USING M BLANK WHEN ZERO.";
+    let all = typed(&source("", data, "DISPLAY S ACCEPT S DISPLAY '<' AT 0301."), "['{Tab}{Tab}{Enter}']");
+    assert_eq!(all, format!("--- screen for ACCEPT 1, cursor at 1,1 ---\n00\n---\n--- screen {}", end("3,2", "\n\n<\n")));
+    // What is typed is moved, and a zero typed is blank once the field is left.
+    check("", data, "DISPLAY S ACCEPT S DISPLAY N AT 0301 M AT 0401.", "['00{Tab}7{Enter}']", &end("4,4", "\n**7\n00\n007\n"));
+    let all = typed(&source("", data, "MOVE 0 TO D ACCEPT D AT 0101."), "['{Enter}']");
+    assert!(all.starts_with("--- screen for ACCEPT 1, cursor at 1,2 ---\n---\n"), "{all}");
+}
+
+/// What DISPLAY S and ACCEPT S have for the last item in `01 S`, with all its options.
+fn last_pieces(screen: &str) -> Vec<String> {
+    last_pieces_with(screen, Rules::of(Dialect::MicroFocus))
+}
+
+fn last_pieces_with(screen: &str, rules: std::sync::Arc<Rules>) -> Vec<String> {
+    let data = format!("01 X PIC X(5).\n01 N PIC 99.\n01 K PIC X(20).\nSCREEN SECTION.\n{screen}");
+    let programs = lowered_with(&source("", &data, "DISPLAY S ACCEPT S."), rules).unwrap_or_else(|e| panic!("{e:?}\n{screen}"));
+    let all = programs[0].blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+        cobaltite_ir::Operation::DisplayOnScreen(all) => Some(format!("{:?}", all[0].pieces.last().unwrap())),
+        cobaltite_ir::Operation::AcceptOnScreen(form) => Some(format!("{:?}", form.fields.pieces.last().unwrap())),
+        _ => None,
+    });
+    // Which piece has the CONTROL which can clear is no difference of the item: see `blank_screen_of_a_group_hrlhlhpdf501_505`.
+    let without = |p: String| p.split_once("clearing: First").map_or(p.clone(), |(p, _)| p.to_string());
+    all.map(without).collect()
+}
+
+/// HRLHLHPDF501: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in
+/// that group in whose descriptions it would be allowed", so each clause at the group, at any depth, gives what it gives at the item;
+/// and "the clause which appears at the lowest level within the hierarchy is the one which takes effect". HIGHLIGHT and LOWLIGHT are two
+/// words of one clause in its diagram.
+#[test]
+fn clauses_of_a_group_are_those_of_its_items_hrlhlhpdf501() {
+    let item = |clause: &str, what: &str| format!(" 10 LINE 1 COL 1 {what} {clause}.");
+    let (text, number) = ("PIC X(5) TO X", "PIC 99 TO N");
+    for (clause, what) in [
+        ("AUTO", text),
+        ("FULL", text),
+        ("REQUIRED", text),
+        ("SECURE", text),
+        ("PROMPT CHARACTER '*'", text),
+        ("ZERO-FILL", text),
+        ("JUSTIFIED", text),
+        ("BLANK WHEN ZERO", number),
+        ("BLANK ZERO", number),
+        ("CONTROL K", text),
+        ("FOREGROUND-COLOR 3", text),
+        ("BACKGROUND-COLOR 4", text),
+        ("HIGHLIGHT", text),
+        ("LOWLIGHT", text),
+        ("BLINK", text),
+        ("REVERSE-VIDEO", text),
+        ("UNDERLINE", text),
+    ] {
+        let at_item = last_pieces(&format!("01 S.\n 05 G.\n{}", item(clause, what)));
+        assert_eq!(at_item.len(), 2);
+        assert_ne!(at_item, last_pieces(&format!("01 S.\n 05 G.\n{}", item("", what))), "{clause} changes nothing");
+        assert_eq!(last_pieces(&format!("01 S {clause}.\n 05 G.\n{}", item("", what))), at_item, "{clause} at 01");
+        assert_eq!(last_pieces(&format!("01 S.\n 05 G {clause}.\n{}", item("", what))), at_item, "{clause} at 05");
+    }
+    for (outer, inner) in [("FOREGROUND-COLOR 3", "FOREGROUND-COLOR 5"), ("HIGHLIGHT", "LOWLIGHT"), ("LOWLIGHT", "HIGHLIGHT"), ("PROMPT CHARACTER '*'", "PROMPT"), ("PROMPT", "PROMPT '#'")] {
+        let at_item = last_pieces(&format!("01 S.\n 05 G.\n{}", item(inner, text)));
+        assert_eq!(last_pieces(&format!("01 S {outer}.\n 05 G.\n{}", item(inner, text))), at_item, "{outer} around {inner}");
+        assert_eq!(last_pieces(&format!("01 S {outer}.\n 05 G {inner}.\n{}", item("", text))), at_item, "{outer} around the group with {inner}");
+    }
+}
+
+/// HRLHLHPDF501 with the page of each clause: those which an item cannot have pass it by, those which are refused at an item are refused
+/// at a group too, and none is left out without a word.
+#[test]
+fn clauses_of_a_group_which_an_item_cannot_have_hrlhlhpdf501() {
+    let data = |clause: &str, item: &str| format!("01 X PIC X(5) VALUE 'abc'.\n01 N PIC S99 VALUE 0.\nSCREEN SECTION.\n01 S {clause}.\n 05 LINE 1 COL 1 {item}.");
+    // SECURE, AUTO, FULL, REQUIRED and PROMPT are for input and update fields (HRLHLHPDF50Q, 502, 50D, 50O, 50N): an output field is shown.
+    for clause in ["SECURE", "AUTO", "FULL", "REQUIRED", "PROMPT '*'", "ZERO-FILL", "USAGE DISPLAY"] {
+        check("", &data(clause, "PIC X(5) FROM X"), "DISPLAY S.", "[]", &end("1,6", "abc\n"));
+    }
+    refused("", &data("SECURE", "PIC X(5) USING X"), "DISPLAY S ACCEPT S.", "not supported: SECURE for an item of the screen with USING or FROM");
+    // A sign without a place of its own, and a wrong picture, are told whatever the group has (HRLHLHPDF50R, HRLHLHPDF40G).
+    refused("", &data("BLANK WHEN ZERO", "PIC S99 FROM N"), "DISPLAY S.", "not supported: a number with a sign on the screen, unless the sign is SEPARATE");
+    refused("", &data("BLANK WHEN ZERO", "PIC S99 SIGN LEADING SEPARATE FROM N BLANK WHEN ZERO"), "DISPLAY S.", "cannot have BLANK WHEN ZERO, as its picture S99 has the sign S");
+    refused("", &data("BLANK WHEN ZERO", "PIC SZZ9 FROM N"), "DISPLAY S.", "the picture SZZ9 of FILLER has S");
+    for (clause, told) in [
+        ("GRID", "not supported: GRID"),
+        ("LEFTLINE", "not supported: LEFTLINE"),
+        ("OVERLINE", "not supported: OVERLINE"),
+        ("USAGE COMP", "not supported: USAGE COMP"),
+        ("SIZE 3", "not supported: SIZE in the SCREEN SECTION"),
+    ] {
+        refused("", &data(clause, "PIC X(5) FROM X"), "DISPLAY S.", told);
+        refused("", &data("", &format!("PIC X(5) FROM X {clause}")), "DISPLAY S.", told);
+    }
+}
+
+/// HRLHLHPDF505: BLANK SCREEN "can be specified in any screen description entry" and is carried out before anything is shown, with the
+/// colours of its own entry (HRLHLHPDF503, HRLHLHPDF50B); by HRLHLHPDF501 it counts for an item which is displayed alone.
+#[test]
+fn blank_screen_of_a_group_hrlhlhpdf501_505() {
+    let data = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S BLANK SCREEN BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 S-I LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2.";
+    for statement in ["DISPLAY S", "DISPLAY S-I"] {
+        let screen = window_screen("", data, &format!("DISPLAY 'old' AT 0501 {statement}")).unwrap();
+        assert_eq!((colours_at(&screen, 5, 1).1, colours_at(&screen, 2, 1).1), (1, 2), "{statement}");
+        let text = screen.text();
+        assert!(!text.contains("old") && text.contains("05") && text.contains('A') == (statement == "DISPLAY S"), "{statement}: {text}");
+    }
+    // Two entries: the later one gives the default colours. CONTROL of a group clears with the colours of the group, once.
+    let two = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S BLANK SCREEN BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2 BLANK SCREEN.";
+    let control = |k: &str, group: &str| {
+        format!("01 K PIC X(20) VALUE '{k}'.\n01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S CONTROL K BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 G {group}.\n  10 S-I LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2.")
+    };
+    let shows = |data: &str, statement: &str| {
+        let screen = window_screen("", data, &format!("DISPLAY 'old' AT 0501 {statement}")).unwrap();
+        let text = screen.text();
+        (colours_at(&screen, 5, 5).1, text.contains("old"), text.contains('A'), text.contains("05"))
+    };
+    assert_eq!(shows(two, "DISPLAY S"), (2, false, true, true));
+    assert_eq!(shows(&control("BLANK SCREEN", ""), "DISPLAY S"), (1, false, true, true));
+    assert_eq!(shows(&control("BLANK SCREEN", ""), "DISPLAY S-I"), (1, false, false, true));
+    assert_eq!(shows(&control("", ""), "DISPLAY S-I"), (0, true, false, true));
+    // The words of CONTROL change the clause of a group in it (HRLHLHPDF509).
+    assert_eq!(shows(&control("", "BLANK SCREEN"), "DISPLAY S-I"), (1, false, false, true));
+    assert_eq!(shows(&control("NO BLANK SCREEN", "BLANK SCREEN"), "DISPLAY S-I"), (0, true, false, true));
+    // BLANK SCREEN at the group and CONTROL at an item: its words decide for this item, and the clause for the other one, of which one
+    // is enough to clear. The colours are those of the group, which has the clause.
+    let at_item = |d: &str, clause: &str| {
+        format!("01 D PIC X(20) VALUE '{d}'.\n01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S BLANK SCREEN BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 S-G {clause}.\n  10 S-I LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2.")
+    };
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S-I"), (0, true, false, true));
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S-G"), (0, true, false, true));
+    assert_eq!(shows(&at_item("NO BLANK SCREEN", "CONTROL D"), "DISPLAY S"), (1, false, true, true));
+    assert_eq!(shows(&at_item("", "CONTROL D"), "DISPLAY S-I"), (1, false, false, true));
+    // The other words of CONTROL count at the item, and not at the place of the group around it.
+    assert_eq!(shows(&control("ERASE EOS", ""), "DISPLAY 'A' AT 0101 DISPLAY S-I"), (2, false, true, true));
+    // The clause is ignored in ACCEPT.
+    let data = "01 X PIC X VALUE 'x'.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 2 COL 1 PIC X USING X.";
+    check("", data, "DISPLAY S DISPLAY 'old' AT 0501 ACCEPT S-I.", "['{Enter}']", &end("2,2", "\nx\n\n\nold\n"));
+}
+
+/// The pages are about a source of Micro Focus. With its rules for a source of another dialect (`--dialect ACU --rules MF`, and so for RM and GC) a group
+/// hands down its options alone, and nothing is refused at it; a release of Micro Focus has the pages.
+#[test]
+fn groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501() {
+    let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+    for other in ["ACU", "RM", "GC"] {
+        let entry = |group: &str, item: &str| format!("01 S {group}.\n 05 LINE 1 COL 1 {item}.");
+        for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BELL", "PIC X(5) TO X"), ("ERASE EOL", "PIC X(5) TO X"), ("BLANK LINE", "PIC X(5) TO X"), ("SIGN LEADING SEPARATE", "PIC 99 TO N")] {
+            assert_eq!(last_pieces_with(&entry(group, item), rules(other)), last_pieces_with(&entry("", item), rules(other)), "{group}");
+        }
+        assert_eq!(last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X PROMPT"), rules(other)), last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X"), rules(other)));
+        for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BLANK WHEN ZERO", "PIC 99 TO N")] {
+            assert_eq!(last_pieces_with(&entry(group, item), rules("MF:LEVEL-12")), last_pieces(&entry("", &format!("{item} {group}"))), "{group}");
+        }
+        // The zero of the current field, and BLANK SCREEN of a group around the item shown.
+        let shows_zero = |syntax: &str| last_pieces_with(&entry("", "PIC 99 TO N BLANK WHEN ZERO"), rules(syntax))[1].contains("shows_zero: true");
+        assert!(shows_zero("MF") && !shows_zero(other));
+        let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 1 COL 1 PIC 99 FROM N.";
+        let clears = |syntax: &str| lowered_with(&source("", data, "DISPLAY S-I."), rules(syntax)).unwrap()[0].to_string().contains("blank screen");
+        assert!(clears("MF") && !clears(other));
+        // BLANK SCREEN of a later entry clears when its turn comes, as it did.
+        let in_turn = |syntax: &str| last_pieces_with(&entry("", "PIC X(5) TO X BLANK SCREEN"), rules(syntax))[0].contains("clearing: InTurn");
+        assert!(!in_turn("MF") && in_turn(other));
+    }
+}
+
+/// HRLHLHPDF509 with HRLHLHPDF501 and HRLHLHPDF505: what each word of CONTROL makes of the BLANK clause of an item, its own or that of
+/// its group, by the table of design/data-descriptions.md, "When BLANK SCREEN clears".
+#[test]
+fn blank_words_of_control_hrlhlhpdf501_505_509() {
+    #[derive(Debug, PartialEq)]
+    enum Cleared {
+        Screen,
+        Line,
+        Nothing,
+    }
+    use Cleared::{Line, Nothing, Screen as All};
+    for (word, own_screen, own_line, of_group, none) in [
+        ("", All, Line, All, Nothing),
+        ("BLANK SCREEN", All, All, All, All),
+        ("BLANK LINE", Line, Line, Line, Line),
+        ("NO BLANK SCREEN", Nothing, Line, Nothing, Nothing),
+        ("NO BLANK LINE", All, Nothing, All, Nothing),
+        // One after another.
+        ("NO BLANK SCREEN BLANK LINE", Line, Line, Line, Line),
+        ("BLANK SCREEN NO BLANK LINE", All, All, All, All),
+    ] {
+        for (group, item, expected) in [("", "BLANK SCREEN", own_screen), ("", "BLANK LINE", own_line), ("BLANK SCREEN", "", of_group), ("", "", none)] {
+            let data = format!("01 D PIC X(30) VALUE '{word}'.\nSCREEN SECTION.\n01 S {group}.\n 05 S-I LINE 2 COL 3 VALUE 'I' CONTROL D {item}.");
+            let text = window_screen("", &data, "DISPLAY 'zzzz' AT 0201 DISPLAY 'old' AT 0501 DISPLAY S-I").unwrap().text();
+            let found = match (text.contains("old"), text.contains("zzIz")) {
+                (false, false) => All,
+                (true, false) => Line,
+                (true, true) => Nothing,
+                (false, true) => panic!("{text}"),
+            };
+            assert_eq!(found, expected, "{word:?}, group {group:?}, item {item:?}");
+        }
+    }
+    // Neither form is named, which the diagram allows.
+    for word in ["BLANK", "NO BLANK"] {
+        let data = format!("01 D PIC X(30) VALUE '{word}'.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 2 COL 3 VALUE 'I' CONTROL D.");
+        assert!(window_screen("", &data, "DISPLAY S-I").unwrap_err().contains("not supported: BLANK without LINE or SCREEN in D of CONTROL"), "{word}");
+    }
+}
+
+/// HRLHLHPDF504: the alarm sounds "each time the item containing the clause is displayed". At the first elementary item, which USC051 asks
+/// for, it rings with the group and with this item, and not with another one.
+#[test]
+fn bell_at_the_first_item_of_a_group_hrlhlhpdf504() {
+    for clause in ["BELL", "BEEP"] {
+        let data = format!("01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 S-A.\n  10 S-I LINE 1 COL 1 PIC 99 FROM N {clause}.\n  10 S-J LINE 2 COL 1 PIC 99 FROM N.");
+        for (statement, rings) in [("DISPLAY S", 1), ("DISPLAY S-A", 1), ("DISPLAY S-I", 1), ("DISPLAY S-J", 0)] {
+            assert_eq!(window_screen_and_bells("", &data, statement, Vec::new()).unwrap().1, rings, "{clause} {statement}");
+        }
+    }
+}
+
+/// HRLHLHPDF509: the other pairs of words of CONTROL which are two forms of one clause. A word gives its form, and with NO takes away only
+/// this one, whatever the clause of the item is.
+#[test]
+fn words_of_control_in_pairs_hrlhlhpdf509() {
+    type Shows<'a> = &'a dyn Fn(&str, &str) -> String;
+    let shown = |item: &str, word: &str, statement: &str, keys: Vec<Key>| {
+        let data = format!("01 D PIC X(30) VALUE '{word}'.\n01 X PIC X(4) VALUE SPACES.\nSCREEN SECTION.\n01 S.\n 05 S-I LINE 2 COL 3 CONTROL D\n    {item}.");
+        window_screen_typed("", &data, &format!("DISPLAY 'zzzzzz' AT 0201\nDISPLAY 'old' AT 0501\n{statement}"), keys).unwrap()
+    };
+    // The colour 2 with HIGHLIGHT, and 10 with LOWLIGHT, are another one.
+    let light = |clause: &str, word: &str| {
+        let of = |colour: usize| colours_at(&shown(&format!("VALUE 'I' FOREGROUND-COLOR {colour} {clause}"), word, "DISPLAY S", Vec::new()), 2, 3).0;
+        format!("{} {}", of(2), of(10))
+    };
+    let letters = |clause: &str, word: &str| {
+        let keys = vec![Key::Character('a'), Key::Character('B'), Key::Enter];
+        shown(&format!("PIC X(4) USING X {clause}"), word, "DISPLAY S ACCEPT S DISPLAY X AT 0701", keys).text().lines().nth(6).unwrap().trim_end().to_string()
+    };
+    let erased = |clause: &str, word: &str| {
+        let text = shown(&format!("VALUE 'I' {clause}"), word, "DISPLAY S", Vec::new()).text();
+        format!("{} {}", text.contains("zzIzzz"), text.contains("old"))
+    };
+    // The two forms, and what is seen of the first, the second and neither.
+    let pairs: [(&str, &str, [&str; 3], Shows); 3] = [
+        ("HIGHLIGHT", "LOWLIGHT", ["10 10", "2 2", "2 10"], &light),
+        ("UPPER", "LOWER", ["AB", "ab", "aB"], &letters),
+        ("ERASE EOS", "ERASE EOL", ["false false", "false true", "true true"], &erased),
+    ];
+    for (a, b, [is_a, is_b, is_none], shows) in pairs {
+        for (word, own_a, own_b, none) in [
+            (String::new(), is_a, is_b, is_none),
+            (a.to_string(), is_a, is_a, is_a),
+            (b.to_string(), is_b, is_b, is_b),
+            (format!("NO {a}"), is_none, is_b, is_none),
+            (format!("NO {b}"), is_a, is_none, is_none),
+        ] {
+            for (clause, expected) in [(a, own_a), (b, own_b), ("", none)] {
+                assert_eq!(shows(clause, &word), expected, "{word:?}, clause {clause:?}");
+            }
+        }
+    }
 }

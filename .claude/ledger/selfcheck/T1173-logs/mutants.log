@@ -1,0 +1,5 @@
+MUTANT any-other-file 2 results; red: REPORT-070 REPORT-071 REPORT-076 report_copy_cases 
+MUTANT without-the-chain 2 results; red: NONE 
+MUTANT no-additions 2 results; red: REPORT-068 REPORT-070 REPORT-071 REPORT-072 REPORT-073 REPORT-074 REPORT-075 REPORT-076 REPORT-077 REPORT-078 REPORT-079 before_reporting controls_and_totals report_copy_cases 
+MUTANT any-entry 2 results; red: NONE 
+MUTANT first-block 2 results; red: NONE 

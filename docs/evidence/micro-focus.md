@@ -3387,15 +3387,36 @@ Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
 | Level | Source | What it says |
 | --- | --- | --- |
 | 7 | COBOL On-line Reference Version 1.0.19 of Microsoft COBOL 4.5, read in a third party's copy | Default NODBSPACE |
-| 8 | COBOL On-line Reference Version 1.3.01, Micro Focus and Microsoft 1992, read in a third party's copy | Default NODBSPACE; set by DBCS"2", SAA, VSC2"2" and VSC2"3". "When VSC2 is specified without integer, VSC2"3" is assumed", and "4" is "Synonymous". Its pages of MF and COBOL370 do not name it |
+| 8 | COBOL On-line Reference Version 1.3.01, Micro Focus and Microsoft 1992, read in a third party's copy | Default NODBSPACE; set by DBCS"2", NCHAR"2", JAPANESE"2", SAA, VSC2"2" and VSC2"3". "When VSC2 is specified without integer, VSC2"3" is assumed", and "4" is "Synonymous". Its pages of MF and COBOL370 do not name it |
 | 9 | system-reference-2-35 and 2-38 (B2433-90046, April 1994; default MF"9") | Default NODBSPACE; set by SAA, VSC2"2", VSC2"3" and COBOL370, not by MF |
 | 9 | `changes.1` of COBOL 3.2.20, "COMPATIBILITY ISSUES IN RELEASE V3.1", also in the notes of 4.1.10 | "The default is NCHAR(2) DBSPACE. For compatibility with previous products use NCHAR(1) NODBSPACE" |
 | 10 on | cyadir of Object COBOL 4.1, HRCDRHCDIR2J of later versions | "If integer is greater than 7, the default is DBSPACE. Otherwise, it is NODBSPACE"; set immediately by MF"integer" above 7 |
 
 - The note on 3.1 is later than the book of 1994 and speaks of this very change, so it wins for level 9. It confirms the help for level 8.
 - `COBOL370` sets it at level 8 too, by the book of level 9, as the help of level 8 is silent.
-- Level 8 has no CONVSPACE: the list of all topics of that help (`TOPIC_LIST.html` of cobol2.hlp at <https://dos-help.soulsphere.org/cobol2.hlp/>, read with curl) has CONFIRM, CONSTANT, CONVERTPTR, CONVERTRET and COPYEXT with their pages, and none for it. The book of level 9 has it as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34). The help of level 7 is here in part only and does not name it.
+- Level 8 has no CONVSPACE: the list of all topics of that help (`TOPIC_LIST.html` of cobol2.hlp at <https://dos-help.soulsphere.org/cobol2.hlp/>, read with curl) has CONFIRM, CONSTANT, CONVERTPTR, CONVERTRET and COPYEXT with their pages, and none for it. The book of level 9 has it as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34). The list of the help of level 7 was not read: the file is only on a disk image of a third party's collection. What level 8 does not have yet is taken as not there at level 7 either.
+- ENTCOBOL, OS390 and MVS set DBSPACE and DBCS"3" from their first book on, cyadir of Server Express 4.0 SP2 (level 12), to the pages of 12.0. The books of levels 10 and 11 do not have them, nor does the list of level 8.
+- COBOL370 "Must be 1" at levels 8 and 9 (help of level 8; system-reference-2-33); "2" is in cyadir of Object COBOL 4.1. At level 7 VSC2 has "1" to "3" and SAA no parameter.
+- XOPEN of level 8: no value is "4", and "National Character Support is enabled using the DBCS "3" directive"; NCHAR and JAPANESE of level 8: "2" "enables the DBSPACE directive", and no value is "2".
+- VSC2"2" "Sets the DBCS "1" and DBSPACE directives" in the helps of levels 7 and 8, and DBCS"2" from level 9 on (system-reference-2-34 and 2-44).
 - VSC2 and COBOL370 set DBSPACE with every product from level 9 on (system-reference-2-33 and 2-44; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1; HRCDRHCDIR76 and HRCDRHCDIR8L of 2.1 to 11.0): VSC2 "if integer > 1", COBOL370 with each value. VSC2 without a value is "3" at levels 7 to 9 and "4" later; COBOL370 without one is "1" at level 9, "1" and "2" on one page of cyadir of Object COBOL 4.1, and "2" later.
 - cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
 
 Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.
+
+<a id="mf-screen-group-clauses"></a>
+## Micro Focus: BELL, ERASE, BLANK LINE and SIGN at a group of the Screen Section
+
+Question: what these clauses do at a group. Two pages do not agree, so they are the points `USC051` and `USC052`.
+
+- HRLHLHPDF501 of Enterprise Developer 2.1: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed."
+- The page of each clause: "allowed only with elementary items" (HRLHLHPDF504, `BELL`; HRLHLHPDF50R, `SIGN`; HRLHLHPDF50S, `SIZE`), "only for elementary items" (HRLHLHPDF50A, `ERASE`; HRLHLHPDF505, `BLANK LINE`, where `BLANK SCREEN` "can be specified in any screen description entry").
+- The other clauses say that they apply to the items at group level (HRLHLHPDF502, 503, 507, 509, 50B, 50D to 50F, 50H, 50J, 50L, 50N to 50Q, 50U), or say nothing of groups (`BLANK WHEN ZERO`, HRLHLHPDF506; `JUSTIFIED`, HRLHLHPDF50G; `ZERO-FILL`, HRLHLHPDF50Y), so that HRLHLHPDF501 decides.
+
+Searched without an answer:
+
+- The same chapter in Object COBOL 4.1 (lrpdf5), COBOL for UNIX 5.0 (language-reference-39 to 41), Net Express 3.0 to 4.0, Server Express 1.0 to 4.0, Mainframe Express 2.5 and 3.0, Enterprise Developer 2.1 to 7.0, English and Japanese: the same sentences.
+- The messages of the compiler (emsynt of Server Express 1.0 to 4.0 SP2): none on such a clause at a group.
+- Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
+- The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
+- X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).

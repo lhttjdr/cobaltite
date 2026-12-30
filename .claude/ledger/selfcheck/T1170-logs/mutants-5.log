@@ -1,0 +1,6 @@
+pool-run: took i-0e680b7631d9b4582 (2 other runs there)
+MUTANT no-only-own-form 5 results; red: blank_words_of_control_hrlhlhpdf501_505_509
+MUTANT word-replaces 5 results; red: blank_words_of_control_hrlhlhpdf501_505_509
+MUTANT bell-lost 5 results; red: bell_at_the_first_item_of_a_group_hrlhlhpdf504
+MUTANT bell-of-around 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+pool-run: sccache: Compile requests 21 Cache hits 9 Cache misses 0 Non-cacheable calls 12 

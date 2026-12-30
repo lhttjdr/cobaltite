@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
+use cobaltite_runtime::screen::program::{control_words, Blank, Clearing, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
 use cobaltite_rules::unspecified::registry;
 use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
@@ -314,8 +314,12 @@ pub trait Screens: Executes {
             let places = self.places(&s.pieces, start, screen.columns())?;
             // Where nothing is shown the next one starts there.
             let mut end = start;
-            for (p, &at) in s.pieces.iter().zip(&places) {
-                let look = self.controlled(p)?;
+            self.clear_first(&s.pieces, &mut screen)?;
+            for (p, &at) in s.pieces.iter().zip(&places).filter(|(p, _)| p.clearing != Clearing::Around) {
+                let mut look = self.controlled(p)?;
+                if p.clearing != Clearing::InTurn && look.blank == Some(Blank::Screen) {
+                    look.blank = None;
+                }
                 end = self.show_piece(p, &look, at, &mut screen)?.unwrap_or(end);
                 has_bell |= look.has_bell;
             }
@@ -409,7 +413,7 @@ pub trait Screens: Executes {
         let mut is_first = true;
         let mut is_time_out = false;
         let ended = loop {
-            draw(&typing, &mut screen);
+            draw(&typing, Some(typing.current), &mut screen);
             self.put_view(screen)?;
             if std::mem::take(&mut is_first) {
                 self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
@@ -475,7 +479,7 @@ pub trait Screens: Executes {
         }
         // The characters for PROMPT are gone then.
         typing.fields.iter_mut().for_each(|f| f.options.prompt = None);
-        draw(&typing, &mut screen);
+        draw(&typing, None, &mut screen);
         let at = typing.cursor();
         let field = &typing.fields[typing.current];
         screen.ends_at(Verb::Accept, field.at + field.size());
@@ -488,7 +492,7 @@ pub trait Screens: Executes {
         self.put_view(screen)?;
         for (field, input) in typing.fields.iter().zip(inputs) {
             let Some(content) = field.changed() else { continue };
-            self.put_bytes(&input.place, content)?;
+            self.put_bytes(&input.place, &content)?;
             if !input.to.is_empty() {
                 self.move_item(&input.place, &input.to)?;
             }
@@ -972,15 +976,50 @@ trait Shared: Executes {
         })
     }
 
+    /// [MF] "The BLANK SCREEN clause is executed before DISPLAY of a screen data item, no matter where it appears"
+    /// (HRLHLHPDF505): once, if it takes effect for one of the elementary entries shown. For each of them the clause is its own or
+    /// that of the nearest group (HRLHLHPDF501), and the words of its CONTROL "override any statically defined attributes"
+    /// (HRLHLHPDF509). The colours are those of the entry which has the clause or the CONTROL, of the last one if there are
+    /// several, as they stay the default "until either another screen item with this combination of options is displayed (whether
+    /// in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
+    fn clear_first(&self, pieces: &[Piece<Self::Parts>], screen: &mut Screen) -> Done<()> {
+        let mut last = None;
+        for p in pieces {
+            let Clearing::First { blank, control } = p.clearing else { continue };
+            if self.controlled_from(p, blank.map(|_| Blank::Screen))?.blank == Some(Blank::Screen) {
+                last = last.max(blank.or(control));
+            }
+        }
+        if let Some(i) = last {
+            self.can_clear()?;
+            screen.clear_all(&self.paint(&self.controlled(&pieces[i])?.colours, screen, true)?);
+        }
+        Ok(())
+    }
+
+    fn can_clear(&self) -> Done<()> {
+        if !self.on_screen().had_windows {
+            return Ok(());
+        }
+        let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
+        let decision = registry().decide("USC038", &self.on_screen().levels.policy());
+        Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))))
+    }
+
     /// What a piece is shown or typed with: that of its clauses, changed by the
     /// words in the item of its CONTROL clause (HRLHLHPDF509). Spaces leave the
     /// clauses as they are.
     fn controlled<'p>(&self, p: &'p Piece<Self::Parts>) -> Done<Controlled<'p, Number<Self>>> {
+        self.controlled_from(p, p.blank)
+    }
+
+    /// With this BLANK clause in place of that of the piece.
+    fn controlled_from<'p>(&self, p: &'p Piece<Self::Parts>, blank: Option<Blank>) -> Done<Controlled<'p, Number<Self>>> {
         let field = match &p.what {
             What::Field(input) => input.options,
             _ => FieldOptions::default(),
         };
-        let mut l = Controlled { colours: Tint::of(&p.colours), blank: p.blank, erase: p.erase, has_bell: p.has_bell, field };
+        let mut l = Controlled { colours: Tint::of(&p.colours), blank, erase: p.erase, has_bell: p.has_bell, field };
         let Some(place) = &p.control else { return Ok(l) };
         let name = self.item(place).name;
         let text = String::from_utf8_lossy(&self.bytes(place)?).to_string();
@@ -992,7 +1031,7 @@ trait Shared: Executes {
             match control {
                 Control::Bell => l.has_bell = on,
                 Control::Blink => l.colours.blinks = on,
-                Control::Bright(bright) => l.colours.is_bright = on.then_some(bright),
+                Control::Bright(bright) => change(&mut l.colours.is_bright, bright, on),
                 Control::Reverse => l.colours.is_reverse = on,
                 Control::Underline => l.colours.is_underlined = on,
                 Control::Colour(true, n) => l.colours.foreground = Some(Colour::Literal(n)),
@@ -1002,10 +1041,10 @@ trait Shared: Executes {
                 Control::Full => l.field.has_to_be_full = on,
                 Control::Required => l.field.is_required = on,
                 Control::ZeroFill => l.field.fills_with_zeros = on,
-                Control::Upper(upper) => l.field.is_upper = on.then_some(upper),
+                Control::Upper(upper) => change(&mut l.field.is_upper, upper, on),
                 Control::Prompt => l.field.prompt = None,
-                Control::Blank(b) => l.blank = on.then_some(b),
-                Control::Erase(e) => l.erase = on.then_some(e),
+                Control::Blank(b) => change(&mut l.blank, b, on),
+                Control::Erase(e) => change(&mut l.erase, e, on),
                 Control::Nothing => {}
             }
         }
@@ -1030,9 +1069,7 @@ trait Shared: Executes {
                 return Ok(Some(0));
             }
             if clears {
-                let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
-                let decision = registry().decide("USC038", &self.on_screen().levels.policy());
-                return Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))));
+                self.can_clear()?;
             }
         }
         match look.blank {
@@ -1089,6 +1126,16 @@ trait Shared: Executes {
 
 impl<E: Executes + ?Sized> Shared for E {}
 
+/// What a word of CONTROL makes of a clause with two forms, as BLANK LINE and BLANK SCREEN or HIGHLIGHT and LOWLIGHT: the form it names,
+/// and with NO only this form goes (HRLHLHPDF509).
+fn change<T: PartialEq>(clause: &mut Option<T>, form: T, on: bool) {
+    if on {
+        *clause = Some(form);
+    } else if clause.as_ref() == Some(&form) {
+        *clause = None;
+    }
+}
+
 fn repeat(text: &[u8], at: usize, size: usize, screen: &mut Screen, paint: &Paint) -> usize {
     let columns = screen.columns();
     let all: Vec<u8> = (at..at + size)
@@ -1104,9 +1151,11 @@ fn repeat(text: &[u8], at: usize, size: usize, screen: &mut Screen, paint: &Pain
     screen.write(Verb::Display, at, &all, paint)
 }
 
-fn draw(form: &Form, screen: &mut Screen) {
-    for f in &form.fields {
-        screen.write(Verb::Accept, f.at, &f.shown(), &f.paint);
+/// `current`: the field in which the cursor is, `None` at the end.
+fn draw(form: &Form, current: Option<usize>, screen: &mut Screen) {
+    for (i, f) in form.fields.iter().enumerate() {
+        let text = if current == Some(i) { f.shown() } else { f.left() };
+        screen.write(Verb::Accept, f.at, &text, &f.paint);
     }
     screen.cursor = form.cursor();
 }

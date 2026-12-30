@@ -362,8 +362,14 @@ impl Kit {
         let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
         let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
         let upper = case.sources[0].to_uppercase();
-        let after = upper.split("PROGRAM-ID").nth(1).unwrap_or_default().trim_start_matches(['.', ' ', '\n', '\'', '"']);
-        let id = simple(after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default());
+        let (before_first, after) = upper.split_once("PROGRAM-ID").unwrap_or_default();
+        let after = after.trim_start_matches(['.', ' ', '\n', '\'', '"']);
+        // A first program without PROGRAM-ID, which ends before the first one, has the name of its file (HRLHLHPDFX01).
+        let id = if before_first.contains("END PROGRAM") {
+            simple(case.names()[0].rsplit(['/', '\\']).next().unwrap().split('.').next().unwrap())
+        } else {
+            simple(after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default())
+        };
         let main = if started.len() == 1 { started.first() } else { started.iter().find(|m| simple(m) == id) };
         let main = main.ok_or_else(|| format!("no class of {id} to start: {started:?}"))?;
         let path = std::env::join_paths([&classes, &self.runtime]).unwrap();

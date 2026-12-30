@@ -5379,3 +5379,20 @@ cursor 3,6
 |zzzzx__zzz
 ---
 >[x  ]
+## v01a
+--- 0 bell 1
+cursor 2,6
+|
+|ab   zzzz
+|    zzzzz
+## v01b
+--- 0
+cursor 2,6
+|
+|ab   zzzz
+|    zzzzz
+## v01c
+--- 0
+cursor 2,3
+|
+|05

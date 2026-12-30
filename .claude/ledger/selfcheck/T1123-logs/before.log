@@ -1,0 +1,228 @@
+pool-run: took i-0bab1282ce7ac648f (2 other runs there)
+pool-run: t1123-accept starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling generic-array v0.14.7
+   Compiling rustix v1.1.6
+   Compiling num-traits v0.2.19
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling unicode-normalization v0.1.26
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling lock_api v0.4.14
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling convert_case v0.10.0
+   Compiling anstyle v1.0.15
+   Compiling cpufeatures v0.2.17
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling same-file v1.0.6
+   Compiling indexmap v2.14.2
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstyle-parse v1.0.1
+   Compiling document-features v0.2.12
+   Compiling miniz_oxide v0.9.1
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling encoding_rs v0.8.44
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling digest v0.10.7
+   Compiling num-bigint v0.4.8
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 44s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 38 tests
+20 of 829 cases (COBALTITE_CASES)
+test rows_and_lines_agree ... ok
+test selection::selection_of_cases ... ok
+test contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 ... ok
+test overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a ... ok
+test passes_of_arguments_hrlhlhpdf804 ... ok
+test organization_of_a_file_hrlhlhdrmf01u904 ... ok
+test data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d ... ok
+test return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804 ... ok
+test handle_abend_reset_in_a_declarative_sc34_7401_p372 ... ok
+test address_in_an_argument_of_a_condition_hrlhlhclanu045f004 ... ok
+test files_of_a_containing_program_hrlhlhpdf40a ... ok
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001 ... ok
+test edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k ... ok
+test functions_of_sql_are_no_user_functions ... ok
+test contained_program_of_another_file_hrlhlhclanu008 ... ok
+test invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2 ... ok
+test names_of_programs_in_hexadecimal_of_other_dialects ... ok
+test return_code_of_a_call_3021_3_602_50 ... ok
+test calls_of_the_separate_program_around_hrlhlhclanu008 ... ok
+test method_in_an_expression_hrlhlhclanu045f009_hrlhlhpdf402 ... ok
+test an_sqlda_in_each_statement_sc27_8859_p1985 ... ok
+test sqlnul_of_pro_cobol_10_2_page_11_15 ... ok
+test storage_which_is_given_away_hrlhlhexam04 ... ok
+test calls_by_an_item_with_two_names_hrlhlhclanu008 ... ok
+test subscripts_outside_their_table_hrcdrhcdir1i ... ok
+test cics_does_not_know_contained_programs_hrlhlhclanu008 ... ok
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... ok
+test address_which_is_compared_or_ended_hrlhlhpdf60e_sc34_7402_00_page_245 ... ok
+test ways_to_handle_abend_reset_sc34_7401_p372 ... ok
+test use_procedures_of_sort_and_merge_hrlhlhpdfc04 ... ok
+test scope_of_contained_programs_hrlhlhclanu008 ... ok
+test cases_of_the_table ... FAILED
+test letters_of_a_program_and_an_entry_hrcdrhcdir1r ... ok
+test calls_of_a_program_before_an_entry_as_run ... ok
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... ok
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... ok
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... ok
+
+failures:
+
+---- cases_of_the_table stdout ----
+
+thread 'cases_of_the_table' (1522147) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+45 wrong:
+DFL135 uses 1=w:X ir:X r:A: {"r:A", "w:X"}
+DFL292 uses 1=w:X ir:X iw:CS: {"iw:CS", "w:X"}
+DFL903 uses 2=w:X ir:X: {"w:X"}
+DFL903 reach 2:X<1: {}
+DFL904 uses 2=w:X ir:X: {"w:X"}
+DFL904 uses 3=w:X ir:X: {"w:X"}
+DFL904 uses 4=w:X ir:X: {"w:X"}
+DFL904 uses 5=w:X ir:X: {"w:X"}
+DFL904 uses 6=w:X ir:X: {"w:X"}
+DFL904 reach 2:X<1: {}
+DFL904 reach 3:X<1,2: {}
+DFL904 reach 6:X<1,2,3,4,5: {}
+DFL905 uses 2=w:X ir:X: {"w:X"}
+DFL905 reach 2:X<1: {}
+DFL908 uses 2=w:X ir:X: {"w:X"}
+DFL908 reach 2:X<1: {}
+DFL909 reach 3:X<1,3: {}
+DFL910 uses 3=w:X ir:X: {"w:X"}
+DFL910 reach 3:X<1: {}
+DFL910 uses 6=w:T1 ir:T1: {"w:T1"}
+DFL910 reach 6:T1<5: {}
+DFL911 uses 2=w:T1 ir:T1 r:I r:J: {"r:I", "r:J", "w:T1"}
+DFL911 reach 2:T1<1: {}
+DFL912 uses 3=w:G ir:G: {"w:G"}
+DFL912 reach 3:G<1,2: {}
+DFL913 uses 2=w:XR ir:XR: {"w:XR"}
+DFL913 reach 2:XR<1: {}
+DFL913 uses 4=w:E ir:E: {"w:E"}
+DFL913 reach 4:E<3: {}
+DFL914 uses 2=w:LK ir:LK: {"w:LK"}
+DFL914 reach 2:LK<1: {}
+DFL914 uses 4=w:EX ir:EX: {"w:EX"}
+DFL914 reach 4:EX<3: {}
+DFL914 uses 7=w:FR ir:FR: {"w:FR"}
+DFL914 reach 7:FR<6: {}
+DFL915 uses 2=w:X ir:X: {"w:X"}
+DFL915 uses 3=w:X ir:X: {"w:X"}
+DFL915 uses 4=w:X ir:X r:I: {"r:I", "w:X"}
+DFL915 uses 5=w:X ir:X r:J: {"r:J", "w:X"}
+DFL915 reach 2:X<1: {}
+DFL916 uses 3=w:OG ir:OG ir:OC: {"ir:OC", "w:OG"}
+DFL916 reach 3:OG<2: {}
+DFL917 reach 3:CS<: {"2"}
+DFL918 uses 1=w:X ir:X: {"w:X"}
+DFL918 told DFL918=next-call: {}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cases_of_the_table
+
+test result: FAILED. 37 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_cases`
+pool-run: sccache: Compile requests 160 Cache hits 101 Cache misses 18 Non-cacheable calls 35 

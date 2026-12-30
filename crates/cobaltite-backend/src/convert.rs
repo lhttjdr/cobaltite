@@ -35,6 +35,8 @@ pub struct Span {
 /// What is kept of a parse for later XPath queries.
 pub struct Retained {
     pub tree: Option<Rc<Tree>>,
+    /// Whether the whole text was parsed, so that a program which is not found is none.
+    pub is_whole: bool,
     pub mode: Mode,
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
@@ -582,7 +584,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
+        retained: Retained { tree: outcome.tree, is_whole: outcome.accepted, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
     }
 }
 

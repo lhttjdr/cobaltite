@@ -15,7 +15,7 @@
 | [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
 | [含まれるプログラムの `RETURN-CODE`](#含まれるプログラムの-return-code) | 外側のプログラムのものだった | プログラムごとに自分のものを持ち、最初はゼロ |
 | [`MS` での `LOCKING IS EXCLUSIVE`](#ms-での-locking-is-exclusive) | 同じファイルの 2 つの `OPEN INPUT` はどちらも 00 | 2 つ目は 9/065 |
-| [レベル 8 と 9 の製品の `DBSPACE`](#レベル-8-と-9-の製品の-dbspace) | レベル 8 の既定は `DBSPACE` で、`MF"n"` もそれを設定した | レベル 8 の既定は `NODBSPACE`。`MF"n"` は変えない |
+| [何が `DBSPACE` と `DBCS` を設定するか](#レベル-8-と-9-の製品の-dbspace)、すべての製品 | `VSC2`、`VSC2"4"`、`COBOL370"1"`、`ENTCOBOL`、`OS390`、`MVS` はどちらも設定しなかった。レベル 8 の既定は `DBSPACE` | どちらも設定する。レベル 8 の既定は `NODBSPACE`。レベル 8 と 9 の `MF"n"` は変えない |
 
 ## 引数としての RETURN-CODE
 
@@ -246,8 +246,11 @@ $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 ```
 
 - **影響するもの：** `MF:LEVEL-8` で実行し、`DBSPACE`、`DBCS"2"`、`SAA`、`VSC2`、`COBOL370` のどれもなく、DBCS 項目があるプログラム。また、`MF:LEVEL-9` で実行し、`NODBSPACE` と `MF"n"` があるプログラム（今は `NODBSPACE` が有効）と、`MF"7"` 以下があるプログラム（今は `DBSPACE` のまま）。
-- **すべての製品：** `NODBSPACE` の後に、値のない `VSC2`、`VSC2"4"`、`COBOL370"1"`、`COBOL370"2"` のどれかがあるプログラム。これらは `DBSPACE` を設定するので（HRCDRHCDIR76、HRCDRHCDIR8L）、今は `SPACE` が 2 バイト空白になり、ソースの 2 バイト空白も残ります。以前は `NODBSPACE` が有効でした。直し方：`NODBSPACE` をその後に書きます。
+- **すべての製品：** `NODBSPACE`、`NODBCS`、別の `DBCS` の後に、値のない `VSC2`、`VSC2"4"`、`COBOL370"1"`、`COBOL370"2"`、またはレベル 12 からの `ENTCOBOL`、`OS390`、`MVS` があるプログラム。これらは `DBSPACE` を設定するので（HRCDRHCDIR76、HRCDRHCDIR8L、HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）、今は `SPACE` が 2 バイト空白になり、ソースの 2 バイト空白も残ります。以前は `NODBSPACE` が有効でした。直し方：`NODBSPACE` をその後に書きます。
+- **`DBCS` も設定します：** `VSC2` は `DBCS"2"` を、ほかは `DBCS"3"` を設定します。`PIC N` と `VSC2` か `VSC2"4"` があるプログラムは、その前に `DBCS"3"` がある場合と、`DBCS` がなく `DBCS"3"` が既定である場合（Windows、HRCDRHCDIR2I。UNIX では `UDI007` が `unguaranteed` のとき）に、以前は動きましたが、今は拒否され、メッセージに `as PIC N and N literals of DBCS come with DBCS"3"` とあります。直し方：`DBCS"3"` を `VSC2` の後に書きます。
+- **レベル 7 と 8：** `VSC2"2"` は `DBCS"1"` を設定します。`PIC G` があって動いていたプログラムは拒否され、メッセージに `as DBCS"1" is that of older versions of the compiler` とあります。直し方：その後に `DBCS"3"` を書きます。
+- **製品にない指令や値**は今は拒否され、メッセージが何を書くかを示します。レベル 11 までの `ENTCOBOL`、`OS390`、`MVS`（`which came with level 12`：外す）、レベル 9 までの `COBOL370"2"`（`which came with level 10`：`COBOL370` と書く）、レベル 7 までの `VSC2"4"` と値のある `SAA`（`which came with level 8`：`VSC2"3"`、`SAA` と書く）です。以前は、3 つの方言はそこで語を予約するだけで、これらの値は受け付けていました。
 - **直し方、レベル 8：** プログラムの前に `$SET DBSPACE` と書くか、`--directives DBSPACE` を付けます。結果は以前と同じです。
 - **直し方、レベル 9 の `MF"7"`：** `NODBSPACE` を加えます。
-- **レベル 8 のソースの中の 2 バイト空白**は、以前と同じくそのまま残ります。`NODBSPACE` を書いた場合も今は残ります。以前は 1 バイトの空白 2 個でした。
+- **ソースの中の 2 バイト空白**は、レベル 8 までは `NODBSPACE` があってもそのまま残ります。`CONVSPACE` はレベル 9 からです。以前は、レベル 7 までと、レベル 8 で `NODBSPACE` を書いた場合に 1 バイトの空白 2 個になり、UTF-8 のソースではプログラムを拒否しました。`$SET CONVSPACE` と `NOCONVSPACE` は、今はそこで拒否され、メッセージに `which came with level 9` とあります。直し方：外します。
 - 影響がないもの：ほかの製品のほかの指令と、それより後の製品のプログラムで指令として書いた `MF"8"`。

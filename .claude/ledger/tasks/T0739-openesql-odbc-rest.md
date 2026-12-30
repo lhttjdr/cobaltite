@@ -8,7 +8,7 @@ owner: internal-designer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
 branch: t0739-describe
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
-batch: 299
+batch: 300
 size: M
 estimate_h: 4
 actual_min: 0

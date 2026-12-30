@@ -53,7 +53,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `platform` のないレベル 11：拒否し、`DBCS"3"` を書くよう案内します。どちらのプラットフォームでも既定ではないためです。
 - 2.1 から 4.0（`MF:VC-2.1` から `MF:VC-4.0`、および `MF:LEVEL-16` から `MF:LEVEL-19`）では `DBCS` のページがすべてのプラットフォームで `NODBCS` としているので、`UDI007` は Windows でも当てはまります。
 - プログラムに `NODBCS` があればこの点は生じず、これらの項目は拒否されます。そのときそれらが何であるかを述べるページがないためです。
-- `SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。
+- `SAA`、値のない `VSC2` と 1 より大きい `VSC2`、`MF"7"` は `DBCS"2"` を設定します。`COBOL370`、`MF"8"` 以上、`XOPEN` と、レベル 12 からの `ENTCOBOL`、`OS390`、`MVS` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR76、HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）。レベル 8 までは `VSC2"2"` が `DBCS"1"` を設定し（Microsoft COBOL 4.5 と 5.0 のヘルプ）、`PIC G` と `PIC N` は拒否されます。最後の指令が有効です。
 
 文字と空白：
 

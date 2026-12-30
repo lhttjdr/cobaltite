@@ -11,3 +11,4 @@ P8 Compiled programs and Java get the new rule from the same setting; a program 
 P9 IBM and GC give what they gave (JNU-096); the branch is taken by the rule, not by `micro_focus` turned round.
 P10 The refusal is gone everywhere: no message, no "not yet", no test that still wants "leaves nothing of"; the retired code UXJ026 stays retired, with a right reason.
 P11 The other refusals of the neighbourhood stay: UXJ002, UXJ004, "an occurrence of ... for which SUPPRESS leaves nothing".
+P12 (code review) A rule file of the user without `extends`, written before the rule: JSON GENERATE with SUPPRESS is refused there, also where something is left, and ran before. The guide says "No program which ran before gives another result".

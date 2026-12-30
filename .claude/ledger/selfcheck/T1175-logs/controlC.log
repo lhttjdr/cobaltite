@@ -1,0 +1,57 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 34s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+89 of 686 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (1802453) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+2 rows:
+PHC-080e (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl: warning: USQ141 unspecified.sql.comp5-of-entry-partly-in-copy, unknown: whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PICTURE, as a part is in a COPY; also the length of an item with VARYING: comp-5 is used, which no manual guarantees (the USAGE stands in the text which Pro*COBOL reads, and it takes such an entry without an error (README of 11.1, bug 616243))
+a.cbl:7:8: not supported: N, a binary item whose entry at /home/ubuntu/t/tmp/source-cases-1802451/PHC-080e/a.cbl: line 7 is changed by REPLACE, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF, or declare the item COMP-5 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+
+PHC-081a (Getting Started for Windows 10.2, A96113-04, 2-2): Some(1)
+a.cbl:7:8: not supported: N, a binary item whose entry at /home/ubuntu/t/tmp/source-cases-1802451/PHC-081a/a.cbl: line 7 is changed by REPLACE, with COMP5=YES of Pro*COBOL, which converts "All COMP data items (if they are potential host variables)" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382): no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF, or declare the item COMP-5 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.78s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 21 Cache hits 1 Cache misses 18 Non-cacheable calls 2 

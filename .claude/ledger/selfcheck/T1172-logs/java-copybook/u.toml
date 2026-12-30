@@ -1,0 +1,4 @@
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'

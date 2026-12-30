@@ -20691,5 +20691,193 @@
   "shows": [
    "world"
   ]
+ },
+ {
+  "id": "PHC-090a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26); bfc1742953038379 (VC 12.0 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC X(5).",
+    "       01 K COPY KC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :K FROM T END-EXEC.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "KC.cpy": [
+    "           PIC X(5) VALUE \"hello\" CONSTANT.",
+    ""
+   ]
+  },
+  "told": "KC.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "K cannot be given a value, as it is described with CONSTANT"
+  ]
+ },
+ {
+  "id": "PHC-090b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC X(5).",
+    "       01 K COPY KC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :N FROM T WHERE V = :K END-EXEC.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "KC.cpy": [
+    "           PIC X(5) VALUE \"hello\" CONSTANT.",
+    ""
+   ]
+  },
+  "told": "KC.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "PHC-090c",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USQ140=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC X(5).",
+    "       01 K COPY KC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :N FROM T WHERE V = :K END-EXEC.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "KC.cpy": [
+    "           PIC X(5) VALUE \"hello\" CONSTANT.",
+    ""
+   ]
+  },
+  "told": "KC.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "PHC-090d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26); HRCDRHCDIR90 (ED 2.1 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC X(5).",
+    "       01 K COPY KE.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :N FROM T WHERE V = :K END-EXEC.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "KE.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\" CONSTANT.",
+    ""
+   ]
+  },
+  "told": "KE.cpy: line 1), which Pro*COBOL does not read"
+ },
+ {
+  "id": "PHC-090e",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC X(5).",
+    "       01 K PIC X(5) VALUE \"hello\" CONSTANT.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :N FROM T WHERE V = :K END-EXEC.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT V ...\"",
+    "rows = [[\"hello\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
+ },
+ {
+  "id": "PHC-092",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P COPY MISSING.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT V INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "something is missing here: COPY MISSING."
  }
 ]
