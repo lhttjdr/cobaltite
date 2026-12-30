@@ -151,6 +151,7 @@ pub(crate) fn unsupported<T>(node: &Tree) -> Result<T> {
 /// to get it there (design/copy-replace.md, "A COPY or REPLACE left in the text").
 pub(crate) fn missing(node: &Tree) -> String {
     let is_include = || node.is_node_named("execSQLStatement") && upper(node).split_whitespace().nth(2) == Some("INCLUDE");
+    let in_block = cobaltite_core::trees::copy_left_in_block(node).filter(|_| is_left(node) && !node.is_node_named("copyStatement"));
     let how = if node.is_node_named("replaceStatement") {
         "it was not done: that needs --preprocess, or a project without expand = false"
     } else if is_left(node) || is_include() {
@@ -159,7 +160,7 @@ pub(crate) fn missing(node: &Tree) -> String {
     } else {
         return format!("something is missing here: {}", text_of(node));
     };
-    format!("something is missing here: {} ({how})", shortened(node))
+    format!("something is missing here: {} ({how})", in_block.unwrap_or_else(|| shortened(node)))
 }
 
 /// An error for each place of a program where something is missing.

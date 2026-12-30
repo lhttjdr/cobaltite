@@ -20,7 +20,7 @@ use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldC
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
-use cobaltite_rules::pro_cobol_text::{blocks_not_read, said_of_block};
+use cobaltite_rules::pro_cobol_text::{blocks_not_read, copy_in_blocks_of_db2, said_of_block};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
@@ -715,6 +715,10 @@ impl CobolParser {
                     Decision::Accept { notice, .. } => parse.messages().warn(Some(t.clone()), format!("{place}: {}", notice.text)),
                 }
             }
+        }
+        if self.dialect.is_some_and(|d| d.db2) {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)));
         }
         // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
         unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());

@@ -961,7 +961,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions, and first of all for the words,
     // which can differ by release.
     o.rules = o.rules.with_syntax(&own_release.unwrap_or_else(|| o.syntax.full_name()));
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql)).with_db2(o.sql == Some(Precompiler::Db2));
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);

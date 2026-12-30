@@ -21,9 +21,9 @@ use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform
 
 use super::includes_in_comments::{include_in_comment, IncludeInComment};
 use super::old_copy::{Mark, Phrases, Sentence};
-use super::places::Places;
+use cobaltite_cobol::sources::Places;
 use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
-use super::statement::{self, Line};
+use super::statement::{self, Block, InBlock, Line};
 use super::{Problem, ProblemPlace};
 use crate::tokens::columns_for;
 
@@ -60,6 +60,8 @@ pub struct CopyInclude {
     warned_of_both: bool,
     /// Where comment-entries are.
     places: Places,
+    /// Where a block of EXEC is, in which COPY can be a word of its own.
+    block: Block,
     /// Micro Focus: where each COPY with REPLACING is which was done.
     with_replacing: Vec<Position>,
     /// Micro Focus: the text to replace of each of their phrases, in words, for OLDCOPY.
@@ -100,6 +102,7 @@ impl CopyInclude {
             bad_bytes: Default::default(),
             warned_of_both: false,
             places: Places::default(),
+            block: Default::default(),
             with_replacing: Vec::new(),
             operands: Vec::new(),
             with_other_names: Vec::new(),
@@ -214,7 +217,17 @@ impl CopyInclude {
                 return self.pending.pop_front();
             }
 
-            let Some(copy_statement) = statement::get_dotted_statement(self.source.as_mut(), &mut line) else {
+            let found = match self.block.inside {
+                true => match self.block.copy_in(self.source.as_mut(), &mut line) {
+                    InBlock::Statement(statement) => Some(statement),
+                    InBlock::Word(alone) => {
+                        self.word_of_block(&mut line, alone);
+                        return self.pending.pop_front();
+                    }
+                },
+                false => statement::get_dotted_statement(self.source.as_mut(), &mut line),
+            };
+            let Some(copy_statement) = found else {
                 // The COPY statement could not be detected in full.
                 self.pending.extend(line);
                 return self.pending.pop_front();
@@ -226,6 +239,7 @@ impl CopyInclude {
             else {
                 // Probably a malformed COPY statement. (Java dropped it.)
                 self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&copy_statement)), &copy_statement));
+                self.see_all(&copy_statement);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
@@ -237,11 +251,30 @@ impl CopyInclude {
             } else {
                 // The statement goes on as program text, whose parse finds what it uses.
                 self.dialect_uses.truncate(uses_before);
+                self.see_all(&copy_statement);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
             }
         }
+    }
+
+    /// A statement which stays in the text.
+    fn see_all(&mut self, statement: &[Data]) {
+        statement.iter().filter_map(|d| d.as_token()).for_each(|t| self.block.see(t));
+    }
+
+    /// COPY at the start of the line is a word of the block which it is in: only the word is taken. Where all that follows it up to END-EXEC
+    /// is one name, it may be meant as a COPY statement without its period, and that is told.
+    fn word_of_block(&mut self, line: &mut Line, alone: Option<String>) {
+        if let (Some(name), Some(copy)) = (alone, line.front().and_then(|d| d.as_token())) {
+            let text = format!("COPY {name} before END-EXEC has no period, so it is text of the block and no COPY statement");
+            self.problems.push(Problem::of_token(text, copy));
+        }
+        let word: Vec<Data> = line.pop_front().into_iter().collect();
+        self.see_all(&word);
+        self.pending.extend(word);
+        self.unshift_all(std::mem::take(line));
     }
 
     /// The rest of a line may hold another COPY statement.
@@ -281,6 +314,7 @@ impl CopyInclude {
             let mut d = line.pop_front().unwrap();
             if let Data::Token(t) = &d {
                 self.places.see(t);
+                self.block.see(t);
             }
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::data::{Position, Tag, TokenRef};
-use cobaltite_core::trees::{ReplacedText, Tree};
+use cobaltite_core::trees::{copy_left_in_block, ReplacedText, Tree};
 
 /// Whether a token has its place in a copybook of COPY, `-INC` or `++INCLUDE`, not in a member of EXEC SQL INCLUDE.
 fn has_place_in_copybook(t: &TokenRef) -> bool {
@@ -347,14 +347,18 @@ pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<
     let mut found: Vec<(String, bool)> = Vec::new();
     for block in blocks(tree) {
         let by_copybook = || statements.rewritten(&block).into_iter().find(|u| u.how == How::ByCopybook);
-        let Some(unread) = statements.unread(&block).or_else(by_copybook) else { continue };
+        let at = || block.start_position().map(|p| line_of(&p)).unwrap_or_default();
+        let Some(unread) = statements.unread(&block).or_else(by_copybook) else {
+            // One which was not done: without preprocessing, or its copybook is missing.
+            found.extend(copy_left_in_block(&block).map(|copy| (format!("EXEC SQL at {} with {copy} in it", at()), false)));
+            continue;
+        };
         let words = words(&block);
         // Where REPLACE wrote over the line, no word of the block may have its place there.
         if words.iter().any(is_told) || !told.is_empty() && unread.replace.is_some() {
             continue;
         }
         let kind = words.iter().take(2).map(|t| t.text().to_uppercase()).collect::<Vec<_>>().join(" ");
-        let at = || block.start_position().map(|p| line_of(&p)).unwrap_or_default();
         let what = match unread.how {
             How::Copied => format!("{kind} in the text of a copybook of COPY ({})", unread.copied_word()),
             How::Written => format!("{kind} written by {}", unread.place()),
@@ -385,6 +389,22 @@ pub fn said_of_block(what: &str, by_copybook: bool) -> String {
         "not supported: {what}, which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\", {neither} (Programmer's Guide \
          26, 2.2.8, GUID-0499C071; 10.2, 2-10); {remedy}"
     )
+}
+
+/// Why a program for Db2 is refused which has a COPY statement between EXEC SQL and END-EXEC, done or not: the first one, and in how many
+/// more blocks. A block which REPLACING of a COPY around it writes whole has none.
+pub fn copy_in_blocks_of_db2(tree: &Rc<Tree>) -> Option<String> {
+    let copy_in = |block: &Rc<Tree>| all_below(block, "copyStatement").first().map(|c| c.program_text().split_whitespace().collect::<Vec<_>>().join(" ")).or_else(|| copy_left_in_block(block));
+    let found: Vec<(String, String)> = all_below(tree, "execSQLStatement").iter().filter_map(|b| Some((copy_in(b)?, b.start_position().map(|p| line_of(&p)).unwrap_or_default()))).collect();
+    let (copy, at) = found.first()?;
+    let more = match found.len() {
+        1 => String::new(),
+        n => format!(" (and in {} more)", n - 1),
+    };
+    Some(format!(
+        "not supported: {copy} in the block of EXEC SQL at {at}{more}: between EXEC SQL and END-EXEC \"COBOL statements, such as COPY or REPLACE, are not allowed\" \
+         (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289); write the text of the copybook in the block"
+    ))
 }
 
 /// The blocks which Pro*COBOL translates.

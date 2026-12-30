@@ -23,7 +23,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 | `crates/cobaltite-parser/src/preprocessing/replace.rs` | Finds REPLACE and REPLACE OFF |
 | `crates/cobaltite-parser/src/preprocessing/left.rs` | The one message for the statements of a file which was read without preprocessing |
 | `crates/cobaltite-parser/src/preprocessing/includes_in_comments.rs` | `++INCLUDE` in a comment line, with and without preprocessing |
-| `crates/cobaltite-parser/src/preprocessing/places.rs` | Where comment-entries are and where a separately compiled program ends, for COPY and REPLACE |
+| `crates/cobaltite-cobol/src/sources/places.rs` | Where comment-entries are and where a separately compiled program ends, for COPY and REPLACE |
 | `crates/cobaltite-cobol/src/sources/sql_comments.rs` | Takes the comments out of EXEC SQL |
 | `crates/cobaltite-parser/src/preprocessing/replacing.rs` | The text-words of the operands, for COPY REPLACING and REPLACE |
 | `crates/cobaltite-cobol/src/sources/replacing.rs` | Compares and replaces |
