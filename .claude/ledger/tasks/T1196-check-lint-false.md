@@ -14,11 +14,11 @@ claims:
   - docs/using/lint.md (en, zh, ja)
 progress: 95
 batch: 302
-updated: 2026-12-30 14:19
+updated: 2026-12-30 14:36
 actual_min: 69
 worktree: /home/demo/Workspaces/koopa-rs-t1196-false-findings
 branch: t1196-false-findings
-commits: [f0cec7f43, ee3870412, 9fb2b9aca, 58a2bbfa5, c89387a6b, 9a24b7f48, 6372ff2ce]
+commits: [f0cec7f43, ee3870412, 9fb2b9aca, 58a2bbfa5, c89387a6b, 9a24b7f48, 6372ff2ce, f9ea78265]
 ---
 
 ## Brief
@@ -44,3 +44,6 @@ studies/found-2026-12-30.md section 2, No. 10: count_items.rs:52 judges DEPENDIN
 - Replies per point: selfcheck/T1196-reply-1.md. Rows added: TLK-048, MDR-585, 586, DFL-957, 958, FML-130, 131.
 - Affected (docs/using/lint.md, "Findings on names with their groups, and on sections used as functions"): lint tells FIL001 anew for FILE STATUS IS G::ST, FLW001 for STOP with a literal which no path reaches, and other remarks (DAT003) in a section used as a function; with such a rule as error a lint which passed fails: test the status, or --rule FIL001=off. Refused before and running now: DEPENDING ON N OF G with ODOSLIDE, MOVE RETURN-CODE TO N OF G without a platform, SET G::C in a user function. The graph loses the read of G, gains the index of SEARCH G::T and has the value of FROM before a section in UNTIL.
 - Open: 15 places may take a reference modification in a subscript for one of the operand (first_below(.., "referenceModifier")): types.rs 536, 825 of c89387a6b; calls.rs 489, 494, 953, 1443, 1755; texts.rs 340, 359, 463, 467; given.rs 115; prototypes.rs 1002; uses.rs 2269; resolve.rs 746. Found by grep, none tried.
+
+### After round 2 (2026-12-30 14:36), tip f9ea78265
+- selfcheck/T1196-reply-2.md. Rows DFL-970 to 987. Affected: only the graph and flow of programs with a section used as a function in UNTIL or VARYING of a PERFORM, which run refuses. The 15 other places are T1242.

@@ -1975,3 +1975,73 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; fini
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
    Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
    Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 59.13s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
+
+running 1 test
+test refused_programs_share_no_object_with_the_others ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.02s
+
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 1 test
+test assumed_rules_are_told_for_a_suite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.35s
+
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Finished `test` profile [optimized] target(s) in 39.10s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+    Finished `test` profile [optimized] target(s) in 0.07s
+
+running 21 tests
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 2.34s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 13 tests
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test syntax_diagram_overview_is_current ... ok
+test diagrams_of_open_esql ... ok
+test diagrams_of_hitachi ... ok
+test diagrams_of_rm ... ok
+test diagrams_of_micro_focus_level_12 ... ok
+test diagrams_of_acucobol ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+test diagrams_of_ibm ... ok
+test diagrams_of_fujitsu ... ok

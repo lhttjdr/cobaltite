@@ -1,0 +1,11 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.21s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1125-design/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_design_page_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
