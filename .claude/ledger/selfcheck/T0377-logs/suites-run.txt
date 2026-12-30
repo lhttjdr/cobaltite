@@ -2130,3 +2130,4 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 commit   ok        0 s
 text     ok        0 s
+check    ok       31 s
