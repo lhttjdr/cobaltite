@@ -135,3 +135,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1203: a header which is refused brings a second, misleading message for each statement with its items, `not supported: R, as it does not have storage of its own, nor is it a parameter`. All dialects, usability.
 - 2026-12-30 T1203: `check` says nothing about RETURNING in a nested program for IBM (6.4 Language Reference, PDF p. 292), nor about ENTRY in a contained program for Micro Focus (HRLHLHPDF902); run refuses both.
 - 2026-12-30 T1242: IBM: the format of a subscript has integer, data-name, index-name and ALL (6.4 Language Reference, PDF p. 102), no function; Cobaltite runs `T (FUNCTION NUMVAL (Q))`. To be read by itself.
+- 2026-12-30 T1217: GnuCOBOL: a file with records of 4 and 8 bytes and ADVANCING has a length before each record with cobc 3.2, ours has none (selfcheck/T1217-logs/gc-lengths.cbl). Wrong bytes in a GC dialect: medium.
+- 2026-12-30 T1213: GnuCOBOL: `>>D` in column 7 of fixed format is not parsed (DBL-084); free format: `D ` in column 1 is text for cobc (DBL-083).
