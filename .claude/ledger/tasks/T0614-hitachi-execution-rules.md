@@ -22,6 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 14:22 → (open) runtime-engineer (code, slices 1, 2a, 2b)
 - 2026-12-30 14:07 → 14:15 internal-designer (design after return 1)
 - 2026-12-30 13:32 → 13:59 internal-designer (design and case table)
 - 2026-12-30 13:11 → 13:26 task-investigator (study corrected, 15 min)
@@ -32,6 +33,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Log
 
+- 2026-12-30 14:22 runtime-engineer: code begun from e641b9a5d; main merged first, commits 1 and 2, then the rest when batch 301 is on main.
 - 2026-12-30 14:21 internal-designer: design corrected after return 2, e641b9a5d: the four points and the words at CLOSE; 164 rows; references checked by script (selfcheck/T0614-logs/design-row-references.log).
 - 2026-12-30 14:15 internal-designer: design corrected after review 1, 955a908f0: all eight points and P20 to P24, 160 rows; also found: CLOSE without room is 90 (H 1085, item 5), not 34; -MinusZero is run.sign-of-zero = "dropped". The search for URR071 is taken in.
 - 2026-12-30 13:59 internal-designer: design handed over, 5f460529e in t0614-hitachi-run: design/hitachi-execution.md, design/cases/hitachi.tsv (144 rows), selfcheck/T0614-design.tsv, logs design-*.log. Found beyond the study: relative and indexed files would run by the statuses of IBM (refused in 2b), SD with a device word has to run, numeric functions wait for the arithmetic (P2, NUMVAL), a contained program for CALL, GC keeps the sign of a zoned zero by zoned-moves. New: evidence kind `standard`, NOT_YET in run.rs, URR070, URR071. Branch hitachi-pages has to be merged first.

@@ -149,3 +149,62 @@ test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... 
 
 test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 390 filtered out; finished in 5.00s
 
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 24.88s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 2 tests
+test answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l ... ok
+test no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 484 filtered out; finished in 1.47s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 28.85s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 2 tests
+test no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 ... ok
+test answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 526 filtered out; finished in 3.78s
+
+test items_never_given_a_value ... ok
+test use_sets_no_file_status_hrlhlhpdfc0c ... ok
+test item_of_disk_from_is_used_hrlhlhpdf209 ... ok
+test records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04 ... ok
+test items_of_json_null_c5huvfm3_redtprn24lllig_ro5pkrtyxxpyrfrc_2cbqw ... ok
+test items_of_files_hrlhlhpdfb02_hrlhlhpdf40i ... ok
+test the_name_of_a_file_by_file_id_hrlhlhpdf40s ... ok
+test host_variables_of_a_prepared_statement ... ok
+test embedded ... ok
+test names_after_returning_hrlhlhpdf804 ... ok
+test start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg ... ok
+test items_used_too_early ... ok
+test parts_of_a_split_key_hrlhlhpdf209_hrlhlhpdfc05_and_delete_file_hrlhlhpdf80c ... ok
+test how_statements_use_names ... ok
+test what_a_loop_evaluates_later ... ok
+test what_stands_before_as_of_invoke_hrlhlhpdf90d ... ok
+test remarks_beside_locators_13_5 ... ok
+test operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602 ... ok
+test arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test values_never_used ... ok
+test data_of_invoke_as_clintr0k_opfwin_18_2_2 ... ok
+test names_after_a_group_hrlhlhclanu045f001 ... ok
+test locators_which_into_fills_13_5 ... ok
+test an_sqlda_without_a_colon_sc27_8859_p1985 ... ok
+test records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 ... ok
+test operands_which_share_storage_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
+
+pool-run: sccache: Compile requests 27 Cache hits 15 Cache misses 2 Non-cacheable calls 9 

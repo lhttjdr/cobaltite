@@ -36,3 +36,12 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; fin
 commit   ok        1 s
 text     ok        0 s
 check    ok        1 s
+clippy   ok       24 s
+rules    ok        8 s
+tests    ok        0 s
+
+precheck of 99e678d3c against c486444a7: ok (34 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+pool-run: sccache: Compile requests 44 Cache hits 0 Cache misses 0 Non-cacheable calls 44 
+exit 0

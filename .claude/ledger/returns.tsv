@@ -777,3 +777,5 @@ batch	task	first review	cause of each return
 303	T1125	return	design: a rule right for one group of statements taken for all
 302	T0614	return	design round 2: references to rows after a renumbering
 302	T1196	return	code round 2: a condition wider than its comment, one of four places tried
+303	T1182	pass	design round 3, both parts
+302	T0614	pass	design round 3
