@@ -71,3 +71,36 @@ MF a4 | WAIT FOR P1 STATUS C7 |  | want const
 MF a5 | ACCEPT C7 |  | want const 
 MF a6 | SUBTRACT CORRESPONDING G1 FROM G2 |  | want corr 
 HITACHI w1 | ACCEPT A FROM WINDOW | any:A | want win 
+# second set
+IBM j1 | JSON GENERATE DOCU FROM G1 COUNT N NAME OF X OF G1 IS "x" SUPPRESS Y OF G1 WHEN SPACES | read:G1 write:DOCU write:N | want r:G1 
+IBM j2 | JSON PARSE DOCU INTO G1 NAME OF X OF G1 IS "x" SUPPRESS Y OF G1 | read:DOCU write:G1 write:G1.Y | want w:G1 
+IBM j3 | JSON PARSE DOCU INTO G1 IGNORING JSON NULL FOR X OF G1 | read:DOCU write:G1 | want w:G1 
+IBM x1 | XML GENERATE DOCU FROM G1 NAME OF X OF G1 IS "x" TYPE OF Y OF G1 IS ATTRIBUTE SUPPRESS X OF G1 WHEN SPACES | read:G1 write:DOCU | want r:G1 
+MF u1 | DISPLAY A UPON CRT | read:A | want r:A 
+MF p1 | PERFORM 100 |  | want  
+MF g1 | GO TO 100 |  | want  
+MF cu | ACCEPT A AT LINE N CURSOR M | read:M read:N write:A | want rw 
+MF rk | REWRITE R1 FROM A KEY B | read:A read:B write(i):FS1 write:R1 | want r 
+MF wk | WRITE R1 FROM A KEY B | read:A read:B write(i):FS1 write:R1 | want r 
+MF ss | ACCEPT A AT 0101 WITH PROMPT CHARACTER IS B FOREGROUND-COLOR N | read:B read:N write:A | want r 
+MF sc | SEND CDO FROM A WITH B BEFORE ADVANCING N LINES | read:A read:B read:N | want r 
+MF t1 | START THREAD "S" USING A RETURNING P1 STATUS N |  | want w | PARSE real/MF/src/C008.cbl: error: 46:14: Incomplete parse. Last successful match: str < alphanu
+MF t2 | START "S" USING A RETURNING P1 STATUS N | read:A write:N write:P1 | want w:P1 w:N 
+MF aw | WAIT FOR P1 RETURNING P2 STATUS N | any:N any:P2 | want any 
+RM cu | ACCEPT A LINE N CURSOR M | read:M read:N write:A | want rw 
+ACU cu | ACCEPT A LINE N CURSOR M ON EXCEPTION O CONTINUE | read:M read:N read:O write:A ;  | want rw, w 
+ACU ck | ACCEPT A LINE N CONTROL KEY IN O | read:N write:A | want w:O 
+ACU pr | ACCEPT A LINE N PROMPT CHARACTER IS B COLOR IS M | read:B read:M read:N write:A | want r 
+ACU bt | ACCEPT A LINE N BEFORE TIME M | read:M read:N write:A | want r 
+ACU si | ACCEPT A LINE N SIZE M | read:M read:N write:A | want r 
+ACU co | ACCEPT A LINE N CONTROL B | read:B read:N write:A | want r 
+ACU ds | DISPLAY A LINE N CURSOR M | read:A read:M read:N | want r 
+ACU sz | START F2 KEY >= K2 SIZE N | any(i):R2.A2 read:N read:R2.K2 write(i):FS2 | want r:N 
+ACU sc | ACCEPT DOCU FROM SCREEN SIZE |  | want w | PARSE real/ACU/src/C008.cbl: error: 46:25: Incomplete parse. Last successful match: managedStart
+ACU st | SEND A TO THREAD B | read:A read:B | want r 
+FUJITSU rk | READ F2 KEY IS K2 A2 | read:R2.A2 read:R2.K2 write(i):FS2 write(i):R2 | want r 
+HITACHI pc | SEND CDO PAGE CONTROL IS A | read:A | want r 
+GC on | ACCEPT A LINE N ON EXCEPTION O CONTINUE | read:N read:O write:A ;  | want w 
+IBM j4 | JSON PARSE DOCU INTO G1 SUPPRESS Y OF G1 | read:DOCU write:G1 write:G1.Y | want not Y 
+IBM j5 | JSON GENERATE DOCU FROM G1 INDICATING X OF G1 IS JSON NULL USING A | read:A read:G1 read:G1.X write:DOCU | want r 
+MF j4 | JSON PARSE DOCU INTO G1 SUPPRESS Y OF G1 | read:DOCU write:G1 write:G1.Y | want not Y 

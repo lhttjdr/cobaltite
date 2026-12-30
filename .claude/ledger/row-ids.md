@@ -186,8 +186,8 @@
 | OWP | 001 to 095 | T1242 |
 | RIF | 053 to 078 | T1187 |
 | DFL | 993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063 | T1271 |
-| DFL | 1012 to 1027, 1032 to 1034, 1050 to 1054 | T1268 |
-| RDS | 012 to 028 | T1268 |
+| DFL | 1012 to 1027, 1032 to 1034, 1050 to 1054, 1064 to 1067 | T1268 |
+| RDS | 012 to 030 | T1268 |
 | IDX | 001 to 037 (new table index) | T1191 |
 | PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
 | OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
@@ -203,13 +203,13 @@
 | UBY | 020 to 097 | T1256 |
 | GCX | 001 to 087 (new table gc-comp5-characters) | T1253 |
 | UDT | 079 (point) | T1256 |
-| KGFILE | 019 to 023 | T1193 |
+| KGFILE | 019 to 024 | T1193 |
 | CALLS | 1650 to 1653 | T1193 |
 | PGA | 180 to 196 | T1193 |
 | DAT | 910 to 927 | T1193 |
-| OES | 095 to 100 | T1193 |
-| MDR | 590 to 627 | T1195 |
-| PHV | 420 to 431 | T1190 |
+| OES | 095 to 105 | T1193 |
+| MDR | 590 to 628 | T1195 |
+| PHV | 420 to 438 | T1190 |
 | CALLS | 1720 to 1732 | T1188 |
 | CALLS | 1740 to 1756 | T1227 (1753 to 1755: its second part) |
 | FILES | 1300 to 1321 | T1258 |

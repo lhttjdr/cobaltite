@@ -1,33 +1,253 @@
-entry and SQL	dialect	Pro*COBOL	run	compiled	java	check	lint	graph	expected	row
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	IBM	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	GC	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	12.1	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-420
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	IBM	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-420
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	GC	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-420
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	10.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-420
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	8.0.5	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-420
-01 A PIC X(5) JUSTIFIED RIGHT., INTO :A	MF	1.8	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j1.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j1.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	accepted: the message book of its time has no message	PHV-422
-the same with JUST	MF	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j2.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j2.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-the same with JUST	MF	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j2.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j2.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-423
-05 A ... JUST in G, INTO :G	MF	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j3.cbl:9:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j3.cbl:9:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-05 A ... JUST in G, INTO :G	MF	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j3.cbl:9:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j3.cbl:9:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-425
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	12.1	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	valid from 12.1 on; the text at the left (inferred), as today	PHV-137, 421
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-424
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	10.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-424
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	8.0.5	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	refused before the run, PCB-00214	PHV-424
-01 A ... JUST VALUE "AB"., VALUES (:A)	MF	1.8	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j5.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j5.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	accepted: the message book of its time has no message	PHV-422
-01 A PIC X(5)., INTO :A	MF	default (26)	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j0.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j0.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	right today	none: no clause, runs as before
-01 A PIC X(5)., INTO :A	MF	11.2	0: [AB ]	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j0.cbl:8:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j0.cbl:8:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	right today	none: no clause, runs as before
-A with JUST, no SQL uses it	MF	default (26)	3: j7.cbl:9:12: the description of the input has no answer for SELECT 1 INTO :B FROM EMP	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j7.cbl:9:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j7.cbl:9:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	right today	PHV-426
-A with JUST, no SQL uses it	MF	11.2	3: j7.cbl:9:12: the description of the input has no answer for SELECT 1 INTO :B FROM EMP	runs 3: /home/demo/.cobaltite/scratch-moved/T1190/p/j7.cbl:9:12: EXEC SQL is only executed with a description of the input, which has what it gives	0: translated	0:	1: T1190/p/j7.cbl:9:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]	0: whole	right today	PHV-426
-REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	done	PHC-075 to 083, 087
-REPLACE in a group, a level 78, beside the item	MF, IBM, GC	all	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	refused as USR013 (by reading, 613d7d388 and 1863081aa; rows ok)	done	PHC-075 to 083, 087
-+ WHERE, USING, PREPARE FROM, CONNECT, a block, CALL, an element of a table	MF	11.2	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	refused	PHV-424
-+ :G.A beside C JUST; REDEFINES in :G; level 66; a type with JUST	MF	11.2	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	accepted	PHV-426
-+ VARYING; VARCHAR=YES	MF	11.2	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	refused; accepted	PHV-429
-+ OpenESQL, Db2, HiRDB	MF	none	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	accepted	PHV-427
-+ REPLACE or COPY writes the clause	MF	11.2	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	one message	PHV-431
-+ what to do: VARYING and MOVE	MF, IBM, GC	8.0.5, 11.2, 26	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	taken (selfcheck/T1190-logs/design-today.log)	[   AB]	PHV-428
+entry and SQL	dialect	Pro*COBOL	check	run	java, translated	java, run	compiled	graph	expected	row
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	as with 12.1, no refusal told (design-graph.log)	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	[AB   ] 000000000	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	not tried	refused, PCB-00214	PHV-420
+the same, JUST	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-423
+the same, JUST	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-423
+the same, JUST	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-423
+VALUES (:A)	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	as with 12.1, no refusal told (design-graph.log)	refused, PCB-00214	PHV-424
+VALUES (:A)	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	[AB   ] 000000000	not tried	not tried	refused, PCB-00214	PHV-424
+VALUES (:A)	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	not tried	refused, PCB-00214	PHV-424
+WHERE E = :A	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+WHERE E = :A	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+WHERE E = :A	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+EXECUTE S USING :A	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+EXECUTE S USING :A	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+EXECUTE S USING :A	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+PREPARE S FROM :A	MF	11.2	0: nothing told	0: [DELETE FROM EMP     ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+PREPARE S FROM :A	IBM	11.2	0: nothing told	0: [DELETE FROM EMP     ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+PREPARE S FROM :A	GC	11.2	0: nothing told	0: [DELETE FROM EMP     ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CONNECT :A	MF	11.2	0: nothing told	0: [SCOTT/TIGER] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CONNECT :A	IBM	11.2	0: nothing told	0: [SCOTT/TIGER] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CONNECT :A	GC	11.2	0: nothing told	0: [SCOTT/TIGER] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+a block with INTO :A	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+a block with INTO :A	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+a block with INTO :A	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CALL P(:A)	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CALL P(:A)	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+CALL P(:A)	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+INTO :A, a host table	MF	11.2	0: nothing told	0: [AB   ][C    ]+000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+INTO :A, a host table	IBM	11.2	0: nothing told	0: [AB   ][C    ]000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+INTO :A, a host table	GC	11.2	0: nothing told	0: [AB   ][C    ]+000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+INTO :G with A in it	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G with A in it	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	[AB   ] 000000000	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G with A in it	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	[AB   ] +000000000	not tried	not tried	refused, PCB-00214	PHV-425
+VALUES (:G) with A in it	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+VALUES (:G) with A in it	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+VALUES (:G) with A in it	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G.A	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G.A	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G.A	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-425
+INTO :G.N beside A	MF	11.2	0: nothing told	0: 007	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :G.N beside A	IBM	11.2	0: nothing told	0: 007	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :G.N beside A	GC	11.2	0: nothing told	0: 007	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :G, A redefines B in it	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :G, A redefines B in it	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :G, A redefines B in it	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+INTO :A, PIC X(5) VARYING JUST	MF	11.2	0: nothing told	0: [AB   ]+0002	0: translated	[AB   ]+0002	not tried	not tried	refused, PCB-00214	PHV-429
+INTO :A, PIC X(5) VARYING JUST	IBM	11.2	0: nothing told	0: [AB   ]0002	0: translated	[AB   ]0002	not tried	not tried	refused, PCB-00214	PHV-429
+INTO :A, PIC X(5) VARYING JUST	GC	11.2	0: nothing told	0: [AB   ]+0002	0: translated	[AB   ]+0002	not tried	not tried	refused, PCB-00214	PHV-429
+level 49, VARCHAR=YES, without JUST	MF	11.2	0: nothing told	0: [AB   ]+0002	0: translated	not tried	not tried	not tried	as today	PHV-429
+level 49, VARCHAR=YES, without JUST	IBM	11.2	0: nothing told	0: [AB   ]0002	0: translated	not tried	not tried	not tried	as today	PHV-429
+level 49, VARCHAR=YES, without JUST	GC	11.2	0: nothing told	0: [AB   ]+0002	0: translated	not tried	not tried	not tried	as today	PHV-429
+level 49, VARCHAR=YES, JUST at the text	MF	11.2	0: nothing told	1: t-v49j.cbl:10:40: not supported: A	1: t-v49j.cbl:10:40: not supported: A	not tried	not tried	not tried	as today	PHV-429
+level 49, VARCHAR=YES, JUST at the text	IBM	11.2	0: nothing told	1: t-v49j.cbl:10:40: not supported: A	1: t-v49j.cbl:10:40: not supported: A	not tried	not tried	not tried	as today	PHV-429
+level 49, VARCHAR=YES, JUST at the text	GC	11.2	0: nothing told	1: t-v49j.cbl:10:40: not supported: A	1: t-v49j.cbl:10:40: not supported: A	not tried	not tried	not tried	as today	PHV-429
+EXEC SQL VAR A alone	MF	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL VAR A alone	IBM	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL VAR A alone	GC	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL VAR A and VALUES (:A)	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-432
+EXEC SQL VAR A and VALUES (:A)	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-432
+EXEC SQL VAR A and VALUES (:A)	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-432
+no SQL uses A	MF	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-426
+no SQL uses A	IBM	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-426
+no SQL uses A	GC	11.2	0: nothing told	0: [AB   ]	0: translated	not tried	not tried	not tried	as today	PHV-426
+level 66 over A	MF	11.2	0: nothing told	0: [AB   ] +000000000	1: t-renames.cbl:10:12: not supported in Java: CALL with A	not tried	not tried	not tried	as today	PHV-426
+level 66 over A	IBM	11.2	0: nothing told	0: [AB   ] 000000000	1: t-renames.cbl:10:12: not supported in Java: CALL with A	not tried	not tried	not tried	as today	PHV-426
+level 66 over A	GC	11.2	0: nothing told	0: [AB   ] +000000000	1: t-renames.cbl:10:12: not supported in Java: CALL with A	not tried	not tried	not tried	as today	PHV-426
+A of a type with JUST	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+A of a type with JUST	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+A of a type with JUST	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-426
+the word in a comment, a literal, a name	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-423
+the word in a comment, a literal, a name	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	as today	PHV-423
+the word in a comment, a literal, a name	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	as today	PHV-423
+A in a copybook of COPY	MF	11.2	0: t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	not tried	not tried	as with 12.1, no refusal told (design-graph.log)	the refusal of COPY alone	PHV-431
+A in a copybook of COPY	IBM	11.2	0: t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	not tried	not tried	not tried	the refusal of COPY alone	PHV-431
+A in a copybook of COPY	GC	11.2	0: t-copy.cbl:8:46: uncertain: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	1: t-copy.cbl:8:46: not supported: the host variable A, declared in a copybook of COPY (TJ.cpy: line 1), which Pro*COBOL does not read: "Copy statements 	not tried	not tried	not tried	the refusal of COPY alone	PHV-431
+REPLACE writes JUST (local program older than USR013)	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	USR013 alone	PHV-431
+REPLACE writes JUST (local program older than USR013)	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	USR013 alone	PHV-431
+REPLACE writes JUST (local program older than USR013)	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	USR013 alone	PHV-431
+VALUES (:A), never reached	MF	11.2	0: nothing told	0: X / t-dead.toml: not used: the answer in line 2	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-430
+VALUES (:A), never reached	IBM	11.2	0: nothing told	0: X / t-dead.toml: not used: the answer in line 2	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-430
+VALUES (:A), never reached	GC	11.2	0: nothing told	0: X / t-dead.toml: not used: the answer in line 2	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-430
+A GLOBAL, used in a contained program	MF	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-433
+A GLOBAL, used in a contained program	IBM	11.2	0: nothing told	0: [AB   ] 000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-433
+A GLOBAL, used in a contained program	GC	11.2	0: nothing told	0: [AB   ] +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-433
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	1.8	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-422
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	8.0.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	8.1.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	8.1.6	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	8.1.7	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	9.0	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	9.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	10.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	10.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	11.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	12.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+INTO :A of SELECT, JUSTIFIED RIGHT	MF	default (26)	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+VALUES (:A)	MF	1.8	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-422
+VALUES (:A)	MF	8.0.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	8.1.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	8.1.6	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	8.1.7	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	9.0	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	9.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	10.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+VALUES (:A)	MF	10.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+VALUES (:A)	MF	11.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+VALUES (:A)	MF	12.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+VALUES (:A)	MF	default (26)	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+INTO :G with A in it	MF	1.8	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-422
+INTO :G with A in it	MF	8.0.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	8.1.5	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	8.1.6	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	8.1.7	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	9.0	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	9.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	10.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+INTO :G with A in it	MF	10.2	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-420
+INTO :G with A in it	MF	11.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-438
+INTO :G with A in it	MF	12.1	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+INTO :G with A in it	MF	default (26)	0: nothing told	0: [AB   ] +000000000	not tried	not tried	not tried	not tried	as today	PHV-421
+what to do, INTO: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	0: translated	[   AB] 000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	0: translated	[ABCDE] 000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	IBM	11.2	0: nothing told	0: [ZZZZZ] 000001403	0: translated	[ZZZZZ] 000001403	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	GC	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-428
+what to do, FETCH: "AB", NULL, "C"	MF	11.2	0: nothing told	0: [   AB] +000000000 / [     ] +000000000 / [    C] +000000000	0: translated	[   AB] +000000000/[     ] +000000000/[    C] +000000000	not tried	not tried	as run	PHV-428
+what to do, FETCH: "AB", NULL, "C"	IBM	11.2	0: nothing told	0: [   AB] 000000000 / [     ] 000000000 / [    C] 000000000	0: translated	[   AB] 000000000/[     ] 000000000/[    C] 000000000	not tried	not tried	as run	PHV-428
+what to do, FETCH: "AB", NULL, "C"	GC	11.2	0: nothing told	0: [   AB] +000000000 / [     ] +000000000 / [    C] +000000000	0: translated	[   AB] +000000000/[     ] +000000000/[    C] +000000000	not tried	not tried	as run	PHV-428
+what to do, INTO a table: "AB", NULL, no third row	MF	11.2	0: nothing told	0: [   AB][     ][ZZZZZ]+000001403	0: r-table.cbl:16:20: note: I can lose the first digits of a large number here	[   AB][     ][ZZZZZ]+000001403	not tried	not tried	as run	PHV-436
+what to do, INTO a table: "AB", NULL, no third row	IBM	11.2	0: nothing told	0: [   AB][     ][ZZZZZ]000001403	0: r-table.cbl:16:20: note: I can lose the first digits of a large number here	[   AB][     ][ZZZZZ]000001403	not tried	not tried	as run	PHV-436
+what to do, INTO a table: "AB", NULL, no third row	GC	11.2	0: nothing told	0: [   AB][     ][ZZZZZ]+000001403	0: r-table.cbl:16:20: note: I can lose the first digits of a large number here	[   AB][     ][ZZZZZ]+000001403	not tried	not tried	as run	PHV-436
+what to do, INTO a group	MF	11.2	0: nothing told	0: [007][   AB] +000000000	0: translated	[007][   AB] +000000000	not tried	not tried	as run	PHV-437
+what to do, INTO a group	IBM	11.2	0: nothing told	0: [007][   AB] 000000000	0: translated	[007][   AB] 000000000	not tried	not tried	as run	PHV-437
+what to do, INTO a group	GC	11.2	0: nothing told	0: [007][   AB] +000000000	0: translated	[007][   AB] +000000000	not tried	not tried	as run	PHV-437
+what to do, VALUES: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	0: translated	[   AB] 000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	0: translated	[ABCDE] 000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: spaces	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: spaces	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: spaces	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: NULL	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: NULL	IBM	11.2	0: nothing told	0: [   AB] 000000000	0: translated	[   AB] 000000000	not tried	not tried	as run	PHV-434
+what to do, VALUES: NULL	GC	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-434
+what to do, WHERE	MF	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, WHERE	IBM	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, WHERE	GC	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, IN	MF	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, IN	IBM	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, IN	GC	11.2	0: nothing told	0: [   AB] X	0: translated	[   AB] X	not tried	not tried	as run	PHV-434
+what to do, VALUES of a table	MF	11.2	0: nothing told	0: [   AB][    C]+000000000	0: s-table.cbl:13:20: note: I can lose the first digits of a large number here	[   AB][    C]+000000000	not tried	not tried	as run	PHV-436
+what to do, VALUES of a table	IBM	11.2	0: nothing told	0: [   AB][    C]000000000	0: s-table.cbl:13:20: note: I can lose the first digits of a large number here	[   AB][    C]000000000	not tried	not tried	as run	PHV-436
+what to do, VALUES of a table	GC	11.2	0: nothing told	0: [   AB][    C]+000000000	0: s-table.cbl:13:20: note: I can lose the first digits of a large number here	[   AB][    C]+000000000	not tried	not tried	as run	PHV-436
+what to do, VALUES of a group	MF	11.2	0: nothing told	0: [007][   AB]+000000000	0: translated	[007][   AB]+000000000	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	IBM	11.2	0: nothing told	0: [007][   AB]000000000	0: translated	[007][   AB]000000000	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	GC	11.2	0: nothing told	0: [007][   AB]+000000000	0: translated	[007][   AB]+000000000	not tried	not tried	as run	PHV-437
+what to do, PREPARE FROM	MF	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
+what to do, PREPARE FROM	IBM	11.2	0: nothing told	0: 000000000	0: translated	000000000	not tried	not tried	as run	PHV-434
+what to do, PREPARE FROM	GC	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
+what to do, USING	MF	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
+what to do, USING	IBM	11.2	0: nothing told	0: 000000000	0: translated	000000000	not tried	not tried	as run	PHV-434
+what to do, USING	GC	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
+what to do, CONNECT	MF	11.2	0: nothing told	0: [SCOTT/TIGER ]+0011 +000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]+0011 +000000000	not tried	not tried	as run	PHV-434
+what to do, CONNECT	IBM	11.2	0: nothing told	0: [SCOTT/TIGER ]0011 000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]0011 000000000	not tried	not tried	as run	PHV-434
+what to do, CONNECT	GC	11.2	0: nothing told	0: [SCOTT/TIGER ]+0011 +000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]+0011 +000000000	not tried	not tried	as run	PHV-434
+what to do, a block: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	0: translated	[   AB] 000000000	not tried	not tried	as run	PHV-435
+what to do, a block: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	0: translated	[ABCDE] 000000000	not tried	not tried	as run	PHV-435
+what to do, a block: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-435
+what to do, a block: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: NULL	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: NULL	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-435
+what to do, a block: NULL	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block: no row	MF	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-435
+what to do, a block: no row	IBM	11.2	0: nothing told	0: [ZZZZZ] 000001403	0: translated	[ZZZZZ] 000001403	not tried	not tried	as run	PHV-435
+what to do, a block: no row	GC	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-435
+what to do, a block which leaves A as sent	MF	11.2	0: nothing told	0: [   XY] +000000000	0: translated	[   XY] +000000000	not tried	not tried	as run	PHV-435
+what to do, a block which leaves A as sent	IBM	11.2	0: nothing told	0: [   XY] 000000000	0: translated	[   XY] 000000000	not tried	not tried	as run	PHV-435
+what to do, a block which leaves A as sent	GC	11.2	0: nothing told	0: [   XY] +000000000	0: translated	[   XY] +000000000	not tried	not tried	as run	PHV-435
+what to do, INTO: "AB"	MF	8.0.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	8.1.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	8.1.6	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	8.1.7	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	9.0	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	9.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	10.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	10.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	11.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	12.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: "AB"	MF	default (26)	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	8.0.5	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	8.1.5	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	8.1.6	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	8.1.7	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	9.0	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	9.2	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	10.1	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	10.2	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	11.1	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	12.1	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: NULL	MF	default (26)	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	8.0.5	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	8.1.5	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	8.1.6	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	8.1.7	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	9.0	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	9.2	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	10.1	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	10.2	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	11.1	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	12.1	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, INTO: no row	MF	default (26)	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, VALUES: "AB"	MF	8.0.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	8.1.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	8.1.6	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	8.1.7	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	9.0	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	9.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	10.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	10.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	11.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	12.1	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES: "AB"	MF	default (26)	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, VALUES of a group	MF	8.0.5	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	8.1.5	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	8.1.6	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	8.1.7	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	9.0	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	9.2	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	10.1	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	10.2	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	11.1	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	12.1	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, VALUES of a group	MF	default (26)	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+VALUES (:A) with OpenESQL, Db2, HiRDB	MF	none	0: nothing told (design-today.log)	not tried	not tried	not tried	not tried	not tried	as today	PHV-427
+REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	refused as USR013, by reading	not tried	not tried	not tried	not tried	not tried	done	PHC-075 to 083, 087

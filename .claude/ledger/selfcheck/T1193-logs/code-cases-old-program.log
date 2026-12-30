@@ -1,0 +1,35 @@
+# each program of the case files with the local program of main of 12-30 12:41 and the grammars of the branch, the rule for quoted words written out for ADDRESS OF and ENTRY; NO = needs the Rust code of the branch
+DAT-637 NO (1, '', ['M.cbl:10:12: not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V']) | java 1 ITIALIZE of V, in which V1 would have to ke
+DAT-638 NO (1, '', ['M.cbl:10:12: not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V']) | java 1 ITIALIZE of V, in which V1 would have to ke
+DAT-910 NO (1, '', ['M.cbl:23:12: not yet: INITIALIZE of A, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of A', 'M.cbl:23:14: not yet: INITIALIZE of B, in which V1 w
+DAT-911 NO (1, '', ['M.cbl:11:12: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G', 'M.cbl:13:12: not yet: INITIALIZE of G, in which V1 w
+DAT-912 NO (1, '', ['M.cbl:10:12: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G']) | java 1 ITIALIZE of G, in which V1 would have to ke
+DAT-913 NO (1, '', ['M.cbl:9:12: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G']) | java 1 ITIALIZE of G, in which V1 would have to kee
+DAT-914 OK  | java 1 1, which shares its storage and whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change items beside V1 
+DAT-915 NO (1, '', ['M.cbl:11:12: not yet: INITIALIZE of G, in which FILLER would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G']) | java 1 LIZE of G, in which FILLER would have t
+DAT-916 NO (1, '', ['M.cbl:22:12: not yet: INITIALIZE of L, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of L']) | java 1 ITIALIZE of L, in which V1 would have to ke
+DAT-918 NO (1, '', ['M.cbl:11:12: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G']) | java 1 ITIALIZE of G, in which V1 would have to ke
+DAT-919 NO (1, '', ['M.cbl:10:12: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T9 is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G']) | java 1 TIALIZE of G, in which V1 would have to ke
+DAT-920 OK  | java 0 
+DAT-921 OK  | java 0 
+DAT-922 OK  | java 0 
+DAT-923 OK  | java 1  the type itself; bfc1742953038379 allows CONSTANT with TYPEDEF); [unspecified] in cobaltite.toml or --unspecified UDT075=<level> accepts it with unguaranteed) 
+DAT-924 OK  | java 1 M.cbl:5:15: GLOBAL cannot be given beside TYPEDEF 
+DAT-925 NO (1, '', ['M.cbl:7:9: CONSTANT is not defined']) | java 1 M.cbl:7:9: CONSTANT is not defined 
+DAT-926 OK  | java 0 
+DAT-927 OK  | java 0 
+DAT-542 NO (1, '', ['M.cbl:7:13: CONSTANT is not defined', 'M.cbl:8:9: CONSTANT is not defined']) | java 1 M.cbl:7:13: CONSTANT is not defined M.cbl:8:9: CONSTANT is not defined 
+PGA-052 OK  | java 0 
+PGA-134 NO (1, '', ['M.cbl:7:44: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING PROGRAM-POINTER needs']) | java 1 M.cbl:7:44: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING PROGRAM-POINTER needs 
+PGA-183 OK (0, 'NM\n', ['M.cbl:12:1: warning: ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)']) | java 1 of that name was given, so its value is NULL (HRLHLHCLANU045F012) M.cbl:10:29: not sup
+PGA-184 OK  | java 0 
+PGA-185 OK  | java 0 
+PGA-186 OK  | java 0 
+PGA-187 OK  | java 1 M.cbl:9:6: the address of a program cannot be compared with that of data 
+PGA-188 OK  | java 1 od < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 9:39. Could not parse M.cbl 
+PGA-190 OK (0, 'T\nO\n', ['warning: ADDRESS OF PROGRAM NM: no separate program "NOPE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)']) | java 1 M.cbl:11:29: not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a conditi
+PGA-192 NO (1, '', ['M.cbl:11:48: ADDRESS OF PROGRAM NM is not a pointer, which REPLACING PROGRAM-POINTER needs']) | java 1 M.cbl:11:48: ADDRESS OF PROGRAM NM is not a pointer, which REPLACING PROGRAM-POINTER needs 
+PGA-193 NO (1, '', ['M.cbl:8:44: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING PROGRAM-POINTER needs']) | java 1 M.cbl:8:44: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING PROGRAM-POINTER needs 
+PGA-194 NO (1, '', ['M.cbl:8:40: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING DATA-POINTER needs']) | java 1 M.cbl:8:40: ADDRESS OF PROGRAM "S" is not a pointer, which REPLACING DATA-POINTER needs 
+PGA-195 NO (1, '', ['M.cbl:9:43: ADDRESS OF PROGRAM "NOWHERE" is not a pointer, which REPLACING PROGRAM-POINTER needs']) | java 1 M.cbl:9:43: ADDRESS OF PROGRAM "NOWHERE" is not a pointer, which REPLACING PROGRAM-POINTER needs 
+PGA-196 OK  | java 0 

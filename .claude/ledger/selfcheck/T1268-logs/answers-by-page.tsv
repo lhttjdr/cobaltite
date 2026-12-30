@@ -49,12 +49,12 @@ acceptStatement	acceptScreenFormat/onException/qualifiedDataName	EXCEPTION	Read,
 acceptStatement	acceptFromMnemonic/identifier		Write*	study	as today	HRLHLHPDF801 (ED 2.1 en)
 acceptStatement	acceptFromMnemonic/mnemonicName/identifier		Any,Write*	study	no use	a device or a call convention
 acquireStatement	identifier	ACQUIRE	None	nowhere	none	open, or closed by an arm which is new
-addStatement	to/qualifiedDataName	TO	Update	study	as today	?
-addStatement	identifier	ADD	Read*	study	as today	?
-addStatement	to/identifier	TO	Update	study	as today	?
-addStatement	to/identifier	TO	Update	test programs	as today	?
-addStatement	giving/identifier	GIVING	Write	study	as today	?
-addStatement	identifier	ADD	Read*	study	as today	?
+addStatement	to/qualifiedDataName	TO	Update	study	as today	HRLHLHPDF802 (ED 2.1 en)
+addStatement	identifier	ADD	Read*	study	as today	HRLHLHPDF802 (ED 2.1 en)
+addStatement	to/identifier	TO	Update	study	as today	HRLHLHPDF802 (ED 2.1 en)
+addStatement	to/identifier	TO	Update	test programs	as today	HRLHLHPDF802 (ED 2.1 en)
+addStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDF802 (ED 2.1 en)
+addStatement	identifier	ADD	Read*	study	as today	HRLHLHPDF802 (ED 2.1 en)
 addStatement	to/identifier	TO	Any,Update	study	any, meant	pairs
 allocateStatement	arithmeticExpression	ALLOCATE	Read	study	any, meant	gets an address
 allocateStatement	qualifiedDataName	ALLOCATE	None	study	any, meant	gets an address
@@ -80,9 +80,9 @@ callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	stud
 callStatement	using/byValue/arg/addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	address
 callStatement	using/byValue/arg/addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
 callStatement	using/byValue/arg/lengthOf/identifier	LENGTH OF	Length	study	as today	general rule: length
-cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	?
-cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	?
-cancelStatement	identifier	CANCEL	Read	study	as today	?
+cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
+cancelStatement	identifier	CANCEL MESSAGE	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
+cancelStatement	identifier	CANCEL	Read	study	as today	HRLHLHPDF805 (ED 2.1 en)
 chainStatement	identifier	CHAIN	Read	study	as today	HRLHLHPDF806 (ED 2.1 en)
 chainStatement	chainUsing/identifier	USING REFERENCE	None	study	none	open, or closed by an arm which is new
 chainStatement	chainUsing/identifier	USING CONTENT	None	study	none	open, or closed by an arm which is new
@@ -97,9 +97,9 @@ checkpointStatement	dataName	CHECKPOINT QUEUE	None	nowhere	none	open, or closed 
 checkpointStatement	identifier	CHECKPOINT	None	nowhere	none	open, or closed by an arm which is new
 closeStatement	closeWindow/identifier	WINDOW	Read	test programs	as today	BKUIUIWNSYS003F003 (VC 11.0 ja)
 computeStatement	arithmeticExpression	MODE NEAREST-TOWARD-ZERO ROUNDED	Read	study	as today	general rule: an expression, a condition, a subject or an object
-computeStatement	booleanExpression/identifier	NOT	Read	study	as today	?
-computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	?
-computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	?
+computeStatement	booleanExpression/identifier	NOT	Read	study	as today	HRLHLHPDF809 (ED 2.1 en)
+computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	HRLHLHPDF809 (ED 2.1 en)
+computeStatement	qualifiedDataName	COMPUTE	Write	study	as today	HRLHLHPDF809 (ED 2.1 en)
 continueStatement	arithmeticExpression	CONTINUE AFTER	Read	study	as today	general rule: an expression, a condition, a subject or an object
 createStatement	identifier	CREATE	None	study	none	open, or closed by an arm which is new
 definedStatement	identifier		None	nowhere	none	open, or closed by an arm which is new
@@ -172,18 +172,18 @@ displayStatement	positionSpecification/lin/identifier		Read	test programs	as tod
 displayStatement	positionSpecification/col/identifier		Read	nowhere	as today	HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)
 displayStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
 displayStatement	uponClause/mnemonicName/identifier		None	study	no use	a device or a call convention
-divideStatement	identifier	DIVIDE	Read*	study	as today	?
-divideStatement	into/identifier	BY	Update	study	as today	?
-divideStatement	remainder/qualifiedDataName	REMAINDER	Write	study	as today	?
-divideStatement	identifier	DIVIDE	Read*	study	as today	?
-divideStatement	identifier	DIVIDE	Read*	study	as today	?
-divideStatement	remainder/identifier	REMAINDER	Write	study	as today	?
+divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
+divideStatement	into/identifier	BY	Update	study	as today	HRLHLHPDF80E (ED 2.1 en)
+divideStatement	remainder/qualifiedDataName	REMAINDER	Write	study	as today	HRLHLHPDF80E (ED 2.1 en)
+divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
+divideStatement	identifier	DIVIDE	Read*	study	as today	HRLHLHPDF80E (ED 2.1 en)
+divideStatement	remainder/identifier	REMAINDER	Write	study	as today	HRLHLHPDF80E (ED 2.1 en)
 dropStatement	identifier	DROP	None	nowhere	none	open, or closed by an arm which is new
 enableStatement	identifier	OUTPUT WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
 enableStatement	identifier	OUTPUT WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
 enableStatement	identifier	ENABLE WITH KEY	Read	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
 enableStatement	identifier	ENABLE WITH	Read	nowhere	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
-enterStatement	identifier	ENTER GIVING	None,Write	nowhere	as today	?
+enterStatement	identifier	ENTER GIVING	None,Write	nowhere	as today	HRLHLHPDF901 (ED 2.1 en)
 enterStatement	using/arithmeticExpression	USING	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
 enterStatement	mnemonicName/identifier		None,Write	study	no use	a device or a call convention
 entryStatement	dataName	STDCALL LINKAGE USING	None	study	any, meant	a prototype
@@ -207,14 +207,14 @@ evaluateStatement	when/object/rangeExpression/arithmeticExpression	NOT	Read	nowh
 evaluateStatement	when/object/rangeExpression/identifier	THROUGH	Read	study	as today	general rule: an expression, a condition, a subject or an object
 evaluateStatement	when/object/rangeExpression/arithmeticExpression	THROUGH	Read	nowhere	as today	general rule: an expression, a condition, a subject or an object
 evaluateStatement	when/object/abbreviatedClassCondition/classType/name/integer		Read	test programs	as today	general rule: an expression, a condition, a subject or an object
-examineStatement	identifier	EXAMINE	Read/Update	study	as today	?
+examineStatement	identifier	EXAMINE	Read/Update	study	as today	HRLHLHPDF904 (ED 2.1 en)
 execDLIStatement	dliStatement/option/where/fieldCondition/identifier	LE	Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
 execDLIStatement	dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
 execDLIStatement	dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
 execStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	LE	Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
 execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
 execStatement	execDLIStatement/dliStatement/option/value/identifier		Read	test programs	as today	SC18-9698-01, pp. 305, 326, 327
-exhibitStatement	identifier	EXHIBIT CHANGED NAMED	Read	study	as today	?
+exhibitStatement	identifier	EXHIBIT CHANGED NAMED	Read	study	as today	HRLHLHPDF906 (ED 2.1 en)
 exhibitStatement	positionSpecification/lin/identifier		None	test programs	none	open, or closed by an arm which is new
 exhibitStatement	positionSpecification/col/identifier		None	nowhere	none	open, or closed by an arm which is new
 exhibitStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
@@ -227,7 +227,7 @@ exitStatement	returningPhrase/addressOf/identifier	ADDRESS IN	Any	study	any, mea
 freeStatement	qualifiedDataName	FREE ADDRESS OF	Update	study	as today	SC27-8713-03, p. 345
 freeStatement	identifier	FREE ADDRESS OF	Update	study	as today	SC27-8713-03, p. 345
 generateStatement	dataName	GENERATE	None	study	no use	a report group
-goToStatement	dependingOn/identifier	DEPENDING	None,Read	study	as today	?
+goToStatement	dependingOn/identifier	DEPENDING	None,Read	study	as today	HRLHLHPDF909 (ED 2.1 en)
 goToStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
 gobackStatement	identifier	GOBACK GIVING	Read*	study	as today	HRLHLHPDF908 (ED 2.1 en)
 gobackStatement	integer	GOBACK GIVING	Read*	test programs	as today	HRLHLHPDF908 (ED 2.1 en)
@@ -321,10 +321,10 @@ moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
 moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
 moveStatement	sending/identifier		Read	study	as today	HRLHLHPDFA02 (ED 2.1 en)
 moveStatement	identifier	MOVE TO	Write	study	as today	HRLHLHPDFA02 (ED 2.1 en)
-multiplyStatement	identifier	MULTIPLY	Read*	study	as today	?
-multiplyStatement	by/identifier	BY	Update	study	as today	?
-multiplyStatement	identifier	MULTIPLY	Read*	study	as today	?
-multiplyStatement	giving/identifier	GIVING	Write	study	as today	?
+multiplyStatement	identifier	MULTIPLY	Read*	study	as today	HRLHLHPDFA03 (ED 2.1 en)
+multiplyStatement	by/identifier	BY	Update	study	as today	HRLHLHPDFA03 (ED 2.1 en)
+multiplyStatement	identifier	MULTIPLY	Read*	study	as today	HRLHLHPDFA03 (ED 2.1 en)
+multiplyStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDFA03 (ED 2.1 en)
 onStatement	identifier	ON	None	study	none	open, or closed by an arm which is new
 onStatement	identifier	ON AND EVERY	None	study	none	open, or closed by an arm which is new
 onStatement	identifier	AND EVERY UNTIL	None	study	none	open, or closed by an arm which is new
@@ -390,8 +390,8 @@ receiveStatement	identifier	RECEIVE MESSAGE	Write	test programs	as today	Additio
 receiveStatement	identifier	RECEIVE SEGMENT INTO	Write	test programs	as today	Additional Topics (HP-UX and MPE/iX 5.0), Communication Module
 receiveStatement	onException/qualifiedDataName	EXCEPTION	None	study	none	open, or closed by an arm which is new
 receiveStatement	numeric/integer		None	nowhere	none	open, or closed by an arm which is new
-releaseStatement	identifier	RELEASE FROM	Read	study	as today	?
-releaseStatement	recordName/identifier		Read/Write	study	as today	?
+releaseStatement	identifier	RELEASE FROM	Read	study	as today	HRLHLHPDFB03 (ED 2.1 en)
+releaseStatement	recordName/identifier		Read/Write	study	as today	HRLHLHPDFB03 (ED 2.1 en)
 replyStatement	identifier	REPLY	None	nowhere	none	open, or closed by an arm which is new
 replyStatement	identifier	UPON FIRST FIELD	None	nowhere	none	open, or closed by an arm which is new
 replyStatement	integer	UPON WINDOW AUTO-SHIFT	None	nowhere	none	open, or closed by an arm which is new
@@ -402,7 +402,7 @@ replyStatement	dataName	HELP COLUMN THRU	None	nowhere	none	open, or closed by an
 replyStatement	mnemonicName/identifier		None	study	no use	a device or a call convention
 resetCollectionStatement	identifier	RESET	None	study	none	open, or closed by an arm which is new
 resumeStatement	procedureName/sectionName/name/integer		None	test programs	no use	a section or paragraph
-returnStatement	into/identifier	INTO	Write	study	as today	?
+returnStatement	into/identifier	INTO	Write	study	as today	HRLHLHPDFB04 (ED 2.1 en)
 rewriteStatement	retryPhrase/identifier	RETRY	None	study	none	open, or closed by an arm which is new
 rewriteStatement	retryPhrase/integer	RETRY	None	nowhere	none	open, or closed by an arm which is new
 rewriteStatement	retryPhrase/identifier	RETRY FOR	None	study	none	open, or closed by an arm which is new
@@ -520,23 +520,23 @@ stopStatement	addressOf/identifier	ADDRESS OF PROGRAM	Any	study	any, meant	addre
 stopStatement	addressOf/identifier	ADDRESS IN	Any	study	any, meant	address
 stringStatement	separatedValues/identifier		None	study	none	open, or closed by an arm which is new
 stringStatement	separatedValues/identifier	INTO	None	study	none	open, or closed by an arm which is new
-stringStatement	identifier	STRING	Read*	study	as today	?
-stringStatement	identifier	STRING	Read*	study	as today	?
-stringStatement	identifier	STRING DELIMITED	Read*	study	as today	?
-stringStatement	identifier	DELIMITED BY INTO	Write*	study	as today	?
-stringStatement	identifier	STRING WITH POINTER	ReadWrite*	study	as today	?
+stringStatement	identifier	STRING	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
+stringStatement	identifier	STRING	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
+stringStatement	identifier	STRING DELIMITED	Read*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
+stringStatement	identifier	DELIMITED BY INTO	Write*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
+stringStatement	identifier	STRING WITH POINTER	ReadWrite*	study	as today	HRLHLHPDFC07 (ED 2.1 en)
 subtractStatement	corresponding/identifier	CORR	Any	study	any, meant	pairs
-subtractStatement	from/identifier	FROM	Update	study	as today	?
-subtractStatement	identifier	SUBTRACT	Read*	study	as today	?
-subtractStatement	from/identifier	FROM	Update	study	as today	?
-subtractStatement	giving/identifier	GIVING	Write	study	as today	?
-subtractStatement	identifier	SUBTRACT	Read*	study	as today	?
+subtractStatement	from/identifier	FROM	Update	study	as today	HRLHLHPDFC08 (ED 2.1 en)
+subtractStatement	identifier	SUBTRACT	Read*	study	as today	HRLHLHPDFC08 (ED 2.1 en)
+subtractStatement	from/identifier	FROM	Update	study	as today	HRLHLHPDFC08 (ED 2.1 en)
+subtractStatement	giving/identifier	GIVING	Write	study	as today	HRLHLHPDFC08 (ED 2.1 en)
+subtractStatement	identifier	SUBTRACT	Read*	study	as today	HRLHLHPDFC08 (ED 2.1 en)
 syncStatement	identifier	SYNC ON	None	study	none	open, or closed by an arm which is new
 transceiveStatement	identifier	TRANSCEIVE FROM	None	nowhere	none	open, or closed by an arm which is new
 transceiveStatement	identifier	TRANSCEIVE FROM INTO	None	nowhere	none	open, or closed by an arm which is new
-transformStatement	identifier	TRANSFORM	Update	study	as today	?
-transformStatement	identifier	TRANSFORM FROM	Read	study	as today	?
-transformStatement	identifier	TRANSFORM FROM TO	Read	study	as today	?
+transformStatement	identifier	TRANSFORM	Update	study	as today	HRLHLHPDFC09 (ED 2.1 en)
+transformStatement	identifier	TRANSFORM FROM	Read	study	as today	HRLHLHPDFC09 (ED 2.1 en)
+transformStatement	identifier	TRANSFORM FROM TO	Read	study	as today	HRLHLHPDFC09 (ED 2.1 en)
 tryStatement	catchPhrase/dataName	CATCH	None	study	none	open, or closed by an arm which is new
 unstringStatement	identifier	UNSTRING	Read*	study	as today	HRLHLHPDFC0B (ED 2.1 en)
 unstringStatement	separatedValues/identifier	INTO	None	study	none	open, or closed by an arm which is new

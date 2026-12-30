@@ -1,6 +1,6 @@
 # T1190: text for the guide, in the commit of the code
 
-Each program below was run in MF, IBM and GnuCOBOL: selfcheck/T1190-logs/design-remedy.log. A test runs them and compares the message.
+Each program below was run in MF, IBM and GnuCOBOL: selfcheck/T1190-logs/design-runs.log. A test runs them and compares the message.
 
 ## docs/using/input/sqlca.md, the line "`JUSTIFIED` has no effect" (en 196, zh and ja 198)
 

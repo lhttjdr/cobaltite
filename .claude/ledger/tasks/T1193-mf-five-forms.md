@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 40
-updated: 2026-12-30 19:51
+updated: 2026-12-30 20:06
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 19:51 parser-engineer: stopped, back to the design: OES-099 and the sentence of opentp1-openesql.md "`CALL P WITH FOO` stays not understood" are wrong. With OpenESQL `CALL P WITH FOO`, `CALL P () FOO`, `EXECSP P :N FOO` and `EXECSP P (:N) FOO` run today: text without a host variable goes to the database as it is (`is_only_text`, ir/src/sql.rs:247). selfcheck/T1193-logs/code-oes-099.log.
 - 2026-12-30 19:51 parser-engineer: product code of slices 1 to 5 is written in the worktree, not committed, never compiled (the local check waited for a place and was cancelled); copy: ~/.cobaltite/scratch-moved/T1193/code-wip.patch. Missing: the words for 01 CONSTANT in resolve.rs, all tests and case programs, guide, compatibility, overview, T1193-code.tsv, P20 (matrix). Progress 40: product code but for one place, no tests or docs.
 - 2026-12-30 19:51 parser-engineer: PM decided: point 1 (a), points 2 to 8 as in the worktree; the pages are written in t1193-forms by the author of the design. Going on: words for 01 CONSTANT, tests, guide, tables, overview, local check.
+- 2026-12-30 20:06 feasibility-checker: **for the coder: fb16ea9b9 in t1193-forms has the eight points** (pages grammar-files, data-descriptions, opentp1-openesql; rows KGFILE-022, 024, DAT-910, OES-099, 101 to 105). `glued` as in the worktree, not through the name of another rule. Text sent unread: 44 statements run with an answer before and after, none that ran stops (selfcheck/T1193-logs/design-unread.log). No further change asked of the code.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -65,3 +66,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)
 - 2026-12-30 19:51 → (open) parser-engineer
+- 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)

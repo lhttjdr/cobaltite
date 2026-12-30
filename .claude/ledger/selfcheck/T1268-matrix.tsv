@@ -378,105 +378,9 @@ the grammar or an arm	an arm taken out	all	test, form	new	not tried before the r
 the grammar or an arm	a place without an answer	all	test, form	new	not tried before the return	RDS-021, RDS-022
 the grammar or an arm	text which is skipped	all	test, form	new	not tried before the return	RDS-023
 the grammar or an arm	a place in EXEC	all	test, form	new	not tried before the return	none: embedded.rs and cics_options.tsv have their own; RDS-023
-acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName [PICTURE DEPENDING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptFromOther/identifier [FROM STANDARD OBJECT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenSizeData/identifier [] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier [LINE PLUS] 2	its dialects	USES	new	today: Read,Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression [COL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier [POS NUMBER PLUS] 2	its dialects	USES	new	today: Read,Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer [BACK] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier [CURSOR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer [FORE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer [SCROLL UP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier [SCROLL UP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier [TIME] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-acceptStatement	acceptScreenFormat/positionSpecification/col/identifier [] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-callStatement	using/byContent/fixedLength/integer [AS FIXED LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-callStatement	using/byValue/arg/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-callStatement	using/byValue/arg/lengthOfLiteral/identifier [LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-disableStatement	identifier [DISABLE WITH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName [PICTURE DEPENDING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE SIZE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowTitle/identifier [TITLE IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowWidth/identifier [SIZE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowHeight/identifier [LINES] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowColorNumber/integer [COLOR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowForeground/integer [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	displayWindow/kind/windowBackground/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	dtLineColPositioning/dtLinePos/identifier [LINE PLUS] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression [COL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	dtLineColPositioning/dtColPos/identifier [POS NUMBER PLUS] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/identifier [] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/backgroundPhrase/integer [BACK] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/cursorPhrase/identifier [CURSOR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/foregroundPhrase/integer [FORE] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT IS] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/scrollPhrase/integer [SCROLL UP] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/scrollPhrase/identifier [SCROLL UP] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	screenEntryPhrase/timePhrase/identifier [TIME] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-displayStatement	positionSpecification/col/identifier [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-enableStatement	identifier [ENABLE WITH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-enterStatement	using/arithmeticExpression [USING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	subject/identifier [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	subject/arithmeticExpression [] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	when/object/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	when/object/identifier [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	when/object/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	when/object/rangeExpression/arithmeticExpression [NOT] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-evaluateStatement	when/object/rangeExpression/arithmeticExpression [NOT THROUGH] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-exitStatement	raisingPhrase/identifier [RAISING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-gobackStatement	arithmeticExpression [GOBACK GIVING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-gobackStatement	raisingPhrase/identifier [RAISING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [LEADING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [TRAILING] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [LEADING] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [TRAILING] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier [AFTER INITIAL OR] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	plainIdentifier [INVOKE AWAIT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	identifier [INVOKE AWAIT AS] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	identifier [CONTENT LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-invokeStatement	identifier [USING CONTENT LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-invokeStatement	arithmeticExpression [USING BY CONTENT] 1	its dialects	USES	new	today: Length,Read	RDS-025: the answer of today, with a line
-invokeStatement	identifier [VALUE LENGTH OF] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-invokeStatement	identifier [USING VALUE LENGTH] 1	its dialects	USES	new	today: Length	RDS-025: the answer of today, with a line
-invokeStatement	integer [VALUE SIZE IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	integer [USING VALUE SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	identifier [USING BY VALUE] 1	its dialects	USES	new	today: Length,Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	arithmeticExpression [USING BY VALUE] 1	its dialects	USES	new	today: Length,Read	RDS-025: the answer of today, with a line
-invokeStatement	identifier [INVOKE USING NAMED] 1	its dialects	USES	new	today: Any!,Read (by a `_`)	RDS-025: the answer of today, with a line
-invokeStatement	identifier [INVOKE GIVING INTO] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
-jsonGenerateStatement	identifier [COUNT BYTES IN] 1	its dialects	USES	new	today: Write (by a `_`)	RDS-025: the answer of today, with a line
-jsonGenerateStatement	converting/identifier [TO NULL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-jsonParseStatement	indicating/identifier [NULL USING AND] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
-jsonParseStatement	converting/identifier [JSON BOOLEAN] 2	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
-jsonParseStatement	converting/identifier [FROM NULL] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
-performStatement	varying/after/by/arithmeticExpression [BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-readStatement	qualifiedDataName [READ PRIOR KEY] 2	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
 receiveStatement	identifier [THREAD BEFORE TIME] 1	its dialects	USES	new	today: none (real.log)	DFL-1054
 receiveStatement	identifier [FROM THREAD SIZE] 1	its dialects	USES	new	today: none (real.log)	DFL-1054, RDS-022: open
 receiveStatement	identifier [FROM THREAD STATUS] 1	its dialects	USES	new	today: none (real.log)	DFL-1054, RDS-022: open
-rewriteStatement	identifier [REWRITE KEY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-sendStatement	dataName [SEND] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-sendStatement	dataName [SEND TO THREAD] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-sendStatement	identifier [SEND AFTER] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-sendStatement	identifier [BEFORE RECEIVING INTO] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
-sendStatement	identifier [SEND PAGE CONTROL] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
 setStatement	identifier [SET FIELD] 1	its dialects	USES	new	today: none (real.log)	RDS-021, RDS-022: open
 setStatement	identifier [SET TO] 1	its dialects	USES	new	today: none (real.log)	RDS-021, RDS-022: open
 setStatement	identifier [SET TO WITH] 1	its dialects	USES	new	today: none (real.log)	RDS-021, RDS-022: open
@@ -484,164 +388,9 @@ setStatement	identifier [SET WITH] 1	its dialects	USES	new	today: none (real.log
 setStatement	identifier [SET WITH TO] 1	its dialects	USES	new	today: none (real.log)	RDS-021, RDS-022: open
 setStatement	identifier [SET SIZE CONTENT] 1	its dialects	USES	new	today: write or update; read for LENGTH	DFL-1020, RDS-025
 setStatement	identifier [SET LENGTH OF] 1	its dialects	USES	new	today: Length,byword	DFL-1020, RDS-025
-setStatement	down/identifier [DOWN BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-setStatement	down/identifier [DOWN BY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
 setStatement	identifier [SET SIZE OF] 1	its dialects	USES	new	today: write or update; read for LENGTH	DFL-1020, RDS-025
-startStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	identifier [START LAST KEY] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	identifier [FIRST RECORD KEY] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	identifier [START LOCK KEY] 3	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	qualifiedDataName [START LOCK KEY] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	identifier [START KEY INDEX] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	startThread/identifier [] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	startThread/identifier [RETURNING] 1	its dialects	USES	new	today: Write	RDS-025: the answer of today, with a line
-startStatement	position/identifier [AFTER] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-startStatement	size/integer [WITH SIZE] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-stopStatement	integer [GIVING SIZE IS] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-stopStatement	identifier [STOP THREAD] 1	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-unstringStatement	identifier [UNSTRING DELIMITED BY] 2	its dialects	USES	new	today: Read (by a `_`)	RDS-025: the answer of today, with a line
-writeStatement	identifier [KEY PLAIN-TEXT KEY] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-writeStatement	identifier [WRITE AFTER POSITIONING] 1	its dialects	USES	new	today: Read	RDS-025: the answer of today, with a line
-enterStatement	identifier [ENTER GIVING] 1	its dialects	USES	new	today: None,Write	RDS-025: the answer of today, with a line
-acceptStatement	acceptFromWindow/identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/integer [FROM WINDOW AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/integer [LINE NUMBER IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/dataName [LINE NUMBER IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/integer [LINE IS THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/dataName [LINE IS THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acceptStatement	acceptFromWindow/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-acquireStatement	identifier [ACQUIRE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-allocateStatement	integer [ALLOCATE INITIALIZED LOC] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-attachStatement	identifier [ATTACH METHOD TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-attachStatement	identifier [ATTACH METHOD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-callStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-chainStatement	chainUsing/identifier [USING BY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-chainStatement	chainUsing/integer [USING BY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-chainStatement	chainUsing/integer [USING VALUE SIZE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-checkpointStatement	dataName [CHECKPOINT QUEUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-checkpointStatement	identifier [CHECKPOINT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-definedStatement	identifier [] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-deleteStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-deleteStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-deleteStatement	qualifiedDataName [DELETE KEY IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-deleteStatement	identifier [DELETE RECORD VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-detachStatement	identifier [DETACH METHOD FROM] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-detachStatement	identifier [DETACH METHOD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	integer [UPON WINDOW AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	integer [UPON HELP COLUMN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	dataName [UPON HELP COLUMN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	integer [LINE NUMBER THROUGH] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	dataName [LINE NUMBER THROUGH] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	dataName [DISPLAY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	dataName [DISPLAY THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-displayStatement	displayObject/title/identifier [TITLE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-dropStatement	identifier [DROP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-entryStatement	integer [USING CONSTANT REPEATED] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-entryStatement	integer [USING REPEATED TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-entryStatement	dataName [DELIMITED SIZE GIVING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-exhibitStatement	positionSpecification/col/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-jsonGenerateStatement	jsonEncoding/identifier [WITH ENCODING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-jsonParseStatement	jsonEncoding/identifier [WITH ENCODING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-lockFileStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-mergeStatement	keyArea/identifier [KEY AREA] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-moveStatement	conversion/identifier [CONV] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-moveStatement	conversion/identifier [CONVERSION TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-openStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-openStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	usingResource/condition [USING AUTO] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	handlePhrase/identifier [HANDLE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VARYING KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VARYING KEY VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VARYING VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VALUE AS KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VARYING AUTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/dataName [VARYING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	varyingThrough/identifier [VARYING AUTO THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	usingResource/dataName [USING AUTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	usingResource/dataName [USING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-performStatement	usingResource/dataName [USING] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	timeLimit/identifier [TIME LIMIT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-readStatement	promptItem/identifier [PROMPT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-receiveStatement	dataName [RECEIVE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
 receiveStatement	dataName [RECEIVE FROM THREAD] 1	its dialects	USES	new	today: none (real.log)	DFL-1054, RDS-022: open
 receiveStatement	dataName [THREAD THREAD IN] 1	its dialects	USES	new	today: none (real.log)	DFL-1054, RDS-022: open
-receiveStatement	numeric/integer [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	identifier [REPLY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	identifier [FIRST FIELD IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	integer [REPLY UPON AUTO-SHIFT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	integer [HELP LINE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	dataName [HELP LINE IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	integer [COLUMN NUMBER THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-replyStatement	dataName [COLUMN NUMBER THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-rewriteStatement	qualifiedDataName [REWRITE KEY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	configuration/identifier [CONFIGURATION] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	environment/identifier [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	filePrefix/identifier [FILE-PREFIX TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	windowOf/identifier [INPUT-OUTPUT WINDOW] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	exceptionValues/identifier [EXCEPTION VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	exceptionValues/integer [EXCEPTION VALUE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	integer [BACK KEY TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	integer [SET FIXED-SCROLL-LINE TO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	integer [SET FIXED-SCROLL-LINE TO] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	setSizes/sizeOf/identifier [SIZE OF] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	setSizes/identifier [] 3	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-setStatement	setSizes/integer [] 3	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-sortStatement	keyArea/identifier [KEY AREA] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-startBackupStatement	identifier [STARTBACKUP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-startBackupStatement	identifier [STARTBACKUP] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-transceiveStatement	identifier [TRANSCEIVE FROM] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-transceiveStatement	identifier [TRANSCEIVE FROM INTO] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-useStatement	errorDeclarative/dataName [EXCEPTION PROCEDURE GIVING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-useStatement	errorDeclarative/dataName [EXCEPTION PROCEDURE GIVING] 2	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-useStatement	windowDeclarative/dataName [WINDOW ON] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-waitStatement	identifier [FOR BEFORE TIME] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-waitStatement	identifier [FOR THREAD THREAD] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-waitStatement	identifier [FOR THREAD SIZE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-waitStatement	threadPointer/justAName [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-waitStatement	eventPointer/justAName [] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-windowEraseStatement	identifier [ERASE ATTRIBUTE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	retryPhrase/integer [RETRY] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	retryPhrase/integer [RETRY FOR] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	formatPhrase/identifier [FORMAT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	startingPhrase/identifier [STARTING AT LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	terminalPhrase/identifier [TERMINAL IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	indicatorsPhrase/identifier [INDICATOR IS] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	nullMapPhrase/identifier [NULL-KEY-MAP] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	rollingPhrase/identifier [ROLLING LINES] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	rollingPhrase/identifier [ROLLING LINES THRU] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	rollingPhrase/identifier [ROLLING THRU DOWN] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	dataName [WRITE KEY PLAIN-TEXT] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	integer [WRITE AFTER POSITIONING] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
-writeStatement	integer [AFTER TO LINE] 1	its dialects	USES	new	today: none	RDS-021, RDS-022: open unless an arm of the table closes it (DFL-1012 to 1024, RDS-025)
 START, READ	timeLimit, one rule in two statements	TANDEM	USES	new	read; none	RDS-026
 START, INSPECT, UNSTRING, SET, EVALUATE, DISPLAY, PERFORM, GOBACK	the program V1	MF	USES	new	right, tried	DFL-1050
 SET	SET SIZE OF L TO N, L with DYNAMIC LENGTH; an array	MF	USES, REACHES	new	write	DFL-1020
@@ -652,3 +401,611 @@ WAIT RETURNING, STATUS; CATCH	a write before, a read behind	MF	REACHES	new	any, 
 WAIT, OPEN, CATCH, CREATE	an item with CONSTANT	MF	check	new	nothing	DFL-1053
 the format	a base without form	all	analyze --base	--base	-	RDS-027
 RECEIVE, ADD, WRITE	with and without what an arm asks	all	test	new	-	RDS-028
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName [PIC DEPENDING ON]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: a number in a clause of the picture; no page read	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE IS SIZE]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: a number in a clause of the picture; no page read	RDS-025, RDS-030: a line
+acceptStatement	acceptFromWindow/identifier [FROM FIRST FIELD]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/integer [FROM WINDOW AUTO-SHIFT]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/integer [FROM HELP COLUMN]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/dataName [FROM HELP COLUMN]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/integer [HELP LINE THROUGH]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/dataName [HELP LINE THROUGH]	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromWindow/identifier []	its dialects	USES, unknown	new	today Any; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+acceptStatement	acceptFromMnemonic/identifier_format2 []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptFromOther/identifier_format2 []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptFromOther/identifier [FROM STANDARD OBJECT]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, pp. 6-68, 6-71	RDS-025, RDS-030: a line
+acceptStatement	acceptFromOther/identifier [FROM ENVIRONMENT]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptFromDate/identifier_format2 []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptMessageCount/identifier []	its dialects	USES, unknown	new	today Write*; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/unitPhrase/identifier [UNIT]	its dialects	USES, unknown	new	today Read*; shown by study; RM/COBOL LR 12, p. 261	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenSizeData/identifier []	its dialects	USES, unknown	new	today Write*; shown by nowhere; ours: the target of ACCEPT	RDS-025, RDS-030: a line
+acceptStatement	acceptFromCommandLine/identifier []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/identifier []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtAtPositioning/identifier [AT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier [FROM LINE]	its dialects	USES, unknown	new	today Read,Read*; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier [FROM LINE]	its dialects	USES, unknown	new	today Read,Read*; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier [COLUMN NUMBER PLUS]	its dialects	USES, unknown	new	today Read,Read*; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression [COL IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier [POSITION PLUS]	its dialects	USES, unknown	new	today Read,Read*; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier []	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: what stands behind a parameter of a copybook which is not replaced	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier []	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: what stands behind a parameter of a copybook which is not replaced	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer [BACK]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2 [CONTROL]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF509 (ED 2.1 en); RM/COBOL LR 12, p. 261	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier [CURSOR]	its dialects	USES, unknown	new	today Read*; shown by nowhere; changes: RM/COBOL LR 12, p. 261; ACUCOBOL-GT 8.1.3, p. 6-75	DFL-1020, DFL-1027, DFL-1064, RDS-025
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer [FORE]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier [PROMPT IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer [SCROLL UP]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier [SCROLL UP]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier [SIZE]	its dialects	USES, unknown	new	today Read,Read*; shown by study; HRLHLHPDF50S (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier [TIME]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-77; RM/COBOL LR 12, p. 261	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier [TIMEOUT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer [TIMEOUT]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/positionSpecification/lin/identifier []	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/positionSpecification/col/identifier []	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptScreenFormat/onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today Read,Read*,Write*; shown by study; changes: RM/COBOL LR 12, p. 262; ACUCOBOL-GT 8.1.3, p. 6-66 (key-dest)	DFL-1020, DFL-1027, DFL-1064, RDS-025
+acceptStatement	acceptFromMnemonic/identifier []	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+acceptStatement	acceptFromMnemonic/mnemonicName/identifier []	its dialects	USES, unknown	new	today Any,Write*; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+acquireStatement	identifier [ACQUIRE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+addStatement	to/qualifiedDataName [TO]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	identifier [ADD]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	to/identifier [TO]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	to/identifier [TO]	its dialects	USES, unknown	new	today Update; shown by test programs; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	giving/identifier [GIVING]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	identifier [ADD]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF802 (ED 2.1 en)	RDS-025, RDS-030: a line
+addStatement	to/identifier [TO]	its dialects	USES, unknown	new	today Any,Update; shown by study; pairs	DFL-1051, RDS-025
+allocateStatement	arithmeticExpression [ALLOCATE]	its dialects	USES, unknown	new	today Read; shown by study; gets an address	DFL-1051, RDS-025
+allocateStatement	qualifiedDataName [ALLOCATE]	its dialects	USES, unknown	new	today None; shown by study; gets an address	DFL-1051, RDS-025
+allocateStatement	identifier [ALLOCATE INITIALIZED TO]	its dialects	USES, unknown	new	today Read; shown by study; gets an address	DFL-1051, RDS-025
+allocateStatement	integer [ALLOCATE INITIALIZED LOC]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+allocateStatement	qualifiedDataName [ALLOCATE LOC RETURNING]	its dialects	USES, unknown	new	today Write; shown by study; gets an address	DFL-1051, RDS-025
+allocateStatement	identifier [ALLOCATE LOC RETURNING]	its dialects	USES, unknown	new	today Write; shown by study; gets an address	DFL-1051, RDS-025
+alterStatement	alterationClause/procedureName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+attachStatement	identifier [ATTACH METHOD TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+attachStatement	identifier [ATTACH]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+callStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+callStatement	handlePhrase/identifier [HANDLE IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+callStatement	programName/identifier []	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF804 (ED 2.1 en)	RDS-025, RDS-030: a line
+callStatement	using/byContent/fixedLength/integer [AS FIXED LENGTH]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+callStatement	using/byValue/modifier/sizeIs/integer [SIZE]	its dialects	USES, unknown	new	today None,Read; shown by test programs; by reference	DFL-1051, RDS-025
+callStatement	using/byValue/arg/identifier []	its dialects	USES, unknown	new	today None,Read; shown by study; by reference	DFL-1051, RDS-025
+callStatement	using/byValue/arg/arithmeticExpression []	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+callStatement	using/byValue/arg/lengthOfLiteral/identifier [LENGTH OF]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+callStatement	giving/identifier [GIVING INTO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF804 (ED 2.1 en)	RDS-025, RDS-030: a line
+callStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+callStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+callStatement	using/byValue/arg/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+callStatement	using/byValue/arg/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+callStatement	using/byValue/arg/addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+callStatement	using/byValue/arg/lengthOf/identifier [LENGTH OF]	its dialects	USES, unknown	new	today Length; shown by study; general rule: length	RDS-025, RDS-030: a line
+cancelStatement	identifier [CANCEL MESSAGE]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF805 (ED 2.1 en)	RDS-025, RDS-030: a line
+cancelStatement	identifier [CANCEL MESSAGE]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF805 (ED 2.1 en)	RDS-025, RDS-030: a line
+cancelStatement	identifier [CANCEL]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF805 (ED 2.1 en)	RDS-025, RDS-030: a line
+chainStatement	identifier [CHAIN]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF806 (ED 2.1 en)	RDS-025, RDS-030: a line
+chainStatement	chainUsing/identifier [USING REFERENCE]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	chainUsing/identifier [USING CONTENT]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	chainUsing/identifier [USING VALUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	chainUsing/integer [USING VALUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	chainUsing/integer [USING VALUE SIZE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+chainStatement	chainUsing/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+chainStatement	chainUsing/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+chainStatement	chainUsing/addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+checkpointStatement	dataName [CHECKPOINT QUEUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+checkpointStatement	identifier [CHECKPOINT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+closeStatement	closeWindow/identifier [WINDOW]	its dialects	USES, unknown	new	today Read; shown by test programs; BKUIUIWNSYS003F003 (VC 11.0 ja)	RDS-025, RDS-030: a line
+computeStatement	arithmeticExpression [MODE NEAREST-TOWARD-ZERO ROUNDED]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+computeStatement	booleanExpression/identifier [NOT]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF809 (ED 2.1 en)	RDS-025, RDS-030: a line
+computeStatement	qualifiedDataName [COMPUTE]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF809 (ED 2.1 en)	RDS-025, RDS-030: a line
+computeStatement	qualifiedDataName [COMPUTE]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF809 (ED 2.1 en)	RDS-025, RDS-030: a line
+continueStatement	arithmeticExpression [CONTINUE AFTER]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+createStatement	identifier [CREATE]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+definedStatement	identifier []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	retryPhrase/identifier [RETRY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	retryPhrase/integer [RETRY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	retryPhrase/identifier [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	retryPhrase/integer [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	qualifiedDataName [DELETE KEY IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+deleteStatement	identifier [DELETE RECORD VALUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+detachStatement	identifier [DETACH METHOD FROM]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+detachStatement	identifier [DETACH METHOD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+disableStatement	identifier [DISABLE INPUT KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+disableStatement	identifier [DISABLE INPUT KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+disableStatement	identifier [DISABLE KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+disableStatement	identifier [DISABLE WITH]	its dialects	USES, unknown	new	today Read; shown by nowhere; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName [PIC DEPENDING ON]	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: a number in a clause of the picture; no page read	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE IS SIZE]	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: a number in a clause of the picture; no page read	RDS-025, RDS-030: a line
+displayStatement	identifier [UPON FIRST FIELD]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	integer [UPON WINDOW AUTO-SHIFT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	integer [HELP COLUMN NUMBER]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	dataName [HELP COLUMN NUMBER]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	integer [COLUMN IS THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	dataName [COLUMN IS THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	displayMessageBox/identifier [MESSAGE GIVING]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	displayMessageBox/identifier [MESSAGE BOX]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	dataName [DISPLAY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	dataName [DISPLAY THROUGH]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	identifier [DISPLAY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	identifier [DISPLAY OMITTED UNIT]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowTitle/identifier [TITLE IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowPopUp/identifier [POP-UP]	its dialects	USES, unknown	new	today Write; shown by study; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowLine/identifier [AT LINE]	its dialects	USES, unknown	new	today Read; shown by study; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowColumn/identifier [COLUMN]	its dialects	USES, unknown	new	today Read; shown by study; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowWidth/identifier [SIZE]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowHeight/identifier [LINES]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowColorNumber/identifier [COLOR]	its dialects	USES, unknown	new	today Read; shown by test programs; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowColorNumber/integer [COLOR]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowForeground/identifier [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by test programs; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowForeground/integer [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowBackground/identifier [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayWindow/kind/windowBackground/integer [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by test programs; BKUIUIWNSYS003F002 (VC 11.0 ja); ACUCOBOL-GT 8.1.3, pp. 6-143 to 6-145	RDS-025, RDS-030: a line
+displayStatement	displayObject/title/identifier [TITLE IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	identifier [DISPLAY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	dtAtPositioning/identifier [AT]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	dtLineColPositioning/dtLinePos/identifier [FROM LINE]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	dtLineColPositioning/dtLinePos/identifier [FROM LINE]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	dtLineColPositioning/dtColPos/identifier [COLUMN NUMBER PLUS]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression [COL IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+displayStatement	dtLineColPositioning/dtColPos/identifier [POSITION PLUS]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/identifier []	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: what stands behind a parameter of a copybook which is not replaced	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/identifier []	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: what stands behind a parameter of a copybook which is not replaced	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/backgroundPhrase/integer [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/backgroundPhrase/identifier [BACKGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/backgroundPhrase/integer [BACK]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF503 (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/colorPhrase/identifier_format2 [COLOR IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/controlPhrase/identifier_format2 [CONTROL]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF509 (ED 2.1 en); RM/COBOL LR 12, p. 261	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/cursorPhrase/identifier [CURSOR]	its dialects	USES, unknown	new	today Read; shown by nowhere; RM/COBOL LR 12, p. 261; ACUCOBOL-GT 8.1.3, p. 6-75	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/foregroundPhrase/integer [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/foregroundPhrase/identifier [FOREGROUND-COLOUR IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/foregroundPhrase/integer [FORE]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF50B (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-36	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT CHARACTER IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/promptPhrase/identifier [PROMPT IS]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF50N (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-44	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/scrollPhrase/integer [SCROLL UP]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/scrollPhrase/identifier [SCROLL UP]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/sizePhrase/identifier [SIZE]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF50S (ED 2.1 en); ACUCOBOL-GT 8.1.3, p. 6-52	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/timePhrase/identifier [TIME]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-77; RM/COBOL LR 12, p. 261	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/timeoutPhrase/identifier [TIMEOUT]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	screenEntryPhrase/timeoutPhrase/integer [TIMEOUT]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDF801 (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	positionSpecification/lin/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	positionSpecification/col/identifier []	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDF801, HRLHLHPDF80D (ED 2.1 en)	RDS-025, RDS-030: a line
+displayStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+displayStatement	uponClause/mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+divideStatement	identifier [DIVIDE]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+divideStatement	into/identifier [BY]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+divideStatement	remainder/qualifiedDataName [REMAINDER]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+divideStatement	identifier [DIVIDE]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+divideStatement	identifier [DIVIDE]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+divideStatement	remainder/identifier [REMAINDER]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF80E (ED 2.1 en)	RDS-025, RDS-030: a line
+dropStatement	identifier [DROP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+enableStatement	identifier [OUTPUT WITH KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+enableStatement	identifier [OUTPUT WITH KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+enableStatement	identifier [ENABLE WITH KEY]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+enableStatement	identifier [ENABLE WITH]	its dialects	USES, unknown	new	today Read; shown by nowhere; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+enterStatement	identifier [ENTER GIVING]	its dialects	USES, unknown	new	today None,Write; shown by nowhere; HRLHLHPDF901 (ED 2.1 en)	RDS-025, RDS-030: a line
+enterStatement	using/arithmeticExpression [USING]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+enterStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None,Write; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+entryStatement	dataName [STDCALL LINKAGE USING]	its dialects	USES, unknown	new	today None; shown by study; a prototype	DFL-1051, RDS-025
+entryStatement	integer [USING DELIMITED REPEATED]	its dialects	USES, unknown	new	today None; shown by nowhere; a prototype	DFL-1051, RDS-025
+entryStatement	integer [USING REPEATED TO]	its dialects	USES, unknown	new	today None; shown by nowhere; a prototype	DFL-1051, RDS-025
+entryStatement	dataName [USING DELIMITED GIVING]	its dialects	USES, unknown	new	today None; shown by nowhere; a prototype	DFL-1051, RDS-025
+entryStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+evaluateStatement	subject/arithmeticExpression []	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	subject/condition []	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	subject/arithmeticExpression []	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	subject/condition []	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	subject/identifier []	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	subject/arithmeticExpression []	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/condition []	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/arithmeticExpression [NOT]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/condition []	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/identifier [NOT]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/arithmeticExpression [NOT]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/rangeExpression/identifier [NOT]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/rangeExpression/arithmeticExpression [NOT]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/rangeExpression/identifier [THROUGH]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/rangeExpression/arithmeticExpression [THROUGH]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+evaluateStatement	when/object/abbreviatedClassCondition/classType/name/integer []	its dialects	USES, unknown	new	today Read; shown by test programs; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+examineStatement	identifier [EXAMINE]	its dialects	USES, unknown	new	today Read/Update; shown by study; HRLHLHPDF904 (ED 2.1 en)	RDS-025, RDS-030: a line
+execDLIStatement	dliStatement/option/where/fieldCondition/identifier [LE]	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+execDLIStatement	dliStatement/option/value/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+execDLIStatement	dliStatement/option/value/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+execStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier [LE]	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+execStatement	execDLIStatement/dliStatement/option/value/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+execStatement	execDLIStatement/dliStatement/option/value/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC18-9698-01, pp. 305, 326, 327	RDS-025, RDS-030: a line
+exhibitStatement	identifier [EXHIBIT CHANGED NAMED]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF906 (ED 2.1 en)	RDS-025, RDS-030: a line
+exhibitStatement	positionSpecification/lin/identifier []	its dialects	USES, unknown	new	today None; shown by test programs; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+exhibitStatement	positionSpecification/col/identifier []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+exhibitStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+exitStatement	returningPhrase/identifier [GIVING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF907 (ED 2.1 en)	RDS-025, RDS-030: a line
+exitStatement	returningPhrase/integer [GIVING]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF907 (ED 2.1 en)	RDS-025, RDS-030: a line
+exitStatement	raisingPhrase/identifier [RAISING]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ISO/IEC FCD 1989:20xx (2010), 14.9.13, 14.9.17, pp. 481, 489	RDS-025, RDS-030: a line
+exitStatement	returningPhrase/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+exitStatement	returningPhrase/addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+exitStatement	returningPhrase/addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+freeStatement	qualifiedDataName [FREE ADDRESS OF]	its dialects	USES, unknown	new	today Update; shown by study; SC27-8713-03, p. 345	RDS-025, RDS-030: a line
+freeStatement	identifier [FREE ADDRESS OF]	its dialects	USES, unknown	new	today Update; shown by study; SC27-8713-03, p. 345	RDS-025, RDS-030: a line
+generateStatement	dataName [GENERATE]	its dialects	USES, unknown	new	today None; shown by study; a report group	RDS-029; DFL-1065, 1066, 1067
+goToStatement	dependingOn/identifier [DEPENDING]	its dialects	USES, unknown	new	today None,Read; shown by study; HRLHLHPDF909 (ED 2.1 en)	RDS-025, RDS-030: a line
+goToStatement	procedureName/sectionName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+gobackStatement	identifier [GOBACK GIVING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF908 (ED 2.1 en)	RDS-025, RDS-030: a line
+gobackStatement	integer [GOBACK GIVING]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF908 (ED 2.1 en)	RDS-025, RDS-030: a line
+gobackStatement	arithmeticExpression [GOBACK GIVING]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+gobackStatement	raisingPhrase/identifier [RAISING]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ISO/IEC FCD 1989:20xx (2010), 14.9.13, 14.9.17, pp. 481, 489	RDS-025, RDS-030: a line
+gobackStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+gobackStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+gobackStatement	addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+ifStatement	condition [IF]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+initializeStatement	identifier [INITIALIZE]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDF90B (ED 2.1 en)	RDS-025, RDS-030: a line
+initializeStatement	replacing/entry/identifier [BY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDF90B (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	identifier [INSPECT]	its dialects	USES, unknown	new	today Read/Update; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	convertingPhrase/identifier [CONVERTING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	convertingPhrase/identifier [CONVERTING TO]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	tallyingPhrase/qualifiedDataName [TALLYING]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [ALL]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand [LEADING]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	replacingPhrase/replacingCharactersPhrase/identifier [CHARACTERS BY]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [ALL]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand [LEADING]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier [BEFORE]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier [AFTER INITIAL OR]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+inspectStatement	tallyingPhrase/identifier [TALLYING]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDF90C (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	plainIdentifier [INVOKE AWAIT]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AWAIT AS]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AWAIT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AWAIT AS]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AS OBJECT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE AWAIT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [AS OBJECT USING]	its dialects	USES, unknown	new	today Any!,Length,Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [CONTENT LENGTH OF]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+invokeStatement	identifier [USING CONTENT LENGTH]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+invokeStatement	identifier [USING BY CONTENT]	its dialects	USES, unknown	new	today Length,Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	arithmeticExpression [USING BY CONTENT]	its dialects	USES, unknown	new	today Length,Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+invokeStatement	identifier [VALUE LENGTH OF]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+invokeStatement	identifier [USING VALUE LENGTH]	its dialects	USES, unknown	new	today Length; shown by nowhere; general rule: length	RDS-025, RDS-030: a line
+invokeStatement	integer [INVOKE USING VALUE]	its dialects	USES, unknown	new	today Length,Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	integer [VALUE SIZE IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	integer [USING VALUE SIZE]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	integer [INVOKE USING VALUE]	its dialects	USES, unknown	new	today Length,Read*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE USING VALUE]	its dialects	USES, unknown	new	today Length,Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	arithmeticExpression [INVOKE USING VALUE]	its dialects	USES, unknown	new	today Length,Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE USING NAMED]	its dialects	USES, unknown	new	today Any!,Read*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE GIVING INTO]	its dialects	USES, unknown	new	today Write*; shown by nowhere; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	identifier [INVOKE GIVING]	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today Any!,Read*,Write*; shown by study; HRLHLHPDF90D (ED 2.1 en)	RDS-025, RDS-030: a line
+invokeStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+invokeStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+invokeStatement	addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+jsonGenerateStatement	identifier [JSON GENERATE]	its dialects	USES, unknown	new	today Write*; shown by study; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	identifier [JSON GENERATE FROM]	its dialects	USES, unknown	new	today Read*; shown by study; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	identifier [FROM COUNT BYTES]	its dialects	USES, unknown	new	today Write*; shown by nowhere; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	identifier [FROM COUNT CHARACTERS]	its dialects	USES, unknown	new	today Write*; shown by study; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	indicating/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	indicating/identifier [NULL USING IN]	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	indicating/identifier [NULL USING]	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	naming/identifier []	its dialects	USES, unknown	new	today None; shown by study; only its name is given; the group has its use	RDS-029; DFL-1065, 1066, 1067
+jsonGenerateStatement	suppression/identifier []	its dialects	USES, unknown	new	today None; shown by study; only which items are left out; the group has its use	RDS-029; DFL-1065, 1066, 1067
+jsonGenerateStatement	converting/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	converting/identifier [JSON BOOLEAN]	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	converting/identifier []	its dialects	USES, unknown	new	today Read; shown by test programs; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	converting/identifier [NULL USING]	its dialects	USES, unknown	new	today Read; shown by nowhere; SC27-8713-03, pp. 369 to 377	RDS-025, RDS-030: a line
+jsonGenerateStatement	jsonEncoding/identifier [ENCODING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+jsonGenerateStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+jsonParseStatement	jsonEncoding/identifier [ENCODING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+jsonParseStatement	identifier [JSON PARSE]	its dialects	USES, unknown	new	today Read; shown by study; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	identifier [JSON PARSE INTO]	its dialects	USES, unknown	new	today Write; shown by study; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	identifier [PARSE INTO SUPPRESS]	its dialects	USES, unknown	new	today Write; shown by test programs; left out of what is set: SC27-8713-03, p. 389; 5REaL_eZtlBY1RU2381z3w (VC 12.0 en)	RDS-029; DFL-1065, 1066, 1067
+jsonParseStatement	naming/identifier []	its dialects	USES, unknown	new	today None; shown by study; only its name is given; the group has its use	RDS-029; DFL-1065, 1066, 1067
+jsonParseStatement	ignoring/identifier [NULL FOR]	its dialects	USES, unknown	new	today None; shown by test programs; only that it may stay	RDS-029; DFL-1065, 1066, 1067
+jsonParseStatement	indicating/identifier []	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	indicating/identifier [NULL AND IN]	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	indicating/identifier [NULL AND IN]	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	indicating/identifier [NULL USING]	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	indicating/identifier [NULL AND]	its dialects	USES, unknown	new	today Write; shown by nowhere; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	converting/identifier []	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	converting/identifier [JSON BOOLEAN]	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	converting/identifier [BOOL USING]	its dialects	USES, unknown	new	today Write; shown by nowhere; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	converting/identifier [JSON BOOLEAN]	its dialects	USES, unknown	new	today Write; shown by test programs; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	converting/identifier [NULL USING]	its dialects	USES, unknown	new	today Write; shown by nowhere; SC27-8713-03, pp. 382 to 391	RDS-025, RDS-030: a line
+jsonParseStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+lockFileStatement	timeLimit/identifier [TIME LIMIT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+mergeStatement	keyArea/identifier [KEY AREA]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+mergeStatement	key/qualifiedDataName [ON IS]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFA01 (ED 2.1 en)	RDS-025, RDS-030: a line
+mergeStatement	output/procedureName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+moveStatement	conversion/identifier [CONV]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+moveStatement	conversion/identifier [CONVERSION TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+moveStatement	corresponding/identifier [CORR]	its dialects	USES, unknown	new	today Any; shown by study; pairs	DFL-1051, RDS-025
+moveStatement	identifier [MOVE TO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFA02 (ED 2.1 en)	RDS-025, RDS-030: a line
+moveStatement	identifier [MOVE TO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFA02 (ED 2.1 en)	RDS-025, RDS-030: a line
+moveStatement	sending/identifier []	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFA02 (ED 2.1 en)	RDS-025, RDS-030: a line
+moveStatement	identifier [MOVE TO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFA02 (ED 2.1 en)	RDS-025, RDS-030: a line
+multiplyStatement	identifier [MULTIPLY]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFA03 (ED 2.1 en)	RDS-025, RDS-030: a line
+multiplyStatement	by/identifier [BY]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFA03 (ED 2.1 en)	RDS-025, RDS-030: a line
+multiplyStatement	identifier [MULTIPLY]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFA03 (ED 2.1 en)	RDS-025, RDS-030: a line
+multiplyStatement	giving/identifier [GIVING]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFA03 (ED 2.1 en)	RDS-025, RDS-030: a line
+onStatement	identifier [ON]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+onStatement	identifier [ON AND EVERY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+onStatement	identifier [AND EVERY UNTIL]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+openStatement	retryPhrase/identifier [RETRY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+openStatement	retryPhrase/integer [RETRY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+openStatement	retryPhrase/identifier [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+openStatement	retryPhrase/integer [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+openStatement	identifier [OPEN]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	usingResource/condition [USING AUTO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	handlePhrase/identifier [HANDLE IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	handlePhrase/identifier [HANDLE IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	sectionArguments/identifier [RETURNING]	its dialects	USES, unknown	new	today None; shown by test programs; by reference	DFL-1051, RDS-025
+performStatement	varyingThrough/dataName [VARYING KEY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/dataName [KEY AS VALUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/dataName [VARYING VALUE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/dataName [VALUE AS KEY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/dataName [VARYING AUTO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/dataName [VARYING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	varyingThrough/identifier [VARYING THROUGH]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	usingResource/dataName [USING AUTO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	usingResource/dataName [USING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	usingResource/dataName [USING AS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+performStatement	times/identifier []	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFB01 (ED 2.1 en)	RDS-025, RDS-030: a line
+performStatement	times/integer []	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDFB01 (ED 2.1 en)	RDS-025, RDS-030: a line
+performStatement	until/condition [UNTIL]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+performStatement	until/condition [UNTIL]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+performStatement	varying/identifier [VARYING]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB01 (ED 2.1 en)	RDS-025, RDS-030: a line
+performStatement	varying/until/condition [UNTIL]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+performStatement	varying/after/identifier [AFTER]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB01 (ED 2.1 en)	RDS-025, RDS-030: a line
+performStatement	varying/after/until/condition [UNTIL]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+performStatement	varying/after/by/identifier [BY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFB01 (ED 2.1 en)	RDS-025, RDS-030: a line
+performStatement	varying/after/by/arithmeticExpression [BY]	its dialects	USES, unknown	new	today Read; shown by nowhere; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+performStatement	sectionArguments/sectionArgument/argument/identifier []	its dialects	USES, unknown	new	today None; shown by study; by reference	DFL-1051, RDS-025
+performStatement	sectionArguments/sectionArgument/argument/arithmeticExpression []	its dialects	USES, unknown	new	today None; shown by test programs; by reference	DFL-1051, RDS-025
+performStatement	procedureName/sectionName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+raiseStatement	identifier [RAISE]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	retryPhrase/identifier [RETRY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	retryPhrase/integer [RETRY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	retryPhrase/identifier [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	retryPhrase/integer [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	timeLimit/identifier [TIME LIMIT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	formatPhrase/identifier [FORMAT IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	startingPhrase/identifier [STARTING AT LINE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	terminalPhrase/identifier [TERMINAL]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	indicatorsPhrase/identifier [INDIC]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	nullMapPhrase/identifier [NULL-MAP IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	rollingPhrase/identifier [ROLLING LINES]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	rollingPhrase/identifier [ROLLING THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	rollingPhrase/identifier [ROLLING THROUGH UP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	identifier_format2 [READ PREVIOUS INTO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338	RDS-025, RDS-030: a line
+readStatement	identifier_format2 [READ PREVIOUS INTO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338	RDS-025, RDS-030: a line
+readStatement	qualifiedDataName [READ REVERSED KEY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338	RDS-025, RDS-030: a line
+readStatement	qualifiedDataName [READ KEY]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338	RDS-025, RDS-030: a line
+readStatement	promptItem/identifier [WITH PROMPT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+readStatement	identifier [READ PREVIOUS INTO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB02 (ED 2.1 en); NetCOBOL V12.2, p. 338	RDS-025, RDS-030: a line
+receiveStatement	dataName [RECEIVE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	dataName [RECEIVE FROM THREAD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	identifier [FROM THREAD BEFORE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	dataName [THREAD THREAD IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	identifier [FROM THREAD SIZE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	identifier [THREAD STATUS IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	identifier [RECEIVE MESSAGE]	its dialects	USES, unknown	new	today Write; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+receiveStatement	identifier [RECEIVE SEGMENT INTO]	its dialects	USES, unknown	new	today Write; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+receiveStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+receiveStatement	numeric/integer []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+releaseStatement	identifier [RELEASE FROM]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFB03 (ED 2.1 en)	RDS-025, RDS-030: a line
+releaseStatement	recordName/identifier []	its dialects	USES, unknown	new	today Read/Write; shown by study; HRLHLHPDFB03 (ED 2.1 en)	RDS-025, RDS-030: a line
+replyStatement	identifier [REPLY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	identifier [UPON FIRST FIELD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	integer [UPON WINDOW AUTO-SHIFT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	integer [HELP COLUMN NUMBER]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	dataName [HELP COLUMN NUMBER]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	integer [HELP COLUMN THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	dataName [HELP COLUMN THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+replyStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+resetCollectionStatement	identifier [RESET]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+resumeStatement	procedureName/sectionName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+returnStatement	into/identifier [INTO]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFB04 (ED 2.1 en)	RDS-025, RDS-030: a line
+rewriteStatement	retryPhrase/identifier [RETRY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	retryPhrase/integer [RETRY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	retryPhrase/identifier [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	retryPhrase/integer [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	formatPhrase/identifier [FORMAT IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	startingPhrase/identifier [STARTING AT LINE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	terminalPhrase/identifier [TERMINAL]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	indicatorsPhrase/identifier [INDIC]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	nullMapPhrase/identifier [NULL-MAP IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	rollingPhrase/identifier [ROLLING LINES]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	rollingPhrase/identifier [ROLLING THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	rollingPhrase/identifier [ROLLING THROUGH UP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	qualifiedDataName [REWRITE KEY IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+rewriteStatement	identifier [KEY IS FROM]	its dialects	USES, unknown	new	today Read; shown by study; ours: the key of a dictionary (managed COBOL), a value	RDS-025, RDS-030: a line
+rewriteStatement	identifier [REWRITE KEY KEY]	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: the key of a dictionary (managed COBOL), a value	RDS-025, RDS-030: a line
+rewriteStatement	recordName/identifier []	its dialects	USES, unknown	new	today Read/Write; shown by study; SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)	RDS-025, RDS-030: a line
+searchStatement	identifier [SEARCH ALL]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC01 (ED 2.1 en)	RDS-025, RDS-030: a line
+searchStatement	when/condition [WHEN]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+searchStatement	identifier [SEARCH]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC01 (ED 2.1 en)	RDS-025, RDS-030: a line
+searchStatement	identifier [SEARCH VARYING]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFC01 (ED 2.1 en)	RDS-025, RDS-030: a line
+searchStatement	when/condition [WHEN]	its dialects	USES, unknown	new	today Read; shown by study; general rule: an expression, a condition, a subject or an object	RDS-025, RDS-030: a line
+sendStatement	dataName [SEND]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-325	RDS-025, RDS-030: a line
+sendStatement	dataName [SEND TO THREAD]	its dialects	USES, unknown	new	today Read; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-325	RDS-025, RDS-030: a line
+sendStatement	identifier [SEND FROM]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+sendStatement	identifier [SEND]	its dialects	USES, unknown	new	today Read; shown by test programs; ACUCOBOL-GT 8.1.3, p. 6-325	RDS-025, RDS-030: a line
+sendStatement	integer [SEND WITH AFTER]	its dialects	USES, unknown	new	today Read; shown by test programs; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+sendStatement	identifier [SEND WITH AFTER]	its dialects	USES, unknown	new	today Read; shown by nowhere; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+sendStatement	identifier [SEND BEFORE RECEIVING]	its dialects	USES, unknown	new	today Write; shown by nowhere; Additional Topics (HP-UX and MPE/iX 5.0), Communication Module	RDS-025, RDS-030: a line
+sendStatement	identifier [SEND PAGE CONTROL]	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: a value for the screen (Hitachi); no page read	RDS-025, RDS-030: a line
+sendStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+serviceStatement	identifier [SERVICE RELOAD]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	environment/identifier [ENVIRONMENT]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	configuration/identifier [CONFIGURATION]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	to/identifier [TO]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	environment/identifier []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	to/identifier [TO]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	filePrefix/identifier [FILE-PREFIX TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	windowOf/identifier [INPUT WINDOW TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	exceptionValues/identifier [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	exceptionValues/integer [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [SET FIELD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	integer [BACK KEY TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	integer [SET FIXED-SCROLL-LINE TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	integer [SET FIXED-SCROLL-LINE TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [SET]	its dialects	USES, unknown	new	today byword; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	identifier [SET TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [SET TO WITH]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [SET]	its dialects	USES, unknown	new	today byword; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	identifier [SET WITH]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [SET WITH TO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	setSizes/sizeOf/identifier [SIZE OF]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	setSizes/identifier []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	setSizes/integer []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+setStatement	identifier [CONTENT OF CONTENT]	its dialects	USES, unknown	new	today byword; shown by nowhere; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	identifier [CONTENT OF SIZE]	its dialects	USES, unknown	new	today Length,byword; shown by nowhere; changes: djy1776928851455 (VC 12.0 en)	DFL-1020, DFL-1027, DFL-1064, RDS-025
+setStatement	up/identifier [UP BY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	up/integer [UP BY]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	down/identifier [DOWN BY]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	down/integer [DOWN BY]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	up/identifier [UP BY]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	up/integer [UP BY]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	down/identifier [DOWN BY]	its dialects	USES, unknown	new	today Read; shown by nowhere; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	down/integer [DOWN BY]	its dialects	USES, unknown	new	today Read; shown by test programs; HRLHLHPDFC03 (ED 2.1 en)	RDS-025, RDS-030: a line
+setStatement	identifier [SET SIZE]	its dialects	USES, unknown	new	today byword; shown by nowhere; changes: djy1776928851455 (VC 12.0 en)	DFL-1020, DFL-1027, DFL-1064, RDS-025
+setStatement	qualifiedDataName [SET]	its dialects	USES, unknown	new	today Length,byword; shown by study; changes: djy1776928851455 (VC 12.0 en)	DFL-1020, DFL-1027, DFL-1064, RDS-025
+setStatement	identifier [SET]	its dialects	USES, unknown	new	today Length,byword; shown by test programs; changes: djy1776928851455 (VC 12.0 en)	DFL-1020, DFL-1027, DFL-1064, RDS-025
+setStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+setStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+setStatement	addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+setStatement	lengthOf/identifier [LENGTH OF]	its dialects	USES, unknown	new	today Length; shown by study; general rule: length	RDS-025, RDS-030: a line
+sortStatement	keyArea/identifier [KEY AREA]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+sortStatement	key/qualifiedDataName [KEY IS]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC04 (ED 2.1 en)	RDS-025, RDS-030: a line
+sortStatement	qualifiedDataName [SORT]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFC04 (ED 2.1 en)	RDS-025, RDS-030: a line
+sortStatement	usingTable/qualifiedDataName [USING]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+sortStatement	output/procedureName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+startBackupStatement	identifier [STARTBACKUP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+startBackupStatement	identifier [STARTBACKUP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+startStatement	timeLimit/identifier [TIME LIMIT]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HPE COBOL Manual for TNS/E and TNS/X, wait-time of LOCKFILE	RDS-025, RDS-030: a line
+startStatement	formatPhrase/identifier [FORMAT IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ILE COBOL Reference 6.1, p. 481	RDS-025, RDS-030: a line
+startStatement	startingPhrase/identifier [STARTING AT LINE]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 518	RDS-025, RDS-030: a line
+startStatement	terminalPhrase/identifier [TERMINAL]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in READ, ILE COBOL Reference 6.1, pp. 436, 438	RDS-025, RDS-030: a line
+startStatement	indicatorsPhrase/identifier [INDIC]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in READ, ILE COBOL Reference 6.1, p. 440	RDS-025, RDS-030: a line
+startStatement	nullMapPhrase/identifier [NULL-MAP IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ILE COBOL Reference 6.1, p. 481	RDS-025, RDS-030: a line
+startStatement	rollingPhrase/identifier [ROLLING LINES]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519	RDS-025, RDS-030: a line
+startStatement	rollingPhrase/identifier [ROLLING THRU]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519	RDS-025, RDS-030: a line
+startStatement	rollingPhrase/identifier [ROLLING THROUGH UP]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: no such phrase in START on its page; the value as in WRITE, ILE COBOL Reference 6.1, p. 519	RDS-025, RDS-030: a line
+startStatement	identifier [FIRST RECORD KEY]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START FIRST KEY]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START KEY LAST]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START LOCK KEY]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START LOCK KEY]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START LOCK KEY]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	arithmeticExpression [START KEY LENGTH]	its dialects	USES, unknown	new	today Length; shown by study; general rule: length	RDS-025, RDS-030: a line
+startStatement	qualifiedDataName [START WAIT KEY]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	identifier [START KEY INDEX]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ours: the index of a key in XML syntax, a value	RDS-025, RDS-030: a line
+startStatement	startThread/identifier []	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+startStatement	startThread/identifier [USING CONTENT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+startStatement	startThread/identifier [USING CONTENT RETURNING]	its dialects	USES, unknown	new	today Write; shown by nowhere; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+startStatement	startThread/identifier [IDENTIFIED]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+startStatement	startThread/identifier [RETURNING INTO STATUS]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+startStatement	position/identifier [AFTER POSITION]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HPE COBOL Manual for TNS/E and TNS/X, START	RDS-025, RDS-030: a line
+startStatement	size/identifier [SIZE]	its dialects	USES, unknown	new	today Read*; shown by study; ACUCOBOL-GT 8.1.3, p. 6-350	RDS-025, RDS-030: a line
+startStatement	size/integer [SIZE]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-350	RDS-025, RDS-030: a line
+startStatement	whileKey/identifier [WHILE LIKE]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC05 (ED 2.1 en); RM/COBOL LR 12, p. 416; NetCOBOL V12.2, pp. 363, 364	RDS-025, RDS-030: a line
+startStatement	startThread/onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today Read*,Write; shown by study; HRLHLHPDFC05 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	identifier [STOP GIVING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	integer [STOP GIVING]	its dialects	USES, unknown	new	today Read*; shown by test programs; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	integer [RETURNING SIZE IS]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	identifier [STOP NORMAL STATUS]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	identifier [STOP]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	identifier [STOP THREAD]	its dialects	USES, unknown	new	today Read*; shown by nowhere; ACUCOBOL-GT 8.1.3, p. 6-355	RDS-025, RDS-030: a line
+stopStatement	identifier [STOP]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC06 (ED 2.1 en)	RDS-025, RDS-030: a line
+stopStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+stopStatement	addressOf/identifier [ADDRESS OF PROGRAM]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+stopStatement	addressOf/identifier [ADDRESS IN]	its dialects	USES, unknown	new	today Any; shown by study; address	DFL-1051, RDS-025
+stringStatement	separatedValues/identifier []	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+stringStatement	separatedValues/identifier [INTO]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+stringStatement	identifier [STRING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC07 (ED 2.1 en)	RDS-025, RDS-030: a line
+stringStatement	identifier [STRING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC07 (ED 2.1 en)	RDS-025, RDS-030: a line
+stringStatement	identifier [STRING DELIMITED]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC07 (ED 2.1 en)	RDS-025, RDS-030: a line
+stringStatement	identifier [DELIMITED BY INTO]	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDFC07 (ED 2.1 en)	RDS-025, RDS-030: a line
+stringStatement	identifier [STRING WITH POINTER]	its dialects	USES, unknown	new	today ReadWrite*; shown by study; HRLHLHPDFC07 (ED 2.1 en)	RDS-025, RDS-030: a line
+subtractStatement	corresponding/identifier [CORR]	its dialects	USES, unknown	new	today Any; shown by study; pairs	DFL-1051, RDS-025
+subtractStatement	from/identifier [FROM]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFC08 (ED 2.1 en)	RDS-025, RDS-030: a line
+subtractStatement	identifier [SUBTRACT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC08 (ED 2.1 en)	RDS-025, RDS-030: a line
+subtractStatement	from/identifier [FROM]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFC08 (ED 2.1 en)	RDS-025, RDS-030: a line
+subtractStatement	giving/identifier [GIVING]	its dialects	USES, unknown	new	today Write; shown by study; HRLHLHPDFC08 (ED 2.1 en)	RDS-025, RDS-030: a line
+subtractStatement	identifier [SUBTRACT]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC08 (ED 2.1 en)	RDS-025, RDS-030: a line
+syncStatement	identifier [SYNC ON]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+transceiveStatement	identifier [TRANSCEIVE FROM]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+transceiveStatement	identifier [TRANSCEIVE FROM INTO]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+transformStatement	identifier [TRANSFORM]	its dialects	USES, unknown	new	today Update; shown by study; HRLHLHPDFC09 (ED 2.1 en)	RDS-025, RDS-030: a line
+transformStatement	identifier [TRANSFORM FROM]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC09 (ED 2.1 en)	RDS-025, RDS-030: a line
+transformStatement	identifier [TRANSFORM FROM TO]	its dialects	USES, unknown	new	today Read; shown by study; HRLHLHPDFC09 (ED 2.1 en)	RDS-025, RDS-030: a line
+tryStatement	catchPhrase/dataName [CATCH]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+unstringStatement	identifier [UNSTRING]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	separatedValues/identifier [INTO]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+unstringStatement	identifier [UNSTRING DELIMITED]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [DELIMITED BY OR]	its dialects	USES, unknown	new	today Read*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [UNSTRING DELIMITED]	its dialects	USES, unknown	new	today Read*; shown by nowhere; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [DELIMITED ALL INTO]	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [UNSTRING INTO DELIMITER]	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [DELIMITER IN COUNT]	its dialects	USES, unknown	new	today Write*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [COUNT IN POINTER]	its dialects	USES, unknown	new	today ReadWrite*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+unstringStatement	identifier [UNSTRING TALLYING]	its dialects	USES, unknown	new	today Update*; shown by study; HRLHLHPDFC0B (ED 2.1 en)	RDS-025, RDS-030: a line
+useStatement	errorDeclarative/dataName [EXCEPTION OUTPUT GIVING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+useStatement	errorDeclarative/dataName [ERROR ON GIVING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+useStatement	debugDeclarative/identifier [DEBUGGING ALL REFERENCES]	its dialects	USES, unknown	new	today None; shown by test programs; watched	DFL-1051, RDS-025
+useStatement	debugDeclarative/identifier [DEBUGGING]	its dialects	USES, unknown	new	today None; shown by test programs; watched	DFL-1051, RDS-025
+useStatement	windowDeclarative/dataName [WINDOW]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+useStatement	beforeReportingDeclarative/identifier [BEFORE REPORTING]	its dialects	USES, unknown	new	today None; shown by test programs; a report group	RDS-029; DFL-1065, 1066, 1067
+useStatement	debugDeclarative/procedureName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
+validateStatement	identifier [VALIDATE]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [WAIT FOR BEFORE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [FOR THREAD THREAD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [FOR SIZE IN]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [FOR THREAD STATUS]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [WAIT RETURNING INTO]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	identifier [WAIT STATUS IS]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	threadPointer/justAName []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+waitStatement	eventPointer/justAName []	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+windowEraseStatement	identifier [ERASE UNPROTECTED]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+windowEraseStatement	identifier [ERASE FIELD]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	retryPhrase/identifier [RETRY]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	retryPhrase/integer [RETRY]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	retryPhrase/identifier [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	retryPhrase/integer [RETRY FOR]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	formatPhrase/identifier [FORMAT IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	startingPhrase/identifier [STARTING AT LINE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	terminalPhrase/identifier [TERMINAL]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	indicatorsPhrase/identifier [INDIC]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	nullMapPhrase/identifier [NULL-MAP IS]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	rollingPhrase/identifier [ROLLING LINES]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	rollingPhrase/identifier [ROLLING THRU]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	rollingPhrase/identifier [ROLLING THROUGH UP]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	dataName [WRITE KEY PLAIN-TEXT]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	qualifiedDataName [KEY IS ALL]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	identifier [KEY ALL FROM]	its dialects	USES, unknown	new	today Read; shown by study; ours: the key of a dictionary (managed COBOL), a value	RDS-025, RDS-030: a line
+writeStatement	identifier [WRITE FROM KEY]	its dialects	USES, unknown	new	today Read; shown by nowhere; ours: the key of a dictionary (managed COBOL), a value	RDS-025, RDS-030: a line
+writeStatement	identifier [WRITE AFTER POSITIONING]	its dialects	USES, unknown	new	today Read; shown by nowhere; SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)	RDS-025, RDS-030: a line
+writeStatement	integer [WRITE AFTER POSITIONING]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	identifier [AFTER TO LINE]	its dialects	USES, unknown	new	today Read; shown by study; SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)	RDS-025, RDS-030: a line
+writeStatement	integer [AFTER TO LINE]	its dialects	USES, unknown	new	today None; shown by nowhere; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	identifier [KEY PROCESSING-INSTRUCTION BEFORE]	its dialects	USES, unknown	new	today Read; shown by study; ours: the key of a dictionary (managed COBOL), a value	RDS-025, RDS-030: a line
+writeStatement	integer [KEY PROCESSING-INSTRUCTION BEFORE]	its dialects	USES, unknown	new	today None; shown by test programs; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+writeStatement	recordName/identifier []	its dialects	USES, unknown	new	today Read/Write; shown by study; SC27-8713-03, p. 478; HRLHLHPDFC0E, HRLHLHPDFB05 (ED 2.1 en)	RDS-025, RDS-030: a line
+writeStatement	mnemonicName/identifier []	its dialects	USES, unknown	new	today None; shown by study; a device or a call convention	RDS-029; DFL-1065, 1066, 1067
+xmlGenerateStatement	identifier [XML GENERATE]	its dialects	USES, unknown	new	today Write*; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlGenerateStatement	identifier [XML GENERATE FROM]	its dialects	USES, unknown	new	today Read*; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlGenerateStatement	identifier [FROM COUNT IN]	its dialects	USES, unknown	new	today Write*; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlGenerateStatement	identifier [FROM XML-DECLARATION NAMESPACE]	its dialects	USES, unknown	new	today Read*; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlGenerateStatement	identifier [NAMESPACE IS NAMESPACE-PREFIX]	its dialects	USES, unknown	new	today Read*; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlGenerateStatement	codepage/integer []	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+xmlGenerateStatement	naming/identifier []	its dialects	USES, unknown	new	today None; shown by study; only its name is given; the group has its use	RDS-029; DFL-1065, 1066, 1067
+xmlGenerateStatement	typing/identifier []	its dialects	USES, unknown	new	today None; shown by test programs; only its kind is given	RDS-029; DFL-1065, 1066, 1067
+xmlGenerateStatement	suppression/identifier []	its dialects	USES, unknown	new	today None; shown by study; only which items are left out; the group has its use	RDS-029; DFL-1065, 1066, 1067
+xmlGenerateStatement	suppression/identifier []	its dialects	USES, unknown	new	today None; shown by study; only which items are left out; the group has its use	RDS-029; DFL-1065, 1066, 1067
+xmlGenerateStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+xmlParseStatement	identifier [XML PARSE]	its dialects	USES, unknown	new	today Read; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlParseStatement	identifier [XML PARSE VALIDATING]	its dialects	USES, unknown	new	today Read; shown by study; SC27-8713-03, pp. 479, 491	RDS-025, RDS-030: a line
+xmlParseStatement	codepage/integer []	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+xmlParseStatement	onException/qualifiedDataName [EXCEPTION]	its dialects	USES, unknown	new	today None; shown by study; open, or closed by an arm which is new	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024)
+xmlParseStatement	procedureName/sectionName/name/integer []	its dialects	USES, unknown	new	today None; shown by test programs; a section or paragraph	RDS-029; DFL-1065, 1066, 1067
