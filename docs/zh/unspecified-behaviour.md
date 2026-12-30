@@ -1,6 +1,6 @@
 # 手册没有确定的行为
 
-彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
+彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，只有少数另有规定的点除外。
 
 - 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。各点均已登记（见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
@@ -10,7 +10,7 @@
 
 ## 三个级别
 
-每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`。
+每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`，但在[已登记的点](#已登记的点)中其他级别标有 `(default)` 的点除外。
 
 | 级别 | 做什么 | 诊断 |
 |---|---|---|
@@ -20,6 +20,7 @@
 
 - 选择 `measured`，但该方言没有允许的来源，或者没有记录的值时，仍然拒绝。消息说明是这两种情况中的哪一种。
 - 选择 `unguaranteed`，但该点没有记录的选择时，仍然拒绝。
+- 默认为 `unguaranteed` 的点按记录的选择继续执行，并在运行之后给出一条警告，因为在那里停止会停掉结果符合一般预期的普通程序。设为 `refuse` 时它与其他点一样停止：`--unspecified refuse`、`--unspecified CODE=refuse`，或在 `cobaltite.toml` 中作同样的设置。
 - 程序运行时不做任何实测。值事先测好，记录在登记表中，并由测试固定。
 
 ## 允许的实测来源
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`：提出询问的位置可以接受的值。该位置用自己的解析函数读取值，与运行时规则使用 `choice` 相同。
 - `searched` 指向 [evidence.md](evidence/README.md) 中的查找记录。
+- `default = "unguaranteed"`：命令行和项目都没有设置时的级别。它需要 `[….unguaranteed]` 中有选择。没有这个键时为 `refuse`，不必写出。
 - 代码永不复用。不再需要的点（例如找到了手册）移到 `retired` 列表并写明原因。
 
 ### 解析器
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。
+- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取项目的默认值，否则取该点自己的默认值（几乎都是 `refuse`）。因此项目的 `default = "refuse"` 也会停止那些自己会继续执行的点。
 - 命令行优先于项目。`--unspecified LEVEL` 让每个点都取这个级别，不管项目怎么设置，例如 CI 中用 `--unspecified refuse` 做严格的运行。`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类，并优先于命令行的级别。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
 - 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
 - `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。
@@ -605,6 +607,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
 | `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
 | `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
+| `USC053` | `unspecified.screens.end-with-prompt` | unknown | MF | refuse, unguaranteed (default) |
+| `USC054` | `unspecified.screens.cursor-after-undo` | unknown | MF | refuse, unguaranteed (default) |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -1125,9 +1129,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：`EXHIBIT NAMED` 对带下标的数据项显示的名称，是按所写的还是用下标的值，以及对数据项一部分显示的名称。该页只有 “including any qualifiers and subscripts”（HRLHLHPDF906）。没有哪一级接受（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：`EXHIBIT CHANGED` 在其程序被 `CANCEL` 之前，或在其 `INITIAL` 程序上次被调用时执行过，之后与什么比较。运行在该语句处结束；`unguaranteed` 保留上次显示的值（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：语句改变带 `OCCURS UNBOUNDED` 的整个组项，而 `DEPENDING ON` 后面的项就在其中。HRLHLHPDF40F 规定这样的接收项取最大长度，而无上限的组项没有最大长度。默认在运行之前拒绝。`unguaranteed` 按语句开始前的次数决定长度，并给出警告，与 IBM 相同（Enterprise COBOL 6.5 Language Reference，第 210 页）。以下不是这一点：IBM，它说明了长度；GnuCOBOL，它会写到存储区之后，在每一级都拒绝。检索记录见 [evidence](../evidence/README.md#mf-unbounded-receiver)，受影响的程序见[指南](using/occurs-unbounded.md)。测试：`cobaltite-cli` 的 `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` 和 `table_cases`，在默认级别和 `unguaranteed` 下，用于 `run`、编译后的程序和 Java。
-- `USC003` 到 `USC046`，以及 `USC048` 到 `USC052`：Micro Focus 的屏幕（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。除 `USC051` 和 `USC052`（见下）外，都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- `USC003` 到 `USC046`，以及 `USC048` 到 `USC054`：Micro Focus 的屏幕（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。除 `USC051` 到 `USC054`（见下）外，都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
 - `USC051`（MF）：屏幕节组项上的 `BELL`、`ERASE` 或 `BLANK LINE`。它们的页面只允许用于基本项（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505），而 HRLHLHPDF501 把组项的每个子句都传给其中的项（[证据](../evidence/micro-focus.md#mf-screen-group-clauses)）。默认在程序运行之前拒绝；`unguaranteed` 在显示组项本身时执行一次该子句。改写方法：[用户指南](using/other-results.md#屏幕上组项的子句)。
 - `USC052`（MF）：屏幕节组项上的 `SIGN`，同样是两个页面不一致（HRLHLHPDF50R、HRLHLHPDF501）。默认在程序运行之前拒绝；`unguaranteed` 忽略它，带 `S` 的项仍需自己的 `SIGN`。
+- `USC053`（MF）：在带 `PROMPT` 且部分填写的字段中，按键能把光标移到的最后位置。HRLHLHPDF50N 规定光标不能越过字段的末尾，该末尾 "is marked by prompt characters"，而 BKCICIADISS043 的功能 10 说的是最后一个字符（[证据](../evidence/micro-focus.md#mf-end-with-prompt-and-undo)）。默认位置在文本之后，即第一个提示字符处，运行给出一次警告（[用户指南](using/screens.md#按键把光标移到哪里)）；`refuse` 使运行在下一个使用该位置的键处结束。
+- `USC054`（MF）：Undo 之后光标在哪里。页面只说明字段中此时的内容。默认是光标进入字段或行的位置，并给出一次警告；`refuse` 使运行在下一个使用该位置的键处结束。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。

@@ -40,7 +40,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
 - [strings and functions](using/strings-functions.md): what to change when a function or a string statement is refused or stops a program, for Micro Focus, IBM, ISO 1985, RM/COBOL and GnuCOBOL.
 - [`EXHIBIT`](using/exhibit.md): what to write or set when `EXHIBIT NAMED` or `EXHIBIT CHANGED` of Micro Focus is refused or stops the run.
-- [`ACCEPT` with a time limit](using/screens.md): `TIME-OUT AFTER` of Micro Focus on the screen, how to set its unit, and when it stops the run.
+- [`ACCEPT` on the screen](using/screens.md): `TIME-OUT AFTER` of Micro Focus, how to set its unit, and when it stops the run; where Tab, Backtab, the arrows, Home, End and Undo go, and the keys which are not there yet.
 - [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused, how far a part of an item of `LINKAGE` can go (`SSRANGE`), and in which order `NATIVE"EBCDIC"` compares and sorts.
 - [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.

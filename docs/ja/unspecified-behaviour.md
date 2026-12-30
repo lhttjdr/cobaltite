@@ -1,6 +1,6 @@
 # マニュアルが定めていない動作
 
-マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
+マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否です。別の既定を持つ少数の点だけが例外です。
 
 - 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。各点を登録しています（[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
@@ -10,7 +10,7 @@
 
 ## 三つのレベル
 
-各点は三つのレベルのいずれかを持ち、`cobaltite.toml` で設定します。既定は `refuse` です。
+各点は三つのレベルのいずれかを持ち、`cobaltite.toml` で設定します。既定は `refuse` ですが、[登録済みの点](#登録済みの点)で別のレベルに `(default)` と付いた点は除きます。
 
 | レベル | 何が起きるか | 診断 |
 |---|---|---|
@@ -20,6 +20,7 @@
 
 - `measured` を選んでも、その方言に認められた測定元がないか、記録された値がなければ、拒否します。メッセージはそのどちらかを示します。
 - `unguaranteed` を選んでも、その点に記録された選択がなければ、拒否します。
+- 既定が `unguaranteed` の点は、記録された選択で続行し、実行の後に警告を一つ出します。そこで止めると、誰もが期待する結果になる普通のプログラムが止まるからです。`refuse` を選べば、ほかの点と同じく止まります：`--unspecified refuse`、`--unspecified CODE=refuse`、または `cobaltite.toml` の同じ設定です。
 - プログラムの実行中には何も測りません。値は前もって測り、登録簿に記録し、テストで固定します。
 
 ## 認められた測定元
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`：問い合わせる箇所が受け取れる値。その箇所は、実行時規則が `choice` で読むのと同じく、自分の関数で値を読みます。
 - `searched` は [evidence.md](evidence/README.md) の調査記録を指します。
+- `default = "unguaranteed"`：コマンドラインにもプロジェクトにも設定がないときのレベル。`[….unguaranteed]` に選択が必要です。このキーがなければ `refuse` で、それは書きません。
 - コードは再利用しません。不要になった点（たとえばマニュアルが見つかったもの）は、理由とともに `retired` の一覧に移します。
 
 ### リゾルバー
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければ既定を取ります。
+- プロジェクト：`[unspecified]`、次にそのファイルに当たる各 `[[override]]`。後のものは、前のものが同じキーに設定したものを置き換えます。点は、そのコードか名前のレベル、なければコードの最も長い接頭辞のレベル、なければ分類のレベル、なければプロジェクトの既定、なければその点自身の既定（ほとんどは `refuse`）を取ります。したがってプロジェクトの `default = "refuse"` は、自分で続行する点も止めます。
 - コマンドラインがプロジェクトに優先します。`--unspecified LEVEL` は、プロジェクトの設定にかかわらずすべての点をそのレベルにします。CI で `--unspecified refuse` による厳格な実行をするときなどです。`--unspecified KEY=LEVEL` はコード、接頭辞、名前、分類を設定し、コマンドラインのレベルに優先します。`check`、`run`、`test`、`ir`、`java`、`compile` で使えます。
 - プロジェクトの方針は `ParserSettings::unspecified` に乗り、`cobaltite_project::rules_of` が規則に入れます。したがってコマンドライン、言語サーバー、デスクトップ・アプリケーションは同じように読みます。
 - 誤りのある方針は `Config::parse` と `Project::new` が拒否します。`[[override]]` の誤りのメッセージは、その位置とファイルを挙げます。
@@ -605,6 +607,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
 | `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
 | `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
+| `USC053` | `unspecified.screens.end-with-prompt` | unknown | MF | refuse, unguaranteed (default) |
+| `USC054` | `unspecified.screens.cursor-after-undo` | unknown | MF | refuse, unguaranteed (default) |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -1125,9 +1129,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：添字のある項目について `EXHIBIT NAMED` が示す名前が、書かれたとおりか添字の値か。また項目の一部の名前。ページには “including any qualifiers and subscripts” とだけあります（HRLHLHPDF906）。どのレベルも受け入れません（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：プログラムの `CANCEL` の前、または `INITIAL` プログラムの前回の呼び出しで実行された `EXHIBIT CHANGED` が、その後に何と比較するか。実行はその文で終わります。`unguaranteed` は最後に示した値を保ちます（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：`DEPENDING ON` の後の項目が中にある、`OCCURS UNBOUNDED` のある集団項目の全体を文が変えること。HRLHLHPDF40F はこのような受取り側を最大の長さとしますが、上限のない集団項目にはそれがありません。既定では、何も実行する前に拒否します。`unguaranteed` は文の前の回数で長さを決め、警告を出します。IBM と同じです（Enterprise COBOL 6.5 Language Reference、p. 210）。次のものはこの点ではありません：長さを述べている IBM、記憶域の後ろまで書くためどのレベルでも拒否する GnuCOBOL。調査は [evidence](../evidence/README.md#mf-unbounded-receiver)、影響を受けるプログラムは[手引き](using/occurs-unbounded.md)にあります。テスト：`cobaltite-cli` の `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
-- `USC003` から `USC046` と、`USC048` から `USC052`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` と `USC052`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `USC003` から `USC046` と、`USC048` から `USC054`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` から `USC054`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - `USC051`（MF）：画面節の集団項目の `BELL`、`ERASE`、`BLANK LINE`。それぞれのページは基本項目にだけ許し（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505）、HRLHLHPDF501 は集団項目のどの句も中の項目に渡します（[根拠](../evidence/micro-focus.md#mf-screen-group-clauses)）。既定ではプログラムの実行前に拒否します。`unguaranteed` は集団項目そのものを表示するときに句を一度実行します。書き換え方：[利用ガイド](using/other-results.md#画面の集団項目の句)。
 - `USC052`（MF）：画面節の集団項目の `SIGN`。同じく二つのページが合いません（HRLHLHPDF50R、HRLHLHPDF501）。既定ではプログラムの実行前に拒否します。`unguaranteed` は無視し、`S` のある項目には自分の `SIGN` が必要です。
+- `USC053`（MF）：`PROMPT` があり途中まで入ったフィールドで、キーがカーソルを動かせる最後の場所。HRLHLHPDF50N では、カーソルはフィールドの終わりを越えられず、その終わりは "is marked by prompt characters" です。一方 BKCICIADISS043 の機能 10 は最後の文字と言います（[根拠](../evidence/micro-focus.md#mf-end-with-prompt-and-undo)）。既定では文字列の後ろ、最初のプロンプト文字のところで、実行は一度警告します（[利用ガイド](using/screens.md#キーでカーソルがどこへ行くか)）。`refuse` では、その場所を使う次のキーで実行が終わります。
+- `USC054`（MF）：Undo の後のカーソルの場所。ページにあるのは、そのときのフィールドの内容だけです。既定ではフィールドまたは行に入ってきた場所で、警告を一度出します。`refuse` では、その場所を使う次のキーで実行が終わります。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。

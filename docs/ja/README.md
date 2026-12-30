@@ -40,7 +40,7 @@
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
 - [strings and functions](using/strings-functions.md)：関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか（Micro Focus、IBM、ISO 1985、RM/COBOL、GnuCOBOL）。
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus の `EXHIBIT NAMED` や `EXHIBIT CHANGED` が拒否されるとき、実行を止めるとき、何を書き、何を設定するか。
-- [時間制限のある `ACCEPT`](using/screens.md)：Micro Focus の画面の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。
+- [画面の `ACCEPT`](using/screens.md)：Micro Focus の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。Tab、Backtab、矢印、Home、End、Undo の行き先と、まだないキー。
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`LINKAGE` の項目の部分参照がどこまで届くか（`SSRANGE`）と、`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。

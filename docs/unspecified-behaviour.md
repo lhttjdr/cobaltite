@@ -1,6 +1,6 @@
 # Behaviour no manual settles
 
-When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
+When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, but for a few points which say otherwise.
 
 - Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. The points are registered (see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
@@ -10,7 +10,7 @@ Related: [evidence](evidence/README.md) · [json](using/json.md) · [lint](using
 
 ## The three levels
 
-Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the default.
+Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the default, but for the points marked `(default)` at another level in [Registered points](#registered-points).
 
 | Level | What happens | Diagnostic |
 |---|---|---|
@@ -20,6 +20,7 @@ Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the def
 
 - `measured` with no allowed source for the dialect, or with no recorded value, still refuses. The message says which of the two it is.
 - `unguaranteed` for a point without a recorded choice still refuses.
+- A point whose default is `unguaranteed` goes on with its recorded choice and one warning after the run, as stopping there would stop usual programs which give what everybody expects. `refuse` stops it as any other: `--unspecified refuse`, `--unspecified CODE=refuse`, or the same in `cobaltite.toml`.
 - Nothing is measured while a program runs. Values are measured beforehand, recorded in the registry and pinned by tests.
 
 ## Allowed measurement sources
@@ -97,6 +98,7 @@ test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
 
 - `values`: what the place that asks can take. The place reads the value with its own parser, as run rules do with `choice`.
 - `searched` points to the search record in [evidence.md](evidence/README.md).
+- `default = "unguaranteed"`: the level where neither the command line nor the project says anything. It needs a choice in `[….unguaranteed]`. Without the key it is `refuse`, which is not written.
 - A code is never reused. A point that goes away, for example because a manual was found, moves to a `retired` list with the reason. If it had a name of its own, `retired-names` keeps that with the code, so a setting with either is told that it has to go.
 
 ### The resolver
@@ -143,7 +145,7 @@ files = "legacy/**"
 unspecified = { rules = { UOO = "unguaranteed" } }
 ```
 
-- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default.
+- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default of the project, else that of the point itself, which is `refuse` for nearly all. So `default = "refuse"` of the project also stops the points which go on by themselves.
 - The command line wins over the project. `--unspecified LEVEL` gives every point that level, whatever the project set, as for a strict run in CI with `--unspecified refuse`. `--unspecified KEY=LEVEL` sets a code, prefix, name or class, and wins over the level of the command line. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
 - The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
 - `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
@@ -605,6 +607,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
 | `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
 | `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
+| `USC053` | `unspecified.screens.end-with-prompt` | unknown | MF | refuse, unguaranteed (default) |
+| `USC054` | `unspecified.screens.cursor-after-undo` | unknown | MF | refuse, unguaranteed (default) |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -1125,9 +1129,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `URR066` (MF): the name which `EXHIBIT NAMED` shows of an item with subscripts, as written or with their values, or of a part of an item. The page has only "including any qualifiers and subscripts" (HRLHLHPDF906). No level accepts it ([evidence](evidence/micro-focus.md#mf-exhibit)).
 - `URR067` (MF): what `EXHIBIT CHANGED` compares with when it was executed before the `CANCEL` of its program, or before the last call of its `INITIAL` program. The run ends at the statement; `unguaranteed` keeps the values shown last ([evidence](evidence/micro-focus.md#mf-exhibit)).
 - `URR069` (MF): a statement which changes a whole group with `OCCURS UNBOUNDED` and the item after `DEPENDING ON` in it. HRLHLHPDF40F gives such a receiver its maximum length, and an unbounded group has none. It is refused by default, before anything runs. `unguaranteed` gives it the length by the number before the statement, with a warning, as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210). Not a point: IBM, which tells the length, and GnuCOBOL, which writes behind the storage and is refused at every level. The search is in [evidence](evidence/README.md#mf-unbounded-receiver), who is affected in [the guide](using/occurs-unbounded.md). Tests: `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` and `table_cases` of `cobaltite-cli`, at the default level and at `unguaranteed`, in `run`, compiled programs and Java.
-- `USC003` to `USC046` and `USC048` to `USC052`: the screen of Micro Focus (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them, but `USC051` and `USC052` (below); the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- `USC003` to `USC046` and `USC048` to `USC054`: the screen of Micro Focus (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them, but `USC051` to `USC054` (below); the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - `USC051` (MF): `BELL`, `ERASE` or `BLANK LINE` at a group of the Screen Section. Their pages allow each only for elementary items (HRLHLHPDF504, HRLHLHPDF50A, HRLHLHPDF505), and HRLHLHPDF501 hands every clause of a group down to its items ([evidence](evidence/micro-focus.md#mf-screen-group-clauses)). Refused by default before the program runs; `unguaranteed` carries the clause out once, when the group itself is displayed. What to write instead: [the guide](using/other-results.md#clauses-of-a-group-on-the-screen).
 - `USC052` (MF): `SIGN` at a group of the Screen Section, by the same two pages (HRLHLHPDF50R, HRLHLHPDF501). Refused by default before the program runs; `unguaranteed` leaves it out, and an item with `S` still needs its own.
+- `USC053` (MF): the last place to which a key moves the cursor in a field with `PROMPT` which is partly filled. HRLHLHPDF50N has it not go past the end of the field, "which is marked by prompt characters", and function 10 of BKCICIADISS043 has the last character ([evidence](evidence/micro-focus.md#mf-end-with-prompt-and-undo)). By default the place is behind the text, at the first prompt character, and the run warns once ([guide](using/screens.md#where-the-keys-go)); `refuse` ends it at the next key which uses the place.
+- `USC054` (MF): where the cursor is after Undo. The page has only what is in the field then. By default it is where it came into the field or line, with one warning; `refuse` ends the run at the next key which uses the place.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
   - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.

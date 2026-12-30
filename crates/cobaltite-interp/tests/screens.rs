@@ -184,7 +184,7 @@ fn typing() {
     accept("ACCEPT E AT 0101", "'123.4{Enter}'", "E AT 0201", "2,9", "  123.40\n  123.40\n");
     // The next field of a group follows by itself.
     accept("ACCEPT G AT 0101", "'xy12{Enter}'", "A AT 0201 B", "2,5", "xy 12\nxy12\n");
-    accept("ACCEPT G AT 0101", "'x{Tab}1{BackTab}z{Enter}'", "A AT 0201 B", "2,5", "z  10\nz 10\n");
+    accept("ACCEPT G AT 0101", "'x{Tab}1{BackTab}{BackTab}z{Enter}'", "A AT 0201 B", "2,5", "z  10\nz 10\n");
     // With AUTO it ends without Enter. CRT STATUS is then 1, a character in the Language
     // Reference (HRLHLHPDF205) and a number in the book of Adis (BKCICIADISS031), so it is refused.
     check("", data, "ACCEPT X AT 0101 WITH AUTO DISPLAY X AT 0201.", "['wxyz']", &end("2,5", "wxyz\nwxyz\n"));

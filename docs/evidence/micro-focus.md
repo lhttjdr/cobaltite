@@ -2466,6 +2466,19 @@ What the pages settle is executed; the points `UFI064` to `UFI067` and `UFI069` 
 - **Searched without result for the status:** every page of `reference/micro-focus/` with a time-out in the Adis, `CRT STATUS` and `ACCEPT` chapters.
 - **Web, in English and Chinese:** searched with WebSearch/WebFetch, no browser: pages of COBOL-IT and ACUCOBOL-GT, and the post above.
 
+<a id="mf-end-with-prompt-and-undo"></a>
+
+## Micro Focus: the end of a text with PROMPT, and the place after Undo
+
+No page tells whether the cursor is on the last character of a partly filled field with `PROMPT` or behind it (`USC053`), nor where it is after Undo (`USC054`).
+
+- **`PROMPT`** (HRLHLHPDF50N of Enterprise Developer 7.0): "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". The Japanese page of Net Express 3.0 and 4.0 and of Enterprise Developer 2.1 has 終端まで, "up to the end"; that of Visual COBOL 11.0 has 末尾を超えて, "past the end".
+- **End** (function 10 of BKCICIADISS043): the last character of the line, of the field, and then the last field. It does not speak of `PROMPT`.
+- **Undo** (function 25): the current field or line is again in "its state when the cursor last moved into it". It does not speak of the cursor.
+- **Searched for both:** BKCICIADISS042 to BKCICIADISS046 and HRLHLHPDF50N; uiadis, uikeyc and uiadcf of Object COBOL 4.1 and Server Express 4.0 SP2; the example of `PROMPT` in uiadis, which has no result; the System Reference of COBOL for UNIX 5.0; Visual COBOL 11.0 and 12.0; the tutorial ciadtu of Reuze Developer.
+- **Web, in English and Japanese:** docs.rocketsoftware.com and Yahoo! JAPAN, without result; Google, Bing and DuckDuckGo gave no answer which could be read.
+- **GnuCOBOL** is no evidence here. Its keys were measured for itself: Ctrl+Home, Ctrl+End and Ctrl+T only ring the bell in cobc 3.2 (cases `w01a` to `w02c` in [tools/screens](../../tools/screens/README.md)).
+
 <a id="mf-library-text-logic"></a>
 
 ## Micro Focus: CBL_TOUPPER, CBL_TOLOWER, the logic routines, X"F4" and X"F5"

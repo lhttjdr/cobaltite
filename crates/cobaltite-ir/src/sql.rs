@@ -317,16 +317,20 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
 }
 
-/// The levels other than `refuse` which `policy`, that of the source file, gives the points of
+/// The levels which `policy`, that of the source file, gives the points of
 /// EXEC SQL and of the PL/SQL interpreter of behaviour no manual settles (`USQ`, `UPL`, docs/unspecified-behaviour.md): what a
 /// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
-/// interpreter, compiled programs and Java decide alike.
+/// interpreter, compiled programs and Java decide alike. One which is not there is `refuse`, as `CobolSql.java` reads it: so a level is
+/// left out only if it is `refuse` and the point has no other default, and a `refuse` which was chosen is not lost.
 pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
-    registry()
-        .points()
-        .filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL"))
+    carried(registry().points().filter(|p| p.code.starts_with("USQ") || p.code.starts_with("UPL")), policy)
+}
+
+/// The levels of these points which a statement carries, see [`sql_levels`].
+fn carried<'p>(points: impl Iterator<Item = &'p cobaltite_rules::unspecified::Point>, policy: &Policy) -> Vec<(String, String)> {
+    points
         .map(|p| (p, policy.level_of(&p.code, Some(p))))
-        .filter(|(_, level)| *level != Level::Refuse)
+        .filter(|(p, level)| (*level, p.default) != (Level::Refuse, Level::Refuse))
         .map(|(p, level)| (p.code.clone(), level.name().to_string()))
         .collect()
 }
@@ -4363,4 +4367,36 @@ fn has_line_comment(text: &str) -> bool {
         i += 1;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_rules::unspecified::Registry;
+
+    /// The levels which a statement carries to run time (docs/unspecified-behaviour.md, "Configuration"): one which is missing is read
+    /// as `refuse`, in Java too, so a point whose default is another one is always there, also with a `refuse` which was chosen.
+    #[test]
+    fn a_chosen_refuse_reaches_the_run() {
+        let mut made = Registry::default();
+        let point = |code: &str, more: &str| {
+            format!("[{code}]\nname = \"unspecified.sql.{code}\"\nclass = \"unknown\"\nscope = \"SQL\"\nwhat = \"w\"\nsearched = \"s\"\nvalues = [\"a\"]\n{more}[{code}.unguaranteed]\nvalue = \"a\"\nwhy = \"y\"\n")
+        };
+        made.add("sql", &(point("USQ900", "default = \"unguaranteed\"\n") + &point("USQ901", ""))).unwrap();
+        for (given, expected) in [
+            (None, &[("USQ900", "unguaranteed")][..]),
+            (Some("USQ900=refuse"), &[("USQ900", "refuse")]),
+            (Some("refuse"), &[("USQ900", "refuse")]),
+            (Some("unguaranteed"), &[("USQ900", "unguaranteed"), ("USQ901", "unguaranteed")]),
+        ] {
+            let mut policy = Policy::default();
+            // USQ900 is in no registry but that of the test, so its key is set as `take` would.
+            match given.and_then(|g| g.split_once('=')) {
+                Some((code, level)) => _ = policy.command.rules.insert(code.into(), Level::of(level).unwrap()),
+                None => given.into_iter().for_each(|g| policy.take(g).unwrap()),
+            }
+            let carried = carried(made.points(), &policy);
+            assert_eq!(carried.iter().map(|(c, l)| (c.as_str(), l.as_str())).collect::<Vec<_>>(), expected, "{given:?}");
+        }
+    }
 }

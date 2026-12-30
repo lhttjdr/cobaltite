@@ -5,7 +5,7 @@
 //! they call the result undefined, leave it to the implementor without telling the choice, or are
 //! silent. For each the user chooses a level:
 //!
-//! - `refuse`, the default: nothing is executed, as with any refusal.
+//! - `refuse`, the default of all but a few points ([`Point::default`]): nothing is executed, as with any refusal.
 //! - `measured`: the value measured on an allowed source ([`Source`]), with a warning. Without
 //!   such a source for the point, or without a recorded value, it still refuses.
 //! - `unguaranteed`: the choice recorded in the registry, with a warning that no manual guarantees
@@ -181,6 +181,9 @@ pub struct Point {
     pub values: Vec<String>,
     pub measured: Vec<Measured>,
     pub unguaranteed: Option<Choice>,
+    /// The level it has where neither the command line nor the project says anything: `refuse`, or `unguaranteed` for a point
+    /// whose choice is what nearly every program expects, so that a run goes on with a warning (`default = "unguaranteed"`).
+    pub default: Level,
 }
 
 impl Point {
@@ -413,7 +416,7 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
         }
     };
     for (key, _) in table.iter() {
-        if !["name", "class", "scope", "what", "searched", "values", "measured", "unguaranteed"].contains(&key) {
+        if !["name", "class", "scope", "what", "searched", "values", "measured", "unguaranteed", "default"].contains(&key) {
             return Err(format!("unknown key {key}"));
         }
     }
@@ -460,7 +463,13 @@ fn point(code: &str, area: &str, table: &Table) -> Result<Point, String> {
             Some(Choice { value: value_of(t, "unguaranteed")?, why: get(t, "why", "unguaranteed")? })
         }
     };
-    Ok(Point { code: code.to_string(), name, class, scope, what: text("what")?, searched: text("searched")?, values, measured, unguaranteed })
+    // `refuse` is not written, as every point without the key has it.
+    let default = match table.get("default") {
+        None => Level::Refuse,
+        Some(d) if d.as_str() == Some(Level::Unguaranteed.name()) && unguaranteed.is_some() => Level::Unguaranteed,
+        Some(_) => return Err("default can only be \"unguaranteed\", and needs a choice in [unguaranteed]".into()),
+    };
+    Ok(Point { code: code.to_string(), name, class, scope, what: text("what")?, searched: text("searched")?, values, measured, unguaranteed, default })
 }
 
 /// The name of a source, as a notice gives it.
@@ -547,7 +556,8 @@ impl Layer {
 ///   that level, whatever the project says, and `--unspecified KEY=LEVEL` that key.
 ///
 /// A point takes the level of the command line for it (code, prefix or class), else its default,
-/// else that of the project for it, else the default of the project, else `refuse`.
+/// else that of the project for it, else the default of the project, else that of the point itself
+/// ([`Point::default`]), which is `refuse` for nearly all.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Policy {
     pub project: Layer,
@@ -587,7 +597,7 @@ impl Policy {
             .or(self.command.default)
             .or_else(|| self.project.specific(code, point))
             .or(self.project.default)
-            .unwrap_or_default()
+            .unwrap_or_else(|| point.map(|p| p.default).unwrap_or_default())
     }
 
     /// The level of every point of the registry, as a translation records it: `compile` and `java`

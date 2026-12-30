@@ -252,7 +252,7 @@
 
 - `name`：点の名前、`unspecified.<area>.<name>`。
 - `class`：`undefined`、`unspecified`、`unknown` のいずれか。
-- `level`：方針が求めたレベル：`refuse`、`measured`、`unguaranteed`。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
+- `level`：その点に効くレベル：`refuse`、`measured`、`unguaranteed`。方針のレベルで、方針に何もなければその点自身の既定です。たとえば `USC053` では `unguaranteed` です。`measured` や `unguaranteed` でもそのレベルの値がなくて拒否された点は、そのレベルを持ち、重大度は `error` です。
 - `source`：測定値の測定元 `{"name", "version"}`、たとえば `{"name": "ibm-mq", "version": "9.4"}`。それ以外は `null`。
 - `position`：点を判定した位置。ソースの読み込みや IR への変換のときに受け入れた点はファイルだけで、行はありません。
 

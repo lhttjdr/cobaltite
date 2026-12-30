@@ -20,7 +20,7 @@ LINES, COLUMNS = 25, 80
 PLAIN = (7, 0, frozenset())
 KEYS = {
     "enter": "Enter", "tab": "Tab", "backtab": "BTab", "left": "Left", "right": "Right", "up": "Up", "down": "Down",
-    "home": "Home", "end": "End", "backspace": "BSpace", "delete": "DC", "insert": "IC", "esc": "Escape",
+    "home": "Home", "end": "End", "backspace": "BSpace", "delete": "DC", "insert": "IC", "ctrlhome": "C-Home", "ctrlend": "C-End", "ctrlt": "C-t", "esc": "Escape",
     "pgup": "PPage", "pgdn": "NPage",
 }
 
