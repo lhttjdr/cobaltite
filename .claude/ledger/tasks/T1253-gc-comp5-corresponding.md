@@ -12,7 +12,7 @@ claims: []
 batch: 304
 actual_min: 0
 progress: 30
-updated: 2026-12-30 20:00
+updated: 2026-12-30 20:44
 ---
 
 ## Brief
@@ -20,6 +20,7 @@ updated: 2026-12-30 20:00
 From the code review of T1143. Ask every statement that takes a number, not only CORRESPONDING; values from cobc 3.2.
 
 ## Time
+- 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (0 min, counted in T1256)
@@ -31,3 +32,4 @@ From the code review of T1143. Ask every statement that takes a number, not only
 - 2026-12-30 19:09 feasibility-checker: design handed over: 55374eac2, design/gc-comp5-characters.md, 41 rows, matrix 305 cells, proof whole. Found: an item with a level 88 stays characters; GC+IBM MOVE "AB" to COMP-5 gives 188 with cobc and 0 with ours, for 9(4) too. Progress 30 % = study passed, design handed over
 - 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P10 to P15; needs T1270 first; GCX-026 to 029, 047, 060 to 087. Not yet though cobc runs them: VALUE of characters, DISPLAY of TRIM, MAX and MIN with characters
 - 2026-12-30 20:00 PM: VALUE 'AB', DISPLAY FUNCTION TRIM (N), MAX/MIN with characters: what runs today with the result of cobc goes on; only what is refused or wrong today may be 'not yet', each with its row.
+- 2026-12-30 20:44 feasibility-checker: design round 3 handed over: 36d27bc33, P16 to P19, 77 rows, T1253-rules.log. Findings: FUNCTION LENGTH of a part, FUNCTION MEAN of one item (GCX-099, defect)

@@ -12,7 +12,7 @@ claims: []
 batch: 304
 actual_min: 56
 progress: 30
-updated: 2026-12-30 20:00
+updated: 2026-12-30 20:44
 ---
 
 ## Brief
@@ -20,6 +20,7 @@ updated: 2026-12-30 20:00
 Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. Better one place: usage and size apart. List with lines in tasks/T1205; example: a text item in a group with COMP (4) is refused, COMP allows it.
 
 ## Time
+- 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (25 min; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
@@ -31,3 +32,4 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 19:09 feasibility-checker: design handed over: 11c87d919, design/usage-bytes.md, UBY-020 to 097, matrix 346 cells, proof whole. Open: web search for UDT079 (COMP (n) with COMP"DISPLAY", "PACKED", "UNPACKED", MS); level 66, BINARY-LONG and COMP-6 as a task of their own. Progress 30 % = study passed, design handed over
 - 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P22 to P25; points USQ144, USQ145; UBY-056 to 060, 081 to 085
 - 2026-12-30 20:42 PM: UDT079 falls away: COBCH1804 settles it (selfcheck/T1256-logs/udt079-evidence.md).
+- 2026-12-30 20:44 feasibility-checker: design passed at 20:27 (b64ffafe7); P28 answered in the self-check (areas.log run again). UDT079 waits for the web search

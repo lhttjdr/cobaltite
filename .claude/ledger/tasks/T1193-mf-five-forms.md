@@ -29,6 +29,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 19:51 parser-engineer: PM decided: point 1 (a), points 2 to 8 as in the worktree; the pages are written in t1193-forms by the author of the design. Going on: words for 01 CONSTANT, tests, guide, tables, overview, local check.
 - 2026-12-30 20:06 feasibility-checker: **for the coder: fb16ea9b9 in t1193-forms has the eight points** (pages grammar-files, data-descriptions, opentp1-openesql; rows KGFILE-022, 024, DAT-910, OES-099, 101 to 105). `glued` as in the worktree, not through the name of another rule. Text sent unread: 44 statements run with an answer before and after, none that ran stops (selfcheck/T1193-logs/design-unread.log). No further change asked of the code.
 - 2026-12-30 20:15 parser-engineer: tests for every row, guide, compatibility and tables written; fb16ea9b9 taken, 6fa19ec44 cherry-picked (280117400). Own row OES-106 (CALL P :N FOO is refused, as with parentheses). gate proof whole, precheck text clean. Waiting for a place of local-run.sh check since 19:52.
+- 2026-12-30 20:44 parser-engineer: rows 1650 to 1653 of CALLS are 1760 to 1763 now (T1236 had the ids first), in table, page, tests and self-check. First local check: core, semantics, description compile; two wrong paths in sql.rs of ir and an unused parameter corrected; second check, with the tests of cli, waits in line.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -47,7 +48,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 
 ```
 P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-t1193-code
-# 1. KGFILE-023: golden files, the Koopa and NIST comparison, whole. A tree which differs beyond CALLS-1650 to 1653, PGA-180, 181 goes back to the design (P18).
+# 1. KGFILE-023: golden files, the Koopa and NIST comparison, whole. A tree which differs beyond CALLS-1760 to 1763, PGA-180, 181 goes back to the design (P18).
 $P any $W 'COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture 2>&1; rm -rf ~/t/release'
 # 2. Core, grammars, parser, semantics, interpreter (OES rows: --test sql), description.
 $P any $W 'cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-kg -p cobaltite-grammars -p cobaltite-parser -p cobaltite-semantics -p cobaltite-interp -p cobaltite-description'
@@ -56,7 +57,7 @@ $P any $W 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql -- pa
 # 4. The rows of the task.
 $P any $W 'COBALTITE_CASES=DAT-542,DAT-637,DAT-638,DAT-910,DAT-911,DAT-912,DAT-913,DAT-914,DAT-915,DAT-916,DAT-918,DAT-919,DAT-920,DAT-921,DAT-922,DAT-923,DAT-924,DAT-925,DAT-926,DAT-927 cargo test --locked -p cobaltite-cli --test data_cases -- --exact data_cases'
 $P any $W 'COBALTITE_CASES=PGA-052,PGA-134,PGA-183,PGA-184,PGA-185,PGA-186,PGA-187,PGA-188,PGA-190,PGA-192,PGA-193,PGA-194,PGA-195,PGA-196 cargo test --locked -p cobaltite-cli --test data_cases -- --exact program_address_cases'
-$P any $W 'COBALTITE_CASES=CALLS-1054,CALLS-1650,CALLS-1651 cargo test --locked -p cobaltite-cli --test call_cases -- --exact call_cases'
+$P any $W 'COBALTITE_CASES=CALLS-1054,CALLS-1760,CALLS-1761 cargo test --locked -p cobaltite-cli --test call_cases -- --exact call_cases'
 $P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- guide_on_data_descriptions rows_and_programs a_literal_which_a_constant constants_of_iso_and_gnucobol'
 $P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test program_address --test evaluate_when --test graph --test gui_texts --test guide_program_names'
 # 5. Through ODBC (needs unixODBC, see tools/odbc-test.sh).

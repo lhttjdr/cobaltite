@@ -1,0 +1,27 @@
+# T1195, worktree koopa-rs-t1195-set. Logs: selfcheck/T1195-logs. RETRYLOCK (P6, P7, P8) is T1282.
+reader	P1, P3: grep remainder_of_stored_quotient and Operation::Divide in crates and apps: asked for the statement in one place, compared in show.rs; interp, llvm, native and java take the field; every match which lists the fields names of_stored; the others have ..	crates/cobaltite-ir/src/statements.rs crates/cobaltite-ir/src/show.rs crates/cobaltite-java/src/statements.rs crates/cobaltite-native/src/lib.rs
+reader	P9: Operation::Switch and Condition::Switch are each made in one place, both ask switch_kind; Program::own_switches and iso_switches are read by interp described.rs, llvm emit.rs and java statements.rs, unchanged	crates/cobaltite-ir/src/environment.rs crates/cobaltite-ir/src/statements.rs crates/cobaltite-ir/src/lower.rs
+reader	P15, P20: every page of 17 releases whose word behind $SET is first or never, 2,927 lines read by a script, against the table: no line differs. The script found ILCLR, JVMCLASSPATH and ILINCREMENTALBUILD, which the 68 of the design do not have; they got their entries by the same rule	crates/cobaltite-rules/tests/data/set-words.tsv tools/mf-manuals/set-words.py
+reader	other task: T1193 changes ir/src/lower.rs (other functions) and compatibility/README.md (other lines); nothing of it is relied on	crates/cobaltite-ir/src/lower.rs
+valid	P2, P4, P16: each new program without a late directive that acts, and each whole-program form, ran on main as expected; the rows which differ on main do so by the old refusal or as the guide says	selfcheck/T1195-logs/code-on-main.log
+valid	P5: IBM, GC and RM have no directive in a program, so the rule is that of the program: unwrap_or of the decided rules; the text of the IR stays (MDR-597)	crates/cobaltite-ir/src/statements.rs
+valid	programs of other tests with one of the 71 directives: searched in apps and crates; all stand before the first line of code	selfcheck/T1195-logs/code-other-programs.log
+refusal	P9, P10: SWITCH-TYPE on both sides: MDR-487, 612, 613; the remedy, $SET before the first use or behind the last: MDR-610b, 610c and the test of the guide	apps/cobaltite-cli/tests/directive_cases.txt
+refusal	P15: late first-line directive: MDR-620a to c three ways, every form at every release in the unit test; the remedy, the line at the top or taken out: MDR-621 and the test of the guide	crates/cobaltite-rules/src/options.rs
+refusal	never which changes something: only a file of the user reaches the general text; ARITHMETIC keeps its own	crates/cobaltite-rules/tests/user_rule_files.rs
+refusal	P12, P17: REMAINDER behind the first line in Server Express and at level 11: MDR-627a, b; default "1": MDR-626a, b	apps/cobaltite-cli/tests/directive_cases.txt
+claim	P11: check --for tells SWITCH-TYPE; check and lint tell a late directive as uncertain with status 0, as each refused option; the never warning: check 0, lint 1	apps/cobaltite-cli/tests/directive_cases.rs
+claim	P18, P22: the guide names every form which changes nothing and ran late, by its last release, computed at all releases; METHODDEFAULT"REFERENCE" is in it, NOCALLMCS and COMS85 up to 4.0, COMP5-BYTE-ORDER"NATIVE" up to 2.2 Update 2	crates/cobaltite-rules/src/options.rs docs/using/directives.md
+when	P19, P21: SYNC from 12.0, seven from 11.0 (JVMCLASSPATH among them), RUNTIME-ENCODING without a since; before it as today: MDR-628a, b	crates/cobaltite-rules/directives/MF.toml
+when	Outside the source and in cobol.dir no warning and no refusal by place: MDR-623 and the unit test; what DIALECT sets: MDR-624	crates/cobaltite-rules/src/options/settings.rs
+told	P14: guide, option-effects.md, semantic-rules.md, lint.md and compatibility/README.md in en, zh, ja; MDR-487, 490, 502; RETRYLOCK stays not yet in each; docs/translation/native.md names the functions only	docs/using/directives.md docs/dialects/compatibility/README.md
+told	P13: COUNTS_BY_PLACE lost no name and got two	crates/cobaltite-rules/src/options/mf.rs
+told	design/: the RETRYLOCK section and MDR-600 to 606 are out; RUNTIME-ENCODING (P21), level 11 and the state of the rows corrected	design/mf-directives.md
+control	of_stored from settings_at(s): from the program MDR-590, 592 and 593 are red in three ways	apps/cobaltite-cli/tests/directive_cases.txt
+control	switch_kind compares the pair which holds, not the directive: MDR-614a and b are red if a directive alone refuses; the first use, not the settings of the program: MDR-610c and 611	apps/cobaltite-cli/tests/directive_cases.txt
+control	Program::own_switches from the uses, not from the program: MDR-611 (the caller's switch is not seen) is red	apps/cobaltite-cli/tests/directive_cases.txt
+control	never and does_same: without it the user test passes the form which changes something; without place != Outside MDR-623 warns	crates/cobaltite-rules/tests/user_rule_files.rs
+control	INTLEVEL kept out of the general branch: micro_focus_intlevel_not_in_set_hrcdrhcdir3t (INTLEVEL"2" after P64 is taken)	crates/cobaltite-rules/src/options.rs
+control	show.rs only where the rule differs: the first two of the_text_of_the_ir_names_another_remainder_hrcdrhcdir96	apps/cobaltite-cli/tests/directive_cases.rs
+question	P2: a statement in a copybook, in an IF, in a loop, in a paragraph run earlier: the place in the source counts: MDR-592a, b, c	apps/cobaltite-cli/tests/directive_cases.txt
+question	P6, P7, P8: RETRYLOCK: refused as on main, T1282	apps/cobaltite-cli/tests/directive_cases.txt

@@ -11,7 +11,7 @@ claims: []
 branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
-progress: 45
+progress: 75
 updated: 2026-12-30 20:27
 ---
 
@@ -29,13 +29,14 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:26 engineer: two gaps of the guide text, selfcheck/T1195-logs/code-late-more.log: METHODDEFAULT"REFERENCE" (P18) is not in the three lists; a late REMAINDER"1" also stops at MF:LEVEL-11, which stands for SX-2.2.
 - 2026-12-30 20:26 engineer: written in t1195-set, NOT committed, NOT compiled, no test yet (copy: ~/.cobaltite/scratch-moved/T1195/code/partial.patch): REMAINDER by statement in ir, interp, llvm, native, java; SWITCH-TYPE by its uses; the 68 entries and REMAINDER of SX in MF.toml; `never` in general. RUNTIME-ENCODING has the plain entry (P21). RETRYLOCK is untouched and refuses as on main. local-run.sh check was queued from 20:21 to 20:26 and never began. Progress 45: 3 of 4 rules written, no rows, no docs.
 - 2026-12-30 20:27 engineer: PM: RETRYLOCK is cut out as T1282 (way A); the other three rules go on.
+- 2026-12-30 20:44 engineer: rows, tests and docs of the three rules written; 42 programs for 25 rows. ILCLR, JVMCLASSPATH (first line) and ILINCREMENTALBUILD (never) added to the table: their pages say so and the 68 of the design do not have them. In the local queue: check of 9 crates, rules, docs. Progress 75: written and proof whole, not compiled yet.
 
 ## Affected
 
 - A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`). What to do: move the line before IDENTIFICATION DIVISION, or take it out.
 - One of 19 directives which cannot be in `$SET`: `check` has a remark, `lint` a warning, so its status is 1. What to do: take it out, or `--directives`.
-- `--dialect MF:SX-2.0` to `MF:SX-5.0`: REMAINDER behind the first line stops there. No result of a DIVIDE changes.
-- REMAINDER, RETRYLOCK and SWITCH-TYPE behind a statement, refused today, run.
+- `--dialect MF:SX-2.0` to `MF:SX-5.0` and `MF:LEVEL-11` (stands for SX-2.2): REMAINDER behind the first line stops there, also `REMAINDER"1"`, which changes nothing and ran. What to do: take it out or put it first. No result of a DIVIDE changes.
+- REMAINDER and SWITCH-TYPE behind a statement, refused today, run. RETRYLOCK stays as on main (T1282).
 
 ## Time
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
@@ -49,3 +50,19 @@ studies/found-2026-12-30.md section 2, No. 9.
 - For the design, RETRYLOCK, two ways (neither chosen here): (A) the READ alone has the product, directive of its place and condition of its file, set in `assign_declaratives`, and `RecordLocks` loses the field; then RETRYLOCK no longer makes two programs differ, and v23r, refused today, runs. (B) `lets_retry` is only set where a READ of the file in that program has RETRYLOCK; then today's refusals stay. The dimension missing in the matrix: two programs with one EXTERNAL file, with and without RETRYLOCK, FILE STATUS and USE.
 - Files which T1193 changes too: crates/cobaltite-ir/src/lower.rs now; docs/dialects/compatibility/README.md (en, zh, ja) when the docs of T1195 are written.
 - 2026-12-30 20:27 PM: RETRYLOCK is T1282 now; T1195 goes on with REMAINDER, SWITCH-TYPE and the table. RETRYLOCK late is refused as on main; its rows leave the branch or are 'not yet'.
+
+## Pool commands
+
+For the run after midnight (UTC+9), after the code review. Base of the branch: c917c3a22. `W=/home/demo/Workspaces/koopa-rs-t1195-set; R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh`. Output of each into `~/.cobaltite/scratch-moved/T1195/code/`, the green logs then to `selfcheck/T1195-logs/unit.log` and `precheck.log`.
+
+1. Rows and guide (three ways; grep `kipped`, 44 of n cases):
+```
+$R any $W 'COBALTITE_CASES=MDR-487,MDR-490,MDR-502,MDR-590,MDR-591,MDR-592,MDR-593,MDR-594,MDR-595,MDR-596,MDR-610,MDR-611,MDR-612,MDR-613,MDR-614,MDR-620,MDR-621,MDR-622,MDR-623,MDR-624,MDR-626,MDR-627,MDR-628 cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'
+$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact the_text_of_the_ir_names_another_remainder_hrcdrhcdir96 check_tells_two_kinds_of_switches_hrcdrhcdir6v check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r; cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_directives'
+```
+2. What the change touches besides: DIVIDE, switches and options of the other tests:
+```
+$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-rules; cargo test --locked --no-fail-fast -p cobaltite-semantics --test options --test model; cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_run_time_directives --test micro_focus_defaults --test micro_focus --test mf_record_locks --test options; cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus; cargo test --locked --no-fail-fast -p cobaltite-lint; cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test lint'
+```
+3. All rows of directives, once: `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'`
+4. After these are green: commit, then `$R any $W 'tools/dev/precheck.sh c917c3a22'`.

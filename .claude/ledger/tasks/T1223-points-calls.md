@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 18:32
+updated: 2026-12-30 20:44
 ---
 
 ## Brief
@@ -21,6 +21,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
+- 2026-12-30 20:44 → (open) semantics-engineer (code of 2a and 2b)
 
 ## Log
 
@@ -30,6 +31,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 18:53 feasibility-checker: study passed (section 9); slices 1 and 2 designed, commit 7d0a89ef3 in t1236-names; docs tests green; handed to the design review.
 
 - 2026-12-30 feasibility-checker: round 2 after P15 to P25: how a program came in, per link level; the place before the arguments; all readers in a table; evidence of UCA052 corrected.
+- 2026-12-30 20:44 semantics-engineer: code of slices 2a and 2b started on top of T1236 slices 0 and 1 (uncommitted, refs/review/T1236-slice1); 6fa19ec44 picked.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

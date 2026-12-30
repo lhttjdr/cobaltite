@@ -36,6 +36,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 19:28 semantics-engineer: slice 0 written in calls.rs (`Held`, `names_from`, `entries_of`; item_values, leaf_values, table_values gone), first cargo check runs; no test of it has run.
 - 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (60 forms in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
 - 2026-12-30 20:43 semantics-engineer: slices 0 and 1 submitted for reading: refs/review/T1236-slice0, refs/review/T1236-slice1; nothing committed on the branch. Not compiled: the one check that ran (before the last corrections of slice 0) ended with a lifetime error, which is corrected; the next waits for a place since 19:29, with about 25 others.
+- 2026-12-30 20:44 semantics-engineer: the waiting check ended with a failure of sccache (dep-info empty), which tells nothing of the code; queued again. T1193 takes CALLS-1760 to 1763, so 1650 to 1653 stay here.
 
 ## Result (code, before compile)
 

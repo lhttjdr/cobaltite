@@ -162,3 +162,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1270: GnuCOBOL, -std=ibm: `9(2)V99 COMP-5` with two operands: cobc 2.00, ours 6.00. Same place, same batch.
 - 2026-12-30 T1268: ACUCOBOL-GT: `ACCEPT A CONTROL KEY IN B` is read as the item KEY OF B, and check says it is not defined (grammar). A false problem in another dialect: with the next grammar task of ACU.
 - 2026-12-30 T1191: index: a class and a prototype with the name of a program (IDX-057, known limit, defect row): with the next task of the index.
+- 2026-12-30 T1270: GnuCOBOL: two operands with -std=ibm or mvs change nothing in an item with decimals (NUM-764); the rule set for bs2000 does not cut COMP, cobc does; realia does not sum literals; FUNCTION LENGTH of a part and MEAN of one item (GCX-099). Measured; next batch with the numbers of GC.

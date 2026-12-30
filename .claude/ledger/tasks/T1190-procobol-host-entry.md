@@ -12,7 +12,7 @@ branch: t1190-host
 worktree: ../koopa-rs-t1190-host
 batch: 304
 progress: 70
-updated: 2026-12-30 20:25
+updated: 2026-12-30 20:44
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 20:22 procobol engineer: code begun in t1190-host.
 - 2026-12-30 20:25 procobol engineer: stopped before any product code, nothing changed in t1190-host. Two rules of the design are wrong or open in the code: "Design gaps" below. Evidence: selfcheck/T1190-logs/code-stop.log.
 - 2026-12-30 20:40 procobol engineer: rule, guide, compatibility, evidence and test written (uncommitted in t1190-host); 499 runs of the programs right with the binary of main, the refusals not run yet. Waiting: local check in the queue, commit of the page.
+- 2026-12-30 20:44 feasibility-checker: **for the coder: acad069c2 in t1193-forms has G1, G2 and the whole message.** New, found in the lists: (1) a group with `EXEC SQL VAR G IS ...` is one value and is not asked for its items: it runs today and would have stopped (PHV-440); (2) names below `descriptorName` are left out; (3) level 49 is one value only with VARCHAR=YES (PHV-429, `Texts::is_varying`).
 
 ## Design gaps (found on coding, back to the design)
 
@@ -73,3 +74,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 20:22 → 2026-12-30 20:25 procobol engineer (code, stopped at the design)
 - 2026-12-30 20:26 PM, decided: G1 as proposed (only varStatement and arraylenStatement are exempt; rows PHV-424, 432). G2 as proposed (the clause counts only where copy_of is empty; typed groups and SAME AS in PHV-426). The message names the item as its entry has it, with the group behind OF, and the statement; one message for each entry, so two for a group with one item from a copybook and one with JUST. The code goes on meanwhile.
 - 2026-12-30 20:26 → (open) procobol engineer (code, by the decision above)
+- 2026-12-30 20:27 → 2026-12-30 20:44 feasibility-checker (G1, G2; 12 min of it waiting for the local tests)

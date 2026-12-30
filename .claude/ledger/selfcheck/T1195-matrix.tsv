@@ -1666,7 +1666,7 @@ DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
 + first-line and initial, 49 directives	before, behind comments and other $SET	Initial	taken	taken	MDR-621
 + all 68	--directives, cobol.dir, DIALECT	-	taken	taken	MDR-623, 624
 + REMAINDER with P, COMP-5, ROUNDED, SIZE ERROR, CHECKDIV; the text of the IR	statements	Any	not yet	by statement	MDR-594 to 597
-+ RETRYLOCK: the first or the second READ meets the lock; one run, two runs; RM with FILE STATUS and USE; START, REWRITE, DELETE	statements	Any	not yet	by READ	MDR-601 to 606
++ RETRYLOCK: the first or the second READ meets the lock; one run, two runs; RM with FILE STATUS and USE; START, REWRITE, DELETE	statements	Any	not yet	by READ	none: RETRYLOCK is cut out as T1282, refused as on main (MDR-490)
 + SWITCH-TYPE: a called program; EVALUATE, PERFORM, a contained program; the same value again	statements	Any	not yet	see the rows	MDR-611, 613, 614
 * NOACU	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
 * ACUUNDERSCORE	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620

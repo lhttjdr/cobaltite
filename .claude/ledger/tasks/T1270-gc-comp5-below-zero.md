@@ -7,12 +7,12 @@ priority: medium
 branch: t1256-usage
 batch: 304
 size: S
-estimate_h: 2
+estimate_h: 3
 depends: []
 claims: []
 progress: 30
-actual_min: 42
-updated: 2026-12-30 20:00
+actual_min: 75
+updated: 2026-12-30 20:44
 ---
 
 ## Brief
@@ -20,8 +20,10 @@ updated: 2026-12-30 20:00
 PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1. ADD -3 to 1: 65534, ours 2; SET N DOWN BY 1: 65535, ours 1; SUBTRACT CORRESPONDING 65533, ours 3. COMPUTE and GIVING agree with cobc. Measured values: ~/.cobaltite/scratch-moved/T1253-review/negative.log. Measure too: other sizes, signed items, COMP-X, COMP, INDEX, ON SIZE ERROR, binary-truncate no, other -std. GC dialects alone: Micro Focus follows its page. Before T1253.
 
 ## Time
+- 2026-12-30 20:11 → 2026-12-30 20:44 feasibility-checker (33 min)
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (42 min)
 
 ## Log
 - 2026-12-30 20:00 feasibility-checker: study (studies/T1270.md) and design handed over: NUM-740 to 757, design/move-arithmetic.md. Found: level 66 as receiver (NUM-754, defect row); 9(2)V99 COMP-5 with two operands and -std=ibm gives 2.00, ours 6.00
 - 2026-12-30 20:00 PM: it changes results, so it is no small task by the README: its study is checked by a second reviewer beside the review of the design, though the gate took "small:".
+- 2026-12-30 20:44 feasibility-checker: study round 2 handed over; design 67fad53ba is ready with proof (NUM-740 to 764, T1270-rules.log) and is submitted when the study has passed: gate.py submit T1270 design feasibility-checker "67fad53ba". New: rule 3 (NOT ON SIZE ERROR alone with COMP-5 in every arithmetic statement), PERFORM VARYING with COMP which is cut. Findings: two operands with -std=ibm and mvs change nothing in an item with decimals; GC+MVS says binary = "bytes", bs2000 cuts
