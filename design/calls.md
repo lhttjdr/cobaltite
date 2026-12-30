@@ -248,6 +248,39 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 - The names of the header are numbered in the order of `parameters`, so that the order of the CALL is kept.
 - An ENTRY without USING takes no arguments, also not the EIB; the program uses that of its last CALL (CALLS-1038, CALLS-1039). An ENTRY with USING is refused in such a program.
 
+## Programs within another one
+
+What the header of a contained program names, and that it can have `RETURNING`.
+
+State: not in the code yet. The rows are CALLS-1500 to 1509 (slice 1) and CALLS-1520 to 1545 (slice 2).
+
+### An item of the container in the header (slice 1)
+
+**An item after `USING` or `RETURNING` of a header, or in `ENTRY`, is a parameter only if it is an item of that program itself.** A name can also find a GLOBAL item of a program around it, whose number counts in that program. For all dialects.
+
+- `headers` (`crates/cobaltite-semantics/src/calls.rs`) gets the number of the program beside the program, `headers (p, id)`, and takes a reference into its map only if `Target::program` is `id`. An item of another program is then a `Declared` with `item: None`, as a name which is not defined: `entry` gives it an unknown effect, no size and no number, so nothing is told of it.
+- Who calls `headers`: `uses.rs` (the entries, and a test), `prototypes.rs` (the headers beside their prototype), `calls::parameters`, which gets the number too and is called by `graph/src/again.rs`. `differs` of `prototypes.rs`, `commarea_parameter` and `parameters` take `None` already.
+- The other parameters of the header are compared as before (CALLS-1503).
+- The lowering refuses it before the run, in one place for `USING`, `RETURNING` and `GIVING` of a header (`header_definition`, which `linkage_item` and `copied_parameter` ask instead of `definition`): `not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S`. IBM wants the item "in the LINKAGE SECTION of the called subprogram" (6.4, PDF p. 288); HRLHLHDPF602 says "in the Linkage Section", and for Micro Focus also File and Working-Storage Section, without a word of a program around it.
+- `check` and `lint` do not tell the refusal; `check --for run` does.
+- `ENTRY` in a contained program is refused by itself (HRLHLHPDF902), so its message stays (CALLS-1507).
+
+### RETURNING in the header of a contained program (slice 2)
+
+**For Micro Focus a contained program has `RETURNING` as a separate one.** "The RETURNING phrase may be specified in a method definition, a program definition or a program prototype" (HRLHLHDPF602), and the item with ANY LENGTH "of a contained program" can be "the returning item" (HRLHLHPDF403).
+
+- `returned_by_header` (`crates/cobaltite-ir/src/calls.rs`) refuses it only with the rule `ByValue::AsDescribed`, which is IBM: its page has "Nested programs" in the list of where the phrase must not be (6.4, PDF p. 292). It asks whether the program has a parent and is no method, as today. The parameter `is_first` goes, as only Micro Focus has the call convention 1024.
+- The dialects which do not come there: GnuCOBOL is refused before it, for each program (`passes_integers`); RM/COBOL has `GIVING` as one more parameter (`giving_in_header`), which asks for no parent. Others have no rules to run.
+- Message for IBM: `a program in another one cannot have RETURNING in its header (Enterprise COBOL 6.4 Language Reference, p. 263, "Nested programs"): give R back as a parameter after USING`, with the name of the item.
+- Nothing else changes. The item is one more `Area::Parameter` with the storage of the item of the `CALL`, whichever program has it. Who may call is asked by the lookup of the name, before the arguments. What a separate program is refused for is asked behind the condition, with the same words (CALLS-1538, 1539).
+- A GLOBAL item given as `RETURNING` is one storage under two names in the contained program. `shared.rs` keeps the pairs of a GLOBAL item and a parameter, and the item of `RETURNING` is a parameter there (CALLS-1526).
+- Java: `nest.rs` moves the number of the item to those of the source unit (`for_each_place`), `interface` describes it for each program, and `give_returning` takes the object of the program called. **By reading only: the programs of CALLS-1520 to 1537 in Java come first when the code is written.** A difference goes back to this page. CALLS-1537 in Java needs `check_returned_is_there`; until that is there, Java runs S first.
+- The test `micro_focus.rs` of cobaltite-java with the program RHOUT expects the refusal. Its program is that of CALLS-1527, and is expected to run.
+
+What changes for users: programs of Micro Focus which were refused run; none that runs stops. The row `BY VALUE`, `RETURNING` of the [compatibility tables](../docs/dialects/compatibility/README.md) and the bullet on `RETURNING` of Micro Focus get "also of a contained program; not for IBM, whose page forbids it" (en, zh, ja).
+
+Not here: `check` does not tell the refusal of IBM, and a header which is refused brings a second message for each statement with its items.
+
 ## Entry points with USING
 
 - `Program::parameters` has the names of the header, each once; the number after them is the item of RETURNING, and then come the parameters which only ENTRY statements name, `Program::entry_parameters`. So what counts `parameters` as those of the header stays right. The header and each `Entry` have a list of their own (`Takes`): the number of the parameter, and `BY REFERENCE` or `BY VALUE`.
