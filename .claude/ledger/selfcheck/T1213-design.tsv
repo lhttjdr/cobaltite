@@ -31,3 +31,4 @@ valid	P27: a contained program with the name of the owner: DBL-041, which runs t
 valid	P28: PROGRAM-ID without a period: DBL-042; END CLASS without a name: DBL-043; W4 names the words of the owner: DBL-044 (function), DBL-045 (class)	selfcheck/T1213-logs/today.tsv
 control	the count dropped: DBL-041 red, DJ is lost; END without a name not taken: DBL-043 red; the period asked for: DBL-042 red	by reading
 cause	a rule by name was not tried with the same name inside; all forms of a name now: same name, literal, other letters, no period, no name	DBL-039 to 046; the grammar rules programIdParagraph, functionIdParagraph, END CLASS and END METHOD read
+valid	P29: END PROGRAM without a name leaves the clause on: DBL-047, which runs today and goes on; without a name only CLASS, INTERFACE and METHOD count (DBL-043)	selfcheck/T1213-logs/today.tsv

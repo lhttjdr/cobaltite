@@ -227,6 +227,12 @@ MF	PROGRAM-ID without a period	fixed	whole statement	Java	-- java refuses, statu
 MF	PROGRAM-ID without a period	fixed	whole statement	check		status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 MF	PROGRAM-ID without a period	fixed	whole statement	lint	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 MF	PROGRAM-ID without a period	fixed	whole statement	graph	7:CALL 8:GOBACK 16:DISPLAY 17:GOBACK	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
+MF	contained program ended without a name	fixed	whole statement	run	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+MF	contained program ended without a name	fixed	whole statement	compiled	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+MF	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+MF	contained program ended without a name	fixed	whole statement	check		status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+MF	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+MF	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 10:GOBACK 15:DISPLAY 16:GOBACK	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
 MF	END CLASS without a name	fixed	whole statement	run	a.cbl:17:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	status 0, shown: 2; check and lint: nothing; statements of the graph in lines 12, 13, 20, 21	DBL-043
 MF	END CLASS without a name	fixed	whole statement	compiled	a.cbl:17:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	status 0, shown: 2; check and lint: nothing; statements of the graph in lines 12, 13, 20, 21	DBL-043
 MF	END CLASS without a name	fixed	whole statement	Java	-- java refuses, status 1	status 0, shown: 2; check and lint: nothing; statements of the graph in lines 12, 13, 20, 21	DBL-043
@@ -569,6 +575,12 @@ IBM	PROGRAM-ID without a period	fixed	whole statement	Java	-- java refuses, stat
 IBM	PROGRAM-ID without a period	fixed	whole statement	check		status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 IBM	PROGRAM-ID without a period	fixed	whole statement	lint	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 IBM	PROGRAM-ID without a period	fixed	whole statement	graph	7:CALL 8:GOBACK 16:DISPLAY 17:GOBACK	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
+IBM	contained program ended without a name	fixed	whole statement	run	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+IBM	contained program ended without a name	fixed	whole statement	compiled	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+IBM	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+IBM	contained program ended without a name	fixed	whole statement	check		status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+IBM	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+IBM	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 10:GOBACK 15:DISPLAY 16:GOBACK	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
 IBM	END CLASS without a name	fixed	whole statement	run	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 IBM	END CLASS without a name	fixed	whole statement	compiled	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 IBM	END CLASS without a name	fixed	whole statement	Java	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
@@ -911,6 +923,12 @@ GC	PROGRAM-ID without a period	fixed	whole statement	Java	not such a program		no
 GC	PROGRAM-ID without a period	fixed	whole statement	check	not such a program		none: the end is not asked: DBL-015
 GC	PROGRAM-ID without a period	fixed	whole statement	lint	not such a program		none: the end is not asked: DBL-015
 GC	PROGRAM-ID without a period	fixed	whole statement	graph	not such a program		none: the end is not asked: DBL-015
+GC	contained program ended without a name	fixed	whole statement	run	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	compiled	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	check		status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 10:GOBACK 15:DISPLAY 16:GOBACK	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
 GC	END CLASS without a name	fixed	whole statement	run	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015
 GC	END CLASS without a name	fixed	whole statement	compiled	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015
 GC	END CLASS without a name	fixed	whole statement	Java	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015
@@ -1253,6 +1271,12 @@ ISO:1985	PROGRAM-ID without a period	fixed	whole statement	Java	-- java refuses,
 ISO:1985	PROGRAM-ID without a period	fixed	whole statement	check		status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 ISO:1985	PROGRAM-ID without a period	fixed	whole statement	lint	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
 ISO:1985	PROGRAM-ID without a period	fixed	whole statement	graph	7:CALL 8:GOBACK 16:DISPLAY 17:GOBACK	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	DBL-042
+ISO:1985	contained program ended without a name	fixed	whole statement	run	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+ISO:1985	contained program ended without a name	fixed	whole statement	compiled	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+ISO:1985	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+ISO:1985	contained program ended without a name	fixed	whole statement	check		status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+ISO:1985	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+ISO:1985	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 15:DISPLAY	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
 ISO:1985	END CLASS without a name	fixed	whole statement	run	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 ISO:1985	END CLASS without a name	fixed	whole statement	compiled	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 ISO:1985	END CLASS without a name	fixed	whole statement	Java	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
@@ -1595,6 +1619,12 @@ RM	PROGRAM-ID without a period	fixed	whole statement	Java	not such a program		no
 RM	PROGRAM-ID without a period	fixed	whole statement	check	not such a program		none: DBL-028 for RM/COBOL, the same code
 RM	PROGRAM-ID without a period	fixed	whole statement	lint	not such a program		none: DBL-028 for RM/COBOL, the same code
 RM	PROGRAM-ID without a period	fixed	whole statement	graph	not such a program		none: DBL-028 for RM/COBOL, the same code
+RM	contained program ended without a name	fixed	whole statement	run	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
+RM	contained program ended without a name	fixed	whole statement	compiled	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
+RM	contained program ended without a name	fixed	whole statement	Java	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
+RM	contained program ended without a name	fixed	whole statement	check	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
+RM	contained program ended without a name	fixed	whole statement	lint	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
+RM	contained program ended without a name	fixed	whole statement	graph	not such a program		none: DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)
 RM	END CLASS without a name	fixed	whole statement	run	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 RM	END CLASS without a name	fixed	whole statement	compiled	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026
 RM	END CLASS without a name	fixed	whole statement	Java	not such a program		none: classes and their end: the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026

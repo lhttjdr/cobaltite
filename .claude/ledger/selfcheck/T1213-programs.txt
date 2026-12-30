@@ -902,6 +902,33 @@ D1
 --- check
 --- statements 12 13 20 21
 
+=== DBL-047 a contained program which ends by END PROGRAM without a name, and behind it another one with a debugging line: the clause goes on (ours: the grammar takes END PROGRAM without a name, which can be that of a contained program; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
+--- dialects MF IBM GC ISO:1985
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+           CALL "J".
+           STOP RUN.
+       PROGRAM-ID. I.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM.
+       PROGRAM-ID. J.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DJ".
+           DISPLAY "J".
+           GOBACK.
+       END PROGRAM J.
+       END PROGRAM M.
+--- out
+DJ
+J
+--- check
+--- statements 6 7 10 14 15 16
+
 === DBL-050 REPLACE makes the clause (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
 --- options --preprocess

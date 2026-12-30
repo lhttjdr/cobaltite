@@ -126,7 +126,8 @@ asg(1233,'assign-mapped-to-lpt1','ASSIGN TO "REP" with dd_REP=LPT1: '+KEEP,'assi
 row(1207,'gc-plain','GnuCOBOL: plain, AFTER 1, plain, as before, the record alone',[],want='AA  \nBB  CC  \n',defect=False,dialect='GC',src='measured: crates/cobaltite-interp/tests/gnucobol.rs (cobc 3.2)',body=prog([(aa,None),(bb,(A,1)),(cc,None)]))
 row(1208,'ibm-plain','IBM: plain, AFTER 1, plain: the plain record is AFTER 1, as before',[],want='\nAA  \nBB  \nCC  \n',defect=False,dialect='IBM',src='Enterprise COBOL 6.4 Language Reference, PDF page 502: "as if AFTER ADVANCING 1 LINE"',body=prog([(aa,None),(bb,(A,1)),(cc,None)]).replace('"f.dat"','F'))
 row(1209,'line-sequential','LINE SEQUENTIAL: plain, BEFORE 1, plain: one end of a line each, as before',[],want='AA\nBB\nCC\n',defect=False,src='HRLHLHPDFC0E (ED 2.1 en)',body=prog([(aa,None),(bb,(B,1)),(cc,None)],org=' organization line sequential'))
-for r in rows: r[2]=r[2].rstrip()
+for r in rows:
+    if 'file ' not in r[2]: r[2]=r[2].rstrip()
 for r in rows: r[2]=re.sub(r'file (\S+): (.*)$',r'file \1: "\2"',r[2])
 if __name__=='__main__':
     T=WT+'design/cases/files.tsv'; s=[l for l in open(T,encoding='utf8').read().rstrip('\n').split('\n') if not re.match(r'FILES-(11[7-9]\d|12[0-3]\d)\t',l)]

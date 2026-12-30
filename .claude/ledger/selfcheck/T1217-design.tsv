@@ -27,3 +27,4 @@ valid	P31: /dev/stdout, the output on a file and on a pipe: the same bytes today
 valid	P32: RECMODE"OSVS" with one length in ASCII: FILES-1230, by the narrow rule and not by a page	selfcheck/T1217-logs/today.log
 valid	P33: both names are compared: FILES-1232 (dd_LPT1), FILES-1233 (dd_REP)	selfcheck/T1217-logs/today.log
 cause	cells were filled by copy and not from a run, and a condition had no program which needs it: 17 kinds of file x 5 orders are run now (kinds.py), and the control names for each condition the one program which turns red	selfcheck/T1217-logs/kinds.tsv
+claim	P34: the bytes of each row are those of its program, the spaces at the end too: compared by a script, none differs	selfcheck/T1217-programs.txt
