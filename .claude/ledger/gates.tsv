@@ -1129,3 +1129,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:19	T1269	pass	design	code-reviewer	UCA052: carried by KB 7148 (18676, flags 0 alone brought the data) and the vendor's staff in 12161, not by the blank buffer of 12161 (byte-count was wrong there): texts to correct are binding in the points file; UCA021 words	
 2026-12-30 19:21	T1187	pass	design	design-reviewer	d630cc8a7, slices 1 and 3: P29 answered; binding B1 to B5 in selfcheck/T1187-points.md (subscript of a receiver, ADVANCING, INITIALIZE REPLACING, extra edges told in the guide)	
 2026-12-30 19:21	T1268	pass	study	design-reviewer	sections 3, 4, 12 of studies/T1187.md with count.txt: cause and cut hold; WAIT in the grammar proved by golden full at the code; points corrected, P12: a third answer changes (SET SIZE OF)	
+2026-12-30 19:21	T1261	submit	design	feasibility-checker	fe5a7847c (t1256-usage): P9 to P11: UBY-010 is 8, UBY-012 and 013 (UDT046 today), UBY-014 conversion tried, UBY-015 and 016 for keys, SD, SEARCH ALL, group MOVE; found: --dialect RM runs no file at all, guide corrected	
+2026-12-30 19:25	T1257	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1257-design.tsv, T1257-programs.txt, T1257-matrix.tsv; docs tests green	
+2026-12-30 19:25	T1258	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1258-design.tsv, T1258-programs.txt, T1258-matrix.tsv; docs tests green	
+2026-12-30 19:25	T1227	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1227-design.tsv, T1227-programs.txt, T1227-matrix.tsv; docs tests green	
+2026-12-30 19:25	T1188	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1188-design.tsv, T1188-programs.txt, T1188-matrix.tsv; docs tests green	

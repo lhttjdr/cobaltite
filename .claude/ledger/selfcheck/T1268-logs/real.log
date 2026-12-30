@@ -1,0 +1,73 @@
+# real statements given to analyze (executable of 12:41): the uses
+MF se1 | SET LENGTH OF DL TO N | read:DL read:N | want today l; new u:DL r:N 
+MF se2 | SET SIZE OF DL TO N | read:N write:DL | want today w; new u:DL r:N 
+MF se3 | SET LENGTH OF DL UP BY N | read:DL read:N | want u:DL r:N 
+MF se4 | SET SIZE OF DL UP BY N | read:N update:DL | want u:DL r:N 
+MF se5 | SET LENGTH OF DL DOWN BY N | read:DL read:N | want u:DL r:N 
+MF se6 | SET SIZE OF DL DOWN BY N | read:N update:DL | want u:DL r:N 
+MF se7 | SET CONTENT OF AR TO ("a" "b") | write:AR | want w:AR 
+MF se8 | SET IX DOWN BY N | read:N update:IX | want u:IX r:N 
+MF se9 | SET IX UP BY N | read:N update:IX | want u:IX r:N 
+MF sd1 | SEND CDO FROM A WITH B | read:A read:B | want r:A r:B 
+MF ds1 | DISABLE INPUT CDI WITH KEY A | read:A | want r:A 
+MF en1 | ENABLE INPUT CDI WITH KEY A | read:A | want r:A 
+MF st1 | START THREAD "S" USING A IDENTIFIED BY P1 RETURNING M |  | want w:P1 | PARSE real/MF/src/C012.cbl: error: 46:14: Incomplete parse. Last successful match: str < alphanu
+MF st2 | START F2 KEY >= K2 | any(i):R2.A2 read:R2.K2 write(i):FS2 | want r:K2 
+MF st3 | START F2 KEY >= K2 WITH SIZE 3 | any(i):R2.A2 read:R2.K2 write(i):FS2 | want r:K2 
+MF in1 | INVOKE OB "m" USING BY VALUE LENGTH OF A RETURNING INTO M | length:A read:OB update:M | want w:M l:A 
+MF in2 | INVOKE OB "m" USING BY CONTENT N + 1 BY VALUE N SIZE 4 | read:N read:OB | want r:N 
+MF wr1 | WRITE R1 AFTER POSITIONING N | read:N read:R1 write(i):FS1 | want r:N 
+MF wr2 | WRITE R1 AFTER POSITIONING N LINES | read:N read:R1 write(i):FS1 | want r:N 
+MF rw1 | REWRITE R1 FROM A | read:A write(i):FS1 write:R1 | want r:A 
+MF ex1 | EXIT PROGRAM RAISING OB | read:OB | want r:OB 
+MF go1 | GOBACK RETURNING N + 1 | read:N | want r:N 
+MF is1 | INSPECT A TALLYING N FOR TRAILING B | read:A read:B update:N | want r:A u:N r:B 
+MF is2 | INSPECT A REPLACING TRAILING B BY C | read:B read:C update:A | want u:A r:B r:C 
+MF is3 | INSPECT A REPLACING ALL "a" BY "b" BEFORE B OR C | read:B read:C update:A | want r:B 
+MF un1 | UNSTRING A DELIMITED BY ALL B INTO C | read:A read:B write:C | want r:A r:B w:C 
+MF js1 | JSON GENERATE DOCU FROM G1 COUNT IN N | read:G1 write:DOCU write:N | want w:DOCU r:G1 w:N 
+MF cl1 | CALL "S" USING BY VALUE N + 1 BY CONTENT LENGTH OF A | length:A read:N | want r:N l:A 
+MF en2 | ENTER C "f" USING A N + 1 GIVING M | any:A read:N write:M | want w:M 
+MF pf1 | PERFORM VARYING M FROM N BY 1 UNTIL M > 5 AFTER O FROM 1 BY N + 1 UNTIL O > 3 CONTINUE END-PERFORM | read:M read:N read:O update:M update:O write:M write:O ;  | want r:N 
+MF co1 | MOVE CORRESPONDING G1 TO G2 | read:G1.X write:G2.X | want r:X w:X 
+MF co2 | ADD CORRESPONDING G1 TO G2 |  | want r:X u:X 
+MF ad1 | SET P1 TO ADDRESS OF A | any:A write:P1 | want a:A 
+MF ad2 | SET ADDRESS OF L1 TO ADDRESS OF A | any:A any:L1 | want a:A 
+MF ca1 | CALL "S" USING A | update:A | want u:A 
+MF wi1 | DISPLAY WINDOW LINE N COLUMN M SIZE 20 LINES 5 POP-UP AREA H | read:M read:N write:H | want w:H 
+MF ex2 | EXAMINE A REPLACING ALL B BY C |  | want u:A r:B r:C 
+MF tr1 | TRANSFORM A FROM B TO C | read:B read:C update:A | want u:A r:B r:C 
+MF al1 | ALLOCATE N CHARACTERS RETURNING P1 | read:N write:P1 | want r:N w:P1 
+MF fr1 | FREE P1 | update:P1 | want u:P1 
+MF co3 | COMPUTE N ROUNDED = M | read:M write:N | want w:N 
+MF xg1 | XML GENERATE DOCU FROM G1 COUNT IN N | read:G1 write:DOCU write:N | want w:DOCU r:G1 w:N 
+HITACHI sh1 | SET FIELD A TO ATTRIBUTE | any:A | want a:A 
+HITACHI sh2 | SET A TO B WITH C | any:A any:B any:C | want a:A 
+HITACHI sh3 | SET B WITH C TO A | any:A any:B any:C | want a:A 
+IBM se1 | SET LENGTH OF DL TO N | read:DL read:N | want u:DL r:N 
+IBM js1 | JSON GENERATE DOCU FROM G1 COUNT IN N ENCODING 1208 | read:G1 write:DOCU write:N | want w:DOCU w:N 
+IBM js2 | JSON GENERATE DOCU FROM G1 COUNT N CONVERTING X OF G1 TO JSON NULL USING A | read:A read:G1 read:G1.X write:DOCU write:N | want r:A 
+IBM js3 | JSON PARSE DOCU INTO G1 CONVERTING X OF G1 FROM JSON BOOLEAN USING SW-ON | read:DOCU write:G1 write:G1.X write:SW | want r:DOCU 
+ACU re1 | RECEIVE A FROM THREAD B BEFORE TIME N THREAD IN C SIZE IN M STATUS IN O | any:A any:B any:C any:M any:N any:O | want r:N w:A 
+ACU re2 | RECEIVE A FROM ANY THREAD BEFORE TIME N SIZE M | any:A any:M any:N | want r:N 
+ACU sn1 | SEND A TO THREAD B | read:A read:B | want r:A r:B 
+ACU st1 | STOP THREAD A | read:A | want r:A 
+ACU ac1 | ACCEPT A FROM STANDARD OBJECT B | read:B write:A | want w:A r:B 
+ACU ac2 | ACCEPT A FROM SCREEN SIZE |  | want w:A | PARSE real/ACU/src/C005.cbl: error: 46:22: Incomplete parse. Last successful match: managedStart
+ACU wa1 | WAIT FOR THREAD A BEFORE TIME N STATUS IN O | any:N any:O | want r:N w:O 
+ISO:2002 ex1 | EXIT PROGRAM RAISING A | read:A | want r:A 
+TANDEM en1 | ENTER C "f" USING A N + 1 GIVING M | any:A read:N write:M | want w:M 
+TANDEM st1 | START F2 KEY >= K2 TIME LIMIT N | any(i):R2.A2 read:N read:R2.K2 write(i):FS2 | want r:N 
+TANDEM rd1 | READ F2 TIME LIMIT N | any(i):R2.A2 any:N read(i):R2.K2 write(i):FS2 write(i):R2 | want a:N 
+ILE st1 | START F2 KEY >= K2 FORMAT A | any(i):R2.A2 read:A read:R2.K2 write(i):FS2 | want r:A 
+ILE wr1 | WRITE R1 FORMAT A STARTING AT LINE N | any:A any:N read:R1 write(i):FS1 | want a:A 
+RM ac1 | ACCEPT A LINE N ON EXCEPTION M CONTINUE | read:M read:N write:A ;  | want today r; new w:M 
+RM st1 | START F2 KEY IS FIRST K2 | any(i):R2.A2 read:R2.K2 write(i):FS2 | want r:K2 
+FUJITSU st1 | START F2 FIRST KEY IS K2 A2 | read:R2.A2 read:R2.K2 write(i):FS2 | want r:K2 r:A2 
+MF a1 | SET SIZE OF T TO 3 | write:TG.T | want array? 
+MF a2 | SET SIZE OF AR TO 3 | write:AR | want managed array 
+MF a3 | SET SIZE OF AP TO N | read:N write:AP | want prefixed 
+MF a4 | WAIT FOR P1 STATUS C7 |  | want const 
+MF a5 | ACCEPT C7 |  | want const 
+MF a6 | SUBTRACT CORRESPONDING G1 FROM G2 |  | want corr 
+HITACHI w1 | ACCEPT A FROM WINDOW | any:A | want win 

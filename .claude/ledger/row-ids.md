@@ -186,8 +186,8 @@
 | OWP | 001 to 095 | T1242 |
 | RIF | 053 to 078 | T1187 |
 | DFL | 993 to 1011, 1028 to 1031, 1035 to 1049 | T1187 |
-| DFL | 1012 to 1027, 1032 to 1034, 1050 | T1268 |
-| RDS | 012 to 026 | T1268 |
+| DFL | 1012 to 1027, 1032 to 1034, 1050 to 1054 | T1268 |
+| RDS | 012 to 028 | T1268 |
 | IDX | 001 to 037 (new table index) | T1191 |
 | PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
 | OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
@@ -215,3 +215,6 @@
 | FILES | 1300 to 1313 | T1258 |
 | SHS | 141 to 145 | T1257 |
 | HIT | 200 to 204 | T1257 |
+| FILES | 1266 to 1269, 1280 to 1289, 1296 | T1254 |
+| FILES | 1278, 1279 | T1226 |
+| FILES | 1293 to 1295 | T1230 |

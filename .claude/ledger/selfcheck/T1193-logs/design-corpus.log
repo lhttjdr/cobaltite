@@ -1,0 +1,12 @@
+# XML of each program with the grammars of today and with the rule (no digit and no _ behind a quoted word), local program of 12-30 12:41; scripts ~/.cobaltite/scratch-moved/T1193/core (corpus.py, change.py, all.py, allv.py)
+# fixed: 2,812 programs of the tests, the crates, Koopa/NIST and reference; free: 15,357 of the case tables and the stage tests, each part a program (many are only parts and do not parse whole, before and after)
+# columns: corpus, dialect, files before, after, incomplete before, after, files which differ
+## the whole rule (gV)
+fixed MF 2812 2812 incomplete 909 909 differ 0
+free MF 15357 15357 incomplete 4383 4383 differ 0
+Terminated                 python3 -I allv.py fixed MF,IBM,GC,FUJITSU,HITACHI,RM,ISO:1985
+## a first run, whose script left out 72 of the words (gU)
+fixed MF 2812 2812 incomplete 909 909 differ 0
+fixed IBM 2812 2812 incomplete 918 918 differ 0
+fixed GC 2812 2812 incomplete 918 918 differ 0
+## not run: the other dialects, and golden full with the comparison to Java: with the code, KGFILE-023

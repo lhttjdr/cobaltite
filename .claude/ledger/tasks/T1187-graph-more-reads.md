@@ -11,7 +11,7 @@ claims: []
 batch: 304
 branch: t1187-graph
 progress: 30
-updated: 2026-12-30 19:19
+updated: 2026-12-30 19:21
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 18:26 → 2026-12-30 18:48 feasibility-checker and design (T1187 and T1191 in one session)
 - 2026-12-30 18:54 → 2026-12-30 19:08 design, return 1 (T1187 and T1191 in one session)
 - 2026-12-30 19:11 → 2026-12-30 19:19 design, return 2 (with T1268)
+- 2026-12-30 19:21 → (open) semantics-engineer (code)
 
 ## Log
 
@@ -32,3 +33,4 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 18:48: study checked (section 12 of the study: 1 assumption refuted, 2 open) and passed; design of slices 1, 4 and 3 in 9ba84f44b (t1187-graph): returning-item-flow.md, dataflow.md, reads.md; 68 rows; points corrected (P1 to P20). Hours for the code: 2 + 4 + 3. Known: 740 places of names in the grammar, so forms.tsv needs a list of open places.
 - 2026-12-30 19:08: return answered in f74d80be7: P21 to P27; new reason `form`, DFL-1027 to 1041, RDS-020 to 024, matrix 1059 cells. The places are 547, of which about 260 stay open and are told. Submitted again.
 - 2026-12-30 19:15: return 2 answered in d630cc8a7: cut to slices 1 and 3; P29 (DFL-1042 to 1049); reads.md is as in the batch. Submitted again.
+- 2026-12-30 19:21 semantics-engineer: code of slices 1 and 3 started; no pool machine is up.
