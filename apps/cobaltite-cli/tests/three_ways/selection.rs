@@ -472,6 +472,7 @@ fn what_a_case_tells_is_no_finding() {
     // mlf-087-item: Java stops in the middle.
     let java = case("status 0 dialect MF compiled yes java stops", "--- out\nA\nB\n--- java out\nA\n--- java\nnot yet\n");
     assert_eq!(left(&java, outcome(&["java status+out+errors"], &[], &["java"])), none);
+    assert_eq!(left(&java, outcome(&["java status+out+errors+files"], &[], &["java"])), none);
     for d in ["java out", "java panics", "java no end", "java not made", "compiled status+out+errors"] {
         assert_eq!(left(&java, outcome(&[d], &[], &[])), [d]);
     }

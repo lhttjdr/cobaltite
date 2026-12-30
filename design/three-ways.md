@@ -61,7 +61,7 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding and needs no line in `not_yet.tsv` or `differences.tsv`:
   - a way which the case marks (`java no`), and the words of messages;
   - `status stops` with words behind `--- told` and nothing behind `--- out`, where `run` too ends with an error and shows nothing: `compile` or `java` can refuse then what `run` finds when it starts, with another status. If `run` shows something, or a way executes the program, that is still wrong;
-  - `java stops`: the other status, output and messages of Java. A refusal by `java`, a panic, no end, or another output with the same status is still wrong.
+  - `java stops`: the other status, output, messages and files of Java, as `run` can write a file behind the place where Java stops. A refusal by `java`, a panic, no end, or another output with the same status is still wrong.
 
   A case which says `yes` and differs is wrong.
 - The last line says `<n> of <m> programs, not a whole run`.
