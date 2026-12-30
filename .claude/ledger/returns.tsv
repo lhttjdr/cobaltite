@@ -856,3 +856,4 @@ batch	task	first review	cause of each return
 302	T0614	return	code round 3 (before the run): rule files that extend common; free for the run after it
 303	T1213	return	code round 1 (before the run): rest of a COPY line counted twice; SQL comment in column 8
 303	T1217	return	code round 1 (before the run): words; older pages on the same point
+302	T1212	pass	design round 4
