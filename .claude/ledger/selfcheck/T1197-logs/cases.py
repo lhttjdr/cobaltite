@@ -54,7 +54,7 @@ def program(fr,exp):
     src+='data division.\nworking-storage section.\n'+ws+'\n'+('01 C pic 9(4) value 0101.\n' if cur else '')
     shown=[]
     for i in items:
-        if ':' in i: shown.append(('X','Y'))
+        if ':' in i and '!' not in i: shown.append(('X','Y'))
         elif i=='M': shown+=[('X1','X(1:5)'),('X80','X(80:1)'),('X81','X(81:5)'),('X161','X(161:5)'),('X170','X(170:1)')]
         elif '!' in i: shown.append(tuple(i.split('!')))
         else: shown.append((i,i))

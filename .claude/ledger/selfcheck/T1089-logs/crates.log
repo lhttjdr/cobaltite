@@ -2,3 +2,42 @@ pool-run: 5 runs are under way on each machine; waiting for a place
 pool-run: running now
 pool-run: took i-028999688ff54d86c (5 other runs there)
 pool-run: t1070-t1089 starts from the build of none
+632f640920a3e766498e6da64de6018cbe3773c6
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/7bf8d78621b68807/out/cobaltite_backend-7bf8d78621b68807)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/01d2ede14f4f2e9b/out/backend-01d2ede14f4f2e9b)
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+     Running tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-backend/2645c08c221bad00/out/changes-2645c08c221bad00)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.23s
+     Running tests/dialog.rs (/home/ubuntu/t/debug/build/cobaltite-backend/e7a1f53a292c1abd/out/dialog-e7a1f53a292c1abd)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+     Running tests/hirdb.rs (/home/ubuntu/t/debug/build/cobaltite-backend/8dec7d8c94ee3130/out/hirdb-8dec7d8c94ee3130)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/le.rs (/home/ubuntu/t/debug/build/cobaltite-backend/b11c18c37f980d88/out/le-b11c18c37f980d88)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-backend/a9f6bf0d23dc0fe6/out/mq-a9f6bf0d23dc0fe6)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+     Running tests/project.rs (/home/ubuntu/t/debug/build/cobaltite-backend/351a607f2744c1ec/out/project-351a607f2744c1ec)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-cobol/18a4711e9489da5a/out/cobaltite_cobol-18a4711e9489da5a)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/built_in_copybooks.rs (/home/ubuntu/t/debug/build/cobaltite-cobol/0cd12c41471012b6/out/built_in_copybooks-0cd12c41471012b6)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-cobol/b1a9a2543bbd5389/out/golden-b1a9a2543bbd5389)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/licence.rs (/home/ubuntu/t/debug/build/cobaltite-cobol/a58b7c57b5009ba7/out/licence-a58b7c57b5009ba7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/misc.rs (/home/ubuntu/t/debug/build/cobaltite-cobol/ecca6e25e2a5d1d6/out/misc-ecca6e25e2a5d1d6)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/furthest.rs (/home/ubuntu/t/debug/build/cobaltite-core/5d5f74ccb5978679/out/furthest-5d5f74ccb5978679)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-core/84ec38dcdcaa3836/out/golden-84ec38dcdcaa3836)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/kept.rs (/home/ubuntu/t/debug/build/cobaltite-core/5de7bb3ed4ed2840/out/kept-5de7bb3ed4ed2840)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/scope.rs (/home/ubuntu/t/debug/build/cobaltite-core/d9598c47cfaa30a9/out/scope-d9598c47cfaa30a9)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/a531454e789a7e40/out/cobaltite_grammars-a531454e789a7e40)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measur

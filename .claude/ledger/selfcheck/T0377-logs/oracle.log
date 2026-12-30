@@ -1,1 +1,5 @@
 pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t0377-evidence starts from the build of none
+PROCESSES of cobaltite-oracle-1640875 is 200: set to 400, and the instance starts again

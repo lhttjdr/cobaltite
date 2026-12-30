@@ -114,7 +114,7 @@ V|100|123|X=12300;C=0104|9(3)V99 after 123: the first decimal digit|UIN
 X|101|abc{Left}{Left}{Insert}Z|X=aZbc;C=0103|Insert switches to insert mode|F58
 Tn|102|{Insert}1{Tab}Z|A=1000;B=Zpq|Insert mode does nothing in a number and holds in the text after it|F23
 Tq|103|a{Tab}{Backspace}Z|A=a;B=Zq|Backspace at the start of a field does not leave it|SKIP
-X|104|ab{F3}{Esc}{PgUp}{PgDn}c|X=abc;C=0104|User function keys which are not enabled do nothing|CFG1
+X|104|ab{F3}{Esc}{PgUp}{PgDn}c|X=abc;C=0104|User function keys which are not switched on do nothing: DOS, Windows and OS/2, where they are off at first|CFG1
 #-- more kinds of data, conditions, points
 Sn3|105|{End}Z|A=;B=;D=Z|Screen Section of three fields, End in an empty first field: the start of the last field, not of the next|F10P
 Sone|107|{End}Z|A=Z|Screen Section of one empty field, End: its start|F10P

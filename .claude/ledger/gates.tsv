@@ -821,3 +821,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:01	T1177	submit	design	runtime-engineer	small: design/README.md and design/three-ways.md in t1177-fix, with d9c1e3693 (point 6, P7)	
 2026-12-30 14:01	T0702	return	design	design-reviewer	OPEN OUTPUT joins the store of a SELECT which reads: a program that copies an indexed file onto itself (IBM, ISO:1985) runs right today and would lose all records with 00; its page p. 194 says the contrary for create. Also 39 for the same alternate keys in another order; two answers in run and Java (FBR-161); Windows 0.2 s wrong for INPUT; new behaviour in no-test rows without a named test	
 2026-12-30 14:02	T0948	submit	design	runtime-engineer	670ead4d7 in t0948-into, after return 1: diff 633505258..670ead4d7, FILES-1042 to 1118, selfcheck/T0948-design.tsv (P11 to P14); docs tests 11 of 11	
+2026-12-30 14:04	T0948	return	design	design-reviewer	round 2, 670ead4d7: the eight points are answered; one gap from the new step 3: a value with a RECORD clause longer than its description into X or a group (LNX, LNG: 012345678 today, MOVE 0123): two sentences of step 3 give two results, no row	
+2026-12-30 14:04	T1177	pass	design	a6dfc84e32620609c	diff 9e9d19dde..d9c1e3693 read: point 6 and P7 right, words of design/three-ways.md agree with the code	
+2026-12-30 14:04	T1177	submit	code	a74fb69d30d58579c	small: d9c1e3693	
+2026-12-30 14:04	T1177	pass	code	a6dfc84e32620609c	diff 9e9d19dde..d9c1e3693 read line by line; 533 programs of *_programs.txt tried besides	
+2026-12-30 14:04	T1177	submit	unit	a74fb69d30d58579c	small: d9c1e3693, logs of 14:01: three_ways 29 passed, 5968 programs 0 differ; rules 45 passed	
+2026-12-30 14:04	T1177	pass	unit	a6dfc84e32620609c	suites.log and precheck.log of d9c1e3693 green; tests.log of 9e9d19dde, whose tests the diff does not touch	
+2026-12-30 14:04	T1192	submit	design	T1192-author	small: e01cda0fa in t1192-passwords; design/openesql-passwords.md, PWD-001 to 027; precheck ok, 7 steps, logs in selfcheck/T1192-logs	
