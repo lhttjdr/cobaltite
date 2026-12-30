@@ -24,3 +24,7 @@ ZZZV99 with zero has no point character, so CURSOR, Up or Down on its first deci
 ## For the run tomorrow
 
 The collected command of the task file holds; corrections of 1 and 2 need only the docs tests. The pass of the code needs these three points, not the run; the run belongs to the unit loop.
+
+## Round 3: PASS
+
+34d5afdc7: the three points and the note are answered, in en, zh and ja. SCR-211 followed by hand: 4.0 s without a key, 2.5 + 4 = 6.5 s and one bell with one, in a field and in a screen, as `tools/screens/timeout-keys.out`. No program was executed; the run is the unit loop.

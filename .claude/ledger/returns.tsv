@@ -841,3 +841,4 @@ batch	task	first review	cause of each return
 303	T0702	return	code round 2 (before the run): "we hold it" taken for "nobody else does"
 302	T0948	return	code round 2 (before the run): DBCS receivers, four small
 302	B302	pass	itdesign round 3, 38 cases
+302	T1212	return	design round 2: INOUT of EXECSP unknown to the grammar
