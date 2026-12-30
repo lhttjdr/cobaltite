@@ -602,7 +602,7 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
             let (Some(bytes), Some(node)) = (q.bytes, a.place.child_named("identifier")) else { continue };
             let Some(i) = item(&node) else { continue };
             let is_handle = q.name == "file-handle";
-            let is_wanted = if is_handle { i.usage.is_comp_5() } else { i.usage == Usage::CompX };
+            let is_wanted = if is_handle { i.usage == Usage::NativeBinary } else { i.usage == Usage::CompX };
             let is_byte = bytes == 1 && matches!(i.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX);
             if is_text(&node, i) || !is_wanted && !is_byte {
                 let picture = if bytes == 1 { "X".to_string() } else { format!("X({bytes})") };

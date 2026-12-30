@@ -187,14 +187,14 @@ impl Lowerer<'_> {
 
     /// The kind of a parameter of another program, as `kind_of` has it for an item.
     fn kind_of_formal(&self, formal: &Formal) -> std::result::Result<Kind, String> {
-        let Some(picture) = &formal.picture else { return Err(format!("has USAGE {:?} and no picture", formal.usage)) };
+        let Some(picture) = &formal.picture else { return Err(format!("has USAGE {} and no picture", formal.usage_text)) };
         let repr = match formal.usage {
             Usage::Display => Repr::Zoned(crate::lower::sign_place(formal.sign)),
             Usage::Packed => Repr::Packed,
             Usage::Binary | Usage::NativeBinary | Usage::CompX if !formal.blank_when_zero && self.rules.wraps_binaries => {
                 return self.kind_of_parameter(&Binary { usage: formal.usage.clone(), picture: picture.clone(), size: formal.size });
             }
-            _ => return Err(format!("has USAGE {:?}", formal.usage)),
+            _ => return Err(format!("has USAGE {}", formal.usage_text)),
         };
         self.kind_by_picture(picture, repr, formal.blank_when_zero, formal.justified)
     }
@@ -299,11 +299,8 @@ impl Lowerer<'_> {
 
     /// The kind of a parameter of the prototype, which is an item of another program, as `kind_of` has it for an item.
     fn kind_of_parameter(&self, binary: &Binary) -> std::result::Result<Kind, String> {
-        let repr = match binary.usage {
-            Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
-            Usage::Binary => Repr::WholeBinary,
-            _ => Repr::Wrapped { is_little: binary.usage == Usage::NativeBinary && self.rules.is_little_endian },
-        };
+        let repr = crate::lower::binary_repr(&binary.usage, self.rules.cuts_binaries, self.rules.wraps_binaries, self.rules.is_little_endian);
+        let Some(repr) = repr else { return Err("is no binary number here".into()) };
         if binary.picture.category == Category::Alphanumeric {
             return Ok(Kind::Number(Number { repr, digits: Number::digits_held(binary.size as usize), scale: 0, signed: false, signs: Signs::Ascii }));
         }

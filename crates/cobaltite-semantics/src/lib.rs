@@ -498,6 +498,10 @@ pub struct DataItem {
     pub picture: Option<Picture>,
     /// Including the usage inherited from a group.
     pub usage: Usage,
+    /// The number of bytes of `BINARY (4)`, `COMP (4)`, `COMP-4 (4)` and `COMP-5 (4)` which counts for the item, its own or that of a group,
+    /// 1 to 16 (HRLHLHPDF40Q; RM/COBOL Language Reference 12, pp. 140-141). It gives the bytes and nothing else: who asks for the
+    /// bytes asks the layout.
+    pub usage_bytes: Option<u64>,
     pub sign: Option<Sign>,
     pub occurs: Option<Occurs>,
     pub redefines: Option<ItemId>,
@@ -992,6 +996,19 @@ impl Program {
     /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
     pub fn is_number(&self, item: ItemId) -> bool {
         self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
+    }
+
+    /// The USAGE of an item for a message, as it is written at the item or at the nearest group which has one. Where the number of bytes of
+    /// `BINARY (4)` counts and is not in that text, it stands behind it: `BINARY(4)`.
+    pub fn usage_text(&self, item: ItemId) -> String {
+        let clause = std::iter::successors(Some(item), |&i| self.items[i].parent).find_map(|i| self.items[i].node.child_named("usageClause"));
+        let written = clause.and_then(|c| syntax::first_below(&c, "usageOperand")).map_or_else(|| user_functions::usage_text(&self.items[item].usage), |u| syntax::name_of(&u));
+        // Only a word which takes a number of bytes has it added: not `COMP-1`, which RM/COBOL makes two bytes of.
+        let takes_number = crate::storage::bytes_from_text(&format!("{written} (1)")).is_some();
+        match self.items[item].usage_bytes.filter(|_| !written.contains('(') && takes_number) {
+            Some(bytes) => format!("{written}({bytes})"),
+            None => written,
+        }
     }
 
     /// The most occurrences which an item has: with OCCURS UNBOUNDED those of its [`Layout`]. None without OCCURS.

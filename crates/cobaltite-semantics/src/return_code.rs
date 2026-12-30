@@ -352,6 +352,7 @@ pub(crate) fn register(program: &Rc<Tree>, name: &str) -> DataItem {
         file: None,
         picture: None,
         usage: Usage::Binary,
+        usage_bytes: None,
         sign: None,
         occurs: None,
         redefines: None,

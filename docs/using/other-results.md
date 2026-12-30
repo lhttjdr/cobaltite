@@ -111,6 +111,13 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | [A rule file of your own](rule-files.md) which extends `RM` and has rules for files: records with such an item | They had the longer item | They are shorter. An old file read with the same description gives other numbers | [Convert the file](#the-number-of-bytes-of-a-group-with-rmcobol), or write the number at the item |
 | [A rule file of your own](rule-files.md) with `given-bytes` which extends neither `MF` nor `RM`, or with `group-bytes = "unknown"`: a program with such an item | The item had the bytes of the group | The program is refused before the run where it needs the length of the item | [Add the rule `group-bytes`](#the-number-of-bytes-of-a-group-with-rmcobol) |
 | Micro Focus with `DIALECT"RM"`: `layout`, `check` and the graph of a program with such an item | The item had the bytes of the group | It has those of its picture | Nothing. Programs with this dialect do not run yet |
+| `PREPROCESS(cobsql)`: the bytes of a SQLCA, SQLERRM or ORACA whose own description has `COMP (n)`, `COMP-4 (n)` or `BINARY (n)` | The bytes were in the other order | Refused, as with `COMP`; its fields are read as before | Read the fields, or describe them with `COMP-5 (n)` |
+| `PREPROCESS(cobsql)`: items of `COMP (n)`, `COMP-4 (n)`, `BINARY (n)` | The program ran, with a digit less in `DISPLAY` and the bytes in the other order | Refused before the run ([`USQ144`](../unspecified-behaviour.md#registered-points)) | `COMP-5 (n)`; or `USQ144=unguaranteed`, which goes on as before with a warning |
+| Pro\*COBOL: `CALL "SQLADR"` with a buffer which begins with such an item | SQLLIB got a wrong length | Refused before the run ([`USQ145`](../unspecified-behaviour.md#registered-points)) | `COMP-5 (n)` for the length; or `USQ145=unguaranteed` |
+| `COMP (n)` with `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` or `MS` | A binary item of n bytes | Refused before the run (`COBCH1804`) | `BINARY (n)`, which has the same bytes; or `COMP"BINARY"` |
+| `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and `check` can end with 1 | Correct what is told |
+| The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
+| GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
 
 ## More than 30 digits on the way
 
@@ -1117,4 +1124,66 @@ Where the record has to stay as it was, change only the description: write the n
 [storage.binary]
 group-bytes = "binary-items"
 ```
+
+## USAGE with a number of bytes
+
+**`BINARY (4)`, `COMP (4)`, `COMP-4 (4)` and `COMP-5 (4)` of Micro Focus give the bytes and nothing else** (HRLHLHPDF40Q): a text in a group with a number is `DISPLAY`, `X(4) COMP (4)` is a problem in `check`, and the number of a group is for the binary items in it without one.
+
+**`COMP (n)` is refused before the run where `COMP` is not binary.** With `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` (also from `DIALECT"RM"`) or `MS` such an entry is an error of the program (COBCH1804, afs1742953264826):
+
+```cobol
+      $SET COMP"DISPLAY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP (2).
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+`cobaltite run M.cbl` refuses it with `USAGE COMP (2) with COMP"DISPLAY": only a binary item can have a number of bytes, and COMP is none then (COBCH1804, afs1742953264826); remove the number, or give COMP"BINARY"; BINARY (2) is binary with every directive`. In its place `01 N PIC S9(4) BINARY (2).` or `$SET COMP"BINARY"` with `COMP (2)` runs, and shows `+0007`.
+
+**`PREPROCESS(cobsql)`: an item of `COMP (n)`, `COMP-4 (n)` or `BINARY (n)` is the point `USQ144`, refused before the run.** No page tells whether COBSQL converts such an item to `COMP-5` as it does `COMP`; left as it is, `DISPLAY` shows a digit less and the bytes are in the other order. With `cobaltite run M.cbl` it is refused with `not supported with PREPROCESS(cobsql): N, an item of USAGE COMP (4), as no page tells whether COBSQL converts an item with a number of bytes to COMP-5 (fcx1742952535182, wsr1742952511382); write COMP-5 (4)`:
+
+```cobol
+      $SET PREPROCESS(cobsql) ENDP
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 N PIC S9(9) COMP (4).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--unspecified USQ144=unguaranteed` the warning `USQ144` is given and the program runs, showing `+000000007`, with the highest byte first.
+
+**`CALL "SQLADR"` with a length which has a number of bytes is the point `USQ145`, refused before the run.** SQLLIB reads the length in the order of the machine (Pro\*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), and no page tells whether the precompiler makes the item COMP-5. With `cobaltite run --sql oracle M.cbl` it is refused with `not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (2) (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 (2)`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BF.
+          05 VL PIC S9(4) COMP (2).
+          05 VT PIC X(10).
+       01 AD PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "SQLADR" USING BF AD
+           DISPLAY "RAN"
+           STOP RUN.
+       END PROGRAM M.
+```
+
+In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
 

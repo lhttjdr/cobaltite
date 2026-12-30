@@ -83,6 +83,8 @@ pub struct Derived {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Formal {
     pub usage: Usage,
+    /// The usage for a message, see [`Program::usage_text`].
+    pub usage_text: String,
     pub picture: Option<Picture>,
     pub size: u64,
     pub sign: Option<Sign>,

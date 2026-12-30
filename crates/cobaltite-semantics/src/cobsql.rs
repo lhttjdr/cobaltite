@@ -14,6 +14,7 @@ use std::rc::Rc;
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::directives::Directives;
+use cobaltite_rules::unspecified::registry;
 
 use crate::syntax::{all_below, counts};
 use crate::{Model, Section, Usage};
@@ -60,9 +61,23 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
             }
             p.items[id].name.as_deref().is_some_and(|n| ["SQLCA", "ORACA", "SQLDA"].iter().any(|a| n.eq_ignore_ascii_case(a)))
         };
-        if let Some(item) = p.items.iter().enumerate().find(|(id, i)| i.usage == Usage::Binary && !area(*id)).map(|(_, i)| i) {
+        if let Some(item) = p.items.iter().enumerate().find(|(id, i)| i.usage == Usage::Binary && i.usage_bytes.is_none() && !area(*id)).map(|(_, i)| i) {
             once(&item.node, "an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike", "fcx1742952535182, wsr1742952511382, znh1742952511316");
         }
+        // Of an item with a number of bytes, as COMP (4), none of these pages says whether it is one of them: the point USQ144. With
+        // `unguaranteed` it stays as it is, the highest byte first.
+        let sized = p.items.iter().enumerate().find(|(id, i)| i.usage == Usage::Binary && i.children.is_empty() && i.usage_bytes.is_some() && !area(*id));
+        let sized = sized.and_then(|(id, item)| {
+            let refusal = registry().decide("USQ144", &p.settings.rules.unspecified).noted().err()?;
+            let text = format!(
+                "not supported with PREPROCESS(cobsql): {}, an item of USAGE {}, as no page tells whether COBSQL converts an item with a number of \
+                 bytes to COMP-5 (fcx1742952535182, wsr1742952511382); write COMP-5 ({})",
+                item.name.as_deref().unwrap_or("FILLER"),
+                p.usage_text(id),
+                item.usage_bytes.unwrap_or_default()
+            );
+            Some((item.node.clone(), refusal.with(&text)))
+        });
         // NOMAKESYN and KEEPCOMP leave COMP items as they are, which Oracle then reads in another byte order on x86
         // (wsr1742952511382, vue1742952535100).
         if let Some(c) = p.settings.cobsql.as_ref().filter(|c| c.keepcomp || c.makesyn == Some(false)) {
@@ -158,6 +173,7 @@ pub(crate) fn refuse(model: &mut Model, tree: &Rc<Tree>, directives: &Directives
                 once(&p.node, &format!("{}, which COBSQL reads and which is not read here", dir.display()), "vpw1742952351254");
             }
         }
+        p.refused.extend(sized);
         p.refused.extend(refused);
     }
 }

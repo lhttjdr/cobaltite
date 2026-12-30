@@ -201,6 +201,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - `LITVAL-SIZE"1"` 到 `"4"`（HRCDRHCDIR47）：不带 `SIZE` 的 `BY VALUE` 数字字面量以该字节数传递。地址为 8 字节时拒绝，因为此时字面量填满 8 字节的系统区（HRLHLHPDF804），两个页面都没有说哪个优先。
   - 级别 12 及以下的 `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT` 和 `XNIM`（Object COBOL 4.1 的 cyadir）：与 `COBOLDIR` 一样从命令行和指令文件接受，因为它们用于工具，条目只禁止 `$SET`。`CICS-CPY`、`CICSOPT` 和 `CICSOPTIMIZE` 仍然拒绝，因为它们改变 CICS 的 BLL 单元的处理方式。
 - 拒绝，理由更窄：
+  - 当 `COMP` 不是二进制时，`COMP (n)` 或 `COMPUTATIONAL (n)`：与 `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"` 或 `MS` 一起使用时，在运行前以 COBCH1804（afs1742953264826，“A non-BINARY usage should not have a length specifier”）拒绝；`COMP"BINARY"` 或设定它的方言（`DIALECT"MF"`、`DIALECT"ACU"`）允许它。这些指令不改变 `BINARY (n)` 和 `COMP-4 (n)`。
   - `CURRENCY-SIGN`（HRCDRHCDIR2B）为 `PICTURE` 符号时，页面不允许：数字，大小写的 `A B C D E G L N P R S V X Z`，以及 `+ - , . * / ; ( ) " =`，依据 `CURRENCY SIGN` 子句的规则（Visual COBOL 11.0 的 UzGKIpm87v9hkZzljl_NVA；某些方言在那里允许的 `C`、`L` 和 `R` 也拒绝）。不是符号的小写字母（`"97"` 到 `"122"`）也拒绝，因为同一页面有一种方言“不允许小写字母”，并把小写符号当作大写。128 及以上的代码拒绝，因为不知道 ANSI 代码页；`"92"`，即反斜杠（Shift-JIS 的日元符号），接受。
   - 没有 `CURRENCY-SIGN` 时，图像的货币符号只有 `$`，即 HRCDRHCDIR2B（Enterprise Developer 2.3）的默认值 `CURRENCY-SIGN"36"`；`\` 和 `¥` 此时使图像出错。有 `CURRENCY-SIGN"92"` 时只有 `\`；在 Shift_JIS 源程序中它就是显示为日元符号的字节 X'5C'，编辑时放入的也是这个字节。
   - COBOL 代码第一行之后的 `DBCHECK` 和 `NODBCHECK`（HRCDRHCDIR2H，“Initial”）。

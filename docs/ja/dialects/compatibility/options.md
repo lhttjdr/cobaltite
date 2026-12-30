@@ -201,6 +201,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `LITVAL-SIZE"1"` から `"4"`（HRCDRHCDIR47）：`SIZE` のない `BY VALUE` の数字リテラルをそのバイト数で渡します。アドレスが 8 バイトのときは拒否します。そのときリテラルは 8 バイトのシステム領域を満たし（HRLHLHPDF804）、どちらが効くかをどちらのページも述べていないからです。
   - レベル 12 以下の `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（Object COBOL 4.1 の cyadir）：`COBOLDIR` と同じくコマンド行と指令ファイルから受け付けます。ツール用で、項目が禁じているのは `$SET` だけだからです。`CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE` は CICS の BLL セルの扱いを変えるので拒否のままです。
 - より狭い理由で拒否するもの：
+  - `COMP` が 2 進でないときの `COMP (n)` または `COMPUTATIONAL (n)`：`COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"`、`MS` と一緒にすると実行前に COBCH1804（afs1742953264826、"A non-BINARY usage should not have a length specifier"）で拒否されます。`COMP"BINARY"`、またはそれを設定する方言（`DIALECT"MF"`、`DIALECT"ACU"`）なら許されます。これらの指令は `BINARY (n)` と `COMP-4 (n)` を変えません。
   - `PICTURE` の記号を指す `CURRENCY-SIGN`（HRCDRHCDIR2B）。ページが認めていません：数字、大文字・小文字の `A B C D E G L N P R S V X Z`、`+ - , . * / ; ( ) " =`。`CURRENCY SIGN` 句の規則によります（Visual COBOL 11.0 の UzGKIpm87v9hkZzljl_NVA。方言によってはそこで認められる `C`、`L`、`R` も拒否します）。記号でない小文字（`"97"` から `"122"`）も拒否します。同じページに「小文字の英字は不可」の方言があり、小文字の記号を大文字として扱うためです。128 以上のコードは ANSI コード ページが分からないので拒否します。`"92"`、すなわちバックスラッシュ（Shift-JIS の円記号）は受け付けます。
   - `CURRENCY-SIGN` がないとき、PICTURE の通貨記号は `$` だけで、HRCDRHCDIR2B（Enterprise Developer 2.3）の省略値 `CURRENCY-SIGN"36"` によります。`\` と `¥` はそのとき PICTURE の誤りになります。`CURRENCY-SIGN"92"` では `\` だけです。Shift_JIS のソースでは、円記号と表示されるバイト X'5C' がそれで、編集ではそのバイトが入ります。
   - COBOL コードの最初の行より後の `DBCHECK` と `NODBCHECK`（HRCDRHCDIR2H、「Initial」）。

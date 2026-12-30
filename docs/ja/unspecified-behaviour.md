@@ -720,6 +720,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ142` | `unspecified.sql.sqlda-order-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USQ143` | `unspecified.sql.openesql-sqlda-length` | unknown | MF | refuse, unguaranteed |
+| `USQ144` | `unspecified.sql.cobsql-item-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ145` | `unspecified.sql.sqladr-length-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1739,6 +1741,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
 
 `USQ141`：Pro\*COBOL の COMP5=YES で、変更する、または必要とする部分をプリコンパイラがすべては読まない `COMP`、`COMP-4`、`BINARY` の項目。`USAGE` のある記述項か項目自身の記述項の一部が `COPY` にあるもの（`01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`、`01 G COMP.` の下の `05 N COPY P9.` など）と、`PICTURE` が登録集のレベル 78 を必要とするもの（`PIC S9(ML)` など）です。SQL 文が使わない場合も含みます。長さをプリコンパイラが作る `VARYING` の項目も同じです。ページの説明は一致しません。変換するのは「All COMP data items (if they are potential host variables)」（Getting Started for Windows 10.2、A96113-04、2-2）とも、「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）とも書かれています。すべては読まない記述項をプリコンパイラが変更するかどうかを述べたページはありません。全体を読む記述項は、登録集の集団項目の下にあっても変更します。登録集の項目は、そのような記述項から `USAGE` を受け継ぎます。
+
+`USQ144`：PREPROCESS(cobsql) を使うときの、`COMP (4)`、`COMP-4 (4)`、`BINARY (4)` のようにバイト数のある 2 進項目。COBSQL は `COMP` の項目を `COMP-5` に変換しますが、このような項目もそれに入るかどうかを述べたページはありません（fcx1742952535182、wsr1742952511382）。既定では何も実行せずに拒否します。`COMP-5 (4)` と書いてください。`unguaranteed` では項目をそのままにし、警告を出します。`DISPLAY` の桁は `COMP-5` より 1 桁少なく、上位のバイトが先です。SQLCA と ORACA のフィールドは、どのレベルでも値で読みます。
+
+`USQ145`：そのような 2 または 4 バイトの項目で始まる `CALL "SQLADR"` のバッファ。SQLLIB は長さをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。既定では拒否します。`COMP-5 (2)` と書いてください。`unguaranteed` ではバイトをそのまま SQLLIB に渡し、警告を出します。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
 - 既定では、何も実行する前にプログラムを拒否します。
 - `unguaranteed`：項目は COMP-5 で、この点の警告が出ます。

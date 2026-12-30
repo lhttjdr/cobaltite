@@ -3271,22 +3271,20 @@ impl<'a> Lowerer<'a> {
         }
         let usage = || match &item.usage {
             Usage::Other(text) => text.clone(),
-            u => format!("{u:?}"),
+            _ => self.program.usage_text(id),
         };
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
+        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
+            self.needs("run.comp-5", &item.node)?;
+        }
+        if item.usage == Usage::Binary {
+            self.needs("run.binary-byte-order", &item.node)?;
+        }
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
         // does not fit into them, which fewer bytes than the picture needs allow.
         // With IBMCOMP the bytes are those of the next word.
-        if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
-            let is_native = item.usage.is_comp_5();
-            self.needs(if is_native { "run.comp-5" } else { "run.binary-byte-order" }, &item.node)?;
-            let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
-                (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
-                (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
-                (false, true, _) => Repr::Binary,
-                (false, false, _) => Repr::WholeBinary,
-            };
+        if let Some(bytes) = item.usage_bytes.and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
             let largest = 10u128.checked_pow(picture.digits).map(|p| p - 1);
             let bits = 8 * bytes as u32 - u32::from(picture.signed);
             let room = 1u128.checked_shl(bits);
@@ -3307,13 +3305,6 @@ impl<'a> Lowerer<'a> {
                     Ok(value) => unreachable!("UDT046 has no value, so the registry accepts none: {value}"),
                 };
             }
-            return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
-        }
-        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
-            self.needs("run.comp-5", &item.node)?;
-        }
-        if item.usage == Usage::Binary {
-            self.needs("run.binary-byte-order", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => Repr::Zoned(sign_place(item.sign)),
@@ -3334,12 +3325,10 @@ impl<'a> Lowerer<'a> {
                     other => other,
                 });
             }
-            Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
-            Usage::Binary => Repr::WholeBinary,
-            Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {
-                is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
+            Usage::Binary | Usage::NativeBinary | Usage::CompX => match binary_repr(&item.usage, self.rules.cuts_binaries, self.rules.wraps_binaries, self.rules.is_little_endian) {
+                Some(repr) => repr,
+                None => return no(format!("has USAGE {}", usage())),
             },
-            Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
             // [MF] COMP-6 as well, where a signed one is `Usage::Packed` with COMP-6"2" (HRCDRHCDIR21).
             // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
             // Reference Manual), whose picture has no S.
@@ -3891,6 +3880,19 @@ impl<'a> Lowerer<'a> {
             Ok(bytes) => Ok(bytes),
             Err(c) => error(node, format!("not supported: {what} {name}, as {encoding} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", u32::from(c))),
         }
+    }
+}
+
+/// How a binary number is stored: COMP, COMP-4 and BINARY cut to the picture or not, COMP-5 and COMP-X which keep the last bytes, or
+/// COMP-5 as the machine has it. The number of bytes of `BINARY (4)` changes nothing of it (HRLHLHPDF40Q). An item, a parameter of
+/// another program and Java ask this alone. `None` for COMP-X where the rules do not keep the last bytes, and for what is not binary.
+pub fn binary_repr(usage: &Usage, cuts: bool, wraps: bool, is_little: bool) -> Option<Repr> {
+    match usage {
+        Usage::Binary => Some(if cuts { Repr::Binary } else { Repr::WholeBinary }),
+        Usage::NativeBinary if wraps => Some(Repr::Wrapped { is_little }),
+        Usage::NativeBinary => Some(Repr::Native { is_little }),
+        Usage::CompX if wraps => Some(Repr::Wrapped { is_little: false }),
+        _ => None,
     }
 }
 

@@ -2,7 +2,7 @@
 000417a5fbea47304fafcbb5674bb72ead2fa90e9dc325582caba44fd4992808 *./micro-focus/server-express-5.1-wp2/rhdb2o0g.htm
 335faae014649845057cc55c9ae3ddf8c2ea6543f0c40d2783ae13faa650b28d *./micro-focus/vcedmessages-12.0-en/son1742953227627.html
 fe96743474cbbef84a43f1b241765641e8fdab9b63dea80b7c3d81653e497990 *./micro-focus/vcedmessages-12.0-en/exa1742953156328.html
-68b30fe5dab5228584c597282bb4aeb41fa071554a94c79fd8213deebd046370 *./micro-focus/vcedmessages-12.0-en/sources.tsv
+04cde867efaac4b6f12d53acf779ee72581d31aed7c85c2f3decab78eb92a96f *./micro-focus/vcedmessages-12.0-en/sources.tsv
 676e0ed833f12aeb071a02dc1dd31300445ab20ee4d1efb7bb4ceed9bc16c70a *./micro-focus/vcedmessages-12.0-en/qbf1742953214218.html
 ae7563e1ce39e6ea94207d82d2159844b729fcecad24f769ac608e3a64fcfd20 *./micro-focus/enterprise-developer-7.0-en/BKPPPPLIBRS092.html
 00046ac3f7ee980239d2ee40016ee6307ac4c7eec27f8d87eed074c19acbf0c5 *./micro-focus/enterprise-developer-7.0-en/HRDBRHESQL05.html
@@ -12097,7 +12097,7 @@ a836fd8708f3686c3a884081c3482a36164205ab0b1f44e6fabe42f1c76bdf70 *./micro-focus/
 27d9716503a391e9b4ccc41d3138a6b34e8747796df182e1c17c51b095021714 *./oracle/plsql-img-text-12.2/compiler_parameters_clause.html
 27da91c08b2748e72f4eb5e79b009f9707a736facf5c112bd1b058b71f7877ea *./micro-focus/visual-cobol-7.0-en/GUID-9EF40673-E1D8-4635-B4C7-2D98FD2962A7.html
 27db07d5d23b93753f53229ac422caee528d55614d4ecf411f7e6b8535d0d1c2 *./micro-focus/server-express-2.2-ja/lrasyn53.gif
-ba9222fd5d3a82161e790798638464b0bb04032981a6bba912b4430e6c506807 *./micro-focus/enterprise-developer-7.0-en/sources.tsv
+ae335d8c73baa92ac276cabb59d84a68baea736aab7157e54d26acf39a742009 *./micro-focus/enterprise-developer-7.0-en/sources.tsv
 27ddc9d9a2f441a4c53efabe193bda5946c300e52e097f825f5448b502ebf7d2 *./micro-focus/enterprise-developer-2.1-ja/GUID-7313BD05-1B6C-4091-B73D-EDE9F78685B4.html
 27ddc9d9a2f441a4c53efabe193bda5946c300e52e097f825f5448b502ebf7d2 *./micro-focus/enterprise-developer-2.2-ja/GUID-7313BD05-1B6C-4091-B73D-EDE9F78685B4.html
 27ddc9d9a2f441a4c53efabe193bda5946c300e52e097f825f5448b502ebf7d2 *./micro-focus/enterprise-developer-2.2-u1-ja/GUID-7313BD05-1B6C-4091-B73D-EDE9F78685B4.html
@@ -104492,3 +104492,12 @@ cd9f6f93c0dc22d22931fa08593c0d22997a8a31dcf7d949ff60df5eed1ed47b *./hitachi/cosm
 6d86edc7a6158e8eafe52f57d0df6befb62e51ca8788f6b4ce3500427fb47079 *./ibm/db2-11.5-sql-reference.pdf
 fa47741c12aaaf9c8a222ea2bcbae9a14befa2e138838b631cba9385fbcd008e *./ibm/db2-7-application-development-guide/db2a0179.htm
 ccfb0d8853174bd5dbbcf29cd966d468a14b701e560cfad8376f2129e245fe82 *./ibm/db2-7-application-development-guide/db2a0180.htm
+082d331e6e1694c4616aabf6515a04769d777c60f412128b6ff979a49694f048 *./micro-focus/vcedmessages-12.0-en/afs1742953264826.html
+73a5cc7c2ea86eef273858e3b6f8b10c1601a07685bbd436aca9c18e9f3d9809 *./micro-focus/vcedmessages-12.0-en/yam1742953264737.html
+c15017ea054a35c1ebff0fc82f4510d34f64d209f149f61a967ae1807e740450 *./micro-focus/enterprise-developer-7.0-en/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+0c173e8940dffb338b061ee43c1864a904b2ea15e95a676d7ea39ee9ccd28356 *./micro-focus/enterprise-developer-11.0-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+79bec7ffc5c5429657b7f447ade170225e89340f746695856bcd026bb7d6d656 *./micro-focus/enterprise-developer-2.3-u2-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+79bec7ffc5c5429657b7f447ade170225e89340f746695856bcd026bb7d6d656 *./micro-focus/enterprise-developer-3.0-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+9cd4da5572e929ac3f3ddc710d749b97a07a7a729a9eb363e0c178d34d87abf0 *./micro-focus/enterprise-developer-4.0-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+0c173e8940dffb338b061ee43c1864a904b2ea15e95a676d7ea39ee9ccd28356 *./micro-focus/visual-cobol-11.0-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html
+300bb7544212e1aa5b92ef0cc5126c1f6f997712e43f0dc242966a708c16bd84 *./micro-focus/visual-cobol-2.3-u2-ja/GUID-93390CE5-2662-4139-A445-497DB51FBC83.html

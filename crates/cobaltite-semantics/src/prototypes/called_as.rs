@@ -325,9 +325,19 @@ impl Checker<'_> {
             return as_is;
         }
         if passing == Passing::Reference {
+            // The usages as they are written, so that COMP (4) and COMP (8) show why the two are not the same.
+            let usages = match argument {
+                Some((q, i, false)) => {
+                    let (given_usage, wanted_usage) = (self.model.programs[q].usage_text(i), self.model.programs[program].usage_text(item));
+                    let name_of = |item: &DataItem| item.name.clone().unwrap_or_else(|| "FILLER".into());
+                    let (given_name, wanted_name) = (name_of(self.item(q, i)), name_of(parameter));
+                    format!(": {given_name} is USAGE {given_usage}, {wanted_name} is USAGE {wanted_usage}")
+                }
+                _ => String::new(),
+            };
             out.push(match characters {
                 Some((_, false)) if whole.is_none() && is_text(parameter) => unknown("it is not known before the run whether it is as long as the parameter (HRLHLHPDF620S004)"),
-                _ => wrong("BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004)"),
+                _ => wrong(&format!("BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004){usages}")),
             });
             return as_is;
         }
@@ -356,7 +366,8 @@ impl Checker<'_> {
                 }
                 let size = parameter.layout.map_or(0, |l| l.size);
                 let (sign, blank_when_zero, justified) = (parameter.sign, parameter.blank_when_zero, parameter.justified);
-                let formal = Formal { usage: parameter.usage.clone(), picture: parameter.picture.clone(), size, sign, blank_when_zero, justified };
+                let usage_text = self.model.programs[program].usage_text(item);
+                let formal = Formal { usage: parameter.usage.clone(), usage_text, picture: parameter.picture.clone(), size, sign, blank_when_zero, justified };
                 return Derived { converted: Some(formal), ..as_is };
             }
         }

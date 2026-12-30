@@ -739,7 +739,7 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
             }
             if item.usage == Usage::NativeBinary {
                 // MAKESYN "COMP-5" = "COMP" has made it COMP-5 already.
-            } else if item.usage != Usage::Binary {
+            } else if item.usage != Usage::Binary || item.usage_bytes.is_some() {
                 other.get_or_insert(id);
             } else if item.picture.as_ref().is_some_and(|picture| picture.scale != 0) {
                 scaled.get_or_insert(id);

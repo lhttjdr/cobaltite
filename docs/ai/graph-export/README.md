@@ -216,7 +216,7 @@ as follows. Coverage of `run` uses the same names ([coverage.md](../../execution
 - A method is its name and its signature: the types of its parameters, those of USING and those in
   parentheses after its name, each `[V:|O:|PARAMS:]<picture>[:<usage>][[n]]` (BY VALUE, BY OUTPUT, PARAMS, also without AS;
   a group is `G<bytes>`, or `G?` where its size is not known: [Storage rules not known](#storage-rules-not-known), or a missing copybook), as
-  `show(V:S9(9):BINARY,V:X)`. RETURNING is no part of it, as in the signature of Enterprise COBOL
+  `show(V:S9(9):BINARY,V:X)`. `COMP`, `COMP-4` and `BINARY` are `BINARY` there, and `COMP-5` is `COMP-5`; a parameter with a number of bytes has it behind the usage, `show(V:S9(9):BINARY(4))`. RETURNING is no part of it, as in the signature of Enterprise COBOL
   (6.4 Language Reference, "Method signature", p. 111, and "Method overloading", p. 112). So adding,
   removing or moving an overload changes no other id.
   - A parameter with `AS` has the type written there in place of the picture, in upper case, with

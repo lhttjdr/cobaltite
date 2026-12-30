@@ -1144,6 +1144,31 @@ values = ["comp-5"]
 value = "comp-5"
 why = "by analogy with an integer: COMP-5 without a flag, and COMP with 8192"
 
+[USQ144]
+name = "unspecified.sql.cobsql-item-with-number-of-bytes"
+class = "unknown"
+scope = "SQL"
+what = "whether COBSQL (PREPROCESS(cobsql)) converts a binary item with a number of bytes, such as COMP (4), COMP-4 (4) or BINARY (4), to COMP-5"
+searched = "Visual COBOL 12.0 fcx1742952535182 (\"all variables in Working-Storage defined as COMP or COMP-4 are converted to COMP-5\") and wsr1742952511382 (\"Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5\", with DECLARE_SECTION=NO), which name no item with a number of bytes; HRLHLHPDF40Q, which has the number, says nothing of COBSQL; docs/evidence/sql.md, points of EXEC SQL, USQ144"
+values = ["big-endian"]
+
+# Oracle's precompiler decides, so no value is measured.
+[USQ144.unguaranteed]
+value = "big-endian"
+why = "the item stays as it is described, with the highest byte first: DISPLAY shows a digit less than for COMP-5, and a number which does not fit the picture is cut; the values of host variables are the same"
+
+[USQ145]
+name = "unspecified.sql.sqladr-length-with-number-of-bytes"
+class = "unknown"
+scope = "SQL"
+what = "whether the precompiler makes the length at the start of a buffer of CALL \"SQLADR\" COMP-5 where it is a binary item with a number of bytes, such as COMP (2), COMP-4 (2) or BINARY (2)"
+searched = "Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C (\"Oracle libraries expect binary numbers to be stored in Little Endian format\"), and Getting Started for Windows 10.2, A96113-04, 2-2 (COMP5=YES converts \"all COMP data items\"), which name no item with a number of bytes; docs/evidence/sql.md, points of EXEC SQL, USQ145"
+values = ["machine-order"]
+
+[USQ145.unguaranteed]
+value = "machine-order"
+why = "SQLLIB gets the bytes as they are and reads them in the order of the machine: a length of 1 is 256 for it"
+
 # Two codes of OpenESQL itself, for which no source may be measured.
 [USQ130]
 name = "unspecified.sql.openesql-no-current-connection"

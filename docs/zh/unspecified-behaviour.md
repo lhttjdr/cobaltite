@@ -720,6 +720,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ142` | `unspecified.sql.sqlda-order-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USQ143` | `unspecified.sql.openesql-sqlda-length` | unknown | MF | refuse, unguaranteed |
+| `USQ144` | `unspecified.sql.cobsql-item-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ145` | `unspecified.sql.sqladr-length-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1738,6 +1740,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
 
 `USQ141`：在 Pro\*COBOL 的 COMP5=YES 下，预编译器没有完整读取其要修改或需要的内容的 `COMP`、`COMP-4` 或 `BINARY` 项：写有 `USAGE` 的条目或该项自己的条目有一部分在 `COPY` 中，例如 `01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`，或 `01 G COMP.` 下的 `05 N COPY P9.`；或其 `PICTURE` 需要副本文件中的 78 级，例如 `PIC S9(ML)`。即使没有 SQL 语句使用它也一样；还有带 `VARYING` 的项，其长度由预编译器生成。各页面说法不一：转换的是“All COMP data items (if they are potential host variables)”（Getting Started for Windows 10.2，A96113-04，2-2），还是“all COMP, BINARY or COMP-4 data items”（Visual COBOL 12.0，wsr1742952511382）。没有页面说明预编译器是否会修改它没有完整读取的条目。它完整读取的条目会被修改，即使该条目位于副本文件的组之下；副本文件中的项从这样的条目取得 `USAGE`。
+
+`USQ144`：使用 PREPROCESS(cobsql) 时带字节数的二进制项，如 `COMP (4)`、`COMP-4 (4)` 或 `BINARY (4)`。COBSQL 把 `COMP` 项转换为 `COMP-5`，没有页面说明这种项是否也在其中（fcx1742952535182、wsr1742952511382）。默认在执行任何内容之前拒绝；请写 `COMP-5 (4)`。`unguaranteed` 保持该项不变并给出警告：`DISPLAY` 比 `COMP-5` 少显示一位数字，最高字节在前。SQLCA 或 ORACA 的字段在每个级别都按值读取。
+
+`USQ145`：`CALL "SQLADR"` 的缓冲区以这样一个 2 或 4 字节的项开头。SQLLIB 按机器的字节序读取长度（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）。默认拒绝；请写 `COMP-5 (2)`。`unguaranteed` 把字节原样交给 SQLLIB 并给出警告：长度 1 对它来说是 256。没有字节数的项属于 `USQ053`。
 
 - 默认情况下，在运行任何内容之前拒绝程序。
 - `unguaranteed`：该项为 COMP-5，并给出该点的警告。

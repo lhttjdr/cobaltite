@@ -1262,7 +1262,7 @@ impl Lowerer<'_> {
     fn is_cut_comp_5(&self, p: &Place) -> bool {
         let item = self.item_described(p).filter(|_| self.rules.cuts_comp_5_moves);
         let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
-        item.is_some_and(|i| i.usage.is_comp_5()) && numeric && matches!(&*p.kind, Kind::Number(_))
+        item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
     }
 
     /// Whether a receiver of MOVE gets its value from a number of its own, which comes after the operation for the others.
@@ -1754,7 +1754,7 @@ impl Lowerer<'_> {
 
     /// Whether the place is an item declared COMP-5 (or COMPUTATIONAL-5), also with the number of its bytes, whatever its bytes look like.
     fn is_comp_5(&self, place: &Place) -> bool {
-        self.item_described(place).is_some_and(|i| i.usage.is_comp_5())
+        self.item_described(place).is_some_and(|i| i.usage == sem::Usage::NativeBinary)
     }
 
     /// Whether it is known what DISPLAY shows of an item.

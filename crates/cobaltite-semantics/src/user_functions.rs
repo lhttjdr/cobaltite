@@ -512,7 +512,7 @@ fn description(i: &DataItem) -> String {
         Some(p) => format!("PIC {}", p.text),
         None => String::new(),
     };
-    let usage = usage_text(&i.usage);
+    let usage = with_bytes(i);
     if !usage.is_empty() && !i.is_group() {
         out = format!("{out} {usage}").trim().to_string();
     }
@@ -531,8 +531,14 @@ fn has_sign_clause(i: &DataItem) -> bool {
     i.node.has_child("signClause")
 }
 
+/// The usage with the number of bytes, if it has one: `COMP (4)`.
+fn with_bytes(i: &DataItem) -> String {
+    let usage = usage_text(&i.usage);
+    i.usage_bytes.map_or_else(|| usage.clone(), |bytes| format!("{usage} ({bytes})"))
+}
+
 /// `COMP` and the others; nothing for DISPLAY.
-fn usage_text(usage: &Usage) -> String {
+pub(crate) fn usage_text(usage: &Usage) -> String {
     match usage {
         Usage::Display => "",
         Usage::Display1 => "DISPLAY-1",
@@ -593,7 +599,7 @@ fn kind_refused(p: &Program, item: ItemId) -> Option<String> {
     }
     // A number of any binary or packed usage; PIC X(2) COMP-X is one too.
     let is_taken = i.usage == Usage::Display || p.is_number(item) && !matches!(i.usage, Usage::Float | Usage::Double | Usage::Decimal);
-    (!is_taken).then(|| usage_text(&i.usage))
+    (!is_taken).then(|| with_bytes(i))
 }
 
 /// The same of the returning item, which can be a group, whatever is in it: but for those named here. A pointer in it is told by the gate for

@@ -570,6 +570,7 @@ impl Program {
                 file: None,
                 picture: Some(made_up(size)),
                 usage: Usage::Display,
+                usage_bytes: None,
                 sign: None,
                 occurs: None,
                 redefines: None,
@@ -853,7 +854,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
         if !is_word(&name) || p.names.contains_key(&name) || is_global_around(p.parent, before, &name) {
             continue;
         }
-        let usage = if binary { Usage::Other("BINARY(4)".into()) } else { Usage::Display };
+        let (usage, usage_bytes) = if binary { (Usage::Binary, Some(4)) } else { (Usage::Display, None) };
         let item = DataItem {
             level: 77,
             name: Some(name.clone()),
@@ -865,6 +866,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
             file: None,
             picture: Some(made_up(picture)),
             usage,
+            usage_bytes,
             sign: None,
             occurs: None,
             redefines: None,
@@ -1380,6 +1382,7 @@ impl DataBuilder<'_> {
                 file: None,
                 picture: picture.map(made_up),
                 usage: Usage::Display,
+                usage_bytes: None,
                 sign: None,
                 occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false, unbounded: false }),
                 redefines: None,
@@ -1932,6 +1935,7 @@ impl DataBuilder<'_> {
         // The USAGE of a group around it does not count, and the SIGN only for
         // the item itself, not for what is in it.
         to.usage = from.usage;
+        to.usage_bytes = from.usage_bytes;
         to.picture = to.picture.take().or(from.picture);
         to.occurs = to.occurs.or(from.occurs);
         if to.value_clause.is_none() {
@@ -2124,6 +2128,7 @@ impl DataBuilder<'_> {
             file: None,
             picture: Some(picture),
             usage,
+            usage_bytes: None,
             sign: None,
             occurs: None,
             redefines,
@@ -2191,7 +2196,10 @@ impl DataBuilder<'_> {
             u => u,
         };
         let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| usage_name(&u));
-        let mut own_usage = operand.as_deref().map(Usage::from_text);
+        let (mut own_usage, mut own_bytes) = operand.as_deref().map_or((None, None), |text| {
+            let (usage, bytes) = self.usage_and_bytes(text);
+            (Some(usage), bytes)
+        });
         // COMP1"BINARY": neither cobc 3.2 nor Micro Focus looks at the picture. An item without a USAGE has that of the
         // nearest group with one (RM/COBOL Language Reference 12, p. 141), so COMP-1 of a group is the same for the
         // items in it, which cobc 3.2 has too with -std=acu and -std=rm.
@@ -2218,7 +2226,7 @@ impl DataBuilder<'_> {
             }
             // RM/COBOL: as COMP-4 of two bytes, signed with or without S (User's Guide 12, pp. 168, 463).
             Some(cobaltite_rules::Comp1::TwoByteBinary) if is_comp_1 => {
-                own_usage = Some(Usage::Other("COMP-4(2)".into()));
+                (own_usage, own_bytes) = (Some(Usage::Binary), Some(2));
                 if let Some(p) = picture.as_mut() {
                     p.signed = true;
                 }
@@ -2300,14 +2308,14 @@ impl DataBuilder<'_> {
                 _ => {}
             }
         }
-        let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
+        let inherited = parent.map(|i| (self.p.items[i].usage.clone(), self.p.items[i].usage_bytes)).filter(|(u, _)| *u != Usage::Display);
         // [MF] An item without a USAGE in a group with one of a number "may be declared with a PICTURE character-string that
         // describes an alphabetic, alphanumeric, alphanumeric-edited or numeric-edited data item" (HRLHLHPDF40Q), which is
         // DISPLAY then. For COMP-5 the same page takes an alphanumeric item of 1 to 8 bytes as a number: that stays.
         let takes_texts = self.p.settings.rules.texts_in_binary_groups == Some(true) && !self.p.settings.acu;
         let category = picture.as_ref().map(|p| p.category);
         let is_no_number = matches!(category, Some(Category::Alphabetic | Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited));
-        let inherited = inherited.filter(|u| match u {
+        let inherited = inherited.filter(|(u, _)| match u {
             Usage::Binary | Usage::Packed => !(takes_texts && is_no_number),
             Usage::NativeBinary => !(takes_texts && is_no_number && category != Some(Category::Alphanumeric)),
             _ => true,
@@ -2315,12 +2323,9 @@ impl DataBuilder<'_> {
         // The number of bytes of the group is for its binary items which do not give one (HRLHLHPDF40Q). In RM/COBOL and with
         // DIALECT"RM" it is for those without a USAGE clause alone, which have it from `inherited` (RM/COBOL Language Reference 12,
         // p. 141; HRLHLHDRMF01U909). Without the rule such an item has no known length (`lacks_bytes_of_group` in layout.rs).
-        if self.p.settings.rules.storage.group_binary_bytes == Some(cobaltite_rules::GroupBytes::BinaryItems) {
-            if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
-                (&own_usage, inherited.as_ref().and_then(Usage::given_bytes), operand.as_deref())
-            {
-                own_usage = Some(Usage::Other(format!("{own}({bytes})")));
-            }
+        let goes_to_all = self.p.settings.rules.storage.group_binary_bytes == Some(cobaltite_rules::GroupBytes::BinaryItems);
+        if goes_to_all && matches!(own_usage, Some(Usage::Binary | Usage::NativeBinary)) {
+            own_bytes = own_bytes.or(inherited.as_ref().and_then(|(_, bytes)| *bytes));
         }
         let national_group = match clause("groupUsageClause") {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
@@ -2332,7 +2337,13 @@ impl DataBuilder<'_> {
             None => parent.is_some_and(|i| self.p.items[i].bit_group),
         };
         let of_group = if bit_group { Some(Usage::Bit) } else { national_group.then_some(Usage::National) };
-        let usage = own_usage.or(of_group).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
+        // With the usage, from where that is.
+        let usage_bytes = match (&own_usage, &of_group) {
+            (Some(_), _) => own_bytes,
+            (None, Some(_)) => None,
+            (None, None) => inherited.as_ref().and_then(|(_, bytes)| *bytes),
+        };
+        let usage = own_usage.or(of_group).or(inherited.map(|(usage, _)| usage)).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             // Under NCHAR an item whose picture has N with B, / or 0 is NCHAR-EDITED,
             // of class NCHAR like PIC N (HRLHLHEDBC0N, HRLHLHEDBC0O).
@@ -2386,6 +2397,7 @@ impl DataBuilder<'_> {
             file: if parent.is_none() { self.file } else { None },
             picture,
             usage,
+            usage_bytes,
             sign,
             occurs,
             redefines: None,
@@ -2458,6 +2470,21 @@ impl DataBuilder<'_> {
             rest = after;
         }
         out + rest
+    }
+
+    /// The usage of a `usageOperand`, and the number of bytes behind its word (HRLHLHPDF40Q), for which a constant can stand (HRLHLHPDF40R).
+    /// What cannot be there stays with its text, and `size_of` says why it has no size.
+    fn usage_and_bytes(&self, text: &str) -> (Usage, Option<u64>) {
+        let Some(number) = crate::storage::bytes_from_text(text) else { return (Usage::from_text(text), None) };
+        // COMP is not binary with COMP"DISPLAY", "PACKED" and "UNPACKED", which DIALECT"RM" sets too, nor with MS, where it is DISPLAY
+        // (HRCDRHCDIR1Z, HRLHLHDMSO01U906): then it cannot have the number (COBCH1804).
+        let is_comp = ["COMP", "COMPUTATIONAL"].contains(&text.split('(').next().unwrap_or_default().trim());
+        let is_binary = !self.p.settings.ms && matches!(self.p.settings.rules.storage.comp, None | Some(cobaltite_rules::Comp::Binary));
+        match self.number(number) {
+            Some(n @ 1..=16) if is_binary || !is_comp => (Usage::from_text(text), Some(n)),
+            Some(n) => (Usage::Other(format!("{} ({n})", text.split('(').next().unwrap_or_default().trim())), None),
+            None => (Usage::Other(text.to_string()), None),
+        }
     }
 
     /// An integer literal, or a constant for one.

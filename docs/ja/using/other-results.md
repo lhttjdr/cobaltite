@@ -113,6 +113,13 @@
 | `RM` を拡張し、ファイルの規則もある[自分の規則ファイル](rule-files.md)：そのような項目のあるレコード | 長いほうの項目だった | レコードが短くなる。同じ記述で古いファイルを読むと別の数になる | [ファイルを変換する](#rmcobol-での集団項目のバイト数)か、項目にバイト数を書く |
 | `given-bytes` があり `MF` も `RM` も拡張しない[自分の規則ファイル](rule-files.md)、または `group-bytes = "unknown"` と書いた規則ファイル：そのような項目のあるプログラム | 項目は集団項目のバイト数だった | プログラムが項目の長さを必要とすれば、実行前に拒否 | [規則 `group-bytes` を加える](#rmcobol-での集団項目のバイト数) |
 | `DIALECT"RM"` を使う Micro Focus：そのような項目のあるプログラムの `layout`、`check`、グラフ | 項目は集団項目のバイト数だった | PICTURE どおりのバイト数 | 不要。この方言のプログラムはまだ実行しない |
+| `PREPROCESS(cobsql)`：自前の記述に `COMP (n)`、`COMP-4 (n)` または `BINARY (n)` のある SQLCA、SQLERRM、ORACA のバイト | バイトが逆の順だった | `COMP` と同じく拒否。その項目はこれまでどおり値で読む | 項目を読むか、`COMP-5 (n)` で記述する |
+| `PREPROCESS(cobsql)`：`COMP (n)`、`COMP-4 (n)`、`BINARY (n)` の項目 | プログラムは動いたが、`DISPLAY` が 1 桁少なく、バイトが逆の順だった | `COMP` と同じく実行前に拒否（[`USQ144`](../unspecified-behaviour.md#登録済みの点)） | `COMP-5 (n)`、または `USQ144=unguaranteed` で警告を出してこれまでどおり実行 |
+| Pro\*COBOL：そのような項目で始まる `CALL "SQLADR"` のバッファー | SQLLIB が誤った長さを受け取った | 実行前に拒否（[`USQ145`](../unspecified-behaviour.md#登録済みの点)） | 長さは `COMP-5 (n)`、または `USQ145=unguaranteed` |
+| `COMP (n)` と `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"`、`MS` の組み合わせ | n バイトの 2 進項目だった | 実行前に拒否（`COBCH1804`） | 同じバイト数の `BINARY (n)`、または `COMP"BINARY"` |
+| バイト数のあるプログラムの `check` と `lint` | 見つけるべき指摘が出なかった | 指摘が出て、`check` が 1 で終わることがある | 指摘に従って直す |
+| グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
+| GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -1119,6 +1126,68 @@ MAIN-1.
 [storage.binary]
 group-bytes = "binary-items"
 ```
+
+## バイト数のある USAGE
+
+**Micro Focus の `BINARY (4)`、`COMP (4)`、`COMP-4 (4)`、`COMP-5 (4)` はバイト数だけを与え、ほかの何も変えません**（HRLHLHPDF40Q）。バイト数のある集団項目の中のテキスト項目は `DISPLAY` で、`X(4) COMP (4)` は `check` で問題になり、集団項目のバイト数はその中の自分のバイト数のない 2 進項目に及びます。
+
+**`COMP` が 2 進でないとき、`COMP (n)` は実行前に拒否されます。** `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"`（`DIALECT"RM"` もこれを設定します）、または `MS` と組み合わせると、その記述項はプログラムの誤りです（COBCH1804、afs1742953264826）：
+
+```cobol
+      $SET COMP"DISPLAY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP (2).
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+`cobaltite run M.cbl` は `USAGE COMP (2) with COMP"DISPLAY": only a binary item can have a number of bytes, and COMP is none then (COBCH1804, afs1742953264826); remove the number, or give COMP"BINARY"; BINARY (2) is binary with every directive` で拒否します。代わりに `01 N PIC S9(4) BINARY (2).` と書くか、`COMP (2)` のまま `$SET COMP"BINARY"` を指定すると動き、`+0007` を表示します。
+
+**`PREPROCESS(cobsql)`：`COMP (n)`、`COMP-4 (n)`、`BINARY (n)` の項目は点 `USQ144` で、実行前に拒否されます。** COBSQL が `COMP` に対してするようにそのような項目を `COMP-5` に変換するかを述べたページはありません。そのままにすると `DISPLAY` の桁が 1 桁少なく、バイトは逆の順になります。`cobaltite run M.cbl` は `not supported with PREPROCESS(cobsql): N, an item of USAGE COMP (4), as no page tells whether COBSQL converts an item with a number of bytes to COMP-5 (fcx1742952535182, wsr1742952511382); write COMP-5 (4)` で拒否します：
+
+```cobol
+      $SET PREPROCESS(cobsql) ENDP
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 N PIC S9(9) COMP (4).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+代わりに `01 N PIC S9(9) COMP-5 (4).` と書くと動き、`+0000000007` を表示します。`--unspecified USQ144=unguaranteed` では `USQ144` の警告が出て、最上位のバイトが先のまま `+000000007` を表示して動きます。
+
+**`CALL "SQLADR"` の長さにバイト数があると点 `USQ145` で、実行前に拒否されます。** SQLLIB は長さを機械のバイト順で読み（Pro\*COBOL Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）、プリコンパイラーがその項目を COMP-5 にするかを述べたページはありません。`cobaltite run --sql oracle M.cbl` は `not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (2) (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 (2)` で拒否します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BF.
+          05 VL PIC S9(4) COMP (2).
+          05 VT PIC X(10).
+       01 AD PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "SQLADR" USING BF AD
+           DISPLAY "RAN"
+           STOP RUN.
+       END PROGRAM M.
+```
+
+代わりに `05 VL PIC S9(4) COMP-5 (2).` と書くと動き、`RAN` を表示します。`--unspecified USQ145=unguaranteed` では `USQ145` の警告が出て、バイトをそのまま SQLLIB に渡して動きます。長さ 1 は SQLLIB には 256 になります。バイト数のない項目は `USQ053` です。
 
 <a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 

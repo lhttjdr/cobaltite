@@ -720,6 +720,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ142` | `unspecified.sql.sqlda-order-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USQ143` | `unspecified.sql.openesql-sqlda-length` | unknown | MF | refuse, unguaranteed |
+| `USQ144` | `unspecified.sql.cobsql-item-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ145` | `unspecified.sql.sqladr-length-with-number-of-bytes` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1738,6 +1740,10 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
 
 `USQ141`: with COMP5=YES of Pro\*COBOL, a `COMP`, `COMP-4` or `BINARY` item where the precompiler does not read all that it would change or need: a part of the entry with the `USAGE` or of the entry of the item is in a `COPY`, as in `01 N COMP COPY P9.`, `01 N PIC S9(4) COMP COPY VAL.` or `01 G COMP.` with `05 N COPY P9.`, or its `PICTURE` needs a level 78 of a copybook, as in `PIC S9(ML)`. Also if no SQL statement uses it, and for an item with `VARYING`, whose length the precompiler makes. The pages disagree: "All COMP data items (if they are potential host variables)" are converted (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382). None tells whether the precompiler changes an entry of which it does not read all. An entry which it reads whole is changed, also below a group of a copybook, and the items of a copybook take the `USAGE` from it.
+
+`USQ144`: with PREPROCESS(cobsql), a binary item with a number of bytes, as `COMP (4)`, `COMP-4 (4)` or `BINARY (4)`. COBSQL converts `COMP` items to `COMP-5`, and no page tells whether such an item is one of them (fcx1742952535182, wsr1742952511382). Refused before anything runs by default; write `COMP-5 (4)`. `unguaranteed` leaves the item as it is, with a warning: `DISPLAY` shows a digit less than for `COMP-5`, and the highest byte is first. The fields of a SQLCA or ORACA are read by value at every level.
+
+`USQ145`: a buffer of `CALL "SQLADR"` which begins with such an item of 2 or 4 bytes. SQLLIB reads the length in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C). Refused by default; write `COMP-5 (2)`. `unguaranteed` hands SQLLIB the bytes as they are, with a warning: a length of 1 is 256 for it. An item without a number is `USQ053`.
 
 - By default the program is refused before anything runs.
 - `unguaranteed`: the item is COMP-5, with the warning of the point.

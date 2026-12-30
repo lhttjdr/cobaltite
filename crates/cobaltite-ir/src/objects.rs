@@ -771,7 +771,8 @@ impl<'a> Lowerer<'a> {
         }
         let java = match (&i.usage, &*place.kind) {
             (Usage::ObjectReference, Kind::Object) => return owner.class_of_reference(item, node),
-            (Usage::Binary | Usage::NativeBinary, Kind::Number(n)) if n.scale == 0 && n.signed => match n.digits {
+            // The type goes by the digits, not by a number of bytes: only IBM has these classes, whose grammar has no BINARY (4).
+            (Usage::Binary | Usage::NativeBinary, Kind::Number(n)) if i.usage_bytes.is_none() && n.scale == 0 && n.signed => match n.digits {
                 1..=4 => Java::Short,
                 5..=9 => Java::Int,
                 10..=18 => Java::Long,

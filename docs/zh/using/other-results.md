@@ -113,6 +113,13 @@
 | 扩展 `RM` 并带有文件规则的[自己的规则文件](rule-files.md)：含有这种项的记录 | 记录中的项较长 | 记录变短。用同一描述读取旧文件会得到别的数 | [转换文件](#rmcobol-中组的字节数)，或在该项上写字节数 |
 | 带 `given-bytes` 而既不扩展 `MF` 也不扩展 `RM` 的[自己的规则文件](rule-files.md)，或写有 `group-bytes = "unknown"` 的规则文件：含有这种项的程序 | 该项占组的字节数 | 程序需要该项长度时，在运行前被拒绝 | [加上规则 `group-bytes`](#rmcobol-中组的字节数) |
 | 使用 `DIALECT"RM"` 的 Micro Focus：含有这种项的程序的 `layout`、`check` 和图 | 该项占组的字节数 | 占其 PICTURE 的字节数 | 无需处理。使用这种方言的程序尚不能运行 |
+| `PREPROCESS(cobsql)`：自带描述的 SQLCA、SQLERRM 或 ORACA 中有 `COMP (n)`、`COMP-4 (n)` 或 `BINARY (n)` 的字节 | 字节顺序相反 | 像 `COMP` 一样被拒绝；其字段仍像以前一样按值读取 | 读取字段，或用 `COMP-5 (n)` 描述它们 |
+| `PREPROCESS(cobsql)`：`COMP (n)`、`COMP-4 (n)`、`BINARY (n)` 的项 | 程序可以运行，但 `DISPLAY` 少一位数字，字节顺序相反 | 像 `COMP` 一样在运行前被拒绝（[`USQ144`](../unspecified-behaviour.md#已登记的点)） | `COMP-5 (n)`；或 `USQ144=unguaranteed`，像以前一样继续并给出警告 |
+| Pro\*COBOL：`CALL "SQLADR"` 的缓冲区以这样的项开头 | SQLLIB 得到错误的长度 | 在运行前被拒绝（[`USQ145`](../unspecified-behaviour.md#已登记的点)） | 长度使用 `COMP-5 (n)`；或 `USQ145=unguaranteed` |
+| `COMP (n)` 与 `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"` 或 `MS` 一起使用 | 当时是一个 n 字节的二进制项 | 在运行前被拒绝（`COBCH1804`） | 用字节数相同的 `BINARY (n)`；或 `COMP"BINARY"` |
+| 带字节数的程序的 `check` 和 `lint` | 漏掉了发现的问题 | 会报告这些问题，`check` 可能以 1 结束 | 按提示修改 |
+| 图 | `usage` 原为 `other`；方法 id 中的 USAGE 按原样书写 | 为 `binary`、`native-binary`；`BINARY(4)` | 重新生成基础层 |
+| GnuCOBOL：使用被拒绝的 `COMP-X` 数据项，如 `01 A PIC 9(4) COMP-X` | 消息中的用法写作 `CompX` | 按程序所写的 `COMP-X` | 无需处理 |
 
 ## 中间结果超过 30 位
 
@@ -1119,6 +1126,68 @@ MAIN-1.
 [storage.binary]
 group-bytes = "binary-items"
 ```
+
+## 带字节数的 USAGE
+
+**Micro Focus 的 `BINARY (4)`、`COMP (4)`、`COMP-4 (4)` 和 `COMP-5 (4)` 只给出字节数，别的什么也不改变**（HRLHLHPDF40Q）：带字节数的组中的文本项是 `DISPLAY`，`X(4) COMP (4)` 在 `check` 中是一个问题，组的字节数用于其中没有自己字节数的二进制项。
+
+**当 `COMP` 不是二进制时，`COMP (n)` 在运行前被拒绝。** 与 `COMP"DISPLAY"`、`COMP"PACKED"`、`COMP"UNPACKED"`（`DIALECT"RM"` 也会设定它）或 `MS` 一起使用时，这个条目是程序的错误（COBCH1804，afs1742953264826）：
+
+```cobol
+      $SET COMP"DISPLAY"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP (2).
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+`cobaltite run M.cbl` 拒绝它，消息是 `USAGE COMP (2) with COMP"DISPLAY": only a binary item can have a number of bytes, and COMP is none then (COBCH1804, afs1742953264826); remove the number, or give COMP"BINARY"; BINARY (2) is binary with every directive`。换成 `01 N PIC S9(4) BINARY (2).`，或用 `$SET COMP"BINARY"` 配 `COMP (2)`，就可以运行，并显示 `+0007`。
+
+**`PREPROCESS(cobsql)`：`COMP (n)`、`COMP-4 (n)` 或 `BINARY (n)` 的项是点 `USQ144`，在运行前被拒绝。** 没有页面说明 COBSQL 是否像对待 `COMP` 一样把这样的项转换为 `COMP-5`；保持原样时，`DISPLAY` 少显示一位数字，字节顺序相反。用 `cobaltite run M.cbl` 时它被拒绝，消息是 `not supported with PREPROCESS(cobsql): N, an item of USAGE COMP (4), as no page tells whether COBSQL converts an item with a number of bytes to COMP-5 (fcx1742952535182, wsr1742952511382); write COMP-5 (4)`：
+
+```cobol
+      $SET PREPROCESS(cobsql) ENDP
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 N PIC S9(9) COMP (4).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           MOVE 7 TO N.
+           DISPLAY N.
+           STOP RUN.
+       END PROGRAM M.
+```
+
+换成 `01 N PIC S9(9) COMP-5 (4).` 可以运行，并显示 `+0000000007`。加 `--unspecified USQ144=unguaranteed` 时给出 `USQ144` 警告，程序继续运行，显示 `+000000007`，最高字节在前。
+
+**`CALL "SQLADR"` 的长度项带字节数时是点 `USQ145`，在运行前被拒绝。** SQLLIB 按机器的字节序读取长度（Pro\*COBOL Programmer's Guide 19c，F.1.2，GUID-5EBBE48C），没有页面说明预编译器是否把该项变为 COMP-5。用 `cobaltite run --sql oracle M.cbl` 时它被拒绝，消息是 `not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (2) (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 (2)`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 BF.
+          05 VL PIC S9(4) COMP (2).
+          05 VT PIC X(10).
+       01 AD PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           CALL "SQLADR" USING BF AD
+           DISPLAY "RAN"
+           STOP RUN.
+       END PROGRAM M.
+```
+
+换成 `05 VL PIC S9(4) COMP-5 (2).` 可以运行，并显示 `RAN`。加 `--unspecified USQ145=unguaranteed` 时给出 `USQ145` 警告，程序继续运行：SQLLIB 原样得到这些字节，长度 1 对它来说是 256。没有字节数的项属于 `USQ053`。
 
 <a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
 

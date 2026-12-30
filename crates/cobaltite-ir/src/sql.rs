@@ -2083,6 +2083,19 @@ impl Lowerer<'_> {
             first = child;
         }
         let size = items[first].layout.map(|l| l.size).unwrap_or(0);
+        if let Some(bytes) = items[first].usage_bytes.filter(|_| first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4)) {
+            // The point USQ145: of an item with a number of bytes the pages say nothing. `unguaranteed` hands SQLLIB the bytes as they are.
+            let place = format!(
+                "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is {} (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 ({bytes})",
+                items[id].name.as_deref().unwrap_or("FILLER"),
+                items[first].name.as_deref().unwrap_or("FILLER"),
+                self.owner(&buffer.place).program.usage_text(first)
+            );
+            return match self.decide("USQ145", &place) {
+                Err(text) => error(s, text),
+                Ok(_) => Ok(()),
+            };
+        }
         if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
             let place = format!(
                 "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, \"Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)\" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
@@ -3629,7 +3642,9 @@ impl Lowerer<'_> {
             let picture = item.picture.as_ref().filter(|_| item.children.is_empty() && item.occurs.is_none());
             let right = match name {
                 "SQLCODE" => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Numeric && c.digits == 9 && c.scale == 0 && c.signed)
-                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary),
+                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary)
+                    // A full word: COMP-5 (4) is one, and COMP-5 (8) is not.
+                    && item.usage_bytes.is_none_or(|_| item.layout.is_some_and(|l| l.size == 4)),
                 _ => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Alphanumeric && c.positions == 5) && item.usage == Usage::Display,
             };
             if !right {

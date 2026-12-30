@@ -5,7 +5,7 @@
 ## Purpose and limits
 
 - **The number gives the bytes and nothing else** (HRLHLHPDF40Q: "Integer-1 specifies the number of bytes allocated for a binary (radix-2) data item"). An item with the bytes which it has anyway is the same as without the number, in every statement and every finding.
-- Micro Focus has `BINARY`, `COMP-4` and `COMP-5` with the number from 2.3 on and `COMP` from 4.0 on; RM/COBOL has it for `COMP` only where its configuration makes `COMP` binary (Language Reference 12, p. 140), which is not done here. The grammar says so (`usageOperand` in `Cobol.kg`). `COMP-X` has no such form.
+- Micro Focus has `BINARY`, `COMP-4` and `COMP-5` with the number from 2.3 on and `COMP` from 4.0 on; RM/COBOL has it for `COMP` only where its configuration makes `COMP` binary (Language Reference 12, p. 140), which is not done here. The grammar says so (`usageOperand` in `Cobol.kg`), and `--strict` refuses the form at an earlier release with the warning that it came later; without `--strict` it parses at every release, as other syntax of a later release does. `COMP-X` has no such form.
 - Not here: what an item with fewer bytes than its picture needs does with a number which does not fit (`UDT046`).
 
 ## Parts
@@ -64,8 +64,12 @@ In `item` of `build.rs`, in this order:
 | `ir/prototypes.rs`: `kind_of_formal` | `USAGE Other("COMP (4)")` | binary. Its two messages say the usage with `usage_text`, never with `{:?}` |
 | `ir/sql.rs`: own `SQLCODE` with `GEN-SQLCA` | refused | taken with 4 bytes; the condition gets `layout.size == 4`, so `COMP-5 (8)` stays refused |
 | `types.rs`: `kind`; `calls.rs`: `number`, `is_length`, `is_byte`; `uses.rs`: `is_own`; `initialize.rs`: `is_of` | nothing is told | as without the number |
-| `cobsql.rs`: the item and `holds_binary` | runs | refused as `COMP` |
-| `ir/sql.rs`: `sqladr_buffer` | runs with the length turned round | `USQ053`, as `COMP` |
+| `cobsql.rs`: the item and `holds_binary` | runs | an item with a number asks `USQ144` beside the question for `COMP`. Not in a SQLCA, ORACA or SQLDA (`area`): there it is as `COMP`, read by value at every level, and the bytes of the area are refused in the words of today (`holds_binary`, by the word) |
+| `ir/sql.rs`: `sqladr_buffer` | runs with the length turned round | an item with a number asks `USQ145`, one without `USQ053` |
+| `forbidden.rs`: `is_alike` (VALUE of a redefinition) | compares the text | compares the word. It only chooses what the refusal advises, `and give it to A` or a statement, as every VALUE of a redefinition is refused; its caller has compared the bytes (`range`) before, so `COMP (4)` and `COMP (8)` never come here as a pair |
+| `types.rs`: `can_hold` (POINTER of STRING) | not asked, as `kind` is unknown | right by the word: `COMP` is cut to its digits, `COMP-5` holds what the bytes of the layout hold |
+| `layout.rs`: `goes_by_mfsync` | asks `given_bytes` beside the word | the word alone |
+| `ir/objects.rs`: `java_of` | no number reaches it as `Usage::Binary` | an item with a number is `not of a type which Java has`: the type goes by the digits, and only IBM has these classes, whose grammar has no number |
 | `pro_cobol.rs`: `COMP5=YES` | refused, `other` | asks `usage_bytes` first and stays refused in the same words |
 | `layout.rs`: certainty of a wrong length | uncertain | `X(4) COMP (4)` is a problem, as `X(4) COMP` |
 | `lower.rs`, `ir/prototypes.rs`, `java/data.rs` | three tables of the same | `binary_repr` |
@@ -83,23 +87,27 @@ In `item` of `build.rs`, in this order:
 - **The text of a message is the USAGE as it is written**, at the item or at the nearest group which has one (`Program::usage_text`): `BINARY(1)`. An item without one has the word of its variant and the number.
 - **`COMP` against `COMP (4)` of four bytes is one description**: the page gives the number no other effect. With `IBMCOMP` the bytes after rounding are compared.
 - **A constant** in the parentheses is taken. A name which is no constant described before is refused with its name.
-- **`X(4) COMP-5 (4)`, and `X(2)` in a group with `COMP-5 (4)`**, stay as they are: uncertain in check, refused where they are used. No page tells whether the length is that of the picture or the number. `COMP-X` in a group with a number keeps its own bytes, as it can have none.
-- **COBSQL.** It makes `COMP` items `COMP-5` (fcx1742952535182, wsr1742952511382). A program with `COMP (4)` runs today, and its host variables are right; but `DISPLAY` shows a digit less (`+000000007`), the bytes are in the other order for whoever sees them, and 12345 in `S9(4)` becomes 2345. Whether one of the three is met cannot be told before the run, as `FETCH` brings the value. So all are refused, as `COMP` is.
-- **`CALL "SQLADR"`.** A buffer which begins with `COMP (2)` hands SQLLIB a length of 1 as 256.
+- **`X(4) COMP-5 (4)`, and `X(2)` in a group with `COMP-5 (4)`**, stay as they are: uncertain in check, and refused before anything runs, as an item whose length is not known is refused there. No page tells whether the length is that of the picture or the number. `COMP-X` in a group with a number keeps its own bytes, as it can have none.
+- **COBSQL: the point `USQ144`**, refused by default, `unguaranteed` goes on as today.
+  - fcx1742952535182: "all variables in Working-Storage defined as COMP or COMP-4 are converted to COMP-5"; with MAKESYN those "inside a DECLARE SECTION". wsr1742952511382: "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" with DECLARE_SECTION=NO. Neither says whether an item with a number of bytes is one of them, nor do they agree on the items without.
+  - It matters: today the host variables are right, but `DISPLAY` shows `+000000007` for the `+0000000007` of `COMP-5`, the bytes are in the other order, and 12345 in `S9(4)` becomes 2345.
+  - `COMP` without a number is refused as before, at every level.
+- **`CALL "SQLADR"`: the point `USQ145`**, the same two levels. "Oracle libraries expect binary numbers to be stored in Little Endian format" (19c, F.1.2), and COMP5=YES converts "all COMP data items"; nothing is said of an item with a number. Without the conversion SQLLIB reads a length of 1 as 256, which is what `unguaranteed` does. It is not a value of `USQ053`, which asks for the item without a number and has no value.
+- **Text of the points** (`unspecified/sql.toml`): class `unknown`, scope `SQL`; `USQ144` `values = ["big-endian"]`, `USQ145` `values = ["machine-order"]`; `searched` has the pages above, `docs/evidence/sql.md` (`mf-cobsql`, `procobol-var-length-field-byte-order`), and `why` what the program then gives, as told here.
 
 ## Refusals
 
 | What | Where | Words |
 | --- | --- | --- |
-| `COMP (n)` where `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` (also from `DIALECT"RM"`) or `MS` makes `COMP` something which is not binary, at an item or a group | `item` in `build.rs`, so in check and before anything runs; the point `UDT079`, class `unknown`, no value | `not supported: USAGE COMP (2) with COMP"DISPLAY": COMP is not binary then (HRCDRHCDIR1Z), and the number of bytes is told only for "a binary (radix-2) data item" (HRLHLHPDF40Q); write BINARY (2) for a binary item of 2 bytes, or COMP without the number`. With `MS` the page is HRLHLHDMSO01U906 |
-| 0, 17, -1 | `size_of_item`, `NoSize::Wrong`, a problem in check | `USAGE COMP (17): the number of bytes has to be from 1 to 16 (HRLHLHPDF40Q)`; with RM/COBOL `(RM/COBOL Language Reference 12, p. 140)` |
+| `COMP (n)` where `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` (also from `DIALECT"RM"`) or `MS` makes `COMP` something which is not binary, at an item or a group | `item` in `build.rs` leaves `Other` with the word and n; `size_of_item` refuses it, in check and before anything runs: the error COBCH1804 (afs1742953264826) | `USAGE COMP (2) with COMP"DISPLAY": only a binary item can have a number of bytes, and COMP is none then (COBCH1804, afs1742953264826); remove the number, or give COMP"BINARY"; BINARY (2) is binary with every directive`. With `MS` the page is HRLHLHDMSO01U906; no page tells what `COMP"BINARY"` does beside `MS`, so the remedy is not offered there |
+| 0, 17, -1 | `size_of_item`, `NoSize::Wrong`, a problem in check | `USAGE COMP (17): the number of bytes has to be from 1 to 16 (HRLHLHPDF40Q, COBCH1803)`; with RM/COBOL `(RM/COBOL Language Reference 12, p. 140)` |
 | `COMP (S)`, `S` no constant described before | the same place, uncertain, as a copybook can be missing | `USAGE COMP (S): S is no constant of level 78 with an integer which is described before this entry` |
 | `X(4) COMP (4)` | `size_of_item` | `USAGE COMP (4) needs a numeric picture, not X(4)` |
 | `X(4) COMP-5 (4)`, `X(2)` in a group with it | `size_of_item`, `NoSize::Unknown` | `USAGE COMP-5 (4) needs a numeric picture`, as today |
-| PREPROCESS(cobsql) with a binary item with a number | `cobsql.rs` | as for `COMP`, and at the end, for both: `; describe it as COMP-5, with the same number of bytes` |
-| the buffer of `CALL "SQLADR"` | `sqladr_buffer` | `USQ053`, as for `COMP` |
+| PREPROCESS(cobsql) with a binary item with a number | `cobsql.rs`, where `COMP` is refused, before anything runs; `USQ144` | `not supported with PREPROCESS(cobsql): N, an item of USAGE COMP (4), as no page tells whether COBSQL converts an item with a number of bytes to COMP-5 (fcx1742952535182, wsr1742952511382); write COMP-5 (4)` |
+| the buffer of `CALL "SQLADR"` | `sqladr_buffer`, when lowered; `USQ145` | `not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (2) (big-endian) here, and no page tells whether the precompiler makes it COMP-5, the order in which SQLLIB reads a length (19c, F.1.2, GUID-5EBBE48C); write COMP-5 (2)` |
 
-`BINARY (n)` and `COMP-4 (n)` run with all of these directives: they change `COMP` alone. The nearest page to `UDT079` is that of RM/COBOL: a number behind `COMP` is taken only "if the compiler has been configured to treat this usage type as binary" (Language Reference 12, p. 140).
+`BINARY (n)` and `COMP-4 (n)` run with all of these directives: they change `COMP` alone. COBCH1804 ("A non-BINARY usage should not have a length specifier", afs1742953264826) says that a number behind `COMP` is allowed only where `COMP` is treated as binary, by `COMP"BINARY"` or a dialect which sets it (`DIALECT"MF"`, `DIALECT"ACU"`); RM/COBOL has the same rule (Language Reference 12, p. 140).
 
 ## Programs which change
 
@@ -109,14 +117,16 @@ For [other results](../docs/using/other-results.md), each with an example which 
 | --- | --- | --- | --- |
 | RM/COBOL: an item with a USAGE of its own in a group with a number of bytes, as `01 G BINARY (4). 05 N PIC 9(2) BINARY` | `N` had the 4 bytes of the group | `N` has 2, those of its picture. `LENGTH OF G`, a `MOVE` of `G` and what redefines it change | Nothing, where the group is used in the program alone; `BINARY (4)` at the item keeps the old bytes |
 | RM/COBOL: the same with fewer bytes than the picture of the item needs, as `01 G BINARY (1). 05 N PIC 9(4) BINARY`, or more than four digits in a group with `COMP-1` | Refused with `UDT046` | Runs, as the bytes of the group do not count for `N` | Nothing |
-| A rule file which has the storage of RM/COBOL and rules for files: the first | The records had the longer items | They are shorter; an old file read with the description gives other numbers, and with the rules of `RM.toml` a record more |
-| A rule file with `given-bytes` and without the key, or with `"unknown"`: the first | `N` had the bytes of the group | Refused where the length is needed, with the name of the key | Add `group-bytes` | Convert the file, see below |
+| A rule file which has the storage of RM/COBOL and rules for files: the first | The records had the longer items | They are shorter; an old file read with the description gives other numbers, and with the rules of `RM.toml` a record more | Convert the file, see below |
+| A rule file with `given-bytes` and without the key, or with `"unknown"`: the first | `N` had the bytes of the group | Refused where the length is needed, with the name of the key | Add `group-bytes` |
 | Micro Focus with `DIALECT"RM"`: the same | check, layout and the graph had 4 bytes | 2 | Nothing: programs with the dialect do not run yet |
-| `PREPROCESS(cobsql)`: items of `COMP (n)`, `COMP-4 (n)`, `BINARY (n)` | The program ran, with a digit less in `DISPLAY` and the bytes in the other order | Refused, as with `COMP` | `COMP-5 (n)` |
-| Pro\*COBOL: `CALL "SQLADR"` with a buffer which begins with such an item | SQLLIB got a wrong length | Refused | `COMP-5 (n)` for the length |
+| `PREPROCESS(cobsql)`: the bytes of a SQLCA, SQLERRM or ORACA whose own description has `COMP (n)`, `COMP-4 (n)` or `BINARY (n)` | The bytes were in the other order | Refused, as with `COMP`; its fields are read as before | Read the fields, or describe them with `COMP-5 (n)` |
+| `PREPROCESS(cobsql)`: items of `COMP (n)`, `COMP-4 (n)`, `BINARY (n)` | The program ran, with a digit less in `DISPLAY` and the bytes in the other order | Refused, as with `COMP` | `COMP-5 (n)`; or `USQ144=unguaranteed`, which goes on as before with a warning |
+| Pro\*COBOL: `CALL "SQLADR"` with a buffer which begins with such an item | SQLLIB got a wrong length | Refused | `COMP-5 (n)` for the length; or `USQ145=unguaranteed` |
 | `COMP (n)` with `COMP"DISPLAY"`, `COMP"PACKED"`, `COMP"UNPACKED"` or `MS` | A binary item of n bytes | Refused | `BINARY (n)`, which has the same bytes |
 | `check` and `lint` of programs with a number of bytes | Findings were left out | They are told, and check can end with 1 | Correct what is told |
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
+| GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
 
 **No file was written with `--dialect RM`**: its files are refused, as their rules are not known. A file which RM/COBOL itself wrote has the new bytes.
 
@@ -133,18 +143,21 @@ Programs which were refused and run now: a text in a group with a number, and pr
 ## Tests
 
 - `usage_bytes.rs` of cobaltite-cli, `with_and_without_the_bytes`: each program of `tests/usage-bytes/` has `@USAGE@` in it and is taken with the word and with the word and its bytes, for each word, at the item, from the group, from the group around the group, and through `TYPEDEF`. Output, status, messages, findings of check and lint, and the graph have to be the same; the USAGE in a message and the number in an id are put aside. It has no list of exceptions. A place which asks for the word alone or for the whole text later turns it red.
-- Its programs, one for each: MOVE, DISPLAY and arithmetic with a text beside it; STRING and UNSTRING; a part; subscript, `DEPENDING ON`, `TIMES`, `GO TO`; `PERFORM VARYING`; `CORRESPONDING`; SORT by it; a bitwise operator; level 78 with its length; `STOP RUN` with it; CALL with the parameter alike, short, in `COMP-3` and in `DISPLAY`; a program prototype; two descriptions of one file; a library routine with a length; a host variable and its indicator.
-- The rows of `storage.binary.group-bytes` are the programs of `usage_bytes_cases.txt`, run by `data_cases.rs`, and four tests there.
-- The other rows are programs of `data_cases.txt`, `call_cases`, and the unit tests of the crate which refuses.
+- Its programs, one for each: MOVE, DISPLAY and arithmetic with a text beside it; STRING and UNSTRING; a part; subscript, `DEPENDING ON`, `TIMES`, `GO TO`; `PERFORM VARYING`; `CORRESPONDING`; SORT by it; a bitwise operator; level 78 with its length; `STOP RUN` with it; CALL with the parameter alike, short, in `COMP-3` and in `DISPLAY`; a program prototype; two descriptions of one file; a library routine with a length; a host variable and its indicator; a record of a file, RECORD KEY, RELATIVE KEY, the key of an SD, SEARCH ALL; a field on the screen (with `keys` in a description of the input), JSON GENERATE, XML GENERATE; a MOVE of the group.
+- The rows of `storage.binary.group-bytes` are the programs of `usage_bytes_cases.txt` (UBY-001 to 019, 037 and 038), run by `data_cases.rs`, and four tests there; UBY-021 to 026, 033, 036, 055 and 090 to 096 are programs of `usage_bytes_cases.txt` too.
+- The other rows name the test which holds them: `with_and_without_the_bytes_hrlhlhpdf40q`, `prototypes_go_by_the_bytes_hrlhlhpdf620s004`, `call_prototypes_convert_items_with_a_number_of_bytes_hrcdrhcdir7k`, `own_sqlcode_with_a_number_of_bytes_sc27_8845_02`, `parameters_with_a_number_of_bytes_show_the_usage_as_written_hrlhlhpdf40q`, `numbers_of_bytes_which_cannot_be_hrlhlhpdf40q_yam1742953264737`, `a_move_to_a_number_with_fewer_bytes_has_no_truncation_finding_hrlhlhpdf40q`, `a_number_behind_comp_which_is_not_binary_afs1742953264826`, `value_of_a_redefinition_with_a_number_of_bytes_hrlhlhpdf40k_hrlhlhpdf40r`, `a_pointer_with_a_number_of_bytes_hrlhlhpdf40q`, `mfsync_with_a_number_of_bytes_hrcdrhcdir83`, `cobsql_and_items_with_a_number_of_bytes_wsr1742952511382`, `cobsql_and_a_number_of_bytes_in_a_copybook_wsr1742952511382`, `a_length_for_sqladr_with_a_number_of_bytes_guid_5ebbe48c`, `comp5_and_items_with_a_number_of_bytes_a96113_04`, `the_graph_of_items_with_a_number_of_bytes_hrlhlhpdf40q`, `areas_of_cobsql_with_a_number_of_bytes_wsr1742952511382`, `releases_without_a_number_of_bytes_hrlhlhpdf40q`, `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q`, `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`, `rm_language_implicit_data_names_lrm_p120` and `guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826`.
 - What the change could break is a row each: `COMP5=YES`, `UDT046` in all ways, `UDT051`, implicit items and `COMP-1` of RM/COBOL, `NOTRUNC` in Java.
 
 ## Docs which change with the code
 
 - `docs/using/other-results.md`: the table above, with the examples of UBY-001, 070, 072 and 074.
 - `docs/execution/semantic-rules.md`: the key `storage.binary.group-bytes`.
-- `docs/dialects/compatibility/option-effects.md`: the rules which `DIALECT"RM"` sets are five; the group in its paragraph on `IBMCOMP`; `COMP"DISPLAY"` and the others with a number.
+- `docs/dialects/compatibility/option-effects.md`: the rules which `DIALECT"RM"` sets are five; the group in its paragraph on `IBMCOMP`.
+- `docs/dialects/compatibility/options.md`: `COMP"DISPLAY"` and the others with a number of bytes are refused with COBCH1804.
 - `docs/dialects/compatibility/execution.md`: the row of `BINARY (n)` names texts in such a group.
-- `docs/unspecified-behaviour.md`, `docs/unspecified-inventory.tsv` and `unspecified/data.toml`: `UDT079`. The text of `UDT046` says "3.0, 4.0 and the older manuals do not have the number of bytes": HRLHLHPDF40Q of 4.0 has it, and says no more than 5.0 to 11.0; so "3.0 and the older manuals".
+- `docs/evidence/micro-focus.md`: COBCH1804 and COBCH1803 are errors of the program, not a registered point: a number behind `COMP` which is not binary is refused with COBCH1804 (afs1742953264826), and `COMP"BINARY"` or a dialect which sets it is the remedy. The text of `UDT046` says "3.0 and the older manuals do not have the number of bytes": HRLHLHPDF40Q of 4.0 has it, and says no more than 5.0 to 11.0.
+- `docs/ai/graph-export/README.md`, en, zh and ja, where the signature of a method is told: a parameter with a number of bytes has it behind the usage, `show(V:S9(9):BINARY(4))`, and `BINARY`, `COMP` and `COMP-4` are one word there, `COMP-5` another.
+- `docs/unspecified-behaviour.md` and the inventory: `USQ144`, `USQ145`.
 - `docs/using/input/procobol-options.md` stays right (`COMP-4 (2)` refused with `COMP5=YES`).
 - The cases `DAT-044` to `DAT-047`, `DAT-354`, `MDN-070`, `MDN-074` and `MDN-076` stay right.
 
