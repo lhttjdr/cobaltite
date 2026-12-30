@@ -10311,6 +10311,49 @@ old
 ---
 --- items
 D=15 N=2
+=== DAT-749 01 S BLANK SCREEN with two items: DISPLAY I with CONTROL D, D = "BLANK LINE", which replaces the clause: only the line is cleared, as the ACCEPT of another screen shows; then DISPLAY J with CONTROL E, E = "NO BLANK LINE", which takes away only BLANK LINE: the screen is cleared (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(10) VALUE "BLANK LINE".
+01 E PIC X(13) VALUE "NO BLANK LINE".
+01 N PIC 99 VALUE 5.
+01 Z PIC X.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 I LINE 2 COL 3 PIC 99 FROM N CONTROL D.
+ 05 J LINE 3 COL 1 PIC 99 FROM N CONTROL E.
+01 T.
+ 05 LINE 4 COL 1 PIC X TO Z.
+PROCEDURE DIVISION.
+DISPLAY "zzzzzz" AT 0201
+DISPLAY "old" AT 0501
+DISPLAY I
+ACCEPT T
+DISPLAY J
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 4,1 ---
+
+  05
+
+
+old
+---
+--- screen at the end, cursor at 3,3 ---
+
+
+05
+---
+--- items
+D=10 E=13 N=2 Z=1
 === DAT-723 GRID at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50E (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.

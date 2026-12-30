@@ -583,6 +583,7 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 | `BLANK SCREEN`，并且 `DISPLAY` 组中的一项 | 屏幕的其余部分保留 | 先清除屏幕，与 `DISPLAY` 该组相同（HRLHLHPDF505）。使用过窗口语法（`DISPLAY WINDOW`）之后，运行在此以 `USC038` 停止，与 `BLANK SCREEN` 写在该项上时相同 |
 | 项或组项的 `CONTROL` 中有 `NO BLANK SCREEN`，而外层组项有 `BLANK SCREEN` | `DISPLAY` 该组时清除屏幕 | 这些词对该项有效。如果所显示的另一项仍有 `BLANK SCREEN`，屏幕会被清除（HRLHLHPDF509） |
 | `BLANK SCREEN` 写在不是第一个的组项或项上 | 它前面的条目所显示的内容被清除 | 无论子句写在哪里，屏幕都在显示任何内容之前清除一次（HRLHLHPDF505） |
+| `CONTROL` 的数据项中有 `NO BLANK LINE`，而子句是 `BLANK SCREEN`；或者相反 | 子句被取消 | 子句保留：`NO` 只取消它指明的那种形式（HRLHLHPDF509） |
 | `CONTROL` 的数据项中有 `BLANK SCREEN` | 组中的每一项都清除屏幕，只剩下最后一项 | 在显示所有项之前清除一次 |
 | `PROMPT CHARACTER '*'`，而项上有不带字符的 `PROMPT` | `*` | 默认的提示字符，这里是空格 |
 | `BELL`、`ERASE`、`BLANK LINE` | 对该组执行一次 | 运行之前拒绝（`USC051`） |

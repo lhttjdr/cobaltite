@@ -457,7 +457,12 @@ fn window_screen(set: &str, data: &str, procedure: &str) -> Result<Screen, Strin
 
 /// The same, with these keys typed.
 fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<Screen, String> {
-    struct Shown(Option<Screen>, std::collections::VecDeque<Key>);
+    window_screen_and_bells(set, data, procedure, keys).map(|s| s.0)
+}
+
+/// The same, and how often the bell rang.
+fn window_screen_and_bells(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -> Result<(Screen, usize), String> {
+    struct Shown(Option<Screen>, std::collections::VecDeque<Key>, usize);
     impl Terminal for Shown {
         fn size(&self) -> std::io::Result<(usize, usize)> {
             Ok((25, 80))
@@ -467,6 +472,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
             Ok(())
         }
         fn bell(&mut self) -> std::io::Result<()> {
+            self.2 += 1;
             Ok(())
         }
         fn key(&mut self) -> std::io::Result<Option<Key>> {
@@ -474,7 +480,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
         }
     }
     let programs = windowed_with(set, data, &format!("{procedure}\nSTOP RUN.")).unwrap_or_else(|e| panic!("{e:?}\n{procedure}"));
-    let mut shown = Shown(None, keys.into());
+    let mut shown = Shown(None, keys.into(), 0);
     let mut out = Vec::new();
     let world = World {
         input: &mut std::io::empty(),
@@ -488,7 +494,7 @@ fn window_screen_typed(set: &str, data: &str, procedure: &str, keys: Vec<Key>) -
         terminal: Some(&mut shown),
     };
     run_in(&programs, world).map_err(|e| e.to_string())?;
-    Ok(shown.0.expect("it was shown"))
+    Ok((shown.0.expect("it was shown"), shown.2))
 }
 
 /// The foreground and the background of a place on the screen, line and column from 1.
@@ -898,5 +904,57 @@ fn groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501() {
         // BLANK SCREEN of a later entry clears when its turn comes, as it did.
         let in_turn = |syntax: &str| last_pieces_with(&entry("", "PIC X(5) TO X BLANK SCREEN"), rules(syntax))[0].contains("clearing: InTurn");
         assert!(!in_turn("MF") && in_turn(other));
+    }
+}
+
+/// HRLHLHPDF509 with HRLHLHPDF501 and HRLHLHPDF505: what each word of CONTROL makes of the BLANK clause of an item, its own or that of
+/// its group, by the table of design/data-descriptions.md, "When BLANK SCREEN clears".
+#[test]
+fn blank_words_of_control_hrlhlhpdf501_505_509() {
+    #[derive(Debug, PartialEq)]
+    enum Cleared {
+        Screen,
+        Line,
+        Nothing,
+    }
+    use Cleared::{Line, Nothing, Screen as All};
+    for (word, own_screen, own_line, of_group, none) in [
+        ("", All, Line, All, Nothing),
+        ("BLANK SCREEN", All, All, All, All),
+        ("BLANK LINE", Line, Line, Line, Line),
+        ("NO BLANK SCREEN", Nothing, Line, Nothing, Nothing),
+        ("NO BLANK LINE", All, Nothing, All, Nothing),
+        // One after another.
+        ("NO BLANK SCREEN BLANK LINE", Line, Line, Line, Line),
+        ("BLANK SCREEN NO BLANK LINE", All, All, All, All),
+    ] {
+        for (group, item, expected) in [("", "BLANK SCREEN", own_screen), ("", "BLANK LINE", own_line), ("BLANK SCREEN", "", of_group), ("", "", none)] {
+            let data = format!("01 D PIC X(30) VALUE '{word}'.\nSCREEN SECTION.\n01 S {group}.\n 05 S-I LINE 2 COL 3 VALUE 'I' CONTROL D {item}.");
+            let text = window_screen("", &data, "DISPLAY 'zzzz' AT 0201 DISPLAY 'old' AT 0501 DISPLAY S-I").unwrap().text();
+            let found = match (text.contains("old"), text.contains("zzIz")) {
+                (false, false) => All,
+                (true, false) => Line,
+                (true, true) => Nothing,
+                (false, true) => panic!("{text}"),
+            };
+            assert_eq!(found, expected, "{word:?}, group {group:?}, item {item:?}");
+        }
+    }
+    // Neither form is named, which the diagram allows.
+    for word in ["BLANK", "NO BLANK"] {
+        let data = format!("01 D PIC X(30) VALUE '{word}'.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 2 COL 3 VALUE 'I' CONTROL D.");
+        assert!(window_screen("", &data, "DISPLAY S-I").unwrap_err().contains("not supported: BLANK without LINE or SCREEN in D of CONTROL"), "{word}");
+    }
+}
+
+/// HRLHLHPDF504: the alarm sounds "each time the item containing the clause is displayed". At the first elementary item, which USC051 asks
+/// for, it rings with the group and with this item, and not with another one.
+#[test]
+fn bell_at_the_first_item_of_a_group_hrlhlhpdf504() {
+    for clause in ["BELL", "BEEP"] {
+        let data = format!("01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 S-A.\n  10 S-I LINE 1 COL 1 PIC 99 FROM N {clause}.\n  10 S-J LINE 2 COL 1 PIC 99 FROM N.");
+        for (statement, rings) in [("DISPLAY S", 1), ("DISPLAY S-A", 1), ("DISPLAY S-I", 1), ("DISPLAY S-J", 0)] {
+            assert_eq!(window_screen_and_bells("", &data, statement, Vec::new()).unwrap().1, rings, "{clause} {statement}");
+        }
     }
 }

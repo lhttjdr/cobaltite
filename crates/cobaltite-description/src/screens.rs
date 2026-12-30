@@ -1043,7 +1043,9 @@ trait Shared: Executes {
                 Control::ZeroFill => l.field.fills_with_zeros = on,
                 Control::Upper(upper) => l.field.is_upper = on.then_some(upper),
                 Control::Prompt => l.field.prompt = None,
-                Control::Blank(b) => l.blank = on.then_some(b),
+                // The two forms of one clause: with NO only the form which is named goes (HRLHLHPDF509).
+                Control::Blank(b) if on => l.blank = Some(b),
+                Control::Blank(b) => l.blank = l.blank.filter(|has| *has != b),
                 Control::Erase(e) => l.erase = on.then_some(e),
                 Control::Nothing => {}
             }
