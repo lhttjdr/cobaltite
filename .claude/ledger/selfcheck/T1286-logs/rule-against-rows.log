@@ -304,8 +304,8 @@ ROW CALLS-1304: nocase-caller.cbl + quoted case-sub -> exit3 there is no program
 ROW CALLS-1305: nocase-caller-phrase.cbl + quoted case-sub -> exit0 none
 ROW CALLS-1306: read: design/mf-names-of-programs.md; matrix line; unchanged or same rule as named rows
 ROW CALLS-1307: unreached.cbl quoted: read (CALL never reached; same program as 1281); no warning follows from open_letters Nil
-ROW CALLS-1308: fold-lower-set-capitals.cbl --unspecified UCA082=unguaranteed -> warning UCA082 then exit3 HRLHLHPDFC03
-ROW CALLS-1309: fold-lower-set-phrase.cbl --unspecified UCA082=unguaranteed -> warning UCA082 then exit3 HRLHLHPDFC03
+ROW CALLS-1308: see command output below "NameOfSet SET literal, default/unguaranteed/measured": default exit 3 with UCA082 at the SET; unguaranteed exit 3, warning UCA082 (reached 1 times) and P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03) at CALL P; measured exit 3, words tell no source may be measured
+ROW CALLS-1309: see command output below "NameOfSet SET phrase, default (refusal)" and "unguaranteed": default exit 3 with UCA082 at the SET; unguaranteed exit 3, warning UCA082 (reached 1 times) and HRLHLHPDFC03 at CALL P (phrase not reached); measured as SET literal
 ROW CALLS-1310: read: measured has no source (call_cases/name_letters.rs measured_has_no_source); default refuse shown by fold-lower-set-capitals exit3 UCA082
 ROW CALLS-1317: name-with-hyphen.cbl quoted -> exit0 s-1 N=1|none
 ROW CALLS-1331: truncated-short.cbl quoted -> exit0 abcdefgh N=1

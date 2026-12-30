@@ -8,7 +8,7 @@ estimate_h: 2
 actual_min: 104
 progress: 90
 batch: 302
-state: review
+state: merged
 worktree: /home/demo/Workspaces/koopa-rs-t0377-evidence
 branch: t0377-evidence-2
 depends: T0360, T0375

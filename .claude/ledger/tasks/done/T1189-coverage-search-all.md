@@ -2,7 +2,7 @@
 id: T1189
 title: "Coverage: SEARCH ALL runs"
 short: "覆盖率：SEARCH ALL 被误拒，重复 COPY 统计不对"
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2

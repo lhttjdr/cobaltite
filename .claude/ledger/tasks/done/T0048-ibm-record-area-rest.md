@@ -2,7 +2,7 @@
 id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
-state: review
+state: merged
 priority: high
 size: S
 actual_min: 82

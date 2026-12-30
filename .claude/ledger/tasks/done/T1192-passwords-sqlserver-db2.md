@@ -2,7 +2,7 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 1.5

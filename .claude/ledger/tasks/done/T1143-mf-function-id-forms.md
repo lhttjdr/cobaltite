@@ -2,7 +2,7 @@
 id: T1143
 title: MF user functions, slice 3: remaining forms
 short: MF 自定义函数：其余写法
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 6

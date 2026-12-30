@@ -2,7 +2,7 @@
 id: T1142
 title: MF user functions, slice 2: order of evaluation and points looked at in the run
 short: MF 自定义函数：求值顺序
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2

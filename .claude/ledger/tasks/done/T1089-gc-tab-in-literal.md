@@ -2,7 +2,7 @@
 id: T1089
 title: GnuCOBOL: a tab in an ordinary literal is kept, cobc 3.2 pads it
 short: GC：普通字面量里的制表符应补空格
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1

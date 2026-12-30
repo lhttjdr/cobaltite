@@ -2,7 +2,7 @@
 id: T1211
 title: "Coverage and graph give different ids to the statements of a SEARCH with AT END"
 short: "覆盖率与流程图：SEARCH AT END 的语句编号不一致"
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5

@@ -2,7 +2,7 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0948-into

@@ -9,7 +9,7 @@ estimate_h: 7.5
 actual_min: 283
 progress: 95
 batch: 302
-state: review
+state: merged
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
 branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611

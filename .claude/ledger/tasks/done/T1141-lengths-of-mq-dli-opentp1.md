@@ -2,7 +2,7 @@
 id: T1141
 title: MQI, DL/I and OpenTP1: only the bytes a CALL names have to be known (BufferLength, segment length)
 short: DL/I：只检查实际用到的字节
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2.5

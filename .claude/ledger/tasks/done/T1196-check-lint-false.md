@@ -2,7 +2,7 @@
 id: T1196
 title: "check and lint: false findings on valid programs (DEPENDING ON N OF G first)"
 short: "check/lint：合法程序被误报"
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 2.5

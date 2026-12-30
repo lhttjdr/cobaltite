@@ -2,7 +2,7 @@
 id: T1197
 title: "Micro Focus screens: keys of ACCEPT after the Adis key table (Up, Down, BackTab, Home, End, Undo, Right)"
 short: "Micro Focus 屏幕：按键后输入落到别处"
-state: review
+state: merged
 priority: high
 size: M
 estimate_h: 3

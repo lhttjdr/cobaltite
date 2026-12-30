@@ -2,7 +2,7 @@
 id: T1215
 title: "Java, Micro Focus: CALL ... RETURNING an item without an address runs the called program first"
 short: "Java：RETURNING 目标无地址时先跑了子程序才停"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 1

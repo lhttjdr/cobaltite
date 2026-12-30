@@ -2,7 +2,7 @@
 id: T1205
 title: "Micro Focus: DISPLAY of SIGN LEADING, of COMP-3 with a sign and of COMP-X"
 short: "Micro Focus：DISPLAY 带符号 COMP-3 等被拒绝"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2.5

@@ -2,7 +2,7 @@
 id: T1070
 title: IBM: DIVIDE with REMAINDER where the quotient has more than 30 digits - run cuts, Java does not
 short: IBM：超长商的 REMAINDER
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 1.5

@@ -2,7 +2,7 @@
 id: T1212
 title: "OpenESQL drops the subscript of a host variable in USING"
 short: "OpenESQL：EXECUTE USING 丢掉下标，用错数据"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2

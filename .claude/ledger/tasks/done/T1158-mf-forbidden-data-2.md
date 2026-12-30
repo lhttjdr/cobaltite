@@ -2,7 +2,7 @@
 id: T1158
 title: MF data descriptions the pages forbid: tables and RENAMES, VALUE and level 88, clauses, version rows (slices 2 to 5)
 short: MF 手册禁止的数据写法：其余步骤
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 5.5
