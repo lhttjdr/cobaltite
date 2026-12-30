@@ -677,3 +677,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 11:35	B300	return	itdesign	af8936dc2aca1c81b	a pair missing (T1151 x T1108); 80 not the full size; 68 source	
 2026-12-30 11:35	B300	submit	itdesign	a4c388e5200c0d562	16 cases, corrected	
 2026-12-30 11:36	B300	pass	itdesign	af8936dc2aca1c81b	16 cases	
+2026-12-30 12:05	T1175	submit	design	a42ac28c5fd6962fb	small: 1863081aa	
+2026-12-30 12:05	T1176	submit	design	a42ac28c5fd6962fb	small: 3475e6458	
+2026-12-30 12:05	B300	submit	it	a613d4e80b6b391ce	pm-20261230-113618, b300-pre1.log	
+2026-12-30 12:05	B300	pass	it	af8936dc2aca1c81b	PASS; one red of the harness with a selection	
