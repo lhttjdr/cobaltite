@@ -238,6 +238,15 @@ fn data_cases() {
     each_in_every_way("data_cases");
 }
 
+/// The threads table (design/cases/threads.tsv): its cases in thread_cases.txt are added with the code; this test runs
+/// them through the same five ways once the file is there (TABLES gets the pair ("thread_cases", "threads")).
+#[test]
+fn thread_cases() {
+    if fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/thread_cases.txt")).is_ok() {
+        each_in_every_way("thread_cases");
+    }
+}
+
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
