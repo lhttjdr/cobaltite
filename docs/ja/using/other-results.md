@@ -590,7 +590,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **仮引数のほうが長い場合：** 引数と同じ長さで記述するか、`READ` の後で残りを埋めてください。最後の `CALL` の前に `MOVE SPACES TO N` を置くと、`ALL ABC   |` と表示されます。関係するのは仮引数の長さだけで、呼ばれたプログラムがそれをどう使うかは関係しません。
 - **仮引数の `OCCURS DEPENDING ON`** は最大の反復回数で数えます。そのような表を自分で持つレコードは最大の長さで渡される（206 ページ）ので、短いレコードの後ではその `CALL` は必ず止まります。`BY CONTENT` で渡してください。
 - **存在しないプログラムと `RETURNING`：** 項目は "is not changed"（323 ページ）なので、`ON EXCEPTION` の中で `N` は未定義のままで、`DISPLAY N` で実行が止まります。その句の `MOVE SPACES TO N` のように、先に値を入れてください。
-- **プログラムの代わりに入力の記述の `[[calls]]`、DL/I、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
+- **プログラムの代わりに入力の記述の `[[calls]]`、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
+- **DL/I**（記述に `ims` がある場合の `CALL 'CBLTDLI'`、`CALL 'AIBTDLI'`）は、マニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます：[一部だけ値を入れた I/O 域](input/README.md#一部だけ値を入れた-io-域)。
 - **Java では**、どれもまだこのとおりではありません。
   - 長さが同じでも、そのようなレコードの一部を渡す `CALL` ごとに実行が止まります：`F is used, but READ left it undefined`。`READ` の後で残りを埋めてください。
   - 仮引数のほうが長く、プログラムを定数で指定する場合：呼ばれたプログラムがその仮引数を使うなら、変換のときに拒否されます：`CALL with K, which is shorter than B`。使わないなら、長さが同じ `CALL` と同じです。

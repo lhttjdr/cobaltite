@@ -14,7 +14,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter, and that the item of RETURNING stays undefined when ON EXCEPTION is done, both not in Java yet.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), and that the item of RETURNING stays undefined when ON EXCEPTION is done, both not in Java yet.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
@@ -115,8 +115,8 @@ No list which Java reads changes, so what Java translates, and what it does, sta
 | --- | --- |
 | A program, parameter *n* | `Program::parameter_sizes[n]` |
 | A program, an argument for which it has no parameter | nothing |
-| Something else which answers the CALL (`answers`: `[[calls]]`, DL/I, MQ) | the end of the record, as its parameters are not known |
-| A routine which asks for the bytes it reads itself (`calls_routine`, as those of SQLLIB) | nothing here: `end_uses_of_routine` is asked, as before |
+| Something else which answers the CALL (`answers`: `[[calls]]`, MQ) | the end of the record, as its parameters are not known |
+| A routine which asks for the bytes it reads itself (`calls_routine`, as those of SQLLIB, and DL/I where it is executed: [dli.md](dli.md#which-call-it-holds-for)) | nothing here: `end_uses_of_routine` is asked, as before. DL/I asks for the bytes its page tells the program to fill ([dli.md](dli.md#the-bytes-which-a-call-uses)) |
 | Nothing: no program has the name and nothing answers | nothing. ON EXCEPTION or ON OVERFLOW is done, or the run ends with "there is no program" |
 
 **`parameter_sizes: Vec<Option<usize>>`** of `cobaltite_ir::Program`, one for each of `parameters`, filled in `lower.rs` when the records have their places: over all entries `(Area::Parameter(n), address)` of `Lowerer::records`, the greatest `address + layout.total()`. So these count without a rule of their own:
@@ -135,7 +135,7 @@ No list which Java reads changes, so what Java translates, and what it does, sta
 3. The called program has no parameter *n*.
 4. The size is told and is not more than `known_size()` of the argument. With a length which only the run tells (`R(1:N)`) it is asked.
 
-`reach_of_answer(caller, argument)` is the same with 1 and 2 alone, and gives `ToEnd`. `can_leave_short(programs)`, some file of the run `tracks`, guards both: without such a file no way has any code or check for this.
+`reach_of_answer(caller, argument)` is the same with 1 and 2 alone, and gives `ToEnd`. It is asked only where `answers` is true and `is_routine` is false, so not for DL/I where it is executed. `can_leave_short(programs)`, some file of the run `tracks`, guards both: without such a file no way has any code or check for this.
 
 **The bytes asked for** begin at the start of the argument and not behind it: the argument itself was asked for before, and so one range is enough.
 
@@ -147,6 +147,8 @@ No list which Java reads changes, so what Java translates, and what it does, sta
 | --- | --- | --- |
 | run | the end of `arguments_for` (`entries.rs`), for both of its results: with the arguments as `taken` and `without_eib` give them, and the ranges it found, which go to the end of the record. So a CALL by literal, item and pointer and a function of the user pass there | `call` (`lib.rs`), in `Callable::Described`, after `counts_prototype`: if `answers` and not `is_routine`, each argument by `argument_range` |
 | compiled | `call_found_to` (`emit.rs`), after the loop over `taken.asks` and after `cbl_eib_arguments`, for `CallArguments::Arguments`, with the pointers and lengths of the loop over the arguments | the start of `described` (`emit.rs`), which literals, items and pointers use |
+
+"Something else answers" is what `answers` says and `is_routine` does not: `[[calls]]` and MQ, and DL/I only where it is not executed; where it is executed, DL/I is a routine which asks for its bytes itself ([dli.md](dli.md#which-call-it-holds-for)).
 
 - Compiled programs call three functions of the runtime, all behind `cbl_some_undefined`: `cbl_used_behind(ctx, ptr, len, reach, argument, called, parameter)`, with -1 for `ToEnd`; `cbl_answered(ctx, program, name, name_len)`, which asks `Ctx::answers` and that it is no routine (`cbl_calls_routine`); and, only if that is so, `cbl_used_by_answer(ctx, name, name_len, ptr, len, argument)` for each argument. `cbl_answered` comes before the arguments are found, as in run: where nothing answers, an argument which cannot be found, by a subscript which is not valid or as a parameter which is not there, must not end the CALL, whose ON EXCEPTION is done (UKC-132). A null pointer, for OMITTED, has the length 0.
 - LINK and XCTL: `link` and `transfer` of run (`cics.rs`) and of the native runtime (`cics.rs`) check the bytes of the COMMAREA for marks of READ as soon as `commarea_in` has them, exactly as many as LENGTH tells, with the words of `sent`. LENGTH can be more than the parameter has, and the program started does not look for marks. Bytes which are not known (`Unknown`) go on with LINK as they did.
@@ -262,7 +264,7 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 | CALL: something else than a program answers | the CALL: `what is after R3 in its record can be used by SUB, which is no program of the run, but READ left it undefined, as the record of F was shorter (…)` | the same |
 | CALL that passes a record that can be shorter BY REFERENCE, when a program of the run takes the address of a LINKAGE item | before the run | none (not yet) |
 
-`(…)` is the source which the text of a use has too: `cobaltite_runtime::undefined` makes the two texts beside `text`, for run and compiled programs. `SUB` is `Program::name`, or for an answer the name as `no_program` shows it; `A` is `Program::parameters[n]`.
+`(…)` is the source which the text of a use has too: `cobaltite_runtime::undefined` makes the two texts beside `text`, for run and compiled programs. `SUB` is `Program::name`, or for an answer the name as `no_program` shows it; `A` is `Program::parameters[n]`. DL/I where it is executed is no such answer: it is a routine which asks for the bytes it uses ([dli.md](dli.md#the-bytes-which-a-call-uses)), and ends with its own refusal when an argument is not what its page requires.
 
 What helps, for the first two: describe the parameter with the length of the argument, or fill the rest after the READ (`MOVE SPACES TO R2`).
 

@@ -1,2 +1,2 @@
 exit Some(3)
-what is after R3 in its record can be used by "CBLTDLI", which is no program of the run, but READ left it undefined, as the record of F was shorter
+the second argument of CALL 'CBLTDLI' SUB is not a PCB which IMS gave the program
