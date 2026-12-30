@@ -24,6 +24,7 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 13:04 task-investigator: study written, studies/T1142.md; points of slice 1, selfcheck/T1142-points.md. No code.
 - 2026-12-30 13:59 internal-designer: design handed in, 062280cef in t1142-functions: slice 1b of design/mf-user-functions.md, 31 rows (MUF-078, 103, 104, 330 to 357). docs tests 11/11. New beside the study: a unit with RECURSIVE or LOCAL-STORAGE changes its own items when it is called again (rule 4, MUF-356); the question "given away" has its answer already, Program::gives_away. Affected: none; the text of UCA081 gets the way out. T1127: MUF-357 and SHS-069 expect URR061.
 - 2026-12-30 14:30 internal-designer: design after review 1 handed in, f9c791a5f: missing dimension = kind of operand (registers, index); rules 2 and 3 by gives_away of the function; RETURN-CODE asked at the look, exit status included; new: STICKY-LINKAGE"2" with an argument left out (MUF-358, runs today with a silent value, refused then). Rows 330 to 365.
+- 2026-12-30 14:37 internal-designer: P19 answered, 86cc6cea8: one scope, the family, for rules 3, 4 and STICKY-LINKAGE.
 
 ## Time
 
