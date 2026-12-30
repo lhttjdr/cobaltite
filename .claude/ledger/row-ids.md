@@ -249,3 +249,5 @@
 | STF | 397 | T1155 slice 1 |
 | HIT | 360 to 379 | T1251 S1-S3 new rows (171-190 are T0614 rows) |
 | CALLS | 1793 to 1810 | T1134 CHAIN |
+| MFN | 001 to 060 | T0504 file naming |
+| UFI | 070 to 090 | T0504 file naming |
