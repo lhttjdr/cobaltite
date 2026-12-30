@@ -451,3 +451,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1172, refusal: a remedy is run exactly as the guide writes it, and in the case beside the simplest one (two control breaks, two records, a loop).
 - 2026-12-30 T1175, T1176, reader: a word looked for in the tokens before the comments are known: try it in `--` and `/* */` of SQL, in a comment-entry, in a D line, with text in columns 73 to 80, in free and fixed format, and with and without --preprocess.
 - 2026-12-30 batch 300, tests: main got a red test: after the merge of the integration cases only `three_ways three_ways --exact` ran. A new source in a table or test runs the WHOLE file tests/three_ways.rs (its unit tests hold lists of all programs), selected, without `--exact`.
+- 2026-12-30 T1127, valid: Java code moved into a lambda: try the statement in a PERFORM VARYING whose item only the loop uses, with an index-name and AFTER (a Java local must be final there).

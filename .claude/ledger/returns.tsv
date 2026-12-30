@@ -701,3 +701,6 @@ batch	task	first review	cause of each return
 301	T1123	pass	code: slice 2 at the first review
 301	T1123	return	code: slice 3, a redefinition counted from the item before it
 301	T1123	return	design: what is not known for a dialect is taken without a word (slice 3)
+301	T1127	return	unit: two rows answer one question of the page differently; words of the guide on known defects not compared
+301	T1177	pass	design, code, unit: first review
+301	T1127	return	code: Java code moved into a lambda, no row with a loop
