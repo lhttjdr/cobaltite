@@ -2,7 +2,7 @@
 id: T1261
 title: "RM/COBOL and Micro Focus DIALECT"RM": the size of a group's USAGE also goes to items with a USAGE of their own: wrong layout"
 short: "RM 与 DIALECT"RM"：组的 USAGE 长度误用到有自己 USAGE 的项目"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -13,7 +13,7 @@ commits: [4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17]
 claims: []
 batch: 304
 progress: 95
-updated: 2026-12-31 00:10
+updated: 2026-12-31 02:20
 ---
 
 ## Brief
@@ -25,8 +25,10 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 19:26 → 2026-12-30 21:20 semantics engineer (code; with the start of T1256)
 - 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
+- 2026-12-31 01:54 → (open) runtime-engineer
 
 ## Log
+- 2026-12-31 01:54 runtime-engineer: took over after the code return; uncommitted fixes of the previous author carried in t1261-rm; running tests on i-0bdd70cc7698a390e
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
 - 2026-12-30 19:09 feasibility-checker: design handed over: 11c87d919, design/usage-bytes.md, UBY-001 to 011, proof whole; docs tests green. MF with DIALECT"RM" does not run: only layout, check and graph are wrong there. Progress 30 % = study passed, design handed over
 - 2026-12-30 19:27 code started in koopa-rs-t1261-rm (branch t1261-rm from fe5a7847c); no pool today
@@ -61,6 +63,8 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 3. Commit, then `$P any $W 'tools/dev/precheck.sh f926dbb54'` (whole, once: with the rules tests and the results of run)
 - 2026-12-30 21:00 PM: P13 as the reviewer proposes: without the key group-bytes a binary item with a USAGE and no number, in a group with a number, has no known length, and the message names storage.binary.group-bytes; also for 'unknown'; rows and a guide row "add the key"; the sentence "keeps its own bytes" of the design is corrected by the coder. P14: BINARY in a group with COMP-1 stays as coded and is marked "ours": p. 141 says an item cannot contradict its group, and main takes such a pair already.
 
+- 2026-12-31 02:05 runtime-engineer: return corrections in t1261-rm: T1256 usage_and_bytes signed integer (0/17/-1 from level 78 and $SET CONSTANT 17), Comp::Decimal message names the rule, COMP"BINARY" resets decimal in mf.rs, GC COMP-X program test, GEN-SQLCA (2) SQLCODEs, UBY-020 second part; T1261 guide sentences en/zh/ja, semantic-rules, reader list, p15 criterion, UBY-014 full record/status; docs 11/11 local; pool run on new machine
+- 2026-12-31 02:20 runtime-engineer: committed 480b7ce95 on t1261-rm (on ed662c579). Pool targeted tests on i-070cb90864e39463f (run4.log): comp_decimal_by_the_rule 1 passed, numbers_of_bytes_which_cannot 1 passed, guide_on_the_number_of_a_group 1 passed; docs 11/11 local. Precheck base ed662c579 running
 ## Result
 
 - Commit 4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17 on t1261-rm (base f926dbb54): the key storage.binary.group-bytes, RM and DIALECT"RM" items-without-usage, MF binary-items; P13 refusal naming the key and guide row; P14 ours; P15 hashes and script; P16 rule file extends ["MF-run", "RM"]; model expectation G 4+2 C 4+2.

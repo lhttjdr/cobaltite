@@ -48,7 +48,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 
 - **`moves_of_into` calls `sends` before it declares** (java statements.rs, the loop over `moves`): the variable has to be declared before `sends`, as that writes to the receiver, which is the packed number. A row: READ INTO S9(5) COMP-5 of a record X(7) with 1234567, where the record has no field in Java (used by INTO alone), and of a short record.
 - `carry` in `write` is no danger: marks go with characters to characters only (`undefined::carries`), never to the packed number.
-- FILES-1341 has 14 pictures by 18 senders: the test names each pair, and its values come from the picture and the rule, not from the log of run.
+- FILES-1341 has 14 pictures by 17 senders: the test names each pair, and its values come from the picture and the rule, not from the log of run.
 
 ## Result
 

@@ -1,4 +1,4 @@
-# T1257, code; branch t1257-code. The correction after code review round 1 is fd3a8495b. Compiled in the pool (T1257-logs/compile.log), tests in T1257-logs/tests.log, controls in controls.log. "binary of main": the one of 2026-12-30 12:41
+# T1257, code; branch t1257-code. The corrections after code review round 1 are fd3a8495b and 64545822c. Compiled in the pool (T1257-logs/compile.log), tests in T1257-logs/tests.log, controls in controls.log. "binary of main": the one of 2026-12-30 12:41
 reader	P6 every in_use.get with a default (grep "in_use.get", 18 places) calls members_of now; own is what each place had: first at 2, item at 6, record, r (P14 c)	crates/cobaltite-java/src/areas.rs
 reader	P8 told again after the change: grep "HIT-199|HIT-20" over docs and design: hitachi-execution.md has the line no more, the row is ok	design/hitachi-execution.md design/cases/hitachi.tsv
 reader	is_negative_zero: callers in moves.rs (3) and its test; the same answer as before, the part behind the rule is is_zero_with_minus	crates/cobaltite-runtime/src/number.rs crates/cobaltite-runtime/src/moves.rs

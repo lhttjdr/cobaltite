@@ -11,4 +11,4 @@ No program which runs today stops, but for the graph and the words nothing chang
 | docs/dialects/compatibility/README.md 182, 971; compatibility-notes/diagrams.md | ADDRESS OF PROGRAM in EVALUATE and INITIALIZE; INITIALIZE with a constant |
 | design rows | CALLS-1054, PGA-052, PGA-134, DAT-637, DAT-638 become ok with their results; DAT-542 becomes `refused` at the latest level (DAT-925) |
 
-`Changed-results:` lines: none expected for programs of the tests; `results_of_run` tells it.
+`Changed-results:` lines for the commit: `Changed-results: data_cases.txt::DAT-542, program_address_cases.txt::PGA-052, program_address_cases.txt::PGA-134 (MF): the word CONSTANT from level 21 is told with the table and REMOVE; ADDRESS OF PROGRAM is parsed in EVALUATE and INITIALIZE (docs/using/data-descriptions.md, docs/using/program-names.md)`.

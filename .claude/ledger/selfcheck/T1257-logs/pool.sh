@@ -32,7 +32,7 @@ controls)
   git -C "$X" checkout -q --detach t1257-code && git -C "$X" checkout -q -- . && git -C "$X" apply "$L/T1257-logs/controls.patch" || exit
   J='cargo test --locked --no-fail-fast -p cobaltite-java --test starting_values --'
   run "$X" "
-    for n in 1 3 4; do echo == MUT=\$n; MUT=\$n COBALTITE_CASES=$SHS $C call_cases -- --exact shared_storage_cases; done
+    for n in 1 3 4; do echo == MUT=\$n; MUT=\$n $C call_cases -- --exact shared_storage_cases; done
     for n in 2 5 6 8 9 15 16; do echo == MUT=\$n; MUT=\$n $J; done
     echo == MUT=7; MUT=7 COBALTITE_CASES=$HIT $C hitachi_cases -- --exact hitachi_cases
     for n in 10 11 12 13 14; do echo == MUT=\$n; MUT=\$n COBALTITE_CASES=$FIL $C file_cases -- --exact file_cases; done" > "$L/T1257-logs/controls.log" 2>&1

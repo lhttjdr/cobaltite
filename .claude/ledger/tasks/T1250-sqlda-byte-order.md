@@ -11,7 +11,7 @@ claims: []
 branch: t1250-sqlda
 batch: 304
 progress: 75
-updated: 2026-12-31 01:43
+updated: 2026-12-31 01:54
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 21:03 → 2026-12-30 21:22 procobol engineer (code, return 2, paused by the user; mostly waiting for the design)
 - 2026-12-30 23:44 → 2026-12-30 23:55 feasibility-checker (design after the code return, P31 and P32; PM decision for 3.0 and later; 11 min)
 - 2026-12-31 01:30 → 2026-12-31 01:43 feasibility-checker (design return 3, 6 findings; 13 min)
+- 2026-12-31 01:50 → 2026-12-31 01:54 feasibility-checker (design return 4, 6 findings; 4 min)
 
 ## Log
 
@@ -51,6 +52,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
   - Next: 1. P31 waits for the commit of the design author (length of 448 and 456 by release), none yet; 2. code it, Rust and Java, cases, guide in three languages, evidence; OSD-038 and the page still have the old remedies for HiRDB; 3. docs, rules and check by local-run; 4. submit at the gate; 5. "Pool" below after the review.
 
 - 2026-12-31 01:43 feasibility-checker: design return 3 corrected in 1540e0cab (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv). 1: SX 2.2 SP1 dbdata.htm and classic/dbdata.htm of SX 4.0 SP2 give 454/455 for fixed-length character, no 452, no 492 (bigint 484); the remedy of USQ143 is by release group: 454 in SX 2.2 and in NE 4.0/5.0, SX 4.0 SP1/SP2, SX 5.0 (table of SX 4.0 SP2); 452 in the other settled releases and (ours, Table 33 of Db2 guide) before SX 2.0; new row OSD-059 and rows OSD-055/056; matrix has a cell for every release of releases/MF.toml (53) and GC. 2: design.tsv line 22 corrected. 3: edges run on main built binary for all 53 releases and MF alone: 768 for 3 in each, log ~/.cobaltite/scratch-moved/T1250/design2/edges.log. 4: OC 4.1 fhsqld.htm (no table), NE 3.0/3.1 dbdtyp.htm. 5: Who is affected rows split HiRDB/no precompiler; Words: HiRDB replaces the whole tail (no 484, 452, MOVE 0); OSD-038/042. 6: COBOL-3.2 (level 10) in the releases before SX 2.0. docs 11/11 (design2/docs-r3c.log). Not compiled or run with the new code.
+
+- 2026-12-31 01:54 feasibility-checker: design return 4 corrected in b999eb63a (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv). 1: 454/455 taken as fixed-length character in in_sqlda/inSqlda as 452/453 and in is_string/CobolDescription.isString; Descriptor fixed_length_code; new row OSD-060 runs the 454/455 remedy in SX 2.2, SX 4.0 SP2 and 12.0 (fnw ESQL-CHAR-FIXED). 2: messages select even/odd by fixed_length_code and the parity of the refused SQLTYPE (453/455 for 449/457); row OSD-061. 3: USQ142 length message and the no-precompiler row follow the release group when the rules are Micro Focus (452/453 for Db2 and GC); row OSD-062. 4: SQL Option Help rhsqda04.htm of SX 4.0 SP2 and 5.0 is SQL Option/XDB, not OpenESQL (dbintr.htm names the three preprocessors separately); not in the OpenESQL table (408 for LONG VARCHAR, 454/455 at SX 2.2/4.0 SP2). 5: COBOL-3.2 and levels before OC 4.1 have no page; nearest fhsqld.htm of OC 4.1, ours. 6: design.tsv line 27 attribution fixed (own tables, 454 group ours by SX 4.0 SP2, before SX 2.0 Table 33); MF:NE-5.1 token named in page, OSD-055/059, matrix. docs 11/11 (design2/docs-r4.log); matrix has rows for 454 acceptance (tried on main: not supported: SQLTYPE 454) and the USQ142 length message. Not compiled or run with the new code.
 
 ## Pool
 

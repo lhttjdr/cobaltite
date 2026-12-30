@@ -11,7 +11,7 @@ claims: []
 batch: 304
 branch: t1268-places
 progress: 35
-updated: 2026-12-31 01:05
+updated: 2026-12-31 01:20
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-30 23:40 → 2026-12-31 00:10 design, return 3 (internal-designer, 30 minutes)
 - 2026-12-31 00:15 → 2026-12-31 00:45 design, return 4 (internal-designer, 30 minutes)
 - 2026-12-31 00:50 → 2026-12-31 01:05 design, return 5 (internal-designer, 15 minutes)
+- 2026-12-31 01:10 → 2026-12-31 01:20 design, return 6 (internal-designer, 10 minutes)
 
 ## Log
 
@@ -40,3 +41,4 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - 2026-12-31 00:10: return 3 findings 1-7 answered in 9a1764a9e (koopa-rs-t1268-places): What the guide gets lists every run remark and the constant refusals in docs/using/data-descriptions.md en/zh/ja; graph guide older-version names the six any-today NoUse places; PIC open now any and form with the name looked up; GC CALL ADDRESS OF PROGRAM is as today (351 right, 28 any meant) and 14 address rows have pages or ours; WRITE/SEND AFTER ADVANCING row text fixed to read; 7 acceptFromWindow and 2 Hitachi SET moved to becomes open (17 open then, 177 open); rule-against-rows.log applies the rule to every T1268 row, open places say why form cannot be run; round3-check.log, round3-pages.log; docs tests 11/11
 - 2026-12-31 00:45: return 4 findings 1-5 answered in 61af99356 (koopa-rs-t1268-places): ADVANCING of WRITE/SEND is writeStatement/identifier and sendStatement/integer (read, matrix row 142), not mnemonicName; DFL-1079 and the guide row removed and answers-by-page rows 434/592 corrected; DFL-1076 expected labelled for the 8 programs; PIC/LOCALE guide row added (DAT001 for a MOVE to N gone, undefined N told); INVOKE NAMED B guide row removed; NoUse counts 27 in all, 8 with a use/any today (6 any + 2 write; the 2 read were the lines Ref, other places); round3-check and rule-against-rows regenerated; docs tests 11/11
 - 2026-12-31 01:05: return 5 findings 1-3 answered in 04ea83247 (koopa-rs-t1268-places): ACCEPT FROM WINDOW target A is any too (any:A, any:B and form; all win-* forms run); PIC/LOCALE guide row split by dialect (DEPENDING ON GC; LOCALE SIZE GC, ILE, Hitachi, ISO 2002+; DAT001 for MOVE to N gone after any:N, undefined N told); matrix citations fixed (INVOKE USING NAMED RDS-022/RDS-025; send/write mnemonicName RDS-029); round3-check.log regenerated with ILE/ISO syntax; docs tests 11/11
+- 2026-12-31 01:20: return 6 only point answered in 190d38512 (koopa-rs-t1268-places): LOCALE SIZE guide row and matrix row 1267 now tell DAT003 for a read of N elsewhere unset (ILE, Hitachi, ISO 2002+; GC none) disappearing after any:N; round3-check.log shows the runs; docs tests 11/11

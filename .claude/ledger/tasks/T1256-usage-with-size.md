@@ -2,7 +2,7 @@
 id: T1256
 title: "Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise"
 short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 6
@@ -13,7 +13,7 @@ claims: []
 batch: 304
 actual_min: 144
 progress: 95
-updated: 2026-12-31 00:10
+updated: 2026-12-31 02:20
 ---
 
 ## Brief
@@ -26,8 +26,10 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (25 min; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
 - 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
+- 2026-12-31 01:54 → (open) runtime-engineer
 
 ## Log
+- 2026-12-31 01:54 runtime-engineer: took over after the code return; uncommitted fixes of the previous author carried in t1261-rm; running tests on i-0bdd70cc7698a390e
 - 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)
 - 2026-12-30 18:43 task-investigator: study handed in: studies/T1256.md (T1253: section 9), selfcheck/T1256-matrix.tsv (371 cells), T1256-points.md. Slices A to F, 8.5 h for both. Progress 10 % = loop 0 of 4. Open: web search for decisions 2 and 4 (no browser in this session)
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
@@ -42,6 +44,8 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 21:20 open: programs of usage_bytes_cases.txt for UBY-021 to 026, 033, 036, 055, 090 to 096; marks and tests in usage-bytes.tsv; UBY-031 (a result of COMP is not done yet) and the UDT079 lines of design/usage-bytes.md; guide, option-effects, execution, graph-export and compatibility in three languages; T1256-code.tsv. Helper: ~/.cobaltite/scratch-moved/T1256-code/go.sh <tree> <log> <command>
 - 2026-12-30 23:43 semantics engineer: resumed on t1261-rm after the T1261 commit. mq.rs:588 one more None; check of the workspace clean with no warnings (check2.log). Cases UBY-021 to 026, 033, 036, 055, 090 to 096 written; table marks and tests; UDT079 replaced by COBCH1804 in design/decision and rows 074/076; options.md en/zh/ja, execution.md, graph-export en/zh/ja, guide other-results en/zh/ja (rows and sections with the three examples and messages); T1256-code.tsv whole; docs and design_cases green locally (docs-local.log). Tests on pool (tests1): 15 of 19 usage_bytes pass; fixed from the log: XX/XX MOVE takes 1234; COBSQL template gets own SQLCA and lines within 72; release test 2.2/3.0 parse and --strict refuses with came-with warning (row 097 and design corrected); prototypes message now names both usages as written (called_as.rs); UBY-091 java refuses with the same words (mark yes, no not yet line); rows 055/091 test column exact path. Rerunning: tests3.log. Progress 75 % = code compiles, UDT079 and docs done, tests and marks on the pool
 
+- 2026-12-31 02:05 runtime-engineer: return corrections in t1261-rm: T1256 usage_and_bytes signed integer (0/17/-1 from level 78 and $SET CONSTANT 17), Comp::Decimal message names the rule, COMP"BINARY" resets decimal in mf.rs, GC COMP-X program test, GEN-SQLCA (2) SQLCODEs, UBY-020 second part; T1261 guide sentences en/zh/ja, semantic-rules, reader list, p15 criterion, UBY-014 full record/status; docs 11/11 local; pool run on new machine
+- 2026-12-31 02:20 runtime-engineer: committed 480b7ce95 on t1261-rm (on ed662c579). Pool targeted tests on i-070cb90864e39463f (run4.log): comp_decimal_by_the_rule 1 passed, numbers_of_bytes_which_cannot 1 passed, guide_on_the_number_of_a_group 1 passed; docs 11/11 local. Precheck base ed662c579 running
 ## Result
 
 - Commit ed662c579 on t1261-rm (on T1261 4e14341ce, base f926dbb54): usage_bytes beside Usage and binary_repr; level 78 and CONSTANT numbers, COBCH1804/COBCH1803, UDT046; USQ144/145; texts in a group DISPLAY; prototype conformance by word and bytes with messages naming both usages; --strict refuses the form at 2.2/3.0 with the came-with warning; graph and Java; cases UBY-021 to 026, 033, 036, 055, 090 to 096; table marks and tests; UDT079 replaced by COBCH1804; guide, options, execution, graph-export, compatibility, evidence, reference README/SHA256SUMS/editions.

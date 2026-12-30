@@ -75,3 +75,35 @@ test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
 test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
 test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 251.53s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.24s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 15.33s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.87s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_other_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 80.74s
+
+==CLI-DONE
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 0 Non-cacheable calls 4 
+exit=0

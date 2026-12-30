@@ -10,9 +10,10 @@ depends: []
 claims: []
 branch: t1194-sql
 batch: 304
-progress: 95
+progress: 100
+actual_min: 238
 commits: [46136c306]
-updated: 2026-12-31 01:42
+updated: 2026-12-31 01:55
 ---
 
 ## Brief
@@ -25,7 +26,8 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
-- 2026-12-30 22:47 → (open) procobol-engineer (resumed after the pause; T1194 and T1260 in this time)
+- 2026-12-30 22:47 → 2026-12-31 00:13 procobol-engineer (86 min; resumed after the pause; T1194 and T1260 in this time)
+- 2026-12-31 01:32 → 2026-12-31 01:55 procobol-engineer (23 min; after the session restart: precheck re-run, gate submissions)
 
 ## Log
 
@@ -43,7 +45,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 23:14 procobol-engineer: compile check (cli with oracle) and docs tests (5+3+3) green in the pool; local-run docs and check description/java/cli green. Tests 1-7 running in the pool; after they are green commit and precheck, then submit T1194.
 - 2026-12-30 23:39 procobol-engineer: first pool run green for cobaltite-plsql + cobaltite-description (111) and compile/format/rules; interp sql 3 of our failures fixed in tests: PCN-068 expected +00002 for PIC S9(4); PCN-018/034 repeated answer; guide RATE VALUE 0 in three languages; our SQLDA test needed OCCURS 1 TIMES. After that the targeted interp and Java tests pass (tests2/tests3 logs). Java sql needed the base fix of Cobol.java:307 from 32829f0ba (T1221); 5 base reds of the trial tree remain (T1192 dynamic_statements, T1212 GI x2 + with_for_one_item, flow_trace the_graph). Oracle suites running.
 - 2026-12-31 00:12 procobol-engineer: commit 46136c306 in t1194-sql (both tasks). Oracle green: 9 oracle.rs tests (prepared CALL including PCN-072 to PCN-074 after the line-length/rounding test fixes, not-told, java prepare, answers, Java db, T0526, T0662, usq051, statements, samples) and the plsql suite 144 passed (both databases). Logs in selfcheck/T1194-logs (tests, unit, suites; raw oracle logs). precheck 24a158179: commit/text/check/clippy/rules ok; results red only on trial-base changes (331 programs); tests step red only on trial-base reds (T1192 dynamic_statements, T1212 GI x2 and with_for_one_item); own rows green. Submitted T1194 code at the gate.
-- 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log.
+- 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log and selfcheck/T1194-logs/precheck-base-reds.log: `precheck of 46136c306 against 24a158179: FAILED: results tests (1106 s); commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED`. results: 331 programs differ only on the trial base; tests: interp sql 502 passed, 4 failed (T1212 GI x2 and with_for_one_item, T1192 dynamic_statements), java lib names from the trial T1221/T1125 code, java sql 544 passed, 5 failed (the same four + T1192 comments password). Own tests green; precheck-base-reds.log has the full block.
 
 ## Result
 

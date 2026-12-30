@@ -723,3 +723,17 @@ CALL	RETURNING R; header RETURNING an item of WORKING-STORAGE	MF; RM; IBM; GC; F
 CALL	ENTRY "E" COPY missing	MF; IBM	check, unknown	new	CAL002, false	RIF-096
 CALL	CALL "SUB" USING COPY missing	MF; RM; IBM; GC	unknown	new	nothing told	RIF-097
 CALL	USING A; header written by the translator of CICS; USING ANY; USING P REPEATED	IBM; MF	PASSES, unknown	new	nothing told	RIF-099
+CALL	RETURNING or GIVING on both sides	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown	new	one PASSES from program to CALL	RIF-053, 105
+CALL	RETURNING or GIVING on both sides	ISO:2002; ISO:2014; ISO:2023 with MF rules	PASSES, unknown	new	one PASSES from program to CALL	RIF-104
+CALL	CALL USING A RETURNING R; header COPY missing	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown, check	new	no PASSES; parameter once; missing copybook alone	RIF-079
+CALL	CALL with phrase, header without; GIVING Q alone; header RETURNING; GOBACK; STOP RUN	ISO:2002; ISO:2014; ISO:2023 with IBM rules	PASSES, unknown, check, USES, REACHES	new	as IBM: parameter; CAL002 status 0; no next-call; GOBACK no read; STOP RUN read	RIF-059, 066, 086, 087, 088, 092, 093, 094
+CALL	source IBM, ILE, Fujitsu, Hitachi with MF rules standing in	PASSES, unknown, check	new	one PASSES to CALL; parameter; CAL002 status 0; no next-call	RIF-104
+CALL	source ACU, TANDEM with IBM rules standing in	PASSES, unknown, check, USES, REACHES	new	none and parameter; CAL002 status 0; GOBACK reads RETURN-CODE	RIF-105
+CALL	dialect ibm rules MF; syntax IBM rules MF	PASSES, unknown, check	new	MF as before; syntax IBM: Back one PASSES	RIF-106
+LINK, XCTL	COMMAREA(A); header COPY missing	IBM	PASSES, unknown	new	no PASSES; parameter	RIF-084, 100
+LINK, XCTL	no COMMAREA; header COPY missing	IBM	PASSES, unknown	new	nothing told	RIF-101
+CALL	USING BY CONTENT A; USING OMITTED; USING A OMITTED; header COPY missing	IBM; MF	PASSES, unknown	new	parameter for BY CONTENT A and A OMITTED; nothing for OMITTED	RIF-102
+ENTRY	ENTRY "SUB" USING P GIVING Q; ENTRY "SUB" GIVING Q; CALL USING A	RM	PASSES, unknown, check	new	no PASSES; CAL002 status 0	RIF-103
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING, USING and GIVING; rules MF or IBM standing for RM, GC, ISO:1985	USES, REACHES	new	read	RIF-086
+GOBACK, EXIT PROGRAM	RETURN-CODE; header GIVING alone; rules MF or IBM standing for RM, GC, ISO:1985, ACU, TANDEM	USES, REACHES	new	read	RIF-089
+CALL, GOBACK	STOP RUN reads RETURN-CODE; ISO:2002; ISO:2014; ISO:2023 rules IBM	USES, REACHES	new	read	RIF-088

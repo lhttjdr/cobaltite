@@ -34,6 +34,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 23:41 feasibility-checker: design corrected for P23/P24, 5ed77a945: JVMCLASSPATH never at 2.3 to 2.3 U2 (GUID-1DEEB8CC), treated never for 2.1 to 2.2 and 5.0 to 10.0, first-line from 11.0; DOTNET, ILGEN, JVMGEN never (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670); LIST/PRINT by form (plain any, destination or () never by form, PRT003 warning), 74 entries, rows MDR-615 to 618, MDR-625; docs corrections in design. Dimension added to matrix: release of page, form of directive. docs tests green (design_cases 5, docs_contents 3, manual_pages 3). No product code.
 - 2026-12-31 00:08 feasibility-checker: design review round 3 RETURN R1-R9 addressed, 040e0d0fd: NLS-CURRENCY-LENGTH added (75 entries: 35 first-line, 17 initial, 23 never; exception list for SOURCE-ENCODING/CICSECM/COBOLDIR/COPYPATH/REWRITELS and six unknown pages); JVMCLASSPATH and JVMGEN 12.0 marked ours; exact PRT003 payload and WB2/WB3; MDR-487/612/613 defect with page result and columns fixed; rows MDR-615 to 619, MDR-620/624/625 counts; matrix release/form cells, NOILCLR, NLS, between-program and 2.2 cells, summary counts; guide rewritten en/zh/ja (52/23, no RETRYLOCK promise, NOJVMCLASSPATH both places, NLS, corrected releases, quoted message/example); design.tsv rewritten and cause line; R9 binding appended to T1195-code.tsv. docs tests green (design_cases 5, docs_contents 3, manual_pages 3), log design-round3-docs.log. No product code.
 - 2026-12-31 01:33 feasibility-checker: design review round 4 RETURN R10-R12 addressed, b7ef26d10: default MF labelled VC-12.0 (27 initial at VC-11.0; design line 74, design.tsv lines 7/32); NLS-CURRENCY-LENGTH entry since.VC-2.3 initial (before 2.3 as today, taken silently), 2.1/2.2 cells added to matrix and MDR-619, MDR-620 release scope (JVMCLASSPATH 11.0, NLS 2.3); matrix VC-12.0 rows for NOJVMCLASSPATH and NOJVMGEN say ours (rows 1732/1733/1766/1767/1797). docs tests green 11/11, log design-round4-docs.log. Two cause lines in design.tsv. No product code.
+- 2026-12-31 01:59 engineer: design b7ef26d10 passed round 5; code and docs brought in line: 75 entries (35 first-line, 17 initial, 23 never), JVMCLASSPATH/DOTNET/ILGEN/JVMGEN/NLS-CURRENCY-LENGTH, LIST/PRINT forms with empty-parens and form-level set, Setting::parenthesized and Directives::place_of, exact PRT003 payload, tests for MDR-615/616/618/619 and MDR-625, set-words.py (case/comment/form lines, 3,108 lines) and tsv regenerated, docs en/zh/ja, design rows. docs tests green 11/11. Pool run next.
 
 ## Affected
 
@@ -51,6 +52,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 23:25 → 2026-12-30 23:41 feasibility-checker (design correction) (16 min)
 - 2026-12-30 23:42 → 2026-12-31 00:08 feasibility-checker (design review round 3, R1-R9) (26 min)
 - 2026-12-31 01:25 → 2026-12-31 01:33 feasibility-checker (design review round 4, R10-R12) (8 min)
+- 2026-12-31 01:34 → (open) engineer (code after design pass)
 
 ## Notes for others
 

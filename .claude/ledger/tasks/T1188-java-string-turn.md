@@ -15,9 +15,9 @@ claims:
 batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
-progress: 85
-updated: 2026-12-31 01:42
-actual_min: 188
+progress: 95
+updated: 2026-12-31 01:52
+actual_min: 206
 commits: [cb7d294b5, 798837589, 15f83f3dc, 312bc4afc, 584511a56, 79987bb04]
 ---
 
@@ -33,7 +33,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 21:05 → 2026-12-30 21:19 java-engineer (14 min) (return of the code, round 1)
 - 2026-12-30 22:48 → 2026-12-31 00:04 java-engineer (76 min, returns 1 to 3)
 - 2026-12-31 00:05 → 00:15 java-engineer (10 min, return 4 wording; session restarted)
-- 2026-12-31 01:31 → 01:44 java-engineer (13 min, unit loop)
+- 2026-12-31 01:31 → 01:52 java-engineer (21 min, unit loop)
 
 ## Log
 
@@ -58,6 +58,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 23:09 java-engineer: B2 order made conditional on run.string-subscripts (once: delimiter first; in turn: item first, as interp strings.rs first and body); case calls-1727-p-gc added (run measured: a subscript of E is 0), row CALLS-1727 p extended, design sentence qualified. call_cases string_turn_cases and three_ways of string_turn_cases.txt: 112 of 112 programs compiled and in Java, 0 differ. Committed 15f83f3dc. Precheck against 4bc073078 started.
 - 2026-12-30 23:25 java-engineer: matrix row for two functions in turn added (CALLS-1727 p GC); code round 2 submitted at the gate; proof whole.
 - 2026-12-31 00:08 java-engineer: return 4 binding: other-results.md and design/string-subscripts.md say the eager-check shapes are such as (en/ja; zh already 例如); committed 79987bb04. Code review passed round 4.
+- 2026-12-31 01:52 java-engineer: precheck 79987bb04 against 4bc073078: commit/text/check/clippy/rules ok; tests FAILED (997 s) only base reds (CLI 58/5 base T1125/T1143/T1213, java lib looks 9/20 base Cobol.java:307/names Runtime); logs selfcheck/T1188-logs/precheck-base-reds.log, suites-base-reds.log, run1-partial-base-reds.log. Unit submitted at the gate (tests.log green 3+2+16+5+17+1, three_ways 118/118).
 - 2026-12-31 01:43 java-engineer: unit loop on 79987bb04. Pool commands 2-5 (narrow) green: call_cases table_and_cases/string_turn_cases/shared_storage_cases 3/3, file_cases 8 CHK 2/2, string_subscripts 16/16, strings_cases 5/5, strings_dialects 17/17, three_ways string_turn_cases 118/118 0 differ (selfcheck/T1188-logs/tests.log). Commands 5 (broad selection) and 6 (arithmetic_cases the_guide_on) red only base T1125/T1143 reds (suites-base-reds.log); command 1 java suite base red Cobol.java:307 javac -Werror (T1221 not in branch; run1-partial-base-reds.log, earlier run1-base-reds.log with temp fix shows 7/9 binaries and looks 16/19 green). docs/rules/text green.
 - 2026-12-31 00:04 java-engineer: return 3 fixed and committed as 584511a56: not-yet says STRING only and where Java checks eagerly (delimiter behind overflow, TRIM with POINTER not in target), names item or result of function, UNSTRING and STRING DELIMITED BY SIZE with unknown items go on; calls.md three kinds; other-results.md :96/:1408/:1514, compatibility :1250, string-subscripts.md :167 en zh ja; design and row 1730 aligned; cases calls-1730-size-mf, -unstring-mf status 0, calls-1730-function-upper-mf java stops with the result of the function is used...; guide test pins new sentences; code.tsv labels fixed. Pool: call_cases string_turn_cases 1/1, three_ways 118/118 0 differ; local docs/rules green; precheck text green.
 - 2026-12-30 23:50 java-engineer: return 2 fixed and committed as 312bc4afc: P1 the guide pages calls.md, other-results.md (:96 table, :1408, :1514) and the compatibility row :1250 tell the Java stop for characters not known in en, zh, ja; remedy now IF P > 0 (pinned in call_cases); P2 remedies as cases calls-1730-remedy-value-mf, -if-mf, -delimited-mf; binding 3 design sentence says functions which can end the run; binding 4 proof lines corrected. Pool: call_cases string_turn_cases 1/1, string_subscripts the_guide 1/1, three_ways string_turn_cases 115/115 compiled and Java 0 differ; local docs and rules green; precheck text green.
@@ -98,7 +99,8 @@ Counts expected: string_turn_cases 101 programs in three ways, CHK 8, no `kipped
 
 - Code: `can_fail`, `place_can_fail`, `takes_any_characters` in missing.rs; the five users in strings.rs; the target of STRING asks place_can_fail; with `once` the delimiter before its item, in turn the item first.
 - Tests: `string_turn_cases.txt` 118 programs, in run, compiled and Java: 0 differ (the three CALLS-1730 remedies and three cases of return 3 included); `looks.rs` (1730; 10 operands which never wait and 10 which do), two new cases in the guide test of string_subscripts.rs; rows CALLS-1727 n o p, CALLS-1730 b. Pool: call_cases string_turn_cases 1/1; three_ways of string_turn_cases 118/118 in three ways, 0 differ; file_cases 8/8 CHK; string_subscripts 16/16, strings_cases 5/5, strings_dialects 17/17.
-- Review 2 return (312bc4afc): all five points fixed; see log 23:50. Review 3 return (584511a56): claim and proof labels fixed; see log 00:04.
+- Review 2 return (312bc4afc): all five points fixed; see log 23:50. Review 3 return (584511a56): claim and proof labels fixed; see log 00:04. Code passed round 4; wording commit 79987bb04.
 - Pool reds outside this task: run1 is red on the base (Cobol.java:307 javac -Werror; with T1221's lock fix temporarily applied and reverted, 7 of 9 binaries passed and looks 16/19, files_and_calls 44/45; the 3 looks and 1 files_and_calls failures and the lib names test are base T1125/other trial reds). run5 red from base T1125 (3 stale `differences.tsv` lines of `looks.rs::the_guide` retired by 3020ed8b0, and `looks.rs::unknown_bytes_change_nothing_else` #6fcee379 MF / #4a5a5f19 GC, the `ADD 1 TO K E(5 / J)` program of its new test, both compiled and Java). run6 red from base T1143 (arithmetic_cases the_guide_on_numbers refuses ADD CORRESPONDING ... ON SIZE ERROR in Java).
+- Unit loop on 79987bb04: tests.log green (call_cases table_and_cases/string_turn_cases/shared_storage_cases 3/3, file_cases 8 CHK 2/2, string_subscripts 16/16, strings_cases 5/5, strings_dialects 17/17, three_ways string_turn_cases 118/118 0 differ); docs/rules/text green; precheck 79987bb04 commit/text/check/clippy/rules ok, tests red only base reds.
 - Precheck 15f83f3dc against 4bc073078: commit, text, check, clippy, rules ok; tests FAILED only by the base reds above. Logs: selfcheck/T1188-logs/tests.log, precheck-base-reds.log, run1-base-reds.log, cli-tests-base-reds.log, java-lib-base-red.log.
 - Open: point 4 of "For the reviewer" (B1 not yet: characters not known in an item which is present) is told in the guide and CALLS-1730 b; its cure is a design change. Outside the task, a wrong result of Java on main: FUNCTION REVERSE of a national item reverses the bytes, not the characters (functions.rs, `TextFunction::Reverse`; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log).
