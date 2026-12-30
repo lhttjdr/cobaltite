@@ -1,146 +1,68 @@
 pool-run: took i-0d1bd53cba1272875 (3 other runs there)
-    Blocking waiting for file lock on package cache
-    Finished `test` profile [optimized] target(s) in 0.30s
+pool-run: 3 builds are running (t1205-display-signs t0614-hitachi-run t0377-evidence ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.88s
+  Executable tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+    Finished `test` profile [optimized] target(s) in 0.09s
      Running tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
 
-running 5 tests
+running 6 tests
 test selection::selection_of_cases ... ok
 test rows_and_programs ... ok
-    Finished `dev` profile [optimized] target(s) in 0.16s
+    Finished `dev` profile [optimized] target(s) in 0.08s
 test example_of_the_guide_on_an_area_filled_in_part ... ok
 test check_and_lint_do_not_know_the_bytes ... ok
+test ways_out_of_the_guide_for_short_items ... ok
 test dli_cases ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.53s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.26s
 
-   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-    Finished `test` profile [optimized] target(s) in 22.73s
-  Executable tests/cics_options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/a634282b697295a0/out/cics_options-a634282b697295a0)
-  Executable tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
-  Executable tests/dli_and_screen_texts_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-interp/d30b069def6211ea/out/dli_and_screen_texts_in_source_encoding-d30b069def6211ea)
-  Executable tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c1433fe488eab129/out/micro_focus_conventions-c1433fe488eab129)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/cics_options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/a634282b697295a0/out/cics_options-a634282b697295a0)
-
-running 24 tests
-test item_not_placed_in_a_record_of_the_eib_dfhp4_address ... ok
-test gnucobol_unaddressed_argument_with_cics ... ok
-test nocicsecm_after_linkage_no_hrcdrhcdir9k ... ok
-test exec_dli_with_dli_apg_page_87_and_execdli_guid_32a6b455 ... ok
-test eib_to_a_described_routine_apr_pages_38_39 ... ok
-test charset_ebcdic_assign_numbers_and_keys_hrcdrhcdir1t ... ok
-test cicsecm_linkage_hrcorhcpre04_hrcdrhcdir9k ... ok
-test eib_field_and_bytes_before_it_apr_pages_38_39 ... ok
-test charset_ebcdic_link_and_xctl_to_described_hrcdrhcdir1t ... ok
-test cicsecm_function_hrcorhcpre02_hcomcmdeves009 ... ok
-test eib_field_passed_by_call_apr_pages_38_39 ... ok
-test eib_passed_by_call_refused_apr_pages_38_39 ... ok
-test charset_ebcdic_refused_hrcdrhcdir1t ... ok
-test charset_ebcdic_eib_hcomcmjclos027_apr_appendix_a ... ok
-test xopts_nolinkage_apg_pages_89_91 ... ok
-test nolinkage_call_and_link_apg_pages_89_91 ... ok
-test eib_passed_by_call_apr_pages_38_39 ... ok
-test unbounded_groups_which_commands_fill_hrlhlhpdf40f ... ok
-test nolength_apg_page_91_apr_page_10 ... ok
-test address_of_a_commarea_which_is_not_there_apg_pages_34_89 ... ok
-test eib_through_own_records_apr_pages_38_39 ... ok
-test charset_ebcdic_commands_as_in_ascii_hrcdrhcdir1t ... ok
-test unlisted_options_cobec1210_cobec1213_hrcorhcpre05 ... ok
-test eib_passed_outside_the_run_apr_pages_38_39 ... ok
-
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
-
-     Running tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
-
-running 22 tests
-test names_of_the_description_are_ascii ... ok
-test statuses_from_the_description ... ok
-test exec_dli_in_a_batch_program ... ok
-test chng_to_a_destination_which_is_not_ascii ... ok
-test get_next_goes_through_the_database ... ok
-test get_unique_and_get_next_in_parent ... ok
-test messages_of_a_transaction ... ok
-test changes_with_hold ... ok
-test names_which_are_not_ascii_name_nothing ... ok
-test the_pcb_when_the_program_starts ... ok
-test exec_dli_in_cics ... ok
-test the_aib_names_the_pcb ... ok
-test path_calls_and_command_codes ... ok
-test statuses_which_end_the_program ... ok
-test a_roll_back_forgets_changes_and_messages ... ok
-test what_the_description_needs ... ok
-test undefined_bytes_sent_by_exec_dli ... ok
-test what_is_refused ... ok
-test unbounded_groups_which_commands_fill_hrlhlhpdf40f ... ok
-test groups_with_occurs_depending_on_without_their_length_p_205 ... ok
-test keys_shorter_than_the_concatenated_key_udl004_sc18_7811_02_p_40 ... ok
-test returning_of_a_call_of_dli_uca040_hrlhlhpdf804_sc18_9698_01 ... ok
-
-test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
-
-     Running tests/dli_and_screen_texts_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-interp/d30b069def6211ea/out/dli_and_screen_texts_in_source_encoding-d30b069def6211ea)
-
-running 9 tests
-test ims_texts_with_sources_in_different_encodings_refused_guid_12d27cd2 ... ok
-test screen_keys_no_part_of_a_character_stays_guid_12d27cd2 ... ok
-test screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2 ... ok
-test screen_keys_refused_guid_12d27cd2 ... ok
-test screen_keys_in_the_encoding_of_the_source_hrlhlhpdf801 ... ok
-test ims_texts_messages_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
-test ims_texts_segments_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
-test ims_texts_refused_guid_12d27cd2 ... ok
-test ims_texts_message_length_counted_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
-
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
-
-     Running tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c1433fe488eab129/out/micro_focus_conventions-c1433fe488eab129)
-
-running 31 tests
-test national_items_after_returning_are_refused ... ok
-test the_item_of_returning_in_recursive_programs_hrlhlhdpf602_hrlhlhpdfx02 ... ok
-test call_as_before_level_12_hrlhlhpdf804 ... ok
-test returning_address_of_with_1024_uca020_hrlhlhpdf804 ... ok
-test the_item_of_returning_is_read_and_shared_hrlhlhdpf602_hrlhlhpdf307 ... ok
-test object_references_with_the_standard_convention_hrlhlhpdf620s008 ... ok
-test invoke_returns_edited_items_and_shares_them_hrlhlhdpf602_hrlhlhpdf907 ... ok
-test headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51 ... ok
-test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
-test methods_and_cics_with_1024_uca021_hrlhlhpdf90d ... ok
-test returning_is_the_first_parameter_hhmxchmixl19_hrcdrhcdir2m_rmz1742952253454 ... ok
-test entry_callback_of_a_program_with_1024_uca021_clentr08 ... ok
-test status_of_the_run_not_comp_5_of_another_size_uca041_hrlhlhpdfc06_hrlhlhpdf907 ... ok
-test returning_of_x_af_uca040_hrclrhcall6w_hrlhlhpdf804 ... ok
-test nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557 ... ok
-test other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205 ... ok
-test mnemonic_names_of_call_convention_hrlhlhpdf205_hrlhlhdpf602 ... ok
-test described_programs_give_items_of_any_type_with_1024_sjz1742952238557 ... ok
-test nonnumeric_returning_in_a_header_with_the_standard_convention_hrlhlhdpf602_hrlhlhpdf620s007_guid_96d1ff11 ... ok
-test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
-test calls_by_name_pointer_and_entry_with_1024_hrlhlhpdf804_hrlhlhpdf902 ... ok
-test returning_in_one_program_only_uca018_hhmxchmixl19 ... ok
-test nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602 ... ok
-test object_reference_after_returning_of_a_prototype_hrlhlhdpf602_hhmxchmixl19_hrlhlhpdf620s008 ... ok
-test other_convention_in_the_called_program_uca019_hrlhlhpdf804_hrlhlhdpf602 ... ok
-test routines_of_the_run_time_system_with_1024_uca021_iik1742952253329 ... ok
-test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
-test nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_hrlhlhpdf620s008 ... ok
-test nonnumeric_returning_in_a_header_with_a_prototype_of_1024_sjz1742952238557_hrlhlhdpf602 ... ok
-test returned_object_is_checked_in_the_first_argument_hhmxchmixl19_hrlhlhpdf620s008 ... ok
-test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
-
-test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
-
+pool-run: 3 builds are running (t1205-display-signs t0614-hitachi-run t0377-evidence ); waiting
+pool-run: building now
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 5.67s
-  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
-    Finished `test` profile [optimized] target(s) in 0.12s
+    Finished `test` profile [optimized] target(s) in 0.95s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 7 tests
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test address_cases ... ok
+test name_letters_cases ... ok
+test linkage_part_cases ... ok
+test call_cases has been running for over 60 seconds
+test call_cases ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.09s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
      Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
 
 running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.10s
-12 of 585 cases (COBALTITE_CASES)
-test compiled_programs_do_what_run_does ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2 ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.46s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.65s
 
-pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 1 Non-cacheable calls 5 
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 24.97s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+
+running 6 tests
+test java_refuses_ims ... ok
+test java_refuses_mq_q101640_ ... ok
+test java_refuses_opentp1_pcbl0114 ... ok
+test java_refuses_openesql_through_odbc_bcj1764777205979 ... ok
+test database_and_its_session_read_the_same_in_rust_and_java ... ok
+test numbers_with_too_many_digits_t0653 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.26s
+
+pool-run: sccache: Compile requests 5 Cache hits 1 Cache misses 1 Non-cacheable calls 3 

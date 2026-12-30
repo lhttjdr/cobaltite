@@ -2,7 +2,7 @@
 id: T1141
 title: MQI, DL/I and OpenTP1: only the bytes a CALL names have to be known (BufferLength, segment length)
 short: DL/I：只检查实际用到的字节
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2.5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1141-dli-bytes
 branch: t1141-dli-bytes
 depends: [T1009]
 claims: []
-progress: 80
+progress: 100
 batch: 302
 ---
 
@@ -22,6 +22,8 @@ By reading (T1009): MQPUT, MQGET, DL/I and OpenTP1 need their arguments known wh
 Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within the item no longer gives the buffer away.
 
 ## Log
+
+- 2026-12-30 14:38 runtime-engineer: return 1 answered, 7a784c4ea (on af35e0a2a of the designer): U1 to U5, C4, a line each in selfcheck/T1141-code.tsv.
 
 - 2026-12-30 14:34 internal-designer: words of the design corrected after the coder's findings, commit af35e0a2a. DLI-022: 001AAA is right by IMS13 218 and 220 (F and L disregarded at the root level); 002BBB of the program is W6 of studies/T0902.md (T1183), now row DLI-194, defect; the two programs dli-022-*-codes expect 002BBB and should not use L.
 
@@ -48,15 +50,13 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 - 2026-12-30 13:52 → 13:57 internal-designer (correction after review 1)
 - 2026-12-30 14:28 → 14:34 internal-designer (words corrected)
 - 2026-12-30 14:02 → 14:27 runtime-engineer (code of slice A, 25 min)
+- 2026-12-30 14:32 → 14:38 runtime-engineer (return 1 of the code, 6 min)
 
 ## Result
 
 Slice A: commit f9e78bfc1 on t1141-dli-bytes (main of 13:59 merged, 5a2406db6). Accessor proved in compiled programs by the first build (DLI-008, 010).
 
-For the designer (not changed by the engineer):
-- DLI-022 says 001AAA for `*N-LFUV`; IMS13 218, 219, 225 give 002BBB, as main does. The case has 002BBB.
-- DLI-115, 117, 119, 180, 181 and "The accessor" quote `A(1:n) is used`; the program says `A is used`, as every statement does for a part.
-- "Purpose and limits": Java translates a CALL with the name in an item (IBM) and one with an own program CBLTDLI; there it refuses `ims` when the run starts. MF programs are refused for `passing on IOPCB, a formal parameter which can be omitted` first.
+Return 1: 7a784c4ea. DLI-022 no longer shows a segment: L is disregarded at the root level (IMS13 220), so the program is wrong there, DLI-194 (finding W6, T1183). The design was right; the engineer had read p. 219 only.
 
 ## Notes for others
 
