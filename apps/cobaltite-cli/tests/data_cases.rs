@@ -980,7 +980,8 @@ struct Way {
     told: String,
 }
 
-/// `run`, `compile` with its program, and `java` with its classes for `M.cbl` in free format and the files beside it.
+/// `run`, `compile` with its program, and `java` with its classes for `M.cbl` in free format and the files beside it, of which `in.toml`
+/// is the description of the input.
 fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way> {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
@@ -993,11 +994,12 @@ fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way>
         let told = [made, ran].into_iter().flatten().map(|o| text(&o.stderr)).collect();
         Way { name, is_made: made.is_none_or(|m| m.status.success()), status: last.status.code(), out: text(&last.stdout), told }
     };
-    let mut all = vec![of("run", None, Some(&cobaltite(&["run"])))];
+    let input = files.iter().any(|(file, _)| *file == "in.toml").then_some("in.toml");
+    let mut all = vec![of("run", None, Some(&cobaltite(&[&["run"][..], &input.map_or(vec![], |i| vec!["--input", i])].concat())))];
     match native::options() {
         Ok(native) => {
             let made = cobaltite(&[&["compile", "-o", "program"], &native.iter().map(|o| &**o).collect::<Vec<_>>()[..]].concat());
-            let ran = made.status.success().then(|| Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+            let ran = made.status.success().then(|| Command::new(folder.join("program")).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
             all.push(of("compiled", Some(&made), ran.as_ref()));
         }
         Err(why) => eprintln!("Skipped: compiled programs: {why}."),
@@ -1007,7 +1009,7 @@ fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way>
         let files: Vec<PathBuf> = fs::read_dir(folder.join("j")).unwrap().map(|e| e.unwrap().path()).collect();
         let classes = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "j"]).args(&files).current_dir(&folder).output().unwrap();
         assert!(classes.status.success(), "{}", shown(&classes));
-        Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+        Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
     });
     assert!(made.status.success() || fs::read_dir(folder.join("j")).unwrap().next().is_none(), "{name}: java wrote something");
     all.push(of("java", Some(&made), ran.as_ref()));
@@ -1110,6 +1112,28 @@ fn a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// CALLS-1440: a program links to itself, and the COMMAREA comes from a copybook in the block (docs/using/input/procobol-options.md, "The same holds in
+/// EXEC CICS"). Each LINK gets new storage (docs/execution/cics.md), so W of the second run is not the COMMAREA, which is W of the first one.
+#[test]
+fn a_link_to_itself_has_new_storage() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(8) VALUE \"ABCDEFGH\".\nLINKAGE SECTION.\n01 DFHCOMMAREA PIC X(8).\nPROCEDURE DIVISION.\n\
+        IF EIBCALEN = 0\nMOVE \"12345678\" TO W\nEXEC CICS LINK PROGRAM(\"M\")\nCOPY CA.\nEND-EXEC\nDISPLAY \"[\" W \"]\"\nELSE\nDISPLAY \"<\" W \">\"\nMOVE DFHCOMMAREA(3:6) TO W(1:6)\nDISPLAY \"<\" W \">\"\nEND-IF\nEXEC CICS RETURN END-EXEC.\n";
+    let files = [("M.cbl", source), ("CA.cpy", "COMMAREA(W)\n"), ("in.toml", "format = 1\n[cics]\n")];
+    for dialect in ["MF", "IBM"] {
+        for way in in_each_way(&format!("link-to-itself-{dialect}"), &files, &["--dialect", dialect, "--preprocess"]) {
+            let refused = match way.name {
+                "run" => {
+                    assert_eq!((way.status, way.out.as_str()), (Some(0), "<ABCDEFGH>\n<345678GH>\n[12345678]\n"), "{dialect}: {}", way.told);
+                    continue;
+                }
+                "compiled" => "not supported when compiling: M is used in a program which LINK started, while its storage has the COMMAREA of a link level",
+                _ => "not supported in Java: EXEC CICS",
+            };
+            assert!(way.status != Some(0) && way.told.contains(refused) && !way.told.contains("URR061"), "{dialect} {}: {:?} {}{}", way.name, way.status, way.out, way.told);
+        }
+    }
 }
 
 fn each_in_every_way(file: &str) {

@@ -178,7 +178,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
 }
 
 /// The rows on blocks of EXEC SQL, whose refusal the graph has among the warnings of the unit; not that of an entry.
-const GRAPH_TELLS: [&str; 7] = ["PHC-102", "PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
+const GRAPH_TELLS: [&str; 10] = ["PHC-102", "PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075", "PHC-120", "PHC-122", "PHC-125b"];
 
 /// `check` and `lint` of the programs of OLDCOPY find nothing wrong where the program runs, and tell what refuses the others: a point
 /// as a warning. The graph has the refusals of a point among the warnings of the unit, and nothing of OLDCOPY for the others.
@@ -266,7 +266,7 @@ fn every_row_has_its_program() {
 fn a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("told-once-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    let is_refused = |c: &Value| c["told"].as_str().is_some_and(|t| t.contains("does not read") || (text(c, "id") >= "PHC-070" && text(c, "id") < "PHC-090" || ["PHC-102a", "PHC-102c", "PHC-106a", "PHC-106b", "PHC-109a", "PHC-109b"].contains(&text(c, "id"))) && !c["shows"].is_array());
+    let is_refused = |c: &Value| c["told"].as_str().is_some_and(|t| t.contains("does not read") || (text(c, "id") >= "PHC-070" && text(c, "id") < "PHC-090" || ["PHC-102a", "PHC-102c", "PHC-106a", "PHC-106b", "PHC-109a", "PHC-109b", "PHC-120a", "PHC-122a", "PHC-122b", "PHC-125b", "PHC-125c"].contains(&text(c, "id"))) && !c["shows"].is_array());
     let refused: Vec<Value> = cases().into_iter().filter(|c| text(c, "id").starts_with("PHC-") && is_refused(c)).collect();
     assert!(refused.len() > 80, "{}", refused.len());
     let faults: Vec<Vec<String>> = parallel::each(&refused, || (), |_, case| {
@@ -456,6 +456,25 @@ fn words_of_blocks_are_no_statements_13_4_4() {
     let manifest = fs::read_to_string(work.join("graph/manifest.json")).unwrap();
     assert!(o.status.success() && !manifest.contains("Missing copybook") && !manifest.contains("Could not parse"), "{manifest}");
     let _ = fs::remove_dir_all(&work);
+}
+
+/// PHC-120: a copybook with a whole block of LOB COPY (Programmer's Guide 26, 13.4.4), checked alone: nothing is told, as the block can be
+/// read alone (docs/using/source-units.md), and COPY is a word of it.
+#[test]
+fn a_copybook_with_lob_copy_alone_13_4_4() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lob-copy-alone-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    write(&cases().into_iter().find(|c| text(c, "id") == "PHC-120b").unwrap(), &folder);
+    for command in [&["check"][..], &["check", "--json"], &["lint"]] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "LOBS.cpy"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let (out, err) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(o.status.code() == Some(0) && err.is_empty(), "{command:?}: {:?} {out}{err}", o.status.code());
+        match command.contains(&"--json") {
+            true => assert_eq!(serde_json::from_str::<Value>(&out).unwrap()["diagnostics"], serde_json::json!([]), "{out}"),
+            false => assert_eq!(out, "", "{command:?}"),
+        }
+    }
+    let _ = fs::remove_dir_all(&folder);
 }
 
 /// Without --preprocess (PHC-108): a COPY statement in a block stops the program with each precompiler, by the page of Pro*COBOL

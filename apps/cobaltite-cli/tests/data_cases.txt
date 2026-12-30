@@ -14471,3 +14471,55 @@ END PROGRAM "sub".
 xyz
 --- items
 REC=3
+=== DAT-900 ODOSLIDE: a copybook with a record whose TAIL is behind OCCURS DEPENDING ON is copied twice with other names, and one TAIL is moved to the other (HRLHLHPDF40F (ED 2.1 en))
+--- options --preprocess
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+$SET ODOSLIDE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    COPY CNT REPLACING ==:P:== BY ==A==.
+    COPY CNT REPLACING ==:P:== BY ==B==.
+PROCEDURE DIVISION.
+    MOVE 2 TO A-N
+    MOVE 4 TO B-N
+    MOVE "xyz" TO A-TAIL
+    MOVE A-TAIL TO B-TAIL
+    DISPLAY A-TAIL B-TAIL
+    GOBACK.
+--- file CNT.cpy
+01 :P:-REC.
+   05 :P:-N PIC 9.
+   05 :P:-T PIC X OCCURS 1 TO 5 DEPENDING ON :P:-N.
+   05 :P:-TAIL PIC X(3).
+--- out
+xyzxyz
+--- items
+A-TAIL=3 B-TAIL=3 A-T=1 B-T=1 A-N=1 B-N=1
+=== DAT-901 the same without ODOSLIDE (HRLHLHPDF40F (ED 2.1 en))
+--- options --preprocess
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    COPY CNT REPLACING ==:P:== BY ==A==.
+    COPY CNT REPLACING ==:P:== BY ==B==.
+PROCEDURE DIVISION.
+    MOVE 2 TO A-N
+    MOVE 4 TO B-N
+    MOVE "xyz" TO A-TAIL
+    MOVE A-TAIL TO B-TAIL
+    DISPLAY A-TAIL B-TAIL
+    GOBACK.
+--- file CNT.cpy
+01 :P:-REC.
+   05 :P:-N PIC 9.
+   05 :P:-T PIC X OCCURS 1 TO 5 DEPENDING ON :P:-N.
+   05 :P:-TAIL PIC X(3).
+--- out
+xyzxyz
+--- items
+A-TAIL=3 B-TAIL=3 A-T=1 B-T=1 A-N=1 B-N=1

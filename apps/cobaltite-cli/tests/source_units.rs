@@ -1148,3 +1148,44 @@ fn a_program_contained_in_the_text_before_it_is_called_by_nobody() {
     let (of_ways, _) = f.json("check", "MF", &["--for", "run,compile,java", "m.cbl", "text.cbl"]);
     assert_eq!(of_ways.iter().filter(|d| d["text"].as_str().unwrap().contains("the text before ")).count(), 1, "{of_ways:?}");
 }
+
+/// PHC-120 to PHC-122: `format` of a block with the word COPY (Pro*COBOL Programmer's Guide 26, 13.4.4): a second one changes nothing, the text
+/// of the block stays, and the program ends and shows what it did before.
+#[test]
+fn format_keeps_a_block_with_the_word_copy_13_4_4() {
+    let rows: Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    for id in ["PHC-120a", "PHC-120b", "PHC-121a", "PHC-121b", "PHC-121c", "PHC-122a", "PHC-122b"] {
+        let case = rows.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
+        let files: Vec<(String, String)> = case["files"].as_object().unwrap().iter().map(|(name, lines)| (name.clone(), lines.as_array().unwrap().iter().map(|l| l.as_str().unwrap()).collect::<Vec<_>>().join("\n"))).collect();
+        let f = Folder::new(&format!("format-{id}"), &files.iter().map(|(name, text)| (&**name, &**text)).collect::<Vec<_>>());
+        f.write("in.toml", "format = 1\nname = \"x\"\n");
+        let options: Vec<&str> = case["options"].as_array().unwrap().iter().map(|o| o.as_str().unwrap()).collect();
+        let run = || f.command(&[&["run", "--dialect", "MF", "--preprocess", "--input", "in.toml"], &options[..], &["a.cbl"]].concat());
+        let words = || std::fs::read_to_string(f.0.join("a.cbl")).unwrap();
+        let block = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ").split_once("EXEC SQL LOB ").map(|(_, rest)| rest.split_once("END-EXEC").unwrap().0.to_string());
+        let (before, text) = (run(), words());
+        let format = ["format", "--dialect", "MF", "--sql", "oracle", "a.cbl"];
+        // A program with text which is not understood stays as it is (docs/using/formatter.md): not yet right for the name of a member with a
+        // period (FML-140) and for REPLACE OFF behind END-IF (FML-141, HRLHLHCOMP03); LOB DUPL is no statement before REPLACE makes it one.
+        let not_understood = match id {
+            "PHC-121a" => Some("11:34 \"cpy\""),
+            "PHC-121b" | "PHC-122a" => Some("15:20 \"OFF\""),
+            "PHC-121c" | "PHC-122b" => Some("12:21 \"LOB DUPL"),
+            _ => None,
+        };
+        let is_done = |done: &Done| match not_understood {
+            Some(at) => done.status == Some(1) && done.err.contains(&format!("not formatted, as the parser did not understand the text at {at}")) && words() == text,
+            None => done.status == Some(0),
+        };
+        let done = f.command(&format);
+        assert!(is_done(&done), "{id}: {done:?}");
+        let formatted = words();
+        assert_eq!(block(&formatted), block(&text), "{id}: {formatted}");
+        let done = f.command(&format);
+        assert!(is_done(&done), "{id}: {done:?}");
+        assert_eq!(words(), formatted, "{id}");
+        let after = run();
+        assert_eq!((after.status, &after.out), (before.status, &before.out), "{id}: {before:?} {after:?}");
+        assert_eq!(before.status == Some(0), case["shows"].is_array(), "{id}: {before:?}");
+    }
+}
