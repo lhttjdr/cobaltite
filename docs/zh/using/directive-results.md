@@ -247,8 +247,9 @@ $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 
 - **受影响的程序：** 以 `MF:LEVEL-8` 运行，没有 `DBSPACE`、`DBCS"2"`、`SAA`、`VSC2` 或 `COBOL370`，并且有 DBCS 项的程序；以及以 `MF:LEVEL-9` 运行，并带有 `NODBSPACE` 和 `MF"n"` 的程序（现在以 `NODBSPACE` 为准），或带有 `MF"7"` 或更低级别的程序（现在保持 `DBSPACE`）。
 - **所有产品：** 在 `NODBSPACE`、`NODBCS` 或另一个 `DBCS` 之后有不带值的 `VSC2`、`VSC2"4"`、`COBOL370"1"`、`COBOL370"2"`，以及从级别 12 起的 `ENTCOBOL`、`OS390` 或 `MVS`。它们设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L、HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y），所以现在 `SPACE` 是双字节空格，源程序中的双字节空格保持不变；原来以 `NODBSPACE` 为准。办法：把 `NODBSPACE` 写在它们之后。
-- **它们也设置 `DBCS`：** `VSC2` 设置 `DBCS"2"`，其他设置 `DBCS"3"`。含有 `PIC N`、`DBCS"3"` 并在其后有 `VSC2` 或 `VSC2"4"` 的程序原来可以运行，现在被拒绝，消息中有 `as PIC N and N literals of DBCS come with DBCS"3"`。办法：把 `DBCS"3"` 写在 `VSC2` 之后。
+- **它们也设置 `DBCS`：** `VSC2` 设置 `DBCS"2"`，其他设置 `DBCS"3"`。含有 `PIC N` 和 `VSC2` 或 `VSC2"4"` 的程序，如果前面有 `DBCS"3"`，或者没有写 `DBCS` 而 `DBCS"3"` 是默认值（在 Windows 上，HRCDRHCDIR2I；在 UNIX 上 `UDI007` 为 `unguaranteed` 时），原来可以运行，现在被拒绝，消息中有 `as PIC N and N literals of DBCS come with DBCS"3"`。办法：把 `DBCS"3"` 写在 `VSC2` 之后。
 - **级别 7 和 8：** `VSC2"2"` 设置 `DBCS"1"`，原来可以运行的含 `PIC G` 的程序现在被拒绝，消息中有 `as DBCS"1" is that of older versions of the compiler`。办法：在其后写 `DBCS"3"`。
+- **产品没有的指令或值**现在被拒绝，消息说明应该写什么：级别 11 及以前的 `ENTCOBOL`、`OS390` 和 `MVS`（`which came with level 12`：去掉它），级别 9 及以前的 `COBOL370"2"`（`which came with level 10`：写 `COBOL370`），级别 7 及以前的 `VSC2"4"` 和带值的 `SAA`（`which came with level 8`：写 `VSC2"3"`、`SAA`）。原来这三个方言在那里只保留单词，这些值则被接受。
 - **办法，级别 8：** 在程序之前写 `$SET DBSPACE`，或使用 `--directives DBSPACE`。结果与原来相同。
 - **办法，级别 9 的 `MF"7"`：** 加上 `NODBSPACE`。
 - **源程序中的双字节空格**在级别 8 及以前保持不变，有 `NODBSPACE` 时也一样：`CONVSPACE` 从级别 9 才有。原来在级别 7 及以前，以及在级别 8 写有 `NODBSPACE` 时，它变成两个单字节空格；源程序为 UTF-8 时程序被拒绝。现在 `$SET CONVSPACE` 和 `NOCONVSPACE` 在那里被拒绝，消息中有 `which came with level 9`。办法：去掉它们。

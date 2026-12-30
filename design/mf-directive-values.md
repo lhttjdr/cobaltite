@@ -60,19 +60,21 @@ Every directive whose page tells that it sets one of the two, "immediately", by 
 | Directive | up to 7 | 8 | 9 | 10, 11 | from 12 on |
 | --- | --- | --- | --- | --- | --- |
 | `DBCS"2"` | DBSPACE | DBSPACE | DBSPACE | DBSPACE | DBSPACE |
-| `SAA`, any value | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE |
+| `SAA`; from 8 on also with a value | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE |
 | `VSC2"2"` | 1, DBSPACE | 1, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE |
-| `VSC2"3"`, `"4"`, no value | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE |
-| `COBOL370`, `"1"`, `"2"` | as 9 | as 9 | 3, DBSPACE | 3, DBSPACE | 3, DBSPACE |
-| `ENTCOBOL`, `OS390`, `MVS` | not there | not there | not there | not there | 3, DBSPACE |
-| `NCHAR`, `JAPANESE`, `"2"` | as 9 | as 9 | DBSPACE | DBSPACE | DBSPACE |
-| `XOPEN`, `"4"` | as 9 | as 9 | 3 | 3 | 3 |
+| `VSC2"3"`, no value; from 8 on also `"4"` | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE | 2, DBSPACE |
+| `COBOL370`, `"1"`; from 10 on also `"2"` | as 9 | as 9 | 3, DBSPACE | 3, DBSPACE | 3, DBSPACE |
+| `ENTCOBOL`, `OS390`, `MVS` | refused | refused | refused | refused | 3, DBSPACE |
+| `NCHAR`, `JAPANESE`, `"2"` | as 9 | DBSPACE | DBSPACE | DBSPACE | DBSPACE |
+| `XOPEN`, `"4"` | as 9 | 3 | 3 | 3 | 3 |
 | `MF"7"` | as 9 | as 9 | 2 | 2; NODBSPACE is the default | as 10 |
 | `MF"n"` above 7 | – | as 9 | 3 | 3, DBSPACE | 3, DBSPACE |
 
-A number is the level of `DBCS`. "as 9": the pages of these products which can be read are silent, and the book of level 9 is taken.
+A number is the level of `DBCS`. "as 9": the book of level 9 is taken. At level 8 the pages of `COBOL370` and `MF` are there and do not tell what they set. At level 7 the page of `MF` does not either, and the pages of the others were not read.
 
-- Up to 7: `DBCS`, `SAA` and `VSC2` of the help of Microsoft COBOL 4.5 (level 7); levels 1 to 6 have no page and are taken like it, but `VSC2"2"` as later. 8: the same topics of the help of Microsoft COBOL 5.0.
+A directive or a value which the book of the product does not have is refused, with what to write in its place (`has` and `since` in `directives/MF.toml`): `ENTCOBOL`, `OS390` and `MVS` before level 12, `COBOL370"2"` before 10 ("Must be 1"), `CONVSPACE` before 9, `VSC2"4"` and `SAA` with a value before 8. Not so `DBCS"3"` up to level 7, whose page has "Either 1 or 2": it is taken, as the message for `PIC N` and `PIC G` at these levels tells to write it.
+
+- Up to 7: `DBCS`, `SAA` and `VSC2` of the help of Microsoft COBOL 4.5 (level 7); levels 1 to 6 have no page and are taken like it, but `VSC2"2"` as later. 8: the topics DBCS, DBSPACE, JAPANESE, NCHAR, SAA, VSC2 and XOPEN of the help of Microsoft COBOL 5.0.
 - 9: system-reference-2-33 (`COBOL370`), 2-34, 2-35, 2-37 (`JAPANESE`), 2-38 (`MF`), 2-39 (`NCHAR`), 2-42 (`SAA`), 2-44 (`VSC2`) and 2-45 (`XOPEN`) of B2433-90046.
 - 10 and 11: cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1. 12: cyadir of Server Express 4.0 SP2.
 - From 16 on: HRCDRHCDIR2I, 2J, 4E, 4J, 76, 7E, 8L, 8V, 8Y, 91, 97 and 9D of each release from 2.1 to 11.0, and the English pages of 12.0: the same in all.

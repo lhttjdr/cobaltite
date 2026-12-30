@@ -4108,13 +4108,12 @@ fn double_byte_spaces_of_the_source() {
         assert_eq!(run(dialect, sets), "A\u{3000}B\n", "{dialect} {sets:?}");
         assert_eq!(run_sjis(dialect, sets), "A\u{3000}B\n", "{dialect} {sets:?}");
     }
-    // The mainframe dialects set DBSPACE from level 12 on, whose books are the first with them (HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
+    // The mainframe dialects set DBSPACE (HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
     for set in ["ENTCOBOL", "OS390", "MVS"] {
         for dialect in ["MF", "MF:SX-4.0-SP2"] {
             assert_eq!(run(dialect, &[&format!("NODBSPACE {set}")]), "A\u{3000}B\n", "{dialect} {set}");
         }
         assert_eq!(run_sjis("MF", &[&format!("{set} NODBSPACE")]), "A  B\n", "{set}");
-        assert_eq!(run_sjis("MF:OC-4.1", &[&format!("NODBSPACE {set}")]), "A  B\n", "{set}");
     }
     // VSC2 above 1, or without a value, and COBOL370 set DBSPACE (HRCDRHCDIR76, HRCDRHCDIR8L; system-reference-2-33 and 2-44).
     for (dialect, set) in [("MF", "VSC2"), ("MF", "VSC2\"4\""), ("MF", "COBOL370\"1\""), ("MF:LEVEL-9", "VSC2"), ("MF:OC-4.1", "VSC2\"4\"")] {

@@ -16864,9 +16864,8 @@ goback.
 --- encoding shift_jis
 --- out
 wide
-=== mdv-274a OC-4.1, ENTCOBOL, which its book does not have, sets nothing (cyadir)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: A, which has DBCS characters
+=== mdv-274a OC-4.1, ENTCOBOL, which its book does not have, is refused (cyadir)
+--- status stops run yes compiled yes java yes
 $set NODBSPACE DBCS"3" ENTCOBOL
 identification division.
 program-id. M.
@@ -16882,10 +16881,9 @@ goback.
 --- release OC-4.1
 --- encoding shift_jis
 --- out
-20
-=== mdv-274b OC-4.1, OS390, which its book does not have, sets nothing (cyadir)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: A, which has DBCS characters
+--- told the option ENTCOBOL, which came with level 12
+=== mdv-274b OC-4.1, OS390, which its book does not have, is refused (cyadir)
+--- status stops run yes compiled yes java yes
 $set NODBSPACE DBCS"3" OS390
 identification division.
 program-id. M.
@@ -16901,10 +16899,9 @@ goback.
 --- release OC-4.1
 --- encoding shift_jis
 --- out
-20
-=== mdv-274c OC-4.1, MVS, which its book does not have, sets nothing (cyadir)
---- status 0 run yes compiled yes java no
---- not yet not supported in Java: A, which has DBCS characters
+--- told the option OS390, which came with level 12
+=== mdv-274c OC-4.1, MVS, which its book does not have, is refused (cyadir)
+--- status stops run yes compiled yes java yes
 $set NODBSPACE DBCS"3" MVS
 identification division.
 program-id. M.
@@ -16920,7 +16917,7 @@ goback.
 --- release OC-4.1
 --- encoding shift_jis
 --- out
-20
+--- told the option MVS, which came with level 12
 === mdv-275a NODBSPACE behind OS390 (HRCDRHCDIR91, HRCDRHCDIR2J)
 --- status 0 run yes compiled yes java no
 --- not yet not supported in Java: A, which has DBCS characters
@@ -17143,7 +17140,7 @@ move function length("A　B") to n display n
 --- out
 two spaces
 04
-=== mdv-279a LEVEL-7, U+3000 in Shift_JIS (no CONVSPACE before level 9: system-reference-2-34)
+=== mdv-279a LEVEL-7, U+3000 in Shift_JIS (inferred: no CONVSPACE at level 8, by the help of Microsoft COBOL 5.0)
 --- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
@@ -17159,7 +17156,7 @@ move function length("A　B") to n display n
 --- out
 kept
 04
-=== mdv-279b LEVEL-7, U+3000 in UTF-8, NODBSPACE told (no CONVSPACE before level 9: system-reference-2-34)
+=== mdv-279b LEVEL-7, U+3000 in UTF-8, NODBSPACE told (inferred: no CONVSPACE at level 8, by the help of Microsoft COBOL 5.0)
 --- status 0 run yes compiled yes java yes
 $set NODBSPACE
 identification division.
@@ -17241,3 +17238,209 @@ move function length("A　B") to n display n
 --- out
 kept
 04
+=== mdv-281a PIC N where DBCS"3" is the default of the platform, UNIX by UDI007 (HRCDRHCDIR2I, HRCDRHCDIRB7)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(2).
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release VC-11.0
+--- unspecified UDI007=unguaranteed
+--- encoding shift_jis
+--- out
+wide
+=== mdv-281b the same with VSC2: DBCS"2", which has no PIC N (HRCDRHCDIR76, HRCDRHCDIR2I)
+--- status stops run yes compiled yes java yes
+$set VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(2).
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release VC-11.0
+--- unspecified UDI007=unguaranteed
+--- encoding shift_jis
+--- out
+--- told as PIC N and N literals of DBCS come with DBCS"3" (HRCDRHCDIR2I)
+=== mdv-281c the same with VSC2"4" (HRCDRHCDIR76, HRCDRHCDIR2I)
+--- status stops run yes compiled yes java yes
+$set VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(2).
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release VC-11.0
+--- unspecified UDI007=unguaranteed
+--- encoding shift_jis
+--- out
+--- told as PIC N and N literals of DBCS come with DBCS"3" (HRCDRHCDIR2I)
+=== mdv-281d the same with DBCS"3" behind VSC2 (HRCDRHCDIR76, HRCDRHCDIR2I)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set VSC2 DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(2).
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release VC-11.0
+--- unspecified UDI007=unguaranteed
+--- encoding shift_jis
+--- out
+wide
+=== mdv-282a LEVEL-8, COBOL370"2": the value must be 1 (COBOL370 of the help of Microsoft COBOL 5.0)
+--- status stops run yes compiled yes java yes
+$set COBOL370"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+--- told the option COBOL370"2", which came with level 10
+=== mdv-282b LEVEL-9, COBOL370"2": the value must be 1 (system-reference-2-33)
+--- status stops run yes compiled yes java yes
+$set COBOL370"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+--- told the option COBOL370"2", which came with level 10
+=== mdv-282c LEVEL-9, COBOL370, as the message tells (system-reference-2-33)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBCS NODBSPACE COBOL370
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+=== mdv-283a LEVEL-7, VSC2"4", which its page does not have (VSC2 of the help of Microsoft COBOL 4.5)
+--- status stops run yes compiled yes java yes
+$set VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+--- told the option VSC2"4", which came with level 8
+=== mdv-283b LEVEL-7, SAA"2", whose page has no parameter (SAA of the help of Microsoft COBOL 4.5)
+--- status stops run yes compiled yes java yes
+$set SAA"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+--- told the option SAA"2", which came with level 8
+=== mdv-283c LEVEL-7, VSC2"3", as the message tells (VSC2 of the help of Microsoft COBOL 4.5)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBCS NODBSPACE VSC2"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+wide
+=== mdv-283d LEVEL-7, SAA, as the message tells (SAA of the help of Microsoft COBOL 4.5)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBCS NODBSPACE SAA
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+wide

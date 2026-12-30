@@ -407,6 +407,34 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
         refused(&format!("dbcs-{}", set.replace('"', "-")), "MF:VC-11.0", &[], &with(format!("$SET DBCS\"3\" {set}")), "as PIC N and N literals of DBCS come with DBCS\"3\"");
         shows(&format!("dbcs-{}-behind", set.replace('"', "-")), "MF:VC-11.0", &[], &with(format!("$SET {set} DBCS\"3\"")), double);
     }
+    // The same where DBCS"3" is the default of the platform: Windows (HRCDRHCDIR2I), and UNIX with UDI007.
+    let no_dbcs = changed(&national, "      $SET DBCS\"3\"\n", "");
+    for (platform, point) in [("windows", None), ("unix", Some("UDI007=unguaranteed"))] {
+        let rules = work.join(format!("{platform}.toml"));
+        fs::write(&rules, format!("format = 1\nname = '{platform}-mf'\nextends = ['MF']\nplatform = '{platform}'\n")).unwrap();
+        let mut more = vec!["--rules", rules.to_str().unwrap()];
+        more.extend(point.iter().flat_map(|p| ["--unspecified", p]));
+        let with = |sets: &str| format!("      $SET {sets}\n{no_dbcs}");
+        shows(&format!("dbcs-{platform}"), "MF:VC-11.0", &more, &no_dbcs, double);
+        for set in ["VSC2", "VSC2\"4\""] {
+            let name = format!("dbcs-{platform}-{}", set.replace('"', "-"));
+            refused(&name, "MF:VC-11.0", &more, &with(set), "as PIC N and N literals of DBCS come with DBCS\"3\"");
+            shows(&format!("{name}-behind"), "MF:VC-11.0", &more, &with(&format!("{set} DBCS\"3\"")), double);
+        }
+    }
+    // What the product does not have, and what to write in its place.
+    for (level, form, words, instead) in [
+        ("MF:OC-4.1", "ENTCOBOL", "which came with level 12", "NOBELL"),
+        ("MF:OC-4.1", "OS390", "which came with level 12", "NOBELL"),
+        ("MF:OC-4.1", "MVS", "which came with level 12", "NOBELL"),
+        ("MF:LEVEL-9", "COBOL370\"2\"", "which came with level 10", "COBOL370"),
+        ("MF:LEVEL-7", "VSC2\"4\"", "which came with level 8", "VSC2\"3\""),
+        ("MF:LEVEL-7", "SAA\"2\"", "which came with level 8", "SAA"),
+    ] {
+        let name = format!("missing-{}-{}", level.replace(':', "-"), form.replace('"', "-"));
+        refused(&name, level, &[], &set(form), words);
+        shows(&format!("{name}-instead"), level, &[], &set(instead), double);
+    }
     for level in ["MF:LEVEL-7", "MF:LEVEL-8"] {
         let name = level.replace(':', "-");
         refused(&format!("dbcs-1-{name}"), level, &[], &set("VSC2\"2\""), "as DBCS\"1\" is that of older versions of the compiler");

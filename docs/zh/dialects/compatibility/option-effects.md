@@ -559,6 +559,6 @@
 | 级别 9（3.1 版） | `DBSPACE` | 不改变 |
 | 级别 10 及以后 | `DBSPACE` | 7 以上设置 `DBSPACE`；7 及以下默认为 `NODBSPACE` |
 
-- 在每个产品中，`DBCS"2"`、`SAA`、不带值或值大于 1 的 `VSC2` 以及 `COBOL370` 都设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L），从级别 12 起 `ENTCOBOL`、`OS390` 和 `MVS` 也设置（HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。其中多数也设置 `DBCS`（[哪个级别](national-dbcs.md)）。
+- 在每个产品中，`DBCS"2"`、`SAA`、不带值或值大于 1 的 `VSC2` 以及 `COBOL370` 都设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L），从级别 12 起才有的 `ENTCOBOL`、`OS390` 和 `MVS` 也设置（HRCDRHCDIR9D、HRCDRHCDIR91、HRCDRHCDIR8Y）；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。其中多数也设置 `DBCS`（[哪个级别](national-dbcs.md)）。
 - 在 `NODBSPACE` 下，源程序中的双字节空格也会变成两个单字节空格，除非设置了 `NOCONVSPACE`（[options.md](options.md)）。级别 8 及以前除外：`CONVSPACE` 从级别 9 才有，所以源程序保持不变，`$SET CONVSPACE` 和 `NOCONVSPACE` 被拒绝。
 - 程序有什么变化：[使用指南](../../using/directive-results.md#级别-8-和-9-的产品的-dbspace)。

@@ -92,6 +92,10 @@ since."VC-11.0" = false
 "current-date-long-year" = "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)"
 "current-date-short-year" = "as its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2 (cyadir)"
 "dbcheck-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)"
+"cobol370-2-came-with-level-10" = 'which came with level 10: up to level 9 the value "must be 1" (help of Microsoft COBOL 5.0; system-reference-2-33 of COBOL for UNIX, HP 5.0), and the first book with "2" is that of Object COBOL 4.1 (cyadir), so write COBOL370'
+"mainframe-dialects-came-with-level-12" = "which came with level 12: the first book of the directives which has it is that of Server Express 4.0 SP2 (cyadir); those of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir), the list of COBOL 3.2 (System Reference, Volume 2) and that of level 8 (help of Microsoft COBOL 5.0) do not have it, so leave it out"
+"saa-values-came-with-level-8" = "which came with level 8: the page of SAA of level 7 has no parameter (help of Microsoft COBOL 4.5), so write SAA"
+"vsc2-4-came-with-level-8" = 'which came with level 8: the page of VSC2 of level 7 has "1", "2" and "3" (help of Microsoft COBOL 4.5), and "4" is the same as "3" (help of Microsoft COBOL 5.0), so write VSC2"3"'
 "convspace-came-with-level-9" = "which came with level 9: the list of the directives of level 8 (help of Microsoft COBOL 5.0) does not have it, and the first book which does is that of level 9 (system-reference-2-34 of COBOL for UNIX, HP 5.0). Up to level 8 the double-byte spaces of a source stay as they are, as with NOCONVSPACE, so leave it out"
 "dbspace-mixed-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3) has only DBSPACE and NODBSPACE, and those of the levels before 18 have no MIXED either"
 "dialect-acu-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it"
@@ -875,8 +879,15 @@ no-value = true
 rules = { "storage.procedure-pointer" = 8, "storage.usage.PROGRAM-POINTER" = 8 }
 
 [[COBOL370.form]]
-value = ["1", "2"]
+value = "1"
 rules = { "storage.procedure-pointer" = 8, "storage.usage.PROGRAM-POINTER" = 8 }
+
+[[COBOL370.form]]
+value = "2"
+has = false
+why = "cobol370-2-came-with-level-10"
+rules = { "storage.procedure-pointer" = 8, "storage.usage.PROGRAM-POINTER" = 8 }
+since."level 10" = { has = true }
 
 [[COBOL370.form]]
 no = true
@@ -1596,8 +1607,11 @@ any = true
 refused = "as its page tells only that it is for internal use (SE 0062, 0110)"
 
 [ENTCOBOL]
+has = false
+why = "mainframe-dialects-came-with-level-12"
 page = "HRCDRHCDIR9D"
 set = "first-line"
+since."level 12" = { has = true }
 
 [[ENTCOBOL.form]]
 plain = true
@@ -3522,8 +3536,11 @@ plain = true
 setting = { "ms" = false }
 
 [MVS]
+has = false
+why = "mainframe-dialects-came-with-level-12"
 page = "HRCDRHCDIR8Y"
 set = "first-line"
+since."level 12" = { has = true }
 
 [[MVS.form]]
 plain = true
@@ -3761,8 +3778,11 @@ any = true
 nothing = true
 
 [OS390]
+has = false
+why = "mainframe-dialects-came-with-level-12"
 page = "HRCDRHCDIR91"
 set = "first-line"
+since."level 12" = { has = true }
 
 [[OS390.form]]
 plain = true
@@ -4399,7 +4419,10 @@ nothing = true
 
 [[SAA.form]]
 value = ["1", "2"]
+has = false
+why = "saa-values-came-with-level-8"
 nothing = true
+since."level 8" = { has = true }
 
 [[SAA.form]]
 no = true
@@ -5062,8 +5085,15 @@ no-value = true
 nothing = true
 
 [[VSC2.form]]
-value = ["1", "2", "3", "4"]
+value = ["1", "2", "3"]
 nothing = true
+
+[[VSC2.form]]
+value = "4"
+has = false
+why = "vsc2-4-came-with-level-8"
+nothing = true
+since."level 8" = { has = true }
 
 [[VSC2.form]]
 no = true

@@ -483,7 +483,8 @@ const EACH: std::ops::RangeInclusive<u32> = 0..=u32::MAX;
 const LEVELS: &[&str] = &["MF", "MFLEVEL", "LANGLEVEL"];
 
 /// [MF] Every directive which sets DBCS or DBSPACE, "immediately", by its page; the first line which fits counts. The pages by product are in
-/// design/mf-directive-values.md, "What sets DBCS and DBSPACE". DBSPACE"MIXED" is not here, as its value is a word.
+/// design/mf-directive-values.md, "What sets DBCS and DBSPACE". Whether a product has the directive or the value at all is told by directives/MF.toml,
+/// which refuses it. DBSPACE"MIXED" is not here, as its value is a word.
 const SETS_DBCS: &[SetsDbcs] = &[
     // HRCDRHCDIR2I; DBCS"2" "sets DBSPACE".
     SetsDbcs { names: &["DBCS"], bare: false, values: 2..=2, products: EACH, dbcs: Some(2), space: Some(Space::On) },
@@ -503,8 +504,8 @@ const SETS_DBCS: &[SetsDbcs] = &[
     SetsDbcs { names: &["VSC2"], bare: true, values: 2..=4, products: EACH, dbcs: Some(2), space: Some(Space::On) },
     // HRCDRHCDIR8L, system-reference-2-33.
     SetsDbcs { names: &["COBOL370"], bare: true, values: 1..=2, products: EACH, dbcs: Some(3), space: Some(Space::On) },
-    // Their books begin at level 12 (cyadir of Server Express 4.0 SP2; HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
-    SetsDbcs { names: &["ENTCOBOL", "OS390", "MVS"], bare: true, values: NO_VALUE, products: 12..=u32::MAX, dbcs: Some(3), space: Some(Space::On) },
+    // HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y; cyadir of Server Express 4.0 SP2.
+    SetsDbcs { names: &["ENTCOBOL", "OS390", "MVS"], bare: true, values: NO_VALUE, products: EACH, dbcs: Some(3), space: Some(Space::On) },
     // HRCDRHCDIR7E: "4", which no value is, has "DBCS"3"".
     SetsDbcs { names: &["XOPEN"], bare: true, values: 4..=4, products: EACH, dbcs: Some(3), space: None },
     // HRCDRHCDIR4E. The pages of the levels 8 and 9 do not name DBSPACE (help of Microsoft COBOL 5.0; system-reference-2-35 and 2-38), and up to "7"
