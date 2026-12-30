@@ -1,0 +1,1065 @@
+part	what ended or which copy	what it is of	derived or format	way	rows
+end	comes back	PERFORM out of line	the statement	JaCoCo	COV-034
+end	comes back	PERFORM out of line	statements before it without a call between	JaCoCo	COV-064
+end	comes back	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	edge true or false to it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	WHEN to it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	loop edge	JaCoCo	COV-064
+end	comes back	PERFORM out of line	the other edge	JaCoCo	COV-064
+end	comes back	PERFORM out of line	what is behind it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-064
+end	comes back	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM out of line	percentages	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-034
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-034
+end	comes back	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	comes back	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	the statement	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	edge true or false to it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	WHEN to it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	loop edge	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	the other edge	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	what is behind it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	comes back	CALL, INVOKE	percentages	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	the statement	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	comes back	statement with a USE procedure, SORT	percentages	JaCoCo	COV-064
+end	STOP RUN in the paragraph	PERFORM out of line	the statement	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM out of line	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM out of line	edge true or false to it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM out of line	WHEN to it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM out of line	loop edge	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM out of line	the other edge	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM out of line	what is behind it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	STOP RUN in the paragraph	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	STOP RUN in the paragraph	PERFORM out of line	percentages	JaCoCo	COV-030, COV-057
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	STOP RUN in the paragraph	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-030, COV-057
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-030, COV-033
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-030
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	STOP RUN in the paragraph	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-030, COV-057
+end	STOP RUN in the paragraph	CALL, INVOKE	the statement	JaCoCo	COV-032
+end	STOP RUN in the paragraph	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-032, COV-033
+end	STOP RUN in the paragraph	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032, COV-033
+end	STOP RUN in the paragraph	CALL, INVOKE	edge true or false to it	JaCoCo	COV-032, COV-030
+end	STOP RUN in the paragraph	CALL, INVOKE	WHEN to it	JaCoCo	COV-032, COV-033
+end	STOP RUN in the paragraph	CALL, INVOKE	loop edge	JaCoCo	COV-032, COV-033
+end	STOP RUN in the paragraph	CALL, INVOKE	the other edge	JaCoCo	COV-032, COV-030
+end	STOP RUN in the paragraph	CALL, INVOKE	what is behind it	JaCoCo	COV-032, COV-030
+end	STOP RUN in the paragraph	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-032, COV-030
+end	STOP RUN in the paragraph	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-032, COV-045
+end	STOP RUN in the paragraph	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-032, COV-065, COV-035
+end	STOP RUN in the paragraph	CALL, INVOKE	percentages	JaCoCo	COV-032, COV-057
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	the statement	JaCoCo	COV-036, COV-037
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-036, COV-037, COV-033
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-036, COV-037, COV-033
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-036, COV-037, COV-030
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-036, COV-037, COV-033
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-036, COV-037, COV-033
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-036, COV-037, COV-030
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-036, COV-037, COV-030
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-036, COV-037, COV-030
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-036, COV-037, COV-045
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-036, COV-037, COV-065, COV-035
+end	STOP RUN in the paragraph	statement with a USE procedure, SORT	percentages	JaCoCo	COV-036, COV-037, COV-057
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	the statement	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	edge true or false to it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	WHEN to it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	loop edge	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	the other edge	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	what is behind it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM out of line	percentages	JaCoCo	COV-030, COV-057
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-030, COV-057
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-030, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-030, COV-045
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-030, COV-065, COV-035
+end	GOBACK in the first program (StopRun, as STOP RUN)	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-030, COV-057
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	the statement	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	statements before it without a call between	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	edge true or false to it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	WHEN to it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	loop edge	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	the other edge	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	what is behind it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	the first paragraph of the program	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	CALL, INVOKE	percentages	JaCoCo	none: the first program is not called
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	the statement	JaCoCo	COV-036, COV-037
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-036, COV-037, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-036, COV-037, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-036, COV-037, COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-036, COV-037, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-036, COV-037, COV-033
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-036, COV-037, COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-036, COV-037, COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-036, COV-037, COV-030
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-036, COV-037, COV-045
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-036, COV-037, COV-065, COV-035
+end	GOBACK in the first program (StopRun, as STOP RUN)	statement with a USE procedure, SORT	percentages	JaCoCo	COV-036, COV-037, COV-057
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	the statement	JaCoCo	COV-031
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	statements before it without a call between	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	edge true or false to it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	WHEN to it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	loop edge	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	the other edge	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	what is behind it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-031, COV-045
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-031, COV-065, COV-035
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM out of line	percentages	JaCoCo	COV-031, COV-057
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-031
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-031, COV-045
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-031, COV-065, COV-035
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-031, COV-057
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-031
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-031, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-031, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-031, COV-045
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-031, COV-065, COV-035
+end	GOBACK or EXIT PROGRAM in a called program	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-031, COV-057
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	the statement	JaCoCo	COV-031, the CALL came back
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-031, the CALL came back, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-031, the CALL came back, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	edge true or false to it	JaCoCo	COV-031, the CALL came back, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	WHEN to it	JaCoCo	COV-031, the CALL came back, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	loop edge	JaCoCo	COV-031, the CALL came back, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	the other edge	JaCoCo	COV-031, the CALL came back, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	what is behind it	JaCoCo	COV-031, the CALL came back, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-031, the CALL came back, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-031, the CALL came back, COV-045
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-031, the CALL came back, COV-065, COV-035
+end	GOBACK or EXIT PROGRAM in a called program	CALL, INVOKE	percentages	JaCoCo	COV-031, the CALL came back, COV-057
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	the statement	JaCoCo	COV-036, COV-037, the same rule with GoBack
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-033
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-030
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-045
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-065, COV-035
+end	GOBACK or EXIT PROGRAM in a called program	statement with a USE procedure, SORT	percentages	JaCoCo	COV-036, COV-037, the same rule with GoBack, COV-057
+end	EXIT PROGRAM in the first program	PERFORM out of line	the statement	JaCoCo	COV-034, it goes on
+end	EXIT PROGRAM in the first program	PERFORM out of line	statements before it without a call between	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	edge true or false to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	WHEN to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	loop edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	the other edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	what is behind it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM out of line	percentages	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-034, it goes on
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-034, it goes on
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	CALL, INVOKE	the statement	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	statements before it without a call between	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	edge true or false to it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	WHEN to it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	loop edge	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	the other edge	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	what is behind it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	the first paragraph of the program	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	CALL, INVOKE	percentages	JaCoCo	none: the first program is not called
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	the statement	JaCoCo	COV-034
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-064
+end	EXIT PROGRAM in the first program	statement with a USE procedure, SORT	percentages	JaCoCo	COV-064
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	the statement	JaCoCo	COV-032
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	statements before it without a call between	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	edge true or false to it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	WHEN to it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	loop edge	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	the other edge	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	what is behind it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-032, COV-045
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-032, COV-065, COV-035
+end	STOP RUN in a program called from the paragraph	PERFORM out of line	percentages	JaCoCo	COV-032, COV-057
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-032
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-032, COV-045
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-032, COV-065, COV-035
+end	STOP RUN in a program called from the paragraph	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-032, COV-057
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-032
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-032, COV-045
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-032, COV-065, COV-035
+end	STOP RUN in a program called from the paragraph	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-032, COV-057
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	the statement	JaCoCo	COV-032
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	edge true or false to it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	WHEN to it	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	loop edge	JaCoCo	COV-032, COV-033
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	the other edge	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	what is behind it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-032, COV-030
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-032, COV-045
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-032, COV-065, COV-035
+end	STOP RUN in a program called from the paragraph	CALL, INVOKE	percentages	JaCoCo	COV-032, COV-057
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	the statement	JaCoCo	COV-032 with COV-036
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-032 with COV-036, COV-033
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-032 with COV-036, COV-033
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-032 with COV-036, COV-030
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-032 with COV-036, COV-033
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-032 with COV-036, COV-033
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-032 with COV-036, COV-030
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-032 with COV-036, COV-030
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-032 with COV-036, COV-030
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-032 with COV-036, COV-045
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-032 with COV-036, COV-065, COV-035
+end	STOP RUN in a program called from the paragraph	statement with a USE procedure, SORT	percentages	JaCoCo	COV-032 with COV-036, COV-057
+end	STOP RUN in a method	PERFORM out of line	the statement	JaCoCo	COV-038
+end	STOP RUN in a method	PERFORM out of line	statements before it without a call between	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM out of line	edge true or false to it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM out of line	WHEN to it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM out of line	loop edge	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM out of line	the other edge	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM out of line	what is behind it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-038, COV-045
+end	STOP RUN in a method	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-038, COV-065, COV-035
+end	STOP RUN in a method	PERFORM out of line	percentages	JaCoCo	COV-038, COV-057
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-038
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-038, COV-045
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-038, COV-065, COV-035
+end	STOP RUN in a method	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-038, COV-057
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-038
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-038, COV-045
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-038, COV-065, COV-035
+end	STOP RUN in a method	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-038, COV-057
+end	STOP RUN in a method	CALL, INVOKE	the statement	JaCoCo	COV-038
+end	STOP RUN in a method	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	CALL, INVOKE	edge true or false to it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	CALL, INVOKE	WHEN to it	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	CALL, INVOKE	loop edge	JaCoCo	COV-038, COV-033
+end	STOP RUN in a method	CALL, INVOKE	the other edge	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	CALL, INVOKE	what is behind it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-038, COV-030
+end	STOP RUN in a method	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-038, COV-045
+end	STOP RUN in a method	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-038, COV-065, COV-035
+end	STOP RUN in a method	CALL, INVOKE	percentages	JaCoCo	COV-038, COV-057
+end	STOP RUN in a method	statement with a USE procedure, SORT	the statement	JaCoCo	COV-038 with COV-036
+end	STOP RUN in a method	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-038 with COV-036, COV-033
+end	STOP RUN in a method	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-038 with COV-036, COV-033
+end	STOP RUN in a method	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-038 with COV-036, COV-030
+end	STOP RUN in a method	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-038 with COV-036, COV-033
+end	STOP RUN in a method	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-038 with COV-036, COV-033
+end	STOP RUN in a method	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-038 with COV-036, COV-030
+end	STOP RUN in a method	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-038 with COV-036, COV-030
+end	STOP RUN in a method	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-038 with COV-036, COV-030
+end	STOP RUN in a method	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-038 with COV-036, COV-045
+end	STOP RUN in a method	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-038 with COV-036, COV-065, COV-035
+end	STOP RUN in a method	statement with a USE procedure, SORT	percentages	JaCoCo	COV-038 with COV-036, COV-057
+end	end of the program in a performed range	PERFORM out of line	the statement	JaCoCo	COV-039
+end	end of the program in a performed range	PERFORM out of line	statements before it without a call between	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM out of line	edge true or false to it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM out of line	WHEN to it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM out of line	loop edge	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM out of line	the other edge	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM out of line	what is behind it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-039, COV-045
+end	end of the program in a performed range	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-039, COV-065, COV-035
+end	end of the program in a performed range	PERFORM out of line	percentages	JaCoCo	COV-039, COV-057
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-039
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-039, COV-045
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-039, COV-065, COV-035
+end	end of the program in a performed range	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-039, COV-057
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-039
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-039, COV-033
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-039, COV-030
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-039, COV-045
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-039, COV-065, COV-035
+end	end of the program in a performed range	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-039, COV-057
+end	end of the program in a performed range	CALL, INVOKE	the statement	JaCoCo	COV-039, StopRun as COV-032
+end	end of the program in a performed range	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-039, StopRun as COV-032, COV-033
+end	end of the program in a performed range	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-039, StopRun as COV-032, COV-033
+end	end of the program in a performed range	CALL, INVOKE	edge true or false to it	JaCoCo	COV-039, StopRun as COV-032, COV-030
+end	end of the program in a performed range	CALL, INVOKE	WHEN to it	JaCoCo	COV-039, StopRun as COV-032, COV-033
+end	end of the program in a performed range	CALL, INVOKE	loop edge	JaCoCo	COV-039, StopRun as COV-032, COV-033
+end	end of the program in a performed range	CALL, INVOKE	the other edge	JaCoCo	COV-039, StopRun as COV-032, COV-030
+end	end of the program in a performed range	CALL, INVOKE	what is behind it	JaCoCo	COV-039, StopRun as COV-032, COV-030
+end	end of the program in a performed range	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-039, StopRun as COV-032, COV-030
+end	end of the program in a performed range	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-039, StopRun as COV-032, COV-045
+end	end of the program in a performed range	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-039, StopRun as COV-032, COV-065, COV-035
+end	end of the program in a performed range	CALL, INVOKE	percentages	JaCoCo	COV-039, StopRun as COV-032, COV-057
+end	end of the program in a performed range	statement with a USE procedure, SORT	the statement	JaCoCo	COV-039 with COV-036
+end	end of the program in a performed range	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-039 with COV-036, COV-033
+end	end of the program in a performed range	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-039 with COV-036, COV-033
+end	end of the program in a performed range	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-039 with COV-036, COV-030
+end	end of the program in a performed range	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-039 with COV-036, COV-033
+end	end of the program in a performed range	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-039 with COV-036, COV-033
+end	end of the program in a performed range	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-039 with COV-036, COV-030
+end	end of the program in a performed range	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-039 with COV-036, COV-030
+end	end of the program in a performed range	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-039 with COV-036, COV-030
+end	end of the program in a performed range	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-039 with COV-036, COV-045
+end	end of the program in a performed range	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-039 with COV-036, COV-065, COV-035
+end	end of the program in a performed range	statement with a USE procedure, SORT	percentages	JaCoCo	COV-039 with COV-036, COV-057
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	the statement	JaCoCo	COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	statements before it without a call between	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	edge true or false to it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	WHEN to it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	loop edge	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	the other edge	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	what is behind it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-040, COV-045
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-040, COV-065, COV-035
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM out of line	percentages	JaCoCo	COV-040, COV-057
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-040, COV-045
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-040, COV-065, COV-035
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-040, COV-057
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-040, COV-033
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-040, COV-030
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-040, COV-045
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-040, COV-065, COV-035
+end	an outer PERFORM comes back (PERFORM-TYPE)	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-040, COV-057
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	the statement	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	statements before it without a call between	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	edge true or false to it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	WHEN to it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	loop edge	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	the other edge	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	what is behind it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	the first paragraph of the program	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	CALL, INVOKE	percentages	JaCoCo	none: it stays in the program
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	the statement	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	WHEN to it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	loop edge	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	the other edge	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	what is behind it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	an outer PERFORM comes back (PERFORM-TYPE)	statement with a USE procedure, SORT	percentages	JaCoCo	none: Java refuses PERFORM-TYPE other than MF with DECLARATIVES (cobaltite-java/src/lib.rs, "not supported in Java yet"); a SORT procedure as COV-040
+end	run-time error	PERFORM out of line	the statement	JaCoCo	COV-041
+end	run-time error	PERFORM out of line	statements before it without a call between	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM out of line	edge true or false to it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM out of line	WHEN to it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM out of line	loop edge	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM out of line	the other edge	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM out of line	what is behind it	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-041, COV-045
+end	run-time error	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-041, COV-065, COV-035
+end	run-time error	PERFORM out of line	percentages	JaCoCo	COV-041, COV-057
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-041
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-041, COV-045
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-041, COV-065, COV-035
+end	run-time error	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-041, COV-057
+end	run-time error	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-041
+end	run-time error	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-041, COV-033
+end	run-time error	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-041, COV-042
+end	run-time error	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-041, COV-030
+end	run-time error	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-041, COV-045
+end	run-time error	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-041, COV-065, COV-035
+end	run-time error	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-041, COV-057
+end	run-time error	CALL, INVOKE	the statement	JaCoCo	COV-041
+end	run-time error	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-041, COV-033
+end	run-time error	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041, COV-033
+end	run-time error	CALL, INVOKE	edge true or false to it	JaCoCo	COV-041, COV-030
+end	run-time error	CALL, INVOKE	WHEN to it	JaCoCo	COV-041, COV-033
+end	run-time error	CALL, INVOKE	loop edge	JaCoCo	COV-041, COV-033
+end	run-time error	CALL, INVOKE	the other edge	JaCoCo	COV-041, COV-042
+end	run-time error	CALL, INVOKE	what is behind it	JaCoCo	COV-041, COV-042
+end	run-time error	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-041, COV-030
+end	run-time error	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-041, COV-045
+end	run-time error	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-041, COV-065, COV-035
+end	run-time error	CALL, INVOKE	percentages	JaCoCo	COV-041, COV-057
+end	run-time error	statement with a USE procedure, SORT	the statement	JaCoCo	COV-041
+end	run-time error	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-041, COV-033
+end	run-time error	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041, COV-033
+end	run-time error	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-041, COV-030
+end	run-time error	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-041, COV-033
+end	run-time error	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-041, COV-033
+end	run-time error	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-041, COV-042
+end	run-time error	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-041, COV-042
+end	run-time error	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-041, COV-030
+end	run-time error	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-041, COV-045
+end	run-time error	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-041, COV-065, COV-035
+end	run-time error	statement with a USE procedure, SORT	percentages	JaCoCo	COV-041, COV-057
+end	Error of the JVM	PERFORM out of line	the statement	JaCoCo	COV-041 in a program which nests; else a known limit of the design
+end	Error of the JVM	PERFORM out of line	statements before it without a call between	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM out of line	edge true or false to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM out of line	WHEN to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM out of line	loop edge	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM out of line	the other edge	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM out of line	what is behind it	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-045
+end	Error of the JVM	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-065, COV-035
+end	Error of the JVM	PERFORM out of line	percentages	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-057
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-041 in a program which nests; else a known limit of the design
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-045
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-065, COV-035
+end	Error of the JVM	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-057
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-041 in a program which nests; else a known limit of the design
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-033
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-041, COV-042
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-030
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-045
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-065, COV-035
+end	Error of the JVM	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-041 in a program which nests; else a known limit of the design, COV-057
+end	Error of the JVM	CALL, INVOKE	the statement	JaCoCo	the same
+end	Error of the JVM	CALL, INVOKE	statements before it without a call between	JaCoCo	the same, COV-033
+end	Error of the JVM	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	the same, COV-033
+end	Error of the JVM	CALL, INVOKE	edge true or false to it	JaCoCo	the same, COV-030
+end	Error of the JVM	CALL, INVOKE	WHEN to it	JaCoCo	the same, COV-033
+end	Error of the JVM	CALL, INVOKE	loop edge	JaCoCo	the same, COV-033
+end	Error of the JVM	CALL, INVOKE	the other edge	JaCoCo	the, COV-042
+end	Error of the JVM	CALL, INVOKE	what is behind it	JaCoCo	the, COV-042
+end	Error of the JVM	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	the same, COV-030
+end	Error of the JVM	CALL, INVOKE	the first paragraph of the program	JaCoCo	the same, COV-045
+end	Error of the JVM	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	the same, COV-065, COV-035
+end	Error of the JVM	CALL, INVOKE	percentages	JaCoCo	the same, COV-057
+end	Error of the JVM	statement with a USE procedure, SORT	the statement	JaCoCo	the same
+end	Error of the JVM	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	the same, COV-033
+end	Error of the JVM	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	the same, COV-033
+end	Error of the JVM	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	the same, COV-030
+end	Error of the JVM	statement with a USE procedure, SORT	WHEN to it	JaCoCo	the same, COV-033
+end	Error of the JVM	statement with a USE procedure, SORT	loop edge	JaCoCo	the same, COV-033
+end	Error of the JVM	statement with a USE procedure, SORT	the other edge	JaCoCo	the, COV-042
+end	Error of the JVM	statement with a USE procedure, SORT	what is behind it	JaCoCo	the, COV-042
+end	Error of the JVM	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	the same, COV-030
+end	Error of the JVM	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	the same, COV-045
+end	Error of the JVM	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	the same, COV-065, COV-035
+end	Error of the JVM	statement with a USE procedure, SORT	percentages	JaCoCo	the same, COV-057
+end	not known how (started by another class)	PERFORM out of line	the statement	JaCoCo	COV-043
+end	not known how (started by another class)	PERFORM out of line	statements before it without a call between	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM out of line	edge true or false to it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM out of line	WHEN to it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM out of line	loop edge	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM out of line	the other edge	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM out of line	what is behind it	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-043, COV-045
+end	not known how (started by another class)	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-043, COV-065, COV-035
+end	not known how (started by another class)	PERFORM out of line	percentages	JaCoCo	COV-043, COV-057
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-043
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-043, COV-045
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-043, COV-065, COV-035
+end	not known how (started by another class)	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-043, COV-057
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-043
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-043, COV-045
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-043, COV-065, COV-035
+end	not known how (started by another class)	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-043, COV-057
+end	not known how (started by another class)	CALL, INVOKE	the statement	JaCoCo	COV-043
+end	not known how (started by another class)	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	CALL, INVOKE	edge true or false to it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	CALL, INVOKE	WHEN to it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	CALL, INVOKE	loop edge	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	CALL, INVOKE	the other edge	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	CALL, INVOKE	what is behind it	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-043, COV-045
+end	not known how (started by another class)	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-043, COV-065, COV-035
+end	not known how (started by another class)	CALL, INVOKE	percentages	JaCoCo	COV-043, COV-057
+end	not known how (started by another class)	statement with a USE procedure, SORT	the statement	JaCoCo	COV-043
+end	not known how (started by another class)	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-043, COV-033
+end	not known how (started by another class)	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-043, COV-042
+end	not known how (started by another class)	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-043, COV-030
+end	not known how (started by another class)	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-043, COV-045
+end	not known how (started by another class)	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-043, COV-065, COV-035
+end	not known how (started by another class)	statement with a USE procedure, SORT	percentages	JaCoCo	COV-043, COV-057
+end	test suite of cobaltite test --java	PERFORM out of line	the statement	JaCoCo	COV-044
+end	test suite of cobaltite test --java	PERFORM out of line	statements before it without a call between	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM out of line	edge true or false to it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM out of line	WHEN to it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM out of line	loop edge	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM out of line	the other edge	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM out of line	what is behind it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM out of line	paragraph or section which begins with it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM out of line	the first paragraph of the program	JaCoCo	COV-044, COV-045
+end	test suite of cobaltite test --java	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	COV-044, COV-065, COV-035
+end	test suite of cobaltite test --java	PERFORM out of line	percentages	JaCoCo	COV-044, COV-057
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	COV-044
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	COV-044, COV-045
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	COV-044, COV-065, COV-035
+end	test suite of cobaltite test --java	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	COV-044, COV-057
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	COV-044
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	COV-044, COV-045
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	COV-044, COV-065, COV-035
+end	test suite of cobaltite test --java	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	COV-044, COV-057
+end	test suite of cobaltite test --java	CALL, INVOKE	the statement	JaCoCo	COV-044
+end	test suite of cobaltite test --java	CALL, INVOKE	statements before it without a call between	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	CALL, INVOKE	edge true or false to it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	CALL, INVOKE	WHEN to it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	CALL, INVOKE	loop edge	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	CALL, INVOKE	the other edge	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	CALL, INVOKE	what is behind it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	CALL, INVOKE	the first paragraph of the program	JaCoCo	COV-044, COV-045
+end	test suite of cobaltite test --java	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	COV-044, COV-065, COV-035
+end	test suite of cobaltite test --java	CALL, INVOKE	percentages	JaCoCo	COV-044, COV-057
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	the statement	JaCoCo	COV-044
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	WHEN to it	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	loop edge	JaCoCo	COV-044, COV-033
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	the other edge	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	what is behind it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	COV-044, COV-030
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	COV-044, COV-045
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	COV-044, COV-065, COV-035
+end	test suite of cobaltite test --java	statement with a USE procedure, SORT	percentages	JaCoCo	COV-044, COV-057
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	the statement	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	statements before it without a call between	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	edge true or false to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	WHEN to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	loop edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	the other edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	what is behind it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	paragraph or section which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	the first paragraph of the program	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM out of line	percentages	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	the statement	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	statements before it without a call between	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	edge true or false to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	WHEN to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	loop edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	the other edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	what is behind it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	the first paragraph of the program	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	CALL, INVOKE	percentages	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	the statement	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	WHEN to it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	loop edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	the other edge	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	what is behind it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	EXEC CICS ABEND, RETURN, XCTL	statement with a USE procedure, SORT	percentages	JaCoCo	none: not supported in Java: EXEC CICS (lib.rs)
+end	XML PARSE procedure	PERFORM out of line	the statement	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	statements before it without a call between	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	edge true or false to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	WHEN to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	loop edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	the other edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	what is behind it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	paragraph or section which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	the first paragraph of the program	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM out of line	percentages	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	the statement	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	statements before it without a call between	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	edge true or false to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	WHEN to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	loop edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	the other edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	what is behind it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	paragraph or section which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	the first paragraph of the program	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM with UNTIL, VARYING, TIMES	percentages	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	the statement	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	statements before it without a call between	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	edge true or false to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	WHEN to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	loop edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	the other edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	what is behind it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	paragraph or section which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	the first paragraph of the program	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	PERFORM in the body of an inline PERFORM	percentages	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	the statement	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	statements before it without a call between	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	edge true or false to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	WHEN to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	loop edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	the other edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	what is behind it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	paragraph or section which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	the first paragraph of the program	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	CALL, INVOKE	percentages	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	the statement	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	statements before it without a call between	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	condition of IF, WHEN, UNTIL before it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	edge true or false to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	WHEN to it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	loop edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	the other edge	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	what is behind it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	paragraph or section which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	the first paragraph of the program	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	a paragraph never executed which begins with it	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	XML PARSE procedure	statement with a USE procedure, SORT	percentages	JaCoCo	none: not supported in Java: XML PARSE (tried)
+end	any	any	any	run	none: they count each statement as control comes to it, before it can be left; nothing is derived (Operation::Count)
+end	any	any	any	compiled	none: they count each statement as control comes to it, before it can be left; nothing is derived (Operation::Count)
+copies	once	a copybook	statement	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	statement	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	statement	JaCoCo	COV-064
+copies	once	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	once	a copybook	edge	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	edge	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	edge	JaCoCo	COV-064
+copies	once	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	once	a copybook	paragraph	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	paragraph	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	paragraph	JaCoCo	COV-064
+copies	once	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	once	a copybook	condition	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	condition	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	once	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	once	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	twice in a program, one executed	a copybook	statement	run	COV-046
+copies	twice in a program, one executed	a copybook	statement	compiled	COV-046
+copies	twice in a program, one executed	a copybook	statement	JaCoCo	COV-046, COV-047
+copies	twice in a program, one executed	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	twice in a program, one executed	a copybook	edge	run	COV-046
+copies	twice in a program, one executed	a copybook	edge	compiled	COV-046
+copies	twice in a program, one executed	a copybook	edge	JaCoCo	COV-046, COV-047
+copies	twice in a program, one executed	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	twice in a program, one executed	a copybook	paragraph	run	COV-046
+copies	twice in a program, one executed	a copybook	paragraph	compiled	COV-046
+copies	twice in a program, one executed	a copybook	paragraph	JaCoCo	COV-046, COV-047
+copies	twice in a program, one executed	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	twice in a program, one executed	a copybook	condition	run	COV-046
+copies	twice in a program, one executed	a copybook	condition	compiled	COV-046
+copies	twice in a program, one executed	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	twice in a program, one executed	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	twice, none executes an ELSE	a copybook	statement	run	COV-046
+copies	twice, none executes an ELSE	a copybook	statement	compiled	COV-046
+copies	twice, none executes an ELSE	a copybook	statement	JaCoCo	COV-047
+copies	twice, none executes an ELSE	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	twice, none executes an ELSE	a copybook	edge	run	COV-046
+copies	twice, none executes an ELSE	a copybook	edge	compiled	COV-046
+copies	twice, none executes an ELSE	a copybook	edge	JaCoCo	COV-047
+copies	twice, none executes an ELSE	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	twice, none executes an ELSE	a copybook	paragraph	run	COV-046
+copies	twice, none executes an ELSE	a copybook	paragraph	compiled	COV-046
+copies	twice, none executes an ELSE	a copybook	paragraph	JaCoCo	COV-047
+copies	twice, none executes an ELSE	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	twice, none executes an ELSE	a copybook	condition	run	COV-046
+copies	twice, none executes an ELSE	a copybook	condition	compiled	COV-046
+copies	twice, none executes an ELSE	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	twice, none executes an ELSE	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	twice, one copy without Java code	a copybook	statement	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	statement	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	statement	JaCoCo	COV-048
+copies	twice, one copy without Java code	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	twice, one copy without Java code	a copybook	edge	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	edge	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	edge	JaCoCo	COV-048
+copies	twice, one copy without Java code	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	twice, one copy without Java code	a copybook	paragraph	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	paragraph	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	paragraph	JaCoCo	COV-048
+copies	twice, one copy without Java code	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	twice, one copy without Java code	a copybook	condition	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	condition	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	twice, one copy without Java code	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	twice, one copy without Java code	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	twice with REPLACING	a copybook	statement	run	COV-046
+copies	twice with REPLACING	a copybook	statement	compiled	COV-046
+copies	twice with REPLACING	a copybook	statement	JaCoCo	COV-049
+copies	twice with REPLACING	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	twice with REPLACING	a copybook	edge	run	COV-046
+copies	twice with REPLACING	a copybook	edge	compiled	COV-046
+copies	twice with REPLACING	a copybook	edge	JaCoCo	COV-049
+copies	twice with REPLACING	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	twice with REPLACING	a copybook	paragraph	run	COV-046
+copies	twice with REPLACING	a copybook	paragraph	compiled	COV-046
+copies	twice with REPLACING	a copybook	paragraph	JaCoCo	COV-049
+copies	twice with REPLACING	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	twice with REPLACING	a copybook	condition	run	COV-046
+copies	twice with REPLACING	a copybook	condition	compiled	COV-046
+copies	twice with REPLACING	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	twice with REPLACING	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	within a copybook copied twice	a copybook	statement	run	COV-046
+copies	within a copybook copied twice	a copybook	statement	compiled	COV-046
+copies	within a copybook copied twice	a copybook	statement	JaCoCo	COV-049
+copies	within a copybook copied twice	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	within a copybook copied twice	a copybook	edge	run	COV-046
+copies	within a copybook copied twice	a copybook	edge	compiled	COV-046
+copies	within a copybook copied twice	a copybook	edge	JaCoCo	COV-049
+copies	within a copybook copied twice	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	within a copybook copied twice	a copybook	paragraph	run	COV-046
+copies	within a copybook copied twice	a copybook	paragraph	compiled	COV-046
+copies	within a copybook copied twice	a copybook	paragraph	JaCoCo	COV-049
+copies	within a copybook copied twice	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	within a copybook copied twice	a copybook	condition	run	COV-046
+copies	within a copybook copied twice	a copybook	condition	compiled	COV-046
+copies	within a copybook copied twice	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	within a copybook copied twice	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	in two programs	a copybook	statement	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	statement	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	statement	JaCoCo	COV-050
+copies	in two programs	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	in two programs	a copybook	edge	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	edge	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	edge	JaCoCo	COV-050
+copies	in two programs	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	in two programs	a copybook	paragraph	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	paragraph	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	paragraph	JaCoCo	COV-050
+copies	in two programs	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	in two programs	a copybook	condition	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	condition	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in two programs	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	in two programs	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	in a program and a contained one	a copybook	statement	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	statement	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	statement	JaCoCo	COV-050
+copies	in a program and a contained one	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	in a program and a contained one	a copybook	edge	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	edge	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	edge	JaCoCo	COV-050
+copies	in a program and a contained one	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	in a program and a contained one	a copybook	paragraph	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	paragraph	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	paragraph	JaCoCo	COV-050
+copies	in a program and a contained one	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	in a program and a contained one	a copybook	condition	run	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	condition	compiled	COV-046 for the key; a copy of another program or without Java code is no question here: each program has its own counts
+copies	in a program and a contained one	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	in a program and a contained one	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+copies	no COPY, lowered twice (parameterized section)	a copybook	statement	run	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	statement	compiled	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	statement	JaCoCo	COV-055
+copies	no COPY, lowered twice (parameterized section)	a copybook	statement	graph	COV-046, the measure: it has each copy already
+copies	no COPY, lowered twice (parameterized section)	a copybook	edge	run	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	edge	compiled	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	edge	JaCoCo	COV-055
+copies	no COPY, lowered twice (parameterized section)	a copybook	edge	graph	none: the graph has no counts; its cases are of the statement
+copies	no COPY, lowered twice (parameterized section)	a copybook	paragraph	run	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	paragraph	compiled	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	paragraph	JaCoCo	COV-055
+copies	no COPY, lowered twice (parameterized section)	a copybook	paragraph	graph	COV-046, the measure: it has each copy already
+copies	no COPY, lowered twice (parameterized section)	a copybook	condition	run	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	condition	compiled	COV-046
+copies	no COPY, lowered twice (parameterized section)	a copybook	condition	JaCoCo	none: JaCoCo has no conditions; the file has no decisions
+copies	no COPY, lowered twice (parameterized section)	a copybook	condition	graph	none: the graph has no counts; its cases are of the statement
+classes	given and in the folder	a program	all of it	JaCoCo	COV-064
+classes	contained program	a program	all of it	JaCoCo	COV-050
+classes	of another source in the folder	a program	all of it	JaCoCo	COV-051
+classes	given, not in the folder	a program	all of it	JaCoCo	COV-052
+classes	of another text	a program	all of it	JaCoCo	COV-053
+classes	of another version of cobaltite	a program	all of it	JaCoCo	COV-054
+classes	in the folder, never loaded	a program	all of it	JaCoCo	COV-050, the program not executed
+told	not known	any	message of coverage jacoco	JaCoCo	COV-056
+told	not known	any	unknown in the file	JaCoCo	COV-056
+told	not known	any	text	JaCoCo	COV-057
+told	not known	any	html	JaCoCo	COV-058
+told	not known	any	lcov	JaCoCo	COV-059
+told	not known	any	jacoco xml	JaCoCo	COV-059
+told	not known	any	cobertura	JaCoCo	COV-059
+told	not known	any	merge, run and compiled added	JaCoCo	COV-060
+told	not known	any	file of an older version	JaCoCo	COV-061
+told	not known	any	without Java code	JaCoCo	COV-062
+told	not known	any	guide	JaCoCo	COV-063

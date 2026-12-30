@@ -1,0 +1,326 @@
+#### goback
+IDENTIFICATION DIVISION.
+PROGRAM-ID. a.
+PROCEDURE DIVISION.
+MAIN.
+    CALL 'B'.
+    CALL 'IN1'.
+    PERFORM NEVER 0 TIMES.
+    DISPLAY 'end'.
+    STOP RUN.
+NEVER.
+    CALL 'B'.
+    PERFORM NEVER2.
+NEVER2.
+    CONTINUE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. in1.
+PROCEDURE DIVISION.
+M.
+    DISPLAY 'in'.
+END PROGRAM in1.
+END PROGRAM a.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. b.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+MAIN.
+    PERFORM Q.
+    IF N = 0
+      PERFORM P
+    ELSE
+      PERFORM Q
+    END-IF.
+    DISPLAY 'never'.
+P.
+    PERFORM LEAVES.
+    DISPLAY 'never'.
+Q.
+    DISPLAY 'q'.
+LEAVES.
+    DISPLAY 'l'.
+    EXIT PROGRAM.
+Z.
+    DISPLAY 'z'.
+END PROGRAM b.
+q
+l
+in
+end
+run: exit 0
+q
+l
+in
+end
+java: exit 0
+A$In1.class A.class B.class Functions$DivisionByZero.class Functions$NoPower.class Functions$Term.class Functions.class HexFloat$SizeError.class HexFloat.class 
+== A.java
+COVERED                 public class A {
+COVERED                 private In1 in1 = new In1();
+COVERED                 Cobol.describe();
+COVERED                 main2();
+COVERED                 }
+COVERED  a.cbl:5:5      B.calledDynamically = Cobol.calledAs("B", B.calledDynamically, false);
+COVERED  a.cbl:5:5      B.program.run();
+COVERED  a.cbl:6:5      in1.run();
+COVERED  a.cbl:7:5      for (int n = 0; n < 0; n++) {
+missed   a.cbl:7:5      never();
+COVERED  a.cbl:8:5      Cobol.outPrintln("end");
+COVERED  -              }
+missed   a.cbl:11:5     B.calledDynamically = Cobol.calledAs("B", B.calledDynamically, false);
+missed   a.cbl:11:5     B.program.run();
+missed   -              }
+COVERED  -              Cobol.readsLowBits = false;
+COVERED  -              Cobol.nearestFloats = true;
+COVERED  -              CobolDescription.describe();
+COVERED  -              A program = new A();
+COVERED  -              program.run();
+missed   -              } catch (Cobol.StopRun stop) {
+COVERED  -              }
+missed   -              } catch (RuntimeException e) {
+missed   -              Cobol.failed(e);
+missed   -              } catch (ExceptionInInitializerError e) {
+missed   -              Cobol.failed(e);
+COVERED  -              }
+COVERED  -              }
+COVERED  -              private class In1 {
+COVERED  -              m();
+COVERED  -              }
+COVERED  a.cbl:19:5     Cobol.outPrintln("in");
+COVERED  -              }
+== B.java
+COVERED                 public class B {
+COVERED                 static B program = new B();
+COVERED                 Cobol.loaded("B");
+COVERED                 Cobol.describe();
+missed                  main2();
+missed                  p();
+missed                  q();
+missed                  leaves();
+COVERED                 } catch (Cobol.GoBack back) {
+missed                  }
+COVERED                 }
+COVERED  a.cbl:29:5     q();
+COVERED  a.cbl:30:5     if (n == 0) {
+missed   a.cbl:31:7     p();
+missed   a.cbl:33:7     q();
+missed   a.cbl:35:5     Cobol.outPrintln("never");
+missed   -              }
+missed   a.cbl:37:5     leaves();
+missed   a.cbl:38:5     Cobol.outPrintln("never");
+missed   -              }
+COVERED  a.cbl:40:5     Cobol.outPrintln("q");
+COVERED  -              }
+COVERED  a.cbl:42:5     Cobol.outPrintln("l");
+COVERED  a.cbl:43:5     throw new Cobol.GoBack();
+missed   a.cbl:45:5     Cobol.outPrintln("z");
+missed   -              }
+run program:A 5:5=1 6:5=1 7:5=1 8:5=1 9:5=1 11:5=0 12:5=0 14:5=0
+run program:A/IN1 19:5=1
+run program:B 29:5=1 30:5=1 31:7=1 33:7=0 35:5=0 37:5=1 38:5=0 40:5=1 42:5=1 43:5=1 45:5=0
+#### ends
+IDENTIFICATION DIVISION.
+PROGRAM-ID. s.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT W ASSIGN TO 'w.tmp'.
+    SELECT F ASSIGN TO 'none.txt' ORGANIZATION LINE SEQUENTIAL.
+DATA DIVISION.
+FILE SECTION.
+SD W.
+01 WR PIC X.
+FD F.
+01 FR PIC X.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 0.
+01 OUTS PIC X.
+PROCEDURE DIVISION.
+DECLARATIVES.
+D1 SECTION.
+    USE AFTER ERROR PROCEDURE ON F.
+D1-P.
+    DISPLAY 'decl'.
+    STOP RUN.
+END DECLARATIVES.
+MAIN SECTION.
+M1.
+    PERFORM R WITH TEST AFTER UNTIL K = 1.
+    EVALUATE K WHEN 9 PERFORM R WHEN OTHER PERFORM S1 END-EVALUATE.
+    DISPLAY 'never'.
+R.
+    MOVE 1 TO K.
+S1.
+    SORT W ON ASCENDING KEY WR INPUT PROCEDURE INP GIVING F.
+    DISPLAY 'never'.
+INP.
+    PERFORM OPENS.
+OPENS.
+    OPEN INPUT F.
+    DISPLAY 'never'.
+END PROGRAM s.
+decl
+run: exit 0
+decl
+java: exit 0
+Functions$DivisionByZero.class Functions$NoPower.class Functions$Term.class Functions.class HexFloat$SizeError.class HexFloat.class S.class 
+== S.java
+COVERED                 public final class S {
+COVERED                 private final CobolFile.Declarative d1Use = new CobolFile.Declarative("D1", null, this, ()
+COVERED                 private final CobolSort w = new CobolSort("W", 1);
+COVERED                 private final CobolFile f = CobolFile.lines("F", "none.txt", 1).allocatedAs(CobolFile.Allo
+COVERED                 Cobol.describe();
+missed                  m1();
+missed                  r();
+missed                  s1();
+missed                  inp();
+missed                  opens();
+missed                  }
+missed   s.cbl:27:5     r();
+missed   s.cbl:27:15    } while (k != 1);
+missed   s.cbl:28:16    if (k == 9) {
+missed   s.cbl:28:23    r();
+missed   s.cbl:28:44    s1();
+missed   s.cbl:29:5     Cobol.outPrintln("never");
+missed   -              }
+COVERED  s.cbl:31:5     k = 1;
+COVERED  -              }
+COVERED  s.cbl:33:5     w.begin(CobolSort.text(1, 1));
+missed   s.cbl:33:5     inp();
+missed   s.cbl:33:5     w.sort();
+missed   s.cbl:33:59    w.writeTo(f.endingSort(d1Use));
+missed   s.cbl:33:5     if (f.declare()) {
+missed   s.cbl:33:5     throw new IllegalStateException("not supported: SORT and MERGE after the USE procedure for
+missed   s.cbl:33:5     w.end();
+missed   s.cbl:34:5     Cobol.outPrintln("never");
+missed   -              }
+missed   s.cbl:36:5     opens();
+missed   -              }
+COVERED  s.cbl:38:5     f.declaring(d1Use).openInput();
+missed   s.cbl:38:5     f.declare();
+missed   s.cbl:39:5     Cobol.outPrintln("never");
+missed   -              }
+COVERED  s.cbl:22:5     Cobol.outPrintln("decl");
+COVERED  s.cbl:23:5     throw new Cobol.StopRun();
+COVERED  -              Cobol.readsLowBits = false;
+COVERED  -              Cobol.nearestFloats = true;
+COVERED  -              CobolDescription.describe();
+COVERED  -              S program = new S();
+missed   -              program.run();
+COVERED  -              } catch (Cobol.StopRun stop) {
+missed   -              } catch (RuntimeException | java.lang.Error e) {
+missed   -              CobolFile.closeAllAfterError();
+missed   -              throw e;
+COVERED  -              }
+COVERED  -              CobolFile.closeAll();
+missed   -              } catch (RuntimeException e) {
+missed   -              Cobol.failed(e);
+missed   -              } catch (ExceptionInInitializerError e) {
+missed   -              Cobol.failed(e);
+COVERED  -              }
+COVERED  -              }
+run program:S 22:5=1 23:5=1 27:5=1 28:5=1 28:23=0 28:44=1 29:5=0 31:5=1 33:5=1 34:5=0 36:5=1 38:5=1 39:5=0
+#### noex
+IDENTIFICATION DIVISION.
+PROGRAM-ID. n.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+MAIN.
+    IF K = 0 CONTINUE ELSE PERFORM P END-IF.
+    PERFORM P 2 TIMES.
+    MOVE 3 TO K.
+    IF K = 4 MOVE 5 TO K ELSE CALL 'STOPS' END-IF.
+    MOVE 6 TO K.
+P.
+    MOVE 1 TO K.
+END PROGRAM n.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. stops.
+PROCEDURE DIVISION.
+M.
+    STOP RUN.
+LAST-P.
+    MOVE 1 TO RETURN-CODE.
+END PROGRAM stops.
+run: exit 0
+java: exit 0
+Functions$DivisionByZero.class Functions$NoPower.class Functions$Term.class Functions.class HexFloat$SizeError.class HexFloat.class N.class Stops.class 
+== N.java
+COVERED                 public class N {
+COVERED                 Cobol.describe();
+missed                  main2();
+missed                  p();
+missed                  }
+COVERED  n.cbl:8:5      if (k != 0) {
+missed   n.cbl:8:28     p();
+COVERED  n.cbl:9:5      for (int n = 0; n < 2; n++) {
+COVERED  n.cbl:9:5      p();
+COVERED  n.cbl:10:5     k = 3;
+COVERED  n.cbl:11:5     if (k == 4) {
+missed   n.cbl:11:14    k = 5;
+COVERED  n.cbl:11:31    Stops.calledDynamically = Cobol.calledAs("STOPS", Stops.calledDynamically, false);
+COVERED  n.cbl:11:31    Stops stops = Stops.program;
+missed   n.cbl:11:31    stops.run();
+missed   n.cbl:11:31    returnCode = stops.returnCode;
+missed   n.cbl:12:5     k = 6;
+missed   -              }
+COVERED  n.cbl:14:5     k = 1;
+COVERED  -              }
+COVERED  -              Cobol.readsLowBits = false;
+COVERED  -              Cobol.nearestFloats = true;
+COVERED  -              CobolDescription.describe();
+COVERED  -              N program = new N();
+missed   -              program.run();
+missed   -              code = program.returnCode;
+COVERED  -              } catch (Cobol.StopRun stop) {
+COVERED  -              code = stop.code;
+missed   -              }
+COVERED  -              Cobol.ends(code);
+missed   -              } catch (RuntimeException e) {
+missed   -              Cobol.failed(e);
+missed   -              } catch (ExceptionInInitializerError e) {
+missed   -              Cobol.failed(e);
+COVERED  -              }
+COVERED  -              }
+== Stops.java
+COVERED                 public class Stops {
+COVERED                 static Stops program = new Stops();
+COVERED                 Cobol.loaded("Stops");
+COVERED                 Cobol.describe();
+missed                  m();
+missed                  }
+COVERED  n.cbl:20:5     throw new Cobol.StopRun(returnCode);
+missed   n.cbl:22:5     returnCode = 1;
+missed   -              }
+run program:N 8:5=1 8:14=1 8:28=0 9:5=1 10:5=1 11:5=1 11:14=0 11:31=1 12:5=0 14:5=2
+run program:STOPS 20:5=1 22:5=0
+#### oo
+IDENTIFICATION DIVISION.
+PROGRAM-ID. c.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+MAIN.
+    IF K = 0 PERFORM P ELSE DISPLAY 'never' END-IF.
+P.
+    CALL 'ENDS'.
+Q.
+    DISPLAY 'q'.
+END PROGRAM c.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ends.
+PROCEDURE DIVISION.
+M.
+    PERFORM X1.
+    DISPLAY 'never'.
+X1.
+    STOP RUN.
+Z1.
+    DISPLAY 'z'.
+END PROGRAM ends.
+run: exit 0
