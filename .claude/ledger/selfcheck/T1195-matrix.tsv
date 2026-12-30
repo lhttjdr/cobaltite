@@ -1,0 +1,1609 @@
+directive or program	where the $SET stands	$SET of its page (ED 11.0 ja)	today (check; with programs: run / compiled / java / check / lint / graph)	expected	row
+64KPARA"1"	before	no page found by name	refused: the option 64KPARA"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+64KPARA"1"	statements	no page found by name	refused: the option 64KPARA"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+64KSECT"1"	before	no page found by name	refused: the option 64KSECT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+64KSECT"1"	statements	no page found by name	refused: the option 64KSECT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ACCEPTREFRESH	before	最初の行	taken	taken	none: right today
+ACCEPTREFRESH	statements	最初の行	refused by page	refused by its page	none: right today
+NOACTUAL-PARAMS	before	最初の行	taken	taken	none: right today
+NOACTUAL-PARAMS	statements	最初の行	refused by page	refused by its page	none: right today
+ACU	before	最初の行	taken	taken	none: right today
+ACU	statements	最初の行	refused: the option ACU, which is not before the first program	refused behind the start of the program	none: right today, read by its words
+ACUCOMMENT	before	どこでも可	taken	taken	none: right today
+ACUCOMMENT	programs	どこでも可	taken	taken	none: right today
+ACUCOMMENT	divisions	どこでも可	taken	taken	none: right today
+ACUCOMMENT	data	どこでも可	taken	taken	none: right today
+ACUCOMMENT	statements	どこでも可	taken	taken	none: right today
+ACUCOMMENT	copybook	どこでも可	taken	taken	none: right today
+ACUCOMMENT	contained	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	before	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	programs	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	divisions	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	data	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	statements	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	copybook	どこでも可	taken	taken	none: right today
+NOACUCOMMENT	contained	どこでも可	taken	taken	none: right today
+ACUOPT"1"	before	最初の行	refused: the option ACUOPT"1", as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)	the form is refused in every place	none: not a question of the place
+ACUOPT"1"	statements	最初の行	refused: the option ACUOPT"1", as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)	the form is refused in every place	none: not a question of the place
+ACUSYNC	before	最初の行	taken	taken	none: right today
+ACUSYNC	statements	最初の行	refused: the option ACUSYNC, which is not before the first program	refused behind the start of the program	none: right today, read by its words
+ACUUNDERSCORE	before	最初の行	taken	taken	none: right today
+ACUUNDERSCORE	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+ADDRSV"1"	before	最初の行	taken	taken	none: right today
+ADDRSV"1"	statements	最初の行	refused by page	refused by its page	none: right today
+ADDSYN"1"	before	最初の行	other: error: ADDSYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+ADDSYN"1"	statements	最初の行	other: error: ADDSYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+ALIGN"1"	before	最初の行	taken	taken	none: right today
+ALIGN"1"	statements	最初の行	refused by page	refused by its page	none: right today
+ALPHA-LIT-CONT"MARGIN"	before	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	programs	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	divisions	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	data	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	statements	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	copybook	どこでも可	taken	taken	none: right today
+ALPHA-LIT-CONT"MARGIN"	contained	どこでも可	taken	taken	none: right today
+ALPHASTART"1"	before	最初の行	taken	taken	none: right today
+ALPHASTART"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOALTER	before	最初の行	taken	taken	none: right today
+NOALTER	statements	最初の行	refused by page	refused by its page	none: right today
+AMODE"24"	before	最初の行	refused: the option AMODE"24", as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)	the form is refused in every place	none: not a question of the place
+AMODE"24"	statements	最初の行	refused: the option AMODE"24", as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)	the form is refused in every place	none: not a question of the place
+ANALYZE"1"	before	no page found by name	refused: the option ANALYZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ANALYZE"1"	statements	no page found by name	refused: the option ANALYZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ANIM"1"	before	最初の行	taken	taken	none: right today
+ANIM"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOANS85	before	最初の行	refused: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85	the form is refused in every place	none: not a question of the place
+NOANS85	statements	最初の行	refused: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85	the form is refused in every place	none: not a question of the place
+APOST	before	任意	taken	taken	none: right today
+APOST	programs	任意	taken	taken	none: right today
+APOST	divisions	任意	taken	taken	none: right today
+APOST	data	任意	taken	taken	none: right today
+APOST	statements	任意	taken	taken	none: right today
+APOST	copybook	任意	taken	taken	none: right today
+APOST	contained	任意	taken	taken	none: right today
+ARITH	before	任意	refused: the option ARITH	the form is refused in every place	none: not a question of the place
+ARITH	statements	任意	refused: the option ARITH	the form is refused in every place	none: not a question of the place
+ARITHMETIC"ROCKET"	before	最初の行	taken	taken	none: right today
+ARITHMETIC"ROCKET"	statements	最初の行	refused by page	refused by its page	none: right today
+ASMLIST"1"	before	no page found by name	refused: the option ASMLIST"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ASMLIST"1"	statements	no page found by name	refused: the option ASMLIST"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ASSIGN"DYNAMIC"	before	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	programs	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	divisions	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	data	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	statements	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	copybook	どこでも可	taken	taken	none: right today
+ASSIGN"DYNAMIC"	contained	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	before	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	programs	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	divisions	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	data	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	statements	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	copybook	どこでも可	taken	taken	none: right today
+ASSIGN"EXTERNAL"	contained	どこでも可	taken	taken	none: right today
+ASSIGN-PRINTER""	before	任意	taken	taken	none: right today
+ASSIGN-PRINTER""	statements	任意	taken	taken	none: right today
+ASSUME"1"	before	no page found by name	refused: the option ASSUME"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ASSUME"1"	statements	no page found by name	refused: the option ASSUME"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+AUTOLOCK	before	初期	taken	taken	none: right today
+AUTOLOCK	statements	初期	refused by page	refused by its page	none: right today
+NOBADSIGNS	before	no page found by name	refused: the option NOBADSIGNS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOBADSIGNS	statements	no page found by name	refused: the option NOBADSIGNS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+BELL"1"	before	初期	taken	taken	none: right today
+BELL"1"	statements	初期	refused by page	refused by its page	none: right today
+BINLIT"NUMERIC"	before	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	programs	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	divisions	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	data	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	statements	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	copybook	任意	taken	taken	none: right today
+BINLIT"NUMERIC"	contained	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	before	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	programs	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	divisions	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	data	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	statements	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	copybook	任意	taken	taken	none: right today
+BINLIT"BOOLEAN"	contained	任意	taken	taken	none: right today
+BOUND"1"	before	最初の行	taken	taken	none: right today
+BOUND"1"	statements	最初の行	refused by page	refused by its page	none: right today
+BOUNDOPT"1"	before	最初の行	taken	taken	none: right today
+BOUNDOPT"1"	statements	最初の行	refused by page	refused by its page	none: right today
+BROWSE"1"	before	no page found by name	refused: the option BROWSE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+BROWSE"1"	statements	no page found by name	refused: the option BROWSE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+BS2000	before	最初の行	refused: the option BS2000, as the syntax which behaves differently with it (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0, which leaves the rest to the manual o	the form is refused in every place	none: not a question of the place
+BS2000	statements	最初の行	refused: the option BS2000, as the syntax which behaves differently with it (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0, which leaves the rest to the manual o	the form is refused in every place	none: not a question of the place
+BYTE-MODE-MOVE	before	最初の行	taken	taken	none: right today
+BYTE-MODE-MOVE	statements	最初の行	refused by page	refused by its page	none: right today
+NOCALLADIS	before	no page found by name	refused: the option NOCALLADIS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCALLADIS	statements	no page found by name	refused: the option NOCALLADIS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CALLFH	before	最初の行	taken	taken	none: right today
+CALLFH	statements	最初の行	refused by page	refused by its page	none: right today
+NOCALLMAP	before	no page found by name	refused: the option NOCALLMAP, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCALLMAP	statements	no page found by name	refused: the option NOCALLMAP, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCALLMCS	before	no page found by name	refused: the option NOCALLMCS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCALLMCS	statements	no page found by name	refused: the option NOCALLMCS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCALL-RECOVERY	before	初期	taken	taken	none: right today
+NOCALL-RECOVERY	statements	初期	refused by page	refused by its page	none: right today
+CALLSORT"EXTSM"	before	最初の行	taken	taken	none: right today
+CALLSORT"EXTSM"	statements	最初の行	refused by page	refused by its page	none: right today
+NOCANCEL	before	任意	refused: the option NOCANCEL, as its page says that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides (HRCDRHCDIRCF)	the form is refused in every place	none: not a question of the place
+NOCANCEL	statements	任意	refused: the option NOCANCEL, as its page says that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides (HRCDRHCDIRCF)	the form is refused in every place	none: not a question of the place
+CASE	before	任意	taken	taken	none: right today
+CASE	programs	任意	taken	taken	none: right today
+CASE	divisions	任意	not yet: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here	not yet	MDR-491; T1149, T1150, T1236
+CASE	data	任意	not yet: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here	not yet	MDR-491; T1149, T1150, T1236
+CASE	statements	任意	not yet: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here	not yet	MDR-491; T1149, T1150, T1236
+CASE	copybook	任意	not yet: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here	not yet	MDR-491; T1149, T1150, T1236
+CASE	contained	任意	not yet: the option CASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here	not yet	MDR-491; T1149, T1150, T1236
+NOCASE	before	任意	taken	taken	none: right today
+NOCASE	programs	任意	taken	taken	none: right today
+NOCASE	divisions	任意	taken	taken	none: right today
+NOCASE	data	任意	taken	taken	none: right today
+NOCASE	statements	任意	taken	taken	none: right today
+NOCASE	copybook	任意	taken	taken	none: right today
+NOCASE	contained	任意	taken	taken	none: right today
+CHARSET"ASCII"	before	最初の行	taken	taken	none: right today
+CHARSET"ASCII"	statements	最初の行	refused by page	refused by its page	none: right today
+CHECK"1"	before	最初の行	taken	taken	none: right today
+CHECK"1"	statements	最初の行	refused by page	refused by its page	none: right today
+CHECKDIV"ACOS"	before	初期	taken	taken	none: right today
+CHECKDIV"ACOS"	statements	初期	refused by page	refused by its page	none: right today
+CHECKNUM"1"	before	最初の行	taken	taken	none: right today
+CHECKNUM"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOCHECKREFMOD	before	最初の行	taken	taken	none: right today
+NOCHECKREFMOD	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+CHECKSTACK"1"	before	no page found by name	refused: the option CHECKSTACK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CHECKSTACK"1"	statements	no page found by name	refused: the option CHECKSTACK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CHIP"1"	before	no page found by name	refused: the option CHIP"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CHIP"1"	statements	no page found by name	refused: the option CHIP"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSCPY"1"	before	no page found by name	refused: the option CICSCPY"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSCPY"1"	statements	no page found by name	refused: the option CICSCPY"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSOPT"1"	before	no page found by name	refused: the option CICSOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSOPT"1"	statements	no page found by name	refused: the option CICSOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSOPTIMIZE"1"	before	no page found by name	refused: the option CICSOPTIMIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+CICSOPTIMIZE"1"	statements	no page found by name	refused: the option CICSOPTIMIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCMPR2	before	最初の行	taken	taken	none: right today
+NOCMPR2	statements	最初の行	refused by page	refused by its page	none: right today
+COBFSTATCONV	before	最初の行	taken	taken	none: right today
+COBFSTATCONV	statements	最初の行	refused by page	refused by its page	none: right today
+COBOL370"1"	before	最初の行	taken	taken	none: right today
+COBOL370"1"	statements	最初の行	refused by page	refused by its page	none: right today
+COLLECTION"1"	before	no page found by name	taken	taken	none: right today
+COLLECTION"1"	statements	no page found by name	taken	taken	none: right today
+COMMAND-LINE-LINKAGE	before	最初の行	taken	taken	none: right today
+COMMAND-LINE-LINKAGE	statements	最初の行	refused: the option COMMAND-LINE-LINKAGE, which is not before the first program	refused behind the start of the program	none: right today, read by its words
+NOCOMP	before	最初の行	taken	taken	none: right today
+NOCOMP	statements	最初の行	refused by page	refused by its page	none: right today
+COMP1"FLOAT"	before	最初の行	taken	taken	none: right today
+COMP1"FLOAT"	statements	最初の行	refused: the option COMP1"FLOAT", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+COMP2"FLOAT"	before	最初の行	taken	taken	none: right today
+COMP2"FLOAT"	statements	最初の行	refused: the option COMP2"FLOAT", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+COMP-5"1"	before	最初の行	taken	taken	none: right today
+COMP-5"1"	statements	最初の行	refused by page	refused by its page	none: right today
+COMP5-BYTE-ORDER"NATIVE"	before	no page found by name	refused: the option COMP5-BYTE-ORDER"NATIVE", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+COMP5-BYTE-ORDER"NATIVE"	statements	no page found by name	refused: the option COMP5-BYTE-ORDER"NATIVE", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+COMP-6"3"	before	最初の行	taken	taken	none: right today
+COMP-6"3"	statements	最初の行	refused by page	refused by its page	none: right today
+COMS85	before	no page found by name	refused: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)	the form is refused in every place	none: not a question of the place
+COMS85	statements	no page found by name	refused: the option COMS85, as the compiler does not support the communication module from level 13 on (COBCH1895)	the form is refused in every place	none: not a question of the place
+NOCONVERTPTR	before	no page found by name	refused: the option NOCONVERTPTR, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCONVERTPTR	statements	no page found by name	refused: the option NOCONVERTPTR, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOCONVERTRET	before	no page found by name	taken	taken	none: right today
+NOCONVERTRET	statements	no page found by name	refused by page	refused by its page	none: right today
+NOCONVSPACE	before	最初の行	taken	taken	none: right today
+NOCONVSPACE	statements	最初の行	refused by page	refused by its page	none: right today
+COPYDIR	before	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	programs	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	divisions	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	data	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	statements	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	copybook	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+COPYDIR	contained	no page found by name	refused: the option COPYDIR, without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list	the form is refused in every place	none: not a question of the place
+NOCOPYDIR	before	no page found by name	taken	taken	none: right today
+NOCOPYDIR	programs	no page found by name	taken	taken	none: right today
+NOCOPYDIR	divisions	no page found by name	taken	taken	none: right today
+NOCOPYDIR	data	no page found by name	taken	taken	none: right today
+NOCOPYDIR	statements	no page found by name	taken	taken	none: right today
+NOCOPYDIR	copybook	no page found by name	taken	taken	none: right today
+NOCOPYDIR	contained	no page found by name	taken	taken	none: right today
+COPYEXT	before	最初の行	refused: the option COPYEXT	the form is refused in every place	none: not a question of the place
+COPYEXT	statements	最初の行	refused: the option COPYEXT	the form is refused in every place	none: not a question of the place
+NOCOPYPATH	before	なし	refused: the option NOCOPYPATH, in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: "$SET: なし")	the form is refused in every place	none: not a question of the place
+NOCOPYPATH	statements	なし	refused: the option NOCOPYPATH, in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: "$SET: なし")	the form is refused in every place	none: not a question of the place
+COPYSEARCH"MF"	before	最初の行	taken	taken	none: right today
+COPYSEARCH"MF"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+NOCSI	before	最初の行	refused: the option NOCSI, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
+NOCSI	statements	最初の行	refused: the option NOCSI, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
+CURRENCY-SIGN	before	最初の行	refused: the option CURRENCY-SIGN	the form is refused in every place	none: not a question of the place
+CURRENCY-SIGN	statements	最初の行	refused: the option CURRENCY-SIGN	the form is refused in every place	none: not a question of the place
+DATA	before	最初の行	refused: the option DATA	the form is refused in every place	none: not a question of the place
+DATA	statements	最初の行	refused: the option DATA	the form is refused in every place	none: not a question of the place
+DATALIT"1"	before	no page found by name	refused: the option DATALIT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DATALIT"1"	statements	no page found by name	refused: the option DATALIT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DATAMAP"1"	before	初期	taken	taken	none: right today
+DATAMAP"1"	statements	初期	refused by page	refused by its page	none: right today
+DB2"1"	before	初期	refused: the option DB2"1", as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)	the form is refused in every place	none: not a question of the place
+DB2"1"	statements	初期	refused: the option DB2"1", as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)	the form is refused in every place	none: not a question of the place
+NODBCHECK	before	最初の行	taken	taken	none: right today
+NODBCHECK	statements	最初の行	refused by page	refused by its page	none: right today
+DBCS"1"	before	最初の行	taken	taken	none: right today
+DBCS"1"	statements	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	before	最初の行	taken	taken	none: right today
+DBSPACE"MIXED"	programs	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	divisions	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	data	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	statements	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	copybook	最初の行	refused by page	refused by its page	none: right today
+DBSPACE"MIXED"	contained	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	before	最初の行	taken	taken	none: right today
+NODBSPACE	programs	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	divisions	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	data	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	statements	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	copybook	最初の行	refused by page	refused by its page	none: right today
+NODBSPACE	contained	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	before	最初の行	taken	taken	none: right today
+DBSPACE	programs	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	divisions	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	data	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	statements	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	copybook	最初の行	refused by page	refused by its page	none: right today
+DBSPACE	contained	最初の行	refused by page	refused by its page	none: right today
+DECLARE"1"	before	どこでも可	taken	taken	none: right today
+DECLARE"1"	programs	どこでも可	taken	taken	none: right today
+DECLARE"1"	divisions	どこでも可	taken	taken	none: right today
+DECLARE"1"	data	どこでも可	taken	taken	none: right today
+DECLARE"1"	statements	どこでも可	taken	taken	none: right today
+DECLARE"1"	copybook	どこでも可	taken	taken	none: right today
+DECLARE"1"	contained	どこでも可	taken	taken	none: right today
+DECLARE"2"	before	どこでも可	taken	taken	none: right today
+DECLARE"2"	programs	どこでも可	taken	taken	none: right today
+DECLARE"2"	divisions	どこでも可	taken	taken	none: right today
+DECLARE"2"	data	どこでも可	taken	taken	none: right today
+DECLARE"2"	statements	どこでも可	taken	taken	none: right today
+DECLARE"2"	copybook	どこでも可	taken	taken	none: right today
+DECLARE"2"	contained	どこでも可	taken	taken	none: right today
+DEFAULTBYTE"0"	before	最初の行	taken	taken	none: right today
+DEFAULTBYTE"0"	statements	最初の行	refused by page	refused by its page	none: right today
+DEFFILE"1"	before	no page found by name	refused: the option DEFFILE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DEFFILE"1"	statements	no page found by name	refused: the option DEFFILE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DEFFILETYPE"1"	before	no page found by name	refused: the option DEFFILETYPE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DEFFILETYPE"1"	statements	no page found by name	refused: the option DEFFILETYPE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DEFINE	before	任意	refused: DEFINE, without a name	the form is refused in every place	none: not a question of the place
+DEFINE	statements	任意	refused: DEFINE, without a name	the form is refused in every place	none: not a question of the place
+NODETECT-LOCK	before	最初の行	taken	taken	none: right today
+NODETECT-LOCK	statements	最初の行	refused by page	refused by its page	none: right today
+DG	before	最初の行	refused: the option DG, as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here	the form is refused in every place	none: not a question of the place
+DG	statements	最初の行	refused: the option DG, as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here	the form is refused in every place	none: not a question of the place
+DIALECT"ROCKET"	before	初期	taken	taken	none: right today
+DIALECT"ROCKET"	statements	初期	refused by page	refused by its page	none: right today
+DISPLAY"CRT"	before	任意	taken	taken	none: right today
+DISPLAY"CRT"	programs	任意	taken	taken	none: right today
+DISPLAY"CRT"	divisions	任意	taken	taken	none: right today
+DISPLAY"CRT"	data	任意	taken	taken	none: right today
+DISPLAY"CRT"	statements	任意	taken	taken	none: right today
+DISPLAY"CRT"	copybook	任意	taken	taken	none: right today
+DISPLAY"CRT"	contained	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	before	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	programs	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	divisions	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	data	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	statements	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	copybook	任意	taken	taken	none: right today
+DISPLAY"CONSOLE"	contained	任意	taken	taken	none: right today
+NODISPLAYAT	before	最初の行	taken	taken	none: right today
+NODISPLAYAT	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+DISPLAYPICU	before	どこでも可	refused: the option DISPLAYPICU	the form is refused in every place	none: not a question of the place
+DISPLAYPICU	statements	どこでも可	refused: the option DISPLAYPICU	the form is refused in every place	none: not a question of the place
+DISPSIGN"COMPAT"	before	初期	taken	taken	none: right today
+DISPSIGN"COMPAT"	statements	初期	refused by page	refused by its page	none: right today
+DLL"1"	before	no page found by name	refused: the option DLL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DLL"1"	statements	no page found by name	refused: the option DLL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+DOSVS	before	最初の行	taken	taken	none: right today
+DOSVS	statements	最初の行	refused by page	refused by its page	none: right today
+DOTNET"1"	before	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+DOTNET"1"	statements	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+DPC-IN-DATA"XML"	before	最初の行	taken	taken	none: right today
+DPC-IN-DATA"XML"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+DPC-IN-SUBSCRIPT	before	最初の行	taken	taken	none: right today
+DPC-IN-SUBSCRIPT	statements	最初の行	refused by page	refused by its page	none: right today
+DYNAM	before	最初の行	taken	taken	none: right today
+DYNAM	statements	最初の行	refused by page	refused by its page	none: right today
+EANIM"1"	before	no page found by name	refused: the option EANIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+EANIM"1"	statements	no page found by name	refused: the option EANIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOEARLY-RELEASE	before	no page found by name	refused: the option NOEARLY-RELEASE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOEARLY-RELEASE	statements	no page found by name	refused: the option NOEARLY-RELEASE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+EBC-COL-SEQ"1"	before	初期	taken	taken	none: right today
+EBC-COL-SEQ"1"	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 5
+EDITOR"1"	before	no page found by name	refused: the option EDITOR"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+EDITOR"1"	statements	no page found by name	refused: the option EDITOR"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ENSUITE"1"	before	no page found by name	refused: the option ENSUITE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ENSUITE"1"	statements	no page found by name	refused: the option ENSUITE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ENTCOBOL	before	最初の行	taken	taken	none: right today
+ENTCOBOL	statements	最初の行	refused by page	refused by its page	none: right today
+EOF-1A	before	no page found by name	taken	taken	none: right today
+EOF-1A	programs	no page found by name	taken	taken	none: right today
+EOF-1A	divisions	no page found by name	taken	taken	none: right today
+EOF-1A	data	no page found by name	taken	taken	none: right today
+EOF-1A	statements	no page found by name	taken	taken	none: right today
+EOF-1A	copybook	no page found by name	taken	taken	none: right today
+EOF-1A	contained	no page found by name	taken	taken	none: right today
+NOEOF-1A	before	no page found by name	taken	taken	none: right today
+NOEOF-1A	programs	no page found by name	taken	taken	none: right today
+NOEOF-1A	divisions	no page found by name	taken	taken	none: right today
+NOEOF-1A	data	no page found by name	taken	taken	none: right today
+NOEOF-1A	statements	no page found by name	taken	taken	none: right today
+NOEOF-1A	copybook	no page found by name	taken	taken	none: right today
+NOEOF-1A	contained	no page found by name	taken	taken	none: right today
+ERRFORMAT"1"	before	任意	taken	taken	none: right today
+ERRFORMAT"1"	statements	任意	taken	taken	none: right today
+EXECSQL-FLAG"1"	before	任意	refused: the option EXECSQL-FLAG"1", as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)	the form is refused in every place	none: not a question of the place
+EXECSQL-FLAG"1"	statements	任意	refused: the option EXECSQL-FLAG"1", as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)	the form is refused in every place	none: not a question of the place
+EXIT-PROGRAM"ANSI"	before	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	programs	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	divisions	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	data	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	statements	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	copybook	任意	taken	taken	none: right today
+EXIT-PROGRAM"ANSI"	contained	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	before	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	programs	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	divisions	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	data	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	statements	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	copybook	任意	taken	taken	none: right today
+EXIT-PROGRAM"GOBACK"	contained	任意	taken	taken	none: right today
+NOEXPANDDATA	before	no page found by name	refused: the option NOEXPANDDATA, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOEXPANDDATA	statements	no page found by name	refused: the option NOEXPANDDATA, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+EXTINDEX	before	no page found by name	refused: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+EXTINDEX	statements	no page found by name	refused: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOFASTCALL	before	最初の行	taken	taken	none: right today
+NOFASTCALL	statements	最初の行	refused by page	refused by its page	none: right today
+FASTINIT	before	初期	taken	taken	none: right today
+FASTINIT	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 5
+NOFASTLINK	before	最初の行	taken	taken	none: right today
+NOFASTLINK	statements	最初の行	refused by page	refused by its page	none: right today
+NOFASTSORT	before	最初の行	refused: the option NOFASTSORT, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
+NOFASTSORT	statements	最初の行	refused: the option NOFASTSORT, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
+FAULTFIND"1"	before	no page found by name	refused: the option FAULTFIND"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FAULTFIND"1"	statements	no page found by name	refused: the option FAULTFIND"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FCDALIGN	before	どこでも可	taken	taken	none: right today
+FCDALIGN	statements	どこでも可	taken	taken	none: right today
+NOFCDCAT	before	任意	taken	taken	none: right today
+NOFCDCAT	statements	任意	taken	taken	none: right today
+NOFCDREG	before	最初の行	taken	taken	none: right today
+NOFCDREG	statements	最初の行	refused by page	refused by its page	none: right today
+FILESHARE	before	最初の行	taken	taken	none: right today
+FILESHARE	statements	最初の行	refused by page	refused by its page	none: right today
+FILETYPE"21"	before	任意	taken	taken	none: right today
+FILETYPE"21"	programs	任意	taken	taken	none: right today
+FILETYPE"21"	divisions	任意	taken	taken	none: right today
+FILETYPE"21"	data	任意	taken	taken	none: right today
+FILETYPE"21"	statements	任意	taken	taken	none: right today
+FILETYPE"21"	copybook	任意	taken	taken	none: right today
+FILETYPE"21"	contained	任意	taken	taken	none: right today
+FILETYPE"0"	before	任意	taken	taken	none: right today
+FILETYPE"0"	programs	任意	taken	taken	none: right today
+FILETYPE"0"	divisions	任意	taken	taken	none: right today
+FILETYPE"0"	data	任意	taken	taken	none: right today
+FILETYPE"0"	statements	任意	taken	taken	none: right today
+FILETYPE"0"	copybook	任意	taken	taken	none: right today
+FILETYPE"0"	contained	任意	taken	taken	none: right today
+FIXING"1"	before	no page found by name	refused: the option FIXING"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FIXING"1"	statements	no page found by name	refused: the option FIXING"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOFIXOPT	before	最初の行	taken	taken	none: right today
+NOFIXOPT	statements	最初の行	refused by page	refused by its page	none: right today
+FLAG"ROCKET"	before	任意	taken	taken	none: right today
+FLAG"ROCKET"	programs	任意	taken	taken	none: right today
+FLAG"ROCKET"	divisions	任意	not yet: the option FLAG"ROCKET", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here	not yet	MDR-492
+FLAG"ROCKET"	data	任意	not yet: the option FLAG"ROCKET", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here	not yet	MDR-492
+FLAG"ROCKET"	statements	任意	not yet: the option FLAG"ROCKET", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here	not yet	MDR-492
+FLAG"ROCKET"	copybook	任意	not yet: the option FLAG"ROCKET", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here	not yet	MDR-492
+FLAG"ROCKET"	contained	任意	not yet: the option FLAG"ROCKET", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here	not yet	MDR-492
+NOFLAG	before	任意	taken	taken	none: right today
+NOFLAG	programs	任意	taken	taken	none: right today
+NOFLAG	divisions	任意	taken	taken	none: right today
+NOFLAG	data	任意	taken	taken	none: right today
+NOFLAG	statements	任意	taken	taken	none: right today
+NOFLAG	copybook	任意	taken	taken	none: right today
+NOFLAG	contained	任意	taken	taken	none: right today
+NOFLAGAS	before	任意	taken	taken	none: right today
+NOFLAGAS	programs	任意	taken	taken	none: right today
+NOFLAGAS	divisions	任意	taken	taken	none: right today
+NOFLAGAS	data	任意	taken	taken	none: right today
+NOFLAGAS	statements	任意	taken	taken	none: right today
+NOFLAGAS	copybook	任意	taken	taken	none: right today
+NOFLAGAS	contained	任意	taken	taken	none: right today
+FLAGCD"S"	before	no page found by name	refused: the option FLAGCD"S", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FLAGCD"S"	statements	no page found by name	refused: the option FLAGCD"S", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FLAGCHIP"1"	before	no page found by name	refused: the option FLAGCHIP"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FLAGCHIP"1"	statements	no page found by name	refused: the option FLAGCHIP"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+FLAGEUC"1"	before	任意	taken	taken	none: right today
+FLAGEUC"1"	statements	任意	taken	taken	none: right today
+NOFLAGSTD	before	最初の行	taken	taken	none: right today
+NOFLAGSTD	statements	最初の行	refused by page	refused by its page	none: right today
+FOLD-CALL-NAME"UPPER"	before	最初の行	taken	taken	none: right today
+FOLD-CALL-NAME"UPPER"	statements	最初の行	refused by page	refused by its page	none: right today
+FP-ROUNDING"VSC2"	before	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	programs	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	divisions	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	data	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	statements	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	copybook	任意	taken	taken	none: right today
+FP-ROUNDING"VSC2"	contained	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	before	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	programs	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	divisions	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	data	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	statements	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	copybook	任意	taken	taken	none: right today
+FP-ROUNDING"ENTCOBOL"	contained	任意	taken	taken	none: right today
+FP-ROUNDING"COB370"	before	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	programs	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	divisions	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	data	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	statements	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	copybook	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COB370"	contained	任意	refused: the option FP-ROUNDING"COB370", which is its name up to Visual COBOL and Enterprise Developer 4.0 only (HRCDRHCDIR8R of 2.1 to 4.0): from 5.0 on it is COBOL370	the form is refused in every place	none: not a question of the place
+FP-ROUNDING"COBOL370"	before	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	programs	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	divisions	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	data	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	statements	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	copybook	任意	taken	taken	none: right today
+FP-ROUNDING"COBOL370"	contained	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	before	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	programs	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	divisions	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	data	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	statements	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	copybook	任意	taken	taken	none: right today
+FP-ROUNDING"OSVS"	contained	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	before	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	programs	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	divisions	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	data	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	statements	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	copybook	任意	taken	taken	none: right today
+FP-ROUNDING"ISO2002"	contained	任意	taken	taken	none: right today
+GANIM"1"	before	no page found by name	refused: the option GANIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GANIM"1"	statements	no page found by name	refused: the option GANIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GNTANLZ"1"	before	no page found by name	refused: the option GNTANLZ"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GNTANLZ"1"	statements	no page found by name	refused: the option GNTANLZ"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GNTLEVEL"1"	before	no page found by name	refused: the option GNTLEVEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GNTLEVEL"1"	statements	no page found by name	refused: the option GNTLEVEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+GNTLITLINKSTD	before	初期	taken	taken	none: right today
+GNTLITLINKSTD	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 5
+HOSTCONTZERO	before	最初の行	taken	taken	none: right today
+HOSTCONTZERO	statements	最初の行	refused by page	refused by its page	none: right today
+HOSTFD	before	最初の行	taken	taken	none: right today
+HOSTFD	statements	最初の行	refused by page	refused by its page	none: right today
+HOSTRW	before	最初の行	refused: the option HOSTRW, as files of the report writer are not written with ASA characters here, nor is FILETYPE"11" (GUID-AD0BD38F)	the form is refused in every place	none: not a question of the place
+HOSTRW	statements	最初の行	refused: the option HOSTRW, as files of the report writer are not written with ASA characters here, nor is FILETYPE"11" (GUID-AD0BD38F)	the form is refused in every place	none: not a question of the place
+NOHOSTSIGNS	before	no page found by name	refused: the option NOHOSTSIGNS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOHOSTSIGNS	statements	no page found by name	refused: the option NOHOSTSIGNS, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+IBMCOMP	before	初期	taken	taken	none: right today
+IBMCOMP	statements	初期	refused by page	refused by its page	none: right today
+IBM-MS"1"	before	最初の行	taken	taken	none: right today
+IBM-MS"1"	statements	最初の行	refused by page	refused by its page	none: right today
+IDENTIFIERLEN"30"	before	最初の行	taken	taken	none: right today
+IDENTIFIERLEN"30"	statements	最初の行	refused by page	refused by its page	none: right today
+IDXFORMAT"2"	before	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	programs	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	divisions	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	data	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	statements	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	copybook	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"2"	contained	どこでも可	refused: the option IDXFORMAT"2", as with IDXFORMAT"2" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR	the form is refused in every place	none: not a question of the place
+IDXFORMAT"1"	before	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	programs	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	divisions	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	data	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	statements	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	copybook	どこでも可	taken	taken	none: right today
+IDXFORMAT"1"	contained	どこでも可	taken	taken	none: right today
+IDYSRCPATH"1"	before	no page found by name	taken	taken	none: right today
+IDYSRCPATH"1"	statements	no page found by name	taken	taken	none: right today
+IGNOREEXEC	before	任意	taken	taken	none: right today
+IGNOREEXEC	programs	任意	taken	taken	none: right today
+IGNOREEXEC	divisions	任意	taken	taken	none: right today
+IGNOREEXEC	data	任意	taken	taken	none: right today
+IGNOREEXEC	statements	任意	taken	taken	none: right today
+IGNOREEXEC	copybook	任意	taken	taken	none: right today
+IGNOREEXEC	contained	任意	taken	taken	none: right today
+NOIGNOREEXEC	before	任意	taken	taken	none: right today
+NOIGNOREEXEC	programs	任意	taken	taken	none: right today
+NOIGNOREEXEC	divisions	任意	taken	taken	none: right today
+NOIGNOREEXEC	data	任意	taken	taken	none: right today
+NOIGNOREEXEC	statements	任意	taken	taken	none: right today
+NOIGNOREEXEC	copybook	任意	taken	taken	none: right today
+NOIGNOREEXEC	contained	任意	taken	taken	none: right today
+ILARRAYPROPERTY"1"	before	no page found by name	refused: the option ILARRAYPROPERTY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILARRAYPROPERTY"1"	statements	no page found by name	refused: the option ILARRAYPROPERTY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILASSEMBLY"1"	before	no page found by name	refused: the option ILASSEMBLY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILASSEMBLY"1"	statements	no page found by name	refused: the option ILASSEMBLY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCLR"1"	before	no page found by name	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCLR"1"	statements	no page found by name	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCOMPANY"1"	before	no page found by name	refused: the option ILCOMPANY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCOMPANY"1"	statements	no page found by name	refused: the option ILCOMPANY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCONDITIONPARAM"1"	before	no page found by name	refused: the option ILCONDITIONPARAM"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCONDITIONPARAM"1"	statements	no page found by name	refused: the option ILCONDITIONPARAM"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCOPYRIGHT"1"	before	no page found by name	refused: the option ILCOPYRIGHT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCOPYRIGHT"1"	statements	no page found by name	refused: the option ILCOPYRIGHT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCULTURE"1"	before	no page found by name	refused: the option ILCULTURE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCULTURE"1"	statements	no page found by name	refused: the option ILCULTURE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCUTPREFIX"1"	before	最初の行	refused: the option ILCUTPREFIX"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCUTPREFIX"1"	statements	最初の行	refused: the option ILCUTPREFIX"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDELAYSIGN"1"	before	no page found by name	refused: the option ILDELAYSIGN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDELAYSIGN"1"	statements	no page found by name	refused: the option ILDELAYSIGN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDESCRIPTION"1"	before	no page found by name	refused: the option ILDESCRIPTION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDESCRIPTION"1"	statements	no page found by name	refused: the option ILDESCRIPTION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDOC"1"	before	no page found by name	refused: the option ILDOC"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDOC"1"	statements	no page found by name	refused: the option ILDOC"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDYNCALL"1"	before	no page found by name	refused: the option ILDYNCALL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILDYNCALL"1"	statements	no page found by name	refused: the option ILDYNCALL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPONENTIATION"1"	before	no page found by name	refused: the option ILEXPONENTIATION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPONENTIATION"1"	statements	no page found by name	refused: the option ILEXPONENTIATION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPOSEALPHA"1"	before	no page found by name	refused: the option ILEXPOSEALPHA"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPOSEALPHA"1"	statements	no page found by name	refused: the option ILEXPOSEALPHA"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPOSEGROUP"1"	before	no page found by name	refused: the option ILEXPOSEGROUP"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILEXPOSEGROUP"1"	statements	no page found by name	refused: the option ILEXPOSEGROUP"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILFILEVERSION"1"	before	no page found by name	refused: the option ILFILEVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILFILEVERSION"1"	statements	no page found by name	refused: the option ILFILEVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILGEN"1"	before	no page found by name	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILGEN"1"	statements	no page found by name	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILICON"1"	before	no page found by name	refused: the option ILICON"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILICON"1"	statements	no page found by name	refused: the option ILICON"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILINCREMENTALBUILD"1"	before	なし	refused: the option ILINCREMENTALBUILD"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILINCREMENTALBUILD"1"	statements	なし	refused: the option ILINCREMENTALBUILD"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILKEYFILE"1"	before	no page found by name	refused: the option ILKEYFILE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILKEYFILE"1"	statements	no page found by name	refused: the option ILKEYFILE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILKEYNAME"1"	before	no page found by name	refused: the option ILKEYNAME"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILKEYNAME"1"	statements	no page found by name	refused: the option ILKEYNAME"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILMAIN"1"	before	no page found by name	refused: the option ILMAIN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILMAIN"1"	statements	no page found by name	refused: the option ILMAIN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILMANIFEST"1"	before	no page found by name	refused: the option ILMANIFEST"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILMANIFEST"1"	statements	no page found by name	refused: the option ILMANIFEST"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNAMESPACE"1"	before	no page found by name	refused: the option ILNAMESPACE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNAMESPACE"1"	statements	no page found by name	refused: the option ILNAMESPACE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNATIVE"1"	before	no page found by name	refused: the option ILNATIVE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNATIVE"1"	statements	no page found by name	refused: the option ILNATIVE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNATIVERESOURCE"1"	before	no page found by name	refused: the option ILNATIVERESOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNATIVERESOURCE"1"	statements	no page found by name	refused: the option ILNATIVERESOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNORMALIZENAMES"1"	before	no page found by name	refused: the option ILNORMALIZENAMES"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILNORMALIZENAMES"1"	statements	no page found by name	refused: the option ILNORMALIZENAMES"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILOPTIMIZEDATA"1"	before	最初の行	refused: the option ILOPTIMIZEDATA"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILOPTIMIZEDATA"1"	statements	最初の行	refused: the option ILOPTIMIZEDATA"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILOUTPUT"1"	before	no page found by name	refused: the option ILOUTPUT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILOUTPUT"1"	statements	no page found by name	refused: the option ILOUTPUT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPARAMS"1"	before	no page found by name	refused: the option ILPARAMS"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPARAMS"1"	statements	no page found by name	refused: the option ILPARAMS"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPINVOKE"1"	before	no page found by name	refused: the option ILPINVOKE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPINVOKE"1"	statements	no page found by name	refused: the option ILPINVOKE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPRODUCT"1"	before	no page found by name	refused: the option ILPRODUCT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPRODUCT"1"	statements	no page found by name	refused: the option ILPRODUCT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPRODUCTVERSION"1"	before	no page found by name	refused: the option ILPRODUCTVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILPRODUCTVERSION"1"	statements	no page found by name	refused: the option ILPRODUCTVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILREF"1"	before	no page found by name	refused: the option ILREF"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILREF"1"	statements	no page found by name	refused: the option ILREF"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILRESOURCE"1"	before	no page found by name	refused: the option ILRESOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILRESOURCE"1"	statements	no page found by name	refused: the option ILRESOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSHOWPERFORMOVERLAP"1"	before	no page found by name	refused: the option ILSHOWPERFORMOVERLAP"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSHOWPERFORMOVERLAP"1"	statements	no page found by name	refused: the option ILSHOWPERFORMOVERLAP"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTLINKAGE"1"	before	最初の行	refused: the option ILSMARTLINKAGE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTLINKAGE"1"	statements	最初の行	refused: the option ILSMARTLINKAGE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTNEST"1"	before	任意	refused: the option ILSMARTNEST"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTNEST"1"	statements	任意	refused: the option ILSMARTNEST"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTRESTRICT"1"	before	初期	refused: the option ILSMARTRESTRICT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTRESTRICT"1"	statements	初期	refused: the option ILSMARTRESTRICT"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTSERIAL"1"	before	最初の行	refused: the option ILSMARTSERIAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTSERIAL"1"	statements	最初の行	refused: the option ILSMARTSERIAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTTRIM"1"	before	no page found by name	refused: the option ILSMARTTRIM"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSMARTTRIM"1"	statements	no page found by name	refused: the option ILSMARTTRIM"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSOURCE"1"	before	no page found by name	refused: the option ILSOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSOURCE"1"	statements	no page found by name	refused: the option ILSOURCE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTACKSIZE"1"	before	no page found by name	refused: the option ILSTACKSIZE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTACKSIZE"1"	statements	no page found by name	refused: the option ILSTACKSIZE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTATIC"1"	before	no page found by name	refused: the option ILSTATIC"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTATIC"1"	statements	no page found by name	refused: the option ILSTATIC"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTRINGLOAD"1"	before	no page found by name	refused: the option ILSTRINGLOAD"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILSTRINGLOAD"1"	statements	no page found by name	refused: the option ILSTRINGLOAD"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTARGET"1"	before	no page found by name	refused: the option ILTARGET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTARGET"1"	statements	no page found by name	refused: the option ILTARGET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTITLE"1"	before	no page found by name	refused: the option ILTITLE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTITLE"1"	statements	no page found by name	refused: the option ILTITLE"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTRADEMARK"1"	before	no page found by name	refused: the option ILTRADEMARK"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILTRADEMARK"1"	statements	no page found by name	refused: the option ILTRADEMARK"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILUSING"1"	before	no page found by name	refused: the option ILUSING"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILUSING"1"	statements	no page found by name	refused: the option ILUSING"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILVERIFY"1"	before	no page found by name	refused: the option ILVERIFY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILVERIFY"1"	statements	no page found by name	refused: the option ILVERIFY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILVERSION"1"	before	no page found by name	refused: the option ILVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILVERSION"1"	statements	no page found by name	refused: the option ILVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+INC-FORMAT"PC"	before	どこでも可	taken	taken	none: right today
+INC-FORMAT"PC"	statements	どこでも可	taken	taken	none: right today
+INCLUDEFILLER"1"	before	no page found by name	refused: the option INCLUDEFILLER"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+INCLUDEFILLER"1"	statements	no page found by name	refused: the option INCLUDEFILLER"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+INDD"1"	before	最初の行	taken	taken	none: right today
+INDD"1"	statements	最初の行	refused by page	refused by its page	none: right today
+INIT-BY-TYPE	before	最初の行	taken	taken	none: right today
+INIT-BY-TYPE	statements	最初の行	refused: the option INIT-BY-TYPE, which is not before the first program	refused behind the start of the program	none: right today, read by its words
+NOINITCALL	before	最初の行	taken	taken	none: right today
+NOINITCALL	statements	最初の行	refused by page	refused by its page	none: right today
+INITIAL"1"	before	最初の行	taken	taken	none: right today
+INITIAL"1"	statements	最初の行	refused: the option INITIAL"1", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+INITPTR	before	最初の行	taken	taken	none: right today
+INITPTR	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+INTDATE"ANSI"	before	任意	taken	taken	none: right today
+INTDATE"ANSI"	programs	任意	taken	taken	none: right today
+INTDATE"ANSI"	divisions	任意	taken	taken	none: right today
+INTDATE"ANSI"	data	任意	taken	taken	none: right today
+INTDATE"ANSI"	statements	任意	taken	taken	none: right today
+INTDATE"ANSI"	copybook	任意	taken	taken	none: right today
+INTDATE"ANSI"	contained	任意	taken	taken	none: right today
+INTDATE"LILIAN"	before	任意	taken	taken	none: right today
+INTDATE"LILIAN"	programs	任意	taken	taken	none: right today
+INTDATE"LILIAN"	divisions	任意	taken	taken	none: right today
+INTDATE"LILIAN"	data	任意	taken	taken	none: right today
+INTDATE"LILIAN"	statements	任意	taken	taken	none: right today
+INTDATE"LILIAN"	copybook	任意	taken	taken	none: right today
+INTDATE"LILIAN"	contained	任意	taken	taken	none: right today
+INTLEVEL"1"	before	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	programs	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	divisions	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	data	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	statements	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	copybook	no page found by name	taken	taken	none: right today
+INTLEVEL"1"	contained	no page found by name	taken	taken	none: right today
+NOINTLEVEL	before	no page found by name	taken	taken	none: right today
+NOINTLEVEL	programs	no page found by name	taken	taken	none: right today
+NOINTLEVEL	divisions	no page found by name	taken	taken	none: right today
+NOINTLEVEL	data	no page found by name	taken	taken	none: right today
+NOINTLEVEL	statements	no page found by name	taken	taken	none: right today
+NOINTLEVEL	copybook	no page found by name	taken	taken	none: right today
+NOINTLEVEL	contained	no page found by name	taken	taken	none: right today
+NOISO2000	before	no page found by name	refused: the option NOISO2000, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOISO2000	statements	no page found by name	refused: the option NOISO2000, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ISO2002"1"	before	最初の行	refused: the option ISO2002"1", as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, and the values which it adds	the form is refused in every place	none: not a question of the place
+ISO2002"1"	statements	最初の行	refused: the option ISO2002"1", as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, and the values which it adds	the form is refused in every place	none: not a question of the place
+NOJAPANESE	before	最初の行	taken	taken	none: right today
+NOJAPANESE	statements	最初の行	refused by page	refused by its page	none: right today
+JAVA-CALLABLE	before	最初の行	taken	taken	none: right today
+JAVA-CALLABLE	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+JAVAGENPROGS	before	最初の行	refused: the option JAVAGENPROGS	the form is refused in every place	none: not a question of the place
+JAVAGENPROGS	statements	最初の行	refused: the option JAVAGENPROGS	the form is refused in every place	none: not a question of the place
+JAVAGENSTRG	before	最初の行	refused: the option JAVAGENSTRG	the form is refused in every place	none: not a question of the place
+JAVAGENSTRG	statements	最初の行	refused: the option JAVAGENSTRG	the form is refused in every place	none: not a question of the place
+JAVAOUTPUTPATH	before	最初の行	refused: the option JAVAOUTPUTPATH	the form is refused in every place	none: not a question of the place
+JAVAOUTPUTPATH	statements	最初の行	refused: the option JAVAOUTPUTPATH	the form is refused in every place	none: not a question of the place
+JAVAPACKAGENAME	before	最初の行	refused: the option JAVAPACKAGENAME	the form is refused in every place	none: not a question of the place
+JAVAPACKAGENAME	statements	最初の行	refused: the option JAVAPACKAGENAME	the form is refused in every place	none: not a question of the place
+JVMDECIMAL"1"	before	no page found by name	refused: the option JVMDECIMAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMDECIMAL"1"	statements	no page found by name	refused: the option JVMDECIMAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMGEN"1"	before	no page found by name	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMGEN"1"	statements	no page found by name	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMSOURCEBASE	before	no page found by name	refused: the option JVMSOURCEBASE	the form is refused in every place	none: not a question of the place
+JVMSOURCEBASE	statements	no page found by name	refused: the option JVMSOURCEBASE	the form is refused in every place	none: not a question of the place
+JVMTARGET"1"	before	最初の行	refused: the option JVMTARGET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMTARGET"1"	statements	最初の行	refused: the option JVMTARGET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+KEEPINT"1"	before	no page found by name	refused: the option KEEPINT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+KEEPINT"1"	statements	no page found by name	refused: the option KEEPINT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOKEYCHECK	before	任意	taken	taken	none: right today
+NOKEYCHECK	programs	任意	taken	taken	none: right today
+NOKEYCHECK	divisions	任意	taken	taken	none: right today
+NOKEYCHECK	data	任意	taken	taken	none: right today
+NOKEYCHECK	statements	任意	taken	taken	none: right today
+NOKEYCHECK	copybook	任意	taken	taken	none: right today
+NOKEYCHECK	contained	任意	taken	taken	none: right today
+LANGLEVEL	before	最初の行	taken	taken	none: right today
+LANGLEVEL	statements	最初の行	refused by page	refused by its page	none: right today
+LEVEL78-PREC	before	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	programs	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	divisions	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	data	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	statements	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	copybook	no page found by name	taken	taken	none: right today
+LEVEL78-PREC	contained	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	before	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	programs	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	divisions	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	data	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	statements	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	copybook	no page found by name	taken	taken	none: right today
+NOLEVEL78-PREC	contained	no page found by name	taken	taken	none: right today
+LINE-COUNT"1"	before	最初の行	taken	taken	none: right today
+LINE-COUNT"1"	statements	最初の行	refused by page	refused by its page	none: right today
+LINKALIAS"ALL"	before	最初の行	taken	taken	none: right today
+LINKALIAS"ALL"	statements	最初の行	refused by page	refused by its page	none: right today
+LINKCHECK"1"	before	最初の行	taken	taken	none: right today
+LINKCHECK"1"	statements	最初の行	refused by page	refused by its page	none: right today
+LINKCOUNT"1"	before	no page found by name	refused: the option LINKCOUNT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+LINKCOUNT"1"	statements	no page found by name	refused: the option LINKCOUNT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+LINKLIB"1"	before	no page found by name	refused: the option LINKLIB"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+LINKLIB"1"	statements	no page found by name	refused: the option LINKLIB"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+LISTPATH"1"	before	最初の行	taken	taken	none: right today
+LISTPATH"1"	statements	最初の行	refused by page	refused by its page	none: right today
+LITLINK"1"	before	最初の行	taken	taken	none: right today
+LITLINK"1"	statements	最初の行	refused by page	refused by its page	none: right today
+LITVAL-SIZE"1"	before	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	programs	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	divisions	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	data	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	statements	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	copybook	任意	taken	taken	none: right today
+LITVAL-SIZE"1"	contained	任意	taken	taken	none: right today
+LOCALCOUNT"0"	before	最初の行	taken	taken	none: right today
+LOCALCOUNT"0"	statements	最初の行	refused by page	refused by its page	none: right today
+LOCALSOURCEFORMAT	before	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	programs	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	divisions	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	data	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	statements	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	copybook	任意	taken	taken	none: right today
+LOCALSOURCEFORMAT	contained	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	before	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	programs	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	divisions	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	data	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	statements	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	copybook	任意	taken	taken	none: right today
+NOLOCALSOURCEFORMAT	contained	任意	taken	taken	none: right today
+LOCKTYPE"0"	before	最初の行	taken	taken	none: right today
+LOCKTYPE"0"	statements	最初の行	refused by page	refused by its page	none: right today
+LOGICOPT"1"	before	no page found by name	refused: the option LOGICOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+LOGICOPT"1"	statements	no page found by name	refused: the option LOGICOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOMAINFRAME-FLOATING-POINT	before	最初の行	taken	taken	none: right today
+NOMAINFRAME-FLOATING-POINT	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+MAKESYN"1"	before	最初の行	other: error: MAKESYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+MAKESYN"1"	statements	最初の行	other: error: MAKESYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+MANAGED-FNC-PARAM-BY"1"	before	最初の行	refused: the option MANAGED-FNC-PARAM-BY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+MANAGED-FNC-PARAM-BY"1"	statements	最初の行	refused: the option MANAGED-FNC-PARAM-BY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+MAPNAME	before	最初の行	taken	taken	none: right today
+MAPNAME	statements	最初の行	refused by page	refused by its page	none: right today
+MASM"1"	before	no page found by name	refused: the option MASM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MASM"1"	statements	no page found by name	refused: the option MASM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+METHODDEFAULT"1"	before	最初の行	refused: the option METHODDEFAULT"1", which its page tells is supported only for JVM COBOL	the form is refused in every place	none: not a question of the place
+METHODDEFAULT"1"	statements	最初の行	refused: the option METHODDEFAULT"1", which its page tells is supported only for JVM COBOL	the form is refused in every place	none: not a question of the place
+MF	before	no page found by name	taken	taken	none: right today
+MF	statements	no page found by name	refused by page	refused by its page	none: right today
+MFCOMMENT	before	任意	taken	taken	none: right today
+MFCOMMENT	programs	任意	taken	taken	none: right today
+MFCOMMENT	divisions	任意	taken	taken	none: right today
+MFCOMMENT	data	任意	taken	taken	none: right today
+MFCOMMENT	statements	任意	taken	taken	none: right today
+MFCOMMENT	copybook	任意	taken	taken	none: right today
+MFCOMMENT	contained	任意	taken	taken	none: right today
+NOMFCOMMENT	before	任意	taken	taken	none: right today
+NOMFCOMMENT	programs	任意	taken	taken	none: right today
+NOMFCOMMENT	divisions	任意	taken	taken	none: right today
+NOMFCOMMENT	data	任意	taken	taken	none: right today
+NOMFCOMMENT	statements	任意	taken	taken	none: right today
+NOMFCOMMENT	copybook	任意	taken	taken	none: right today
+NOMFCOMMENT	contained	任意	taken	taken	none: right today
+MFLEVEL	before	no page found by name	taken	taken	none: right today
+MFLEVEL	statements	no page found by name	refused by page	refused by its page	none: right today
+MFOO"1"	before	no page found by name	refused: the option MFOO"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MFOO"1"	statements	no page found by name	refused: the option MFOO"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MFSCCS"1"	before	no page found by name	refused: the option MFSCCS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MFSCCS"1"	statements	no page found by name	refused: the option MFSCCS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MFSYNC"2"	before	最初の行	taken	taken	none: right today
+MFSYNC"2"	statements	最初の行	refused by page	refused by its page	none: right today
+MODEL"1"	before	no page found by name	refused: the option MODEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MODEL"1"	statements	no page found by name	refused: the option MODEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+MS"1"	before	最初の行	taken	taken	none: right today
+MS"1"	statements	最初の行	refused by page	refused by its page	none: right today
+MVS	before	最初の行	taken	taken	none: right today
+MVS	statements	最初の行	refused by page	refused by its page	none: right today
+NATIONAL	before	初期	refused: the option NATIONAL	the form is refused in every place	none: not a question of the place
+NATIONAL	statements	初期	refused: the option NATIONAL	the form is refused in every place	none: not a question of the place
+NATIVE"ASCII"	before	最初の行	taken	taken	none: right today
+NATIVE"ASCII"	statements	最初の行	refused by page	refused by its page	none: right today
+NATIVE-FLOATING-POINT	before	最初の行	taken	taken	none: right today
+NATIVE-FLOATING-POINT	statements	最初の行	refused by page	refused by its page	none: right today
+NONCHAR	before	最初の行	taken	taken	none: right today
+NONCHAR	statements	最初の行	refused by page	refused by its page	none: right today
+NESTCALL"1"	before	no page found by name	refused: the option NESTCALL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NESTCALL"1"	statements	no page found by name	refused: the option NESTCALL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NESTLOCALSTORAGE"1"	before	no page found by name	refused: the option NESTLOCALSTORAGE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NESTLOCALSTORAGE"1"	statements	no page found by name	refused: the option NESTLOCALSTORAGE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NONLS	before	最初の行	taken	taken	none: right today
+NONLS	statements	最初の行	refused by page	refused by its page	none: right today
+NULLESCAPE	before	no page found by name	taken	taken	none: right today
+NULLESCAPE	programs	no page found by name	taken	taken	none: right today
+NULLESCAPE	divisions	no page found by name	taken	taken	none: right today
+NULLESCAPE	data	no page found by name	taken	taken	none: right today
+NULLESCAPE	statements	no page found by name	taken	taken	none: right today
+NULLESCAPE	copybook	no page found by name	taken	taken	none: right today
+NULLESCAPE	contained	no page found by name	taken	taken	none: right today
+NONULLESCAPE	before	no page found by name	taken	taken	none: right today
+NONULLESCAPE	programs	no page found by name	taken	taken	none: right today
+NONULLESCAPE	divisions	no page found by name	taken	taken	none: right today
+NONULLESCAPE	data	no page found by name	taken	taken	none: right today
+NONULLESCAPE	statements	no page found by name	taken	taken	none: right today
+NONULLESCAPE	copybook	no page found by name	taken	taken	none: right today
+NONULLESCAPE	contained	no page found by name	taken	taken	none: right today
+NUMPROC"1"	before	初期	refused: the option NUMPROC"1", as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898) (UDI067 unspecified.directives.numproc, unknown: which ha	the form is refused in every place	none: not a question of the place
+NUMPROC"1"	statements	初期	refused: the option NUMPROC"1", as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898) (UDI067 unspecified.directives.numproc, unknown: which ha	the form is refused in every place	none: not a question of the place
+NOOBJLITE	before	no page found by name	refused: the option NOOBJLITE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOOBJLITE	statements	no page found by name	refused: the option NOOBJLITE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+ODOOSVS	before	最初の行	refused: the option ODOOSVS, as no manual tells which changes of the object of OCCURS DEPENDING ON count, such as one by a group, by REDEFINES or by another program, nor 	the form is refused in every place	none: not a question of the place
+ODOOSVS	statements	最初の行	refused: the option ODOOSVS, as no manual tells which changes of the object of OCCURS DEPENDING ON count, such as one by a group, by REDEFINES or by another program, nor 	the form is refused in every place	none: not a question of the place
+ODOSLIDE	before	最初の行	taken	taken	none: right today
+ODOSLIDE	statements	最初の行	refused by page	refused by its page	none: right today
+NOOLDFILEIO	before	no page found by name	refused: the option NOOLDFILEIO, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOOLDFILEIO	statements	no page found by name	refused: the option NOOLDFILEIO, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OLDINDEX	before	最初の行	taken	taken	none: right today
+OLDINDEX	statements	最初の行	refused by page	refused by its page	none: right today
+NOOLDSTRSUB	before	no page found by name	refused: the option NOOLDSTRSUB, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOOLDSTRSUB	statements	no page found by name	refused: the option NOOLDSTRSUB, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OPTIONAL-FILE	before	最初の行	taken	taken	none: right today
+OPTIONAL-FILE	statements	最初の行	refused by page	refused by its page	none: right today
+OPTSIZE"1"	before	no page found by name	refused: the option OPTSIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OPTSIZE"1"	statements	no page found by name	refused: the option OPTSIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OPTSPEED"1"	before	no page found by name	refused: the option OPTSPEED"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OPTSPEED"1"	statements	no page found by name	refused: the option OPTSPEED"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+OS390	before	最初の行	taken	taken	none: right today
+OS390	statements	最初の行	refused by page	refused by its page	none: right today
+OSVS	before	最初の行	taken	taken	none: right today
+OSVS	statements	最初の行	refused by page	refused by its page	none: right today
+OUTDD"1"	before	最初の行	taken	taken	none: right today
+OUTDD"1"	statements	最初の行	refused by page	refused by its page	none: right today
+OVERRIDE"1"	before	最初の行	other: error: OVERRIDE needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+OVERRIDE"1"	statements	最初の行	other: error: OVERRIDE needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
+NOP	before	no page found by name	taken	taken	none: right today
+NOP	statements	no page found by name	taken	taken	none: right today
+PANVALETINCLUDESINCOMMENTS	before	どこでも可	taken	taken	none: right today
+PANVALETINCLUDESINCOMMENTS	statements	どこでも可	taken	taken	none: right today
+NOPARAMCOUNTCHECK	before	最初の行	taken	taken	none: right today
+NOPARAMCOUNTCHECK	statements	最初の行	refused by page	refused by its page	none: right today
+PARAS"1"	before	no page found by name	refused: the option PARAS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+PARAS"1"	statements	no page found by name	refused: the option PARAS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+PC1"1"	before	最初の行	taken	taken	none: right today
+PC1"1"	statements	最初の行	refused by page	refused by its page	none: right today
+PCOMP"1"	before	no page found by name	refused: the option PCOMP"1", as no program of the user is called to precompile the source here (HRCDRHCDIRC1)	the form is refused in every place	none: not a question of the place
+PCOMP"1"	statements	no page found by name	refused: the option PCOMP"1", as no program of the user is called to precompile the source here (HRCDRHCDIRC1)	the form is refused in every place	none: not a question of the place
+PERFORMOPT	before	最初の行	taken	taken	none: right today
+PERFORMOPT	statements	最初の行	refused by page	refused by its page	none: right today
+PERFORM-TYPE"ROCKET"	before	最初の行	taken	taken	none: right today
+PERFORM-TYPE"ROCKET"	statements	最初の行	refused by page	refused by its page	none: right today
+PPLITLINK"1"	before	最初の行	taken	taken	none: right today
+PPLITLINK"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOPRESERVECASE	before	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	programs	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	divisions	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	data	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	statements	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	copybook	どこでも可	taken	taken	none: right today
+NOPRESERVECASE	contained	どこでも可	taken	taken	none: right today
+PRESERVECASE	before	どこでも可	taken	taken	none: right today
+PRESERVECASE	programs	どこでも可	taken	taken	none: right today
+PRESERVECASE	divisions	どこでも可	taken	taken	none: right today
+PRESERVECASE	data	どこでも可	taken	taken	none: right today
+PRESERVECASE	statements	どこでも可	taken	taken	none: right today
+PRESERVECASE	copybook	どこでも可	taken	taken	none: right today
+PRESERVECASE	contained	どこでも可	taken	taken	none: right today
+NOPRINT-EXT	before	どこでも可	taken	taken	none: right today
+NOPRINT-EXT	statements	どこでも可	taken	taken	none: right today
+PROGID-COMMENT	before	最初の行	taken	taken	none: right today
+PROGID-COMMENT	statements	最初の行	refused by page	refused by its page	none: right today
+NOPROGID-INT-NAME	before	任意	taken	taken	none: right today
+NOPROGID-INT-NAME	statements	任意	taken	taken	none: right today
+NOPROTECT-LINKAGE	before	最初の行	taken	taken	none: right today
+NOPROTECT-LINKAGE	statements	最初の行	refused by page	refused by its page	none: right today
+PROTMODE"1"	before	no page found by name	refused: the option PROTMODE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+PROTMODE"1"	statements	no page found by name	refused: the option PROTMODE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+PROTOTYPE	before	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	programs	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	divisions	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	data	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	statements	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	copybook	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+PROTOTYPE	contained	どこでも可	refused: the option PROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	before	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	programs	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	divisions	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	data	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	statements	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	copybook	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+NOPROTOTYPE	contained	どこでも可	refused: the option NOPROTOTYPE	the form is refused in every place	none: not a question of the place
+PUBLICENTRY"1"	before	no page found by name	refused: the option PUBLICENTRY"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+PUBLICENTRY"1"	statements	no page found by name	refused: the option PUBLICENTRY"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+QUOTE	before	任意	taken	taken	none: right today
+QUOTE	programs	任意	taken	taken	none: right today
+QUOTE	divisions	任意	taken	taken	none: right today
+QUOTE	data	任意	taken	taken	none: right today
+QUOTE	statements	任意	taken	taken	none: right today
+QUOTE	copybook	任意	taken	taken	none: right today
+QUOTE	contained	任意	taken	taken	none: right today
+NORDEFPTR	before	no page found by name	refused: the option NORDEFPTR, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NORDEFPTR	statements	no page found by name	refused: the option NORDEFPTR, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+RDFPATH"1"	before	最初の行	taken	taken	none: right today
+RDFPATH"1"	statements	最初の行	refused by page	refused by its page	none: right today
+REALOVL"1"	before	no page found by name	refused: the option REALOVL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+REALOVL"1"	statements	no page found by name	refused: the option REALOVL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+RECMODE"RMCOBOL"	before	初期	taken	taken	none: right today
+RECMODE"RMCOBOL"	statements	初期	refused by page	refused by its page	none: right today
+RECURSECHECK"1"	before	最初の行	taken	taken	none: right today
+RECURSECHECK"1"	statements	最初の行	refused by page	refused by its page	none: right today
+REENTRANT"1"	before	初期	taken	taken	none: right today
+REENTRANT"1"	statements	初期	refused by page	refused by its page	none: right today
+REGPARM"1"	before	no page found by name	refused: the option REGPARM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+REGPARM"1"	statements	no page found by name	refused: the option REGPARM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+REMAINDER"1"	before	任意	taken	taken	none: right today
+REMAINDER"1"	programs	任意	taken	taken	none: right today
+REMAINDER"1"	divisions	任意	taken	taken	none: right today
+REMAINDER"1"	data	任意	taken	taken	none: right today
+REMAINDER"1"	statements	任意	taken	taken	none: right today
+REMAINDER"1"	copybook	任意	taken	taken	none: right today
+REMAINDER"1"	contained	任意	taken	taken	none: right today
+REMAINDER"2"	before	任意	taken	taken	none: right today
+REMAINDER"2"	programs	任意	taken	taken	none: right today
+REMAINDER"2"	divisions	任意	taken	taken	none: right today
+REMAINDER"2"	data	任意	taken	taken	none: right today
+REMAINDER"2"	statements	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
+REMAINDER"2"	copybook	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
+REMAINDER"2"	contained	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
+REMOVE"1"	before	最初の行	taken	taken	none: right today
+REMOVE"1"	statements	最初の行	refused by page	refused by its page	none: right today
+REPORT-LINE	before	最初の行	refused: the option REPORT-LINE	the form is refused in every place	none: not a question of the place
+REPORT-LINE	statements	最初の行	refused: the option REPORT-LINE	the form is refused in every place	none: not a question of the place
+REPOSITORY"1"	before	最初の行	taken	taken	none: right today
+REPOSITORY"1"	statements	最初の行	refused by page	refused by its page	none: right today
+RESEQ"1"	before	最初の行	taken	taken	none: right today
+RESEQ"1"	statements	最初の行	refused by page	refused by its page	none: right today
+RESTRICTGOTO	before	任意	taken	taken	none: right today
+RESTRICTGOTO	programs	任意	taken	taken	none: right today
+RESTRICTGOTO	divisions	任意	taken	taken	none: right today
+RESTRICTGOTO	data	任意	taken	taken	none: right today
+RESTRICTGOTO	statements	任意	taken	taken	none: right today
+RESTRICTGOTO	copybook	任意	taken	taken	none: right today
+RESTRICTGOTO	contained	任意	taken	taken	none: right today
+NORESTRICTGOTO	before	任意	taken	taken	none: right today
+NORESTRICTGOTO	programs	任意	taken	taken	none: right today
+NORESTRICTGOTO	divisions	任意	taken	taken	none: right today
+NORESTRICTGOTO	data	任意	taken	taken	none: right today
+NORESTRICTGOTO	statements	任意	taken	taken	none: right today
+NORESTRICTGOTO	copybook	任意	taken	taken	none: right today
+NORESTRICTGOTO	contained	任意	taken	taken	none: right today
+NORM	before	最初の行	taken	taken	none: right today
+NORM	statements	最初の行	refused by page	refused by its page	none: right today
+RMFILEERRORS"1"	before	最初の行	taken	taken	none: right today
+RMFILEERRORS"1"	statements	最初の行	refused: the option RMFILEERRORS"1", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+RNIM"1"	before	no page found by name	refused: the option RNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+RNIM"1"	statements	no page found by name	refused: the option RNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+RTNCODE-SIZE"2"	before	最初の行	taken	taken	none: right today
+RTNCODE-SIZE"2"	statements	最初の行	refused by page	refused by its page	none: right today
+RTNCODE-TYPE"COMP"	before	初期	taken	taken	none: right today
+RTNCODE-TYPE"COMP"	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 5
+RUNTIME-ENCODING"ANSI"	before	最初の行	taken	taken	none: right today
+RUNTIME-ENCODING"ANSI"	statements	最初の行	refused: the option RUNTIME-ENCODING"ANSI", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+NORWHARDPAGE	before	最初の行	taken	taken	none: right today
+NORWHARDPAGE	statements	最初の行	refused by page	refused by its page	none: right today
+SAA"1"	before	任意	taken	taken	none: right today
+SAA"1"	programs	任意	taken	taken	none: right today
+SAA"1"	divisions	任意	not yet: the option SAA"1", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here	not yet	MDR-494
+SAA"1"	data	任意	not yet: the option SAA"1", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here	not yet	MDR-494
+SAA"1"	statements	任意	not yet: the option SAA"1", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here	not yet	MDR-494
+SAA"1"	copybook	任意	not yet: the option SAA"1", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here	not yet	MDR-494
+SAA"1"	contained	任意	not yet: the option SAA"1", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR97), but only one before a program is done here	not yet	MDR-494
+NOSAA	before	任意	taken	taken	none: right today
+NOSAA	programs	任意	taken	taken	none: right today
+NOSAA	divisions	任意	taken	taken	none: right today
+NOSAA	data	任意	taken	taken	none: right today
+NOSAA	statements	任意	taken	taken	none: right today
+NOSAA	copybook	任意	taken	taken	none: right today
+NOSAA	contained	任意	taken	taken	none: right today
+SCHEDULER"1"	before	最初の行	taken	taken	none: right today
+SCHEDULER"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOSEG	before	最初の行	taken	taken	none: right today
+NOSEG	statements	最初の行	refused by page	refused by its page	none: right today
+SEGCROSS"1"	before	no page found by name	refused: the option SEGCROSS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SEGCROSS"1"	statements	no page found by name	refused: the option SEGCROSS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SEGSIZE"1"	before	no page found by name	refused: the option SEGSIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SEGSIZE"1"	statements	no page found by name	refused: the option SEGSIZE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SEQUENTIAL"LINE"	before	最初の行	taken	taken	none: right today
+SEQUENTIAL"LINE"	statements	最初の行	refused by page	refused by its page	none: right today
+SERIAL"1"	before	最初の行	taken	taken	none: right today
+SERIAL"1"	statements	最初の行	refused by page	refused by its page	none: right today
+SETTINGS"1"	before	no page found by name	taken	taken	none: right today
+SETTINGS"1"	statements	no page found by name	taken	taken	none: right today
+NOSHARE-OUTDD	before	最初の行	taken	taken	none: right today
+NOSHARE-OUTDD	statements	最初の行	refused by page	refused by its page	none: right today
+SHOWPERFORMOVERLAP	before	no page found by name	taken	taken	none: right today
+SHOWPERFORMOVERLAP	statements	no page found by name	taken	taken	none: right today
+SHOWSHUFFLE"1"	before	no page found by name	refused: the option SHOWSHUFFLE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SHOWSHUFFLE"1"	statements	no page found by name	refused: the option SHOWSHUFFLE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SIGN"ROCKET"	before	最初の行	taken	taken	none: right today
+SIGN"ROCKET"	statements	最初の行	refused by page	refused by its page	none: right today
+SIGNCOMPARE"1"	before	no page found by name	refused: the option SIGNCOMPARE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SIGNCOMPARE"1"	statements	no page found by name	refused: the option SIGNCOMPARE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SIGNDISCARD	before	最初の行	taken	taken	none: right today
+SIGNDISCARD	statements	最初の行	refused: the option SIGNDISCARD, which is not before the first program	refused behind the start of the program	none: right today, read by its words
+NOSIGN-FIXUP	before	最初の行	taken	taken	none: right today
+NOSIGN-FIXUP	statements	最初の行	refused by page	refused by its page	none: right today
+SMALLDD"1"	before	no page found by name	refused: the option SMALLDD"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SMALLDD"1"	statements	no page found by name	refused: the option SMALLDD"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SORTTYPE"DFSORT"	before	最初の行	taken	taken	none: right today
+SORTTYPE"DFSORT"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+SOURCE-ENCODING"ANSI"	before	不可	refused: the option SOURCE-ENCODING"ANSI", in the source, as it can only be given outside it (GUID-8D8BB85B)	the form is refused in every place	none: not a question of the place
+SOURCE-ENCODING"ANSI"	statements	不可	refused: the option SOURCE-ENCODING"ANSI", in the source, as it can only be given outside it (GUID-8D8BB85B)	the form is refused in every place	none: not a question of the place
+SOURCEEXT"1"	before	no page found by name	refused: the option SOURCEEXT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SOURCEEXT"1"	statements	no page found by name	refused: the option SOURCEEXT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOSOURCETABSTOP	before	最初の行	taken	taken	none: right today
+NOSOURCETABSTOP	statements	最初の行	refused by page	refused by its page	none: right today
+SPZERO	before	no page found by name	taken	taken	none: right today
+SPZERO	programs	no page found by name	taken	taken	none: right today
+SPZERO	divisions	no page found by name	taken	taken	none: right today
+SPZERO	data	no page found by name	taken	taken	none: right today
+SPZERO	statements	no page found by name	taken	taken	none: right today
+SPZERO	copybook	no page found by name	taken	taken	none: right today
+SPZERO	contained	no page found by name	taken	taken	none: right today
+NOSPZERO	before	no page found by name	taken	taken	none: right today
+NOSPZERO	programs	no page found by name	taken	taken	none: right today
+NOSPZERO	divisions	no page found by name	taken	taken	none: right today
+NOSPZERO	data	no page found by name	taken	taken	none: right today
+NOSPZERO	statements	no page found by name	taken	taken	none: right today
+NOSPZERO	copybook	no page found by name	taken	taken	none: right today
+NOSPZERO	contained	no page found by name	taken	taken	none: right today
+SQL"1"	before	最初の行	refused: the option SQL"1", with an option which OpenESQL does not have (HRDBRHSQLO03)	the form is refused in every place	none: not a question of the place
+SQL"1"	statements	最初の行	refused: the option SQL"1", with an option which OpenESQL does not have (HRDBRHSQLO03)	the form is refused in every place	none: not a question of the place
+SSRANGE"3"	before	最初の行	taken	taken	none: right today
+SSRANGE"3"	statements	最初の行	refused by page	refused by its page	none: right today
+STICKY-LINKAGE"1"	before	最初の行	taken	taken	none: right today
+STICKY-LINKAGE"1"	statements	最初の行	refused by page	refused by its page	none: right today
+STICKY-PERFORM	before	最初の行	taken	taken	none: right today
+STICKY-PERFORM	statements	最初の行	refused by page	refused by its page	none: right today
+STRUCT"1"	before	no page found by name	refused: the option STRUCT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+STRUCT"1"	statements	no page found by name	refused: the option STRUCT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"1"	before	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	programs	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	divisions	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	data	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	statements	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	copybook	任意	taken	taken	none: right today
+SWITCH-TYPE"1"	contained	任意	taken	taken	none: right today
+SWITCH-TYPE"2"	before	任意	taken	taken	none: right today
+SWITCH-TYPE"2"	programs	任意	taken	taken	none: right today
+SWITCH-TYPE"2"	divisions	任意	taken	taken	none: right today
+SWITCH-TYPE"2"	data	任意	taken	taken	none: right today
+SWITCH-TYPE"2"	statements	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
+SWITCH-TYPE"2"	copybook	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
+SWITCH-TYPE"2"	contained	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
+SWITCH-TYPE"3"	before	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	programs	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	divisions	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	data	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	statements	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	copybook	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SWITCH-TYPE"3"	contained	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
+SYMBSTART"1"	before	最初の行	taken	taken	none: right today
+SYMBSTART"1"	statements	最初の行	refused by page	refused by its page	none: right today
+NOSYSIN	before	no page found by name	refused: the option NOSYSIN, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOSYSIN	statements	no page found by name	refused: the option NOSYSIN, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TABLESEGCROSS"1"	before	no page found by name	refused: the option TABLESEGCROSS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TABLESEGCROSS"1"	statements	no page found by name	refused: the option TABLESEGCROSS"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TARGET"1"	before	no page found by name	refused: the option TARGET"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TARGET"1"	statements	no page found by name	refused: the option TARGET"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOTERMPAGE	before	最初の行	taken	taken	none: right today
+NOTERMPAGE	statements	最初の行	refused by page	refused by its page	none: right today
+TESTCOVER"1"	before	任意	taken	taken	none: right today
+TESTCOVER"1"	statements	任意	taken	taken	none: right today
+TRACE	before	最初の行	taken	taken	none: right today
+TRACE	statements	最初の行	refused by page	refused by its page	none: right today
+TRICKLECHECK"1"	before	no page found by name	refused: the option TRICKLECHECK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TRICKLECHECK"1"	statements	no page found by name	refused: the option TRICKLECHECK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+TRUNC"ANSI"	before	最初の行	taken	taken	none: right today
+TRUNC"ANSI"	statements	最初の行	refused by page	refused by its page	none: right today
+NOTRUNCALLNAME	before	no page found by name	refused: the option NOTRUNCALLNAME, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOTRUNCALLNAME	statements	no page found by name	refused: the option NOTRUNCALLNAME, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+NOTRUNCCALLNAME	before	最初の行	taken	taken	none: right today
+NOTRUNCCALLNAME	statements	最初の行	refused by page	refused by its page	none: right today
+NOTRUNCCOPY	before	最初の行	taken	taken	none: right today
+NOTRUNCCOPY	statements	最初の行	refused by page	refused by its page	none: right today
+TRUNCINC"10"	before	最初の行	taken	taken	none: right today
+TRUNCINC"10"	statements	最初の行	refused by page	refused by its page	none: right today
+VSC2"1"	before	最初の行	taken	taken	none: right today
+VSC2"1"	statements	最初の行	refused by page	refused by its page	none: right today
+WARNINGS"1"	before	no page found by name	taken	taken	none: right today
+WARNINGS"1"	statements	no page found by name	taken	taken	none: right today
+WRITELOCK	before	no page found by name	taken	taken	none: right today
+WRITELOCK	statements	no page found by name	refused by page	refused by its page	none: right today
+WRITETHRU	before	no page found by name	taken	taken	none: right today
+WRITETHRU	statements	no page found by name	taken	taken	none: right today
+XMLGEN"1"	before	任意	refused: the option XMLGEN"1", as no XML model file is written for the XML Extensions here (GUID-50F7918A)	the form is refused in every place	none: not a question of the place
+XMLGEN"1"	statements	任意	refused: the option XMLGEN"1", as no XML model file is written for the XML Extensions here (GUID-50F7918A)	the form is refused in every place	none: not a question of the place
+XMLPARSE"XMLSS"	before	最初の行	taken	taken	none: right today
+XMLPARSE"XMLSS"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 5
+XNIM"1"	before	no page found by name	refused: the option XNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+XNIM"1"	statements	no page found by name	refused: the option XNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
+XOPEN"3"	before	最初の行	taken	taken	none: right today
+XOPEN"3"	statements	最初の行	refused by page	refused by its page	none: right today
+XREF"1"	before	最初の行	taken	taken	none: right today
+XREF"1"	statements	最初の行	refused by page	refused by its page	none: right today
+ZEROLENGTHFALSE	before	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	programs	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	divisions	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	data	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	statements	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	copybook	任意	taken	taken	none: right today
+ZEROLENGTHFALSE	contained	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	before	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	programs	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	divisions	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	data	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	statements	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	copybook	任意	taken	taken	none: right today
+NOZEROLENGTHFALSE	contained	任意	taken	taken	none: right today
+DEFAULTCALLS	before	任意	taken	taken	none: right today
+DEFAULTCALLS	programs	任意	taken	taken	none: right today
+DEFAULTCALLS	divisions	任意	taken	taken	none: right today
+DEFAULTCALLS	data	任意	taken	taken	none: right today
+DEFAULTCALLS	statements	任意	taken	taken	none: right today
+DEFAULTCALLS	copybook	任意	taken	taken	none: right today
+DEFAULTCALLS	contained	任意	taken	taken	none: right today
+NODEFAULTCALLS	before	任意	taken	taken	none: right today
+NODEFAULTCALLS	programs	任意	taken	taken	none: right today
+NODEFAULTCALLS	divisions	任意	taken	taken	none: right today
+NODEFAULTCALLS	data	任意	taken	taken	none: right today
+NODEFAULTCALLS	statements	任意	taken	taken	none: right today
+NODEFAULTCALLS	copybook	任意	taken	taken	none: right today
+NODEFAULTCALLS	contained	任意	taken	taken	none: right today
+DEFAULTCALLS"1"	before	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	programs	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	divisions	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	data	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	statements	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	copybook	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+DEFAULTCALLS"1"	contained	任意	refused: the option DEFAULTCALLS"1", as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes p	the form is refused in every place	none: not a question of the place
+NOCOBOLDIR	before	なし	refused: the option NOCOBOLDIR, in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)	the form is refused in every place	none: not a question of the place
+NOCOBOLDIR	statements	なし	refused: the option NOCOBOLDIR, in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)	the form is refused in every place	none: not a question of the place
+NOPREPROCESS	before	no page found by name	taken	taken	none: right today
+NOPREPROCESS	statements	no page found by name	taken	taken	none: right today
+SYNC"2"	before	no page found by name	taken	taken	none: right today
+SYNC"2"	statements	no page found by name	refused: the option SYNC"2", which is not before the first program	refused behind the start of the program	none: right today, read by its words
+NSYMBOL"DBCS"	before	可能	taken	taken	none: right today
+NSYMBOL"DBCS"	statements	可能	taken	taken	none: right today
+FDCLEAR	before	任意	taken	taken	none: right today
+FDCLEAR	programs	任意	taken	taken	none: right today
+FDCLEAR	divisions	任意	taken	taken	none: right today
+FDCLEAR	data	任意	taken	taken	none: right today
+FDCLEAR	statements	任意	taken	taken	none: right today
+FDCLEAR	copybook	任意	taken	taken	none: right today
+FDCLEAR	contained	任意	taken	taken	none: right today
+FDCLEAR"1"	before	任意	taken	taken	none: right today
+FDCLEAR"1"	programs	任意	taken	taken	none: right today
+FDCLEAR"1"	divisions	任意	taken	taken	none: right today
+FDCLEAR"1"	data	任意	taken	taken	none: right today
+FDCLEAR"1"	statements	任意	taken	taken	none: right today
+FDCLEAR"1"	copybook	任意	taken	taken	none: right today
+FDCLEAR"1"	contained	任意	taken	taken	none: right today
+FDCLEAR"2"	before	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	programs	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	divisions	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	data	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	statements	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	copybook	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"2"	contained	任意	refused: the option FDCLEAR"2", as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35) (UDI017 unspecified.directives.fdclear	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	before	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	programs	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	divisions	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	data	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	statements	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	copybook	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+FDCLEAR"3"	contained	任意	refused: the option FDCLEAR"3", as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Deve	the form is refused in every place	none: not a question of the place
+NOFDCLEAR	before	任意	taken	taken	none: right today
+NOFDCLEAR	programs	任意	taken	taken	none: right today
+NOFDCLEAR	divisions	任意	taken	taken	none: right today
+NOFDCLEAR	data	任意	taken	taken	none: right today
+NOFDCLEAR	statements	任意	taken	taken	none: right today
+NOFDCLEAR	copybook	任意	taken	taken	none: right today
+NOFDCLEAR	contained	任意	taken	taken	none: right today
+RETRYLOCK	before	任意	taken	taken	none: right today
+RETRYLOCK	programs	任意	taken	taken	none: right today
+RETRYLOCK	divisions	任意	taken	taken	none: right today
+RETRYLOCK	data	任意	taken	taken	none: right today
+RETRYLOCK	statements	任意	taken	taken	none: right today
+RETRYLOCK	copybook	任意	taken	taken	none: right today
+RETRYLOCK	contained	任意	taken	taken	none: right today
+NORETRYLOCK	before	任意	taken	taken	none: right today
+NORETRYLOCK	programs	任意	taken	taken	none: right today
+NORETRYLOCK	divisions	任意	taken	taken	none: right today
+NORETRYLOCK	data	任意	taken	taken	none: right today
+NORETRYLOCK	statements	任意	taken	taken	none: right today
+NORETRYLOCK	copybook	任意	taken	taken	none: right today
+NORETRYLOCK	contained	任意	taken	taken	none: right today
+WRITETHROUGH	before	no page found by name	taken	taken	none: right today
+WRITETHROUGH	statements	no page found by name	taken	taken	none: right today
+FOLDCOPYNAME"UPPER"	before	任意	taken	taken	none: right today
+FOLDCOPYNAME"UPPER"	statements	任意	taken	taken	none: right today
+HOSTNUMMOVE"1"	before	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	programs	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	divisions	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	data	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	statements	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	copybook	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE"1"	contained	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	before	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	programs	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	divisions	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	data	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	statements	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	copybook	どこでも可	taken	taken	none: right today
+HOSTNUMMOVE	contained	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	before	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	programs	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	divisions	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	data	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	statements	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	copybook	どこでも可	taken	taken	none: right today
+NOHOSTNUMMOVE	contained	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	before	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	programs	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	divisions	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	data	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	statements	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	copybook	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE"1"	contained	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	before	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	programs	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	divisions	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	data	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	statements	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	copybook	どこでも可	taken	taken	none: right today
+HOSTNUMCOMPARE	contained	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	before	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	programs	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	divisions	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	data	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	statements	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	copybook	どこでも可	taken	taken	none: right today
+NOHOSTNUMCOMPARE	contained	どこでも可	taken	taken	none: right today
+AREACHECK	before	任意	taken	taken	none: right today
+AREACHECK	programs	任意	taken	taken	none: right today
+AREACHECK	divisions	任意	taken	taken	none: right today
+AREACHECK	data	任意	taken	taken	none: right today
+AREACHECK	statements	任意	taken	taken	none: right today
+AREACHECK	copybook	任意	taken	taken	none: right today
+AREACHECK	contained	任意	taken	taken	none: right today
+NOAREACHECK	before	任意	taken	taken	none: right today
+NOAREACHECK	programs	任意	taken	taken	none: right today
+NOAREACHECK	divisions	任意	taken	taken	none: right today
+NOAREACHECK	data	任意	taken	taken	none: right today
+NOAREACHECK	statements	任意	taken	taken	none: right today
+NOAREACHECK	copybook	任意	taken	taken	none: right today
+NOAREACHECK	contained	任意	taken	taken	none: right today
+ADV	before	任意	taken	taken	none: right today
+ADV	statements	任意	taken	taken	none: right today
+RDW	before	任意	taken	taken	none: right today
+RDW	programs	任意	taken	taken	none: right today
+RDW	divisions	任意	taken	taken	none: right today
+RDW	data	任意	taken	taken	none: right today
+RDW	statements	任意	taken	taken	none: right today
+RDW	copybook	任意	taken	taken	none: right today
+RDW	contained	任意	taken	taken	none: right today
+NORDW	before	任意	taken	taken	none: right today
+NORDW	programs	任意	taken	taken	none: right today
+NORDW	divisions	任意	taken	taken	none: right today
+NORDW	data	任意	taken	taken	none: right today
+NORDW	statements	任意	taken	taken	none: right today
+NORDW	copybook	任意	taken	taken	none: right today
+NORDW	contained	任意	taken	taken	none: right today
+ZWB	before	no page found by name	taken	taken	none: right today
+ZWB	statements	no page found by name	taken	taken	none: right today
+ALTCOMMENT	before	no page found by name	taken	taken	none: right today
+ALTCOMMENT	statements	no page found by name	taken	taken	none: right today
+UNICODE"PORTABLE"	before	可能	taken	taken	none: right today
+UNICODE"PORTABLE"	statements	可能	taken	taken	none: right today
+OLDNEXTSENTENCE	before	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	programs	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	divisions	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	data	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	statements	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	copybook	任意	taken	taken	none: right today
+OLDNEXTSENTENCE	contained	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	before	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	programs	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	divisions	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	data	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	statements	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	copybook	任意	taken	taken	none: right today
+NOOLDNEXTSENTENCE	contained	任意	taken	taken	none: right today
+OLDBLANKLINE	before	任意	taken	taken	none: right today
+OLDBLANKLINE	programs	任意	taken	taken	none: right today
+OLDBLANKLINE	divisions	任意	taken	taken	none: right today
+OLDBLANKLINE	data	任意	taken	taken	none: right today
+OLDBLANKLINE	statements	任意	taken	taken	none: right today
+OLDBLANKLINE	copybook	任意	taken	taken	none: right today
+OLDBLANKLINE	contained	任意	taken	taken	none: right today
+NOOLDBLANKLINE	before	任意	taken	taken	none: right today
+NOOLDBLANKLINE	programs	任意	taken	taken	none: right today
+NOOLDBLANKLINE	divisions	任意	taken	taken	none: right today
+NOOLDBLANKLINE	data	任意	taken	taken	none: right today
+NOOLDBLANKLINE	statements	任意	taken	taken	none: right today
+NOOLDBLANKLINE	copybook	任意	taken	taken	none: right today
+NOOLDBLANKLINE	contained	任意	taken	taken	none: right today
+HOSTARITHMETIC	before	可能	taken	taken	none: right today
+HOSTARITHMETIC	statements	可能	taken	taken	none: right today
+NOOLDSTRMIX	before	任意	taken	taken	none: right today
+NOOLDSTRMIX	statements	任意	taken	taken	none: right today
+NOWB	before	なし	taken	taken	none: right today
+NOWB	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+NOWB2	before	不可	taken	taken	none: right today
+NOWB2	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+NOWB3	before	不可	taken	taken	none: right today
+NOWB3	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+NOLNKALIGN	before	不可	taken	taken	none: right today
+NOLNKALIGN	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+USE"1"	before	任意	taken	taken	none: right today
+USE"1"	statements	任意	taken	taken	none: right today
+DIRECTIVES"1"	before	no page found by name	taken	taken	none: right today
+DIRECTIVES"1"	statements	no page found by name	taken	taken	none: right today
+DIR"1"	before	no page found by name	taken	taken	none: right today
+DIR"1"	statements	no page found by name	taken	taken	none: right today
+DATACOMPRESS"0"	before	任意	taken	taken	none: right today
+DATACOMPRESS"0"	statements	任意	taken	taken	none: right today
+KEYCOMPRESS"0"	before	どこでも可	taken	taken	none: right today
+KEYCOMPRESS"0"	statements	どこでも可	taken	taken	none: right today
+NOIXNLSKEY	before	任意	taken	taken	none: right today
+NOIXNLSKEY	statements	任意	taken	taken	none: right today
+NOIXNUMKEY	before	任意	taken	taken	none: right today
+NOIXNUMKEY	statements	任意	taken	taken	none: right today
+NODIRECTIVESINCOMMENTS	before	任意	taken	taken	none: right today
+NODIRECTIVESINCOMMENTS	statements	任意	taken	taken	none: right today
+NOLIBRARIAN	before	任意	taken	taken	none: right today
+NOLIBRARIAN	statements	任意	taken	taken	none: right today
+NOPANVALET	before	任意	taken	taken	none: right today
+NOPANVALET	statements	任意	taken	taken	none: right today
+NOOLDCOPY	before	任意	taken	taken	none: right today
+NOOLDCOPY	programs	任意	taken	taken	none: right today
+NOOLDCOPY	divisions	任意	taken	taken	none: right today
+NOOLDCOPY	data	任意	taken	taken	none: right today
+NOOLDCOPY	statements	任意	taken	taken	none: right today
+NOOLDCOPY	copybook	任意	taken	taken	none: right today
+NOOLDCOPY	contained	任意	taken	taken	none: right today
+OLDCOPY	before	任意	taken	taken	none: right today
+OLDCOPY	programs	任意	taken	taken	none: right today
+OLDCOPY	divisions	任意	taken	taken	none: right today
+OLDCOPY	data	任意	taken	taken	none: right today
+OLDCOPY	statements	任意	taken	taken	none: right today
+OLDCOPY	copybook	任意	taken	taken	none: right today
+OLDCOPY	contained	任意	taken	taken	none: right today
+CICSECM"1"	before	なし	refused: the option CICSECM"1", as its pages have no such option or setting (HRCORHCPRE01 to HRCORHCPRE07)	the form is refused in every place	none: not a question of the place
+CICSECM"1"	statements	なし	refused: the option CICSECM"1", as its pages have no such option or setting (HRCORHCPRE01 to HRCORHCPRE07)	the form is refused in every place	none: not a question of the place
+NODATACONTEXT	before	任意	taken	taken	none: right today
+NODATACONTEXT	statements	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	before	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	programs	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	divisions	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	data	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	statements	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	copybook	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYY"	contained	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	before	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	programs	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	divisions	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	data	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	statements	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	copybook	任意	taken	taken	none: right today
+CURRENTDATE"DDMMYY"	contained	任意	taken	taken	none: right today
+CURRENTDATE"MMDDYYYY"	before	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	programs	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	divisions	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	data	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	statements	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	copybook	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"MMDDYYYY"	contained	任意	refused: the option CURRENTDATE"MMDDYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	before	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	programs	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	divisions	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	data	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	statements	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	copybook	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"DDMMYYYY"	contained	任意	refused: the option CURRENTDATE"DDMMYYYY", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	before	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	programs	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	divisions	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	data	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	statements	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	copybook	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+CURRENTDATE"1"	contained	任意	refused: the option CURRENTDATE"1", as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C)	the form is refused in every place	none: not a question of the place
+DEEDIT"2"	before	任意	taken	taken	none: right today
+DEEDIT"2"	programs	任意	taken	taken	none: right today
+DEEDIT"2"	divisions	任意	taken	taken	none: right today
+DEEDIT"2"	data	任意	taken	taken	none: right today
+DEEDIT"2"	statements	任意	taken	taken	none: right today
+DEEDIT"2"	copybook	任意	taken	taken	none: right today
+DEEDIT"2"	contained	任意	taken	taken	none: right today
+DEEDIT"1"	before	任意	taken	taken	none: right today
+DEEDIT"1"	programs	任意	taken	taken	none: right today
+DEEDIT"1"	divisions	任意	taken	taken	none: right today
+DEEDIT"1"	data	任意	taken	taken	none: right today
+DEEDIT"1"	statements	任意	taken	taken	none: right today
+DEEDIT"1"	copybook	任意	taken	taken	none: right today
+DEEDIT"1"	contained	任意	taken	taken	none: right today
+NOOLDREADINTO	before	任意	taken	taken	none: right today
+NOOLDREADINTO	statements	任意	taken	taken	none: right today
+NOBWZSTAR	before	任意	taken	taken	none: right today
+NOBWZSTAR	programs	任意	taken	taken	none: right today
+NOBWZSTAR	divisions	任意	taken	taken	none: right today
+NOBWZSTAR	data	任意	taken	taken	none: right today
+NOBWZSTAR	statements	任意	taken	taken	none: right today
+NOBWZSTAR	copybook	任意	taken	taken	none: right today
+NOBWZSTAR	contained	任意	taken	taken	none: right today
+NOIOCONV	before	任意	taken	taken	none: right today
+NOIOCONV	programs	任意	taken	taken	none: right today
+NOIOCONV	divisions	任意	taken	taken	none: right today
+NOIOCONV	data	任意	taken	taken	none: right today
+NOIOCONV	statements	任意	taken	taken	none: right today
+NOIOCONV	copybook	任意	taken	taken	none: right today
+NOIOCONV	contained	任意	taken	taken	none: right today
+NOQUAL	before	任意	taken	taken	none: right today
+NOQUAL	programs	任意	taken	taken	none: right today
+NOQUAL	divisions	任意	taken	taken	none: right today
+NOQUAL	data	任意	taken	taken	none: right today
+NOQUAL	statements	任意	taken	taken	none: right today
+NOQUAL	copybook	任意	taken	taken	none: right today
+NOQUAL	contained	任意	taken	taken	none: right today
+NOQUALPROC	before	任意	taken	taken	none: right today
+NOQUALPROC	programs	任意	taken	taken	none: right today
+NOQUALPROC	divisions	任意	taken	taken	none: right today
+NOQUALPROC	data	任意	taken	taken	none: right today
+NOQUALPROC	statements	任意	taken	taken	none: right today
+NOQUALPROC	copybook	任意	taken	taken	none: right today
+NOQUALPROC	contained	任意	taken	taken	none: right today
+NOREWRITELS	before	不可	refused: the option NOREWRITELS, in the source, as its page does not let it be in $SET (HRCDRHCDIR5Q)	the form is refused in every place	none: not a question of the place
+NOREWRITELS	statements	不可	refused: the option NOREWRITELS, in the source, as its page does not let it be in $SET (HRCDRHCDIR5Q)	the form is refused in every place	none: not a question of the place
+DBCSSOSI"1"	before	任意	taken	taken	none: right today
+DBCSSOSI"1"	programs	任意	taken	taken	none: right today
+DBCSSOSI"1"	divisions	任意	taken	taken	none: right today
+DBCSSOSI"1"	data	任意	taken	taken	none: right today
+DBCSSOSI"1"	statements	任意	taken	taken	none: right today
+DBCSSOSI"1"	copybook	任意	taken	taken	none: right today
+DBCSSOSI"1"	contained	任意	taken	taken	none: right today
+NODBCSSOSI	before	任意	taken	taken	none: right today
+NODBCSSOSI	programs	任意	taken	taken	none: right today
+NODBCSSOSI	divisions	任意	taken	taken	none: right today
+NODBCSSOSI	data	任意	taken	taken	none: right today
+NODBCSSOSI	statements	任意	taken	taken	none: right today
+NODBCSSOSI	copybook	任意	taken	taken	none: right today
+NODBCSSOSI	contained	任意	taken	taken	none: right today
+NOP64	before	どこでも可	taken	taken	none: right today
+NOP64	programs	どこでも可	taken	taken	none: right today
+NOP64	divisions	どこでも可	not yet: the option NOP64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+NOP64	data	どこでも可	not yet: the option NOP64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+NOP64	statements	どこでも可	not yet: the option NOP64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+NOP64	copybook	どこでも可	not yet: the option NOP64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+NOP64	contained	どこでも可	not yet: the option NOP64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+P64	before	どこでも可	taken	taken	none: right today
+P64	programs	どこでも可	taken	taken	none: right today
+P64	divisions	どこでも可	not yet: the option P64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+P64	data	どこでも可	not yet: the option P64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+P64	statements	どこでも可	not yet: the option P64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+P64	copybook	どこでも可	not yet: the option P64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+P64	contained	どこでも可	not yet: the option P64, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR92), but only one before a program is done here	not yet	MDR-495 (P64)
+SYSPUNCH	before	任意	refused: the option SYSPUNCH	the form is refused in every place	none: not a question of the place
+SYSPUNCH	statements	任意	refused: the option SYSPUNCH	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	before	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	programs	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	divisions	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	data	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	statements	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	copybook	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OOCTRL"1"	contained	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
+OSEXT	before	任意	refused: the option OSEXT	the form is refused in every place	none: not a question of the place
+OSEXT	statements	任意	refused: the option OSEXT	the form is refused in every place	none: not a question of the place
+NLSCURRENCYLENGTH	before	no page found by name	refused: the option NLSCURRENCYLENGTH	the form is refused in every place	none: not a question of the place
+NLSCURRENCYLENGTH	statements	no page found by name	refused: the option NLSCURRENCYLENGTH	the form is refused in every place	none: not a question of the place
+CANCELLBR	before	任意	taken	taken	none: right today
+CANCELLBR	statements	任意	taken	taken	none: right today
+FCD3	before	なし	taken	taken	none: right today
+FCD3	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+JVMCLASSPATH"1"	before	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMCLASSPATH"1"	statements	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+BRIEF"1"	before	任意	taken	taken	none: right today
+BRIEF"1"	statements	任意	taken	taken	none: right today
+CHANGEMESSAGE"1"	before	任意	taken	taken	none: right today
+CHANGEMESSAGE"1"	statements	任意	taken	taken	none: right today
+COBIDY"1"	before	なし	taken	taken	none: right today
+COBIDY"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+CONFIRM"1"	before	なし	taken	taken	none: right today
+CONFIRM"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+COPYLBR"1"	before	不可	taken	taken	none: right today
+COPYLBR"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+COPYLIST"1"	before	任意	taken	taken	none: right today
+COPYLIST"1"	statements	任意	taken	taken	none: right today
+COPYLISTCOMMENT"1"	before	任意	taken	taken	none: right today
+COPYLISTCOMMENT"1"	statements	任意	taken	taken	none: right today
+DATE"1"	before	なし	taken	taken	none: right today
+DATE"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+ECHO"1"	before	任意	taken	taken	none: right today
+ECHO"1"	statements	任意	taken	taken	none: right today
+ECHOALL"1"	before	不可	taken	taken	none: right today
+ECHOALL"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+ERRLIST"1"	before	不可	taken	taken	none: right today
+ERRLIST"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+ERRQ"1"	before	任意	taken	taken	none: right today
+ERRQ"1"	statements	任意	taken	taken	none: right today
+FLAGMIG"1"	before	任意	taken	taken	none: right today
+FLAGMIG"1"	statements	任意	taken	taken	none: right today
+FLAGQ"1"	before	任意	taken	taken	none: right today
+FLAGQ"1"	statements	任意	taken	taken	none: right today
+FLAGSINEDIT"1"	before	不可	taken	taken	none: right today
+FLAGSINEDIT"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+FORM"1"	before	任意	taken	taken	none: right today
+FORM"1"	statements	任意	taken	taken	none: right today
+GNT"1"	before	どこでも可	taken	taken	none: right today
+GNT"1"	statements	どこでも可	taken	taken	none: right today
+HIDEMESSAGE"1"	before	どこでも可	taken	taken	none: right today
+HIDEMESSAGE"1"	statements	どこでも可	taken	taken	none: right today
+IMPLICITSCOPE"1"	before	任意	taken	taken	none: right today
+IMPLICITSCOPE"1"	statements	任意	taken	taken	none: right today
+INFORETURN"1"	before	任意	taken	taken	none: right today
+INFORETURN"1"	statements	任意	taken	taken	none: right today
+INT"1"	before	不可	taken	taken	none: right today
+INT"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+LIST"1"	before	任意 (LIST および NOLIST)	taken	taken	none: right today
+LIST"1"	statements	任意 (LIST および NOLIST)	taken	taken	none: right today
+LISTWIDTH"1"	before	no page found by name	taken	taken	none: right today
+LISTWIDTH"1"	statements	no page found by name	taken	taken	none: right today
+LW"1"	before	no page found by name	taken	taken	none: right today
+LW"1"	statements	no page found by name	taken	taken	none: right today
+MAXERROR"1"	before	任意	taken	taken	none: right today
+MAXERROR"1"	statements	任意	taken	taken	none: right today
+MOVELENCHECK"1"	before	任意	taken	taken	none: right today
+MOVELENCHECK"1"	statements	任意	taken	taken	none: right today
+OBJ"1"	before	任意	taken	taken	none: right today
+OBJ"1"	statements	任意	taken	taken	none: right today
+OPT"1"	before	no page found by name	taken	taken	none: right today
+OPT"1"	statements	no page found by name	taken	taken	none: right today
+PREPLIST"1"	before	なし	taken	taken	none: right today
+PREPLIST"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 5
+PRINT"1"	before	任意	taken	taken	none: right today
+PRINT"1"	statements	任意	taken	taken	none: right today
+PROFILE"1"	before	不可	taken	taken	none: right today
+PROFILE"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+QUERY"1"	before	任意	taken	taken	none: right today
+QUERY"1"	statements	任意	taken	taken	none: right today
+RAWLIST"1"	before	任意	taken	taken	none: right today
+RAWLIST"1"	statements	任意	taken	taken	none: right today
+REF"1"	before	任意	taken	taken	none: right today
+REF"1"	statements	任意	taken	taken	none: right today
+REFNO"1"	before	不可	taken	taken	none: right today
+REFNO"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+SEQCHK"1"	before	任意	taken	taken	none: right today
+SEQCHK"1"	statements	任意	taken	taken	none: right today
+SETTING"1"	before	no page found by name	taken	taken	none: right today
+SETTING"1"	statements	no page found by name	taken	taken	none: right today
+SHOWDIR"1"	before	任意	taken	taken	none: right today
+SHOWDIR"1"	statements	任意	taken	taken	none: right today
+STDERR"1"	before	任意	taken	taken	none: right today
+STDERR"1"	statements	任意	taken	taken	none: right today
+SUPFF"1"	before	任意	taken	taken	none: right today
+SUPFF"1"	statements	任意	taken	taken	none: right today
+TIME"1"	before	不可	taken	taken	none: right today
+TIME"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 5
+VERBOSE"1"	before	no page found by name	taken	taken	none: right today
+VERBOSE"1"	statements	no page found by name	taken	taken	none: right today
+WARNING"1"	before	no page found by name	taken	taken	none: right today
+WARNING"1"	statements	no page found by name	taken	taken	none: right today
+ZEROSEQ"1"	before	任意	taken	taken	none: right today
+ZEROSEQ"1"	statements	任意	taken	taken	none: right today
+program r-before.cbl	before	任意	0: 3 -01 / runs 0: 3 -01 / 0: translated / 0: / 0: / 0: whole	3 -01	MDR-501
+program r-div.cbl	div	任意	0: 3 -01 / runs 0: 3 -01 / 0: translated / 0: / 0: / 0: whole	3 -01	MDR-501
+program r-mixed.cbl	mixed	任意	1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the opti	3 -13, then 3 -01	MDR-502
+program r-only-after.cbl	only-after	任意	1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the	3 -01	new row
+program r-no-divide.cbl	no-divide	任意	1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the 	X	new row
+program r-back.cbl	back	任意	1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the optio	3 -13, 3 -01, 3 -13	new row
+program r-end.cbl	end	任意	1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option	3 -13	new row
+program r-contained.cbl	contained	任意	1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the 	3 -13, then in C 3 -13 and 3 -01	new row
+program s-mixed.cbl	mixed	任意	1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the optio	OFF or ON: decision 2	MDR-487
+program s-no-switch.cbl	no-switch	任意	1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the o	A	new row
+program s-div.cbl	div	任意	0: A / ON / runs 0: A / ON / 0: translated / 0: / 0: / 0: whole	right today	MDR-486
+program l-mixed.cbl	mixed	任意	1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ st	abc; with a locked record the first READ gets 9/068, the second waits	MDR-490
+program l-before.cbl	before	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
+program l-none.cbl	none	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
+program l-div.cbl	div	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
+program l-one-side.cbl	one-side	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
+REMAINDER, no $SET at all	MF:SX-2.0 to SX-5.1 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	2 is the default	new row: decision 3
+REMAINDER"2" behind the first line	MF:SX-2.0 to SX-5.1 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	refused: "Initial"	new row: decision 3
