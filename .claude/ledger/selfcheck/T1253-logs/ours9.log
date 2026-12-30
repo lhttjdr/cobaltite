@@ -1,0 +1,138 @@
+text ibm 
+  cobc '00012\n00188\n00012\n12849\n' 0  
+  ours9 '00012\n00000\n00012\n12849\n' 0  
+figur default 
+  cobc REF  MOVE of figurative constant SPACE to numeric item used 
+  ours9 '' 1  8:31: N is a number, which cannot receive this constant ; 10:27: N is a number, which cannot receive this constant ; 11:32: N is a number, which cannot receive this constant
+figur mf 
+  cobc '00000\n00000\n00000\n00000\n' 0  
+  ours9 '' 1  8:31: N is a number, which cannot receive this constant ; 10:27: N is a number, which cannot receive this constant ; 11:32: N is a number, which cannot receive this constant
+figur ibm 
+  cobc REF  MOVE of figurative constant SPACE to numeric item used 
+  ours9 '' 1  8:31: N is a number, which cannot receive this constant ; 10:27: N is a number, which cannot receive this constant ; 11:32: N is a number, which cannot receive this constant
+high default 
+  cobc '65535\n' 0  
+  ours9 '' 1  8:32: N is a number, which cannot receive this constant
+high mf 
+  cobc '00000\n' 0  
+  ours9 '' 1  8:32: N is a number, which cannot receive this constant
+high ibm 
+  cobc '65535\n' 0  
+  ours9 '' 1  8:32: N is a number, which cannot receive this constant
+spaces default 
+  cobc REF  MOVE of figurative constant SPACE to numeric item used 
+  ours9 '' 1  8:27: N is a number, which cannot receive this constant
+spaces mf 
+  cobc '00000\n' 0  
+  ours9 '' 1  8:27: N is a number, which cannot receive this constant
+spaces ibm 
+  cobc REF  MOVE of figurative constant SPACE to numeric item used 
+  ours9 '' 1  8:27: N is a number, which cannot receive this constant
+comptext default 
+  cobc 'n\nn\n' 0  
+  ours9 '' 1  9:15: only an integer with USAGE DISPLAY can be compared with characters ; 10:15: only an integer with USAGE DISPLAY can be compared with characters
+comptext mf 
+  cobc 'n\nn\n' 0  
+  ours9 '' 1  9:15: only an integer with USAGE DISPLAY can be compared with characters ; 10:15: only an integer with USAGE DISPLAY can be compared with characters
+comptext ibm 
+  cobc 'n\nn\n' 0  
+  ours9 '' 1  9:15: only an integer with USAGE DISPLAY can be compared with characters ; 10:15: only an integer with USAGE DISPLAY can be compared with characters
+class default 
+  cobc 'num\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+class mf 
+  cobc 'num\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+class ibm 
+  cobc 'num\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+alpha default 
+  cobc 'non\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+alpha mf 
+  cobc 'non\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+alpha ibm 
+  cobc 'non\n' 0  
+  ours9 '' 1  9:15: N cannot have this class condition
+odo default 
+  cobc 'qqq.+000000003\n' 0  
+  ours9 '' 1  8:56: not supported: length of T
+odo mf 
+  cobc 'qqq.+000000003\n' 0  
+  ours9 '' 1  8:56: not supported: length of T
+odo ibm 
+  cobc 'qqq.+0000000003\n' 0  
+  ours9 '' 1  8:56: not supported: length of T
+valuetext default 
+  cobc '16961\n' 0  
+  ours9 '' 1  5:29: a number needs a numeric VALUE
+valuetext mf 
+  cobc '16961\n' 0  
+  ours9 '' 1  5:29: a number needs a numeric VALUE
+valuetext ibm 
+  cobc '16961\n' 0  
+  ours9 '' 1  5:29: a number needs a numeric VALUE
+string default 
+  cobc REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL 
+  ours9 '' 1  11:19: N is binary, so it cannot be used in STRING ; 11:19: N has to be an integer with USAGE DISPLAY here
+string mf 
+  cobc REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL 
+  ours9 '' 1  11:19: N is binary, so it cannot be used in STRING ; 11:19: N has to be an integer with USAGE DISPLAY here
+string ibm 
+  cobc REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL 
+  ours9 '' 1  11:19: N is binary, so it cannot be used in STRING ; 11:19: N has to be an integer with USAGE DISPLAY here
+refmod default 
+  cobc 'A\n' 0  
+  ours9 '' 1  8:35: N has no characters to take a part of
+refmod mf 
+  cobc 'A\n' 0  
+  ours9 '' 1  8:35: N has no characters to take a part of
+refmod ibm 
+  cobc 'A\n' 0  
+  ours9 '' 1  8:35: N has no characters to take a part of
+bwz default 
+  cobc REF  'N' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL ;  'N' is not numeric, so cannot have BLANK WHE 
+  ours9 '' 1  5:29: N cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO (cobc 3.2, measured)
+bwz mf 
+  cobc REF  'N' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL ;  'N' is not numeric, so cannot have BLANK WHE 
+  ours9 '' 1  5:29: N cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO (cobc 3.2, measured)
+bwz ibm 
+  cobc REF  'N' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL ;  'N' is not numeric, so cannot have BLANK WHE 
+  ours9 '' 1  5:29: N cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO (cobc 3.2, measured)
+x66 default 
+  cobc REF  'S' is not a numeric name 
+  ours9 '00005\n00006\n' 0  
+x66 mf 
+  cobc REF  'S' is not a numeric name 
+  ours9 '00005\n00006\n' 0  
+x66 ibm 
+  cobc REF  'S' is not a numeric name 
+  ours9 '00005\n00006\n' 0  
+strinto default 
+  cobc '12849\n' 0  
+  ours9 '' 1  7:47: N cannot be the target of STRING: not supported: a binary, packed, floating-point or national edited item there
+strinto mf 
+  cobc '12849\n' 0  
+  ours9 '' 1  7:47: N cannot be the target of STRING: not supported: a binary, packed, floating-point or national edited item there
+strinto ibm 
+  cobc '12849\n' 0  
+  ours9 '' 1  7:47: N cannot be the target of STRING: not supported: a binary, packed, floating-point or national edited item there
+inspn default 
+  cobc '00066\n' 0  
+  ours9 '' 1  7:33: N has to be an integer with USAGE DISPLAY here
+inspn mf 
+  cobc '00066\n' 0  
+  ours9 '' 1  7:33: N has to be an integer with USAGE DISPLAY here
+inspn ibm 
+  cobc '00066\n' 0  
+  ours9 '' 1  7:33: N has to be an integer with USAGE DISPLAY here
+conv default 
+  cobc '0065\n' 0  
+  ours9 '' 1  8:45: N has to be an integer with USAGE DISPLAY here
+conv mf 
+  cobc '0065\n' 0  
+  ours9 '' 1  8:45: N has to be an integer with USAGE DISPLAY here
+conv ibm 
+  cobc '0065\n' 0  
+  ours9 '' 1  8:45: N has to be an integer with USAGE DISPLAY here

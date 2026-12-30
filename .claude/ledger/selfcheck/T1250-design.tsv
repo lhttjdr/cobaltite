@@ -3,11 +3,15 @@ reader	P9 the ODBC type follows from the kind	crates/cobaltite-description/src/s
 reader	who else reads the bytes in big-endian order: search of the study, section 3	studies/T1250.md
 valid	P5 P14 big-endian rules and the rules of IBM: unchanged	~/.cobaltite/scratch-moved/T1250/all.tsv ; OSD-015, OSD-024
 valid	P11 P17 COMP items with a plain SQLTYPE run right today and change, with a warning	~/.cobaltite/scratch-moved/T1250/all.tsv ; OSD-008, OSD-011, OSD-012
-refusal	P13 P16 USQ142: remedy 484 with COMP-3 and 452 with PIC X, sent, with --sql db2	tried: 11 for 7 in p/p484-c5-none-in.cbl and p/t452-c5-none-in.cbl of T1250; USQ142=unguaranteed after the code: OSD-020
-refusal	P13 USQ143: remedy 452 with PIC X	tried with OpenESQL, t452 in all.tsv; the flag 8192 after the code: OSD-017
+refusal	P13 P16 USQ142, only HiRDB and no precompiler: remedy 484 with COMP-3, 452 with PIC X	tried with --sql db2, the same code: 11 for 7 in p/p484-c5-none-in.cbl and p/t452-c5-none-in.cbl of T1250; at unguaranteed after the code: OSD-037
+refusal	P13 USQ143: remedy 452 with PIC X	FETCH after DESCRIBE with 452: ~/.cobaltite/scratch-moved/T1250/v/run.txt dv452; the flag 8192 after the code: OSD-017
 claim	P10 today: 1792 for 7, with db2, hirdb and no --sql too; COMP right; flags refused	~/.cobaltite/scratch-moved/T1250/all.tsv ~/.cobaltite/scratch-moved/T1250/jc.txt
 claim	the remedy "add 8192" is refused today, so it could not be tried: a row demands it	none: OSD-009
-when	little-endian rules (run.byte-order) and the precompiler: Big, OpenEsql, Open	page, "Data"; OSD-015, OSD-020, OSD-024
+when	P20 the order of the rules and the precompiler: Big, OpenEsql, Db2, Open; GC as MF; unknown order refused by needs	page, "Data"; tried: GC with GC+IBM, GC+MVS, GC+MF, GC+RM swapped, GC+GCOS and GC+COBOL85 refused; OSD-015, OSD-032, OSD-033, OSD-037
+claim	P18 Db2: COMP-5 by Table 33, for 500, 496, 492 and the length of 448, 456; the indicator by db2a0179	../../reference/ibm/db2-7-application-development-guide/db2a0180.htm ../../reference/ibm/db2-7-application-development-guide/db2a0179.htm ; OSD-020 to OSD-023; remedy COMP-5 only
+valid	P19 SQLDA filled in another program, pointer moved within the record: the list is by address, for the run	crates/cobaltite-runtime/src/pointer.rs:175 ; OSD-029, OSD-030, OSD-031
+valid	P21 DESCRIBE of VARCHAR, then FETCH: 768 for 3 today with OpenESQL and Db2	~/.cobaltite/scratch-moved/T1250/v/run.txt ; OSD-034, OSD-035, OSD-036
+cause	first return: dialect, who filled the SQLDA and where SQLTYPE comes from were no dimensions of the matrix	added to T1250-matrix.tsv
 told	P15 pages which tell the state before: search SQLDA and SQLTYPE in docs/using and design	docs/using/input/openesql.md:699 in en, zh, ja; docs/dialects/compatibility/README.md and execution.md (USING DESCRIPTOR); docs/unspecified-behaviour.md and docs/unspecified-inventory.tsv get USQ142, USQ143; docs/evidence/sql.md gets the search
-control	each condition by its row	8192: OSD-003; 4096: OSD-004; both: OSD-005; only odd: OSD-007; is_little: OSD-015; OpenESQL or not: OSD-020; palindrome: OSD-018, OSD-021; REDEFINES and address: OSD-012; order of the item: OSD-008, OSD-010
+control	each condition by its row	8192: OSD-003; 4096: OSD-004; both: OSD-005; only odd: OSD-007; is_little: OSD-015; which precompiler: OSD-020, OSD-037; needs: OSD-033; entry goes with its storage: OSD-031; one value in both orders: OSD-018, OSD-037; REDEFINES and address: OSD-012; order of the item: OSD-008, OSD-010
 question	P1 P2 P3 P4 P7 P8 every element of a table, both directions, values which show the order, DESCRIBE then FETCH	OSD-001 to OSD-006, OSD-013, OSD-025

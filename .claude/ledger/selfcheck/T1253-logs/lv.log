@@ -1,0 +1,105 @@
+# mv
+   default '65\n3235\n' 0 
+   mf same
+   ibm same
+   OURS '65\n3235\n' 0 
+# ln
+   default '2\n' 0 
+   mf same
+   ibm same
+   OURS '2\n' 0 
+# ar
+   default REF  'N' is not a numeric name
+   mf same
+   ibm same
+   OURS '' 1 12:21: N is not a number
+# cm
+   default 'y\ngt\nc\n' 0 
+   mf same
+   ibm same
+   OURS 'y\ngt\nc\n' 0 
+# out
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '00005\n' 0 
+# tx
+   default 'AB\nc\n' 0 
+   mf same
+   ibm same
+   OURS '' 1 6:21: N is numeric, but 'AB', a value of C5, is not a number
+# x3
+   default '4\n' 0 
+   mf '3\n' 0 
+   ibm '4\n' 0 
+   OURS '4\n' 0 
+# noarith
+   default '5 /00005\n35200500\n' 0 
+   mf same
+   ibm same
+   OURS '5 /5 \n35203520\n' 0 
+# redef
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 \n' 0 
+# occ
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 \n' 0 
+# just
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS ' 5\n' 0 
+# sync
+   default '00005/4\n' 0 
+   mf '00005/3\n' 0 
+   ibm '00005/4\n' 0 
+   OURS '5 /4\n' 0 
+# bwz
+   default REF  'N' cannot have BLANK WHEN ZERO without being USAGE DISPLAY or NATIONAL ;  'N' is not numeric, so cannot have BLANK WHE
+   mf same
+   ibm same
+   OURS '' 1 5:29: N cannot have BLANK WHEN ZERO, as its picture X(2) is neither numeric nor numeric-edited: leave the clause out, or write the picture of a number, such as ZZ9 (cobc 3.2, measured)
+# x66
+   default REF  'S' is not a numeric name
+   mf same
+   ibm same
+   OURS '' 1 10:21: S is not a number
+# ext
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 \n' 0 
+# xx
+   default REF  PICTURE clause not compatible with USAGE COMP-5
+   mf same
+   ibm same
+   OURS '' 1 6:8: the length of A is not known: USAGE COMP needs a numeric picture, not A(2)
+# xx2
+   default '00005\n' 0 
+   mf same
+   ibm same
+   OURS '5 \n' 0 
+# strinto
+   default '12849\n' 0 
+   mf same
+   ibm same
+   OURS '12\n' 0 
+# inspn
+   default '00066\n' 0 
+   mf same
+   ibm same
+   OURS '65\n' 0 
+# conv
+   default '0065\n' 0 
+   mf same
+   ibm same
+   OURS '65  \n' 0 
+# num78
+   default '+0065/65\n00065\n00130\n' 0 
+   mf same
+   ibm same
+   OURS '' 1 9:37: not supported: this MOVE to F, as only numbers are moved to and from floating point ; 11:20: N is not a number

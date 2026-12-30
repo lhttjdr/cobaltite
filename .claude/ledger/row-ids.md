@@ -185,8 +185,8 @@
 | CALLS | 1548 to 1551 | T1203 |
 | OWP | 001 to 095 | T1242 |
 | RIF | 053 to 078 | T1187 |
-| DFL | 993 to 1026 | T1187 |
-| RDS | 012 to 019 | T1187 |
+| DFL | 993 to 1041 | T1187 |
+| RDS | 012 to 024 | T1187 |
 | IDX | 001 to 037 (new table index) | T1191 |
 | PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
 | OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
@@ -195,6 +195,6 @@
 | FILES | 1270 to 1277 | T1226 (from the study) |
 | FILES | 1290 to 1292 | T1230 (from the study) |
 | CALLS | 1560 to 1590 | T1223 |
-| CALLS | 1600 to 1645 | T1236 |
+| CALLS | 1600 to 1655 | T1236 |
 | GRF | 137 to 141 | T1236 |
 | GRF | 142 | T1223 |

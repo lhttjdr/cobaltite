@@ -1,0 +1,91 @@
+calls-1650-mf	MF	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1650-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1650-gc	GC	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1651-mf	MF	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1651-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1651-gc	GC	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1652-mf	MF	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1652-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1652-gc	GC	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1653-mf	MF	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1653-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1653-gc	GC	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1654-mf	MF	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1654-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1654-gc	GC	run yes	java stops
+   java '' 'M.cbl:16:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1655-mf	MF	run yes	java yes
+calls-1655-ibm	IBM	run yes	java yes
+calls-1656-gc	GC	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1657a-mf	MF	run yes	java yes
+calls-1657a-ibm	IBM	run yes	java yes
+calls-1657a-gc	GC	run yes	java yes
+calls-1657b-mf	MF	run yes	java yes
+calls-1657b-ibm	IBM	run yes	java yes
+calls-1657b-gc	GC	run yes	java yes
+calls-1657c-mf	MF	run yes	java yes
+calls-1657c-ibm	IBM	run yes	java yes
+calls-1657c-gc	GC	run yes	java yes
+calls-1657d-mf	MF	run yes	java yes
+calls-1657d-ibm	IBM	run yes	java yes
+calls-1657d-gc	GC	run yes	java yes
+calls-1657e-mf	MF	run yes	java yes
+calls-1657e-ibm	IBM	run yes	java yes
+calls-1657e-gc	GC	run yes	java yes
+calls-1657f-mf	MF	run yes	java yes
+calls-1657f-ibm	IBM	run yes	java yes
+calls-1657f-gc	GC	run yes	java yes
+calls-1657k-mf	MF	run yes	java yes
+calls-1657k-ibm	IBM	run yes	java yes
+calls-1657k-gc	GC	run yes	java yes
+calls-1657g-mf	MF	run yes	java yes
+calls-1657g-ibm	IBM	run yes	java yes
+calls-1657g-gc	GC	run yes	java yes
+calls-1657h-mf	MF	run yes	java yes
+calls-1657h-ibm	IBM	run yes	java yes
+calls-1657h-gc	GC	run yes	java yes
+calls-1657i-mf	MF	run yes	java yes
+calls-1657i-ibm	IBM	run yes	java yes
+calls-1657i-gc	GC	run yes	java yes
+calls-1657j-mf	MF	run yes	java yes
+calls-1657j-ibm	IBM	run yes	java yes
+calls-1657j-gc	GC	run yes	java yes
+calls-1658-mf	MF	run yes	java stops
+   java '' 'a record is used, but it has no address' {}
+calls-1658-ibm	IBM	run yes	java stops
+   java '' 'a record is used, but it has no address' {}
+calls-1658-gc	GC	run yes	java stops
+   java '' 'a record is used, but it has no address' {}
+calls-1659-mf	MF	run yes	java stops
+   java 'ovzzpq\novzzpq\novzzpq\n' 'M.cbl:20:2: a subscript of E is 4, and has to be from 1 to 3' {}
+calls-1659-ibm	IBM	run yes	java stops
+   java 'ovzzpq\novzzpq\novzzpq\n' 'M.cbl:20:2: a subscript of E is 4, and has to be from 1 to 3' {}
+calls-1659-gc	GC	run yes	java stops
+   java 'ovzzpq\novzzpq\novzzpq\n' 'M.cbl:20:2: a subscript of E is 4, and has to be from 1 to 3' {}
+calls-1221-mf	MF	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1221-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1221-gc	GC	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1222-mf	MF	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1222-ibm	IBM	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}
+calls-1222-gc	GC	run yes	java stops
+   java '' 'M.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3' {}

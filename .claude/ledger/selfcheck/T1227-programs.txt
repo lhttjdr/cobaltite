@@ -1,0 +1,680 @@
+The programs of CALLS-1670 to 1678: a project with [source] dialect = that of the caller and [[override]] files = "sub/**" dialect = that of the called program.
+For the compiled program `cbl dynam` is the first line of each program of IBM: without it both are refused together.
+
+=== CALLS-1670a RETURN-CODE of 7 and of -5
+--- caller gc called ibm status 251 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== CALLS-1670b RETURN-CODE of 7 and of -5
+--- caller ibm called gc status 251 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== CALLS-1670c RETURN-CODE of 7 and of -5
+--- caller iso:1985 called ibm status 251 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== CALLS-1670d RETURN-CODE of 7 and of -5
+--- caller ibm called iso:1985 status 251 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+ call 'B2'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+end program B.
+identification division.
+program-id. B2.
+procedure division.
+move -5 to return-code
+goback.
+end program B2.
+--- out
+      7abcdefgh
+     -5abcdefgh
+=== CALLS-1671a RETURN-CODE of 70007, for one of S9(4)
+--- caller ibm called gc status 7 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== CALLS-1671b RETURN-CODE of 70007, for one of S9(4)
+--- caller ibm called iso:1985 status 7 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== CALLS-1671c RETURN-CODE of 70007, for one of S9(4)
+--- caller ibm called mf status 7 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+      7abcdefgh
+=== CALLS-1671d RETURN-CODE of -70005, for one of S9(4)
+--- caller ibm called gc status 251
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move -70005 to return-code
+goback.
+--- out
+     -5abcdefgh
+=== CALLS-1672a no program names RETURN-CODE
+--- caller gc called ibm status 0 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== CALLS-1672b no program names RETURN-CODE
+--- caller ibm called gc status 0 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== CALLS-1672c no program names RETURN-CODE
+--- caller iso:1985 called ibm status 0
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== CALLS-1672d no program names RETURN-CODE
+--- caller ibm called iso:1985 status 0
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A' call 'B' call 'B' display after-it
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+display 'in B'
+goback.
+--- out
+in A
+in B
+in B
+efgh
+=== CALLS-1673 a program of RM/COBOL gives 7
+--- caller gc called rm status 7
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh
+=== CALLS-1674a three programs, the third as the first; ON EXCEPTION
+--- caller gc called ibm status 13
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'NOSUCH' on exception display 'none' end-call
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 3 to return-code
+call 'C'
+if return-code = 12 display 'B 12' end-if
+add 1 to return-code
+goback.
+*>file C.cbl
+identification division.
+program-id. C.
+procedure division.
+move 12 to return-code
+goback.
+--- out
+none
+B 12
+     13abcdefgh
+=== CALLS-1674b three programs, the third as the first; ON EXCEPTION
+--- caller ibm called gc status 13
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'NOSUCH' on exception display 'none' end-call
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 3 to return-code
+call 'C'
+if return-code = 12 display 'B 12' end-if
+add 1 to return-code
+goback.
+*>file C.cbl
+identification division.
+program-id. C.
+procedure division.
+move 12 to return-code
+goback.
+--- out
+none
+B 12
+     13abcdefgh
+=== CALLS-1675a descriptions of one size, and the system area: as before
+--- caller gc called iso:1985 status 119
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== CALLS-1675b descriptions of one size, and the system area: as before
+--- caller iso:1985 called gc status 119
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== CALLS-1675c descriptions of one size, and the system area: as before
+--- caller gc called mf status 119
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 70007 to return-code
+goback.
+--- out
+  70007abcdefgh
+=== CALLS-1676a a caller of Micro Focus: the run stops at the CALL
+--- caller mf called gc status stops compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known, as that of addresses is not
+=== CALLS-1676b a caller of Micro Focus: the run stops at the CALL
+--- caller mf called ibm status stops compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+in A
+--- told
+the size of the system area of B is not known, as that of addresses is not
+=== CALLS-1677a a relative and an indexed file which the caller has open
+--- caller ibm called gc status 0
+*>file A.cbl
+identification division.
+program-id. A.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open output r i
+move 'rrrr' to rr write rr invalid key display 'ik' end-write
+move 'k1ii' to ir write ir invalid key display 'ik' end-write
+close r i
+open input r display s open input i display s
+call 'B'
+read r invalid key display 'ik' end-read display 'A ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'A ' ir s
+close r i
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open input r display s open input i display s
+read r invalid key display 'ik' end-read display 'B ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'B ' ir s
+close r i
+goback.
+--- out
+00
+00
+00
+00
+B rrrr00
+B k1ii00
+A rrrr00
+A k1ii00
+=== CALLS-1677b a relative and an indexed file which the caller has open
+--- caller gc called ibm status 0
+*>file A.cbl
+identification division.
+program-id. A.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open output r i
+move 'rrrr' to rr write rr invalid key display 'ik' end-write
+move 'k1ii' to ir write ir invalid key display 'ik' end-write
+close r i
+open input r display s open input i display s
+call 'B'
+read r invalid key display 'ik' end-read display 'A ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'A ' ir s
+close r i
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+environment division.
+input-output section.
+file-control.
+select r assign to 'r.dat' organization relative access dynamic relative key k file status s.
+select i assign to 'i.dat' organization indexed access dynamic record key ik file status s.
+data division.
+file section.
+fd r record contains 4 characters.
+01 rr pic x(4).
+fd i record contains 4 characters.
+01 ir. 05 ik pic x(2). 05 iv pic x(2).
+working-storage section.
+01 k pic 9(4) value 1. 01 s pic xx.
+procedure division.
+open input r display s open input i display s
+read r invalid key display 'ik' end-read display 'B ' rr s
+move 'k1' to ik read i invalid key display 'ik' end-read display 'B ' ir s
+close r i
+goback.
+--- out
+00
+00
+00
+00
+B rrrr00
+B k1ii00
+A rrrr00
+A k1ii00
+=== CALLS-1678 two programs of GnuCOBOL, one with a rule file with [run] byte-order = "big-endian"
+--- caller gc called gc with rules = ["big.toml"] (format = 1, name = "big", extends = ["GC"], [run] byte-order = "big-endian") status 7 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+procedure division.
+move 7 to return-code
+goback.
+--- out
+      7abcdefgh

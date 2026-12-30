@@ -1,0 +1,11 @@
+CALLS-1678
+== be: gc calls gc-big
+run  +117440512|
+
+   st 0
+comp 
+   -> +117440512|
+
+java 
+   -> +000000007|
+

@@ -1,0 +1,41 @@
+shs-141-mf	MF	run yes	java wrong
+   java '0000    \nne\n0000    \n' '' {}
+shs-141-ibm	IBM	run yes	java wrong
+   java '0000    \nne\n0000    \n' '' {}
+shs-141-gc	GC	run yes	java wrong
+   java '0000    \nne\n0000    \n' '' {}
+   cobc same
+shs-142-mf	MF	run yes	java wrong
+   java '0000\n0000\n' '' {}
+shs-142-ibm	IBM	run yes	java wrong
+   java '0000\n0000\n' '' {}
+shs-142-gc	GC	run yes	java wrong
+   java '0000\n0000\n' '' {}
+   cobc same
+shs-143-mf	MF	run yes	java wrong
+   java '0000\n0000\n\x00\x00cd\n\x00\x00\x00\x0c\n' '' {}
+shs-143-ibm	IBM	run yes	java wrong
+   java '0000\n0000\n\x00\x00cd\n\x00\x00\x00\x0c\n' '' {}
+shs-143-gc	GC	run yes	java wrong
+   java '0000\n0000\n\x00\x00cd\n\x00\x00\x00\x0c\n' '' {}
+   cobc same
+shs-144-mf	MF	run yes	java wrong
+   java '00000000\n0000ef  \n0000    \n0000    \n0000    \n' '' {}
+shs-144-ibm	IBM	run yes	java wrong
+   java '00000000\n0000ef  \n0000    \n0000    \n0000    \n' '' {}
+shs-144-gc	GC	run yes	java wrong
+   java '00000000\n0000ef  \n0000    \n0000    \n0000    \n' '' {}
+   cobc same
+shs-145-mf	MF	run yes	java yes
+shs-145-ibm	IBM	run yes	java yes
+shs-145-gc	GC	run yes	java yes
+   cobc same
+hit-200-mf	MF	run yes	java wrong
+   java '000000+\n000012+\n000000+\n000012-\n' '' {}
+hit-201-mf	MF	run yes	java wrong
+   java '000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n' '' {}
+hit-202-mf	MF	run yes	java wrong
+   java '000000+\n000005+\n000000+\n' '' {}
+hit-203-ibm	IBM	run yes	java yes
+hit-203-gc	GC	run yes	java yes
+   cobc same

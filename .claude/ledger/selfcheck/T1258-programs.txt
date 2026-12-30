@@ -1,0 +1,745 @@
+=== FILES-1300 MF, no clause: two WRITEs, N grows: the record area each time (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move '12345678' to r move 2 to n
+open output f write r move 5 to n write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat 1234567812345678
+=== FILES-1301 MF, RECORDING MODE F: WRITE FROM an item and a literal (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+01 w pic xx value 'QQ'.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f write r from w write r from 'ZZ'
+close f display s
+goback.
+--- out
+00
+--- file f.dat QQxxxxxxZZxxxxxx
+=== FILES-1302a RECORD CONTAINS 8: WRITE (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1302b RECORD CONTAINS 8: WRITE (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1302c RECORD CONTAINS 8: WRITE (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1303a REWRITE after READ: the end of the old record stays (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r
+close f
+open i-o f read f move 2 to n move 'AA' to r rewrite r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA345678
+=== FILES-1303b REWRITE after READ: the end of the old record stays (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r
+close f
+open i-o f read f move 2 to n move 'AA' to r rewrite r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA345678
+=== FILES-1303c REWRITE after READ: the end of the old record stays (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r
+close f
+open i-o f read f move 2 to n move 'AA' to r rewrite r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA345678
+=== FILES-1304a relative: WRITE, and REWRITE of the second record (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization relative access dynamic relative key k file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r invalid key display 'ik' end-write move 2 to k
+write r invalid key display 'ik' end-write
+close f
+open i-o f move 2 to n move 'AA' to r rewrite r invalid key display 'ik' end-rewrite move 3
+to k write r invalid key display 'ik' end-write
+close f move 8 to n
+open input f move 1 to k read f invalid key continue end-read display r move 2 to k read f
+invalid key continue end-read display r move 3 to k read f invalid key continue end-read
+display r
+close f display s
+goback.
+--- out
+12345678
+AA345678
+AA345678
+00
+=== FILES-1304b relative: WRITE, and REWRITE of the second record (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization relative access dynamic relative key k file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r invalid key display 'ik' end-write move 2 to k
+write r invalid key display 'ik' end-write
+close f
+open i-o f move 2 to n move 'AA' to r rewrite r invalid key display 'ik' end-rewrite move 3
+to k write r invalid key display 'ik' end-write
+close f move 8 to n
+open input f move 1 to k read f invalid key continue end-read display r move 2 to k read f
+invalid key continue end-read display r move 3 to k read f invalid key continue end-read
+display r
+close f display s
+goback.
+--- out
+12345678
+AA345678
+AA345678
+00
+=== FILES-1304c relative: WRITE, and REWRITE of the second record (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization relative access dynamic relative key k file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n
+open output f move '12345678' to r write r invalid key display 'ik' end-write move 2 to k
+write r invalid key display 'ik' end-write
+close f
+open i-o f move 2 to n move 'AA' to r rewrite r invalid key display 'ik' end-rewrite move 3
+to k write r invalid key display 'ik' end-write
+close f move 8 to n
+open input f move 1 to k read f invalid key continue end-read display r move 2 to k read f
+invalid key continue end-read display r move 3 to k read f invalid key continue end-read
+display r
+close f display s
+goback.
+--- out
+12345678
+AA345678
+AA345678
+00
+=== FILES-1305a indexed: WRITE and REWRITE (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization indexed access dynamic record key kk file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 kk pic x(2). 05 c pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 6 to n
+open output f move 'K1345678' to r write r invalid key display 'ik' end-write
+close f
+open i-o f move 1 to n move 'K1A' to r rewrite r invalid key display 'ik' end-rewrite move
+'K2B' to r write r invalid key display 'ik' end-write
+close f move 6 to n
+open input f move 'K1' to kk read f invalid key continue end-read display r move 'K2' to kk
+read f invalid key continue end-read display r
+close f display s
+goback.
+--- out
+K1A45678
+K2B45678
+00
+=== FILES-1305b indexed: WRITE and REWRITE (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization indexed access dynamic record key kk file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 kk pic x(2). 05 c pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 6 to n
+open output f move 'K1345678' to r write r invalid key display 'ik' end-write
+close f
+open i-o f move 1 to n move 'K1A' to r rewrite r invalid key display 'ik' end-rewrite move
+'K2B' to r write r invalid key display 'ik' end-write
+close f move 6 to n
+open input f move 'K1' to kk read f invalid key continue end-read display r move 'K2' to kk
+read f invalid key continue end-read display r
+close f display s
+goback.
+--- out
+K1A45678
+K2B45678
+00
+=== FILES-1305c indexed: WRITE and REWRITE (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization indexed access dynamic record key kk file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 kk pic x(2). 05 c pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 6 to n
+open output f move 'K1345678' to r write r invalid key display 'ik' end-write
+close f
+open i-o f move 1 to n move 'K1A' to r rewrite r invalid key display 'ik' end-rewrite move
+'K2B' to r write r invalid key display 'ik' end-write
+close f move 6 to n
+open input f move 'K1' to kk read f invalid key continue end-read display r move 'K2' to kk
+read f invalid key continue end-read display r
+close f display s
+goback.
+--- out
+K1A45678
+K2B45678
+00
+=== FILES-1306a two records with OCCURS, and a longer one (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+01 r2. 05 c2 pic xx occurs 1 to 4 depending on n.
+01 r3 pic x(8).
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move all 'x' to r3 move 2 to n
+open output f move 'AA' to r write r move 1 to n move 'BB' to r2 write r2
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxxBBxxxxxx
+=== FILES-1306b a nested table (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 g occurs 1 to 2 depending on n. 07 h pic x(4).
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 2 to n move all 'x' to r move 1 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA  xxxx
+=== FILES-1307a a table of COMP-3 (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic 9(3) comp-3 occurs 1 to 4 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 4 to n move 313 to c(1) c(2) c(3) c(4) move 1 to n
+open output f move 456 to c(1) write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat Eo1?1?1?
+=== FILES-1307b a table of numbers with a sign (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic s9(2) occurs 1 to 4 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 4 to n move -12 to c(1) c(2) c(3) c(4) move 1 to n
+open output f move 45 to c(1) write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat 451r1r1r
+=== FILES-1308a EXTERNAL (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f is external recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1308b OPEN EXTEND (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f
+open extend f move 'BB' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxxBBxxxxxx
+=== FILES-1309a FDCLEAR: behind the first WRITE the area has spaces (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set fdclear
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r move 'BB' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxxBB      
+=== FILES-1309b SAME RECORD AREA: the bytes of the other file (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+select g assign to "g.dat" organization sequential.
+i-o-control. same record area for f g.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+fd g record contains 8 characters. 01 gr pic x(8).
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2.
+procedure division.
+move all 'x' to gr move 2 to n open output f move 'AA' to r write r close f display s goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1310a an area to which nothing was moved (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA      
+=== FILES-1310b an area to which nothing was moved (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA\0\0\0\0\0\0
+=== FILES-1311a spaces are moved to the area with the largest N first (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 8 to n move spaces to r move 2 to n move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA      
+=== FILES-1311b spaces are moved to the area with the largest N first (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 8 to n move spaces to r move 2 to n move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA      
+=== FILES-1312a line sequential: the record alone (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization line sequential file status s.
+data division.
+file section.
+fd f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AA\n
+=== FILES-1312b RECORDING MODE V: the record alone (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f recording mode v.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+=== FILES-1312c GnuCOBOL: records of variable length (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+=== FILES-1313a RELEASE of a short record, SORT GIVING (HRLHLHPDFC0E (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+select t assign to "wk".
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+sd t.
+01 sr. 05 sk pic x(2). 05 sc pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+sort t ascending key sk input procedure p giving f display s goback.
+p. move 6 to n move
+all 'x' to sr move 1 to n move 'AAB' to sr release sr.
+--- out
+00
+--- file f.dat AAB     
+=== FILES-1313b RELEASE of a short record, SORT GIVING (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+select t assign to "wk".
+data division.
+file section.
+fd f record contains 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+sd t.
+01 sr. 05 sk pic x(2). 05 sc pic x occurs 1 to 6 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+sort t ascending key sk input procedure p giving f display s goback.
+p. move 6 to n move
+all 'x' to sr move 1 to n move 'AAB' to sr release sr.
+--- out
+00
+--- file f.dat AAB     

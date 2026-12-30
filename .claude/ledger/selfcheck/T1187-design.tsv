@@ -13,21 +13,30 @@ valid	P8, P9: ODO4 run with IBM, with MF and NOODOSLIDE, ODO5 with ODOSLIDE: 34 
 refusal	none: this area refuses nothing	none
 claim	P2: IBM p. 323, RM pp. 190, 283, ILE pp. 241 to 323, FCD p. 419, Fujitsu p. 64, Hitachi PDF pp. 324, 326, ACU p. 6-116: each opened; the study had p. 69 for RM and only silence for IBM, corrected	studies/T1187.md
 claim	P13: HRLHLHPDFC04, HRLHLHPDFC0D, HRLHLHPDFA07, HRLHLHPDFA06, HRLHLHPDF806, HRLHLHPDFB07, HRLHLHPDFC0H, HRLHLHXMLS13, HRLHLHPDF40E opened in the English 2.1; RETRY has no page of Micro Focus which was found, so the FCD is cited; MESSAGE BOX none: any stays	studies/T1187.md
-claim	P11: about 740 places, 311 forms have about 180: counted by a model of the grammar in Python; 182 of the 191 keys of the trees are in its list, the other 9 are inside of conditions and expressions or behind a repetition, which the page now says how to walk. RDS-019 is the check of the real one	selfcheck/T1187-logs/places.log
 claim	P17: links are made from all summaries in each run; tried for MF, IBM and RM by reading: RIF-073	crates/cobaltite-graph/src/calls.rs:548
 claim	P14: check tells DAT001 for T in ODO3 today: DFL-1011, a defect which stays	selfcheck/T1187-logs/design-trials.log
 when	P2: way by the dialect of the source, in the table of returning-item-flow.md; a new dialect does not compile without a decision	RIF-053 to 065
 when	P8, P9: moves only where placing names a table and moves_what_follows holds; without a change of the count between the two nodes nothing is added	DFL-995, 997, 998, 999, 1007
-when	P13: WAIT and the arms by their levels in the grammar; SORT of GnuCOBOL reads the item of GIVING by the rule sort.records	DFL-1023
 told	P12, P14, P16: docs/ai/graph-export/README.md, units.md, arcadedb.md, speed.md (format 27), in en, zh, ja: lines 1, 7, 463 to 466 (RETURNING), 497 to 499 (what any means), 757 to 761 (PASSES by dialect), 1022 (parameter), 1076 to 1087 (table of older graphs, a row for each of: PASSES of RETURNING, behind the table, WAIT and the arms, any). The guide names as not yet: the actual length of IBM groups, USE FOR DEBUGGING, WRITE FILE, ON EXCEPTION of RM, forms in open-places.tsv, INVOKE	to be written with the code, in one commit
 told	P14: docs/using/lint.md or unused-values.md: DAT001 and DAT003 which come (WAIT, RETRY), CAL002 which comes and the false problem which goes for GIVING alone; design rows RIF-018, flow-trace.md and known.tsv lines corrected	RIF-018, RIF-066, DFL-1026
 control	P10, P11: each condition and its row: dialect of the source RIF-055; ways differ RIF-063; is an ENTRY RIF-069; one first RIF-064; ignored in RM RIF-057; GIVING by the word RIF-068	the rows named; one build with MUT at the code
 control	P8, P9: between for what is ended DFL-996, 997; between for what is seen DFL-998; rooms meet DFL-995 (T(1), A); after with the node itself DFL-1008; CALL with a GLOBAL count DFL-1005; next call DFL-1009; shared.rs DFL-1004; address DFL-1003	the rows named; one build with MUT at the code
-control	P11: a line taken out RDS-015, a new statement and a new operand RDS-014, an open place too many RDS-016	the rows named
 question	P1: each line of the matrix has rows; the study's "not tried" ones are RIF-070, 071, DFL-998; UNBOUNDED and REDEFINES are of the later slice 2	selfcheck/T1187-matrix.tsv
 question	P5: item of a program around, a group, T(I), also in USING	RIF-070, RIF-071; CALLS-1501 to 1516
 question	P6, P7: actual length: not in this cut (slices 1, 4 and 3 by the PM); stated in Known limits of dataflow.md	design/dataflow.md
 question	P18: known.tsv: after-a-table goes, SORT gets write, returning stays with its cause	design/reads.md, Decisions
-question	P19: which places may be open: none of a statement of Micro Focus or IBM which run executes, nor SORT and MERGE	design/reads.md, Each place of a name
 question	P20: golden full once at the code, with the diagrams of WAIT; the open forms (qualified), (subscripted) of HRLHLHPDFC46IMG and 47 can then get rows	DFL-1014; design/open-forms/threads.txt
 question	cases.md, a new field in a summary: a base without it: format 28	design/returning-item-flow.md
+claim	P11, P21: a place is a Ref of the grammar (547), and is shown by a key of the last two words since the operand before and its number; all words would be over 26,000 keys. Both additions of the reviewer and a new word give one place more each; the TALLYING lines taken out are named; TALLYING as read is found by the line	selfcheck/T1187-logs/places.log
+reader	P21, P25: who asks decided: access and undecided; undecided is asked by flow_trace.rs alone, for reads.rs. Who takes Any of a place without an arm: check and lint (use and value), data-descriptions (a constant as a receiver is refused only where the change is certain)	crates/cobaltite-semantics/src/uses.rs:1232 apps/cobaltite-cli/src/flow_trace.rs:172 design/data-descriptions.md
+claim	P19, P25: 15,595 statements in 1,590 programs: 278 outside of EXEC SQL are at about 60 places which the 311 lines do not show; these get lines, so form is in none of them. About 260 places stay open and are told	selfcheck/T1187-logs/places.log
+control	P21, P25: arm with a wrong access or taken out RDS-020; line taken out RDS-015; open list against by_place RDS-016, 022; a word which the arm does not know RDS-014; skipped text only outside of EXEC SQL RDS-023	the rows named
+valid	P22: R1 to R6 of the review run, and both orders in one program: 4, space, 1; rows DFL-1008, 1028, 1035 to 1040, for own storage, and DFL-1041 for shared.rs	selfcheck/T1187-logs/return-trials.log
+control	P22, P23: order in one statement DFL-1028 against 1035, 1008 against 1040, 1030; only the counts of the two items DFL-1029; each once more for shared.rs DFL-1041	the rows named
+claim	P24: HRLHLHPDFC04 and HRLHLHPDFA01 read again for each clause; IBM pp. 188, 189, 452, 453 opened: GIVING is as a WRITE, so L3 is read there; the relative key is the last record	studies/T1187.md
+question	P24: the missing dimension was the phrase of SORT and MERGE by the clause of the file: 120 cells added, rows DFL-1021 to 1023, 1032 to 1034	selfcheck/T1187-matrix.tsv
+question	P19, P25: no list of statements "which run executes" is promised any more: an open place is told, and the statements with a row of dataflow.tsv are closed	design/reads.md, The test over the grammar
+claim	P26: skipped text is a node unknown in the tree of the statement, tried: told as form, RDS-023	selfcheck/T1187-logs/return-trials.log
+question	P27: DFL-1031, with the way it is kept small	design/dataflow.md, What it costs
+when	P13: WAIT and the arms by their levels in the grammar; SORT by the phrase, IBM apart from the others	DFL-1021 to 1023
+told	P12, P25: the guide (en, zh, ja) also gets form in the list of unknown, the four meanings of any, and form and SORT in the table of older graphs; the remark which check loses at a place without an arm	to be written with the code, in one commit

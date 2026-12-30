@@ -121,7 +121,7 @@ SET	SET ADDRESS OF L1 UP BY N	MF	one program	new	as expected: a:L1 r:N	RDS-012: 
 SEARCH	SEARCH T VARYING N AT END MOVE A TO B WHEN T(IX) = C CONTINUE END-SEARCH	MF	one program	new	as expected: r:T rw:N rw:IX r:A w:B r:C	RDS-012: a line of forms.tsv (right today, tried)
 SEARCH	SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH	MF	one program	new	as expected: r:KT w:KX r:KK r:A	RDS-012: a line of forms.tsv (right today, tried)
 SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	MF	one program	new	as expected: r:SK1 w:FS1	RDS-012: a line of forms.tsv (right today, tried)
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	MF	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	MF	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 SORT	SORT KT ON ASCENDING KEY KK	MF	one program	new	as expected: rw:KT r:KK	RDS-012: a line of forms.tsv (right today, tried)
 SORT	SORT V ON ASCENDING KEY V	MF	one program	new	as expected: rw:V r:NV	RDS-012: a line of forms.tsv (right today, tried)
 SORT	SORT T DESCENDING USING U	MF	one program	new	U: any for r	DFL-1025
@@ -216,9 +216,9 @@ READ	READ F1 INTO XO	IBM	one program	new	XN: no r, has nothing	none: not in this
 CALL	CALL "SUBX" USING A RETURNING N	IBM	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL "SUBX" RETURNING ADDRESS OF L1	IBM	one program	new	L1: any for w	none: told, `address` in unknown
 CALL	CALL "SUBX" USING VG	IBM	one program	new	as expected: rw:VG	RDS-012: a line of forms.tsv (right today, tried)
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 SORT	SORT KT ON ASCENDING KEY KK	IBM	one program	new	as expected: rw:KT r:KK	RDS-012: a line of forms.tsv (right today, tried)
-MERGE	MERGE S2 ON ASCENDING KEY SK2 USING F1 F2 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+MERGE	MERGE S2 ON ASCENDING KEY SK2 USING F1 F2 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 ALLOCATE	ALLOCATE N CHARACTERS INITIALIZED RETURNING P1	IBM	one program	new	as expected: r:N w:P1	RDS-012: a line of forms.tsv (right today, tried)
 FREE	FREE P1 P2	IBM	one program	new	as expected: rw:P1 rw:P2	RDS-012: a line of forms.tsv (right today, tried)
 JSON	JSON PARSE DOCU INTO G1 WITH DETAIL ON EXCEPTION CONTINUE END-JSON	IBM	one program	new	as expected: r:DOCU w:G1	RDS-012: a line of forms.tsv (right today, tried)
@@ -236,12 +236,12 @@ INVOKE	INVOKE OB "m" USING BY VALUE N RETURNING M	IBM	one program	new	as expecte
 CALL	CALL "SUBX" USING A RETURNING N	GC	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL "SUBX" RETURNING ADDRESS OF L1	GC	one program	new	L1: any for w	none: told, `address` in unknown
 SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	GC	one program	new	+FS1=w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	GC	one program	new	LS2: any for rw; LN4: any for r; +FS1=w	DFL-1021, DFL-1022, DFL-1023
-SET	SET ENVIRONMENT A TO B	GC	one program	new	A: any for r	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	GC	one program	new	LS2: any for rw; LN4: any for r; +FS1=w	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
+SET	SET ENVIRONMENT A TO B	GC	one program	new	A: any for r	RDS-021, RDS-022: open, so told by form
 SET	SET ADDRESS OF L1 TO P1	GC	one program	new	as expected: a:L1 r:P1	RDS-012: a line of forms.tsv (right today, tried)
 TRANSFORM	TRANSFORM A FROM B TO C	GC	one program	new	as expected: rw:A r:B r:C	RDS-012: a line of forms.tsv (right today, tried)
 EXAMINE	EXAMINE A TALLYING ALL "X"	GC	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
-DISPLAY	DISPLAY MESSAGE BOX A TITLE B GIVING M	GC	one program	new	A: any for r; B: any for r; M: any for w	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+DISPLAY	DISPLAY MESSAGE BOX A TITLE B GIVING M	GC	one program	new	A: any for r; B: any for r; M: any for w	RDS-021, RDS-022: open, so told by form
 DISPLAY	DISPLAY A AT N	GC	one program	new	as expected: r:A r:N	RDS-012: a line of forms.tsv (right today, tried)
 DISPLAY	DISPLAY A UNIT N	GC	one program	new	as expected: r:A r:N	RDS-012: a line of forms.tsv (right today, tried)
 ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	GC	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
@@ -256,17 +256,17 @@ GOBACK	GOBACK RETURNING N	GC	one program	new	as expected: r:N	RDS-012: a line of
 STOP	STOP RUN WITH ERROR STATUS N	GC	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
 STOP	STOP A	GC	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
 CONTINUE	CONTINUE AFTER N SECONDS	GC	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
-WRITE	WRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
-REWRITE	REWRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
-VALIDATE	VALIDATE A	GC	one program	new	A: any for r	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
-ON	ON N AND EVERY M UNTIL O CONTINUE	GC	one program	new	N: any for r; M: any for r; O: any for r	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+WRITE	WRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	RDS-024
+REWRITE	REWRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	RDS-024
+VALIDATE	VALIDATE A	GC	one program	new	A: any for r	RDS-021, RDS-022: open, so told by form
+ON	ON N AND EVERY M UNTIL O CONTINUE	GC	one program	new	N: any for r; M: any for r; O: any for r	RDS-021, RDS-022: open, so told by form
 START	START F2 FIRST	GC	one program	new	as expected: w:FS2	RDS-012: a line of forms.tsv (right today, tried)
 START	START F2 KEY = K2 WITH LENGTH N	GC	one program	new	as expected: r:K2 r:N w:FS2	RDS-012: a line of forms.tsv (right today, tried)
 READ	READ F2 PREVIOUS	GC	one program	new	as expected: w:R2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
 UNSTRING	UNSTRING "a,b" DELIMITED BY A INTO B	GC	one program	new	as expected: r:A w:B	RDS-012: a line of forms.tsv (right today, tried)
 JSON	JSON GENERATE DOCU FROM G1 COUNT IN N	GC	one program	new	as expected: w:DOCU r:G1 w:N	RDS-012: a line of forms.tsv (right today, tried)
 UNLOCK	UNLOCK F1 RECORD	GC	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
-CHAIN	CHAIN "X" USING B	GC	one program	new	B: any for r	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+CHAIN	CHAIN "X" USING B	GC	one program	new	B: any for r	RDS-021, RDS-022: open, so told by form
 SET	SET LAST EXCEPTION TO OFF	GC	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
 OPEN	OPEN INPUT F1	GC	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL "SUBX" USING A GIVING N	RM	one program	new	as expected: rw:A rw:N	RDS-012: a line of forms.tsv (right today, tried)
@@ -274,7 +274,7 @@ CALL	CALL "SUBX" GIVING N USING A	RM	one program	new	as expected: rw:A rw:N	RDS-
 CALL	CALL PROGRAM "SUBX" USING A	RM	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL A USING B OMITTED	RM	one program	new	as expected: r:A rw:B	RDS-012: a line of forms.tsv (right today, tried)
 ACCEPT	ACCEPT A LINE N POSITION M SIZE O	RM	one program	new	as expected: w:A r:N r:M r:O	RDS-012: a line of forms.tsv (right today, tried)
-ACCEPT	ACCEPT A LINE N ON EXCEPTION M CONTINUE	RM	one program	new	M: no w, has r; +M=r	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+ACCEPT	ACCEPT A LINE N ON EXCEPTION M CONTINUE	RM	one program	new	M: no w, has r; +M=r	DFL-1027
 ACCEPT	ACCEPT A UNIT N B	RM	one program	new	as expected: w:A r:N w:B	RDS-012: a line of forms.tsv (right today, tried)
 DISPLAY	DISPLAY A LINE N POSITION M SIZE O UNIT Q	RM	one program	new	as expected: r:A r:N r:M r:O r:Q	RDS-012: a line of forms.tsv (right today, tried)
 DISPLAY	DISPLAY A CONTROL B	RM	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
@@ -287,27 +287,27 @@ START	START F2 KEY = K2 SIZE N WHILE KEY LIKE A	RM	one program	new	as expected: 
 START	START F2 KEY IS FIRST K2	RM	one program	new	as expected: w:FS2 r:K2	RDS-012: a line of forms.tsv (right today, tried)
 READ	READ F2 WITH NO LOCK INTO A	RM	one program	new	as expected: w:R2 r:K2 w:FS2 w:A	RDS-012: a line of forms.tsv (right today, tried)
 WRITE	WRITE R4 AFTER ADVANCING TO LINE N ON NEXT PAGE	RM	one program	new	as expected: r:R4 r:N r:L4 r:LN4	RDS-012: a line of forms.tsv (right today, tried)
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	RM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	RM	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 UNLOCK	UNLOCK F1 RECORD	RM	one program	new	as expected: w:FS1	RDS-012: a line of forms.tsv (right today, tried)
 MOVE	MOVE COUNT OF V TO N	RM	one program	new	NV: no r, has nothing	none: known.tsv line 15 (RM), slice 11 of T1123, not in the brief
 INITIALIZE	INITIALIZE G1 REPLACING ALPHANUMERIC DATA BY A	RM	one program	new	as expected: w:X w:Y r:A	RDS-012: a line of forms.tsv (right today, tried)
-UNSTRING	UNSTRING BG INTO A B BY CSV-FORMAT	FUJITSU	one program	new	A: any for w; B: any for w	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
-STRING	STRING A B INTO BG BY CSV-FORMAT	FUJITSU	one program	new	A: any for r; B: any for r; BG: any for w	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+UNSTRING	UNSTRING BG INTO A B BY CSV-FORMAT	FUJITSU	one program	new	A: any for w; B: any for w	RDS-021, RDS-022: open, so told by form
+STRING	STRING A B INTO BG BY CSV-FORMAT	FUJITSU	one program	new	A: any for r; B: any for r; BG: any for w	RDS-021, RDS-022: open, so told by form
 CALL	CALL "SUBX" USING A RETURNING N	FUJITSU	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL "SUBX" WITH C LINKAGE USING BY VALUE N	FUJITSU	one program	new	as expected: r:N	RDS-012: a line of forms.tsv (right today, tried)
 READ	READ F2 KEY IS A2	FUJITSU	one program	new	as expected: w:R2 r:A2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
 DISPLAY	DISPLAY A AT LINE N COLUMN M	FUJITSU	one program	new	as expected: r:A r:N r:M	RDS-012: a line of forms.tsv (right today, tried)
 START	START F2 KEY >= K2 WITH REVERSED ORDER	FUJITSU	one program	new	as expected: r:K2 w:FS2	RDS-012: a line of forms.tsv (right today, tried)
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	FUJITSU	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	FUJITSU	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	FUJITSU	one program	new	as expected: w:A	RDS-012: a line of forms.tsv (right today, tried)
 DISPLAY	DISPLAY A UPON CONSOLE	HITACHI	one program	new	as expected: r:A	RDS-012: a line of forms.tsv (right today, tried)
 CALL	CALL "SUBX" USING A RETURNING N	HITACHI	one program	new	as expected: rw:A w:N	RDS-012: a line of forms.tsv (right today, tried)
 CANCEL	CANCEL MESSAGE A B	HITACHI	one program	new	as expected: r:A r:B	RDS-012: a line of forms.tsv (right today, tried)
-ERASE	ERASE UNPROTECTED FIELD A	HITACHI	one program	new	A: any for w	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+ERASE	ERASE UNPROTECTED FIELD A	HITACHI	one program	new	A: any for w	RDS-021, RDS-022: open, so told by form
 ROLLBACK	ROLLBACK WITH STOPPING	HITACHI	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
 COMPUTE	COMPUTE B1 = B2 AND B3	HITACHI	one program	new	as expected: w:B1 r:B2 r:B3	RDS-012: a line of forms.tsv (right today, tried)
 WAIT	WAIT	HITACHI	one program	new	as expected: no item	RDS-012: a line of forms.tsv (right today, tried)
-SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	HITACHI	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	HITACHI	one program	new	LS2: any for rw; LN4: any for r	DFL-1021, DFL-1022, DFL-1023, DFL-1032, DFL-1033, DFL-1034
 CALL	CALL "SUBX" USING A	ISO:1985	one program	new	as expected: rw:A	RDS-012: a line of forms.tsv (right today, tried)
 MOVE	MOVE VG TO BG	ISO:1985	one program	new	as expected: r:VG r:NV w:BG	RDS-012: a line of forms.tsv (right today, tried)
 MOVE	MOVE to T(3), T(4), then the count goes down, DISPLAY of the item behind the table	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of T(3) and T(4); no edge from their writes (own/ODO3)	DFL-993, DFL-994
@@ -336,7 +336,7 @@ USE FOR DEBUGGING	D lines	MF; IBM; GC	statements	new	missing	none: T1213
 EXEC SQL, CICS, DLI	all operands	MF; IBM	USES	new	modules of their own, looked at in T1123 and T1132; cobaltite-ir does not tell host variables	none: design/reads.md Known limits; rows DFL, OES
 RECEIVE, SEND, ENABLE, DISABLE, ACCEPT MESSAGE COUNT	all operands	MF up to level 12; RM	USES	new	arms in decided(), by reading	none: rows of dfl667 to 672, dfl778 to 784, dfl788
 GENERATE, INITIATE, TERMINATE	items of the report	MF; IBM	USES	new	report_groups.rs, by reading	none: rows of dfl075, 281, 747 to 758
-TRANSCEIVE, REPLY, ERASE, FETCH, STORE, ACQUIRE, DROP, CHECKPOINT, STARTBACKUP	items	HITACHI; ILE; TANDEM	USES	new	no arm: `any`, by reading (ERASE tried)	none: not in this cut: slice 5, named as "not yet" in design/dataflow.md and in the guide; each form is a line of forms.tsv (RDS-012) with its reason
+TRANSCEIVE, REPLY, ERASE, FETCH, STORE, ACQUIRE, DROP, CHECKPOINT, STARTBACKUP	items	HITACHI; ILE; TANDEM	USES	new	no arm: `any`, by reading (ERASE tried)	RDS-021, RDS-022: open, so told by form
 a statement which the grammar gets later	all operands	all	test	new	`any`, seen only if a program of the tests has it and is lowered	RDS-013, RDS-014
 CALL	RETURNING or GIVING R; header: RETURNING Q	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-010
 CALL	RETURNING or GIVING R; header: GIVING Q alone	MF	PASSES, unknown, check	new	way Storage	RIF-065, RIF-010
@@ -908,3 +908,153 @@ the count is changed by	the same statement	IBM; MF ODOSLIDE	REACHES	new	missing	
 reader	check	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
 reader	lint	IBM; MF ODOSLIDE	remarks	new	T is never used	DFL-1011
 reader	run, compiled, Java	IBM; MF ODOSLIDE	remarks	new	T is never used	none: nothing of the lowering changes
+SORT	USING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+SORT	USING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+SORT	USING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	GIVING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	GIVING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+SORT	INPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+SORT	USING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	USING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+SORT	USING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+SORT	GIVING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+SORT	GIVING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read); the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	USING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+SORT	USING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+SORT	USING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+SORT	GIVING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+SORT	GIVING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	USING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+SORT	USING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+SORT	USING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+SORT	GIVING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+SORT	GIVING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	USING; LINAGE	MF	USES	new	any, or right	DFL-1022
+SORT	USING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+SORT	USING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+SORT	GIVING; LINAGE	MF	USES	new	any, or right	DFL-1022
+SORT	GIVING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+SORT	GIVING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+SORT	INPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	INPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+SORT	OUTPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	USING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+MERGE	USING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034
+MERGE	USING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021: none by USING alone, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	GIVING; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	GIVING; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	MF	USES	new	any, or right	DFL-1032
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	IBM	USES	new	any, or right	DFL-1032
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the SD	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1032; the words of the standard, GnuCOBOL by sort.records
+MERGE	USING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	USING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021, DFL-1034
+MERGE	USING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021, DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD VARYING of the file	MF	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+MERGE	GIVING; RECORD VARYING of the file	IBM	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read)
+MERGE	GIVING; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1021 (none), DFL-1023 (IBM, GC: read); the words of the standard, GnuCOBOL by sort.records
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD VARYING of the file	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	USING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+MERGE	USING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+MERGE	USING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RELATIVE KEY	MF	USES	new	any, or right	DFL-1033
+MERGE	GIVING; RELATIVE KEY	IBM	USES	new	any, or right	DFL-1033
+MERGE	GIVING; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1033; the words of the standard, GnuCOBOL by sort.records
+MERGE	INPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RELATIVE KEY	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	USING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+MERGE	USING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+MERGE	USING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	DFL-1034
+MERGE	GIVING; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	DFL-1034
+MERGE	GIVING; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1034; the words of the standard, GnuCOBOL by sort.records
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; RECORD KEY, ALTERNATE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	USING; LINAGE	MF	USES	new	any, or right	DFL-1022
+MERGE	USING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+MERGE	USING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+MERGE	GIVING; LINAGE	MF	USES	new	any, or right	DFL-1022
+MERGE	GIVING; LINAGE	IBM	USES	new	any, or right	DFL-1022
+MERGE	GIVING; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	DFL-1022; the words of the standard, GnuCOBOL by sort.records
+MERGE	INPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	INPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: MERGE has no INPUT PROCEDURE (HRLHLHPDFA01)
+MERGE	OUTPUT PROCEDURE; LINAGE	MF	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; LINAGE	IBM	USES	new	any, or right	none: the phrase names no file with the clause
+MERGE	OUTPUT PROCEDURE; LINAGE	GC, RM, Fujitsu, Hitachi, ISO	USES	new	any, or right	none: the phrase names no file with the clause
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1028, DFL-1039
+MOVE, SET, INITIALIZE, arithmetic	one statement: write, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1028, DFL-1039, DFL-1041
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1035
+MOVE, SET, INITIALIZE, arithmetic	one statement: count, then write	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1035, DFL-1041
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1008
+arithmetic	one statement: count, then update read	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1008, DFL-1041
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1040
+arithmetic	one statement: update read, then count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1040, DFL-1041
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1030
+MOVE	one statement: sender read, then count and another receiver	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1041
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1036
+CALL BY REFERENCE	one statement: item, count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1036, DFL-1041
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1037
+CALL BY REFERENCE	one statement: count, item	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1037, DFL-1041
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1038
+UNSTRING, READ INTO, others	one statement: item and count	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1038, DFL-1041
+the count which changes is that	of the table before the item	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-993
+the count which changes is that	of a table behind both items	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of both tables before TAIL2	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the count which changes is that	of a table in another record of the FD	IBM; MF ODOSLIDE	REACHES	new	not tried before the return	DFL-1029
+the grammar or an arm	a second operand without a word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a new phrase with an old last word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a new word	all	test, form	new	not tried before the return	RDS-014
+the grammar or an arm	a line taken out	all	test, form	new	not tried before the return	RDS-015
+the grammar or an arm	a wrong access in an arm	all	test, form	new	not tried before the return	RDS-020
+the grammar or an arm	an arm taken out	all	test, form	new	not tried before the return	RDS-020
+the grammar or an arm	a place without an answer	all	test, form	new	not tried before the return	RDS-021, RDS-022
+the grammar or an arm	text which is skipped	all	test, form	new	not tried before the return	RDS-023
+the grammar or an arm	a place in EXEC	all	test, form	new	not tried before the return	none: embedded.rs and cics_options.tsv have their own; RDS-023
+a large record	300 items, 3000 writes	all	time and memory	new	not tried before the return	DFL-1031

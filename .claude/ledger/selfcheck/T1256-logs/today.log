@@ -1,0 +1,154 @@
+== cobsql zcq0:        01 N PIC S9(9) COMP.
+zcq0.cbl:7:8: not supported with PREPROCESS(cobsql): an item of USAGE COMP, COMP-4 or BINARY, which COBSQL converts to COMP-5 in a way that its pages do not tell alike (fcx1742952535182, wsr1742952511382, znh1742952511316)
+== cobsql zcq4:        01 N PIC S9(9) COMP (4).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ABC  /+000000007/+0000000000
++000000042
+BIG
+== cobsql zcqb:        01 N PIC S9(9) BINARY (4).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ABC  /+000000007/+0000000000
++000000042
+BIG
+== cobsql zcq5:        01 N PIC S9(9) COMP-5 (4).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ABC  /+0000000007/+0000000000
++0000000042
+LITTLE
+== cobsql zcq55:        01 N PIC S9(9) COMP-5.
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ABC  /+0000000007/+0000000000
++0000000042
+LITTLE
+== SQLADR           05 VL PIC S9(4) COMP.
+adr1.cbl:10:12: not supported: the buffer BF of CALL "SQLADR" begins with VL, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)" (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C), which needs COMP-5; with COMP-5=no "precompiled files generally do not run on Intel platforms" (Pro*COBOL Getting Started for Windows 10.2, 2-2) (USQ053 unspecified.sql.var-length-field-big-endian, unknown: the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL "SQLADR" of Oracle dynamic SQL Method 4, or an indicator whose address that CALL puts into SELDI or BNDDI, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5 is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which is followed where it is given; no page tells what holds without it); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); 10.2, 11-3 ("For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA", not what a COMP indicator gets; ledger T0632); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)); no level accepts it)
+== SQLADR           05 VL PIC S9(4) COMP (2).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== SQLADR           05 VL PIC S9(4) BINARY (2).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== SQLADR           05 VL PIC S9(4) COMP-4 (2).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== SQLADR           05 VL PIC S9(4) COMP (4).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== SQLADR           05 VL PIC S9(4) COMP-5 (2).
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== SQLADR           05 VL PIC S9(4) COMP-5.
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+RAN
+== dsDISPLAY
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+0002
+0004
+0002
++0001 0001+ +0001
+== dsUNPACKED
+dsUNPACKED.cbl:15:26: not supported: DISPLAY of K, as it is not known what is shown of COMP with COMP"UNPACKED" and a sign (the rule run.display-numbers) (UDT049 unspecified.data.display-signed-comp-unpacked-mf, unknown: what DISPLAY on the console shows of a signed COMP item with COMP"UNPACKED": where its separate sign goes and what stands for plus is not settled by the manuals (searched: general rule 1 of the DISPLAY statement (HRLHLHPDF80D, lrpdf8, lhpdf80d) converts an operand which is not of USAGE DISPLAY or has a sign "to USAGE DISPLAY with separate sign", in every manual set from Net Express 3.0 on, and does not tell where the sign goes; the pages of COMP"UNPACKED" (zms1742952256573, HRCDRHCDIR1Z) give the bytes only; RM/COBOL 12 (Language Reference, p. 301) sends the contents of the item, not a conversion (docs/evidence/README.md, T0603)); no level accepts it)
+== dsPACKED
+dsPACKED.cbl:15:26: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== dsms
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+0002
+0004
+0002
++0001 0001+ +0001
+== ov
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++2345 +12345 +2345 +12345
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1261/ov.cbl:10:12: note: 12345 becomes 2345 in N
+/home/demo/.cobaltite/scratch-moved/T1261/ov.cbl:10:12: note: 12345 becomes 2345 in K
++2345 +12345 +2345 +12345
+-- status 0
+== ovn
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++12345 +12345 +12345 +12345
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1261/ovn.cbl:2:8: not supported in Java: N by the rule run.binary = "bytes"; with TRUNC it is translated
+/home/demo/.cobaltite/scratch-moved/T1261/ovn.cbl:2:8: not supported in Java: K by the rule run.binary = "bytes"; with TRUNC it is translated
+-- java refuses, status 1
+== ovm
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++12345 +12345 +12345 +12345
+-- status 0
+== java
++12345 +12345 +12345 +12345
+-- status 0
+== bits
+== run
+bits.cbl:7:8: the length of N is not known: not supported: USAGE COMP (S), with its number of bytes
+bits.cbl:9:26: not supported: N, as it does not have storage of its own, nor is it a parameter
+bits.cbl:10:20: not supported: N, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1261/bits.cbl:7:8: the length of N is not known: not supported: USAGE COMP (S), with its number of bytes
+/home/demo/.cobaltite/scratch-moved/T1261/bits.cbl:9:26: not supported: N, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1261/bits.cbl:10:20: not supported: N, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== r24
+== run
+r24.cbl:5:8: the length of A is not known: USAGE COMP (4) needs a numeric picture
+r24.cbl:9:26: not supported: A, as it does not have storage of its own, nor is it a parameter
+r24.cbl:9:37: not supported: A, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1261/r24.cbl:5:8: the length of A is not known: USAGE COMP (4) needs a numeric picture
+/home/demo/.cobaltite/scratch-moved/T1261/r24.cbl:9:26: not supported: A, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1261/r24.cbl:9:37: not supported: A, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+== r24c
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+abc
+-- status 0
+== java
+abc
+-- status 0
+== r26
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+0006
+0002
+-- status 0
+== java
+0006
+0002
+-- status 0
+== r36
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+0016
++000000006 +0000000006
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1261/r36.cbl:10:26: note: N can lose the first digits of a large number here
+/home/demo/.cobaltite/scratch-moved/T1261/r36.cbl:10:26: note: M can lose the first digits of a large number here
+0016
++000000006 +0000000006
+-- status 0
+== r96
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
++000000005
++000000006
+-- status 0
+== java
++000000005
++000000006
+-- status 0
+== check text
+/home/demo/.cobaltite/scratch-moved/T1261/text.cbl:6:11: uncertain: the length of X2 is not known: USAGE COMP-5 (4) needs a numeric picture
+/home/demo/.cobaltite/scratch-moved/T1261/text.cbl:8:8: uncertain: the length of X4 is not known: USAGE COMP-5 (4) needs a numeric picture
+/home/demo/.cobaltite/scratch-moved/T1261/text.cbl:9:8: uncertain: the length of Y4 is not known: USAGE COMP (4) needs a numeric picture
+/home/demo/.cobaltite/scratch-moved/T1261/text.cbl:10:8: problem: the length of Z4 is not known: USAGE COMP needs a numeric picture, not X(4)
+== RM r91
+r91.cbl:5:8: not supported: A has USAGE COMP-4(2), with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit (HRLHLHPDF40Q) (UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown: what an item of USAGE BINARY (n), COMP (n), COMP-5 (n) or the like holds when its n bytes are fewer than its picture needs and a number does not fit into them is not settled by the manuals (searched: HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 5.0 to 11.0, the only page on it, allows fewer, as many or more bytes than the 9s of the picture need and tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)); no level accepts it)

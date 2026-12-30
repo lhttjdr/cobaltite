@@ -1,5 +1,63 @@
-from statements 786 distinct keys 736 only justAName: 31
-312
-keys in trees 191 of them in the grammar list 182
-[('identifierAtom', '', 'identifier'), ('relationSubject', '', 'identifier'), ('relationObject', '', 'operand'), ('computeStatement', 'ROUNDED', 'qualifiedDataName'), ('conditionName', '', 'identifier'), ('classCondition', '', 'identifier'), ('tallyingAllLeadingOrTrailingPhrase', 'ALL', 'identifier'), ('replacingAllLeadingFirstOrTrailingPhrase', 'ALL', 'identifier'), ('replacingAllLeadingFirstOrTrailingPhrase', 'BY', 'identifier')]
-covered 182 of 736
+# places of the grammar as positions (keys2.py), the lines which show them, and the changes of the grammar
+refs 547 shown 215
+lost without the lines with UNSTRING TALLYING: [[('unstringStatement', 'OR', 1, 'identifier'), ('unstringStatement', 'OR ALL', 1, 'identifier')], [('unstringStatement', 'COUNT', 1, 'identifier'), ('unstringStatement', 'COUNT IN', 1, 'identifier')], [('unstringStatement', 'POINTER', 1, 'identifier'), ('unstringStatement', 'WITH POINTER', 1, 'identifier')], [('unstringStatement', 'TALLYING', 1, 'identifier'), ('unstringStatement', 'TALLYING IN', 1, 'identifier')], [('unstringStatement', 'DELIMITER', 1, 'identifier'), ('unstringStatement', 'DELIMITER IN', 1, 'identifier')]]
+forms keys 207 in grammar 202 refs hit 215 of 547
+statements 15595 with a place which no form has 681 places 79
+[('execSQLStatement', 403), ('invokeStatement', 61), ('setStatement', 35), ('execDLIStatement', 34), ('performStatement', 31), ('gobackStatement', 17), ('writeStatement', 15), ('acceptStatement', 14), ('jsonParseStatement', 11), ('receiveStatement', 9), ('displayStatement', 9), ('useStatement', 6), ('jsonGenerateStatement', 6), ('sendStatement', 5), ('exitStatement', 3), ('xmlGenerateStatement', 3), ('closeStatement', 3), ('addStatement', 3), ('enableStatement', 3), ('moveStatement', 2), ('inspectStatement', 2), ('disableStatement', 2), ('callStatement', 1), ('declareStatement', 1), ('computeStatement', 1), ('stopStatement', 1)]
+skipped 1 [('execSQLStatement', 1)] ['oes-dfl992.xml']
+288 ('hostParameterName', '', 1, 'identifier') sql-ansi92-mf.xml NOTINGRAMMAR
+146 ('tableName', '', 1, 'identifier') sql-ansi92-mf.xml NOTINGRAMMAR
+94 ('cursorName', '', 1, 'identifier') sql-ansi92-mf.xml NOTINGRAMMAR
+94 ('columnReference', '', 1, 'identifier') sql-ansi92-mf.xml NOTINGRAMMAR
+61 ('invokeStatement', 'AS', 1, 'identifier') oo-intrinsic-objects-mf.xml 
+61 ('invokeStatement', 'INVOKE', 1, 'identifier_format2') oo-intrinsic-objects-mf.xml NOTINGRAMMAR
+34 ('value', '', 1, 'identifier') dli-abend-ibm.xml 
+29 ('times', '', 1, 'integer') arguments.xml 
+28 ('name', '', 1, 'integer') giving-moved-mf.xml 
+26 ('executeStatement', 'EXECUTE', 1, 'identifier') sql-arrays-ibm.xml NOTINGRAMMAR
+22 ('prepareStatement', 'PREPARE', 1, 'identifier') sql-ansi-descriptors-ibm.xml NOTINGRAMMAR
+22 ('statementName', '', 1, 'identifier') sql-ansi-descriptors-ibm.xml NOTINGRAMMAR
+16 ('gobackStatement', 'GOBACK GIVING', 1, 'integer') giving-address-mf.xml 
+10 ('indicating', '', 1, 'identifier') json-null-accepted-mf.xml 
+10 ('indicating', 'IN', 1, 'identifier') json-null-accepted-mf.xml 
+9 ('receiveStatement', 'MESSAGE INTO', 1, 'identifier') description-messages-refused-shift-jis.xml 
+9 ('tableQualifier', '', 1, 'identifier') db2-dfl360.xml NOTINGRAMMAR
+9 ('columnReference', '', 2, 'identifier') db2-dfl360.xml NOTINGRAMMAR
+8 ('converting', '', 1, 'identifier') json-null-mf.xml 
+8 ('acceptMessageCount', '', 1, 'identifier') mcs.xml 
+7 ('writeStatement', 'AFTER', 1, 'integer') external-advancing-gc.xml 
+7 ('writeStatement', 'AFTER ADVANCING', 1, 'integer') external-advancing-all-ibm.xml 
+7 ('backgroundPhrase', 'BACKGROUND-COLOR', 1, 'integer') screens-display-gc.xml 
+7 ('correlationName', '', 1, 'identifier') db2-dfl360.xml NOTINGRAMMAR
+6 ('connectionName', '', 1, 'identifier') sql-ansi92-mf.xml NOTINGRAMMAR
+6 ('plsqlName', '', 1, 'identifier') ora-dfl041.xml NOTINGRAMMAR
+5 ('converting', 'BOOLEAN USING', 1, 'identifier') json-null-mf.xml 
+5 ('timeoutPhrase', 'TIME-OUT AFTER', 1, 'integer') screens-time-out-key-mf.xml 
+5 ('sendStatement', 'FROM', 1, 'identifier') mf-dfl670.xml 
+4 ('up', 'UP BY', 1, 'integer') pointers.xml 
+4 ('functionName', '', 1, 'identifier') sql-ansi-descriptors-ibm.xml NOTINGRAMMAR
+4 ('setStatement', 'SET', 1, 'identifier') mf-dfl524.xml 
+3 ('down', 'DOWN BY', 1, 'integer') cics-eib-down-mf.xml 
+3 ('debugDeclarative', 'DEBUGGING ON', 1, 'identifier') debugging.xml 
+3 ('indicating', 'NULL', 1, 'identifier') json-null-mf.xml 
+3 ('typing', '', 1, 'identifier') markup-gc.xml 
+3 ('closeWindow', 'WINDOW', 1, 'identifier') screens-window-colours-mf.xml 
+3 ('to', 'TO', 2, 'identifier') sort-return-mf.xml 
+3 ('enableStatement', 'WITH KEY', 1, 'identifier') mf-dfl669.xml 
+3 ('plsqlReference', '', 1, 'identifier') ora-dfl337.xml NOTINGRAMMAR
+2 ('returningPhrase', 'RETURNING', 1, 'integer') entry-pointers-mf.xml 
+2 ('jsonParseStatement', 'SUPPRESS', 1, 'identifier') json-null-accepted-mf.xml 
+2 ('numericLiteral', 'LENGTH IN', 1, 'identifier') registers-rm.xml NOTINGRAMMAR
+2 ('sectionArguments', 'RETURNING', 1, 'identifier') sections-mf.xml 
+2 ('disableStatement', 'WITH KEY', 1, 'identifier') mf-dfl669.xml 
+== k1: <     [LEFTOVER IN identifier]
+548 refs 2454 keys 561 keys of two refs big set()
+== k2: <     | FOR (identifier | integer) identifier SECONDS
+548 refs 2454 keys 561 keys of two refs big set()
+== k3: <     [LEFTOVER identifier]
+548 refs 2454 keys 561 keys of two refs big set()
+== all words as the key
+547 refs 26596 keys 1807 keys of two refs big {'sendStatement', 'displayStatement', 'invokeStatement', 'readStatement', 'openStatement', 'writeStatement', 'errorDeclarative', 'databaseStatement$searchClause', 'chainUsing', 'replyStatement', 'entryStatement', 'setStatement', 'exhibitStatement', 'acceptFromWindow'}
+== a wrong access: TALLYING read instead of update
+as it is: []
+arm changed: ['O: no w, has r']

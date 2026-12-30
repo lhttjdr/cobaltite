@@ -1,0 +1,137 @@
+### rows/e1 MF
+== run
+1
+E2
+F1
+G2
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:20:11: not supported in Java yet: ENTRY E with USING (HRLHLHPDF902)
+-- java refuses, status 1
+### rows/e1 GC
+== run
+e1.cbl:20:19: not supported: entry "E" c0 using a
+e1.cbl:20:63: not supported: entry "F" pascal1 using a
+e1.cbl:21:1: not supported: entry "G" c_x using a
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:20:19: not supported: entry "E" c0 using a
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:20:63: not supported: entry "F" pascal1 using a
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:21:1: not supported: entry "G" c_x using a
+-- java refuses, status 1
+### rows/e1 IBM
+== run
+e1.cbl:20:19: not supported: entry "E" c0 using a
+e1.cbl:20:63: not supported: entry "F" pascal1 using a
+e1.cbl:21:1: not supported: entry "G" c_x using a
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:20:19: not supported: entry "E" c0 using a
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:20:63: not supported: entry "F" pascal1 using a
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e1.cbl:21:1: not supported: entry "G" c_x using a
+-- java refuses, status 1
+### rows/e2 MF
+== run
+S
+E
+F
+-- status 0
+== java
+S
+E
+F
+-- status 0
+### rows/e2 GC
+== run
+e2.cbl:12:21: not supported: entry "E" c0
+e2.cbl:12:55: not supported: entry "F" stdcall2
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e2.cbl:12:21: not supported: entry "E" c0
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e2.cbl:12:55: not supported: entry "F" stdcall2
+-- java refuses, status 1
+### rows/e2 IBM
+== run
+e2.cbl:12:21: not supported: entry "E" c0
+e2.cbl:12:55: not supported: entry "F" stdcall2
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e2.cbl:12:21: not supported: entry "E" c0
+/home/demo/.cobaltite/scratch-moved/T1193/rows/e2.cbl:12:55: not supported: entry "F" stdcall2
+-- java refuses, status 1
+### rows/a1 MF
+== run
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+== java
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+### rows/a1 GC
+== run
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+== java
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+### rows/a1 IBM
+== run
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+== java
+PROG
+PROC
+FUNC
+UNDE
+same
+-- status 0
+### rows/a2 MF
+== run
+PROG
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/a2.cbl:9:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+### rows/a2 GC
+== run
+a2.cbl:7:25: not supported: an address BY VALUE which is not in a pointer, as cobc passes something else
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/rows/a2.cbl:7:25: not supported: an address BY VALUE which is not in a pointer, as cobc passes something else
+-- java refuses, status 1
+### rows/a2 IBM
+== run
+PROG
+-- status 0
+== java
+PROG
+-- status 0
+### core/ev1 MF
+== run
+ev1.cbl:13:14: warning: ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+NM
+-- status 0
+== java
+ev1.cbl:13:14: warning: ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+/home/demo/.cobaltite/scratch-moved/T1193/core/ev1.cbl:11:42: not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+-- java refuses, status 1
+### core/ev1 GC

@@ -28,7 +28,7 @@ ACUOPT"1"	statements	最初の行	refused: the option ACUOPT"1", as the options 
 ACUSYNC	before	最初の行	taken	taken	none: right today
 ACUSYNC	statements	最初の行	refused: the option ACUSYNC, which is not before the first program	refused behind the start of the program	none: right today, read by its words
 ACUUNDERSCORE	before	最初の行	taken	taken	none: right today
-ACUUNDERSCORE	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+ACUUNDERSCORE	statements	最初の行	taken	refused: its page has it first	MDR-620
 ADDRSV"1"	before	最初の行	taken	taken	none: right today
 ADDRSV"1"	statements	最初の行	refused by page	refused by its page	none: right today
 ADDSYN"1"	before	最初の行	other: error: ADDSYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
@@ -152,7 +152,7 @@ CHECKDIV"ACOS"	statements	初期	refused by page	refused by its page	none: right
 CHECKNUM"1"	before	最初の行	taken	taken	none: right today
 CHECKNUM"1"	statements	最初の行	refused by page	refused by its page	none: right today
 NOCHECKREFMOD	before	最初の行	taken	taken	none: right today
-NOCHECKREFMOD	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+NOCHECKREFMOD	statements	最初の行	taken	refused: its page has it first	MDR-620
 CHECKSTACK"1"	before	no page found by name	refused: the option CHECKSTACK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 CHECKSTACK"1"	statements	no page found by name	refused: the option CHECKSTACK"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 CHIP"1"	before	no page found by name	refused: the option CHIP"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
@@ -170,7 +170,7 @@ COBFSTATCONV	statements	最初の行	refused by page	refused by its page	none: r
 COBOL370"1"	before	最初の行	taken	taken	none: right today
 COBOL370"1"	statements	最初の行	refused by page	refused by its page	none: right today
 COLLECTION"1"	before	no page found by name	taken	taken	none: right today
-COLLECTION"1"	statements	no page found by name	taken	taken	none: right today
+COLLECTION"1"	statements	no page found by name	taken	refused: its page has it first	MDR-620
 COMMAND-LINE-LINKAGE	before	最初の行	taken	taken	none: right today
 COMMAND-LINE-LINKAGE	statements	最初の行	refused: the option COMMAND-LINE-LINKAGE, which is not before the first program	refused behind the start of the program	none: right today, read by its words
 NOCOMP	before	最初の行	taken	taken	none: right today
@@ -212,7 +212,7 @@ COPYEXT	statements	最初の行	refused: the option COPYEXT	the form is refused 
 NOCOPYPATH	before	なし	refused: the option NOCOPYPATH, in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: "$SET: なし")	the form is refused in every place	none: not a question of the place
 NOCOPYPATH	statements	なし	refused: the option NOCOPYPATH, in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: "$SET: なし")	the form is refused in every place	none: not a question of the place
 COPYSEARCH"MF"	before	最初の行	taken	taken	none: right today
-COPYSEARCH"MF"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+COPYSEARCH"MF"	statements	最初の行	taken	refused: its page has it first	MDR-620
 NOCSI	before	最初の行	refused: the option NOCSI, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
 NOCSI	statements	最初の行	refused: the option NOCSI, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
 CURRENCY-SIGN	before	最初の行	refused: the option CURRENCY-SIGN	the form is refused in every place	none: not a question of the place
@@ -293,7 +293,7 @@ DISPLAY"CONSOLE"	statements	任意	taken	taken	none: right today
 DISPLAY"CONSOLE"	copybook	任意	taken	taken	none: right today
 DISPLAY"CONSOLE"	contained	任意	taken	taken	none: right today
 NODISPLAYAT	before	最初の行	taken	taken	none: right today
-NODISPLAYAT	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+NODISPLAYAT	statements	最初の行	taken	refused: its page has it first	MDR-620
 DISPLAYPICU	before	どこでも可	refused: the option DISPLAYPICU	the form is refused in every place	none: not a question of the place
 DISPLAYPICU	statements	どこでも可	refused: the option DISPLAYPICU	the form is refused in every place	none: not a question of the place
 DISPSIGN"COMPAT"	before	初期	taken	taken	none: right today
@@ -305,7 +305,7 @@ DOSVS	statements	最初の行	refused by page	refused by its page	none: right to
 DOTNET"1"	before	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 DOTNET"1"	statements	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 DPC-IN-DATA"XML"	before	最初の行	taken	taken	none: right today
-DPC-IN-DATA"XML"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+DPC-IN-DATA"XML"	statements	最初の行	taken	refused: its page has it first	MDR-620
 DPC-IN-SUBSCRIPT	before	最初の行	taken	taken	none: right today
 DPC-IN-SUBSCRIPT	statements	最初の行	refused by page	refused by its page	none: right today
 DYNAM	before	最初の行	taken	taken	none: right today
@@ -315,7 +315,7 @@ EANIM"1"	statements	no page found by name	refused: the option EANIM"1", which no
 NOEARLY-RELEASE	before	no page found by name	refused: the option NOEARLY-RELEASE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 NOEARLY-RELEASE	statements	no page found by name	refused: the option NOEARLY-RELEASE, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 EBC-COL-SEQ"1"	before	初期	taken	taken	none: right today
-EBC-COL-SEQ"1"	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 3
+EBC-COL-SEQ"1"	statements	初期	taken	refused: its page has it first	MDR-620
 EDITOR"1"	before	no page found by name	refused: the option EDITOR"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 EDITOR"1"	statements	no page found by name	refused: the option EDITOR"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 ENSUITE"1"	before	no page found by name	refused: the option ENSUITE"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
@@ -361,7 +361,7 @@ EXTINDEX	statements	no page found by name	refused: the option EXTINDEX, which no
 NOFASTCALL	before	最初の行	taken	taken	none: right today
 NOFASTCALL	statements	最初の行	refused by page	refused by its page	none: right today
 FASTINIT	before	初期	taken	taken	none: right today
-FASTINIT	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 3
+FASTINIT	statements	初期	taken	refused: its page has it first	MDR-620
 NOFASTLINK	before	最初の行	taken	taken	none: right today
 NOFASTLINK	statements	最初の行	refused by page	refused by its page	none: right today
 NOFASTSORT	before	最初の行	refused: the option NOFASTSORT, as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)	the form is refused in every place	none: not a question of the place
@@ -474,7 +474,7 @@ GNTANLZ"1"	statements	no page found by name	refused: the option GNTANLZ"1", whic
 GNTLEVEL"1"	before	no page found by name	refused: the option GNTLEVEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 GNTLEVEL"1"	statements	no page found by name	refused: the option GNTLEVEL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 GNTLITLINKSTD	before	初期	taken	taken	none: right today
-GNTLITLINKSTD	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 3
+GNTLITLINKSTD	statements	初期	taken	refused: its page has it first	MDR-620
 HOSTCONTZERO	before	最初の行	taken	taken	none: right today
 HOSTCONTZERO	statements	最初の行	refused by page	refused by its page	none: right today
 HOSTFD	before	最初の行	taken	taken	none: right today
@@ -503,8 +503,8 @@ IDXFORMAT"1"	data	どこでも可	taken	taken	none: right today
 IDXFORMAT"1"	statements	どこでも可	taken	taken	none: right today
 IDXFORMAT"1"	copybook	どこでも可	taken	taken	none: right today
 IDXFORMAT"1"	contained	どこでも可	taken	taken	none: right today
-IDYSRCPATH"1"	before	no page found by name	taken	taken	none: right today
-IDYSRCPATH"1"	statements	no page found by name	taken	taken	none: right today
+IDYSRCPATH"1"	before	no page found by name	taken	taken, told by check and lint with its page	MDR-622
+IDYSRCPATH"1"	statements	no page found by name	taken	taken, told by check and lint with its page	MDR-622
 IGNOREEXEC	before	任意	taken	taken	none: right today
 IGNOREEXEC	programs	任意	taken	taken	none: right today
 IGNOREEXEC	divisions	任意	taken	taken	none: right today
@@ -634,7 +634,7 @@ NOINITCALL	statements	最初の行	refused by page	refused by its page	none: rig
 INITIAL"1"	before	最初の行	taken	taken	none: right today
 INITIAL"1"	statements	最初の行	refused: the option INITIAL"1", which is not before the first program	refused behind the start of the program	none: right today, read by its words
 INITPTR	before	最初の行	taken	taken	none: right today
-INITPTR	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+INITPTR	statements	最初の行	taken	refused: its page has it first	MDR-620
 INTDATE"ANSI"	before	任意	taken	taken	none: right today
 INTDATE"ANSI"	programs	任意	taken	taken	none: right today
 INTDATE"ANSI"	divisions	任意	taken	taken	none: right today
@@ -670,7 +670,7 @@ ISO2002"1"	statements	最初の行	refused: the option ISO2002"1", as its page n
 NOJAPANESE	before	最初の行	taken	taken	none: right today
 NOJAPANESE	statements	最初の行	refused by page	refused by its page	none: right today
 JAVA-CALLABLE	before	最初の行	taken	taken	none: right today
-JAVA-CALLABLE	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+JAVA-CALLABLE	statements	最初の行	taken	refused: its page has it first	MDR-620
 JAVAGENPROGS	before	最初の行	refused: the option JAVAGENPROGS	the form is refused in every place	none: not a question of the place
 JAVAGENPROGS	statements	最初の行	refused: the option JAVAGENPROGS	the form is refused in every place	none: not a question of the place
 JAVAGENSTRG	before	最初の行	refused: the option JAVAGENSTRG	the form is refused in every place	none: not a question of the place
@@ -754,7 +754,7 @@ LOCKTYPE"0"	statements	最初の行	refused by page	refused by its page	none: ri
 LOGICOPT"1"	before	no page found by name	refused: the option LOGICOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 LOGICOPT"1"	statements	no page found by name	refused: the option LOGICOPT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 NOMAINFRAME-FLOATING-POINT	before	最初の行	taken	taken	none: right today
-NOMAINFRAME-FLOATING-POINT	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+NOMAINFRAME-FLOATING-POINT	statements	最初の行	taken	refused: its page has it first	MDR-620
 MAKESYN"1"	before	最初の行	other: error: MAKESYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
 MAKESYN"1"	statements	最初の行	other: error: MAKESYN needs "word" = "word" / Could not parse a.cbl	the form is refused in every place	none: not a question of the place
 MANAGED-FNC-PARAM-BY"1"	before	最初の行	refused: the option MANAGED-FNC-PARAM-BY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
@@ -941,9 +941,9 @@ REMAINDER"2"	before	任意	taken	taken	none: right today
 REMAINDER"2"	programs	任意	taken	taken	none: right today
 REMAINDER"2"	divisions	任意	taken	taken	none: right today
 REMAINDER"2"	data	任意	taken	taken	none: right today
-REMAINDER"2"	statements	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
-REMAINDER"2"	copybook	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
-REMAINDER"2"	contained	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502; new rows
+REMAINDER"2"	statements	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502, 590 to 593
+REMAINDER"2"	copybook	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502, 590 to 593
+REMAINDER"2"	contained	任意	not yet: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done her	counts from its $SET on	MDR-502, 590 to 593
 REMOVE"1"	before	最初の行	taken	taken	none: right today
 REMOVE"1"	statements	最初の行	refused by page	refused by its page	none: right today
 REPORT-LINE	before	最初の行	refused: the option REPORT-LINE	the form is refused in every place	none: not a question of the place
@@ -975,7 +975,7 @@ RNIM"1"	statements	no page found by name	refused: the option RNIM"1", which none
 RTNCODE-SIZE"2"	before	最初の行	taken	taken	none: right today
 RTNCODE-SIZE"2"	statements	最初の行	refused by page	refused by its page	none: right today
 RTNCODE-TYPE"COMP"	before	初期	taken	taken	none: right today
-RTNCODE-TYPE"COMP"	statements	初期	taken	page: not there; told by nothing today	none: not this task, decision 3
+RTNCODE-TYPE"COMP"	statements	初期	taken	refused: its page has it first	MDR-620
 RUNTIME-ENCODING"ANSI"	before	最初の行	taken	taken	none: right today
 RUNTIME-ENCODING"ANSI"	statements	最初の行	refused: the option RUNTIME-ENCODING"ANSI", which is not before the first program	refused behind the start of the program	none: right today, read by its words
 NORWHARDPAGE	before	最初の行	taken	taken	none: right today
@@ -1025,7 +1025,7 @@ NOSIGN-FIXUP	statements	最初の行	refused by page	refused by its page	none: r
 SMALLDD"1"	before	no page found by name	refused: the option SMALLDD"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 SMALLDD"1"	statements	no page found by name	refused: the option SMALLDD"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 SORTTYPE"DFSORT"	before	最初の行	taken	taken	none: right today
-SORTTYPE"DFSORT"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+SORTTYPE"DFSORT"	statements	最初の行	taken	refused: its page has it first	MDR-620
 SOURCE-ENCODING"ANSI"	before	不可	refused: the option SOURCE-ENCODING"ANSI", in the source, as it can only be given outside it (GUID-8D8BB85B)	the form is refused in every place	none: not a question of the place
 SOURCE-ENCODING"ANSI"	statements	不可	refused: the option SOURCE-ENCODING"ANSI", in the source, as it can only be given outside it (GUID-8D8BB85B)	the form is refused in every place	none: not a question of the place
 SOURCEEXT"1"	before	no page found by name	refused: the option SOURCEEXT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
@@ -1067,9 +1067,9 @@ SWITCH-TYPE"2"	before	任意	taken	taken	none: right today
 SWITCH-TYPE"2"	programs	任意	taken	taken	none: right today
 SWITCH-TYPE"2"	divisions	任意	taken	taken	none: right today
 SWITCH-TYPE"2"	data	任意	taken	taken	none: right today
-SWITCH-TYPE"2"	statements	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
-SWITCH-TYPE"2"	copybook	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
-SWITCH-TYPE"2"	contained	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487; new rows
+SWITCH-TYPE"2"	statements	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487, 610 to 614
+SWITCH-TYPE"2"	copybook	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487, 610 to 614
+SWITCH-TYPE"2"	contained	任意	not yet: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done h	counts from its $SET on	MDR-487, 610 to 614
 SWITCH-TYPE"3"	before	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
 SWITCH-TYPE"3"	programs	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
 SWITCH-TYPE"3"	divisions	任意	refused: the option SWITCH-TYPE"3", as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)	the form is refused in every place	none: not a question of the place
@@ -1114,7 +1114,7 @@ WRITETHRU	statements	no page found by name	taken	taken	none: right today
 XMLGEN"1"	before	任意	refused: the option XMLGEN"1", as no XML model file is written for the XML Extensions here (GUID-50F7918A)	the form is refused in every place	none: not a question of the place
 XMLGEN"1"	statements	任意	refused: the option XMLGEN"1", as no XML model file is written for the XML Extensions here (GUID-50F7918A)	the form is refused in every place	none: not a question of the place
 XMLPARSE"XMLSS"	before	最初の行	taken	taken	none: right today
-XMLPARSE"XMLSS"	statements	最初の行	taken	page: not there; told by nothing today	none: not this task, decision 3
+XMLPARSE"XMLSS"	statements	最初の行	taken	refused: its page has it first	MDR-620
 XNIM"1"	before	no page found by name	refused: the option XNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 XNIM"1"	statements	no page found by name	refused: the option XNIM"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 XOPEN"3"	before	最初の行	taken	taken	none: right today
@@ -1327,14 +1327,14 @@ HOSTARITHMETIC	before	可能	taken	taken	none: right today
 HOSTARITHMETIC	statements	可能	taken	taken	none: right today
 NOOLDSTRMIX	before	任意	taken	taken	none: right today
 NOOLDSTRMIX	statements	任意	taken	taken	none: right today
-NOWB	before	なし	taken	taken	none: right today
-NOWB	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
-NOWB2	before	不可	taken	taken	none: right today
-NOWB2	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
-NOWB3	before	不可	taken	taken	none: right today
-NOWB3	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
-NOLNKALIGN	before	不可	taken	taken	none: right today
-NOLNKALIGN	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+NOWB	before	なし	taken	taken, told by check and lint with its page	MDR-622
+NOWB	statements	なし	taken	taken, told by check and lint with its page	MDR-622
+NOWB2	before	不可	taken	taken, told by check and lint with its page	MDR-622
+NOWB2	statements	不可	taken	taken, told by check and lint with its page	MDR-622
+NOWB3	before	不可	taken	taken, told by check and lint with its page	MDR-622
+NOWB3	statements	不可	taken	taken, told by check and lint with its page	MDR-622
+NOLNKALIGN	before	不可	taken	taken, told by check and lint with its page	MDR-622
+NOLNKALIGN	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 USE"1"	before	任意	taken	taken	none: right today
 USE"1"	statements	任意	taken	taken	none: right today
 DIRECTIVES"1"	before	no page found by name	taken	taken	none: right today
@@ -1497,40 +1497,40 @@ NLSCURRENCYLENGTH	before	no page found by name	refused: the option NLSCURRENCYLE
 NLSCURRENCYLENGTH	statements	no page found by name	refused: the option NLSCURRENCYLENGTH	the form is refused in every place	none: not a question of the place
 CANCELLBR	before	任意	taken	taken	none: right today
 CANCELLBR	statements	任意	taken	taken	none: right today
-FCD3	before	なし	taken	taken	none: right today
-FCD3	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
+FCD3	before	なし	taken	taken, told by check and lint with its page	MDR-622
+FCD3	statements	なし	taken	taken, told by check and lint with its page	MDR-622
 JVMCLASSPATH"1"	before	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 JVMCLASSPATH"1"	statements	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 BRIEF"1"	before	任意	taken	taken	none: right today
 BRIEF"1"	statements	任意	taken	taken	none: right today
 CHANGEMESSAGE"1"	before	任意	taken	taken	none: right today
 CHANGEMESSAGE"1"	statements	任意	taken	taken	none: right today
-COBIDY"1"	before	なし	taken	taken	none: right today
-COBIDY"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
-CONFIRM"1"	before	なし	taken	taken	none: right today
-CONFIRM"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
-COPYLBR"1"	before	不可	taken	taken	none: right today
-COPYLBR"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+COBIDY"1"	before	なし	taken	taken, told by check and lint with its page	MDR-622
+COBIDY"1"	statements	なし	taken	taken, told by check and lint with its page	MDR-622
+CONFIRM"1"	before	なし	taken	taken, told by check and lint with its page	MDR-622
+CONFIRM"1"	statements	なし	taken	taken, told by check and lint with its page	MDR-622
+COPYLBR"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+COPYLBR"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 COPYLIST"1"	before	任意	taken	taken	none: right today
 COPYLIST"1"	statements	任意	taken	taken	none: right today
 COPYLISTCOMMENT"1"	before	任意	taken	taken	none: right today
 COPYLISTCOMMENT"1"	statements	任意	taken	taken	none: right today
-DATE"1"	before	なし	taken	taken	none: right today
-DATE"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
+DATE"1"	before	なし	taken	taken, told by check and lint with its page	MDR-622
+DATE"1"	statements	なし	taken	taken, told by check and lint with its page	MDR-622
 ECHO"1"	before	任意	taken	taken	none: right today
 ECHO"1"	statements	任意	taken	taken	none: right today
-ECHOALL"1"	before	不可	taken	taken	none: right today
-ECHOALL"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
-ERRLIST"1"	before	不可	taken	taken	none: right today
-ERRLIST"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+ECHOALL"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+ECHOALL"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
+ERRLIST"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+ERRLIST"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 ERRQ"1"	before	任意	taken	taken	none: right today
 ERRQ"1"	statements	任意	taken	taken	none: right today
 FLAGMIG"1"	before	任意	taken	taken	none: right today
 FLAGMIG"1"	statements	任意	taken	taken	none: right today
 FLAGQ"1"	before	任意	taken	taken	none: right today
 FLAGQ"1"	statements	任意	taken	taken	none: right today
-FLAGSINEDIT"1"	before	不可	taken	taken	none: right today
-FLAGSINEDIT"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+FLAGSINEDIT"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+FLAGSINEDIT"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 FORM"1"	before	任意	taken	taken	none: right today
 FORM"1"	statements	任意	taken	taken	none: right today
 GNT"1"	before	どこでも可	taken	taken	none: right today
@@ -1541,8 +1541,8 @@ IMPLICITSCOPE"1"	before	任意	taken	taken	none: right today
 IMPLICITSCOPE"1"	statements	任意	taken	taken	none: right today
 INFORETURN"1"	before	任意	taken	taken	none: right today
 INFORETURN"1"	statements	任意	taken	taken	none: right today
-INT"1"	before	不可	taken	taken	none: right today
-INT"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+INT"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+INT"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 LIST"1"	before	任意 (LIST および NOLIST)	taken	taken	none: right today
 LIST"1"	statements	任意 (LIST および NOLIST)	taken	taken	none: right today
 LISTWIDTH"1"	before	no page found by name	taken	taken	none: right today
@@ -1557,20 +1557,20 @@ OBJ"1"	before	任意	taken	taken	none: right today
 OBJ"1"	statements	任意	taken	taken	none: right today
 OPT"1"	before	no page found by name	taken	taken	none: right today
 OPT"1"	statements	no page found by name	taken	taken	none: right today
-PREPLIST"1"	before	なし	taken	taken	none: right today
-PREPLIST"1"	statements	なし	taken	page: not there; told by nothing today	none: not this task, decision 3
+PREPLIST"1"	before	なし	taken	taken, told by check and lint with its page	MDR-622
+PREPLIST"1"	statements	なし	taken	taken, told by check and lint with its page	MDR-622
 PRINT"1"	before	任意	taken	taken	none: right today
 PRINT"1"	statements	任意	taken	taken	none: right today
-PROFILE"1"	before	不可	taken	taken	none: right today
-PROFILE"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+PROFILE"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+PROFILE"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 QUERY"1"	before	任意	taken	taken	none: right today
 QUERY"1"	statements	任意	taken	taken	none: right today
 RAWLIST"1"	before	任意	taken	taken	none: right today
 RAWLIST"1"	statements	任意	taken	taken	none: right today
 REF"1"	before	任意	taken	taken	none: right today
 REF"1"	statements	任意	taken	taken	none: right today
-REFNO"1"	before	不可	taken	taken	none: right today
-REFNO"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
+REFNO"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+REFNO"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 SEQCHK"1"	before	任意	taken	taken	none: right today
 SEQCHK"1"	statements	任意	taken	taken	none: right today
 SETTING"1"	before	no page found by name	taken	taken	none: right today
@@ -1581,32 +1581,32 @@ STDERR"1"	before	任意	taken	taken	none: right today
 STDERR"1"	statements	任意	taken	taken	none: right today
 SUPFF"1"	before	任意	taken	taken	none: right today
 SUPFF"1"	statements	任意	taken	taken	none: right today
-TIME"1"	before	不可	taken	taken	none: right today
-TIME"1"	statements	不可	taken	page: not there; told by nothing today	none: not this task, decision 3
-VERBOSE"1"	before	no page found by name	taken	taken	none: right today
-VERBOSE"1"	statements	no page found by name	taken	taken	none: right today
+TIME"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
+TIME"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
+VERBOSE"1"	before	no page found by name	taken	taken, told by check and lint with its page	MDR-622
+VERBOSE"1"	statements	no page found by name	taken	taken, told by check and lint with its page	MDR-622
 WARNING"1"	before	no page found by name	taken	taken	none: right today
 WARNING"1"	statements	no page found by name	taken	taken	none: right today
 ZEROSEQ"1"	before	任意	taken	taken	none: right today
 ZEROSEQ"1"	statements	任意	taken	taken	none: right today
 program r-before.cbl	before	任意	0: 3 -01 / runs 0: 3 -01 / 0: translated / 0: / 0: / 0: whole	3 -01	MDR-501
 program r-div.cbl	div	任意	0: 3 -01 / runs 0: 3 -01 / 0: translated / 0: / 0: / 0: whole	3 -01	MDR-501
-program r-mixed.cbl	mixed	任意	1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the opti	3 -13, then 3 -01	MDR-502
-program r-only-after.cbl	only-after	任意	1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the	3 -01	new row
-program r-no-divide.cbl	no-divide	任意	1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the 	X	new row
-program r-back.cbl	back	任意	1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the optio	3 -13, 3 -01, 3 -13	new row
-program r-end.cbl	end	任意	1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option	3 -13	new row
-program r-contained.cbl	contained	任意	1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the 	3 -13, then in C 3 -13 and 3 -01	new row
-program s-mixed.cbl	mixed	任意	1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the optio	OFF or ON: decision 1	MDR-487
-program s-no-switch.cbl	no-switch	任意	1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the o	A	new row
+program r-mixed.cbl	mixed	任意	1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the option REMAINDER beh / 1: r-mixed.cbl:12:8: not supported: the opti	3 -13, then 3 -01	MDR-502, 590
+program r-only-after.cbl	only-after	任意	1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the option REMAINDE / 1: r-only-after.cbl:11:8: not supported: the	3 -01	MDR-591
+program r-no-divide.cbl	no-divide	任意	1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the option REMAINDER / 1: r-no-divide.cbl:11:8: not supported: the 	X	MDR-591
+program r-back.cbl	back	任意	1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the optio	3 -13, 3 -01, 3 -13	MDR-590
+program r-end.cbl	end	任意	1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option	3 -13	MDR-591
+program r-contained.cbl	contained	任意	1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the 	3 -13, then in C 3 -13 and 3 -01	MDR-593
+program s-mixed.cbl	mixed	任意	1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the optio	OFF or ON: decision 1	MDR-487, 612
+program s-no-switch.cbl	no-switch	任意	1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the o	A	MDR-610
 program s-div.cbl	div	任意	0: A / ON / runs 0: A / ON / 0: translated / 0: / 0: / 0: whole	right today	MDR-486
-program l-mixed.cbl	mixed	任意	1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ st	abc; with a locked record the first READ gets 9/068, the second waits	MDR-490
+program l-mixed.cbl	mixed	任意	1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ st	abc; with a locked record the first READ gets 9/068, the second waits	MDR-490, 600
 program l-before.cbl	before	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-none.cbl	none	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-div.cbl	div	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-one-side.cbl	one-side	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
-REMAINDER, no $SET at all	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	2 is the default	new row: decision 2
-REMAINDER"2" behind the first line	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	refused: "Initial"	new row: decision 2
+REMAINDER, no $SET at all	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	2 is the default	MDR-626
+REMAINDER"2" behind the first line	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	refused: "Initial"	MDR-627
 FLAGAS"S"	before	任意	taken	taken	none: right today
 FLAGAS"S"	programs	任意	taken	taken	none: right today
 FLAGAS"S"	divisions	任意	not yet: the option FLAGAS"S", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR3A), but only one before a program is done here	not yet	MDR-493, 496
@@ -1649,3 +1649,22 @@ DEFAULTCALLS"0"	data	任意	taken	taken	none: right today
 DEFAULTCALLS"0"	statements	任意	taken	taken	none: right today
 DEFAULTCALLS"0"	copybook	任意	taken	taken	none: right today
 DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
++ COLLECTION"x"	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOCOMS85	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOSIGNDISCARD	statements	Initial	taken	refused: its page has it first	MDR-620
++ NORMFILEERRORS	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOINIT-BY-TYPE	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOHOSTRW	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOSYNC	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOJVMDECIMAL	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOCOMMAND-LINE-LINKAGE	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOILSTRINGLOAD	statements	Initial	taken	refused: its page has it first	MDR-620
++ VERBOSE	before	No	taken	taken, told by check and lint with its page	MDR-622
++ VERBOSE	statements	No	taken	taken, told by check and lint with its page	MDR-622
++ IDYSRCPATH"x"	before	No	taken	taken, told by check and lint with its page	MDR-622
++ IDYSRCPATH"x"	statements	No	taken	taken, told by check and lint with its page	MDR-622
++ first-line and initial, 49 directives	before, behind comments and other $SET	Initial	taken	taken	MDR-621
++ all 68	--directives, cobol.dir, DIALECT	-	taken	taken	MDR-623, 624
++ REMAINDER with P, COMP-5, ROUNDED, SIZE ERROR, CHECKDIV; the text of the IR	statements	Any	not yet	by statement	MDR-594 to 597
++ RETRYLOCK: the first or the second READ meets the lock; one run, two runs; RM with FILE STATUS and USE; START, REWRITE, DELETE	statements	Any	not yet	by READ	MDR-601 to 606
++ SWITCH-TYPE: a called program; EVALUATE, PERFORM, a contained program; the same value again	statements	Any	not yet	see the rows	MDR-611, 613, 614

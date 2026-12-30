@@ -159,166 +159,166 @@ MF openesql	level 49, length COMP-5, X(300)	457	COMP, no flag	EXECUTE USING	t	on
 MF openesql	level 49, length COMP-5, X(300)	457	COMP, no flag	FETCH	+00768|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	cck1742952470485 (VC 12.0 en), BKDBDBDATAS021 and 022 (VC 11.0 ja), fnw1742952544182 (ED 12.0 en)	OSD-017
 MF openesql	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	cck1742952470485 (VC 12.0 en), BKDBDBDATAS021 and 022 (VC 11.0 ja), fnw1742952544182 (ED 12.0 en)	OSD-004
 MF openesql	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	FETCH	p/v456-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	cck1742952470485 (VC 12.0 en), BKDBDBDATAS021 and 022 (VC 11.0 ja), fnw1742952544182 (ED 12.0 en)	OSD-004
-MF db2	S9(4) COMP-5	500	none (even)	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(4) COMP-5	500	none (even)	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(4) COMP-5	500	none (even)	FETCH	+01792 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP-5	501	COMP-5	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(4) COMP-5	501	COMP-5	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(4) COMP-5	501	COMP-5	FETCH	+01792 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP-5	501	COMP, no flag	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(4) COMP-5	501	COMP, no flag	EXECUTE USING	SQLCODE +0000001792	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(4) COMP-5	501	COMP, no flag	FETCH	+01792 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP-5	4597	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP-5	4597	COMP, flag 4096	FETCH	p/n500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP-5	496	none (even)	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(4) COMP-5	4597	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP-5	4597	COMP, flag 4096	FETCH	p/n500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP-5	496	none (even)	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(9) COMP-5	496	none (even)	FETCH	+0117440512 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP-5	497	COMP-5	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(9) COMP-5	497	COMP-5	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(9) COMP-5	497	COMP-5	FETCH	+0117440512 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP-5	497	COMP, no flag	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(9) COMP-5	497	COMP, no flag	EXECUTE USING	SQLCODE +0000000099	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(9) COMP-5	497	COMP, no flag	FETCH	+0117440512 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP-5	4593	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP-5	4593	COMP, flag 4096	FETCH	p/n496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(18) COMP-5	492	none (even)	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(9) COMP-5	4593	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP-5	4593	COMP, flag 4096	FETCH	p/n496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(18) COMP-5	492	none (even)	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(18) COMP-5	492	none (even)	FETCH	+0504403158265495552 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP-5	493	COMP-5	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(18) COMP-5	493	COMP-5	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(18) COMP-5	493	COMP-5	FETCH	+0504403158265495552 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP-5	493	COMP, no flag	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	S9(18) COMP-5	493	COMP, no flag	EXECUTE USING	SQLCODE +0000000000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
 MF db2	S9(18) COMP-5	493	COMP, no flag	FETCH	+0504403158265495552 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP-5	4589	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(18) COMP-5	4589	COMP, flag 4096	FETCH	p/n492-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	500	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(4) COMP	500	none (even)	FETCH	+0007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP	501	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(4) COMP	501	COMP-5	FETCH	+0007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP	501	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(4) COMP	501	COMP, no flag	FETCH	+0007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(4) COMP	4597	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	4597	COMP, flag 4096	FETCH	p/c500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	496	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(9) COMP	496	none (even)	FETCH	+000000007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP	497	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(9) COMP	497	COMP-5	FETCH	+000000007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP	497	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(9) COMP	497	COMP, no flag	FETCH	+000000007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(9) COMP	4593	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	4593	COMP, flag 4096	FETCH	p/c496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(18) COMP	492	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(18) COMP	492	none (even)	FETCH	+000000000000000007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP	493	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(18) COMP	493	COMP-5	FETCH	+000000000000000007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP	493	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
-MF db2	S9(18) COMP	493	COMP, no flag	FETCH	+000000000000000007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020
-MF db2	S9(18) COMP	4589	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(18) COMP	4589	COMP, flag 4096	FETCH	p/c492-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8692	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8692	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8693	COMP-5	EXECUTE USING	p/f500-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8693	COMP-5	FETCH	p/f500-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8693	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	8693	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	12789	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(4) COMP	12789	COMP, flag 4096	FETCH	p/f500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8688	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8688	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8689	COMP-5	EXECUTE USING	p/f496-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8689	COMP-5	FETCH	p/f496-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8689	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	8689	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	12785	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(9) COMP	12785	COMP, flag 4096	FETCH	p/f496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	S9(18) COMP-5	4589	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(18) COMP-5	4589	COMP, flag 4096	FETCH	p/n492-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	500	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	500	none (even)	FETCH	+0007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	501	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	501	COMP-5	FETCH	+0007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	501	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	501	COMP, no flag	FETCH	+0007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(4) COMP	4597	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	4597	COMP, flag 4096	FETCH	p/c500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	496	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	496	none (even)	FETCH	+000000007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	497	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	497	COMP-5	FETCH	+000000007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	497	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	497	COMP, no flag	FETCH	+000000007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(9) COMP	4593	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	4593	COMP, flag 4096	FETCH	p/c496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(18) COMP	492	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	492	none (even)	FETCH	+000000000000000007 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	493	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	493	COMP-5	FETCH	+000000000000000007 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	493	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	493	COMP, no flag	FETCH	+000000000000000007 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	S9(18) COMP	4589	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(18) COMP	4589	COMP, flag 4096	FETCH	p/c492-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8692	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8692	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8693	COMP-5	EXECUTE USING	p/f500-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8693	COMP-5	FETCH	p/f500-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8693	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	8693	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	12789	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(4) COMP	12789	COMP, flag 4096	FETCH	p/f500-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8688	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8688	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8689	COMP-5	EXECUTE USING	p/f496-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8689	COMP-5	FETCH	p/f496-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8689	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	8689	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	12785	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(9) COMP	12785	COMP, flag 4096	FETCH	p/f496-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	S9(5)V99 COMP-3	484	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 COMP-3	484	none (even)	FETCH	not supported: DISPLAY of X, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 COMP-3	485	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 COMP-3	485	COMP-5	FETCH	not supported: DISPLAY of X, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 COMP-3	485	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 COMP-3	485	COMP, no flag	FETCH	not supported: DISPLAY of X, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	S9(5)V99 COMP-3	4581	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(5)V99 COMP-3	4581	COMP, flag 4096	FETCH	not supported: DISPLAY of X, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	S9(5)V99 COMP-3	4581	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(5)V99 COMP-3	4581	COMP, flag 4096	FETCH	not supported: DISPLAY of X, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	504	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	504	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	505	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	505	COMP-5	FETCH	p/d504-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	505	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	505	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	S9(5)V99 SIGN LEADING SEPARATE	4601	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(5)V99 SIGN LEADING SEPARATE	4601	COMP, flag 4096	FETCH	p/d504-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	S9(5)V99 SIGN LEADING SEPARATE	4601	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(5)V99 SIGN LEADING SEPARATE	4601	COMP, flag 4096	FETCH	p/d504-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	512	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	512	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	513	COMP-5	EXECUTE USING	p/d512-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	513	COMP-5	FETCH	p/d512-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	513	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	S9(5)V99 SIGN LEADING SEPARATE	513	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	S9(5)V99 SIGN LEADING SEPARATE	4609	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	S9(5)V99 SIGN LEADING SEPARATE	4609	COMP, flag 4096	FETCH	p/d512-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	S9(5)V99 SIGN LEADING SEPARATE	4609	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	S9(5)V99 SIGN LEADING SEPARATE	4609	COMP, flag 4096	FETCH	p/d512-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	COMP-2	480	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-2	480	none (even)	FETCH	.700000000000000000E 01 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-2	481	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-2	481	COMP-5	FETCH	.700000000000000000E 01 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-2	481	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-2	481	COMP, no flag	FETCH	.700000000000000000E 01 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	COMP-2	4577	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	COMP-2	4577	COMP, flag 4096	FETCH	p/r480-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	COMP-2	4577	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	COMP-2	4577	COMP, flag 4096	FETCH	p/r480-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	COMP-1	480	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	480	none (even)	FETCH	.70000000E 01 I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	481	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	481	COMP-5	FETCH	.70000000E 01 I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	481	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	481	COMP, no flag	FETCH	.70000000E 01 I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	COMP-1	4577	COMP, flag 4096	EXECUTE USING	p/r480s-c5-COMPF-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	COMP-1	4577	COMP, flag 4096	FETCH	p/r480s-c5-COMPF-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	COMP-1	4577	COMP, flag 4096	EXECUTE USING	p/r480s-c5-COMPF-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	COMP-1	4577	COMP, flag 4096	FETCH	p/r480s-c5-COMPF-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	COMP-1	482	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	482	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	483	COMP-5	EXECUTE USING	p/r482-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	483	COMP-5	FETCH	p/r482-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	483	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	COMP-1	483	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	COMP-1	4579	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	COMP-1	4579	COMP, flag 4096	FETCH	p/r482-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	COMP-1	4579	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	COMP-1	4579	COMP, flag 4096	FETCH	p/r482-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	X(5)	452	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(5)	452	none (even)	FETCH	abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(5)	453	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(5)	453	COMP-5	FETCH	abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(5)	453	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(5)	453	COMP, no flag	FETCH	abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	X(5)	4549	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	X(5)	4549	COMP, flag 4096	FETCH	p/t452-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	X(5)	4549	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	X(5)	4549	COMP, flag 4096	FETCH	p/t452-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	X COMP-5	502	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X COMP-5	502	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X COMP-5	503	COMP-5	EXECUTE USING	p/t502-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X COMP-5	503	COMP-5	FETCH	p/t502-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X COMP-5	503	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X COMP-5	503	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	X COMP-5	4599	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	X COMP-5	4599	COMP, flag 4096	FETCH	p/t502-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	X COMP-5	4599	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	X COMP-5	4599	COMP, flag 4096	FETCH	p/t502-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 MF db2	X(10)	384	none (even)	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(10)	384	none (even)	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(10)	385	COMP-5	EXECUTE USING	p/d384-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(10)	385	COMP-5	FETCH	p/d384-c5-COMP-5-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(10)	385	COMP, no flag	EXECUTE USING	n	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
 MF db2	X(10)	385	COMP, no flag	FETCH	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	none: no byte order in it, stays
-MF db2	X(10)	4481	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	X(10)	4481	COMP, flag 4096	FETCH	p/d384-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP-5, X(20)	448	none (even)	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	448	none (even)	FETCH	+00768|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	449	COMP-5	EXECUTE USING	p/v448-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	449	COMP-5	FETCH	+00768|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	449	COMP, no flag	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	449	COMP, no flag	FETCH	+00768|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(20)	4545	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP-5, X(20)	4545	COMP, flag 4096	FETCH	p/v448-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP, X(20)	448	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	448	none (even)	FETCH	+0003|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	449	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	449	COMP-5	FETCH	+0003|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	449	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	449	COMP, no flag	FETCH	+0003|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP, X(20)	4545	COMP, flag 4096	EXECUTE USING	p/v448c-c5-COMPF-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP, X(20)	4545	COMP, flag 4096	FETCH	p/v448c-c5-COMPF-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP-5, X(300)	456	none (even)	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	456	none (even)	FETCH	+00768|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	457	COMP-5	EXECUTE USING	p/v456-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	457	COMP-5	FETCH	+00768|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	457	COMP, no flag	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	457	COMP, no flag	FETCH	+00768|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022
-MF db2	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
-MF db2	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	FETCH	p/v456-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-020 (the flag is refused before the point)
+MF db2	X(10)	4481	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	X(10)	4481	COMP, flag 4096	FETCH	p/d384-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP-5, X(20)	448	none (even)	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	448	none (even)	FETCH	+00768|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	449	COMP-5	EXECUTE USING	p/v448-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	449	COMP-5	FETCH	+00768|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	449	COMP, no flag	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	449	COMP, no flag	FETCH	+00768|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(20)	4545	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP-5, X(20)	4545	COMP, flag 4096	FETCH	p/v448-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP, X(20)	448	none (even)	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	448	none (even)	FETCH	+0003|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	449	COMP-5	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	449	COMP-5	FETCH	+0003|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	449	COMP, no flag	EXECUTE USING	SQLCODE +0000000011	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	449	COMP, no flag	FETCH	+0003|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-022, OSD-023
+MF db2	level 49, length COMP, X(20)	4545	COMP, flag 4096	EXECUTE USING	p/v448c-c5-COMPF-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP, X(20)	4545	COMP, flag 4096	FETCH	p/v448c-c5-COMPF-out.cbl:30:12	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP-5, X(300)	456	none (even)	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	456	none (even)	FETCH	+00768|abc   I +00000	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	457	COMP-5	EXECUTE USING	p/v456-c5-COMP-5-in.cbl:31:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	457	COMP-5	FETCH	+00768|abc   I +00000 / NULL: I -00001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	457	COMP, no flag	EXECUTE USING	t	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	457	COMP, no flag	FETCH	+00768|abc   I +0000 / NULL: I -0001	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-021
+MF db2	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	EXECUTE USING	-	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
+MF db2	level 49, length COMP-5, X(300)	4553	COMP, flag 4096	FETCH	p/v456-c5-COMPF-out.cbl:30:12:	one code (in_sqlda, inSqlda), read	none held for COBOL; Db2 11.5 SQL Reference PDF p. 2187 only on byte reversal of SQLLEN	OSD-007 (Db2 has no flag: refused as today)
 IBM db2	S9(4) COMP-5 (big-endian here)	500	none (even)	EXECUTE USING	SQLCODE 0000000011	one code (in_sqlda, inSqlda), read	SC27-8859-02, PDF p. 2471	OSD-024
 IBM db2	S9(4) COMP-5 (big-endian here)	500	none (even)	FETCH	00007 I 00000 / the description of the input has NULL for SQLVAR(1), which has no indicator	one code (in_sqlda, inSqlda), read	SC27-8859-02, PDF p. 2471	OSD-024
 IBM db2	S9(4) COMP-5 (big-endian here)	501	COMP-5	EXECUTE USING	SQLCODE 0000000011	one code (in_sqlda, inSqlda), read	SC27-8859-02, PDF p. 2471	OSD-024
@@ -483,16 +483,68 @@ ODBC, MF openesql	S9(4) COMP-5	500	any	both	1 is 256 (T0739, T1250 brief); not t
 ODBC, MF openesql	S9(18) COMP-5	492	any	EXECUTE USING	by reading: whole_of (to_odbc.rs:2748) sends 8 bytes of WholeBinary as numeric, of Native as BIGINT	-	ocn1742952539566 (VC 12.0 en)	OSD-014
 ODBC, MF openesql	a cut text, indicator COMP-5	453	COMP-5	FETCH	by reading: a positive length is swapped; -1 and 0 are the same in both orders	-	as above	OSD-006, OSD-025
 answers, MF openesql	a cut text	453	COMP-5, COMP	FETCH	refused: too long for SQLVAR(1) (cut5.cbl, cutc.cbl)	read	-	none: the answers never cut
-HiRDB	USQLDA	-	-	-	not executed: descriptor (ir/sql.rs:1913) asks for SQLTYPE, SQLNAME; USQLDA has neither	-	appendix B.2, UAP Development Guide V10	OSD-020, OSD-021, OSD-022
+HiRDB	USQLDA	-	-	-	not executed: descriptor (ir/sql.rs:1913) asks for SQLTYPE, SQLNAME; USQLDA has neither	-	appendix B.2, UAP Development Guide V10	OSD-037, OSD-038
 Pro*COBOL Method 4	INTEGER (3), indicators, length fields	-	-	-	in the order of the machine (is_little, sql.rs:6262, 6336)	tested: oracle_method_4_integer_byte_order	10.2, 11-3; GUID-5EBBE48C	none: right today, stays
 Pro*COBOL ANSI descriptors	DATA of VARCHAR	-	-	-	in the order of the machine (AnsiDescriptor.is_little)	read	GUID-5EBBE48C	none: right today, stays
 MF openesql	DESCRIBE, then FETCH with what it wrote	496	even	FETCH	+0117440512 for 7 (d.cbl)	tried, the same	BKDBDBDATAS022	OSD-013
 check, lint, graph	any	-	-	-	never look at SQLTYPE (found by search: embedded.rs, areas.rs take the SQLDA as a whole)	-	-	OSD-027
-no precompiler told, little-endian	any	500, 496, 492, 448	-	both	as Db2: 1792 for 7 (tried)	read	read	OSD-020, OSD-021, OSD-022
+no precompiler told, little-endian	any	500, 496, 492, 448	-	both	1792 for 7 (tried)	read	read	OSD-037, OSD-038
 MF openesql, big-endian	any	all	all	both	right (read)	read	read	OSD-015
 MF openesql	COMP element T(3), item of a group, LINKAGE, group	500	-	both	right (read)	read	read	OSD-011
-MF openesql	address of another program, computed, REDEFINES by COMP-5	500	-	both	right for COMP (read)	read	read	OSD-012
+MF openesql	REDEFINES by COMP-5, behind OCCURS DEPENDING, address from a program without an SQLDA	500	-	both	right for COMP (read)	read	read	OSD-012
 MF openesql	COMP-5	8692	-	both	refused (tried)	read	read	OSD-010
 MF openesql	table, flag X'0001'	500	COMP-5 and COMP	both	as single items (read)	read	read	OSD-025
 MF openesql	any	4596 even, 8644, 16884	-	both	refused (tried 4596)	read	read	OSD-007
-MF openesql	-1 and 0 of Db2, length 0	500, 448	-	EXECUTE	right	read	read	OSD-018, OSD-021
+MF openesql; hirdb and none	length 0; -1 and 0	448; 500	-	EXECUTE	right	read	read	OSD-018, OSD-037
+GC openesql	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC openesql	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC openesql	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC openesql	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC db2	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC db2	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC db2	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC db2	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM openesql	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM openesql	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM openesql	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM openesql	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM db2	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM db2	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM db2	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+IBM db2	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS openesql	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS openesql	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS openesql	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS openesql	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS db2	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS db2	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS db2	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MVS db2	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF openesql	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF openesql	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF openesql	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF openesql	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF db2	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF db2	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF db2	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+MF db2	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM openesql	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM openesql	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM openesql	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM openesql	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM db2	COMP-5	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM db2	COMP	500, 496, 492	-	FETCH	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM db2	COMP-5	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+RM db2	COMP	500, 496, 492	-	EXECUTE	swapped for COMP-5, right for COMP (tried)	read	read	OSD-032
+GC+GCOS	any	any	-	both	refused: other rules are missing too (tried)	read	read	OSD-033
+GC+COBOL85	any	any	-	both	refused: other rules are missing too (tried)	read	read	OSD-033
+a rule file with byte-order unknown	any	any	-	both	refused: other rules are missing too (tried)	read	read	OSD-033
+MF openesql	SQLDA filled in the caller	500, 448	-	both	no warning today (read)	read	read	OSD-029
+MF openesql	SQLDA filled in the called program	500, 448	-	both	no warning today (read)	read	read	OSD-029
+MF db2	SQLDA filled in the caller	500, 448	-	both	no warning today (read)	read	read	OSD-029
+MF db2	SQLDA filled in the called program	500, 448	-	both	no warning today (read)	read	read	OSD-029
+MF openesql	pointer moved within the record	500	-	both	no warning today (read)	read	read	OSD-030
+MF db2	pointer moved within the record	500	-	both	no warning today (read)	read	read	OSD-030
+MF openesql	storage gone	500	-	both	refused (read)	read	read	OSD-031
+MF openesql	VARCHAR column	448 of DESCRIBE	-	FETCH	length 768 for 3 (tried)	read	read	OSD-034, OSD-035
+MF db2	VARCHAR column	448 of DESCRIBE	-	FETCH	length 768 for 3 (tried)	read	read	OSD-036

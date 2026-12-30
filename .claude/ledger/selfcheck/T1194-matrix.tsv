@@ -42,7 +42,7 @@ database (Oracle), by reading and by the committed measurements	P_IO, P_OUT, := 
 database (Oracle), by reading and by the committed measurements	reads T, P_TIN(:T:TI), P_IN(:T:TI(2)), beside a host table or a weak cursor variable	T(2) NULL	keeps its text (hostnull-in-tab.out)	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	right today: PHV-267
 database (Oracle), by reading and by the committed measurements	P_IN(:T:TI(2)); P_IO(:T:TI(1))	T(2) NULL	blanks in T(2): one question for the table, told in sqlca.md:193	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	PCN-052
 database (Oracle), by reading and by the committed measurements	a cursor variable of a strong type beside P_IN(:V:I)	V NULL	blanks: the question does not compile (SYS_REFCURSOR, to_database.rs without_cursors)	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	none: found.md, counts as returned as today
-database (Oracle), by reading and by the committed measurements	P_IN(:V), P_IN(:VC), CALL	all blanks with VARCHAR2, or VC-LEN 0; no indicator	SQLCODE -1405 by reading: the value sent is an empty text, not None, so asks_parameter (to_database.rs:2163, CobolDatabase.java:6034) does not ask	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	PCN-046, PCN-047
+database (Oracle), by reading and by the committed measurements	P_IN(:V), P_IN(:VC), CALL	all blanks with VARCHAR2, or VC-LEN 0; no indicator	SQLCODE -1405 by reading: the value sent is an empty text, not None, so asks_parameter (to_database.rs:2163, CobolDatabase.java:6034) does not ask	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	PCN-046; right today, measured by T0662
 database (Oracle), by reading and by the committed measurements	IF :V IS NULL, no call	the same	SQLCODE 0 by reading (gives: Not)	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	none: right today and unchanged, PHV-266, PHV-267
 database (Oracle), by reading and by the committed measurements	P_NIN(:N:I), PIC N, CHARF, VARRAW	NULL	nothing is filled: null_into (sql.rs:7458) is for VARCHAR2 texts alone	keeps its text (4-4), except -1405	one crate, read	second implementation, the same rules, read	10.2, 4-8, 6-10, 14-30	PCN-053
 answers of a description	P_IN(:V:I), P_IN(:T:TI(2)), P_IN(:VC), cursor	NULL or empty	keeps its text, SQLCODE 0: only `sets` gives values	keeps its text	tried, the same	tried, the same	10.2, 4-8	PCN-053
@@ -58,6 +58,19 @@ interpreter, static	P_IN(:V:I), I = 0, V blanks	empty	-1405 or indicator -1 (tri
 interpreter, static	P_IN(:VC:I), I = 0, length 0	empty	-1405 or indicator -1 (tried)	read	read	read	10.2, 4-8, 14-30	PCN-048
 interpreter, static	P_IN(:V); :N := 5	empty	-1405 or indicator -1 (tried)	read	read	read	10.2, 4-8, 14-30	PCN-049
 interpreter, static	P_IO(:V), P_OUT(:V), := NULL	empty	-1405 or indicator -1 (tried)	read	read	read	10.2, 4-8, 14-30	PCN-050
-database	P_IN(:T) with an empty element	empty	-1405 (read)	read	read	read	10.2, 4-8, 14-30	PCN-051
+database	P_IN(:T) with an empty element	empty	right (measured, T0662)	read	read	read	10.2, 4-8, 14-30	PCN-046
+interpreter, static	P_IN(:ST), VAR ST IS STRING	empty, no indicator	-1405 with either PICX (tried)	read	read	read	10.2, 4-8, 14-30	PCN-051
+interpreter, static	P_IN(:ST:I), VAR ST IS STRING	NULL	stays (read)	read	read	read	10.2, 4-8, 14-30	PCN-053
+interpreter, static	P_IN(:ST), VAR ST IS CHARZ	empty, no indicator	-1405 with either PICX (tried)	read	read	read	10.2, 4-8, 14-30	PCN-051
+interpreter, static	P_IN(:ST:I), VAR ST IS CHARZ	NULL	stays (read)	read	read	read	10.2, 4-8, 14-30	PCN-053
+interpreter, static	P_IN(:ST), VAR ST IS VARCHAR	empty, no indicator	-1405 with either PICX (tried)	read	read	read	10.2, 4-8, 14-30	PCN-051
+interpreter, static	P_IN(:ST:I), VAR ST IS VARCHAR	NULL	stays (read)	read	read	read	10.2, 4-8, 14-30	PCN-053
+interpreter, static	P_IN(:ST), VAR ST IS LONG VARCHAR	empty, no indicator	-1405 with either PICX (tried)	read	read	read	10.2, 4-8, 14-30	PCN-051
+interpreter, static	P_IN(:ST:I), VAR ST IS LONG VARCHAR	NULL	stays (read)	read	read	read	10.2, 4-8, 14-30	PCN-053
+interpreter, static	P_IN(:V:I) beside FOR R IN (SELECT ...)	V NULL	blanks (tried with the loop)	read	read	read	10.2, 4-8, 14-30	PCN-058
+interpreter, static	P_IN(:V:I) beside a cursor	V NULL	blanks (tried with the loop)	read	read	read	10.2, 4-8, 14-30	PCN-058
+interpreter, static	P_IN(:V:I) beside SELECT INTO	V NULL	blanks (tried with the loop)	read	read	read	10.2, 4-8, 14-30	PCN-058
+database, Java, block	P_IN(:V:I), P_IN(:V)	NULL, empty	right (measured, T0662)	read	read	read	10.2, 4-8, 14-30	PCN-059
+database, Java, CALL	P_IN(:V:I), P_IN(:V)	NULL, empty	NULL right, empty refused after it ran (read)	read	read	read	10.2, 4-8, 14-30	PCN-059, PCN-026
 interpreter beside a database	the cells above	all	the same (read)	read	read	read	10.2, 4-8, 14-30	PCN-055
 interpreter	inner block of EXECUTE IMMEDIATE	V NULL	blanks (read)	read	read	read	10.2, 4-8, 14-30	PCN-056

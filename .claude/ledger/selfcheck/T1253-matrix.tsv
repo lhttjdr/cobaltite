@@ -1,0 +1,306 @@
+statement	the item	dialect	run	compiled	Java	check and lint	graph	rows
+MOVE to it: number	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-001, GCX-003
+MOVE to it: number	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-001, GCX-003
+MOVE to it: number	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-001, GCX-003
+MOVE to it: number	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-001, GCX-003
+MOVE to it: number	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-001, GCX-003
+MOVE to it: number	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE to it: number	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE to it: number	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE to it: number	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+MOVE to it: text, group	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-005
+MOVE to it: text, group	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-005
+MOVE to it: text, group	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-005
+MOVE to it: text, group	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-005
+MOVE to it: text, group	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-005
+MOVE to it: text, group	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-005
+MOVE to it: text, group	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-005
+MOVE to it: text, group	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-005
+MOVE to it: text, group	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-005
+MOVE to it: text, group	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-043
+MOVE to it: text, group	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-043
+MOVE to it: text, group	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-043
+MOVE to it: text, group	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+MOVE to it: figurative constant	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-060, GCX-063
+MOVE to it: figurative constant	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-060, GCX-063
+MOVE to it: figurative constant	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-060, GCX-063
+MOVE to it: figurative constant	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-060, GCX-063
+MOVE to it: figurative constant	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-060, GCX-063
+MOVE to it: figurative constant	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-060, GCX-063
+MOVE to it: figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-060, GCX-063
+MOVE to it: figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-060, GCX-063
+MOVE to it: figurative constant	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-060, GCX-063
+MOVE to it: figurative constant	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+MOVE to it: figurative constant	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+MOVE to it: figurative constant	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+MOVE to it: figurative constant	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+MOVE of it	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-004, GCX-019
+MOVE of it	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-004, GCX-019
+MOVE of it	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-004, GCX-019
+MOVE of it	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-004, GCX-019
+MOVE of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-004, GCX-019
+MOVE of it	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE of it	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE of it	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-040
+MOVE of it	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+arithmetic	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-006
+arithmetic	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-006
+arithmetic	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-006
+arithmetic	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-006
+arithmetic	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-006
+arithmetic	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-006
+arithmetic	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-006
+arithmetic	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-042
+arithmetic	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-042
+arithmetic	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-042
+arithmetic	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+SIZE ERROR	elementary, no level 88	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-007
+SIZE ERROR	elementary, no level 88	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-007
+SIZE ERROR	elementary, no level 88	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-007
+SIZE ERROR	in a group with COMP-5	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-007
+SIZE ERROR	in a group with COMP-5	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-007
+SIZE ERROR	in a group with COMP-5	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-007
+SIZE ERROR	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-007
+SIZE ERROR	with a level 88	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SIZE ERROR	with a level 88	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SIZE ERROR	with a level 88	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SIZE ERROR	Micro Focus	MF	today	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-068
+CORRESPONDING	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-008
+CORRESPONDING	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-008
+CORRESPONDING	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-008
+CORRESPONDING	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-008
+CORRESPONDING	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-008
+CORRESPONDING	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-008
+CORRESPONDING	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-008
+CORRESPONDING	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-045
+CORRESPONDING	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-045
+CORRESPONDING	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-045
+CORRESPONDING	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+comparison with a number, EVALUATE	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-009
+comparison with a number, EVALUATE	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-009
+comparison with a number, EVALUATE	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-009
+comparison with a number, EVALUATE	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-009
+comparison with a number, EVALUATE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-009
+comparison with a number, EVALUATE	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-040
+comparison with a number, EVALUATE	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-040
+comparison with a number, EVALUATE	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-040
+comparison with a number, EVALUATE	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+comparison with a text	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-061
+comparison with a text	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-061
+comparison with a text	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-061
+comparison with a text	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-061
+comparison with a text	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-061
+comparison with a text	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-061
+comparison with a text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-061
+comparison with a text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-061
+comparison with a text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-061
+comparison with a text	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+comparison with a text	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+comparison with a text	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+comparison with a text	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+class	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-010, GCX-011
+class	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-010, GCX-011
+class	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-010, GCX-011
+class	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-010, GCX-011
+class	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-010, GCX-011
+class	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-010, GCX-011
+class	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-010, GCX-011
+class	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+class	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+class	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+class	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+INITIALIZE	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-012
+INITIALIZE	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-012
+INITIALIZE	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-012
+INITIALIZE	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-012
+INITIALIZE	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-012
+INITIALIZE	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-012
+INITIALIZE	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-012
+INITIALIZE	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-041
+INITIALIZE	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-041
+INITIALIZE	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-041
+INITIALIZE	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-013
+TIMES, subscript, VARYING, GO TO	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-013
+TIMES, subscript, VARYING, GO TO	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-013
+TIMES, subscript, VARYING, GO TO	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+TIMES, subscript, VARYING, GO TO	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+TIMES, subscript, VARYING, GO TO	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+TIMES, subscript, VARYING, GO TO	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+DEPENDING ON	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-014
+DEPENDING ON	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-014
+DEPENDING ON	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-014
+DEPENDING ON	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-014
+DEPENDING ON	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-014
+DEPENDING ON	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-014
+DEPENDING ON	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-014
+DEPENDING ON	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+DEPENDING ON	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+DEPENDING ON	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+DEPENDING ON	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+VALUE number, none	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-015
+VALUE number, none	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-015
+VALUE number, none	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-015
+VALUE number, none	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-015
+VALUE number, none	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-015
+VALUE number, none	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-015
+VALUE number, none	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-015
+VALUE number, none	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-046
+VALUE number, none	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-046
+VALUE number, none	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-046
+VALUE number, none	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+VALUE text	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-064
+VALUE text	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-064
+VALUE text	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-064
+VALUE text	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-064
+VALUE text	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-064
+VALUE text	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-064
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-064
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-064
+VALUE text	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-064
+VALUE text	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-043
+VALUE text	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-043
+VALUE text	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-043
+VALUE text	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+ACCEPT, SET	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-016
+ACCEPT, SET	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-016
+ACCEPT, SET	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-016
+ACCEPT, SET	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-016
+ACCEPT, SET	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-016
+ACCEPT, SET	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-016
+ACCEPT, SET	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-016
+ACCEPT, SET	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-041
+ACCEPT, SET	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-041
+ACCEPT, SET	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-041
+ACCEPT, SET	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+INSPECT TALLYING, UNSTRING, COUNT	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-017
+INSPECT TALLYING, UNSTRING, COUNT	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+INSPECT TALLYING, UNSTRING, COUNT	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+INSPECT TALLYING, UNSTRING, COUNT	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+INSPECT TALLYING, UNSTRING, COUNT	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+part, STRING INTO, INSPECT of it, TRIM	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-062, GCX-063
+part, STRING INTO, INSPECT of it, TRIM	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+part, STRING INTO, INSPECT of it, TRIM	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+part, STRING INTO, INSPECT of it, TRIM	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+part, STRING INTO, INSPECT of it, TRIM	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+STRING of it	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-065
+STRING of it	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-065
+STRING of it	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-065
+STRING of it	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-065
+STRING of it	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-065
+STRING of it	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-065
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-065
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-065
+STRING of it	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-065
+STRING of it	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+STRING of it	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+STRING of it	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+STRING of it	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+functions	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-018
+functions	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-018
+functions	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-018
+functions	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-018
+functions	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-018
+functions	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-018
+functions	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-018
+functions	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-018
+functions	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-018
+functions	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+functions	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+functions	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+functions	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+CALL by reference and value	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-020, GCX-021
+CALL by reference and value	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-020, GCX-021
+CALL by reference and value	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-020, GCX-021
+CALL by reference and value	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-020, GCX-021
+CALL by reference and value	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-020, GCX-021
+CALL by reference and value	with a level 88	GC	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+CALL by reference and value	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+CALL by reference and value	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+CALL by reference and value	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+SORT key	elementary, no level 88	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-023
+SORT key	elementary, no level 88	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-023
+SORT key	elementary, no level 88	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-023
+SORT key	in a group with COMP-5	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-023
+SORT key	in a group with COMP-5	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-023
+SORT key	in a group with COMP-5	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-022, GCX-023
+SORT key	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-023
+SORT key	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-023
+SORT key	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-024, GCX-023
+SORT key	with a level 88	GC	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SORT key	with a level 88	GC+MF	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SORT key	with a level 88	GC+IBM	measured	as run	not yet, as for 9(4)	by is_number	as the item is	none: the item is characters there as today; the kind is the one of GCX-040
+SORT key	Micro Focus	MF	today	as run	not yet, as for 9(4)	by is_number	as the item is	GCX-068
+bytes and DISPLAY	elementary, no level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-002
+bytes and DISPLAY	elementary, no level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-002
+bytes and DISPLAY	elementary, no level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-002
+bytes and DISPLAY	in a group with COMP-5	GC	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-002
+bytes and DISPLAY	in a group with COMP-5	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-002
+bytes and DISPLAY	in a group with COMP-5	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-022, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-002
+bytes and DISPLAY	table, TYPEDEF, REDEFINES, EXTERNAL, JUSTIFIED, SYNC	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-024, GCX-002
+bytes and DISPLAY	with a level 88	GC	measured	as run	as run	by is_number	as the item is	GCX-040
+bytes and DISPLAY	with a level 88	GC+MF	measured	as run	as run	by is_number	as the item is	GCX-040
+bytes and DISPLAY	with a level 88	GC+IBM	measured	as run	as run	by is_number	as the item is	GCX-040
+bytes and DISPLAY	Micro Focus	MF	today	as run	as run	by is_number	as the item is	GCX-068
+DISPLAY UPON SYSERR	elementary, no level 88	GC+ACU	measured	as run	as run	by is_number	as the item is	GCX-025
+DISPLAY UPON SYSERR	elementary, no level 88	GC+RM	measured	as run	as run	by is_number	as the item is	GCX-025
+DISPLAY UPON SYSERR	elementary, no level 88	GC+MVS	measured	as run	as run	by is_number	as the item is	GCX-025
+COMP-X	X(n) and 9(n)	GC	refused	refused	refused	as today	as today	GCX-066
+X(9), A(2), BLANK WHEN ZERO	elementary	GC	refused	refused	refused	as today	as today	GCX-065
+RENAMES	level 66	GC	refused	refused	refused	as today	as today	GCX-067
