@@ -473,7 +473,7 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 
 `BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
 
-`CALL` で始まるテキストも同じように値を返します：[PREPARE した CALL](databases.md#procobol-prepared-call)。テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` は、データベースがパラメータを示す必要があるところでは実行前に拒否します：関数を PL/SQL で書き、`DECODE` は `CASE` にします。
+`CALL` で始まるテキストも同じように値を返します：[PREPARE した CALL](databases.md#procobol-prepared-call)。テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` は、データベースがパラメータを示す必要があるところでは実行前に拒否します（`plsql = "interpreter"` では、`CALL` は実行され、ORA-06550 PLS-00204、SQLCODE -6550 になります）：関数を PL/SQL で書き、`DECODE` は `CASE` にします。
 
 <a id="procobol-groups-and-for"></a>
 

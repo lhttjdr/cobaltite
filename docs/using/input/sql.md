@@ -507,7 +507,7 @@ Without a `message`, a statement which ends with "no data found", SQLCODE +1403 
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
 
-A text which begins with `CALL` gives its values back in the same way: [a prepared CALL](databases.md#procobol-prepared-call). A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs where the database must tell its parameters: write the function in PL/SQL, as `CASE` for `DECODE`.
+A text which begins with `CALL` gives its values back in the same way: [a prepared CALL](databases.md#procobol-prepared-call). A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs where the database must tell its parameters (with `plsql = "interpreter"` the `CALL` runs and gives its ORA-06550 PLS-00204, SQLCODE -6550): write the function in PL/SQL, as `CASE` for `DECODE`.
 
 <a id="procobol-groups-and-for"></a>
 
