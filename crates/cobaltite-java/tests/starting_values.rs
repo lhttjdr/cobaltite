@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, source, translated_together, with_files};
+use common::{check_groups, check_groups_by, java_shown, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 const DATA: &str = "01 EARLY PIC 9(3).
@@ -81,6 +81,27 @@ fn only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r() {
         let java = &translated_together(&[program.clone()], dialect).unwrap()[0].source;
         assert!(java.contains("lettersArea") && !java.contains("textOneArea") && !java.contains("numberOneArea"), "{dialect:?}\n{java}");
     }
+}
+
+/// Behind the first description of a storage are the bytes of the interpreter: in the record area of a file whose first record is the
+/// shorter one, which a WRITE gives to the file, and there not after spaces were moved to it; and with DEFAULTBYTE"0" behind a record of
+/// level 01. [MF] Behind a record without that directive are the spaces of the page (HRCDRHCDIR2L), which the interpreter does not have yet.
+#[test]
+fn behind_the_first_description_hrcdrhcdir2l() {
+    let file = |name: &str, first: &str| {
+        let records = "FD F.\n01 R PIC X(4).\n01 LONGER PIC X(8).";
+        with_files(name, &format!("SELECT F ASSIGN TO '@/{name}.txt'."), records, "01 W PIC X.", &format!("OPEN OUTPUT F. {first} MOVE 'AA' TO R. WRITE LONGER. CLOSE F. STOP RUN."))
+    };
+    let files = [vec![file("LONGERREC", "")], vec![file("LONGERSPACES", "MOVE SPACES TO LONGER.")]];
+    check_groups("behind-in-files", &files, &[]);
+    check_groups_by("behind-in-files-mf", &files, &[], Dialect::MicroFocus);
+    let record = |name: &str, level: &str| {
+        let data = format!("{level} A PIC X(4) VALUE 'abcd'.\n{level} R REDEFINES A PIC X(6).");
+        source(name, &data, "IF R = 'abcd' DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. DISPLAY A. STOP RUN.")
+    };
+    check_groups_by("behind-low-values", &[vec![format!("$SET DEFAULTBYTE\"0\"\n{}", record("LOWBEHIND", "01"))]], &[], Dialect::MicroFocus);
+    let groups = [vec![record("SPACESONE", "01")], vec![record("SPACESSEVEN", "77")]];
+    assert_eq!(java_shown("behind-spaces", &groups, Dialect::MicroFocus), ["SPACES\nabcd\n", "SPACES\nabcd\n"]);
 }
 
 #[test]

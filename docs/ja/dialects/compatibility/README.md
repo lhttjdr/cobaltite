@@ -971,7 +971,7 @@ Micro Focus では次のものも含みます：
 | Micro Focus の `NATIVE"EBCDIC"`（`CHARSET"EBCDIC"` なし） | ◐ `cobaltite run` と同じ（[ガイド](../../using/directives.md#nativeebcdic-での文字の順序)） |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く。同じく 1 バイトに 1 桁の `COMP"UNPACKED"` の `COMP` も除き、それを含むプログラムは翻訳時に拒否する（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
-| `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
+| `REDEFINES`、`RENAMES`、`IS NUMERIC` | ◐ 全体として使う集団に短い項目を再定義する項目があり、プログラムが長い方の名前を使わない場合は、まだ対応していない（[ガイド](../../using/other-results.md#java-での集団の最初の値)） |
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる。`VALUE` のある集団は、中の項目が数値でも再定義されていても、その `VALUE` の文字を持つ |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて。呼び出す側を最初にします。見出しに `RETURNING` のある最初のプログラムは、`cobaltite run` と同じく拒否します（[直し方](../../using/calls.md#a-program-with-returning-which-was-given-first)）。再帰的なプログラム（`RECURSIVE`、Micro Focus では `LOCAL-STORAGE SECTION` を持つものも）は、戻る前に（ほかのプログラムを通しても）再び呼べます。中にプログラム、パラメータ付きの節、`DECLARE` を持つものも同様です。ただしポインタを使うもの、節の `BY REFERENCE` のパラメータを持つものは、インタプリタが拒否するので除きます。ほかのプログラムは、そのように呼ばれうる場合は拒否します。終了コードは `cobaltite run` と同じで、`STOP RUN` を実行したプログラムの値、または呼ばれたプログラムが返した値です。`GOBACK GIVING` か `EXIT PROGRAM GIVING` が `GIVING` のない `CALL` に返すものは、`RETURN-CODE` が `MOVE` として受け取ります（Micro Focus） |

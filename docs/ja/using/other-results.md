@@ -26,6 +26,7 @@
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
 | Java：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
 | Java：全体として使う集団の中で、[数字項目を別の項目が再定義し](#java-での集団の最初の値)、プログラムがどちらの名前も使わない場合 | 集団のその位置がゼロだった | 集団の `VALUE` の文字。`VALUE` がなければ `VALUE` のないデータのバイト。`run` と同じ | 変換し直す |
+| Java：プログラムが両方の名前か集団を使う場合の、[短い項目を再定義する項目](#java-での集団の最初の値)。また、最初のレコードが別のレコードより短いファイルのレコード領域 | 長い方の項目のうち、最初の項目の終わりより後ろが、開始時に空白だった | 集団の `VALUE` の終わりの部分。`VALUE` がなければ、`VALUE` のないデータのバイト（IBM では X"00" など）。`run` と同じ | 変換し直す |
 | `run`、コンパイルしたプログラム、Java で、IBM メインフレームの方言か、Micro Focus の `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"`、`"OS390"` を使うもの：[同じ文](#商に-p-があるときの剰余) | 商全体による剰余 | 商が実際に持つ値による剰余 | コンパイルと変換をし直す。商全体による剰余が必要なら、`P` のない項目に入れる |
 | IBM メインフレームの方言：`ROUNDED` を付けた、または商が数字編集項目である[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR026`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
 | `REMAINDER"2"` の Micro Focus：[同じ文](#商に-p-があるときの剰余) | 実行された | 実行の前に拒否（`UAR025`） | `P` のない項目に入れるか、商が実際に持つ値による剰余を受け入れる |
@@ -412,6 +413,36 @@ bc
 ```text
 AB12
 ```
+
+短い項目を再定義する項目は、短い項目の終わりより後ろが空白になっていました。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LONGER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT VALUE 'AB12XY99'.
+          05 SHORT-CODE PIC X(4).
+          05 LONG-CODE REDEFINES SHORT-CODE PIC X(6).
+          05 STORE PIC X(2).
+       PROCEDURE DIVISION.
+           DISPLAY SHORT-CODE
+           DISPLAY LONG-CODE
+           DISPLAY PRODUCT
+           GOBACK.
+```
+
+`--dialect MF` と `IBM` では次のように表示します。以前の Java は 2 行目に `AB12`、3 行目に `AB12  99` を表示しました。
+
+```text
+AB12
+AB12XY
+AB12XY99
+```
+
+- `VALUE` がなければ、これらのバイトは `VALUE` のないデータのバイトです（IBM では X"00" など）。ファイルに書かれることもあります。最初のレコードが 4 バイト、2 番目が 8 バイトで、プログラムが最初の 4 バイトだけを設定するとき、2 番目のレコードの `WRITE` は以前は後ろに空白を書き、今は `run` と同じく X"00" を書きます。空白が必要なら、先に長い方のレコードへ空白を転記してください。
+- Micro Focus では、短いレコードを再定義するレベル 01 のレコードは、Java ではそこが空白です。`DEFAULTBYTE` の説明のとおりです（HRCDRHCDIR2L）。`run` とコンパイルしたプログラムではそこが X"00" で、まだ修正されていません。
+- 集団を全体として使い、長い方の項目の名前を使わないプログラムは、Java では拒否されます。まだ対応していません。`a part of it only by the item which REDEFINES it, or not at all`。
 
 ## 指標名の最初の値
 

@@ -24,6 +24,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
+| Java: [an item which redefines a shorter one](#the-first-value-of-a-group-in-java), where the program names both or the group, and the record area of a file whose first record is shorter than another one | What the longer one has behind the end of the first had spaces at the start | It has the end of the `VALUE` of the group, or without one the bytes of data without a `VALUE`, such as X"00" for IBM, as with `run` | Translate again |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -410,6 +411,36 @@ With `--dialect MF`, `IBM` and `GC` it shows this; Java showed `0000`:
 ```text
 AB12
 ```
+
+An item which redefines a shorter one had spaces behind the end of that one:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LONGER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT VALUE 'AB12XY99'.
+          05 SHORT-CODE PIC X(4).
+          05 LONG-CODE REDEFINES SHORT-CODE PIC X(6).
+          05 STORE PIC X(2).
+       PROCEDURE DIVISION.
+           DISPLAY SHORT-CODE
+           DISPLAY LONG-CODE
+           DISPLAY PRODUCT
+           GOBACK.
+```
+
+With `--dialect MF` and `IBM` it shows this; Java showed `AB12` in the second line and `AB12  99` in the third:
+
+```text
+AB12
+AB12XY
+AB12XY99
+```
+
+- Without a `VALUE` these bytes are those of data without one, such as X"00" for IBM. A file can get them: with a first record of 4 bytes and a second one of 8, of which the program sets only the first 4, a `WRITE` of the second one wrote spaces behind them and writes X"00" now, as with `run`. Move spaces to the longer record first where you want them.
+- With Micro Focus a record of level 01 which redefines a shorter one has spaces there in Java, as `DEFAULTBYTE` says (HRCDRHCDIR2L). `run` and compiled programs have X"00" there, not yet corrected.
+- Where the program uses the group as a whole and does not name the longer item, Java refuses it, not yet done: `a part of it only by the item which REDEFINES it, or not at all`.
 
 ## The first value of an index-name
 

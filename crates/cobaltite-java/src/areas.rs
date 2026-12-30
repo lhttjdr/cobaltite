@@ -835,22 +835,24 @@ impl Translator<'_> {
         }
         let places = self.places_of(first, self.fields.base_of(record));
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
+        // [MF] What is behind the first description of a record has spaces by DEFAULTBYTE (HRCDRHCDIR2L). The storage of the
+        // interpreter has X"00" there, not yet corrected, so these stay. Not in the record area of a file, which it fills, nor
+        // where a subscript can reach (`find_reaching`).
+        let record_of_data = self.program.items[first].parent.is_none() && self.program.items[first].file.is_none();
+        let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
+        let keeps_spaces = record_of_data && !is_reached && self.ir.rules.first_value.byte(|b| b) == Some(b' ');
         let mut all = Vec::new();
         for (start, _) in &places {
             let mut bytes = vec![b' '; size];
             self.starting(first, *start, &mut bytes[..end])?;
-            // After the first record of a file whose area is longer than a record: the storage
-            // of the interpreter, which WRITE of a shorter record gives to the file
-            // (`has_longer_area`).
-            let file = self.program.files.iter().position(|f| f.records.contains(&first));
-            // [MF] So is a description which is not used, and which a subscript can reach (`find_reaching`).
-            let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
-            if let (Some(a), true) = (start, (is_reached || file.is_some_and(|f| self.has_longer_area(f))) && end < size) {
-                // Not expected: the lowering reserves the storage of a record area as long as the clause
-                // (cobaltite-ir lower.rs, `longest_by_clause`, capped at MAX_MEMORY). An invariant, so no test reaches
-                // the error; it keeps a broken invariant from giving spaces.
+            // Behind the first description, which another one or the record area of a file can be longer than: the storage of the
+            // interpreter too, with the end of the VALUE of a group, or what WRITE of a shorter record gives to the file.
+            if let (Some(a), true) = (start, end < size && !keeps_spaces) {
+                // Not expected: the lowering reserves the storage as long as the longest description, and that of a record
+                // area as long as the clause (cobaltite-ir lower.rs, `storage`, `longest_by_clause`, capped at MAX_MEMORY).
+                // An invariant, so no test reaches the error; it keeps a broken invariant from giving spaces.
                 let Some(there) = self.ir.memory.get(a + end..a + size) else {
-                    let text = format!("the storage of {} ends before its record area, which RECORD CONTAINS makes {size} long", self.program.items[first].name.as_deref().unwrap_or("the record"));
+                    let text = format!("the storage of {} ends before its area, which is {size} long", self.program.items[first].name.as_deref().unwrap_or("the record"));
                     return error(&self.program.items[first].node, text);
                 };
                 bytes[end..].copy_from_slice(there);
