@@ -303,7 +303,7 @@ Your file is affected if all of this is so:
 
 - The program was translated to Java with Micro Focus, IBM or ISO 1985.
 - A record of the file ends with a table with `OCCURS DEPENDING ON`, and is written with fewer occurrences than the most.
-- All records have one length: by `RECORD CONTAINS n`, by `RECORDING MODE F`, or with Micro Focus without any clause on the length.
+- All records have one length: by `RECORD CONTAINS n`, by `RECORDING MODE F`, or with Micro Focus without any clause on the length or with a range `RECORD CONTAINS n TO m`, such as `1 TO 8`. With IBM and ISO 1985 a range makes records of several lengths, so such a file is not affected.
 
 Not affected are files of variable format, `LINE SEQUENTIAL` files, and GnuCOBOL. A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
 

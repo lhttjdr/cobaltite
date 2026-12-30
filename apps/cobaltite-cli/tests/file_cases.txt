@@ -29784,3 +29784,69 @@ goback.
 
 --- told the number of occurrences in R is 9, and has to be from
 --- file f.dat 
+=== FILES-1322a RECORD CONTAINS 1 TO 8 is fixed with Micro Focus: WRITE (HRCDRHCDIR5H, HRLHLHPDF40J)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 1 to 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat AAxxxxxx
+=== FILES-1323a RECORD CONTAINS 1 TO 8 makes records of several lengths (Enterprise COBOL 6.4 Language Reference, pp. 186, 187)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 1 to 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat \0\x06\0\0AA
+=== FILES-1323b RECORD CONTAINS 1 TO 8 makes records of several lengths (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control. select f assign to "f.dat" organization sequential file status s.
+data division.
+file section.
+fd f record contains 1 to 8 characters.
+01 r. 05 c pic x occurs 1 to 8 depending on n.
+working-storage section.
+01 s pic xx. 01 n pic 9 value 2. 01 k pic 9(4) value 1.
+procedure division.
+move 8 to n move all 'x' to r move 2 to n
+open output f move 'AA' to r write r
+close f display s
+goback.
+--- out
+00
+--- file f.dat \0\x02\0\0AA

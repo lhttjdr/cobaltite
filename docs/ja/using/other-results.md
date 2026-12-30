@@ -305,7 +305,7 @@ ISO は実装者に任せており、IBM と Micro Focus のマニュアルに�
 
 - プログラムを Micro Focus、IBM、ISO 1985 のいずれかで Java に変換した。
 - ファイルのレコードが `OCCURS DEPENDING ON` のある表で終わり、最大より少ない反復回数で書かれる。
-- すべてのレコードが同じ長さである。`RECORD CONTAINS n` か `RECORDING MODE F` があるか、Micro Focus で長さについての句が何もない場合です。
+- すべてのレコードが同じ長さである。`RECORD CONTAINS n` か `RECORDING MODE F` がある場合、Micro Focus では長さについての句が何もない場合か、`RECORD CONTAINS n TO m`（`1 TO 8` など）の範囲がある場合です。IBM と ISO 1985 では範囲があるとレコードは長さの異なるものになるため、そのようなファイルは影響を受けません。
 
 可変長形式のファイル、`LINE SEQUENTIAL` のファイル、GnuCOBOL は影響を受けません。長さの異なるレコードを持つファイルで、最も短いものより短いレコードは別の場合で、書かれず、状態は 44 になります。
 

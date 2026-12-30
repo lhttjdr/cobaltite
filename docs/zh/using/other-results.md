@@ -305,7 +305,7 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 
 - 程序用 Micro Focus、IBM 或 ISO 1985 翻译成 Java。
 - 文件的某个记录以带 `OCCURS DEPENDING ON` 的表结尾，并且写出时出现次数少于最大次数。
-- 所有记录长度相同：写有 `RECORD CONTAINS n` 或 `RECORDING MODE F`，或者对 Micro Focus 没有任何关于长度的子句。
+- 所有记录长度相同：写有 `RECORD CONTAINS n` 或 `RECORDING MODE F`；对 Micro Focus，还可以没有任何关于长度的子句，或写有范围 `RECORD CONTAINS n TO m`（如 `1 TO 8`）。对 IBM 和 ISO 1985，范围使记录有几种长度，这样的文件不受影响。
 
 可变格式的文件、`LINE SEQUENTIAL` 文件和 GnuCOBOL 不受影响。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
 
