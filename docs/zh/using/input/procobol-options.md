@@ -400,8 +400,9 @@ not supported: EXEC SQL written by the COPY at TOTAL.cbl: line 8, which Pro*COBO
 - 这适用于每一种块：`EXEC SQL INCLUDE`、`WHENEVER`、`DECLARE CURSOR`、`BEGIN DECLARE SECTION` 和 `EXEC ORACLE OPTION` 也一样。
 - `EXEC SQL INCLUDE` 没有 `REPLACING`：请为块的每种变体各写一个成员。
 - 不受影响的情况：`EXEC SQL` 只出现在 `REPLACING` 的字面量、注释或没有匹配到任何内容的短语中；`REPLACING` 在程序自己的块之前或之后写出 COBOL。
-- **作为 SQL 词的 `COPY` 不是 `COPY` 语句**：`EXEC SQL LOB COPY :AMT FROM :A TO :B END-EXEC`（26，13.4.4；10.2，13-9），或名为 `COPY` 的表或列。块中的 `COPY` 语句在 `END-EXEC` 之前以句点加空格结束。没有句点的 `COPY TAB` 是块的文本，消息 `COPY TAB before END-EXEC has no period` 会指出这一点。`EXEC CICS` 和 `EXEC DLI` 中也一样；OpenESQL 和 Db2 也一样，它们会执行块中的 `COPY` 语句。
-- **块中缺少副本文件的 `COPY` 语句**在任何预编译器下都会使程序不运行；没有 `--preprocess` 时，块中的每条 `COPY` 语句都是如此，Pro\*COBOL 块中的 `-INC` 和 `++INCLUDE` 也一样。请用 `-I` 给出目录，或在块中直接写出文本。
+- **作为 SQL 词的 `COPY` 不是 `COPY` 语句**：`EXEC SQL LOB COPY :AMT FROM :A TO :B END-EXEC`（26，13.4.4；10.2，13-9），或名为 `COPY` 的表或列。块中的 `COPY` 语句在 `END-EXEC` 之前以句点加空格结束。没有句点的 `COPY TAB` 是块的文本，消息 `COPY TAB before END-EXEC has no period` 会指出这一点。`EXEC CICS` 和 `EXEC DLI` 中也一样；OpenESQL 也一样，它会执行块中的 `COPY` 语句。
+- **使用 Db2 时，块中的 `COPY` 语句被拒绝**：在 `EXEC SQL` 和 `END-EXEC` 之间，“COBOL statements, such as COPY or REPLACE, are not allowed”（SC27-8845-02，p. 289）。请在块中直接写出副本文件的文本。名为 `COPY` 的表或列不是这种语句。
+- **块中缺少副本文件的 `COPY` 语句**在任何预编译器下都会使程序不运行；没有 `--preprocess` 时，块中的每条 `COPY` 语句都是如此，Pro\*COBOL 块中的 `-INC` 和 `++INCLUDE` 也一样。使用 OpenESQL 时，请使用 `--preprocess` 并用 `-I` 给出目录。使用 Pro\*COBOL 时没有选项可用，因为它不读取 `COPY`：请在块中直接写出文本，或把整个块写在 `EXEC SQL INCLUDE` 的成员中。
 - 对程序自身文本的 `REPLACE` 是另一个问题，即点 `USR013`：[EXEC SQL 中的 REPLACE](../replace.md#exec-sql-中的-replace)。
 
 <a id="procobol-host-partly-in-copy"></a>

@@ -7,7 +7,7 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 - Users read [EXEC SQL and COPY](../docs/using/input/procobol-options.md#procobol-exec-sql-in-copy) and [REPLACE in EXEC SQL](../docs/using/replace.md#replace-in-exec-sql).
 - Cases: [cases/procobol-copybooks.tsv](cases/procobol-copybooks.tsv); OLC-067 to OLC-073 of [cases/mf-oldcopy.tsv](cases/mf-oldcopy.tsv), with and without [`OLDCOPY`](mf-oldcopy.md).
 - Blocks of `EXEC SQL` which begin on a line of a copybook: [the lines which Pro\*COBOL reads](procobol-lines.md).
-- Only with `--sql oracle` and COBSQL. OpenESQL, Db2 and HiRDB are not concerned.
+- Only with `--sql oracle` and COBSQL. OpenESQL, Db2 and HiRDB are not concerned, but for what `COPY` in a block is (steps 13 to 17, PHC-100 to 109).
 
 ## Pages
 
@@ -87,25 +87,26 @@ A token is not read by Pro\*COBOL if one of these holds:
 13. **Which `COPY` in a block is a statement** (`Block::copy_in` of `crates/cobaltite-parser/src/preprocessing/statement.rs`, for `CopyInclude`): one whose text up to a period comes before `END-EXEC`. The period has a space, the end of the line or of the program text (column 72) behind it. Pseudo-text and literals are passed over whole. Every other one is a word of the block, and the scan goes on behind it, so a `COPY` statement after the block is done. A block is what stands from `EXEC` with SQL, CICS, DLI, ORACLE, TOOLS, IAF or HTML to `END-EXEC`; `Replace` leaves `REPLACE` in it alone by the same answer.
 14. **`COPY` is looked for before the comments of SQL are marked**, as copybooks can have SQL. So `Block` keeps the tokens of the block and has `SqlComments` mark them where `COPY`, a period or `END-EXEC` counts. The scan of the lines (`exec_after` of `compiler_directives.rs`) passes over these comments itself.
 15. **A comment-entry starts no block**: `Places` (`crates/cobaltite-cobol/src/sources/places.rs`) tells where one is to `Block`, `SqlComments` and `Replacing`, and `Entries` to the scan of the lines, which has no tokens.
-16. **A `COPY` statement which is left in the text of a block** (`copy_left_in_block` of `crates/cobaltite-core/src/trees.rs`, part of `is_left`) is missing in the program like one elsewhere: with each precompiler, where its copybook is missing, and without `--preprocess`. It is told by its form, `COPY`, a name, and a period at once or after a phrase of `COPY`. Text up to a period which is no such statement is told as not parsed and stays text of the block.
+16. **A `COPY` statement which is left in the text of a block** (`copy_left_in_block` of `crates/cobaltite-core/src/trees.rs`), as its copybook is missing or without `--preprocess`, stops the program: with Pro\*COBOL and Db2 with their page, as the statement may not be there at all (`blocks_not_read`, `copy_in_blocks_of_db2`), else as something which is missing (part of `is_left`), also in a block of CICS or DL/I. It is told by its form, `COPY`, a name, and a period at once or after a phrase of `COPY`. Text up to a period which is no such statement is told as not parsed and stays text of the block.
 17. **`-INC` in column 1 and `++INCLUDE` on a line of a block** are refused with Pro\*COBOL, which would take them, or what is left of `-INC` behind column 7, for SQL (`check_library_statement`). Not in a comment of SQL. In free format `-INC` in a block is text of SQL.
 
 What each scan gives, by the place of the word:
 
 | | `COPY` | `REPLACE` | `-INC`, `++INCLUDE` | `END-EXEC` |
 | --- | --- | --- | --- | --- |
-| `--` and `/* */` of SQL | a comment (PHC-101i to k, n, 104d to f, i to k) | a comment | a comment, also on a line of its own (106d) | a comment, the block goes on (101l, 104g, l) |
-| comment-entry | starts no block (107) | the statement behind it is done (107) | as elsewhere | no block to end |
-| debugging line which is a comment | a comment (101m, 104h, m) | a comment | a comment | a comment |
+| `--` and `/* */` of SQL | a comment (PHC-101i to k, n, 104d to f, 109i to k) | a comment (101o) | a comment, also on a line of its own (106d) | a comment, the block goes on (101l, 104g, 109l, 106f, g) |
+| comment-entry | starts no block (107) | the statement behind it is done (107a, b) | a directive as elsewhere (107c) | no block to end |
+| debugging line which is a comment | a comment (101m, 104h, 109m) | a comment | a comment | a comment |
 | columns 73 to 80 | the period in column 72 ends it (102c, 104n) | no word | no word | no word, told by the parser |
-| fixed format | by the period (102, 104) | text of SQL (106c) | refused with Pro\*COBOL (106a, b), else the statement of the compiler | ends the block |
-| free format | by the period | text of SQL | `-INC` is SQL (106e) | ends the block |
-| without `--preprocess` | a statement is missing, a word is SQL (108) | text of SQL | refused | ends the block |
+| fixed format | by the period (102, 104, 109) | text of SQL (106c) | refused with Pro\*COBOL (106a, b), else the statement of the compiler | ends the block |
+| free format | by the period (104r, s) | text of SQL | `-INC` is SQL (106e) | ends the block |
+| without `--preprocess` | a statement stops the program, a word is SQL (108) | text of SQL | refused | ends the block |
 
 ## Decisions
 
 - **`FROM COPY T.` before `END-EXEC` is a `COPY` statement** (PHC-102a): SQL in a block has no period at its end, so the text has no other reading.
-- **OpenESQL and Db2 carry a `COPY` statement in a block out** (PHC-104): for Db2, "If you use the Db2 coprocessor, you can use COBOL COPY" (SC27-8845-02, p. 287), where the precompiler, in the same place, is not to have it in declarations of host variables. For OpenESQL no page speaks of it, and it is ours, as Micro Focus compiles the block itself ([evidence](../docs/evidence/sql.md#copy-in-exec-sql)).
+- **Db2 has no `COPY` statement in a block** (PHC-109; `copy_in_blocks_of_db2` of `pro_cobol_text.rs`, asked by the parser): "Use the 'EXEC SQL' and 'END-EXEC' keyword pair to include SQL statements only. COBOL statements, such as COPY or REPLACE, are not allowed" (SC27-8845-02, p. 289). The sentence makes no difference between the precompiler and the coprocessor. A block which the `REPLACING` of a `COPY` around it writes has no such statement in it and runs (PHC-087).
+- **OpenESQL carries it out** (PHC-104): a `COPY` statement "can occur in the compilation group anywhere a character-string or a separator can occur" (HRLHLHCOMP02 of Enterprise Developer 2.1). No page of OpenESQL speaks of one in a block ([evidence](../docs/evidence/sql.md#copy-in-exec-sql)).
 - **`COPY TAB` without a period is SQL** (PHC-103): it is the table COPY with the alias TAB. It is told, as a period may be missing. `FROM COPY WHERE` and `LOB COPY :AMT` are not.
 
 - **Blocks: one rule with the entries.** For a block of `REPLACING` in the program the sentence on what files of `COPY` "should not contain" does not hold; "Copy statements are not parsed" does. That Pro\*COBOL might still find `EXEC SQL` in the pseudo-text and translate it there is told nowhere, and is not offered as a point: the whole statement is not parsed, as for an entry of `REPLACING` (PHC-001).
@@ -184,7 +185,8 @@ For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <nam
 | A block which `REPLACE` makes over a copybook, or a block or an entry which a `REPLACE` statement of a copybook changes, with `USR013=unguaranteed` | ran | refused (PHC-074) |
 | COMP5=YES, a binary `USAGE` which `REPLACE` takes away | ran | refused; `USR013=unguaranteed` keeps it (PHC-079f, g) |
 | `EXEC SQL` with COPY as a word, without a period, before a `COPY` statement | refused, as that one was taken with it | runs (PHC-100, 101) |
-| A block with a `COPY` statement whose copybook is missing | ran, with the statement as text of SQL | refused (PHC-102b, 104c, q) |
+| A block with a `COPY` statement whose copybook is missing | ran, with the statement as text of SQL | refused (PHC-102b, 104c, 109b) |
+| Db2, a block with a `COPY` statement | ran with the text of the copybook | refused (PHC-109) |
 | The same without `--preprocess` | ran, with the statement as text of SQL | refused (PHC-108) |
 | `EXEC ORACLE` changed by `REPLACE` | ran | refused; `USR013=unguaranteed` keeps it (PHC-075) |
 | `:P`, and with COMP5=YES a binary item, with an entry or a group which `REPLACE` changes | ran | refused; `USR013=unguaranteed` keeps it (PHC-076 to 080) |

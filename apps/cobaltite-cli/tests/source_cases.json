@@ -23683,7 +23683,7 @@
  },
  {
   "id": "PHC-104d",
-  "page": "HRDBRHESQL0J (VC 5.0 en)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -23731,7 +23731,7 @@
  },
  {
   "id": "PHC-104e",
-  "page": "HRDBRHESQL0J (VC 5.0 en)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -23779,7 +23779,7 @@
  },
  {
   "id": "PHC-104f",
-  "page": "HRDBRHESQL0J (VC 5.0 en)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -23827,7 +23827,7 @@
  },
  {
   "id": "PHC-104g",
-  "page": "HRDBRHESQL0J (VC 5.0 en)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -23875,7 +23875,7 @@
  },
  {
   "id": "PHC-104h",
-  "page": "HRDBRHESQL0J (VC 5.0 en)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -23923,8 +23923,8 @@
   ]
  },
  {
-  "id": "PHC-104i",
-  "page": "SC27-8845-02, p. 287",
+  "id": "PHC-109i",
+  "page": "SC27-8845-02, p. 289",
   "state": "holds",
   "options": [
    "--sql",
@@ -23971,8 +23971,8 @@
   ]
  },
  {
-  "id": "PHC-104j",
-  "page": "SC27-8845-02, p. 287",
+  "id": "PHC-109j",
+  "page": "SC27-8845-02, p. 289",
   "state": "holds",
   "options": [
    "--sql",
@@ -24019,8 +24019,8 @@
   ]
  },
  {
-  "id": "PHC-104k",
-  "page": "SC27-8845-02, p. 287",
+  "id": "PHC-109k",
+  "page": "SC27-8845-02, p. 289",
   "state": "holds",
   "options": [
    "--sql",
@@ -24067,8 +24067,8 @@
   ]
  },
  {
-  "id": "PHC-104l",
-  "page": "SC27-8845-02, p. 287",
+  "id": "PHC-109l",
+  "page": "SC27-8845-02, p. 289",
   "state": "holds",
   "options": [
    "--sql",
@@ -24115,8 +24115,8 @@
   ]
  },
  {
-  "id": "PHC-104m",
-  "page": "SC27-8845-02, p. 287",
+  "id": "PHC-109m",
+  "page": "SC27-8845-02, p. 289",
   "state": "holds",
   "options": [
    "--sql",
@@ -24239,6 +24239,7 @@
     "           :P := 'x'; /* copy of it. */",
     "           END; END-EXEC",
     "           COPY SHOW.",
+    "           DISPLAY P.",
     "           GOBACK.",
     ""
    ],
@@ -24251,7 +24252,7 @@
     "name = \"x\"",
     "",
     "[[sql]]",
-    "statement = \"EXECUTE ...\"",
+    "statement = \"EXECUTE BEGIN :P := 'x'; END;\"",
     "sqlcode = 0",
     "[sql.sets]",
     "P = \"x\"",
@@ -24259,12 +24260,134 @@
    ]
   },
   "shows": [
-   "SHOWN"
+   "SHOWN",
+   "x"
   ],
   "not": [
    "Could not parse",
    "Missing copybook",
    "has no period"
+  ]
+ },
+ {
+  "id": "PHC-101o",
+  "page": "Programmer's Guide 19, 2.2.6",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T",
+    "           -- REPLACE ==T== BY ==U==.",
+    "           WHERE K = 1 END-EXEC",
+    "           COPY SHOW.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :P FROM T WHERE K = 1\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "SHOWN",
+   "world"
+  ],
+  "not": [
+   "Could not parse",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-106f",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--directives",
+   "LIBRARIAN"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T -- END-EXEC",
+    "-INC TAB",
+    "           END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           T",
+    ""
+   ]
+  },
+  "told": "line 9: not supported: -INC TAB in a block of EXEC SQL",
+  "also": [
+   "write the text in the block"
+  ]
+ },
+ {
+  "id": "PHC-106g",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--directives",
+   "PANVALET"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T /* END-EXEC */",
+    "       ++INCLUDE TAB",
+    "           END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           T",
+    ""
+   ]
+  },
+  "told": "line 9: not supported: ++INCLUDE TAB in a block of EXEC SQL",
+  "also": [
+   "write the text in the block"
   ]
  },
  {
@@ -24304,7 +24427,7 @@
  },
  {
   "id": "PHC-104n",
-  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -24435,6 +24558,46 @@
   ]
  },
  {
+  "id": "PHC-107c",
+  "page": "HRLHLHCOMP02 (VC 7.0 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REMARKS. USES EXEC SQL COMMANDS.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      $IF NOSUCH DEFINED",
+    "       01 BAD PIC Q.",
+    "      $END",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
   "id": "PHC-106d",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -24514,6 +24677,94 @@
   ]
  },
  {
+  "id": "PHC-104r",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "01 P PIC X(5) VALUE \"hello\".",
+    "PROCEDURE DIVISION.",
+    "    EXEC SQL SELECT N INTO :P FROM",
+    "    COPY TAB.",
+    "    END-EXEC.",
+    "    DISPLAY P.",
+    "    GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "    T",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :P FROM T\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-104s",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "01 P PIC X(5) VALUE \"hello\".",
+    "PROCEDURE DIVISION.",
+    "    EXEC SQL SELECT N INTO :P FROM",
+    "    COPY WHERE K = 1",
+    "    END-EXEC.",
+    "    DISPLAY P.",
+    "    GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "    T",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :P FROM COPY WHERE K = 1\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
   "id": "PHC-102a",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -24581,7 +24832,11 @@
     ""
    ]
   },
-  "told": "Missing copybook NOPE"
+  "told": "Missing copybook NOPE",
+  "also": [
+   "a.cbl: line 8 with COPY NOPE. in it, which Pro*COBOL does not read",
+   "in a member of EXEC SQL INCLUDE"
+  ]
  },
  {
   "id": "PHC-103",
@@ -24677,8 +24932,179 @@
   "told": "Could not parse COPY INTO :P FROM T."
  },
  {
+  "id": "PHC-109a",
+  "page": "SC27-8845-02, p. 289",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "db2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM",
+    "           COPY TAB.",
+    "           END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           T",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "told": "not supported: COPY TAB. in the block of EXEC SQL at ",
+  "also": [
+   "a.cbl: line 8: between",
+   "COBOL statements, such as COPY or REPLACE, are not allowed",
+   "write the text of the copybook in the block"
+  ]
+ },
+ {
+  "id": "PHC-109b",
+  "page": "SC27-8845-02, p. 289",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "db2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM",
+    "           COPY NOPE.",
+    "           END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "told": "not supported: COPY NOPE. in the block of EXEC SQL at ",
+  "also": [
+   "COBOL statements, such as COPY or REPLACE, are not allowed",
+   "Missing copybook NOPE"
+  ]
+ },
+ {
+  "id": "PHC-109c",
+  "page": "SC27-8845-02, p. 289",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "db2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM",
+    "           T",
+    "           END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :P FROM T\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-109d",
+  "page": "SC27-8845-02, p. 289",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "db2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM COPY WHERE K = 1",
+    "           END-EXEC",
+    "           COPY SHOW.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N INTO :P FROM COPY WHERE K = 1\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "SHOWN",
+   "world"
+  ],
+  "not": [
+   "Could not parse",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
   "id": "PHC-104a",
-  "page": "SC27-8845-02, p. 287",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -24720,7 +25146,7 @@
  },
  {
   "id": "PHC-104b",
-  "page": "SC27-8845-02, p. 287",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -24768,137 +25194,11 @@
  },
  {
   "id": "PHC-104c",
-  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
   "state": "holds",
   "options": [
    "--sql",
    "openesql"
-  ],
-  "files": {
-   "a.cbl": [
-    "       IDENTIFICATION DIVISION.",
-    "       PROGRAM-ID. A.",
-    "       DATA DIVISION.",
-    "       WORKING-STORAGE SECTION.",
-    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
-    "       01 P PIC X(5) VALUE \"hello\".",
-    "       PROCEDURE DIVISION.",
-    "           EXEC SQL SELECT N INTO :P FROM",
-    "           COPY NOPE.",
-    "           END-EXEC.",
-    "           DISPLAY P.",
-    "           GOBACK.",
-    ""
-   ],
-   "in.toml": [
-    "format = 1",
-    "name = \"x\"",
-    "",
-    "[[sql]]",
-    "statement = \"SELECT N ...\"",
-    "rows = [[\"world\"]]",
-    ""
-   ]
-  },
-  "told": "Missing copybook NOPE"
- },
- {
-  "id": "PHC-104o",
-  "page": "SC27-8845-02, p. 287",
-  "state": "holds",
-  "options": [
-   "--sql",
-   "db2"
-  ],
-  "files": {
-   "a.cbl": [
-    "       IDENTIFICATION DIVISION.",
-    "       PROGRAM-ID. A.",
-    "       DATA DIVISION.",
-    "       WORKING-STORAGE SECTION.",
-    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
-    "       01 P PIC X(5) VALUE \"hello\".",
-    "       PROCEDURE DIVISION.",
-    "           EXEC SQL SELECT N INTO :P FROM",
-    "           COPY TAB.",
-    "           END-EXEC.",
-    "           DISPLAY P.",
-    "           GOBACK.",
-    ""
-   ],
-   "TAB.cpy": [
-    "           T",
-    ""
-   ],
-   "in.toml": [
-    "format = 1",
-    "name = \"x\"",
-    "",
-    "[[sql]]",
-    "statement = \"SELECT N INTO :P FROM T\"",
-    "rows = [[\"world\"]]",
-    ""
-   ]
-  },
-  "shows": [
-   "world"
-  ]
- },
- {
-  "id": "PHC-104p",
-  "page": "SC27-8845-02, p. 287",
-  "state": "holds",
-  "options": [
-   "--sql",
-   "db2"
-  ],
-  "files": {
-   "a.cbl": [
-    "       IDENTIFICATION DIVISION.",
-    "       PROGRAM-ID. A.",
-    "       DATA DIVISION.",
-    "       WORKING-STORAGE SECTION.",
-    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
-    "       01 P PIC X(5) VALUE \"hello\".",
-    "       PROCEDURE DIVISION.",
-    "           EXEC SQL SELECT N INTO :P FROM COPY WHERE K = 1",
-    "           END-EXEC",
-    "           COPY SHOW.",
-    "           DISPLAY P.",
-    "           GOBACK.",
-    ""
-   ],
-   "SHOW.cpy": [
-    "           DISPLAY \"SHOWN\".",
-    ""
-   ],
-   "in.toml": [
-    "format = 1",
-    "name = \"x\"",
-    "",
-    "[[sql]]",
-    "statement = \"SELECT N INTO :P FROM COPY WHERE K = 1\"",
-    "rows = [[\"world\"]]",
-    ""
-   ]
-  },
-  "shows": [
-   "SHOWN",
-   "world"
-  ],
-  "not": [
-   "Could not parse",
-   "Missing copybook",
-   "has no period"
-  ]
- },
- {
-  "id": "PHC-104q",
-  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
-  "state": "holds",
-  "options": [
-   "--sql",
-   "db2"
   ],
   "files": {
    "a.cbl": [

@@ -219,8 +219,8 @@ Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY V
 
 Question: is a `COPY` statement between `EXEC SQL` and `END-EXEC` carried out?
 
-- **Db2:** "If you use the Db2 precompiler, do not use a COBOL COPY statement within host variable declarations. If you use the Db2 coprocessor, you can use COBOL COPY" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 287, on SQL statements in COBOL). The coprocessor works on "the original source program, including EXEC SQL statements" for `REPLACE` and `COPY … REPLACING` (Enterprise COBOL 6.2 Programming Guide, chapter 21).
-- **OpenESQL:** no page found. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
+- **Db2: no.** "Use the 'EXEC SQL' and 'END-EXEC' keyword pair to include SQL statements only. COBOL statements, such as COPY or REPLACE, are not allowed" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289, "Including code"). "If you use the Db2 coprocessor, you can use COBOL COPY" (p. 288) is about declarations of host variables.
+- **OpenESQL: no page speaks of it.** A `COPY` statement "can occur in the compilation group anywhere a character-string or a separator can occur" (HRLHLHCOMP02 of Enterprise Developer 2.1), so it is carried out. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
 - Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. Not the web.
 
 <a id="procobol-areas-tabs-host-whenever"></a>
