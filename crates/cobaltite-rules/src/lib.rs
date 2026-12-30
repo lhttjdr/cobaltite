@@ -35,7 +35,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
+pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SignOfZero, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
 /// Which rule on BLANK WHEN ZERO, see [`Rules::page_of_blank_when_zero`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

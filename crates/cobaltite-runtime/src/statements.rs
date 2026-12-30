@@ -47,6 +47,7 @@ pub fn put_number(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// program with [`Fault::Undefined`], and nothing is stored. Otherwise as [`store_result`].
 pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
     check_result(kind, bytes.len(), &number, rounded, checked, unchecked)?;
+    check_sign_of_zero(kind, bytes.len(), &number, rounded, checked, unchecked)?;
     store_result(kind, bytes, number, rounded, checked, unchecked)
 }
 
@@ -104,6 +105,26 @@ pub fn check_result(kind: &Kind, size: usize, number: &impl Arithmetic, rounded:
         Some(why) if !checked && !unchecked.stores_as_checked(kind) && loses(&stored_kind(kind, unchecked), size, number, rounded) => Err(Fault::Undefined(why)),
         _ => Ok(()),
     }
+}
+
+/// [HI] With [`Unchecked::SIGN_OF_ZERO`]: a number below zero which is stored as zero in an item that can have its sign is decided at
+/// URR071 with the policy of the running program: [`Fault::SignOfZero`] where it is refused, and nothing is stored. A number which
+/// ON SIZE ERROR leaves out is not stored, so there is nothing to ask.
+pub fn check_sign_of_zero(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<(), Fault> {
+    use cobaltite_rules::unspecified::Policy;
+    let Kind::Number(n) = kind else { return Ok(()) };
+    if !unchecked.asks_sign_of_zero() || !n.has_sign_of_zero() || !crate::number::is_below_zero(number) {
+        return Ok(());
+    }
+    if keeps_value(kind, checked, unchecked) && n.cuts(size, number.clone(), rounded) {
+        return Ok(());
+    }
+    let mut stored = vec![0; size];
+    n.put(&mut stored, number.clone(), rounded, false);
+    if !n.get(&stored)?.is_zero() {
+        return Ok(());
+    }
+    crate::running::decide("URR071", &Policy::default()).noted().map(|_kept| ()).map_err(|_| Fault::SignOfZero)
 }
 
 /// Whether [`put_number`] without checking keeps less than the whole number: see [`Number::cuts`]
@@ -174,6 +195,9 @@ impl Unchecked {
     /// [GC] And that number is an integer literal up to 2147483647, or an item without decimals which has nine digits or four
     /// bytes at most.
     pub const ADDS_SMALL: u16 = 1024;
+    /// [HI] The program looks at the bytes of the target, so whether zero has a minus sign is asked: see [`check_sign_of_zero`]. It is
+    /// a bit of one target, and not of the statement.
+    pub const SIGN_OF_ZERO: u16 = 2048;
 
     pub const fn new(bits: u16) -> Unchecked {
         Unchecked(bits)
@@ -191,6 +215,11 @@ impl Unchecked {
     /// See [`Unchecked::ADDS_SINGLE`].
     pub const fn adds_single(self) -> bool {
         self.0 & Unchecked::ADDS_SINGLE != 0
+    }
+
+    /// See [`Unchecked::SIGN_OF_ZERO`].
+    pub const fn asks_sign_of_zero(self) -> bool {
+        self.0 & Unchecked::SIGN_OF_ZERO != 0
     }
 
     /// See [`Unchecked::ADDS_SMALL`].

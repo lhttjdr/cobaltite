@@ -116,6 +116,9 @@ invalid-zoned = "error-163"
 # Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
 # the two values of zoned-moves move the same.
 zoned-moves = "by-value"
+# The sign is moved "independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to
+# be zero but for the sign to be negative" (HRLHLHDPF60RS005).
+sign-of-zero = "kept"
 # (HRLHLHCLANU020)
 length-digits = 9
 # Unless the environment variable MAINFRAME_FLOATING_POINT, or the tuner mainframe_floating_point, asks for the
@@ -487,6 +490,7 @@ initialize-depending = "all"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"
+"run.sign-of-zero" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.moved-floats" = "manual"

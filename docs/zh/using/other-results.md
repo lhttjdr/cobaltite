@@ -55,6 +55,7 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+| 同一次运行中既有 Micro Focus 又有其他方言的程序：[负数的数字被截成零](#两种方言同时运行时零的负号)，如把 -10000 `MOVE` 到 `PIC S9(3) COMP-3` | 零是否保留负号取决于运行的第一个程序 | 取决于语句所在的程序：Micro Focus 的程序保留，其他方言的程序不保留 | 如果数据项的字节有影响（如在组项或文件中），检查两种方言的程序 |
 
 ## 中间结果超过 30 位
 
@@ -694,6 +695,58 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - 请在每个带 `S` 的基本项上写 `SIGN LEADING SEPARATE` 或 `SIGN TRAILING SEPARATE`。没有 `SEPARATE` 的 `SIGN` 在那里也不支持。
 - `--unspecified USC051=unguaranteed` 在显示组项本身时执行一次该子句，并给出警告。`--unspecified USC052=unguaranteed` 忽略 `SIGN`。
 - 对其他方言的源代码使用 Micro Focus 的规则时，例如 `--dialect ACU --rules MF`，只有 `CONTROL` 中 `NO` 的那一行适用。除此之外，这样的程序显示的内容与以前相同。
+
+## 两种方言同时运行时零的负号
+
+**负数的数字被截成零时是否保留负号，取决于语句所在的程序。** Micro Focus 保留（HRLHLHDPF60RS005），IBM 大型机方言不保留。作为数字两者都是零，只有字节不同。
+
+```toml
+[source]
+format = "fixed"
+dialect = "ibm"
+
+[[override]]
+files = "CUTMF.cbl"
+dialect = "mf"
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTIBM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTIBM: MINUS'
+           ELSE DISPLAY 'CUTIBM: PLUS' END-IF
+           CALL 'CUTMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTMF: MINUS'
+           ELSE DISPLAY 'CUTMF: PLUS' END-IF
+           GOBACK.
+```
+
+`cobaltite run --project . CUTIBM.cbl CUTMF.cbl` 显示如下，翻译成 Java 的程序也相同。早期的 `run` 显示 `CUTMF: PLUS`，因为运行从 IBM 的程序开始。`compile` 拒绝把两者放在一起，消息是 `not supported when compiling: programs which are compiled with different rules for CALL`。
+
+```text
+CUTIBM: PLUS
+CUTMF: MINUS
+```
 
 ## Java 的类名
 

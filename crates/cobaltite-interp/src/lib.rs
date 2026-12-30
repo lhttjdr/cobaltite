@@ -304,9 +304,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
+    cobaltite_runtime::set_signs_of_zero(programs.iter().map(|p| p.rules.sign_of_zero).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, and the digits of characters.
+    // [MF] The digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // A packed item with an unused half byte which is not zero.
     cobaltite_runtime::set_unused_half(programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
@@ -2584,7 +2585,7 @@ impl<'a> Machine<'a> {
     }
 
     fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool, unchecked: Unchecked) -> Result1<()> {
-        self.put_result(&store.to, number, store.rounded, checked, unchecked)
+        self.put_result(&store.to, number, store.rounded, checked, store.unchecked(unchecked))
     }
 
     fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
@@ -2600,6 +2601,7 @@ impl<'a> Machine<'a> {
         }
         // Before anything is raised, defined or stored.
         statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
+        statements::check_sign_of_zero(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {
             let mut copy = self.memory.peek(range.clone()).to_vec();
             let would_fit = match &*to.kind {

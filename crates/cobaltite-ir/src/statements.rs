@@ -793,7 +793,7 @@ impl Lowerer<'_> {
                         let number = self.untold_return_code();
                         after.push((number.clone(), std::mem::replace(&mut to, number), n));
                     }
-                    stores.push(Store { to, rounded: false, with: None });
+                    stores.push(Store { to, rounded: false, with: None, asks_sign_of_zero: false });
                 }
                 let wanted = decimals(&value);
                 self.shaped(&mut value, wanted, s)?;
@@ -866,7 +866,7 @@ impl Lowerer<'_> {
                 return error(&n, format!("not supported: moving the number from a function to {}", to.name));
             }
             let (result, to, n) = self.result_in_turn(to, n);
-            stores.push(Store { to: result.clone(), rounded: false, with: None });
+            stores.push(Store { to: result.clone(), rounded: false, with: None, asks_sign_of_zero: false });
             turns.push((result, to, n));
         }
         let wanted = decimals(&value);
@@ -2231,7 +2231,7 @@ impl Lowerer<'_> {
         }
         self.reports_with_acos(s)?;
         let checked = self.is_checked(s);
-        let quotient = Store { to: t.place, rounded: t.rounded, with: None };
+        let quotient = Store { to: t.place, rounded: t.rounded, with: None, asks_sign_of_zero: false };
         let unchecked = self.unchecked(s, &[&dividend, &divisor]);
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
         self.on_size_error(s, context)
@@ -2360,7 +2360,7 @@ impl Lowerer<'_> {
                     Some(e)
                 }
             };
-            stores.push(Store { to: t.place, rounded: t.rounded, with });
+            stores.push(Store { asks_sign_of_zero: self.may_ask_sign_of_zero(&t.place), to: t.place, rounded: t.rounded, with });
         }
         let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
         let unchecked = Unchecked::new(self.unchecked(s, &values).bits() | adds);
@@ -2404,13 +2404,20 @@ impl Lowerer<'_> {
         Unchecked::ADDS_SINGLE | if is_small { Unchecked::ADDS_SMALL } else { 0 }
     }
 
-    /// For the program's own assignments, and those without other phrases.
-    pub fn assign(&mut self, to: Place, value: Expression, node: &Tree) {
-        self.assign_as(to, value, Unchecked::CUT, node)
+    /// [HI] Whether an arithmetic statement which stores into the item can leave zero with a minus sign there. Once all programs of the
+    /// source are lowered, only the targets whose bytes the program looks at still ask ([`crate::looked_at::settle`]).
+    fn may_ask_sign_of_zero(&self, to: &Place) -> bool {
+        self.rules.sign_of_zero == cobaltite_rules::SignOfZero::KeptByMove && matches!(&*to.kind, Kind::Number(n) if n.has_sign_of_zero())
     }
 
-    /// `unchecked`: what is added to the item, for the step of PERFORM VARYING.
-    fn assign_as(&mut self, to: Place, mut value: Expression, unchecked: Unchecked, node: &Tree) {
+    /// For the program's own assignments, and those without other phrases.
+    pub fn assign(&mut self, to: Place, value: Expression, node: &Tree) {
+        self.assign_as(to, value, Unchecked::CUT, false, node)
+    }
+
+    /// `unchecked`: what is added to the item, for the step of PERFORM VARYING. That is arithmetic (`is_step`), which can ask for the
+    /// sign of a zero.
+    fn assign_as(&mut self, to: Place, mut value: Expression, unchecked: Unchecked, is_step: bool, node: &Tree) {
         // [MF] SET and PERFORM VARYING with RETURN-CODE, whose size is not told, see `check_untold_return_code`.
         if self.program.settings.return_code_untold && self.is_return_code(&to) {
             let number = self.untold_return_code();
@@ -2432,7 +2439,7 @@ impl Lowerer<'_> {
             self.fail(e);
             return;
         }
-        let stores = vec![Store { to: target.place, rounded: false, with: None }];
+        let stores = vec![Store { asks_sign_of_zero: is_step && self.may_ask_sign_of_zero(&target.place), to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked }, node);
     }
 
@@ -2773,7 +2780,7 @@ impl Lowerer<'_> {
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
             let adds = Unchecked::new(l.adds_to_half(&v.by));
-            l.assign_as(v.item.clone(), sum, adds, &v.node);
+            l.assign_as(v.item.clone(), sum, adds, true, &v.node);
             l.debug_loop(&v.set, &v.node)
         };
         for v in all {

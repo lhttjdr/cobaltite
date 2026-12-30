@@ -53,14 +53,37 @@ pub(crate) fn known(all: Vec<Check<'_>>) -> Vec<&Place> {
     all.into_iter().filter_map(|c| if let Check::Known(p) = c { Some(p) } else { None }).collect()
 }
 
+/// What the walk over a place, an operand or an expression gives its places to.
+pub(crate) trait Places<'a> {
+    /// `as_number`: only the number in it is taken, as an expression or a subscript does, and not its bytes.
+    fn add(&mut self, p: &'a Place, as_number: bool);
+}
+
+impl<'a> Places<'a> for Vec<&'a Place> {
+    fn add(&mut self, p: &'a Place, _as_number: bool) {
+        self.push(p);
+    }
+}
+
+/// A place which is read, and whether only as a number.
+pub(crate) type Use<'a> = (&'a Place, bool);
+
+impl<'a> Places<'a> for Vec<Use<'a>> {
+    fn add(&mut self, p: &'a Place, as_number: bool) {
+        self.push((p, as_number));
+    }
+}
+
+/// The checks, and the places which are read, for [`crate::looked_at`].
 #[derive(Default)]
-struct List<'a>(Vec<Check<'a>>);
+struct List<'a>(Vec<Check<'a>>, Vec<Use<'a>>);
 
 impl<'a> List<'a> {
-    fn both(&mut self, places: Vec<&'a Place>) {
-        for p in places {
+    fn both(&mut self, places: Vec<Use<'a>>) {
+        for (p, _) in &places {
             self.0.extend([Check::Defined(p), Check::Known(p)]);
         }
+        self.1.extend(places);
     }
 
     /// The bytes of the place are read.
@@ -85,11 +108,12 @@ impl<'a> List<'a> {
     fn named(&mut self, p: &'a Place) {
         self.found(p);
         self.0.push(Check::Known(p));
+        self.1.push((p, false));
     }
 
     /// Read only for a message.
     fn told(&mut self, o: &'a Operand) {
-        let mut out = Vec::new();
+        let mut out: Vec<&Place> = Vec::new();
         operand(o, &mut out);
         self.0.extend(out.into_iter().map(Check::Known));
     }
@@ -107,7 +131,7 @@ impl<'a> List<'a> {
     }
 
     fn store(&mut self, s: &'a Store) {
-        let Store { to, rounded: _, with } = s;
+        let Store { to, rounded: _, with, asks_sign_of_zero: _ } = s;
         self.found(to);
         with.iter().for_each(|e| self.number(e));
     }
@@ -212,7 +236,7 @@ impl<'a> List<'a> {
             let mut out = Vec::new();
             expression(&t.count, &mut out);
             match is_left_out {
-                true => self.0.extend(out.into_iter().map(Check::Known)),
+                true => self.0.extend(out.into_iter().map(|(p, _): Use<'a>| Check::Known(p))),
                 false => self.both(out),
             }
         }
@@ -226,6 +250,15 @@ impl<'a> List<'a> {
 /// when there are two pieces: IBM evaluates the subscripts "only once, at the beginning of the execution" (UNSTRING, p. 471
 /// of the Language Reference of 6.4; STRING, p. 459; INSPECT, p. 360).
 pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Option<Vec<Check<'a>>> {
+    list_of_operation(operation, program).map(|l| l.0)
+}
+
+/// The places which `operation` reads. What it only fills is not among them, and neither is what [`crate::looked_at`] asks for by itself.
+pub(crate) fn uses_of_operation<'a>(operation: &'a Operation, program: &'a Program) -> Vec<Use<'a>> {
+    list_of_operation(operation, Some(program)).map(|l| l.1).unwrap_or_default()
+}
+
+fn list_of_operation<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Option<List<'a>> {
     let mut l = List::default();
     let file = |id: FileId| program.and_then(|p| p.files.get(id));
     match operation {
@@ -439,7 +472,7 @@ pub(crate) fn of_operation<'a>(operation: &'a Operation, program: Option<&'a Pro
         | Operation::SaveFrame(_)
         | Operation::RestoreFrame(_) => {}
     }
-    Some(l.0)
+    Some(l)
 }
 
 /// The checks where a WRITE goes to the next page of a file with LINAGE, which is known only when it is done (`turns_page` of the
@@ -455,6 +488,15 @@ pub(crate) fn of_page(f: &File) -> Vec<Check<'_>> {
 /// The checks before one comparison. For NOT, AND and OR there are none: their conditions are evaluated in turn, and only as
 /// far as they matter.
 pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
+    list_of_condition(condition).0
+}
+
+/// The places which one comparison reads.
+pub(crate) fn uses_of_condition(condition: &Condition) -> Vec<Use<'_>> {
+    list_of_condition(condition).1
+}
+
+fn list_of_condition(condition: &Condition) -> List<'_> {
     let mut l = List::default();
     match condition {
         Condition::Numbers(a, _, b) => {
@@ -484,7 +526,7 @@ pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
         Condition::Same(a, b) => l.each_used(std::iter::once(a).chain(b)),
         Condition::InstanceOf { object, class: _, factory: _, only: _ } => l.each_used(object),
         // What it observes is the condition itself.
-        Condition::Observed { decision: _, index: _, position: _, inner } => return of_condition(inner),
+        Condition::Observed { decision: _, index: _, position: _, inner } => return list_of_condition(inner),
         Condition::Not(_) | Condition::And(_, _) | Condition::Or(_, _) => {}
         // No storage of the program. What EXEC SQL left is asked in the SQL of the run.
         Condition::Always(_)
@@ -498,7 +540,7 @@ pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
         | Condition::Omitted(_)
         | Condition::Called => {}
     }
-    l.0
+    l
 }
 
 /// The checks before the end of a block.
@@ -512,6 +554,15 @@ pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
 /// - An event of XML PARSE: the document is looked at where it is read.
 /// - GIVING of GOBACK, EXIT PROGRAM and STOP RUN: the system area, to which a MOVE before it put the item.
 pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
+    list_of_end(program, end).0
+}
+
+/// The places which the end of a block reads, but those which it passes: [`crate::looked_at`] asks for these by itself.
+pub(crate) fn uses_of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Use<'a>> {
+    list_of_end(program, end).1
+}
+
+fn list_of_end<'a>(program: &'a Program, end: &'a End) -> List<'a> {
     let mut l = List::default();
     match end {
         // The condition is looked at as it is evaluated ([`of_condition`]).
@@ -527,20 +578,20 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
         End::Call { program: name, arguments, returning: _, convention: _, then: _, otherwise: _, letters: _ } => {
             l.0.extend(crate::undefined::call_uses(program, end));
             l.told(name);
-            let mut out = Vec::new();
+            let mut out: Vec<&Place> = Vec::new();
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
             l.0.extend(out.into_iter().map(Check::Known));
         }
         // The function looks at what is in its arguments, as far as it uses it; its result has no value yet.
         End::Activate { function: _, arguments, result: _, then: _ } => {
             l.0.extend(crate::undefined::call_uses(program, end));
-            let mut out = Vec::new();
+            let mut out: Vec<&Place> = Vec::new();
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
             l.0.extend(out.into_iter().map(Check::Known));
         }
         End::Invoke(i) => {
             l.0.extend(crate::undefined::call_uses(program, end));
-            let mut out = Vec::new();
+            let mut out: Vec<&Place> = Vec::new();
             match &i.target {
                 Invoked::Object(p) => place(p, &mut out),
                 Invoked::Class(_) | Invoked::Super | Invoked::Data => {}
@@ -560,9 +611,9 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
         End::Cics { command, then: _ } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
             l.0.extend(crate::undefined::call_uses(program, end));
             // The name of the program and the lengths too.
-            l.both(crate::undefined::command_uses(end));
+            l.both(crate::undefined::command_uses(end).into_iter().map(|p| (p, false)).collect());
         }
-        End::Cics { command: _, then: _ } | End::Dli { command: _, then: _ } => l.both(crate::undefined::command_uses(end)),
+        End::Cics { command: _, then: _ } | End::Dli { command: _, then: _ } => l.both(crate::undefined::command_uses(end).into_iter().map(|p| (p, false)).collect()),
         End::Leave { or: _, given: Some(p) } | End::Stop { given: Some(p) } => l.used(p),
         // What it gives back. RETURN-CODE is a number, and what is not known is not moved into one.
         End::Leave { or: _, given: None } if program.returning_storage.is_none() => l.0.extend(program.returning.iter().flat_map(crate::unknown::place_uses).map(Check::Known)),
@@ -577,17 +628,17 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
         | End::Return { procedure: _, next: _ }
         | End::Declare { file: _, then: _, otherwise: _ } => {}
     }
-    l.0
+    l
 }
 
 /// A place and what it depends on.
-pub(crate) fn place<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
+pub(crate) fn place<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     inside(p, out);
-    out.push(p);
+    out.add(p, false);
 }
 
 /// What the bytes of a place depend on.
-pub(crate) fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
+pub(crate) fn inside<'a>(p: &'a Place, out: &mut impl Places<'a>) {
     let Place { name: _, area: _, address: _, size: _, kind: _, subscripts, cut: at_end, slides, part, item: _ } = p;
     for Subscript { value, max: _, stride: _, within: _ } in subscripts {
         expression(value, out);
@@ -603,34 +654,37 @@ pub(crate) fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
     }
 }
 
-fn part_of<'a>(p: &'a Part, out: &mut Vec<&'a Place>) {
+fn part_of<'a>(p: &'a Part, out: &mut impl Places<'a>) {
     let Part { start, length, width: _, may_be_empty: _, can_leave_item: _ } = p;
     expression(start, out);
     length.iter().for_each(|e| expression(e, out));
 }
 
-fn cut<'a>(c: &'a Cut, out: &mut Vec<&'a Place>) {
+fn cut<'a>(c: &'a Cut, out: &mut impl Places<'a>) {
     let Cut { count, max: _, min: _, least: _, is_point: _, stride: _, is_inside: _, within } = c;
     expression(count, out);
     within.iter().for_each(|c| cut(c, out));
 }
 
-pub(crate) fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
+pub(crate) fn expression<'a>(e: &'a Expression, out: &mut impl Places<'a>) {
     match e {
-        Expression::Item(p) => place(p, out),
+        Expression::Item(p) => {
+            inside(p, out);
+            out.add(p, true);
+        }
         Expression::Function(f) => {
             let NumberCall { function: _, text, numbers, texts, form: _, copies: _ } = &**f;
             text.iter().for_each(|o| operand(o, out));
             for n in numbers {
                 match n {
                     Given::One(e) => expression(e, out),
-                    Given::Every(e) => every(e, out),
+                    Given::Every(e) => every(e, true, out),
                 }
             }
             for t in texts {
                 match t {
                     Given::One(o) => operand(o, out),
-                    Given::Every(e) => every(e, out),
+                    Given::Every(e) => every(e, false, out),
                 }
             }
         }
@@ -643,7 +697,7 @@ pub(crate) fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
     }
 }
 
-pub(crate) fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
+pub(crate) fn operand<'a>(o: &'a Operand, out: &mut impl Places<'a>) {
     match o {
         Operand::Item(p) => place(p, out),
         Operand::Function(f) => {
@@ -651,7 +705,7 @@ pub(crate) fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
             for a in arguments {
                 match a {
                     Given::One(o) => operand(o, out),
-                    Given::Every(e) => every(e, out),
+                    Given::Every(e) => every(e, false, out),
                 }
             }
             numbers.iter().for_each(|e| expression(e, out));
@@ -664,12 +718,13 @@ pub(crate) fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
 }
 
 /// ALL as a subscript: the first occurrence, and the numbers of occurrences.
-fn every<'a>(e: &'a Every, out: &mut Vec<&'a Place>) {
+fn every<'a>(e: &'a Every, as_number: bool, out: &mut impl Places<'a>) {
     let Every { place: first, tables, all: _ } = e;
     for Table { count, least: _, is_point: _, min: _, max: _, stride: _ } in tables {
         expression(count, out);
     }
-    place(first, out);
+    inside(first, out);
+    out.add(first, as_number);
 }
 
 #[cfg(test)]

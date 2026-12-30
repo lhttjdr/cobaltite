@@ -6,6 +6,8 @@ format = 1
 name = "GC+MVS"
 
 [run]
+# As GC-run.toml has it, which is not what cobc 3.2 does: so it is not said to be measured below.
+sign-of-zero = "dropped"
 binary = "bytes"
 data-without-value = "low-values"
 display-numbers = "digits-and-sign"
@@ -38,4 +40,5 @@ floating-point = { alphanumeric = true, alphanumeric-edited = true, national = t
 "run.performs-left" = "measured"
 "storage" = "measured"
 "run" = "measured"
+"run.sign-of-zero" = "open"
 "move" = "measured"

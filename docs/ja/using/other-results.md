@@ -55,6 +55,7 @@
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
+| 1 回の実行に Micro Focus と別の方言のプログラムがある場合：[負の数の桁が切り捨てられてゼロになる](#二つの方言の実行でのゼロの負号)とき、たとえば -10000 を `PIC S9(3) COMP-3` へ `MOVE` | ゼロが負号を保つかどうかは実行の最初のプログラムで決まった | 文のあるプログラムで決まる：Micro Focus のプログラムは保ち、別の方言のプログラムは保たない | 集団項目やファイルの中など、項目のバイトが意味を持つところでは、両方の方言のプログラムを調べる |
 
 ## 30 桁を超える途中の結果
 
@@ -694,6 +695,58 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - `S` のある基本項目それぞれに `SIGN LEADING SEPARATE` か `SIGN TRAILING SEPARATE` を書きます。`SEPARATE` のない `SIGN` は、そこでも対応していません。
 - `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
 - `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、`CONTROL` の `NO` の行だけが当てはまります。そのほかについては、そのプログラムの表示は以前と同じです。
+
+## 二つの方言の実行でのゼロの負号
+
+**負の数の桁が切り捨てられてゼロになるとき、負号を保つかどうかは文のあるプログラムで決まります。** Micro Focus は保ち（HRLHLHDPF60RS005）、IBM メインフレームの方言は保ちません。数としてはどちらもゼロで、違うのはバイトだけです。
+
+```toml
+[source]
+format = "fixed"
+dialect = "ibm"
+
+[[override]]
+files = "CUTMF.cbl"
+dialect = "mf"
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTIBM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTIBM: MINUS'
+           ELSE DISPLAY 'CUTIBM: PLUS' END-IF
+           CALL 'CUTMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTMF: MINUS'
+           ELSE DISPLAY 'CUTMF: PLUS' END-IF
+           GOBACK.
+```
+
+`cobaltite run --project . CUTIBM.cbl CUTMF.cbl` は次のように表示し、Java に変換したプログラムも同じです。以前の `run` は、IBM のプログラムから始まるため `CUTMF: PLUS` と表示しました。`compile` は二つを一緒には受け付けず、`not supported when compiling: programs which are compiled with different rules for CALL` というメッセージで拒否します。
+
+```text
+CUTIBM: PLUS
+CUTMF: MINUS
+```
 
 ## Java のクラスの名前
 

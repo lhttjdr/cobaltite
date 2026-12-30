@@ -927,6 +927,8 @@ struct Translator<'a> {
     quotient: Option<u32>,
     /// [MF] That quotient keeps its sign when it is cut to zero (HRLHLHDPF60RS005).
     quotient_keeps_sign: bool,
+    /// [HI] The next store is one of an arithmetic statement which asks for the sign of a zero (`Store::asks_sign_of_zero`).
+    asks_sign_of_zero: bool,
     /// Sums are for a 4-byte COMP-5 item, where they wrap around as in Java.
     wraps: bool,
     /// The targets of the arithmetic statement without ON SIZE ERROR being translated whose value a
@@ -1052,6 +1054,7 @@ impl<'a> Translator<'a> {
             catches_zero: false,
             quotient: None,
             quotient_keeps_sign: false,
+            asks_sign_of_zero: false,
             wraps: false,
             unchecked: cobaltite_ir::Unchecked::CUT,
             limit: None,

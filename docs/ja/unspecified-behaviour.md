@@ -569,6 +569,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR067` | `unspecified.run.exhibit-changed-after-cancel-mf` | unknown | MF | refuse, unguaranteed |
 | `URR068` | `unspecified.run.string-delimiter-in-itself` | unknown | MF | refuse, unguaranteed |
 | `URR069` | `unspecified.run.unbounded-receiver-mf` | unknown | MF | refuse, unguaranteed |
+| `URR071` | `unspecified.run.sign-of-zero-hi` | unknown | HI | refuse, unguaranteed |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -1125,6 +1126,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：添字のある項目について `EXHIBIT NAMED` が示す名前が、書かれたとおりか添字の値か。また項目の一部の名前。ページには “including any qualifiers and subscripts” とだけあります（HRLHLHPDF906）。どのレベルも受け入れません（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：プログラムの `CANCEL` の前、または `INITIAL` プログラムの前回の呼び出しで実行された `EXHIBIT CHANGED` が、その後に何と比較するか。実行はその文で終わります。`unguaranteed` は最後に示した値を保ちます（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：`DEPENDING ON` の後の項目が中にある、`OCCURS UNBOUNDED` のある集団項目の全体を文が変えること。HRLHLHPDF40F はこのような受取り側を最大の長さとしますが、上限のない集団項目にはそれがありません。既定では、何も実行する前に拒否します。`unguaranteed` は文の前の回数で長さを決め、警告を出します。IBM と同じです（Enterprise COBOL 6.5 Language Reference、p. 210）。次のものはこの点ではありません：長さを述べている IBM、記憶域の後ろまで書くためどのレベルでも拒否する GnuCOBOL。調査は [evidence](../evidence/README.md#mf-unbounded-receiver)、影響を受けるプログラムは[手引き](using/occurs-unbounded.md)にあります。テスト：`cobaltite-cli` の `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
+- `URR071`（HI）：Hitachi COBOL2002 の算術文で、負の結果が切り捨てられてゼロになるとき、負号が残るかどうか。たとえば B = 0 のときの `COMPUTE A = B - 0.1` です。マニュアルはこれを -0 とし、演算結果が必ず -0 になるとは限らないと付け加えています（3021-3-602-50、838 ページ）。`MOVE` では確定しています。数としてはゼロは同じなので、プログラムが数だけを使うところでは文を実行し、集団項目、`REDEFINES`、ファイルなどでバイトを見るところでは止まります。`unguaranteed` は符号を残し、警告を出します。`-MinusZero` でコンパイルするプログラムには符号がありません。規則ファイルに `run.sign-of-zero = "dropped"` と書いてください。調査記録は [evidence](../evidence/README.md#hitachi-the-sign-of-a-result-cut-to-zero)。
 - `USC003` から `USC046` と、`USC048` から `USC052`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` と `USC052`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - `USC051`（MF）：画面節の集団項目の `BELL`、`ERASE`、`BLANK LINE`。それぞれのページは基本項目にだけ許し（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505）、HRLHLHPDF501 は集団項目のどの句も中の項目に渡します（[根拠](../evidence/micro-focus.md#mf-screen-group-clauses)）。既定ではプログラムの実行前に拒否します。`unguaranteed` は集団項目そのものを表示するときに句を一度実行します。書き換え方：[利用ガイド](using/other-results.md#画面の集団項目の句)。
 - `USC052`（MF）：画面節の集団項目の `SIGN`。同じく二つのページが合いません（HRLHLHPDF50R、HRLHLHPDF501）。既定ではプログラムの実行前に拒否します。`unguaranteed` は無視し、`S` のある項目には自分の `SIGN` が必要です。

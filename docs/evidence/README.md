@@ -2800,3 +2800,12 @@ Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind
 - HRLHLHPDF201 (2.1): "the Environment Division header is optional only if it is the first division in the program", which it is not behind PROGRAM-ID.
 - The examples of the vendor leave it out there, in 57 places which a script found: `SPECIAL-NAMES` directly behind PROGRAM-ID in 49 (`abk1742952287635`, `omh1742952288002` and `qxb1742952242451` of Enterprise Developer 12.0), `CLASS-CONTROL` in 4 (`opexcl` of Server Express 2.0, `dijadt`, `dijafc` and `opmfdi` of Server Express 4.0 SP2), `REPOSITORY` in 3 (`opinte`, `opmeth` there), `INPUT-OUTPUT SECTION` in one of the community pages.
 - So the remedies of the messages leave it out as the text has it, and add no header.
+
+## Hitachi: the sign of a result cut to zero
+
+The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-50, pp. 837 and 838) gives -0 for `COMPUTE A = B - 0.1` with B = 0 and adds that the result is not always -0 (演算結果が必ず-0になるとは限りません). No page tells on what that depends, so it is the point `URR071`.
+
+- **The same example and note** in four other editions: 3021-3-602-20, 3021-3-600-40, 3021-3-601-50 and 3020-3-D61-40. COBOL85 has the option as `-Dz` (3021-3-600-30).
+- **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
+- **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
+- **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.

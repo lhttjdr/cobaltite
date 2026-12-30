@@ -2294,12 +2294,12 @@ impl<'a> Gen<'a> {
                 for (n, s) in stores.iter().enumerate() {
                     self.shares_late(&mut late, n);
                     match &s.with {
-                        None => self.store(&v, &s.to, s.rounded, *checked, *unchecked),
+                        None => self.store(&v, &s.to, s.rounded, *checked, s.unchecked(*unchecked)),
                         Some(e) => {
                             self.arithmetic(*checked);
                             let n = self.expression(e, ty, Some(&v));
                             let next = self.computed(*checked);
-                            self.store(&n, &s.to, s.rounded, *checked, *unchecked);
+                            self.store(&n, &s.to, s.rounded, *checked, s.unchecked(*unchecked));
                             self.line(format!("br label %{next}"));
                             self.start(&next);
                         }
@@ -2323,7 +2323,7 @@ impl<'a> Gen<'a> {
                         let end = self.computed(*checked);
                         let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
                         self.shares_late(&mut late, 0);
-                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();
                         self.line(format!("br i1 {puts}, label %{put}, label %{end}"));
@@ -2352,7 +2352,7 @@ impl<'a> Gen<'a> {
                         self.line(format!("{q} = load i32, ptr {qs}"));
                         self.line(format!("{r} = load i32, ptr {rs}"));
                         self.shares_late(&mut late, 0);
-                        self.store(&q, &quotient.to, quotient.rounded, *checked, *unchecked);
+                        self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let outcome = self.call("i32", "cbl_outcome", "ptr %ctx");
                         let (put, is_ok) = (self.label(), self.value());
                         self.line(format!("{is_ok} = icmp eq i32 {outcome}, 0"));
@@ -3582,7 +3582,7 @@ impl<'a> Gen<'a> {
                 // before it does that.
                 self.line(format!("call void @cbl_debug(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
                 for (to, n) in subscripts {
-                    let store = Store { to: to.clone(), rounded: false, with: None };
+                    let store = Store { to: to.clone(), rounded: false, with: None, asks_sign_of_zero: false };
                     let ty = numbers(arithmetic::computed_with(self.rules(), n, std::slice::from_ref(&store)));
                     self.arithmetic(false);
                     let v = self.expression(n, ty, None);

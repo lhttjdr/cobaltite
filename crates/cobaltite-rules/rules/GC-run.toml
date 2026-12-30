@@ -31,6 +31,10 @@ invalid-zoned = "low-four-bits"
 # also where they are not digits: measured with cobc 3.2 and all values of -std (2026-12-23); the rules are in
 # docs/dialects/compatibility/execution.md, "MOVE of DISPLAY numbers which are not digits".
 zoned-moves = "by-characters"
+# Not as cobc 3.2 has it: where digits in front are cut and the others are zero, it keeps the minus sign by MOVE, COMPUTE and SUBTRACT,
+# in items of USAGE DISPLAY and COMP-3, and drops it where only decimals are cut (measured with -std=default, ibm and mf). No value
+# has that; a MOVE between items of USAGE DISPLAY has it by zoned-moves.
+sign-of-zero = "dropped"
 length-digits = "as-needed"
 floating-point = "binary"
 display-numbers = "readable"

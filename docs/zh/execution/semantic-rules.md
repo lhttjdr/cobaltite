@@ -706,10 +706,15 @@ display-comp-5 = "as-described"
 
 ### Hitachi COBOL2002
 
-这些规则只有其他方言有值。Hitachi COBOL2002 目前一条也没有：依赖它们的内容会被拒绝，消息给出规则的名称、页码和可以改写成什么。
+以下规则在 Hitachi COBOL2002 中与其他方言不同，或者还没有值。依赖没有值的规则的内容会被拒绝，消息给出规则的名称、页码和可以改写成什么。
 
 - `binary-byte-order = "big-endian"`：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前，用于 IBM、Micro Focus、RM/COBOL 和 GnuCOBOL。`byte-order` 是 `COMP-5` 的字节顺序。Hitachi COBOL2002 在 Linux 和 Windows 上最低字节在前（3021-3-602-50，第 824 页），没有哪个值表示它；用 `-BigEndian,Bin` 编译的程序，配上给出 `"big-endian"` 的规则文件即可运行。
 - `stop-with-text = "shown"`：带字面量的 `STOP` 把它显示在标准输出上，并等待标准输入的一行。Hitachi COBOL2002 把字面量连同一条消息写到标准错误输出（3021-3-602-50，第 225 页），没有哪个值表示它。
+- `sign-of-zero`：负数的数字被截成零时，`USAGE DISPLAY` 或 `COMP-3` 的有符号数据项是否保留负号。作为数字它总是零。
+  - `"kept"`：每种语句都保留，用于 Micro Focus（HRLHLHDPF60RS005）。
+  - `"dropped"`：用于 IBM、RM/COBOL 和 GnuCOBOL。GnuCOBOL 在 `USAGE DISPLAY` 项之间 `MOVE` 时由 `zoned-moves = "by-characters"` 决定，有所不同；cobc 3.2 在截去前面数字的更多情况下保留符号（实测）。
+  - `"kept-by-move"`：`MOVE` 保留符号，编辑项把零当作正数，算术语句是 [URR071](../unspecified-behaviour.md#已登记的点) 这一点；用于 Hitachi COBOL2002（3021-3-602-50，第 837 和 838 页）。它的选项 `-MinusZero` 相当于 `"dropped"`。
+  - 同一次运行中有两种方言的程序时，以语句所在程序的规则为准。
 - `files.write-without-advancing` 和 `files.lines-of-page`：只有 `ADVANCING`、`LINAGE` 和 `END-OF-PAGE` 依赖它们，所以缺少它们的规则文件可以运行其他所有程序。
 
 ### Micro Focus 的双字节环境
@@ -784,7 +789,7 @@ byte-order = "big-endian"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](../dialects/compatibility/README.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中的大部分规则（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，用 cobc 3.2 手工测量的 `binary-byte-order` 和 `stop-with-text`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中的大部分规则（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，用 cobc 3.2 手工测量的 `binary-byte-order` 和 `stop-with-text`，`sign-of-zero`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

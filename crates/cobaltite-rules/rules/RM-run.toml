@@ -70,6 +70,8 @@ invalid-zoned = "error"
 # the two values of zoned-moves move the same: by the MOVE rules the number is aligned by its decimal
 # point, with its sign or its absolute value (LRM pp. 351-352, rule 2).
 zoned-moves = "by-value"
+# A number below zero which is cut to zero has no sign.
+sign-of-zero = "dropped"
 # RETURN-CODE is PICTURE S9999 COMP-4 (LRM p. 21), and binary = "picture". An index-name holds the
 # displacement of its element (UG p. 177), but no statement shows it: RM/COBOL "treats index data
 # items as if they contained occurrence numbers and converts to or from index values as necessary in

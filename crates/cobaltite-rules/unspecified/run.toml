@@ -250,6 +250,20 @@ values = ["actual-length"]
 value = "actual-length"
 why = "as many occurrences as the number says before the statement, as for a sender (HRLHLHPDF40F), and as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210)"
 
+# Asked where the statement stores the number, and only where the program looks at the bytes of the item (`looked_at.rs` of
+# cobaltite-ir): as a number the zero is the same.
+[URR071]
+name = "unspecified.run.sign-of-zero-hi"
+class = "unknown"
+scope = "HI"
+what = "whether an arithmetic statement whose negative result is cut to zero leaves the minus sign in an item of USAGE DISPLAY or COMP-3"
+searched = "docs/evidence/README.md#hitachi-the-sign-of-a-result-cut-to-zero: 3021-3-602-50, pp. 837 and 838, example 1 of -MinusZero (COMPUTE A = B - 0.1 with B = 0 gives -0) and its note (the result is not always -0), the same in four other editions; none tells on what it depends, and no published output was found"
+values = ["kept", "dropped"]
+
+[URR071.unguaranteed]
+value = "kept"
+why = "3021-3-602-50, p. 838, example 1, gives -0"
+
 [retired]
 URR014 = "a page settles it: X3.23-1985, VII-51, general rule 5: a declarative for INPUT, OUTPUT, I-O or EXTEND is for the files which are open in the mode or being opened in it (run.files.declaratives-after-close = no)"
 URR015 = "a page settles it: X3.23-1985, X-34, general rule 1: the declaratives of the program with the statement come first, then the GLOBAL ones of each program around it (run.files.first-declarative = innermost)"

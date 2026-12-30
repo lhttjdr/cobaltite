@@ -761,6 +761,7 @@ impl Translator<'_> {
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
             out.extend(Self::rules_without_main(self.world, self.id));
+            out.extend(Self::sign_of_zero(self.ir));
             // [MF] The file handler configuration file too, unless another program called this one.
             if self.has_files() {
                 out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));

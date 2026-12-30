@@ -1014,6 +1014,9 @@ mf	(none) rules.known.run.separate-signs-without-value.value	82a88777548908e0	-	
 mf	(none) rules.known.run.set-condition.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.set-condition.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.set-condition.value	909661eb6e770792	-	-
+mf	(none) rules.known.run.sign-of-zero.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.sign-of-zero.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.sign-of-zero.value	c00c17ff30d2d666	-	-
 mf	(none) rules.known.run.size-error-binary.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.size-error-binary.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.size-error-binary.value	4a48b9006f5301c4	-	-
@@ -1437,6 +1440,7 @@ mf	(none) rules.run.shares_sort_return	af02599116823642	-	-
 mf	(none) rules.run.shown	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.shows_native_integers	7fe82d2660d282c8	-	-
 mf	(none) rules.run.shows_stop_text	b2f32228ac65b3f8	-	-
+mf	(none) rules.run.sign_of_zero	74d815b4c0145510	-	-
 mf	(none) rules.run.sort_sets_status	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sorts_tables_by_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sorts_whole_area	7fe82d2660d282c8	-	-
@@ -6196,6 +6200,9 @@ ibm	(none) rules.known.run.separate-signs-without-value.value	f77a8a595639b8cd	-
 ibm	(none) rules.known.run.set-condition.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.set-condition.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.set-condition.value	395f8d5424567445	-	-
+ibm	(none) rules.known.run.sign-of-zero.evidence	9c4837a4e989bbb5	-	-
+ibm	(none) rules.known.run.sign-of-zero.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.sign-of-zero.value	cc2183e25c2a5685	-	-
 ibm	(none) rules.known.run.size-error-binary.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.size-error-binary.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.size-error-binary.value	e7432132476684a5	-	-
@@ -6568,6 +6575,7 @@ ibm	(none) rules.run.shares_sort_return	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.shown	a284ba3920bf3e1d	-	-
 ibm	(none) rules.run.shows_native_integers	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.shows_stop_text	1b619d6bb5fd4a6d	-	-
+ibm	(none) rules.run.sign_of_zero	a24cddeec5a41ad5	-	-
 ibm	(none) rules.run.sort_sets_status	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.sorts_tables_by_collation	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.sorts_whole_area	c6abd1d5ee5a6e75	-	-
@@ -9119,6 +9127,9 @@ gc	(none) rules.known.run.separate-signs-without-value.value	c196f8869a5ab333	-	
 gc	(none) rules.known.run.set-condition.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.set-condition.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.set-condition.value	5588c74498534635	-	-
+gc	(none) rules.known.run.sign-of-zero.evidence	3d9319811ad57ac8	-	-
+gc	(none) rules.known.run.sign-of-zero.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.sign-of-zero.value	df6202236c3491c9	-	-
 gc	(none) rules.known.run.size-error-binary.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.size-error-binary.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.size-error-binary.value	2b5ae7c635c72817	-	-
@@ -9512,6 +9523,7 @@ gc	(none) rules.run.shares_sort_return	9697c4fe52570ad1	-	-
 gc	(none) rules.run.shown	2b5e63b1586baaec	-	-
 gc	(none) rules.run.shows_native_integers	1c838d37962d7bc8	-	-
 gc	(none) rules.run.shows_stop_text	1c838d37962d7bc8	-	-
+gc	(none) rules.run.sign_of_zero	87e48718e06f31b8	-	-
 gc	(none) rules.run.sort_sets_status	9697c4fe52570ad1	-	-
 gc	(none) rules.run.sorts_tables_by_collation	1c838d37962d7bc8	-	-
 gc	(none) rules.run.sorts_whole_area	1c838d37962d7bc8	-	-
@@ -10934,6 +10946,9 @@ iso	(none) rules.known.run.separate-signs-without-value.value	8b47889f52b42aa9	-
 iso	(none) rules.known.run.set-condition.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.set-condition.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.set-condition.value	470bd780e65d82bd	-	-
+iso	(none) rules.known.run.sign-of-zero.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.sign-of-zero.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.sign-of-zero.value	a88528b8566fb879	-	-
 iso	(none) rules.known.run.size-error-binary.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.size-error-binary.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.size-error-binary.value	5d0ebfde2b31b661	-	-
@@ -11327,6 +11342,7 @@ iso	(none) rules.run.shares_sort_return	b2ca184bc4398399	-	-
 iso	(none) rules.run.shown	79f7860510378625	-	-
 iso	(none) rules.run.shows_native_integers	0072fde69a35dad5	-	-
 iso	(none) rules.run.shows_stop_text	0072fde69a35dad5	-	-
+iso	(none) rules.run.sign_of_zero	a49de898575a4db1	-	-
 iso	(none) rules.run.sort_sets_status	0072fde69a35dad5	-	-
 iso	(none) rules.run.sorts_tables_by_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.sorts_whole_area	b2ca184bc4398399	-	-

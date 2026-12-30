@@ -242,7 +242,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         out, "rules.run.", Run, before.map(|b| &b.run), &after.run;
         precision division_by_zero remainder first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves has_big_endian_binaries decimal_size_errors binary_size_errors
-        bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
+        bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves sign_of_zero length_digits
         has_binary_floats rounds_moved_floats shown shows_native_integers only_moves_fill_groups shows_stop_text display_has_exceptions markup_is_gnucobol all_suppressed_is_null
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase evaluates_string_once
         sets_varying_to_index occurs_count negates_relations sets_like_value performs_left initialize_depending accepts_numbers externals_can_be_shorter external_records_have_case by_value is_little_endian pointers objects

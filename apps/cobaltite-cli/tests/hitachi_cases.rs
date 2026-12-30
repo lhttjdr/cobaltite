@@ -227,6 +227,12 @@ fn hitachi_cases() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The run of a program, with what was told when it was made: a point which is accepted before the program runs has its warning there.
+fn after(made: Output, mut run: Output) -> Output {
+    run.stderr.splice(0..0, made.stderr);
+    run
+}
+
 /// What is wrong with a case in the three ways, with one dialect.
 fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: &NotYet) -> Vec<String> {
     let folders = ["r", "c", "j"].map(|f| here.join(f));
@@ -258,20 +264,21 @@ fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: 
         let made = cobaltite("compile", &args, compiled).args(native).args(["-o", "program"]).output().unwrap();
         // What run refuses before anything is executed, compile refuses too.
         let done = match made.status.success() {
-            true => Command::new(compiled.join("program")).current_dir(compiled).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap(),
+            true => after(made, Command::new(compiled.join("program")).current_dir(compiled).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap()),
             false => made,
         };
         judge(1, &done, Some(&ran));
     }
     let mut done = cobaltite("java", &args, java).args(["-o", "."]).output().unwrap();
     if done.status.success() {
+        let made = done;
         let files: Vec<String> = java_files(java).into_iter().filter(|n| !runtime.join(n).exists()).collect();
         let classes = std::env::join_paths([java.as_path(), runtime]).unwrap();
         done = javac(java, Some(runtime), &files);
         if done.status.success() {
             let mut c = Command::new("java");
             c.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M");
-            done = c.current_dir(java).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap();
+            done = after(made, c.current_dir(java).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap());
         }
     }
     judge(2, &done, Some(&ran));
@@ -297,4 +304,60 @@ fn every_row_has_its_programs() {
         }
     }
     assert_eq!(told, marked);
+}
+
+/// A run with a program of IBM and one of Micro Focus: whether zero keeps the minus sign goes by the program with the statement
+/// (HRLHLHDPF60RS005), also when the other one has come back. A program of Micro Focus cannot call one of another dialect, as the size of
+/// its system area is not known. The programs are those of docs/using/other-results.md, the same in the three languages.
+#[test]
+fn the_sign_of_zero_in_a_run_of_two_dialects() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ];
+    let [english, others @ ..] = pages.map(|p| {
+        let blocks = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string());
+        let ours: Vec<String> = blocks.filter(|b| b.contains("CUTMF")).collect();
+        <[String; 4]>::try_from(ours).unwrap()
+    });
+    assert!(others.iter().all(|o| *o == english));
+    let [settings, ibm, micro_focus, shown_by_run] = &english;
+    const NOT_TOGETHER: &str = "not supported when compiling: programs which are compiled with different rules for CALL";
+    assert!(pages.iter().all(|p| p.contains(NOT_TOGETHER)));
+    // The same MOVE of the program of IBM once more, after the CALL.
+    let statements = &ibm[ibm.find("           MOVE B TO A").unwrap()..ibm.find("           CALL").unwrap()];
+    let twice = ibm.replace("           CALL 'CUTMF'\n", &format!("           CALL 'CUTMF'\n{statements}"));
+    assert_ne!(twice, *ibm);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-dialects-{}", std::process::id()));
+    let of = |command: &str, folder: &Path, sources: [&str; 2]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--project", "."]).args(sources).current_dir(folder).stdin(Stdio::null());
+        c
+    };
+    let sources = ["CUTIBM.cbl", "CUTMF.cbl"];
+    for (name, first, expected) in [("guide", ibm, shown_by_run.clone()), ("again", &twice, format!("{shown_by_run}CUTIBM: PLUS\n"))] {
+        let folder = work.join(name);
+        fs::create_dir_all(folder.join("j")).unwrap();
+        fs::write(folder.join("cobaltite.toml"), settings).unwrap();
+        sources.iter().zip([first, micro_focus]).for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+        let mut all = vec![of("run", &folder, sources).output().unwrap()];
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(options) => {
+                // Such programs are not compiled together, as they find each other by different rules.
+                let made = of("compile", &folder, sources).args(options).args(["-o", "program"]).output().unwrap();
+                assert!(!made.status.success() && String::from_utf8_lossy(&made.stderr).contains(NOT_TOGETHER), "{}", shown(&made));
+            }
+        }
+        let made = of("java", &folder, sources).args(["-o", "j"]).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let made = javac(&folder.join("j"), None, &java_files(&folder.join("j")));
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "Cutibm"]).current_dir(folder.join("j")).stdin(Stdio::null()).output().unwrap());
+        for o in all {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout) == expected, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

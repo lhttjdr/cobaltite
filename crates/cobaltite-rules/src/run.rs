@@ -94,6 +94,17 @@ pub enum StringOperands {
     NoPartsAnyPointer,
 }
 
+/// Whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of USAGE DISPLAY or COMP-3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SignOfZero {
+    /// Zero has no sign.
+    Dropped,
+    /// It keeps the sign by every statement. [MF] Whether it is negative for an edited item no page tells (UAR022).
+    Kept,
+    /// It keeps the sign by MOVE; for an arithmetic statement no page settles it (URR071). An edited item takes it as zero.
+    KeptByMove,
+}
+
 /// Which digits an intermediate result has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Precision {
@@ -822,6 +833,8 @@ const SELDOM_NEEDED: Run = Run {
     // COMP-5 items, and BINARY, COMP and COMP-4.
     wraps_binaries: Some(false),
     has_big_endian_binaries: Some(true),
+    // A number below zero which is cut to zero, where the program looks at the bytes.
+    sign_of_zero: Some(SignOfZero::Dropped),
     // STOP with a literal.
     shows_stop_text: Some(true),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
@@ -1181,6 +1194,10 @@ run_rules! {
     /// A MOVE from a numeric item of USAGE DISPLAY to another one: the number, which `invalid-zoned` reads,
     /// or the characters, aligned by the point, as GnuCOBOL moves them.
     zoned_moves: ZonedMoves = "zoned-moves", |v| choice(v, &[("by-value", ZonedMoves::ByValue), ("by-characters", ZonedMoves::ByCharacters)]);
+    /// See [`SignOfZero`]. GnuCOBOL keeps it in a MOVE between items of USAGE DISPLAY by `zoned-moves`, which is asked before.
+    sign_of_zero: SignOfZero = "sign-of-zero", |v| {
+        choice(v, &[("dropped", SignOfZero::Dropped), ("kept", SignOfZero::Kept), ("kept-by-move", SignOfZero::KeptByMove)])
+    };
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

@@ -206,7 +206,7 @@ pub(crate) fn special_operation_places<'a>(operation: &'a Operation) -> Option<V
 
 /// The same for the ends of blocks which HOSTFD refuses at lowering: EXEC CICS, EXEC DLI, INVOKE and an event of
 /// XML PARSE.
-fn special_end_places<'a>(end: &'a End) -> Option<Vec<&'a Place>> {
+pub(crate) fn special_end_places<'a>(end: &'a End) -> Option<Vec<&'a Place>> {
     let mut out: Vec<&'a Place> = Vec::new();
     match end {
         End::Cics { command, .. } => {

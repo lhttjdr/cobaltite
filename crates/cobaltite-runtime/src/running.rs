@@ -7,10 +7,12 @@
 //! statement reads in characters.
 
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
+use cobaltite_rules::SignOfZero;
 
 thread_local! {
     static POLICIES: std::cell::RefCell<Vec<Policy>> = const { std::cell::RefCell::new(Vec::new()) };
     static COMMAS: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
+    static SIGNS_OF_ZERO: std::cell::RefCell<Vec<SignOfZero>> = const { std::cell::RefCell::new(Vec::new()) };
     static RUNNING: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -28,6 +30,16 @@ pub fn set_commas(commas: Vec<bool>) {
 /// Whether the running program has DECIMAL-POINT IS COMMA, for what a statement reads in characters.
 pub(crate) fn comma_is_point() -> bool {
     COMMAS.with(|c| c.borrow().get(RUNNING.with(|r| r.get())).copied().unwrap_or(false))
+}
+
+/// For each program of the run what becomes of the sign of a number which is cut to zero, before the run starts.
+pub fn set_signs_of_zero(signs: Vec<SignOfZero>) {
+    SIGNS_OF_ZERO.with(|s| *s.borrow_mut() = signs);
+}
+
+/// That for the running program.
+pub(crate) fn sign_of_zero() -> SignOfZero {
+    SIGNS_OF_ZERO.with(|s| s.borrow().get(RUNNING.with(|r| r.get())).copied().unwrap_or(SignOfZero::Dropped))
 }
 
 /// The program, by its index in the run, whose statement is executed from now on.
@@ -99,5 +111,18 @@ mod tests {
         set_running(0);
         assert!(!comma_is_point());
         set_commas(Vec::new());
+    }
+
+    /// The sign of a zero goes by the program with the statement, and not by the first one of the run (HRLHLHDPF60RS005; 3021-3-602-50,
+    /// p. 837).
+    #[test]
+    fn the_running_program_has_the_sign_of_zero() {
+        assert_eq!(sign_of_zero(), SignOfZero::Dropped);
+        set_signs_of_zero(vec![SignOfZero::Dropped, SignOfZero::Kept]);
+        assert_eq!(sign_of_zero(), SignOfZero::Dropped);
+        set_running(1);
+        assert_eq!(sign_of_zero(), SignOfZero::Kept);
+        set_running(0);
+        set_signs_of_zero(Vec::new());
     }
 }

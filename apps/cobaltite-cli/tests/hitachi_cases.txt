@@ -596,6 +596,777 @@ stop run.
 --- out
 --- told there is no rule for run.stop-with-text
 --- silent 3021-3-602-50
+=== HIT-020a MOVE keeps the minus sign of a number cut to zero, seen by REDEFINES and the group (3021-3-602-50, p. 838, example 2)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+procedure division.
+move b to a
+if r = x'30303070' display 'redefined' end-if
+display g
+stop run.
+--- out
+redefined
+000p
+--- silent URR071
+=== HIT-020b the same seen by reference modification, which Java does not take of a number
+--- status 0 run yes compiled yes java read
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+procedure division.
+move b to a
+if a(4:1) = 'p' display 'part' end-if
+stop run.
+--- out
+part
+=== HIT-021 the same to COMP-3 (3021-3-602-50, p. 838, note (c))
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(3) comp-3.
+01 r redefines g pic x(2).
+procedure division.
+move b to a
+if r = x'000D' display 'sign' end-if
+if g = x'000D' display 'group' end-if
+stop run.
+--- out
+sign
+group
+=== HIT-023 the decimals are cut: a literal, and an item with decimals (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9v9 value -0.4.
+01 g.
+05 a pic s9(4).
+procedure division.
+move -0.4 to a display g
+move zero to a display g
+move b to a display g
+stop run.
+--- out
+000p
+0000
+000p
+=== HIT-024 such a zero is 0 as a number (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 a pic s9(4).
+01 e pic -(4)9.
+procedure division.
+move b to a
+if a = 0 display 'equal' end-if
+if a < 0 display 'below' end-if
+if a is negative display 'negative' end-if
+if a is zero display 'zero' end-if
+if a is numeric display 'numeric' end-if
+add 1 to a
+move a to e display e
+stop run.
+--- out
+equal
+zero
+numeric
+    1
+=== HIT-025 and in an edited item (ISO/IEC FCD 1989:2001, pp. 330 and 331)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+01 e1 pic -(4)9.
+01 e2 pic +9(4).
+01 e3 pic 9(4)cr.
+procedure division.
+move b to a
+move a to e1 e2 e3
+display e1 '.' e2 '.' e3 '.'
+move b to e1
+display e1 '.'
+stop run.
+--- out
+    0.+0000.0000  .
+    0.
+=== HIT-026 moved on: with its sign to an item which has one, without to the others (ISO/IEC FCD 1989:2001, p. 484)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+01 g2.
+05 a2 pic s9(4).
+01 g3.
+05 a3 pic 9(4).
+01 x pic x(4).
+procedure division.
+move b to a
+move a to a2 a3 x
+display g2 ' ' g3 ' ' x
+stop run.
+--- out
+000p 0000 0000
+=== HIT-027 a result of arithmetic which is cut to zero, and the bytes are looked at (3021-3-602-50, p. 838, example 1 and its note)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-028 the same, accepted: the sign is kept, and one warning (3021-3-602-50, p. 838, example 1)
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR071
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+compute a = b - 0.1
+display g
+compute a = b - 0.2
+if r = x'30303070' display 'sign' end-if
+stop run.
+--- out
+000p
+sign
+--- told URR071
+=== HIT-029 the same, where only the number is used (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 a pic s9(4) value 7.
+01 e pic -(4)9.
+procedure division.
+compute a = b - 0.1
+if a = 0 display 'zero' end-if
+add 2 to a
+move a to e display e
+stop run.
+--- out
+zero
+    2
+--- silent URR071
+=== HIT-030a ADD (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 0.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+add -0.4 to a
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-030b SUBTRACT (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 0.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+subtract 0.4 from a
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-030c MULTIPLY (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 1.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+multiply b by -0.1 giving a
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-030d the step of PERFORM VARYING (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+perform varying a from 1 by -1.4 until a < -9
+continue
+end-perform
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-030e ROUNDED (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+compute a rounded = b - 0.4
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-031a the digits in front are cut, without ON SIZE ERROR (3021-3-602-50, pp. 459, 460 and 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+compute a = b - 10000
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-031b with ON SIZE ERROR the item keeps its value, so nothing is asked (3021-3-602-50, pp. 459 and 460)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+compute a = b - 10000 on size error display 'too large' end-compute
+display g
+stop run.
+--- out
+too large
+0007
+--- silent URR071
+=== HIT-032 two receivers: only the bytes of one are looked at, and the other becomes zero
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9v9 value -0.4.
+01 g.
+05 a pic s9(4) value 7.
+01 c pic s9(4) value 0.
+procedure division.
+add b to a c
+display g
+if c = 0 display 'zero' end-if
+stop run.
+--- out
+0006
+zero
+--- silent URR071
+=== HIT-033a a receiver in a table
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 i pic 9 value 2.
+01 g.
+05 a pic s9(4) occurs 3 value 7.
+procedure division.
+display 'before'
+compute a(i) = b - 0.1
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-033b a receiver in a GLOBAL record
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g global.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+if a = 0 display 'zero' end-if
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-033c moved to a group
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+01 g2.
+05 x pic x(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+move a to g2
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-033d moved to another item with a sign
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+01 s pic s9(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+move a to s
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-033e seen through the redefinition of its group
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+01 r redefines g pic x(4).
+01 x pic x(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+move r to x
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-034 MOVE ZEROS to the group
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+procedure division.
+move b to a
+display g
+move zeros to g
+display g
+stop run.
+--- out
+000p
+0000
+=== HIT-035a the other dialects as before: Micro Focus keeps the sign by each statement
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to a
+display 'move ' g
+move b to c
+if hx = x'000D' display 'packed minus' end-if
+if hx = x'000C' display 'packed plus' end-if
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 000p
+packed minus
+compute 000p
+=== HIT-035b IBM drops it
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to a
+display 'move ' g
+move b to c
+if hx = x'000D' display 'packed minus' end-if
+if hx = x'000C' display 'packed plus' end-if
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 0000
+packed plus
+compute 0000
+=== HIT-035c RM/COBOL drops it; Java refuses its signs
+--- status 0 run yes compiled yes java read
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to a
+display 'move ' g
+move b to c
+if hx = x'000D' display 'packed minus' end-if
+if hx = x'000C' display 'packed plus' end-if
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 000{
+packed plus
+compute 000{
+=== HIT-035d GnuCOBOL keeps it where an item of USAGE DISPLAY is moved to another one; Java does not, as before
+--- status 0 run yes compiled yes java read
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to a
+display 'move ' g
+move b to c
+if hx = x'000D' display 'packed minus' end-if
+if hx = x'000C' display 'packed plus' end-if
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 000p
+packed plus
+compute 0000
+=== HIT-037 USAGE INDEX whose bytes are compared (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 j usage index.
+01 r redefines g pic x(4).
+procedure division.
+display 'not reached'
+if r = low-values display 'low' end-if
+stop run.
+--- out
+--- told m.cbl:6:1: not supported: J has USAGE INDEX, and the program looks at its bytes, whose form no page tells (3021-3-602-50, p. 824, names only BINARY, COMP and COMP-4)
+=== HIT-038 USAGE INDEX in a group which is moved: valid, not yet (ISO/IEC FCD 1989:2001, p. 484)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+01 g.
+05 j usage index.
+01 h.
+05 k usage index.
+procedure division.
+display 'not reached'
+set i to 2 set j to i
+move g to h
+set i to k display e(i)
+stop run.
+--- out
+--- told not supported: J has USAGE INDEX, and the program looks at its bytes
+=== HIT-039a a rule file without the key: MOVE to fewer digits, and the group is displayed
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+display 'not reached'
+move b to a
+display g
+stop run.
+--- out
+--- told m.cbl:10:1: it is not known how user executes this: there is no rule for run.sign-of-zero
+=== HIT-039b the same without a look at the bytes
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 a pic s9(4).
+procedure division.
+move b to a
+if a = 0 display 'zero' end-if
+stop run.
+--- out
+zero
+=== HIT-040a MOVE to an item with SIGN LEADING (3021-3-602-50, p. 837; SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4) sign leading.
+procedure division.
+move b to a
+display g
+stop run.
+--- out
+p000
+=== HIT-040b MOVE to an item with SIGN LEADING SEPARATE (3021-3-602-50, p. 837; SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4) sign leading separate.
+procedure division.
+move b to a
+display g
+stop run.
+--- out
+-0000
+=== HIT-040c MOVE to an item with SIGN TRAILING SEPARATE (3021-3-602-50, p. 837; SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4) sign trailing separate.
+procedure division.
+move b to a
+display g
+stop run.
+--- out
+0000-
+=== HIT-041a SIGN LEADING (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) sign leading value 7.
+procedure division.
+display 'before'
+compute a = b - 0.1
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-041b SIGN SEPARATE (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) sign trailing separate value 7.
+procedure division.
+display 'before'
+compute a = b - 0.1
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
+=== HIT-041c a MOVE to a group is the only use of it (3021-3-602-50, p. 838)
+--- status stops run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 a pic s9(4) value 7.
+01 g pic x(4).
+01 h.
+05 x pic x(4).
+procedure division.
+display 'before'
+compute a = b - 0.1
+move a to h
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071 
 === HIT-056 STOP with a literal (3021-3-602-50, p. 225)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -609,6 +1380,70 @@ display 'on'
 stop run.
 --- out
 --- told there is no rule for run.stop-with-text (3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN)
+=== HIT-059a a negative number with SIGN LEADING (SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4) sign leading value -12.
+05 b pic s9(4) sign leading.
+procedure division.
+move a to b
+display g
+stop run.
+--- out
+p012p012
+=== HIT-059b a negative number with SIGN LEADING SEPARATE (SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4) sign leading separate value -12.
+05 b pic s9(4) sign leading separate.
+procedure division.
+move a to b
+display g
+stop run.
+--- out
+-0012-0012
+=== HIT-059c a negative number with SIGN TRAILING SEPARATE (SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4) sign trailing separate value -12.
+05 b pic s9(4) sign trailing separate.
+procedure division.
+move a to b
+display g
+stop run.
+--- out
+0012-0012-
+=== HIT-059d a negative number with SIGN TRAILING (SORT manual NTSO0086)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4) sign trailing value -12.
+05 b pic s9(4) sign trailing.
+procedure division.
+move a to b
+display g
+stop run.
+--- out
+001r001r
 === HIT-068a STOP with a literal of the other dialects: shown, and the program goes on at the end of the standard input
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF GC
@@ -637,3 +1472,26 @@ stop run.
 --- out
 HALT
 on
+=== HIT-171 a program compiled with -MinusZero (3021-3-602-50, p. 838)
+--- status 0 run yes compiled yes java yes
+--- rule sign-of-zero = 'dropped'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+01 z pic s9(4) value 0.
+procedure division.
+move b to a
+if r = x'30303030' display 'move' end-if
+compute a = z - 0.1
+if r = x'30303030' display 'compute' end-if
+stop run.
+--- out
+move
+compute
+--- silent URR071

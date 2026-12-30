@@ -39,6 +39,8 @@ invalid-zoned = "error"
 # Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
 # the two values of zoned-moves move the same.
 zoned-moves = "by-value"
+# A number below zero which is cut to zero has no sign.
+sign-of-zero = "dropped"
 length-digits = 9
 floating-point = "hexadecimal"
 # No page tells whether the digits which do not fit are rounded.
