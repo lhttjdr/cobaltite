@@ -53,20 +53,8 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - The item of DEPENDING ON is an implicit read where the group is used (`counts.rs`; HRLHLHPDF40F; DFL-064, 204, 603 to 606, 618, 619, 625, JOD-035), also for its length. `NOODOSLIDE` counts a group with something behind the table as always of the greatest length; the graph has the read there too, as the same page has the other rule beside it, so there can be one too much and none too little (`defect`: DFL-954). `check` does not look at implicit uses.
 - The subscript ALL stands for the occurrences of the table at its place, so the item of that table is read, and of no other one (`all_of` in `counts.rs`; HRLHLHPDF791; IBM SC27-8713-03, p. 503; DFL-933 to 938): `PE(ALL 2)` reads the count of the outer table, `PE(1 ALL)` does not. It goes by the subscript and not by the function, whose rules `run` has. In JSON GENERATE and PARSE of Micro Focus a table without its last subscript is the same (DFL-939). An element which has a table itself reads the count of that one, for its length (DFL-940).
 - An item behind a table with DEPENDING ON is where the count puts it, with ODOSLIDE and for IBM (`placing` in `counts.rs`; HRLHLHPDF40F; IBM SC27-8713-03, p. 206), so each use of it but for its length reads the count, implicitly: a write, an address which is given, and what a clause names, too (DFL-941, 942, 944, 947, 949). So does an element of a table whose elements have such a table, for the distance between them (DFL-945, 946). It is asked where `layout` says that items move (`moves_what_follows`), so not with NOODOSLIDE (DFL-943), and also for GnuCOBOL with the rules of IBM (DFL-948). Where the rules do not tell it (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL without `-std`) the read is there too. That is ours: what is not known must not lose an edge (DFL-953). A redefinition is counted from the item which it redefines (DFL-950 to 952). Below level 01 that item cannot have such a table (HRLHLHPDF40K; IBM SC27-8713-03, p. 226), but `check` does not say so.
-- **A new count moves what is behind the table, so the bytes of one name are those of another one before it** (DFL-993 to 1011, 1028 to 1031, 1035 to 1041; Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F: "The data these items contain can be lost"). See [An item which the count moves](#an-item-which-the-count-moves-dfl-993-to-1011-1028-to-1031-1035-to-1041).
+- **A new count moves what is behind the table, so the bytes of one name are those of another one before it** (DFL-993 to 1011, 1028 to 1031, 1035 to 1049; Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F: "The data these items contain can be lost"). See [An item which the count moves](#an-item-which-the-count-moves-dfl-993-to-1011-1028-to-1031-1035-to-1049).
 - A write of a group whose tables an item outside counts is two pieces: up to the least number of occurrences it surely gives a value, behind that it may not (`counted_from_outside`, `counted_from` in `pieces.rs`; DFL-768). With the item in the group it is one write (DFL-769).
-- **SORT and MERGE and the items which clauses of their files name** (`Finder::role`; DFL-1021 to 1023, 1032 to 1034). It goes by the clause of the statement which names the file, and by the item. The arms ask for each of these pairs, without `_`:
-
-  | Item of the file | USING | GIVING | INPUT or OUTPUT PROCEDURE |
-  | --- | --- | --- | --- |
-  | RECORD VARYING of the SD | none: "regardless of the contents" | `MaySet`: undefined after a SORT or MERGE "for which the GIVING phrase is specified" | none: RELEASE reads it and RETURN sets it |
-  | RECORD VARYING of the file | `MaySet`: undefined "upon completion" | none: "regardless of the contents"; `Read` for IBM and with the rule `sort.records = "whole-area"` of GnuCOBOL | |
-  | RELATIVE KEY | `MaySet`: undefined after it | `MaySet`: 1, 2 and so on; then undefined, for IBM the last record | |
-  | RECORD KEY, ALTERNATE RECORD KEY | none: the records are read in sequence | `Read`, as in WRITE | |
-  | LINAGE | none | `Read`, as in OPEN OUTPUT | |
-
-  With USING and OUTPUT PROCEDURE, or INPUT PROCEDURE and GIVING, each phrase has its own column. Pages: HRLHLHPDFC04, HRLHLHPDFA01, HRLHLHPDF40E; ISO/IEC FCD 1989:20xx (2010), SORT and MERGE, with the same words, for the dialects without a page here. IBM has other words: GIVING writes each record "as if a WRITE statement without any optional phrases had been executed", whose length is that of the item, and the relative key then "indicates the last record returned" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 188, 453). For USING it says only that the records are read (p. 452), so the items get what READ gives them.
-- **`any` means one of four things**: the address of the item is used; the called program, method or section decides; the page of the statement does not say what it does with an item which a clause names; or nobody has decided the place, and then the statement has `form` in `unknown` ([reads.md](reads.md#form)).
 - What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
 - What `check` refuses is still exported, so the graph tells it. A dereference without known storage reads its pointer (`Program::unknown_dereferences`, `pointer`). A refused FDCLEAR makes the WRITE one which may clear (`Program::may_clear`, `option`). All other refused options are on the program (`refused_options`).
@@ -78,8 +66,6 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - `SELF::N` is the item N of the object, not one of the method with the same name (`Resolver::member_of_own`; DFL-524 to 543); the name of a method or a property of the object comes first. What `::` is applied to and its subscripts are read, whatever is done with the member. An argument of a method, `OB::M(A)`, is that of the same INVOKE and the invocation need not say how it is taken (HRLHLHCLANU045F009, GUID-6B8BB4BF): `Any` with `in_out`, unless BY VALUE, BY CONTENT or in an expression (`Finder::is_method_argument`; DFL-535, 552 to 555).
 - `C::N`, `N OF C` and `TYPE C::N` in the class C are its STATIC item or its level 78 (`Resolver::static_of_class`; HRLHLHCLANU911, GUID-CF8F85BD; DFL-540, 544 to 547). In another class or a program of the same file they are found if they are PUBLIC or INTERNAL, or PROTECTED for a class which inherits (`Resolver::open_static_of`; GUID-1DFADC8F; DFL-549, 564 to 567, 570); a private one is told as `member`. An item without STATIC is not named so, and `check` says that it is not defined (DFL-548). A method or property of that name in the class or its CLASS-OBJECT paragraph comes first, wherever the statement is (`Resolver::has_statements`; DFL-558, 559), and so does an item with the name of the class (DFL-561). `N OF C` for a method N is told as `member`: only after `::` it is taken as invoked. `run` refuses a reference modifier or a condition-name after the name of the class (`Lowerer::is_member`), and the name of the class before an item of the CLASS-OBJECT or OBJECT paragraph, of which each class which inherits, or each object, has its own (`Lowerer::one_for_the_class`).
 - GETTER and SETTER of a property are entered each on its own, as the methods of a class are (`find_divisions` in `flow.rs`; DFL-518, 536 to 538, 542).
-- **WAIT names an item** (DFL-1014, 1015; HRLHLHPDFC0D). `threadPointer` and `eventPointer` of `Cobol.kg` are a `qualifiedDataName` and no longer a word alone, so that the resolver knows the name and it can be qualified and subscripted. A name which is not defined is told by `check`. The resolver needs nothing else.
-- The accesses of statements with one line in `decided`, each by its page: DFL-1012 to 1020, 1024. The arms are listed in [reads.md](reads.md#the-arms-which-are-new).
 - A command goes to the label of HANDLE ABEND also with RESP, and each command with a condition does: the program which LINK starts may abend, and so may the command (SC34-7401-00, p. 372). An edge from each statement for a program check would make a block of each statement, so those are told by `abend` instead.
 - A CALL has no edge to the labels: the called program has its own (CBLPSHPOP, SC34-7401-00, p. 27), or its condition is an error.
 - RETURN-CODE is no item of the source, so `check`, `lint`, the run and `flow-trace` have none; `add_return_code` gives the model of a graph one, as the last item of the outermost program and with GLOBAL, so that no other id changes and `shared.rs` follows it through contained programs (DFL-588); for Micro Focus as the last one of each program, and not GLOBAL (DFL-634); that of a class is GLOBAL, for its methods (DFL-821). Only where it is named: a vertex for each program with a CALL would tell nothing. A CALL is a write which ends the earlier ones, whatever program it goes to (DFL-586 to 602): the rule is of the CALL, in each dialect. In a contained program it may keep, as what that writes is the same register.
@@ -223,7 +209,7 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 
 **What `check` and `lint` say otherwise**: DFL-866 to 879. False remarks which go: DAT003 for the item of INVOKE ... AS and what shares its storage, also through a CALL; CAL002 for a program which the item no longer names; DAT001 for SQLN and DAT003 for the fields of an SQLDA without a colon. New ones: DAT002 instead of DAT003 where the item is used before; CAL001; "DA is not defined" for an SQLDA without a colon. No program runs otherwise, compiled or in Java: the lowering does not ask for these accesses, and what `run` refuses it refuses with the same words.
 
-### An item which the count moves (DFL-993 to 1011, 1028 to 1031, 1035 to 1041)
+### An item which the count moves (DFL-993 to 1011, 1028 to 1031, 1035 to 1049)
 
 With `T OCCURS 2 TO 5 DEPENDING ON N` and TAIL behind it, `MOVE 2 TO N` puts TAIL where T(3) and T(4) were. TAIL then shows what was written to them, and T(3) later shows what was written to TAIL.
 
@@ -241,8 +227,23 @@ With `T OCCURS 2 TO 5 DEPENDING ON N` and TAIL behind it, `MOVE 2 TO N` puts TAI
 
 | The statement | The write of an item | The read of an item |
 | --- | --- | --- |
-| MOVE, SET, INITIALIZE and arithmetic: the receivers one after the other as they are written (p. 298) | the item stands before the count: in `before`, as `MOVE 4 TO TAIL N`. Behind it: in `after`, as `MOVE 4 TO N TAIL` | in `after` only for a receiver which is read as well and stands behind the count: `ADD 1 TO N TAIL`. A sender is read first: `MOVE TAIL TO N Y` |
-| each other one: CALL, READ INTO, UNSTRING, STRING, ACCEPT, SQL, SORT | in both: the pages do not give the order in each case, or the place is found before | not in `after`: what is passed or sent is found before the statement changes anything |
+| MOVE, SET, INITIALIZE and arithmetic without CORRESPONDING: the receivers one after the other as they are written (p. 298) | the item stands before the count: in `before`, as `MOVE 4 TO TAIL N`. Behind it: in `after`, as `MOVE 4 TO N TAIL` | what they send is read once, before: not in `after` (`MOVE TAIL TO N Y`, `COMPUTE N Y = TAIL + 1`). A receiver which is read as well: in `after` if it stands behind the count (`ADD 1 TO N TAIL`) |
+| CALL and INVOKE; WRITE, REWRITE and RELEASE FROM; XML and JSON GENERATE; EXEC SQL, CICS and DLI | in both | not in `after`: the place of what is passed or sent is found before anything changes |
+| **each other one** | in both | in `after` |
+
+**So a statement is in both sets unless it is on this list.** `order_of` has the list as a match over the rules of the statements, and what it does not name is both: an edge too much, and none too little. These read again after a change of their own, or no page says that they do not:
+
+| Statement | What it reads after its change | Row |
+| --- | --- | --- |
+| SEARCH ... VARYING N | the conditions of WHEN, in each round. They are at the node of the SEARCH, and no way leads round | DFL-1042 |
+| MOVE, ADD and SUBTRACT CORRESPONDING | the sender of a later pair; "as if each pair were referenced in a separate statement". The count and the item are not named, so the order of the names tells nothing | DFL-1043, 1047 |
+| INSPECT TALLYING N ... REPLACING | the item, for the second part | DFL-1044 |
+| PERFORM VARYING N ... AFTER J FROM TAIL | FROM and BY of what is after AFTER, at the node of the statement. UNTIL has a node of its own, and so has what a round adds: the walk has them | DFL-1045 |
+| INITIALIZE ... REPLACING NUMERIC BY TAIL, THEN TO | the value for each receiver in turn | DFL-1046 |
+| STRING and UNSTRING with N as POINTER, COUNT, TALLYING or a target | what comes behind it in the statement | DFL-1048 |
+| ACCEPT of several items, READ and RETURN INTO, SORT, EXAMINE and all others | not looked at one by one | |
+
+SEARCH ALL sets only an index, which is no count, and it has no VARYING.
 
 A node in a loop is in both sets by the walk, whatever this table says.
 
@@ -312,9 +313,8 @@ Not yet, with the rows (`defect`) which show each:
 - An item STATIC of a class of another file, `TYPE C::N`, is told as `member` (DFL-568), and so is one which a class inherits, by the name of that class (DFL-575).
 - A sum counter of a report is no item, so what it takes from its addends and where it is shown is not in the graph. USE BEFORE REPORTING is told as `use-reporting`.
 - A new count moves what is behind the table: the edges come from what was written to these bytes, and none from the write of the count to the item. Rooms and not places are compared, so an edge can be there which no values of the count give. For GLOBAL and EXTERNAL storage the order of the statements is not looked at.
+- A name in a statement of which nobody has decided what it does with it is `any`, as after RETRY, WAIT, ON and CHAIN, and so are the items which clauses name for SORT and MERGE: not yet. WRITE FILE and REWRITE FILE of GnuCOBOL do not name the record, and ON EXCEPTION of ACCEPT in RM/COBOL has `read` where it is a write: not yet.
 - USE FOR DEBUGGING: not yet. What its section reads and sets reaches nothing, and the statements which perform it do not tell it.
-- WRITE FILE and REWRITE FILE of GnuCOBOL do not name the record: told as `form`.
-- About 260 places of names in the grammar have no answer yet, and neither has a name in text which the grammar skips: told as `form` ([reads.md](reads.md#each-place-of-a-name-in-the-grammar)).
 - For IBM a group which gets a value, has its count in it and is followed by an item has the length by the count (SC27-8713-03, p. 206): the graph has the greatest length there too, so the read of the count lacks (`depending-on` of `known.tsv`, EXEC DLI).
 - FREE of a locator or SQL-ROWID is `any`: no edge ends there. DESCRIBE TABLE and PROCEDURE, and CALL ... USING DESCRIPTOR are not in the grammar.
 - Options of CICS which are not in the reference: those of SET and some of INQUIRE stay `any`.
