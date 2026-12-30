@@ -454,3 +454,7 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1127, valid: Java code moved into a lambda: try the statement in a PERFORM VARYING whose item only the loop uses, with an index-name and AFTER (a Java local must be final there).
 - 2026-12-30 T1171, valid: a rule "no source unit begins here": every alternative of `sourceUnit` in the grammar, and a program without any heading (Micro Focus).
 - 2026-12-30 T1171, claim: an error made silent "because another check tells it": try a mistake in a data entry as well as in a statement, and compare the status.
+- 2026-12-30 T0948, reader: "undefined bytes are found anyway": the marks follow only files with a record shorter than the area (`tracks`). Try one description and a short record, with COMP: DISPLAY digits stop by luck, binary gives a number.
+- 2026-12-30 T0702, reader: an existing mechanism used for another dialect: search what else its presence means (`one_path.is_some()`, Java `microFocus`) before it is given to that dialect.
+- 2026-12-30 T1070, valid: a limit of digits: ask each intermediate number (quotient, product, difference), not only the one the task names.
+- 2026-12-30 T1127, claim: a question which is kept is not a stop: for each way in, run the program where the answer is yes. CICS: LINK and XCTL give new WORKING-STORAGE.

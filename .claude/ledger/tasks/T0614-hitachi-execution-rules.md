@@ -5,7 +5,7 @@ short: 日立执行规则
 owner: runtime-engineer
 priority: high
 size: M
-estimate_h: 4
+estimate_h: 7.5
 actual_min: 21
 progress: 0
 batch: 302
@@ -51,3 +51,4 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (a), 2 (a), 4 (a), 5 (a) of the study. 3: a registered point, refused by default as `design.md` says; `unguaranteed` takes `7n`. The refusal comes only where the sign byte is seen (record of a file, redefinition, group move), not for each signed item.
 - 2026-12-30 13:15 pm: study returned (section Feasibility of the study, 8 points). DISPLAY of numbers: a registered point, refused by default, `unguaranteed` prints the digits only, unless the search for pages (running) settles it. Waits for that search.
 - 2026-12-30 13:25 pm: decision 3 closed by pages (NTSO0086, NTSO0442, EY430072): zone 7, no warning. DISPLAY of numbers: registered point, refused by default (`unguaranteed`: unsigned digits only; signed as LEADING SEPARATE, X 541). Variable records: refused, with p. 204 and NTSO0133.
+- 2026-12-30 13:30 pm: decisions: division is the first slice of T1181 (until then refused by name); NOT before >= and <= refused for want of a rule. This task: slices 1, 2a, 2b.

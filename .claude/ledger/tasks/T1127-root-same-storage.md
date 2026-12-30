@@ -2,7 +2,7 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -47,6 +47,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
+- 2026-12-30 13:29 → (open) runtime-engineer (return of 28fa02412)
 - 2026-12-30 13:10 → 2026-12-30 13:23 runtime-engineer (1b: DO CALL of WHENEVER, 13 min; waits for the pool are in it)
 - 2026-12-30 12:34 → 2026-12-30 13:10 runtime-engineer (return of 1a, code of 1b, 36 min; waits for the pool are in it)
 - 2026-12-30 11:01 → 2026-12-30 12:33 runtime-engineer (design corrected, code of 1a, 94 min; waits for the pool are in it)

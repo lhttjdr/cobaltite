@@ -210,3 +210,306 @@ m021.cbl:10:46: not supported: DISPLAY of A, as it is not known what is shown of
 -- run
 000150
 -- compiled
+000150
+-- java
+== m022 MF
+   |        01 A PIC 9(3)V99 COMP-X VALUE 1.5.
+   |            DISPLAY A.
+-- run
+m022.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m022.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m022.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m023c5 MF
+   |        01 A PIC 9(20) COMP-5 VALUE 258.
+   |        01 B PIC X(9) COMP-5 VALUE 258.
+   |            DISPLAY A ' ' B.
+-- run
+000000000000000000258 0000000000000000000258
+-- compiled
+000000000000000000258 0000000000000000000258
+-- java
+== m023 MF
+   |        01 A PIC 9(20) COMP-X VALUE 258.
+   |        01 B PIC X(9) COMP-X VALUE 258.
+   |            DISPLAY A ' ' B.
+-- run
+m023.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m023.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m023.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m024 MF
+   |        01 A PIC S9(3) COMP-X VALUE 1.
+   |            DISPLAY A.
+-- run
+m024.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m024.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m024.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m030 MF
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |        01 B PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 C PIC X COMP-X VALUE 13.
+   |            EXHIBIT NAMED A B C.
+-- run
+m030.cbl:9:26: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m030.cbl:9:26: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m030.cbl:9:26: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m031 MF
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |        01 B PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 C PIC X COMP-X VALUE 13.
+   |            DISPLAY A UPON CONSOLE DISPLAY B UPON SYSERR
+   |            DISPLAY C UPON SYSOUT.
+-- run
+m031.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+m031.cbl:9:43: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+m031.cbl:10:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m031.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+m031.cbl:9:43: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+m031.cbl:10:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m031.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+m031.cbl:9:43: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+m031.cbl:10:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m040 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD DISPSIGN"ROCKET"
+   |        01 A PIC S9(3) VALUE -5.
+   |            DISPLAY A.
+-- run
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET"
+-- compiled
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET"
+-- java
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET"
+== m040 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD DISPSIGN"ROCKET"
+   |        01 A PIC S9(3) VALUE -5.
+   |            DISPLAY A.
+-- run
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+-- compiled
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+-- java
+m040.cbl:1:8: not supported: the option DISPSIGN"ROCKET", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+== m041 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD DISPSIGN"SEP"
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 B PIC S9(3) COMP-3 VALUE -5.
+   |            DISPLAY A ' ' B.
+-- run
+-005 -005
+-- compiled
+-005 -005
+-- java
+m041.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m041.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m041.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m041 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD DISPSIGN"SEP"
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 B PIC S9(3) COMP-3 VALUE -5.
+   |            DISPLAY A ' ' B.
+-- run
+m041.cbl:1:8: not supported: the option DISPSIGN"SEP", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+m041.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m041.cbl:1:8: not supported: the option DISPSIGN"SEP", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+m041.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m041.cbl:1:8: not supported: the option DISPSIGN"SEP", which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there
+m041.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m042 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 B PIC S9(3) COMP-3 VALUE -5.
+   |        01 C PIC S9(3) COMP-3 VALUE 5.
+   |            DISPLAY A ' ' B ' ' C.
+-- run
+}05 00N 005
+-- compiled
+}05 00N 005
+-- java
+m042.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m042.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m042.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m042 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 B PIC S9(3) COMP-3 VALUE -5.
+   |        01 C PIC S9(3) COMP-3 VALUE 5.
+   |            DISPLAY A ' ' B ' ' C.
+-- run
+m042.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m042.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m042.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m043 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 C PIC X COMP-X VALUE 13.
+   |            DISPLAY C.
+-- run
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m043 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 C PIC X COMP-X VALUE 13.
+   |            DISPLAY C.
+-- run
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m043.cbl:8:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m044b MF
+   |       $SET DISPSIGN"SEP"
+   |        01 A PIC S9(3) VALUE -5.
+   |            DISPLAY A.
+-- run
+005-
+-- compiled
+005-
+-- java
+== m044 MF
+   |       $SET DISPSIGN"SEP"
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |            DISPLAY A.
+-- run
+m044.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m044.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m044.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m045 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |            DISPLAY A.
+-- run
+00N
+-- compiled
+00N
+-- java
+m045.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m045.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m045.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m045 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |            DISPLAY A.
+-- run
+m045.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m045.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m045.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m046 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 K PIC S9(3)V99 COMP-3 VALUE -1.5.
+   |        01 Z PIC S9(3)V99.
+   |        01 E PIC -(3)9.99.
+   |            MOVE K TO Z E DISPLAY Z.
+   |            DISPLAY E.
+-- run
+0015}
+  -1.50
+-- compiled
+0015}
+  -1.50
+-- java
+m046.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m046.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m046.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m046 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 K PIC S9(3)V99 COMP-3 VALUE -1.5.
+   |        01 Z PIC S9(3)V99.
+   |        01 E PIC -(3)9.99.
+   |            MOVE K TO Z E DISPLAY Z.
+   |            DISPLAY E.
+-- run
+00150-
+  -1.50
+-- compiled
+00150-
+  -1.50
+-- java
+m046.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m046.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m046.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m047 MF
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 K PIC 9(3) COMP-3 VALUE 5.
+   |            DISPLAY K. DISPLAY A.
+-- run
+005
+}05
+-- compiled
+005
+}05
+-- java
+m047.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m047.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m047.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+== m047 MF:VC-2.2
+   |       $SET DIALECT"ENTCOBOL" NOOUTDD
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 K PIC 9(3) COMP-3 VALUE 5.
+   |            DISPLAY K. DISPLAY A.
+-- run
+m047.cbl:9:31: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m047.cbl:9:31: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m047.cbl:9:31: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m050 MF
+   |       $SET COMP2"DECIMAL"
+   |        01 A PIC S9(3) COMP-2 VALUE -5.
+   |            DISPLAY A.
+-- run
+m050.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-2 with COMP2"DECIMAL" and a sign (the rule run.display-numbers)
+-- compiled
+m050.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-2 with COMP2"DECIMAL" and a sign (the rule run.display-numbers)
+-- java
+m050.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-2 with COMP2"DECIMAL" and a sign (the rule run.display-numbers)
+== m051 MF
+   |       $SET COMP"UNPACKED"
+   |        01 A PIC S9(3) COMP VALUE -5.
+   |            DISPLAY A.
+-- run
+m051.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP with COMP"UNPACKED" and a sign (the rule run.display-numbers) (UDT049 unspecified.data.display-signed-comp-unpacked-mf, unknown: what DISPLAY on the console shows of a signed COMP item with COMP"UNPACKED": where its separate sign goes and what stands for plus is not settled by the manuals (searched: general rule 1 of the DISPLAY stat
+-- compiled
+m051.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP with COMP"UNPACKED" and a sign (the rule run.display-numbers) (UDT049 unspecified.data.display-signed-comp-unpacked-mf, unknown: what DISPLAY on the console shows of a signed COMP item with COMP"UNPACKED": where its
+-- java
+m051.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP with COMP"UNPACKED" and a sign (the rule run.display-numbers) (UDT049 unspecified.data.display-signed-comp-unpacked-mf, unknown: what DISPLAY on the console shows of a signed COMP item with COMP"UNPACKED": where its
+== m052 MF
+   |        01 A PIC S9(9) COMP VALUE 152.
+   |        01 B PIC S9(9) COMP VALUE -813.
+   |            DISPLAY A ' ' B.
+-- run
++000000152 -000000813
+-- compiled
++000000152 -000000813
+-- java
+== m053 MF
+   |       $SET NOTRUNC
+   |        01 A PIC S9(9) COMP VALUE 152.
+   |        01 B PIC S9(9) COMP VALUE -813.
+   |            DISPLAY A ' ' B.
+-- run
++0000000152 -0000000813
+-- compiled
++0000000152 -0000000813
+-- java
+m053.cbl:2:8: not supported in Java: A by the rule run.binary = "bytes"; with TRUNC it is translated
+m053.cbl:2:8: not supported in Java: B by the rule run.binary = "bytes"; with TRUNC it is translated

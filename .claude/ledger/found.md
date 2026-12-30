@@ -111,3 +111,7 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | calls-909, platform unix: 1 BY VALUE to a parameter | java refuses it at translation, run does not stop without a word; without a platform both refuse with UCA066 | - | T1177 | 1 | which is right? |
 | B | 2026-12-30 | IBM: VALUE under REDEFINES and OCCURS DEPENDING ON in a redefinition | forbidden (LR 6.4 pp. 225, 226), taken | those pages | T1158 study | 1 | as T1158, for IBM |
 | C | 2026-12-30 | Db2, `REPLACE ==A== BY ==B==.` in a block | stays text of SQL, the database refuses it; the page forbids it | SC27-8845-02 p. 289 | T1176 | 1 | the database tells it |
+| B | 2026-12-30 | IBM, a parameter missing after CALL ... RETURNING | run and compiled stop at GOBACK of the called program, Java at the CALL; no page known | - | T1125 | 1 | needs a search first |
+| B | 2026-12-30 | GnuCOBOL, rows CALLS-863 and 890 | the expectation is the wrong way round: cobc 3.2 goes on, as compiled does | measured | T1125 | 1 | GnuCOBOL |
+| B | 2026-12-30 | Pro*COBOL, `WHENEVER … DO CALL "X" USING KEPT` acting on SQL of a later program unit | refused "KEPT is not defined", though it is defined there; GO TO and PERFORM look in the unit of the statement | crates/cobaltite-ir/src/sql.rs:1222 | T1127 | 1 | refused, told; the fix must make `reachable` count the item |
+| C | 2026-12-30 | coverage jacoco | `PERFORM P` is told as not executed when P does STOP RUN: JaCoCo does not cover a line left by an exception | - | T1189 | 1 | told in the guide would do |

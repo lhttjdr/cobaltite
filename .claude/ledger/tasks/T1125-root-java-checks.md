@@ -5,13 +5,13 @@ short: 根源：Java 的检查靠手写重复
 state: running
 priority: high
 size: L
-estimate_h: 12
+estimate_h: 7
 owner: runtime-engineer
 worktree: ../koopa-rs-t1125-checks
 branch: t1125-checks
 depends: [T1122, T0941, T0942]
 claims: []
-progress: 40
+progress: 10
 batch: 303
 ---
 
@@ -130,3 +130,4 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-29 20:06–20:25 runtime-engineer: batch 296, `three_ways` parts the long free-format lines of Micro Focus programs where it writes them (ids and keys stay). Patch on join 48: `~/.cobaltite/patches/batch296/three-ways-parted-on-48.patch`. 463 programs have such a line, 330 can run here, 181 of them are in results.tsv, 56 of these changed. With `cobaltite.295` the parted and the unparted text give the same for each program that runs. Two new Java differences have a line in differences.tsv (position of PERFORM VARYING; words of an OS error for a lock file).
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | crates/cobaltite-llvm/src/emit.rs, `evaluate` / `expression` | compiled: all items of an expression are read before anything is computed, so `1 / K + Q` and `0 ** K + Q` (K = 0, Q a missing parameter) end for Q where run has the size error, goes on or tells the division by zero; IBM, MF, GC. Row CALLS-889, lines in differences.tsv | HRLHLHPDF620S001 | T1118 | 1 | a rare form
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | crates/cobaltite-llvm/src/emit.rs, CALL | compiled, GnuCOBOL: `CALL 'SUBX' USING T(1:1)` with T missing goes into the called program, run and Java end at the CALL. Row CALLS-890 | HRLHLHPDF620S001 | T1118 | 1 | a rare form
+- 2026-12-30 13:32 pm: cut again (studies/T1125.md): slices 1 to 4 (H1 in run, H1 compiled, H2, the probe). D1: no Step list. D2: H1 first, H2 next. D3: a line in found.md, web search with T1208. H3, H4: T1188 and after T1127. The old worktree and branch go.
