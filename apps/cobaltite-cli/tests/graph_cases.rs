@@ -1860,6 +1860,7 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
     let nested_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 M PIC 9 VALUE 2.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 TAIL PIC X.\n".to_string();
     let redef_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(4).\n05 R REDEFINES B PIC X(4).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
     let sync_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 S PIC X SYNCHRONIZED.\n05 TAIL PIC X.\n".to_string();
+    let long_redef = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(2).\n05 R REDEFINES B PIC X(9).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
     let group = "MOVE 4 TO N. MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE X TO G. DISPLAY TAIL. STOP RUN.";
     let of_m = "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.";
     let wrong = wrong_of(vec![
@@ -1900,6 +1901,8 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
         // A REDEFINES adds no storage and starts at the item it redefines; a SYNCHRONIZED item has no computed least place.
         Moving("DFL-1075", "ibm", "", "", redef_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
         Moving("DFL-1076", "ibm", "", "", sync_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
+        // A longer redefinition extends the least place of what follows.
+        Moving("DFL-1077", "ibm", "", "", long_redef, "MOVE \"r\" TO R. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
     ]);
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
@@ -2074,7 +2077,8 @@ fn cost_of_items_which_a_count_moves() {
         let text = source(tables, fields, clauses);
         let with_text = format!("{SLIDES}{text}");
         let (without, with) = time_pair(text, with_text.clone());
-        let limit = if fields <= 300 { 3.0 } else { 1.2 };
+        // The ratio depends on machine load; the bounds are our own aim with margin (design, "What it costs").
+        let limit = if fields <= 300 { 2.5 } else { 1.5 };
         println!("{tables} counts, {fields} items{clauses}: {without:.2} s without ODOSLIDE, {with:.2} s with it: {:.2} (bound {limit})", with / without);
         if with > without * limit {
             wrong.push(format!("{tables} counts, {fields} items{clauses}: {without:.2} s, {with:.2} s, over {limit} times"));

@@ -261,14 +261,19 @@ fn least_total(p: &Program, item: ItemId) -> Option<u64> {
     let size = if x.children.is_empty() {
         l.size
     } else {
-        let mut total = 0u64;
+        let mut at = 0u64;
+        let mut starts: Vec<(ItemId, u64)> = Vec::new();
         for &c in &x.children {
-            if p.items[c].redefines.is_some() {
-                continue; // a redefinition adds no storage
-            }
-            total = total.checked_add(least_total(p, c)?)?;
+            let total = least_total(p, c)?;
+            let start = match p.items[c].redefines {
+                Some(t) => starts.iter().find(|&&(i, _)| i == t)?.1,
+                None => at,
+            };
+            starts.push((c, start));
+            let end = start.checked_add(total)?;
+            at = if p.items[c].redefines.is_some() { at.max(end) } else { end };
         }
-        total
+        at
     };
     let occ = match x.occurs {
         Some(o) if o.variable => o.min?,
@@ -279,8 +284,9 @@ fn least_total(p: &Program, item: ItemId) -> Option<u64> {
 }
 
 /// The least place of each item, with every table before it at its least number of occurrences: the least place of its group
-/// and the least totals of the items before it there. A redefinition starts at the place of the item it redefines and adds
-/// nothing; a SYNCHRONIZED item and its group have no least place (`None`, so the room stays what it was).
+/// and the least totals of the items before it there. A redefinition starts at the place of the item it redefines; if it is
+/// longer, what follows starts at the greater end (as the layout gives). A SYNCHRONIZED item and its group have no least
+/// place (`None`, so the room stays what it was).
 fn least_offsets(p: &Program) -> Vec<Option<u64>> {
     fn walk(p: &Program, item: ItemId, out: &mut [Option<u64>]) {
         let x = &p.items[item];
@@ -296,6 +302,11 @@ fn least_offsets(p: &Program) -> Vec<Option<u64>> {
             if let Some(target) = p.items[c].redefines {
                 out[c] = out[target];
                 walk(p, c, out);
+                let end = out[c].zip(least_total(p, c)).and_then(|(a, b)| a.checked_add(b));
+                at = match (at, end) {
+                    (Some(a), Some(e)) => Some(a.max(e)),
+                    _ => None,
+                };
                 continue;
             }
             out[c] = at;

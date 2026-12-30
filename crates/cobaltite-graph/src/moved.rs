@@ -483,18 +483,7 @@ pub(crate) fn reaches(storage: &Storage, ways: &Ways, most_words: usize) -> BTre
         .map(|(def, spot)| {
             let mut bits = vec![0; mark_words];
             if marks > 0 && (def.kills || def.sets) {
-                let p = &model.programs[def.owner];
-                let plain = p.items[spot.item].renames.is_none();
-                for (r, _reader) in readers.iter().enumerate().filter(|(_, reader)| {
-                    if plain && p.items[reader.item].renames.is_none() {
-                        let (a, b) = storage.spans[spot.item];
-                        let (c, d) = storage.spans[reader.item];
-                        if b <= c || d <= a {
-                            return false;
-                        }
-                    }
-                    covers(model, storage.spans, def, spot, reader.at, reader)
-                }) {
+                for (r, _reader) in readers.iter().enumerate().filter(|(_, reader)| covers(model, storage.spans, def, spot, reader.at, reader)) {
                     put_range(&mut bits, mark(r, 0), storage.changes.len());
                 }
             }
