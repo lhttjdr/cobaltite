@@ -158,9 +158,32 @@
 | プログラムにあるもの | 古い版の Cobaltite | 現在 | 書き方 |
 | --- | --- | --- | --- |
 | `MF`、`ISO:1985`、`GC`：`MOVE sold OF total` で、WORKING-STORAGE の集団 `total` に項目 `sold` があり、レポートの集団 `total` にも `SUM` のある項目 `sold` がある場合 | WORKING-STORAGE の項目を使う | `SOLD OF TOTAL is ambiguous: it has 2 definitions`（HRLHLHCLANU045F001） | `SUM` のある項目に別の名前を付ける |
-| `MF`、`ISO:1985`：`SUM` のある項目 `sold` が別のレポートにだけある場合の `SOURCE sold` | 別のレポートの合計を印刷する | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z。X3.23-1985、XIII-51） | その行を印刷する前に `move sold to kept` とし、`source kept` と書く |
-| `MF`、`ISO:1985`：別のレポートの `SUM` のある項目を書いた `CONTROL IS sold` | 動く | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N。X3.23-1985、XIII-15） | 同じようにして `control is kept` と書く |
+| `MF`、`ISO:1985`：`SUM` のある項目 `sold` が別のレポートにだけある場合の `SOURCE sold` | 別のレポートの合計を印刷する | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z。X3.23-1985、XIII-51） | その行を印刷する前に `move sold to carried` とし、`source carried` と書く |
+| `MF`、`ISO:1985`：別のレポートの `SUM` のある項目を書いた `CONTROL IS sold` | 動く | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N。X3.23-1985、XIII-15） | 同じようにして `control is carried` と書く |
 
-`IBM` では三つとも以前と同じように動きます（SC26-4301-03、158 と 312 ページ）。Java は `IBM` の三つ目を拒否します。それぞれの `GENERATE` の前に `move sold to kept` とし、`control is kept` と書いてください。
+`IBM` では三つとも以前と同じように動きます（SC26-4301-03、158 と 312 ページ）。Java は `IBM` の三つ目を拒否します。それぞれの `GENERATE` の前に `move sold to carried` とし、`control is carried` と書いてください。
 
-**`IBM` で未対応のもの：** 別のレポートを指す `SUM` と `UPON`。たとえば `south-list` の中の `sum sold of north-list` や `upon sale of north-list` です（SC26-4301-03、175 と 282 ページ）。プログラムは実行の前に拒否され、メッセージが書き方を示します。WORKING-STORAGE の項目に `add` で加え、その項目を `source` に書きます。
+### 別のレポートが印刷するものの合計
+
+**`IBM` と `GC` で未対応のもの：** 別のレポートを指す `SUM` と `UPON`。たとえば `south-list` の中の `sum sold of north-list` や `upon sale of north-list` です。`IBM` には両方あります（SC26-4301-03、175 と 282 ページ）。cobc 3.2 はレポート名のない形を受け付けますが、項目が最後に印刷されたときの値を加え、`UPON` を無視します。プログラムは実行の前に拒否されます。`MF` と `ISO:1985` では、このような合計はプログラムの誤りです。
+
+代わりに WORKING-STORAGE の項目を二つ使います。ここでは `carried` と `all-sold` で、どちらも `pic 9(4) value 0` です。`south-list` の合計には `source all-sold` と書きます：
+
+```cobol
+       procedure division.
+       declaratives.
+       add-north section.
+           use before reporting total of north-list.
+       add-it.
+           add sold of north-list to carried.
+       south-total section.
+           use before reporting total of south-list.
+       take-it.
+           move carried to all-sold
+           move 0 to carried.
+       end declaratives.
+```
+
+- 二つ目の節は、どの合計も 0 から始めるためのものです。`SUM` は印刷の後に自動でそうします（169 ページ）。これがないと、`south-list` の二つ目の集団に一つ目の金額も入ります。
+- `upon sale of north-list` の代わりにするときは、一つ目の節を除き、それぞれの `generate sale of north-list` の後に `add amount to carried` と書きます。`GC` は文の中の `sold` を拒否するので、この形だけが使えます。集団の名前は別々にします。
+- `IBM` で、同じレポートの `SUM` のない項目を `sum` に書いた場合：代わりにその `source` を書き、`upon` で DETAIL を示します（167 ページ）。

@@ -19999,7 +19999,7 @@ p0.
 --- out
 --- told
 not supported: UPON D1 OF R1, a group of another report (SC26-4301-03, p. 282)
-=== report-127 ibm-sum-of-other-report-instead: IBM: what the message tells to write in place of SUM S OF R1: ADD in the USE BEFORE REPORTING of its group, and SOURCE (COBOL Report Writer Precompiler, SC26-4301-03, pp. 175 and 181)
+=== report-127 ibm-sum-of-other-report-instead: IBM: what the guide tells to write in place of SUM S OF R1, with two groups of each report: each total has only its own group (COBOL Report Writer Precompiler, SC26-4301-03, pp. 169, 175 and 181)
 --- status 0 dialect IBM run yes compiled yes java yes check yes graph unknown
 identification division.
 program-id. M.
@@ -20021,34 +20021,43 @@ fd j.
 working-storage section.
 01 n pic 9(4) value 5.
 01 e pic 9 value 0.
-01 kept pic 9(4) value 0.
+01 c pic 9 value 1.
+01 carried pic 9(4) value 0.
+01 all-sold pic 9(4) value 0.
 report section.
-rd r1 control is final.
+rd r1 control is c.
 01 d1 type detail line plus 1.
  02 column 1 pic x(2) value "R1".
  02 v column 4 pic 9(4) source n.
-01 ft type control footing final line plus 1.
+01 ft type control footing c line plus 1.
  02 column 1 pic x(2) value "T1".
  02 s column 4 pic 9(4) sum n.
-rd r2 control is final.
+rd r2 control is c.
 01 d2 type detail line plus 1.
  02 column 1 pic x(2) value "R2".
  02 v column 4 pic 9(4) source n.
-01 f2 type control footing final line plus 1.
+01 f2 type control footing c line plus 1.
  02 column 1 pic x(2) value "T2".
- 02 column 4 pic 9(4) source kept.
+ 02 column 4 pic 9(4) source all-sold.
 procedure division.
 declaratives.
 u section.
     use before reporting ft of r1.
 q.
-    add s of r1 to kept.
+    add s of r1 to carried.
+u2 section.
+    use before reporting f2.
+q2.
+    move carried to all-sold move 0 to carried.
 end declaratives.
 s0 section.
 p0.
     open output f g
     initiate r1 r2
     generate d1
+    generate d1
+    generate d2
+    move 2 to c
     generate d1
     generate d2
     terminate r1 r2
@@ -20071,10 +20080,14 @@ p0.
 R1 0005
 R1 0005
 T1 0010
+R1 0005
+T1 0005
 R2 0005
 T2 0010
-=== report-128 ibm-upon-of-other-report-instead: IBM: what the message tells to write in place of UPON D1 OF R1: ADD at each GENERATE D1 OF R1, and SOURCE (COBOL Report Writer Precompiler, SC26-4301-03, pp. 158 and 282)
---- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+R2 0005
+T2 0005
+=== report-128 ibm-upon-of-other-report-instead: IBM: what the guide tells to write in place of UPON D1 OF R1, with two groups (COBOL Report Writer Precompiler, SC26-4301-03, pp. 158, 169 and 282)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph unknown
 identification division.
 program-id. M.
 environment division.
@@ -20095,30 +20108,41 @@ fd j.
 working-storage section.
 01 n pic 9(4) value 5.
 01 e pic 9 value 0.
-01 kept pic 9(4) value 0.
+01 c pic 9 value 1.
+01 carried pic 9(4) value 0.
+01 all-sold pic 9(4) value 0.
 report section.
-rd r1 control is final.
+rd r1 control is c.
 01 d1 type detail line plus 1.
  02 column 1 pic x(2) value "R1".
  02 v column 4 pic 9(4) source n.
-01 ft type control footing final line plus 1.
+01 ft type control footing c line plus 1.
  02 column 1 pic x(2) value "T1".
  02 s column 4 pic 9(4) sum n.
-rd r2 control is final.
+rd r2 control is c.
 01 d1 type detail line plus 1.
  02 column 1 pic x(2) value "R2".
  02 v column 4 pic 9(4) source n.
-01 f2 type control footing final line plus 1.
+01 f2 type control footing c line plus 1.
  02 column 1 pic x(2) value "T2".
- 02 column 4 pic 9(4) source kept.
+ 02 column 4 pic 9(4) source all-sold.
 procedure division.
+declaratives.
+u2 section.
+    use before reporting f2.
+q2.
+    move carried to all-sold move 0 to carried.
+end declaratives.
 s0 section.
 p0.
     open output f g
     initiate r1 r2
-    generate d1 of r1 add n to kept
-    generate d1 of r1 add n to kept
+    generate d1 of r1 add n to carried
+    generate d1 of r1 add n to carried
     generate d1 of r2
+    move 2 to c
+    generate d1 of r2
+    generate d1 of r1 add n to carried
     terminate r1 r2
     close f g
     open input i j
@@ -20139,8 +20163,12 @@ p0.
 R1 0005
 R1 0005
 T1 0010
+R1 0005
+T1 0005
 R2 0005
 T2 0010
+R2 0005
+T2 0005
 === report-129 cobol-85-sum-of-counter-alone: COBOL 85: a total of a sum counter S1 which both reports have: SUM S1 (ANSI X3.23-1985, XIII-52)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes check yes graph yes
 identification division.
@@ -20452,7 +20480,7 @@ p0.
 --- out
 --- told
 not supported: S here, as cobc 3.2 has what was printed last in it
-=== report-134 gnucobol-sum-of-other-report: GnuCOBOL: SUM S in R2, a sum counter which only R1 has: cobc adds 0, not yet (measured with cobc 3.2)
+=== report-134 gnucobol-sum-of-other-report: GnuCOBOL: SUM S in R2, a sum counter which only R1 has: cobc adds what it had when printed last, not yet (measured with cobc 3.2)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
@@ -20496,7 +20524,7 @@ p0.
     goback.
 --- out
 --- told
-S is not an item with SUM in the same report
+not supported: SUM of S, as cobc 3.2 adds at each GENERATE what this item had when it was printed last
 === report-135 gnucobol-upon-of-other-report: GnuCOBOL: SUM N UPON D1 in R2, a DETAIL which only R1 has: cobc adds at each GENERATE of R2, not yet (measured with cobc 3.2)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
@@ -20541,7 +20569,7 @@ p0.
     goback.
 --- out
 --- told
-D1 is not a DETAIL of this report
+not supported: UPON D1, a group of another report, as cobc 3.2 adds as without UPON, at each GENERATE of this report: leave UPON out for that
 === report-136 gnucobol-control-is-counter: GnuCOBOL: CONTROL IS S, a sum counter of another report (measured with cobc 3.2)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
@@ -20983,7 +21011,7 @@ p0.
 --- out
 --- told
 not supported: S here, as cobc 3.2 has what was printed last in it
-=== report-146 ibm-sum-of-printed-item: IBM: SUM V, a printed item with SOURCE in the same report, which the manual has: not yet (COBOL Report Writer Precompiler, SC26-4301-03, p. 168)
+=== report-146 ibm-sum-of-printed-item: IBM: SUM V, a printed item with SOURCE in the same report, which the manual has: not yet (COBOL Report Writer Precompiler, SC26-4301-03, p. 167)
 --- status stops dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
@@ -21025,7 +21053,7 @@ p0.
     goback.
 --- out
 --- told
-V is not an item with SUM in the same report
+not supported: SUM of V, an item of the REPORT SECTION without SUM (SC26-4301-03, p. 167): write its SOURCE in place of V, and UPON with the DETAIL in which it is
 === report-147 sum-of-printed-item: SUM V, a printed item with SOURCE in the same report: in the REPORT SECTION only a sum counter (HRLHLHRWRI10)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -22078,7 +22106,7 @@ p0.
 --- out
 --- told
 V is not an item with SUM in the same report
-=== report-168 gnucobol-sum-of-printed-item: GnuCOBOL: SUM V, a printed item with SOURCE in the same report: cobc adds 0, not yet (measured with cobc 3.2)
+=== report-168 gnucobol-sum-of-printed-item: GnuCOBOL: SUM V, a printed item with SOURCE in the same report: cobc adds what it had when printed last, not yet (measured with cobc 3.2)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
@@ -22122,8 +22150,8 @@ p0.
     goback.
 --- out
 --- told
-V is not an item with SUM in the same report
-=== report-169 gnucobol-sum-of-printed-item-of-other-report: GnuCOBOL: SUM V in R2, a printed item which only R1 has: cobc adds its SOURCE, not yet (measured with cobc 3.2)
+not supported: SUM of V, as cobc 3.2 adds at each GENERATE what this item had when it was printed last
+=== report-169 gnucobol-sum-of-printed-item-of-other-report: GnuCOBOL: SUM V in R2, a printed item which only R1 has: the same, not yet (measured with cobc 3.2)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
@@ -22167,7 +22195,7 @@ p0.
     goback.
 --- out
 --- told
-V is not an item with SUM in the same report
+not supported: SUM of V, as cobc 3.2 adds at each GENERATE what this item had when it was printed last
 === report-170 ibm-upon-own-footing: IBM: SUM N UPON FT OF R1 in R1, a CONTROL FOOTING of the own report (COBOL Report Writer Precompiler, SC26-4301-03, p. 168)
 --- status stops dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
@@ -22211,6 +22239,467 @@ p0.
 --- out
 --- told
 FT OF R1 is not a DETAIL of this report
+=== report-171 ibm-sum-of-printed-item-instead: IBM: what the message tells to write in place of SUM V: SUM N UPON D1, with two groups (COBOL Report Writer Precompiler, SC26-4301-03, pp. 167 and 168)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+report section.
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n upon d1.
+rd r2 control is c.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d1
+    move 2 to c
+    generate d1
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R1 0005
+T1 0005
+R2 0005
+T2 0005
+=== report-172 gnucobol-sum-of-other-report-instead: GnuCOBOL: what the guide tells to write in place of SUM of an item of another report, with two groups (measured with cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+01 carried pic 9(4) value 0.
+01 all-sold pic 9(4) value 0.
+report section.
+rd r1 control is c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 column 4 pic 9(4) source all-sold.
+procedure division.
+declaratives.
+u2 section.
+    use before reporting f2.
+q2.
+    move carried to all-sold move 0 to carried.
+end declaratives.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1 add n to carried
+    generate d1 add n to carried
+    generate d2
+    move 2 to c
+    generate d2
+    generate d1 add n to carried
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R1 0005
+T1 0005
+R2 0005
+T2 0010
+R2 0005
+T2 0005
+=== report-173 gnucobol-upon-of-other-report-instead: GnuCOBOL: SUM N without UPON, with two groups: what cobc adds with UPON of another report (measured with cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+report section.
+rd r1 control is c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is c
+    page limit 20 lines heading 1 first detail 3 footing 18.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d2
+    generate d2
+    move 2 to c
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+T1 0005
+R2 0005
+R2 0005
+T2 0010
+R2 0005
+T2 0005
+=== report-174 source-of-other-report-instead: what the message tells to write in place of SOURCE S OF R1 in R2, with two groups: MOVE S OF R1 TO CARRIED before each GENERATE and TERMINATE which prints it (HRLHLHRWRI0Z, HRLHLHRWRI10)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 c pic 9 value 1.
+01 carried pic 9(4) value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is c.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing c line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 column 4 pic 9(4) source carried.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    generate d2
+    move s of r1 to carried
+    move 2 to c
+    generate d2
+    move 1 to c
+    generate d1
+    move s of r1 to carried
+    terminate r2
+    initiate r2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R2 0005
+T2 0005
+R2 0005
+T2 0010
+=== report-175 control-is-counter-instead: what the message tells to write in place of CONTROL IS S, with two groups: MOVE S OF R1 TO CARRIED before each GENERATE of R2, and CONTROL IS CARRIED (HRLHLHRWRI0N)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 carried pic 9(4) value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is carried.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing carried line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    move s of r1 to carried
+    generate d2
+    move s of r1 to carried
+    generate d2
+    generate d1
+    move s of r1 to carried
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R2 0005
+R2 0005
+T2 0010
+R2 0005
+T2 0005
+=== report-176 ibm-control-is-counter-instead: IBM: what the message tells to write in place of CONTROL IS S, with two groups: MOVE S OF R1 TO CARRIED before each GENERATE of R2, and CONTROL IS CARRIED (COBOL Report Writer Precompiler, SC26-4301-03, p. 56)
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "f.txt" organization line sequential.
+    select g assign to "g.txt" organization line sequential.
+    select i assign to "f.txt" organization line sequential.
+    select j assign to "g.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd g report is r2.
+fd i.
+01 l pic x(7).
+fd j.
+01 k pic x(7).
+working-storage section.
+01 n pic 9(4) value 5.
+01 e pic 9 value 0.
+01 carried pic 9(4) value 0.
+report section.
+rd r1 control is final.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x(2) value "R1".
+ 02 v column 4 pic 9(4) source n.
+01 ft type control footing final line plus 1.
+ 02 column 1 pic x(2) value "T1".
+ 02 s column 4 pic 9(4) sum n.
+rd r2 control is carried.
+01 d2 type detail line plus 1.
+ 02 column 1 pic x(2) value "R2".
+ 02 v column 4 pic 9(4) source n.
+01 f2 type control footing carried line plus 1.
+ 02 column 1 pic x(2) value "T2".
+ 02 s2 column 4 pic 9(4) sum n.
+procedure division.
+s0 section.
+p0.
+    open output f g
+    initiate r1 r2
+    generate d1
+    move s of r1 to carried
+    generate d2
+    move s of r1 to carried
+    generate d2
+    generate d1
+    move s of r1 to carried
+    generate d2
+    terminate r1 r2
+    close f g
+    open input i j
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    move 0 to e
+    perform until e = 1
+      read j at end move 1 to e
+        not at end if k not = spaces display k end-if
+      end-read
+    end-perform
+    close i j
+    goback.
+--- out
+R1 0005
+R1 0005
+T1 0010
+R2 0005
+R2 0005
+T2 0010
+R2 0005
+T2 0005
 === table-560 colons-multiply-divide: MULTIPLY BY and DIVIDE INTO an item with :: and subscripts (MINrWe_o30Xc_kMAiR6GUg, HRLHLHPDFA03, HRLHLHPDF80E)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.

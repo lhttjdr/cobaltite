@@ -158,9 +158,32 @@ For `GC`, give the groups different names.
 | The program has | Older versions of Cobaltite | Now | What to write |
 | --- | --- | --- | --- |
 | `MF`, `ISO:1985`, `GC`: `MOVE sold OF total`, where WORKING-STORAGE has an item `sold` in a group `total`, and a report an item `sold` with `SUM` in a group `total` | took the item of WORKING-STORAGE | `SOLD OF TOTAL is ambiguous: it has 2 definitions` (HRLHLHCLANU045F001) | give the item with `SUM` another name |
-| `MF`, `ISO:1985`: `SOURCE sold` in one report, where only another report has the item `sold` with `SUM` | printed the total of the other report | `SOLD is an item with SUM of another report, which SOURCE cannot name` (HRLHLHRWRI0Z; X3.23-1985, XIII-51) | `move sold to kept` before the line is printed, and `source kept` |
-| `MF`, `ISO:1985`: `CONTROL IS sold`, an item with `SUM` of another report | ran | `SOLD is an item with SUM, which cannot be a control` (HRLHLHRWRI0N; X3.23-1985, XIII-15) | the same, with `control is kept` |
+| `MF`, `ISO:1985`: `SOURCE sold` in one report, where only another report has the item `sold` with `SUM` | printed the total of the other report | `SOLD is an item with SUM of another report, which SOURCE cannot name` (HRLHLHRWRI0Z; X3.23-1985, XIII-51) | `move sold to carried` before the line is printed, and `source carried` |
+| `MF`, `ISO:1985`: `CONTROL IS sold`, an item with `SUM` of another report | ran | `SOLD is an item with SUM, which cannot be a control` (HRLHLHRWRI0N; X3.23-1985, XIII-15) | the same, with `control is carried` |
 
-`IBM` runs all three as before (SC26-4301-03, pp. 158 and 312). Java refuses the third for `IBM`: `move sold to kept` before each `GENERATE`, and `control is kept`.
+`IBM` runs all three as before (SC26-4301-03, pp. 158 and 312). Java refuses the third for `IBM`: `move sold to carried` before each `GENERATE`, and `control is carried`.
 
-**Not yet for `IBM`:** a `SUM` or an `UPON` which names another report, as `sum sold of north-list` or `upon sale of north-list` in `south-list` (SC26-4301-03, pp. 175 and 282). The program is refused before it runs, and the message tells what to write: `add` to an item of WORKING-STORAGE, and `source` with that item.
+### A total of what another report prints
+
+**Not yet for `IBM` and `GC`:** a `SUM` or an `UPON` which names another report, as `sum sold of north-list` or `upon sale of north-list` in `south-list`. `IBM` has both (SC26-4301-03, pp. 175 and 282). cobc 3.2 takes them without the report-name, but adds what the item had when it was printed last, and leaves out `UPON`. The program is refused before it runs. For `MF` and `ISO:1985` such a total is an error of the program.
+
+Write in place of it two items of WORKING-STORAGE, here `carried` and `all-sold`, both `pic 9(4) value 0`, and in the total of `south-list` `source all-sold`:
+
+```cobol
+       procedure division.
+       declaratives.
+       add-north section.
+           use before reporting total of north-list.
+       add-it.
+           add sold of north-list to carried.
+       south-total section.
+           use before reporting total of south-list.
+       take-it.
+           move carried to all-sold
+           move 0 to carried.
+       end declaratives.
+```
+
+- The second section starts each total at 0, as `SUM` does by itself after it is printed (p. 169). Without it a second group of `south-list` would have the amounts of the first one too.
+- In place of `upon sale of north-list`, leave out the first section, and write `add amount to carried` after each `generate sale of north-list`. `GC` takes only this form, as it refuses `sold` in a statement; its groups have different names.
+- `IBM`, `sum` of an item without `SUM` in the same report: write its `source` in place of it, and `upon` with the DETAIL (p. 167).

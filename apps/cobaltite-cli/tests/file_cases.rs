@@ -1216,10 +1216,10 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
         let own = changed(&changed(source, "upon sale of north-list", "upon sale"), "upon sale of south-list", "upon sale");
         runs(&format!("upon-{name}"), args, &own, "south: 500\n");
         // A total of the other report in SOURCE and CONTROL, and what to write.
-        let kept = changed(&changed(source, item, &format!("{item}       01 kept        pic 9(4) value 0.\n")), "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source sold.\n");
+        let kept = changed(&changed(source, item, &format!("{item}       01 carried     pic 9(4) value 0.\n")), "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source sold.\n");
         let kept = changed(&changed(&kept, "move sold of south-list to shown", "move sold to shown"), "terminate north-list south-list", "terminate south-list north-list");
         let (of_source, of_control) = ("SOLD is an item with SUM of another report, which SOURCE cannot name", "SOLD is an item with SUM, which cannot be a control");
-        assert!(pages.iter().all(|p| p.contains(&format!("`{of_source}`")) && p.contains(&format!("`{of_control}`")) && p.contains("`move sold to kept`")));
+        assert!(pages.iter().all(|p| p.contains(&format!("`{of_source}`")) && p.contains(&format!("`{of_control}`")) && p.contains("`move sold to carried`")));
         let south = |total: u32, source: &str| {
             for (o, files) in in_the_ways(&work.join(format!("other-{name}")), "regions.cbl", source, args, &[]) {
                 assert!(o.status.success(), "{name}: {}", shown(&o));
@@ -1227,11 +1227,14 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
                 assert_eq!([text("north.txt"), text("south.txt")], ["sale    100\ntotal   100\n".to_string(), format!("sale    250\nsale    250\ntotal   {total}\n")], "{name}");
             }
         };
-        let by_item = changed(&changed(&kept, "source sold", "source kept"), "           terminate", "           move sold to kept\n           terminate");
+        let by_item = changed(&changed(&kept, "source sold", "source carried"), "           terminate", "           move sold to carried\n           terminate");
         south(100, &by_item);
-        let control = changed(&changed(&by_item, "rd south-list control is final", "rd south-list control is sold"), "01 total type control footing final line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source kept", "01 total type control footing sold line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source kept");
-        let by_control = changed(&changed(&control, "control is sold", "control is kept"), "footing sold", "footing kept");
-        south(100, &by_control.replace("           move sold to kept\n", "").replace("value 0", "value 100"));
+        let control = changed(&changed(&by_item, "rd south-list control is final", "rd south-list control is sold"), "01 total type control footing final line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source carried", "01 total type control footing sold line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source carried");
+        let by_control = changed(&changed(&control, "control is sold", "control is carried"), "footing sold", "footing carried");
+        // As the page writes it: before each GENERATE of the report.
+        let by_control = by_control.replace("           move sold to carried\n", "").replace("           generate sale of south-list\n", "           move sold to carried\n           generate sale of south-list\n");
+        assert_eq!(by_control.matches("move sold to carried\n           generate").count(), 2);
+        south(100, &by_control);
         if name == "ibm" {
             south(100, &kept);
         } else {
@@ -1246,6 +1249,25 @@ fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
             // The total has two definitions in the reports and one in WORKING-STORAGE.
             refused(&format!("alike-{name}"), args, &alike, &message.replace('2', "3"));
             runs(&format!("renamed-{name}"), args, &renamed, "south:   7\n");
+        }
+    }
+    // A total of what the other report prints: the block of the page, with two groups of south-list, each with its own amounts.
+    let blocks = pages.each_ref().map(|p| p.split("```cobol\n").nth(4).unwrap().split_once("```").unwrap().0);
+    assert!(blocks.iter().all(|b| *b == blocks[0]));
+    let body = |add: &str| format!("       main section.\n       start-it.\n           open output north-file south-file\n           initiate north-list south-list\n           generate sale of north-list{add}\n           generate sale of south-list\n           move 2 to area-code\n           move 250 to amount\n           generate sale of north-list{add}\n           generate sale of south-list\n           terminate north-list south-list\n           close north-file south-file\n           goback.\n");
+    let data = source.split_once("       procedure division.\n").unwrap().0;
+    let data = changed(data, item, "       01 area-code    pic 9 value 1.\n       01 carried      pic 9(4) value 0.\n       01 all-sold     pic 9(4) value 0.\n");
+    let data = changed(&changed(&data, "control is final", "control is area-code"), "control footing final", "control footing area-code");
+    let data = changed(&data, "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source all-sold.\n");
+    let first = blocks[0].find("       add-north section.").unwrap()..blocks[0].find("       south-total section.").unwrap();
+    let without_first = blocks[0].replace(&blocks[0][first], "");
+    for (name, args) in ways {
+        // With UPON the second amount is added before the total of the first group is printed only if its GENERATE comes first.
+        for (form, block, add, totals) in [("rolled", blocks[0], "", [100, 250]), ("upon", without_first.as_str(), "\n           add amount to carried", [350, 0])] {
+            for (o, files) in in_the_ways(&work.join(format!("{form}-{name}")), "regions.cbl", &format!("{data}{block}{}", body(add)), args, &[]) {
+                assert!(o.status.success(), "{form} {name}: {}", shown(&o));
+                assert_eq!(String::from_utf8_lossy(&files["south.txt"]).replace("\r\n", "\n"), format!("sale    100\ntotal  {:>4}\nsale    250\ntotal  {:>4}\n", totals[0], totals[1]), "{form} {name}");
+            }
         }
     }
     // REPORT-063: one copybook has the DETAIL of both reports.

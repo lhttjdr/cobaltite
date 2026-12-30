@@ -319,8 +319,11 @@ impl Lowerer<'_> {
     /// [IBM] SUM and UPON can name an item and a DETAIL of another report by its report-name (SC26-4301-03, pp. 175 and 282). Without it
     /// the name is one of this report (p. 168).
     fn is_of_other_report_of_ibm(&self, id: usize, other: usize, has_qualifier: bool) -> bool {
-        let is_of_other = self.program.others[other].in_report.as_ref().is_some_and(|at| at.report != self.reports[id].other);
-        self.rules.sums_by_sources() && has_qualifier && is_of_other
+        self.rules.sums_by_sources() && has_qualifier && self.is_of_other_report(id, other)
+    }
+
+    fn is_of_other_report(&self, id: usize, other: usize) -> bool {
+        self.program.others[other].in_report.as_ref().is_some_and(|at| at.report != self.reports[id].other)
     }
 
     fn begin_report(&mut self, entry: &Rc<Tree>) -> Result<()> {
@@ -627,8 +630,16 @@ impl Lowerer<'_> {
                     };
                     let (sums, groups) = (&self.reports[id].sums, &self.reports[id].groups);
                     let Some(i) = sums.iter().position(|s| s.other == Some(other)) else {
+                        let name = upper(&n);
+                        if self.as_cobc() {
+                            return error(&n, format!("not supported: SUM of {name}, as cobc 3.2 adds at each GENERATE what this item had when it was printed last: docs/using/report-totals.md tells what to write"));
+                        }
                         if self.is_of_other_report_of_ibm(id, other, below(&n, "qualifier").is_some()) {
-                            return error(&n, format!("not supported: SUM of {}, an item of another report (SC26-4301-03, p. 175): add it to an item of WORKING-STORAGE in a USE BEFORE REPORTING for its group, and name that item with SOURCE", upper(&n)));
+                            return error(&n, format!("not supported: SUM of {name}, an item of another report (SC26-4301-03, p. 175): docs/using/report-totals.md tells what to write"));
+                        }
+                        // What is of this report and has no counter is an item with SOURCE or VALUE.
+                        if self.rules.sums_by_sources() && !self.is_of_other_report(id, other) {
+                            return error(&n, format!("not supported: SUM of {name}, an item of the REPORT SECTION without SUM (SC26-4301-03, p. 167): write its SOURCE in place of {name}, and UPON with the DETAIL in which it is"));
                         }
                         return error(&n, format!("{} is not an item with SUM in the same report", upper(&n)));
                     };
@@ -647,7 +658,10 @@ impl Lowerer<'_> {
                     let Some(g) = self.reports[id].groups.iter().position(is_it) else {
                         let name = written(&n);
                         if detail.is_some_and(|d| self.is_of_other_report_of_ibm(id, d, name != upper(&n))) {
-                            return error(&n, format!("not supported: UPON {name}, a group of another report (SC26-4301-03, p. 282): add the items to an item of WORKING-STORAGE at each GENERATE {name}, and name that item with SOURCE"));
+                            return error(&n, format!("not supported: UPON {name}, a group of another report (SC26-4301-03, p. 282): docs/using/report-totals.md tells what to write"));
+                        }
+                        if self.as_cobc() && detail.is_some_and(|d| self.is_of_other_report(id, d)) {
+                            return error(&n, format!("not supported: UPON {name}, a group of another report, as cobc 3.2 adds as without UPON, at each GENERATE of this report: leave UPON out for that"));
                         }
                         return error(&n, format!("{} is not a DETAIL of this report", written(&n)));
                     };
