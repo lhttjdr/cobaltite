@@ -10,6 +10,7 @@ Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a pro
 - Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of a name in an item in check, lint and graph ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
+- A program which no name finds is looked for by the name of its file: [mf-file-names-of-programs.md](mf-file-names-of-programs.md).
 
 ## What the pages say
 
@@ -251,7 +252,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 - For Micro Focus a program comes before an `ENTRY` of its name, within each reading (CALLS-1433, GRF-110, 111).
 - `Readings` follows the level of UCA082 in the file with the statement, as `judge`. Refused: either reading (CALLS-1333, 1412). Accepted: the name as written; a `CALL` which has no phrase and whose name no routine answers takes the capitals if only they find something, as the run would end by the other (CALLS-1432, GRF-123). What a description of the input answers, and what an earlier `CALL` has settled, is not known here.
 - check takes what both readings find, or the only one which finds something, as `Look::one` of the run; else it is not known which one it is, as for `sub` beside `"SUB"` and `CALL "SUB"` (CALLS-1413). The graph joins what either finds, `ambiguous` if it is more than one program (GRF-117).
-- No `Wanted`, no letters: a command of CICS, and a name in an item whose letters count, as the values of items are kept in capitals (CALLS-1422, not yet). Contained programs are looked for first, in any letters (CALLS-1420).
+- No `Wanted`, no letters: a command of CICS, and a name in an item whose letters count, as the values of items are kept in capitals (CALLS-1422, not yet; how it is to be: [names-in-items.md](names-in-items.md)). Contained programs are looked for first, in any letters (CALLS-1420).
 - What finds no program is a `CALL` of a program which is not known: nothing is said of its arguments (CALLS-1410, 1427).
 - The text of a finding names a program in capitals, and one of Micro Focus with its letters where another has the name in other letters (CALLS-1411).
 - `Settled`, what is kept of other files for the editor, has all programs of a name in capitals, and `passed` chooses among them in the same way (CALLS-1430).

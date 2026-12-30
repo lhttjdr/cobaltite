@@ -40,6 +40,7 @@ Only the bytes which a routine reads in a call have to be known: [the accessor o
 - **`RETURN-CODE` has the file status as two bytes**, the first one times 256 (HRCLRHCALL7J, HRCLRHCALL04). It is always the ANSI'74 status, else 9/nnn: 12592 at the end of the file, 14605 for a missing file, 14657 for a denied one.
 - **`CBL_CREATE_FILE` takes 1, 2 and 3** (HRCLRHCALL1O). The older chapters have only 0, which runs too.
 - **A read over the end gives the bytes there**, as the example needs it (HRCLRHCALL7C); its `RETURN-CODE` is not told.
+- **A read with flags 128 leaves the buffer as it was**, in run, compiled programs and Java, without a mark and without a point (MLB-020). The page has only the size in `file-offset` (HRCLRHCALL3K). Two published results: "no data is received into his input buffer" with status 0 (community.rocketsoftware.com, article 18676, KB 7148, 2013), and a buffer with `VALUE SPACES` which is blank after the call (12161, 2024, Visual COBOL 9). A buffer without a value is as unknown as before.
 - **`byte-count` 0 extends a file at every level** (HRCLRHCALL57). No page tells what the new bytes hold; they are `x"00"`, as the system makes them.
 - **A program of the user with the name of a routine is called instead of it**, as for the other routines.
 - **`--input` counts for these routines as for `OPEN`.** Without it the file is that of the system.
@@ -49,7 +50,6 @@ Only the bytes which a routine reads in a call have to be known: [the accessor o
 | Point | Rows | With `unguaranteed` |
 | --- | --- | --- |
 | `UCA051`: `RETURN-CODE` of a read over the end | MLB-021, 051, 052, 076 | 0 |
-| `UCA052`: the buffer after a read with flags 128 | MLB-020 | as before the call |
 | `UCA053`: the number of a failure | MLB-035, 047, 048, 054, 058, 059, 061 | 9/nnn of the run-time error which fits, in the row |
 | `UCA054`: a write behind the end of the file, which leaves a gap | MLB-030 | `x"00"` in the gap |
 | `UCA055`: a value which the page does not allow: modes, device, flags, a count larger than the buffer | MLB-007, 010, 023, 027, 046 | none |
