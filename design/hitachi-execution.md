@@ -16,6 +16,8 @@ A program that is executed computes with `+`, `-` and `*`, compares, performs, s
 
 Not executed, each refused by name (section 6): division, `**` and numeric functions; binary items; `DISPLAY` of numbers without the policy; `CALL` and `CANCEL`; `ACCEPT` from the console; `STOP` with a literal; sharing of files; variable, line sequential, relative, indexed and CSV files; lines for a printer; the names of devices; floating point; national items; the options for VOS3. `FUJITSU` has no such file and is refused as a whole.
 
+**Built are lines 1 to 6 of section 8**: the rules and refusals which need no value of `HITACHI-run.toml`. HITACHI and HITACHI64 are still refused as a whole, so the rows of these lines run with the rule file of their test. Lines 7 to 13, which give the values, open files and let the programs run, are not built yet; what sections 3 and 4 say of them is their design, and their rows are `no-test` or `defect`.
+
 The platforms are Linux and Windows on Intel. AIX has another byte order (H 824).
 
 Cases: [cases/hitachi.tsv](cases/hitachi.tsv).
@@ -27,9 +29,9 @@ One place answers each question, and all three ways and the analyses ask it.
 | Question | The place | Who asks |
 | --- | --- | --- |
 | Value, page and kind of evidence of a rule | `HITACHI-run.toml`; `Run` in `cobaltite-rules/src/run.rs` | all |
-| Why a rule has no value, for the message | `NOT_YET` in `run.rs`, new | `Lowerer::needs`, `needs_all`, `unknown_rule` (`cobaltite-ir/src/lower.rs`) |
+| Why a rule has no value, for the message | `NOT_YET` in `run.rs`, new | `Unknown::told` (`cobaltite-ir/src/lower.rs`), for `needs`, `needs_all` and `unknown_rule` |
 | Which number is refused by `DISPLAY` | `Lowerer::can_show` (`ir/src/statements.rs`) | `displayed`, `displayed_number`, `shown_literal`, `shown_varying_length`; so run, compiled, Java |
-| Whether the bytes of an item are looked at | `ir/src/looked_at.rs`, new | the lowering, once for all programs of the source |
+| Whether the bytes of an item are looked at | `ir/src/looked_at.rs`, new | the lowering, once for each program |
 | Whether zero keeps a minus sign | `number::zero_keeps_its_sign` (`cobaltite-runtime`), for the running program | run, compiled; Java by `Translator::keeps_sign` |
 | Which path a name is | `Mapping::AsWritten`, `files::name_as_written` (`cobaltite-runtime/src/files.rs`) | run, compiled; Java `CobolFile.place()` |
 | The status of a short record, a folder; what follows the end of a file | `FileStatuses` in `run.rs` | `FileRules` of the runtime, `connection::done`; Java `CobolFile` |
@@ -144,23 +146,23 @@ All other keys without a value, and why none of them passes in silence:
 | `run.files.advancing-names` | asked by `needs`, and the statement is refused for its lines too |
 | `run.files.longer-in-indd-outdd` | only for directives of Micro Focus |
 
-`exact_without_rule` and `raw` (`operands.rs`) say `it raises to a power, of which 18 digits are guaranteed` only where the scope has a point for `run.arithmetic` (RM/COBOL). Elsewhere they say `it raises to a power`. `DIVIDE` with `REMAINDER`, whose text has no reason today (`needs` at `statements.rs:2171`), goes through `unknown_rule` with `it divides, and the decimals of a quotient are not known`.
+`exact_without_rule` and `raw` (`operands.rs`) say `it raises to a power, of which 18 digits are guaranteed` only where the scope has a point for `run.arithmetic` (RM/COBOL). Elsewhere they say `it raises to a power`. `DIVIDE` with `REMAINDER`, whose quotient is not shaped as an expression, goes through `unknown_rule` with `it divides, and the decimals of a quotient are not known`.
 
 ### Keys which change for all dialects
 
 | Key | Change | Other dialects |
 | --- | --- | --- |
 | `run.binary-byte-order` | New, `has_big_endian_binaries: bool`, one value `"big-endian"` | IBM, MF, RM and GC get it in their `-run` files; ISO1985 and the GC layers have it from GC. Nothing changes, as `Repr::Binary` and `WholeBinary` are big-endian already |
-| `run.sign-of-zero` | New, enum `SignOfZero`: `"dropped"`, `"kept"`, `"kept-by-move"` | MF `kept` (HRLHLHDPF60RS005); IBM, RM, GC `dropped`, what they do today. In a run with programs of two dialects the rule is that of the program with the statement, no longer that of the first program: one of Micro Focus that an IBM program calls keeps the sign now, and one of IBM that a Micro Focus program calls drops it now. The guide tells both (`docs/using/other-results.md`, three languages) GnuCOBOL keeps the sign of a zoned item in a `MOVE` by `run.zoned-moves = "by-characters"`, which is asked first and stays so |
+| `run.sign-of-zero` | New, enum `SignOfZero`: `"dropped"`, `"kept"`, `"kept-by-move"` | MF `kept` (HRLHLHDPF60RS005); IBM, RM, GC `dropped`, what they do today. In a run with programs of two dialects the rule is that of the program with the statement, no longer that of the first program: one of Micro Focus that an IBM program calls keeps the sign, and the IBM program drops it again when the other has come back. The guide tells it (`docs/using/other-results.md`, three languages). A program of Micro Focus cannot call one of another dialect (`system_area` in `calls.rs`), and `compile` refuses programs with different rules for `CALL`. GnuCOBOL keeps the sign of a zoned item in a `MOVE` by `run.zoned-moves = "by-characters"`, which is asked first and stays so |
 | `run.abbreviated-not`, `run.files.write-without-advancing`, `run.files.lines-of-page` | Enter `SELDOM_NEEDED` with `false` | All have a value: nothing changes |
 | `run.stop-with-text` | New, `shows_stop_text: bool`, one value `"shown"`: the literal on the standard output, and the run goes on. Asked by `needs` in the branch for a literal at `statements.rs:672` | IBM, MF, RM and GC get it: nothing changes |
 | `run.binary-byte-order`, `run.sign-of-zero`, `run.stop-with-text` | In `SELDOM_NEEDED` with `true`, `Dropped`, `true` | A user's file without `extends` which lacks them runs what does not need them |
 | `run.files.length-of-record` | Leaves `FILE_RULES`, and is asked with `needs` in `describe_file`, where `record_header` is read | RM/COBOL lacks four rules for files instead of five, so its message for a file is shorter by one name |
 | `run.string-operands`, `run.files.variable-contents`, `run.files.record-contains`, `run.files.status` | One more value each | None has it |
 
-The evidence line of `run.binary-byte-order` is `manual` for IBM (Language Reference 6.4, USAGE, BINARY) and `measured` for GC. MF and RM get one only with a page that tells the order, else none: a rule without evidence is shown as `-`. The same holds for `sign-of-zero = "dropped"`: `measured` for GC, none for IBM and RM.
+The evidence line of `run.binary-byte-order` is `manual` for IBM (Language Reference 6.4, USAGE, BINARY), Micro Focus (HRLHLHCLANU943: COMP-X is stored as BINARY, the high-order bytes at the lowest addresses) and RM/COBOL (Language Reference Manual, second edition, p. 144), and `measured` for GC. `stop-with-text` is `measured` for GC and has none for the others. `sign-of-zero = "dropped"` has none for IBM and RM. For GC it is `open` and not `measured`: cobc 3.2 keeps the minus sign wherever digits in front are cut and the others are zero, by `MOVE`, `COMPUTE` and `SUBTRACT`, and drops it where only decimals are cut (measured with `-std=default`, `ibm` and `mf`), and no value has that.
 
-A new key also enters the list of `src/probe.rs` (with `None`), that of `src/options/dump.rs`, and [semantic-rules.md](../docs/execution/semantic-rules.md) in three languages.
+A new key also enters the list of `src/options/dump.rs`, and [semantic-rules.md](../docs/execution/semantic-rules.md) in three languages. It does not enter `RUN_RULES` of `src/probe.rs`: that is the list of the rules which a program of the probe finds, and none asks for these. The file which `probe` makes names them under "Not measured", as each rule without a program.
 
 ## 4. Steps
 
@@ -195,18 +197,18 @@ A negative number whose digits are cut to zero keeps its minus sign in a signed 
 Runtime:
 
 - `running.rs` gets `set_signs_of_zero(Vec<SignOfZero>)`, one for each program of the run, as `set_commas` has it; `interp/src/lib.rs` and `native/src/lib.rs` set it where they set the commas. `zero_keeps_its_sign()` is true for the running program if its value is not `Dropped`. The other rules of `set_micro_focus_numbers` stay with that flag.
-- `negative_zero_edited` asks `UAR022` only for `Kept`. For `KeptByMove` it gives `Ok` without a word, and the three places of `edit.rs` (261, 311, 409) and `moves.rs:197` take the zero as not negative.
-- `Unchecked` gets the bit `SIGN_OF_ZERO` (2048). In `statements::put_result`, after `check_result`: if the bit is set, the kind `has_sign_of_zero`, the number is below zero and what would be stored is zero, `running::decide("URR071")` is asked. Refused: `Fault::SignOfZero`, nothing is stored. Accepted: noted once, the sign is kept.
+- `negative_zero_edited` asks `UAR022` only for `Kept`. For `KeptByMove` it gives `Ok` without a word, and `edit.rs` (`put`, `edit_number`, `number_by_symbols`) and `moves.rs` take the zero as not negative (`zero_is_edited_with_sign`).
+- `Unchecked` gets the bit `SIGN_OF_ZERO` (2048). `statements::check_sign_of_zero` stands behind `check_result` in `put_result` and in the interpreter: if the bit is set, the kind `has_sign_of_zero`, the number is below zero and what would be stored is zero, `running::decide("URR071")` is asked; not for a number which `ON SIZE ERROR` leaves out. Refused: `Fault::SignOfZero`, nothing is stored. Accepted: noted once, the sign is kept.
 - The bit belongs to one receiver, not to the statement: `Store` gets `asks_sign_of_zero: bool`, and `Store::unchecked(of: Unchecked)` adds the bit. The interpreter, the emission of `cbl_store` and Java ask that function.
 - With `ON SIZE ERROR` a number which is too large is not stored, so the question does not arise; one whose decimals are cut is stored, and it does.
 
 Compiled: `inline.rs:506` takes `keeps_sign` from the rule instead of `Surroundings::MicroFocus`. A statement with a store that has the bit is not put into the code, but calls the runtime.
 
-Java: `keeps_sign` (`numbers.rs:553`), `find_filled` (`filled.rs:72`), `micro_focus_numbers` (`files.rs:306`) and `texts.rs:398, 1000` ask `Surroundings::MicroFocus` today. The first two ask the rule. `texts.rs:731` puts `movedToEdited` only for `Kept`; for `KeptByMove` it puts `withoutSignOfZero`. A store with the bit is wrapped: `Cobol.signOfZero(<value>, <decision>, "<item>")`, which throws the text of the refusal for a `Cobol.NegativeZero`, or notes the point and gives it on. The decision is taken by the translator, as `decided_point` does.
+Java: `keeps_sign` (`numbers.rs`) and `find_filled` (`filled.rs`) ask the rule; `texts.rs` asks `Surroundings::MicroFocus` for the digits of characters alone. `texts.rs` puts `movedToEdited` only for `Kept`; for `KeptByMove` it puts `computed`, which takes the sign away. A store with the bit is wrapped: `Cobol.signOfZero(<value>, <decision>)`, which throws the text of the refusal for a `Cobol.NegativeZero`, or notes the point and gives it on. The decision is taken by the translator, as `decided_point` does. Whether the running program keeps the sign stands in `Cobol.zeroKeepsSign`: `microFocusNumbers` and, for another dialect, `keepsSignOfZero` at the start of the program set it, and where programs of a run differ each sets it for itself and gives it back (`pointsOfNumbers`).
 
 ### 4.4 Whether bytes are looked at
 
-`looked_at::is_looked_at(programs: &[Program], program: usize, place: &Place) -> bool` tells whether the bytes of an item can be seen by anything but its number. It is one pass over the operations, ends and conditions of all programs of the source, and follows no value into another item. It rests on the list of [checks-of-operations.md](checks-of-operations.md); `Store` is taken apart in `checks.rs:110`, where its new field stands as `asks_sign_of_zero: _`.
+`looked_at::Looks::of(&Program)` and its `is_looked_at(&Place) -> bool` tell whether the bytes of an item can be seen by anything but its number. It is one pass over the operations, ends and conditions of the program, as what another program can see is always taken for looked at, and follows no value into another item. It rests on the list of [checks-of-operations.md](checks-of-operations.md); The walk in `checks.rs` tells for each place whether only the number in it is read (`Places`, `Use`).
 
 An item is looked at if one of these holds. Its range is that of the whole item, all occurrences of a table.
 
@@ -223,7 +225,7 @@ So a `MOVE` of the item to a group is a look, as it copies the bytes; a `MOVE` t
 
 Used for two things:
 
-- **`asks_sign_of_zero`**: `false` where a `Store` is built, and set afterwards for each store of 4.3, last row, whose item is looked at. These are the stores built at `statements.rs:2360` (the arithmetic statements) and `2432` (the step of `PERFORM VARYING`). The stores at 795 and 868 are those of `MOVE` of a function, which keeps the sign; that at 2231 is a division, which is refused. Where it is not, every reading of H 838 gives the same result, and the program runs without a word.
+- **`asks_sign_of_zero`**: true where a `Store` of 4.3, last row, is built for an item that can have such a sign, and taken back by `looked_at::settle`, once the program is lowered, where the item is not looked at. These are the stores of the arithmetic statements and of the step of `PERFORM VARYING`; its `FROM`, `SET` and what the lowering assigns by itself do not ask. A `MOVE` of a function keeps the sign, and a division is refused. Where the store does not ask, every reading of H 838 gives the same result, and the program runs without a word.
 - **Index items**: an item of `USAGE INDEX` whose bytes are looked at is refused at its description: `not supported: <name> has USAGE INDEX, and the program looks at its bytes, whose form no page tells (3021-3-602-50, p. 824, names only BINARY, COMP and COMP-4)`. Only for rule files with `sign-of-zero = "kept-by-move"` or without `run.binary-byte-order`; the other dialects do not ask. A `MOVE` of a group with such an item to another group is a look too, so a program that only saves and restores it is refused, though its result is the same by every reading (section 7).
 
 For a rule file without `run.sign-of-zero` the lowering asks `needs("run.sign-of-zero")` at a `MOVE` or a store that can leave a negative number as zero in an item that is looked at: the sender or an operand is signed (`can_be_negative`), and it has more decimals or more digits before the point than the receiver.
@@ -250,7 +252,7 @@ It is the same `UPON` any device, and for an item inside a group named by itself
 `A NOT >= C` and `NOT A >= C OR D` are the same by both readings. They differ only where a later operand takes over the operator, or a parenthesis follows it. In `Reader::simple` (`conditions.rs:1102`), with `negated && !o.is_simple` and no value for the rule:
 
 - a parenthesis follows: `unknown_rule` at the operator;
-- else `Reader::unsettled_not = Some(node)`. It is cleared where a subject or an operator is read. `object`, for an object with neither (`!stated`), gives `unknown_rule` at that object.
+- else `Reader::unsettled_not` is set. It is cleared where a subject or an operator is read. `object`, for an object with neither (`!stated`), gives `unknown_rule` at that object.
 
 The words behind the key: `NOT before >= or <= counts for an operand which leaves the operator out`. All conditions go through `Reader`: `IF`, `PERFORM UNTIL`, `SEARCH WHEN`, `EVALUATE`.
 
@@ -367,7 +369,7 @@ A file of `USING` or `GIVING` that fails, without `FILE STATUS` and `USE`, ends 
 | `/`, `DIVIDE`, `**`, more than 30 digits, numeric functions | `shaped_for`, `raw`, `statements.rs:2171` | `run.arithmetic` and its reason | a product with a decimal literal |
 | Binary items that are used | `Lowerer::kind` | `run.binary-byte-order`, `run.comp-5` | USAGE DISPLAY or COMP-3; the key, for `-BigEndian,Bin` |
 | `DISPLAY` of a number | `can_show` and the places of 4.5 | `URR070` | the point at `unguaranteed`; an edited item |
-| A negative result that becomes zero | `put_result`, while the program runs | `URR071` | the point at `unguaranteed`; `sign-of-zero = "dropped"`, for `-MinusZero` |
+| A negative result that becomes zero | `check_sign_of_zero`, while the program runs | `URR071` | the point at `unguaranteed`; `sign-of-zero = "dropped"`, for `-MinusZero` |
 | `NOT >=` and `NOT <=` taken over | `conditions.rs` | 4.6 | subject and operator written again |
 | Index item looked at | `looked_at` | 4.4 | |
 | Part as the target of `STRING` | semantics | 4.7 | an item for the part, with `REDEFINES` |
@@ -398,9 +400,13 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 - In Java an item behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `check`, `lint` and the graph read no rule for executing but those below, so they tell none of these refusals. `check` and `lint` tell the operands of `STRING` and `UNSTRING`. The graph follows `QUOTE` as an apostrophe in the names a program builds, and no longer keeps the old value of a receiver after a division, as a division by zero ends the program (`may_keep_target`).
 
+- `BINARY-LONG` and its like have the order of `run.byte-order`. H 824 names only `BINARY`, `COMP` and `COMP-4` for `-BigEndian,Bin`, so with `binary-byte-order = "big-endian"` in a rule file their order is not told, and nothing says so yet.
+- Java refuses `DISPLAY` of an item with a sign where `URR070` is accepted, as it has no `sign-in-front` yet (HIT-049, 057), and the characters of a number by reference modification (HIT-020).
+- For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-035).
+
 ## 8. Order of building
 
-Each line is one commit with its rows, tests and docs. HITACHI is refused as a whole until line 7, and each file until line 13, so no commit runs a program with a rule that is missing.
+Each line is one commit with its rows, tests and docs. Lines 1 to 6 are built. Line 8 comes before line 7: every program needs a value of `files.variable-contents`, and line 8 makes the one of Hitachi, `not-used`. HITACHI is refused as a whole until line 7, and each file until line 13, so no commit runs a program with a rule that is missing.
 
 | Line | Rule | Rows |
 | --- | --- | --- |
@@ -410,8 +416,8 @@ Each line is one commit with its rows, tests and docs. HITACHI is refused as a w
 | 4 | `string-operands` | HIT-042 to 046 |
 | 5 | `URR070` | HIT-047 to 055, 057, 058 |
 | 6 | `run.abbreviated-not` enters `SELDOM_NEEDED` and is asked | HIT-018, 060 to 067, 069 |
-| 7 | The values of section 3 but those for files; the tests and texts which say that HITACHI is refused as a whole | HIT-001, 070 to 099 |
 | 8 | Names of files | HIT-100 to 112 |
+| 7 | The values of section 3 but those for files, with the four of files which every program needs: `variable-contents`, `missing-for-update`, `too-large-length`, `external-after-cancel`; the tests and texts which say that HITACHI is refused as a whole | HIT-001, 070 to 099 |
 | 9 | Refused files; `length-of-record` leaves `FILE_RULES` | HIT-113 to 129 |
 | 10 | `FileStatuses`: 30, 90, the stops, sharing | HIT-130 to 144 |
 | 11 | Going on at the end; `USE` | HIT-145 to 153 |
@@ -420,9 +426,10 @@ Each line is one commit with its rows, tests and docs. HITACHI is refused as a w
 
 The rows run by `apps/cobaltite-cli/tests/hitachi_cases.rs` and `hitachi_cases.txt`, in the form of `file_cases.txt`, each with `HITACHI` and `HITACHI64`. Until the shipped file has the values they run with a rule file of the test, `tests/hitachi-rules.toml`, which extends the dialect:
 
-- Line 1 makes it, with the values of section 3 that main can read, without files. Lines 2 to 4 add their own keys and values to it. It gives `abbreviated-not` until line 6 and `display-numbers` until line 5, which take them out. A key enters `SELDOM_NEEDED` only in the line that also asks for it, so none is read in silence between two commits.
-- Line 7 moves its content to `HITACHI-run.toml`. The rows of lines 1 to 6 then run without it, with the same results.
-- Line 8 makes it anew with the values for files, and `status = "ibm"`; line 10 changes that to `"hitachi"`; line 13 moves the content and removes the file.
+- Line 1 makes it, with the values of section 3 that main can read; of those for files only the ones which every program needs. Lines 2 to 4 add their own keys and values to it. It gives `abbreviated-not` until line 6 and `display-numbers` until line 5, which take them out. A key enters `SELDOM_NEEDED` only in the line that also asks for it, so none is read in silence between two commits.
+- Line 8 adds the values for files, with `status = "ibm"`.
+- Line 7 moves all but these to `HITACHI-run.toml`. The rows of lines 1 to 6 then run with what the dialect has, with the same results.
+- Line 10 changes the status to `"hitachi"`; line 13 moves the content and removes the file.
 
 So each row is `yes` in the commit that has it, and stays so. A row about a key without a value takes the value back in its own file (`"unknown"`), so no later line turns it red: HIT-018, 019, 039, 069, 125.
 
@@ -440,6 +447,6 @@ Line 7 and `three_ways`: every program of the tests that is lowered with `Dialec
 
 A refusal comes from the lowering, which all three ways share, so it is none of `not_yet.tsv`. A line that differs is explained in `differences.tsv` or is a defect of this work. `results.tsv` is left as it is, and the commit has `Changed-results: HITACHI, HITACHI64: programs run by HITACHI-run.toml`. The comments at `dynamic_length.rs:26`, `national.rs:428` and `programs.rs:499` say that the rules of GnuCOBOL are filled in to come to the item; they lose the words on Hitachi.
 
-Docs with line 7, and again with line 13, in three languages: `docs/dialects/compatibility/README.md` (rows of COBOL2002 at 90, text at 733, 737 and 738), `compatibility/execution.md` (17 to 20, 357, 374), `docs/using/input/README.md` (919), `README.md` (165), `docs/execution/semantic-rules.md` (new keys, values and the kind `standard`), `docs/unspecified-behaviour.md` (59, the two points). A new page `docs/using/hitachi.md`: what runs, what does not yet with division first, how to accept the display of numbers, how to write a division by a literal as a product, how files are named, and the limits of section 7; its examples are tested. Fujitsu stays refused as a whole, and each text says so.
+Docs with line 7, and again with line 13, in three languages: `docs/dialects/compatibility/README.md` (rows of COBOL2002 at 90, text at 733, 737 and 738), `compatibility/execution.md` (17 to 20, 357, 374), `docs/using/input/README.md` (919), `README.md` (165), `docs/execution/semantic-rules.md` (new keys, values and the kind `standard`), `docs/unspecified-behaviour.md` (59, the two points). The page `docs/using/hitachi.md`, which says until line 7 that the programs are not executed: what runs, what does not yet with division first, how to accept the display of numbers, how to write a division by a literal as a product, how files are named, and the limits of section 7; its examples are tested. Fujitsu stays refused as a whole, and each text says so.
 
 The pages NTSO0086, NTSO0442, NTSO0133 and EY430072 and their search record are on the branch `hitachi-pages`, which batch 301 brings to main; line 3 needs them. The search for `URR071` found the same example and note in five editions (3021-3-602-20 and -50, 3021-3-600-40, 3021-3-601-50, 3020-3-D61-40), none with the condition, and no published output. Its record goes into `docs/evidence/README.md` with line 3, that of `URR070` with line 5.
