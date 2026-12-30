@@ -28,3 +28,7 @@ P18 Who is at the bottom of the stack when the runtime is loaded: `main`, `<clin
 P19 Errors which the JVM makes itself: OutOfMemoryError has at most 32 frames or none, whatever MaxJavaStackTraceDepth says.
 P20 A sweep which counts "not known" as no error hides a record which is wrongly not whole: there each reason `Run ...` is a fault.
 P21 "Has no record": who sees it (classes of an older cobaltite, one run of several without the property) and what to do.
+
+Added by the code review, round 2:
+P22 `<clinit>` at the bottom of the stack does not name the class which was started: a class of the user which extends the translated one has the same.
+P23 A test of an exception which the statement takes: is there anything else in the statement which tells it as executed (a DISPLAY in ON SIZE ERROR)? Then it cannot turn red.
