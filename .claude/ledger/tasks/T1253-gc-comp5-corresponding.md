@@ -10,9 +10,15 @@ depends: [T1143]
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 17:00
+updated: 2026-12-30 18:12
 ---
 
 ## Brief
 
 From the code review of T1143. Ask every statement that takes a number, not only CORRESPONDING; values from cobc 3.2.
+
+## Time
+- 2026-12-30 18:12 → (open) task-investigator
+
+## Log
+- 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)

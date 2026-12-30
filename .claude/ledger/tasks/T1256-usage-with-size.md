@@ -10,9 +10,15 @@ depends: [T1205]
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 17:09
+updated: 2026-12-30 18:12
 ---
 
 ## Brief
 
 Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. Better one place: usage and size apart. List with lines in tasks/T1205; example: a text item in a group with COMP (4) is refused, COMP allows it.
+
+## Time
+- 2026-12-30 18:12 → (open) task-investigator
+
+## Log
+- 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)

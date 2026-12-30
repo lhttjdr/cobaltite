@@ -16,3 +16,7 @@ updated: 2026-12-30 13:04
 ## Brief
 
 studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Database Free (G9).
+
+## Time
+
+- 2026-12-30 18:12 → (open) task-investigator (study)

@@ -1,0 +1,340 @@
+statement	form and operand	dialect	what is compared	new or --base	today	answer
+MOVE	MOVE A TO B C	MF	one program	new	as expected: r:A w:B w:C	none: right today, tried
+MOVE	MOVE T(I) TO U(J)	MF	one program	new	as expected: r:T r:I w:U r:J	none: right today, tried
+MOVE	MOVE TG TO UG	MF	one program	new	as expected: r:TG w:UG	none: right today, tried
+MOVE	MOVE VG TO BG	MF	one program	new	as expected: r:VG r:NV w:BG	none: right today, tried
+MOVE	MOVE BG TO VG	MF	one program	new	as expected: r:BG w:VG r:NV	none: right today, tried
+MOVE	MOVE BG TO WG	MF	one program	new	as expected: r:BG w:WG	none: right today, tried
+MOVE	MOVE WG TO BG	MF	one program	new	as expected: r:WG r:NW w:BG	none: right today, tried
+MOVE	MOVE A(I:J) TO B(N:M)	MF	one program	new	as expected: r:A r:I r:J w:B r:N r:M	none: right today, tried
+MOVE	MOVE CORRESPONDING G1 TO G2	MF	one program	new	as expected: r:X w:X	none: right today, tried
+MOVE	MOVE RD TO A	MF	one program	new	as expected: r:RD w:A	none: right today, tried
+MOVE	MOVE ALL "X" TO A	MF	one program	new	as expected: w:A	none: right today, tried
+MOVE	MOVE LENGTH OF A TO N	MF	one program	new	as expected: l:A w:N	none: right today, tried
+MOVE	MOVE FUNCTION MAX(N M) TO O	MF	one program	new	as expected: r:N r:M w:O	none: right today, tried
+MOVE	MOVE FUNCTION UPPER-CASE(A)(I:J) TO B	MF	one program	new	as expected: r:A r:I r:J w:B	none: right today, tried
+MOVE	MOVE V(I) TO A	MF	one program	new	as expected: r:V r:I w:A	none: right today, tried
+MOVE	MOVE T(IX) TO A	MF	one program	new	as expected: r:T r:IX w:A	none: right today, tried
+MOVE	MOVE T(IX + N) TO A	MF	one program	new	as expected: r:T r:IX r:N w:A	none: right today, tried
+MOVE	MOVE T(FUNCTION MOD(I J)) TO A	MF	one program	new	as expected: r:T r:I r:J w:A	none: right today, tried
+ADD	ADD N TO M	MF	one program	new	as expected: r:N rw:M	none: right today, tried
+ADD	ADD N M GIVING O Q	MF	one program	new	as expected: r:N r:M w:O w:Q	none: right today, tried
+ADD	ADD N TO M GIVING O	MF	one program	new	as expected: r:N r:M w:O	none: right today, tried
+ADD	ADD CORRESPONDING H1 TO H2	MF	one program	new	as expected: rw:HX	none: right today, tried
+ADD	ADD N TO M ON SIZE ERROR MOVE A TO B END-ADD	MF	one program	new	as expected: r:N rw:M r:A w:B	none: right today, tried
+SUBTRACT	SUBTRACT N FROM M	MF	one program	new	as expected: r:N rw:M	none: right today, tried
+SUBTRACT	SUBTRACT N FROM M GIVING O	MF	one program	new	as expected: r:N r:M w:O	none: right today, tried
+MULTIPLY	MULTIPLY N BY M	MF	one program	new	as expected: r:N rw:M	none: right today, tried
+MULTIPLY	MULTIPLY N BY M GIVING O	MF	one program	new	as expected: r:N r:M w:O	none: right today, tried
+DIVIDE	DIVIDE N INTO M	MF	one program	new	as expected: r:N rw:M	none: right today, tried
+DIVIDE	DIVIDE N INTO M GIVING O REMAINDER Q	MF	one program	new	as expected: r:N r:M w:O w:Q	none: right today, tried
+DIVIDE	DIVIDE N BY M GIVING O	MF	one program	new	as expected: r:N r:M w:O	none: right today, tried
+COMPUTE	COMPUTE N = M + O	MF	one program	new	as expected: w:N r:M r:O	none: right today, tried
+COMPUTE	COMPUTE N ROUNDED M = O * Q	MF	one program	new	as expected: w:N w:M r:O r:Q	none: right today, tried
+COMPUTE	COMPUTE N = N + 1	MF	one program	new	as expected: rw:N	none: right today, tried
+ACCEPT	ACCEPT A	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A FROM DATE	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A AT N	MF	one program	new	A: no r, has w	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+ACCEPT	ACCEPT A FROM ENVIRONMENT "X"	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A FROM ENVIRONMENT B	MF	one program	new	as expected: w:A r:B	none: right today, tried
+ACCEPT	ACCEPT A FROM COMMAND-LINE	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A AT LINE N COLUMN M WITH UPDATE FOREGROUND-COLOR O	MF	one program	new	as expected: rw:A r:N r:M r:O	none: right today, tried
+ACCEPT	ACCEPT T(I) FROM TIME	MF	one program	new	as expected: w:T r:I	none: right today, tried
+ACCEPT	ACCEPT A FROM ESCAPE KEY	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A FROM ENVIRONMENT-VALUE	MF	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A WITH TIMEOUT AFTER N	MF	one program	new	A: no r, has w	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+DISPLAY	DISPLAY A B	MF	one program	new	as expected: r:A r:B	none: right today, tried
+DISPLAY	DISPLAY A AT N WITH FOREGROUND-COLOR M	MF	one program	new	as expected: r:A r:N r:M	none: right today, tried
+DISPLAY	DISPLAY A UPON ENVIRONMENT-NAME	MF	one program	new	as expected: r:A	none: right today, tried
+DISPLAY	DISPLAY A AT LINE N COL M	MF	one program	new	as expected: r:A r:N r:M	none: right today, tried
+DISPLAY	DISPLAY T(I) VG	MF	one program	new	as expected: r:T r:I r:VG r:NV	none: right today, tried
+DISPLAY	DISPLAY MESSAGE BOX A TITLE B TYPE N GIVING M	MF	one program	new	A: any for r; B: any for r; N: any for r; M: any for w	slice 4
+CALL	CALL "SUBX" USING A	MF	one program	new	as expected: rw:A	none: right today, tried
+CALL	CALL "SUBX" USING BY CONTENT A BY VALUE N BY REFERENCE B	MF	one program	new	as expected: r:A r:N rw:B	none: right today, tried
+CALL	CALL A USING B	MF	one program	new	as expected: r:A rw:B	none: right today, tried
+CALL	CALL "SUBX" USING A RETURNING N	MF	one program	new	as expected: rw:A rw:N	none: right today, tried
+CALL	CALL "SUBX" GIVING N	MF	one program	new	as expected: rw:N	none: right today, tried
+CALL	CALL "SUBX" USING T(I)	MF	one program	new	as expected: rw:T r:I	none: right today, tried
+CALL	CALL "SUBX" USING ADDRESS OF A	MF	one program	new	as expected: a:A	none: right today, tried
+CALL	CALL "SUBX" USING VG	MF	one program	new	as expected: rw:VG	none: right today, tried
+CALL	CALL "SUBX" USING BY CONTENT VG	MF	one program	new	as expected: r:VG r:NV	none: right today, tried
+CALL	CALL "SUBX" RETURNING INTO N	MF	one program	new	as expected: rw:N	none: right today, tried
+CALL	CALL "SUBX" USING BY VALUE LENGTH OF A	MF	one program	new	as expected: l:A	none: right today, tried
+CALL	CALL P1 USING A	MF	one program	new	as expected: r:P1 rw:A	none: right today, tried
+CALL	CALL "SUBX" ON EXCEPTION MOVE A TO B END-CALL	MF	one program	new	as expected: r:A w:B	none: right today, tried
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	MF	one program	new	L1: any for w	none: told, `address` in unknown
+CALL	CALL "SUBX" RETURNING T(I)	MF	one program	new	as expected: rw:T r:I	none: right today, tried
+CANCEL	CANCEL A	MF	one program	new	as expected: r:A	none: right today, tried
+CHAIN	CHAIN A USING B BY CONTENT C	MF	one program	new	B: any for r; C: any for r	slice 4
+CLOSE	CLOSE F1	MF	one program	new	as expected: w:FS1	none: right today, tried
+DELETE	DELETE F2	MF	one program	new	as expected: r:K2 w:FS2	none: right today, tried
+DELETE	DELETE F3	MF	one program	new	as expected: r:RK3 w:FS3	none: right today, tried
+DELETE	DELETE FILE F1	MF	one program	new	as expected: w:FS1	none: right today, tried
+EVALUATE	EVALUATE A WHEN B MOVE C TO D WHEN OTHER CONTINUE END-EVALUATE	MF	one program	new	as expected: r:A r:B r:C w:D	none: right today, tried
+EVALUATE	EVALUATE TRUE WHEN N > M CONTINUE WHEN SW-ON CONTINUE END-EVALUATE	MF	one program	new	as expected: r:N r:M r:SW	none: right today, tried
+EVALUATE	EVALUATE N WHEN M THRU O CONTINUE END-EVALUATE	MF	one program	new	as expected: r:N r:M r:O	none: right today, tried
+IF	IF A = B AND T(I) > C CONTINUE END-IF	MF	one program	new	as expected: r:A r:B r:T r:I r:C	none: right today, tried
+IF	IF SW-ON CONTINUE END-IF	MF	one program	new	as expected: r:SW	none: right today, tried
+IF	IF VG = BG CONTINUE END-IF	MF	one program	new	as expected: r:VG r:NV r:BG	none: right today, tried
+IF	IF A IS NUMERIC CONTINUE END-IF	MF	one program	new	as expected: r:A	none: right today, tried
+EXHIBIT	EXHIBIT NAMED A	MF	one program	new	as expected: r:A	none: right today, tried
+EXHIBIT	EXHIBIT CHANGED A	MF	one program	new	as expected: r:A	none: right today, tried
+EXAMINE	EXAMINE A TALLYING ALL "X"	MF	one program	new	as expected: r:A	none: right today, tried
+EXAMINE	EXAMINE A REPLACING ALL "X" BY "Y"	MF	one program	new	as expected: rw:A	none: right today, tried
+TRANSFORM	TRANSFORM A FROM B TO C	MF	one program	new	as expected: rw:A r:B r:C	none: right today, tried
+ON	ON N AND EVERY M UNTIL O CONTINUE	MF	one program	new	N: any for r; M: any for r; O: any for r	slice 4
+GO	GO TO END-P Q-P DEPENDING ON N	MF	one program	new	as expected: r:N	none: right today, tried
+GOBACK	GOBACK RETURNING N	MF	one program	new	as expected: r:N	none: right today, tried
+GOBACK	GOBACK GIVING ADDRESS OF A	MF	one program	new	as expected: a:A	none: right today, tried
+EXIT	EXIT PROGRAM RETURNING N	MF	one program	new	as expected: r:N	none: right today, tried
+STOP	STOP RUN RETURNING N	MF	one program	new	as expected: r:N	none: right today, tried
+STOP	STOP RUN GIVING N	MF	one program	new	as expected: r:N	none: right today, tried
+INITIALIZE	INITIALIZE A TG	MF	one program	new	as expected: w:A w:TG	none: right today, tried
+INITIALIZE	INITIALIZE G1 REPLACING ALPHANUMERIC DATA BY A	MF	one program	new	as expected: w:X w:Y r:A	none: right today, tried
+INITIALIZE	INITIALIZE VG	MF	one program	new	as expected: w:VG r:NV	none: right today, tried
+INITIALIZE	INITIALIZE T(I)	MF	one program	new	as expected: w:T r:I	none: right today, tried
+INSPECT	INSPECT A TALLYING N FOR ALL B BEFORE INITIAL C	MF	one program	new	as expected: r:A rw:N r:B r:C	none: right today, tried
+INSPECT	INSPECT A REPLACING ALL B BY C	MF	one program	new	as expected: rw:A r:B r:C	none: right today, tried
+INSPECT	INSPECT A CONVERTING B TO C AFTER INITIAL D	MF	one program	new	as expected: rw:A r:B r:C r:D	none: right today, tried
+INSPECT	INSPECT A TALLYING N FOR CHARACTERS REPLACING ALL B BY C	MF	one program	new	as expected: rw:A rw:N r:B r:C	none: right today, tried
+STRING	STRING A DELIMITED BY B C DELIMITED BY SIZE INTO D WITH POINTER N	MF	one program	new	as expected: r:A r:B r:C w:D rw:N	none: right today, tried
+STRING	STRING A DELIMITED BY SIZE INTO D ON OVERFLOW MOVE A TO B END-STRING	MF	one program	new	as expected: r:A w:D w:B	none: right today, tried
+UNSTRING	UNSTRING BG DELIMITED BY A OR ALL B INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O	MF	one program	new	as expected: r:BG r:A r:B w:C w:D w:N rw:M rw:O	none: right today, tried
+UNSTRING	UNSTRING BG INTO T(I) T(J)	MF	one program	new	as expected: r:BG w:T r:I r:J	none: right today, tried
+PERFORM	PERFORM Q-P N TIMES	MF	one program	new	as expected: r:N	none: right today, tried
+PERFORM	PERFORM Q-P VARYING N FROM M BY O UNTIL N > Q	MF	one program	new	as expected: rw:N r:M r:O r:Q	none: right today, tried
+PERFORM	PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3 AFTER M FROM 1 BY O UNTIL M > 5 CONTINUE END-PERFORM	MF	one program	new	as expected: rw:N rw:M r:O	none: right today, tried
+PERFORM	PERFORM Q-P UNTIL A = B	MF	one program	new	as expected: r:A r:B	none: right today, tried
+PERFORM	PERFORM VARYING IX FROM N BY 1 UNTIL T(IX) = A CONTINUE END-PERFORM	MF	one program	new	as expected: rw:IX r:N r:T r:A	none: right today, tried
+SET	SET IX TO N	MF	one program	new	as expected: w:IX r:N	none: right today, tried
+SET	SET IX UP BY N	MF	one program	new	as expected: rw:IX r:N	none: right today, tried
+SET	SET SW-ON TO TRUE	MF	one program	new	as expected: w:SW	none: right today, tried
+SET	SET P1 TO ADDRESS OF A	MF	one program	new	as expected: w:P1 a:A	none: right today, tried
+SET	SET ADDRESS OF L1 TO P1	MF	one program	new	as expected: a:L1 r:P1	none: right today, tried
+SET	SET P1 TO P2	MF	one program	new	as expected: w:P1 r:P2	none: right today, tried
+SET	SET P1 UP BY N	MF	one program	new	as expected: rw:P1 r:N	none: right today, tried
+SET	SET N TO IX	MF	one program	new	as expected: w:N r:IX	none: right today, tried
+SET	SET P1 TO NULL	MF	one program	new	as expected: w:P1	none: right today, tried
+SET	SET ADDRESS OF L1 TO ADDRESS OF L2	MF	one program	new	as expected: a:L1 a:L2	none: right today, tried
+SET	SET PP TO ENTRY A	MF	one program	new	as expected: w:PP r:A	none: right today, tried
+SET	SET ADDRESS OF L1 UP BY N	MF	one program	new	as expected: a:L1 r:N	none: right today, tried
+SEARCH	SEARCH T VARYING N AT END MOVE A TO B WHEN T(IX) = C CONTINUE END-SEARCH	MF	one program	new	as expected: r:T rw:N rw:IX r:A w:B r:C	none: right today, tried
+SEARCH	SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH	MF	one program	new	as expected: r:KT w:KX r:KK r:A	none: right today, tried
+SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	MF	one program	new	as expected: r:SK1 w:FS1	none: right today, tried
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	MF	one program	new	LS2: any for rw; LN4: any for r	slice 4
+SORT	SORT KT ON ASCENDING KEY KK	MF	one program	new	as expected: rw:KT r:KK	none: right today, tried
+SORT	SORT V ON ASCENDING KEY V	MF	one program	new	as expected: rw:V r:NV	none: right today, tried
+SORT	SORT T DESCENDING USING U	MF	one program	new	U: any for r	slice 4
+MERGE	MERGE S1 ON ASCENDING KEY SK1 USING F1 F2 GIVING F4	MF	one program	new	as expected: r:SK1 w:FS1 w:FS2	none: right today, tried
+RELEASE	RELEASE SR1	MF	one program	new	as expected: r:SR1	none: right today, tried
+RELEASE	RELEASE SR1 FROM A	MF	one program	new	as expected: w:SR1 r:A	none: right today, tried
+RELEASE	RELEASE SR2 FROM A	MF	one program	new	as expected: w:SR2 r:A r:LS2	none: right today, tried
+RETURN	RETURN S1 INTO A AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR1 w:A	none: right today, tried
+RETURN	RETURN S2 AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR2 w:LS2	none: right today, tried
+READ	READ F1	MF	one program	new	as expected: w:R1 w:FS1	none: right today, tried
+READ	READ F1 INTO A AT END CONTINUE END-READ	MF	one program	new	as expected: w:R1 w:FS1 w:A	none: right today, tried
+READ	READ F2 KEY IS A2	MF	one program	new	as expected: w:R2 r:A2 w:FS2	none: right today, tried
+READ	READ F2 NEXT	MF	one program	new	as expected: w:R2 w:FS2	none: right today, tried
+READ	READ F3	MF	one program	new	as expected: w:R3 r:RK3 w:FS3	none: right today, tried
+READ	READ F3 NEXT	MF	one program	new	as expected: w:R3 w:RK3 w:FS3	none: right today, tried
+READ	READ F4	MF	one program	new	as expected: w:R4 w:L4	none: right today, tried
+READ	READ F2 RETRY N TIMES	MF	one program	new	N: any for r	slice 4
+READ	READ F1 INTO T(I)	MF	one program	new	as expected: w:R1 w:FS1 w:T r:I	none: right today, tried
+WRITE	WRITE R1	MF	one program	new	as expected: r:R1 w:FS1	none: right today, tried
+WRITE	WRITE R1 FROM A	MF	one program	new	as expected: w:R1 r:A w:FS1	none: right today, tried
+WRITE	WRITE R4 AFTER ADVANCING N LINES	MF	one program	new	as expected: r:R4 r:N r:L4 r:LN4	none: right today, tried
+WRITE	WRITE R2	MF	one program	new	as expected: r:R2 r:K2 r:A2 w:FS2	none: right today, tried
+WRITE	WRITE R3	MF	one program	new	as expected: r:R3 r:RK3 w:FS3	none: right today, tried
+REWRITE	REWRITE R2 FROM A	MF	one program	new	as expected: w:R2 r:A r:K2 r:A2 w:FS2	none: right today, tried
+REWRITE	REWRITE R1	MF	one program	new	as expected: r:R1 w:FS1	none: right today, tried
+REWRITE	REWRITE R4	MF	one program	new	as expected: r:R4 r:L4	none: right today, tried
+START	START F2 KEY >= K2	MF	one program	new	as expected: r:K2 w:FS2	none: right today, tried
+START	START F3 KEY = RK3	MF	one program	new	as expected: r:RK3 w:FS3	none: right today, tried
+START	START F2 KEY = K2 WITH SIZE N	MF	one program	new	as expected: r:K2 r:N w:FS2	none: right today, tried
+OPEN	OPEN INPUT F1 OUTPUT F4	MF	one program	new	as expected: w:FS1 r:LN4	none: right today, tried
+OPEN	OPEN I-O F2	MF	one program	new	as expected: w:FS2	none: right today, tried
+UNLOCK	UNLOCK F1 RECORD	MF	one program	new	as expected: w:FS1	none: right today, tried
+COMMIT	COMMIT	MF	one program	new	as expected: no item	none: right today, tried
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N	MF	one program	new	as expected: w:DOCU r:G1 w:N	none: right today, tried
+JSON	JSON GENERATE DOCU FROM VG	MF	one program	new	as expected: w:DOCU r:VG r:NV	none: right today, tried
+JSON	JSON PARSE DOCU INTO G1	MF	one program	new	as expected: r:DOCU w:G1	none: right today, tried
+XML	XML GENERATE DOCU FROM G1 COUNT IN N	MF	one program	new	as expected: w:DOCU r:G1 w:N	none: right today, tried
+XML	XML GENERATE DOCU FROM G1 NAMESPACE A NAMESPACE-PREFIX B	MF	one program	new	as expected: w:DOCU r:G1 r:A r:B	none: right today, tried
+XML	XML PARSE DOCU PROCESSING PROCEDURE Q-P	MF	one program	new	as expected: r:DOCU	none: right today, tried
+ALLOCATE	ALLOCATE N CHARACTERS RETURNING P1	MF	one program	new	as expected: r:N w:P1	none: right today, tried
+ALLOCATE	ALLOCATE L1 RETURNING P1	MF	one program	new	as expected: a:L1 w:P1	none: right today, tried
+FREE	FREE P1	MF	one program	new	as expected: rw:P1	none: right today, tried
+ENTRY	ENTRY "EN1" USING L1	MF	one program	new	as expected: no item	none: right today, tried
+START	START "TH" USING A IDENTIFIED BY P1 STATUS N	MF	one program	new	as expected: r:A w:P1 w:N	none: right today, tried
+WAIT	WAIT FOR P1 RETURNING A STATUS N	MF	one program	new	P1: no r, has nothing; A: any for w; N: any for w	slice 4
+SET	SET P1 TO ENTRY "SUBX"	MF	one program	new	as expected: w:P1	none: right today, tried
+SUBTRACT	SUBTRACT CORR H1 FROM H2	MF	one program	new	as expected: rw:HX	none: right today, tried
+SET	SET LENGTH OF L1 TO N	MF	one program	new	L1: no a, has l; +L1=l	slice 4
+SET	SET SW-ON TO FALSE	MF	one program	new	as expected: w:SW	none: right today, tried
+SET	SET N M TO O	MF	one program	new	as expected: w:N w:M r:O	none: right today, tried
+SET	SET P1 TO ADDRESS OF PROGRAM A	MF	one program	new	as expected: w:P1 r:A	none: right today, tried
+WRITE	WRITE R1 FROM A RETRY N TIMES	MF	one program	new	N: any for r	slice 4
+WRITE	WRITE R1 FROM T(I) BEFORE ADVANCING N	MF	one program	new	as expected: w:R1 r:T r:I w:FS1 r:N	none: right today, tried
+REWRITE	REWRITE R1 RETRY FOR N SECONDS	MF	one program	new	N: any for r	slice 4
+DELETE	DELETE F2 RETRY N TIMES	MF	one program	new	N: any for r	slice 4
+OPEN	OPEN INPUT RETRY N TIMES F1	MF	one program	new	N: any for r	slice 4
+OPEN	OPEN I-O SHARING WITH ALL OTHER RETRY FOR N SECONDS F1	MF	one program	new	N: any for r	slice 4
+WAIT	WAIT FOR P1	MF	one program	new	P1: no r, has nothing	slice 4
+WAIT	WAIT FOR TH RETURNING A STATUS N	MF	one program	new	TH: no r, has nothing; A: any for w; N: any for w	slice 4
+WAIT	WAIT FOR EV	MF	one program	new	EV: no r, has nothing	slice 4
+OPEN	OPEN MX	MF	one program	new	MX: any for rw	slice 4
+SET	SET MX TO ON	MF	one program	new	MX: no r, has w	slice 4
+SET	SET EV TO TRUE	MF	one program	new	as expected: w:EV	none: right today, tried
+INVOKE	INVOKE OB "m" USING A BY CONTENT B BY VALUE N RETURNING M	MF	one program	new	+M=r	none: MF passes the item of RETURNING (uses.rs is_passed), so update is right
+INVOKE	INVOKE A AS OBJECT "m" RETURNING M	MF	one program	new	+M=r	none: MF passes the item of RETURNING (uses.rs is_passed), so update is right
+INVOKE	INVOKE OB B	MF	one program	new	as expected: r:OB r:B	none: right today, tried
+TRY	TRY MOVE A TO B CATCH OB MOVE C TO D END-TRY	MF	one program	new	OB: any for w	slice 4
+DECLARE	DECLARE DX AS BINARY-LONG = N	MF	one program	new	as expected: r:N w:DX	none: right today, tried
+SYNC	SYNC ON OB MOVE A TO B END-SYNC	MF	one program	new	OB: any for r	slice 4
+RAISE	RAISE OB	MF	one program	new	OB: any for r	slice 4
+CREATE	CREATE LI	MF	one program	new	LI: any for w	slice 4
+RESET	RESET LI	MF	one program	new	LI: any for w	slice 4
+DISPLAY	DISPLAY WINDOW LINE N COLUMN M POP-UP AREA A	MF	one program	new	as expected: r:N r:M w:A	none: right today, tried
+DISPLAY	DISPLAY A UPON CONSOLE	MF	one program	new	as expected: r:A	none: right today, tried
+PERFORM	PERFORM Q-P THROUGH END-P T(I) TIMES	MF	one program	new	as expected: r:T r:I	none: right today, tried
+PERFORM	PERFORM Q-P VARYING T(I) FROM 1 BY 1 UNTIL T(I) = "3"	MF	one program	new	as expected: rw:T r:I	none: right today, tried
+SORT	SORT V ON ASCENDING KEY V USING U	MF	one program	new	U: any for r	slice 4
+RETURN	RETURN S1 INTO T(I) AT END CONTINUE END-RETURN	MF	one program	new	as expected: w:SR1 w:T r:I	none: right today, tried
+MOVE	MOVE AFT TO A	MF	one program	new	as expected: r:AFT w:A	none: right today, tried
+GENERATE	GENERATE GRP1	MF	one program	new	as expected: no item	none: right today, tried
+WRITE	WRITE R1 KEY IS R1A	MF	one program	new	R1A: any for r	slice 4
+CONTINUE	CONTINUE	MF	one program	new	as expected: no item	none: right today, tried
+COMPUTE	COMPUTE N = FUNCTION LENGTH(A)	MF	one program	new	as expected: w:N l:A	none: right today, tried
+MOVE	MOVE FUNCTION TRIM(T(I)) TO B	MF	one program	new	as expected: r:T r:I w:B	none: right today, tried
+MOVE	MOVE VG TO BG	IBM	one program	new	as expected: r:VG r:NV w:BG	none: right today, tried
+MOVE	MOVE BG TO VG	IBM	one program	new	as expected: r:BG w:VG r:NV	none: right today, tried
+MOVE	MOVE BG TO WG	IBM	one program	new	as expected: r:BG w:WG	none: right today, tried
+MOVE	MOVE BG TO XO	IBM	one program	new	XN: no r, has nothing	slice 2
+MOVE	MOVE A TO XZ	IBM	one program	new	XN: no r, has nothing	none: right since T1123 (uses.rs shows_old_contents, counts.rs placing), by reading in b303try; to be tried with a newer executable
+INITIALIZE	INITIALIZE XO	IBM	one program	new	XN: no r, has nothing	none: IBM bars INITIALIZE of a variable-length item, run refuses it
+READ	READ F1 INTO XO	IBM	one program	new	XN: no r, has nothing	slice 2
+CALL	CALL "SUBX" USING A RETURNING N	IBM	one program	new	as expected: rw:A w:N	none: right today, tried
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	IBM	one program	new	L1: any for w	none: told, `address` in unknown
+CALL	CALL "SUBX" USING VG	IBM	one program	new	as expected: rw:VG	none: right today, tried
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	slice 4
+SORT	SORT KT ON ASCENDING KEY KK	IBM	one program	new	as expected: rw:KT r:KK	none: right today, tried
+MERGE	MERGE S2 ON ASCENDING KEY SK2 USING F1 F2 GIVING F4	IBM	one program	new	LS2: any for rw; LN4: any for r	slice 4
+ALLOCATE	ALLOCATE N CHARACTERS INITIALIZED RETURNING P1	IBM	one program	new	as expected: r:N w:P1	none: right today, tried
+FREE	FREE P1 P2	IBM	one program	new	as expected: rw:P1 rw:P2	none: right today, tried
+JSON	JSON PARSE DOCU INTO G1 WITH DETAIL ON EXCEPTION CONTINUE END-JSON	IBM	one program	new	as expected: r:DOCU w:G1	none: right today, tried
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N NAME OF X OF G1 IS "q" SUPPRESS Y	IBM	one program	new	as expected: w:DOCU r:G1 w:N	none: right today, tried
+XML	XML GENERATE DOCU FROM G1 COUNT IN N ENCODING M	IBM	one program	new	M: any for r	slice 4
+XML	XML PARSE DOCU VALIDATING WITH A PROCESSING PROCEDURE Q-P	IBM	one program	new	as expected: r:DOCU r:A	none: right today, tried
+XML	XML PARSE DOCU WITH ENCODING N PROCESSING PROCEDURE Q-P	IBM	one program	new	N: any for r	slice 4
+SERVICE	SERVICE RELOAD L1	IBM	one program	new	L1: any for r	slice 4
+ACCEPT	ACCEPT A FROM SYSIN	IBM	one program	new	as expected: w:A	none: right today, tried
+STOP	STOP RUN	IBM	one program	new	as expected: no item	none: right today, tried
+DIVIDE	DIVIDE N INTO M GIVING O REMAINDER T(I)	IBM	one program	new	as expected: r:N r:M w:O w:T r:I	none: right today, tried
+UNSTRING	UNSTRING BG DELIMITED BY A INTO C DELIMITER IN D COUNT IN N WITH POINTER M TALLYING IN O	IBM	one program	new	as expected: r:BG r:A w:C w:D w:N rw:M rw:O	none: right today, tried
+SEARCH	SEARCH ALL KT WHEN KK(KX) = A CONTINUE END-SEARCH	IBM	one program	new	as expected: r:KT w:KX r:KK r:A	none: right today, tried
+INVOKE	INVOKE OB "m" USING BY VALUE N RETURNING M	IBM	one program	new	as expected: r:OB r:N w:M	none: right today, tried
+CALL	CALL "SUBX" USING A RETURNING N	GC	one program	new	as expected: rw:A w:N	none: right today, tried
+CALL	CALL "SUBX" RETURNING ADDRESS OF L1	GC	one program	new	L1: any for w	none: told, `address` in unknown
+SORT	SORT S1 ON ASCENDING KEY SK1 USING F1 GIVING F4	GC	one program	new	+FS1=w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	GC	one program	new	LS2: any for rw; LN4: any for r; +FS1=w	slice 4 (FS1 at SORT in GC: known.tsv line 7)
+SET	SET ENVIRONMENT A TO B	GC	one program	new	A: any for r	slice 5
+SET	SET ADDRESS OF L1 TO P1	GC	one program	new	as expected: a:L1 r:P1	none: right today, tried
+TRANSFORM	TRANSFORM A FROM B TO C	GC	one program	new	as expected: rw:A r:B r:C	none: right today, tried
+EXAMINE	EXAMINE A TALLYING ALL "X"	GC	one program	new	as expected: r:A	none: right today, tried
+DISPLAY	DISPLAY MESSAGE BOX A TITLE B GIVING M	GC	one program	new	A: any for r; B: any for r; M: any for w	slice 5
+DISPLAY	DISPLAY A AT N	GC	one program	new	as expected: r:A r:N	none: right today, tried
+DISPLAY	DISPLAY A UNIT N	GC	one program	new	as expected: r:A r:N	none: right today, tried
+ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	GC	one program	new	as expected: w:A	none: right today, tried
+ACCEPT	ACCEPT A FROM ENVIRONMENT B	GC	one program	new	as expected: w:A r:B	none: right today, tried
+ACCEPT	ACCEPT A FROM ENVIRONMENT "Q" ON EXCEPTION MOVE B TO C END-ACCEPT	GC	one program	new	as expected: w:A r:B w:C	none: right today, tried
+ACCEPT	ACCEPT A AT LINE N COL M	GC	one program	new	A: no r, has w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+ACCEPT	ACCEPT A WITH TIME-OUT N	GC	one program	new	A: no r, has w	none: known.tsv lines 7 and 10 (GnuCOBOL), slice 11 of T1123, not in the brief
+ALLOCATE	ALLOCATE L1 INITIALIZED TO A RETURNING P1	GC	one program	new	as expected: a:L1 r:A w:P1	none: right today, tried
+ALLOCATE	ALLOCATE N CHARACTERS INITIALIZED TO "A" RETURNING P1	GC	one program	new	as expected: r:N w:P1	none: right today, tried
+FREE	FREE ADDRESS OF L1	GC	one program	new	as expected: a:L1	none: right today, tried
+GOBACK	GOBACK RETURNING N	GC	one program	new	as expected: r:N	none: right today, tried
+STOP	STOP RUN WITH ERROR STATUS N	GC	one program	new	as expected: r:N	none: right today, tried
+STOP	STOP A	GC	one program	new	as expected: r:A	none: right today, tried
+CONTINUE	CONTINUE AFTER N SECONDS	GC	one program	new	as expected: r:N	none: right today, tried
+WRITE	WRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	slice 5
+REWRITE	REWRITE FILE F1 FROM A	GC	one program	new	R1: no w, has nothing	slice 5
+VALIDATE	VALIDATE A	GC	one program	new	A: any for r	slice 5
+ON	ON N AND EVERY M UNTIL O CONTINUE	GC	one program	new	N: any for r; M: any for r; O: any for r	slice 5
+START	START F2 FIRST	GC	one program	new	as expected: w:FS2	none: right today, tried
+START	START F2 KEY = K2 WITH LENGTH N	GC	one program	new	as expected: r:K2 r:N w:FS2	none: right today, tried
+READ	READ F2 PREVIOUS	GC	one program	new	as expected: w:R2 w:FS2	none: right today, tried
+UNSTRING	UNSTRING "a,b" DELIMITED BY A INTO B	GC	one program	new	as expected: r:A w:B	none: right today, tried
+JSON	JSON GENERATE DOCU FROM G1 COUNT IN N	GC	one program	new	as expected: w:DOCU r:G1 w:N	none: right today, tried
+UNLOCK	UNLOCK F1 RECORD	GC	one program	new	as expected: w:FS1	none: right today, tried
+CHAIN	CHAIN "X" USING B	GC	one program	new	B: any for r	slice 5
+SET	SET LAST EXCEPTION TO OFF	GC	one program	new	as expected: no item	none: right today, tried
+OPEN	OPEN INPUT F1	GC	one program	new	as expected: w:FS1	none: right today, tried
+CALL	CALL "SUBX" USING A GIVING N	RM	one program	new	as expected: rw:A rw:N	none: right today, tried
+CALL	CALL "SUBX" GIVING N USING A	RM	one program	new	as expected: rw:A rw:N	none: right today, tried
+CALL	CALL PROGRAM "SUBX" USING A	RM	one program	new	as expected: rw:A	none: right today, tried
+CALL	CALL A USING B OMITTED	RM	one program	new	as expected: r:A rw:B	none: right today, tried
+ACCEPT	ACCEPT A LINE N POSITION M SIZE O	RM	one program	new	as expected: w:A r:N r:M r:O	none: right today, tried
+ACCEPT	ACCEPT A LINE N ON EXCEPTION M CONTINUE	RM	one program	new	M: no w, has r; +M=r	slice 5
+ACCEPT	ACCEPT A UNIT N B	RM	one program	new	as expected: w:A r:N w:B	none: right today, tried
+DISPLAY	DISPLAY A LINE N POSITION M SIZE O UNIT Q	RM	one program	new	as expected: r:A r:N r:M r:O r:Q	none: right today, tried
+DISPLAY	DISPLAY A CONTROL B	RM	one program	new	as expected: r:A r:B	none: right today, tried
+ACCEPT	ACCEPT A CONTROL B	RM	one program	new	as expected: w:A r:B	none: right today, tried
+ACCEPT	ACCEPT A UPDATE	RM	one program	new	as expected: rw:A	none: right today, tried
+SET	SET ADDRESS OF L1 TO P1	RM	one program	new	as expected: a:L1 r:P1	none: right today, tried
+STOP	STOP A	RM	one program	new	as expected: r:A	none: right today, tried
+STOP	STOP RUN N	RM	one program	new	as expected: r:N	none: right today, tried
+START	START F2 KEY = K2 SIZE N WHILE KEY LIKE A	RM	one program	new	as expected: r:K2 r:N r:A w:FS2	none: right today, tried
+START	START F2 KEY IS FIRST K2	RM	one program	new	as expected: w:FS2 r:K2	none: right today, tried
+READ	READ F2 WITH NO LOCK INTO A	RM	one program	new	as expected: w:R2 r:K2 w:FS2 w:A	none: right today, tried
+WRITE	WRITE R4 AFTER ADVANCING TO LINE N ON NEXT PAGE	RM	one program	new	as expected: r:R4 r:N r:L4 r:LN4	none: right today, tried
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	RM	one program	new	LS2: any for rw; LN4: any for r	slice 4
+UNLOCK	UNLOCK F1 RECORD	RM	one program	new	as expected: w:FS1	none: right today, tried
+MOVE	MOVE COUNT OF V TO N	RM	one program	new	NV: no r, has nothing	none: known.tsv line 15 (RM), slice 11 of T1123, not in the brief
+INITIALIZE	INITIALIZE G1 REPLACING ALPHANUMERIC DATA BY A	RM	one program	new	as expected: w:X w:Y r:A	none: right today, tried
+UNSTRING	UNSTRING BG INTO A B BY CSV-FORMAT	FUJITSU	one program	new	A: any for w; B: any for w	slice 5
+STRING	STRING A B INTO BG BY CSV-FORMAT	FUJITSU	one program	new	A: any for r; B: any for r; BG: any for w	slice 5
+CALL	CALL "SUBX" USING A RETURNING N	FUJITSU	one program	new	as expected: rw:A w:N	none: right today, tried
+CALL	CALL "SUBX" WITH C LINKAGE USING BY VALUE N	FUJITSU	one program	new	as expected: r:N	none: right today, tried
+READ	READ F2 KEY IS A2	FUJITSU	one program	new	as expected: w:R2 r:A2 w:FS2	none: right today, tried
+DISPLAY	DISPLAY A AT LINE N COLUMN M	FUJITSU	one program	new	as expected: r:A r:N r:M	none: right today, tried
+START	START F2 KEY >= K2 WITH REVERSED ORDER	FUJITSU	one program	new	as expected: r:K2 w:FS2	none: right today, tried
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	FUJITSU	one program	new	LS2: any for rw; LN4: any for r	slice 4
+ACCEPT	ACCEPT A FROM ARGUMENT-VALUE	FUJITSU	one program	new	as expected: w:A	none: right today, tried
+DISPLAY	DISPLAY A UPON CONSOLE	HITACHI	one program	new	as expected: r:A	none: right today, tried
+CALL	CALL "SUBX" USING A RETURNING N	HITACHI	one program	new	as expected: rw:A w:N	none: right today, tried
+CANCEL	CANCEL MESSAGE A B	HITACHI	one program	new	as expected: r:A r:B	none: right today, tried
+ERASE	ERASE UNPROTECTED FIELD A	HITACHI	one program	new	A: any for w	slice 5
+ROLLBACK	ROLLBACK WITH STOPPING	HITACHI	one program	new	as expected: no item	none: right today, tried
+COMPUTE	COMPUTE B1 = B2 AND B3	HITACHI	one program	new	as expected: w:B1 r:B2 r:B3	none: right today, tried
+WAIT	WAIT	HITACHI	one program	new	as expected: no item	none: right today, tried
+SORT	SORT S2 ON ASCENDING KEY SK2 USING F1 GIVING F4	HITACHI	one program	new	LS2: any for rw; LN4: any for r	slice 4
+CALL	CALL "SUBX" USING A	ISO:1985	one program	new	as expected: rw:A	none: right today, tried
+MOVE	MOVE VG TO BG	ISO:1985	one program	new	as expected: r:VG r:NV w:BG	none: right today, tried
+MOVE	MOVE to T(3), T(4), then the count goes down, DISPLAY of the item behind the table	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of T(3) and T(4); no edge from their writes (own/ODO3)	slice 3
+MOVE	two writes of the item behind the table with two counts, then DISPLAY	IBM; MF with ODOSLIDE	REACHES	new	run shows bytes of both; the second write ends the first (own/ODO1)	slice 3
+MOVE	the same, MF without ODOSLIDE	MF	REACHES	new	nothing moves (HRLHLHPDF40F)	none: right today, by reading (layout.rs moves_what_follows)
+MOVE	the count has no write but its VALUE	IBM; MF with ODOSLIDE	REACHES	new	nothing moves	slice 3: no edge more
+MOVE	group receives, table UNBOUNDED	IBM	count	new	not tried; actual length for all references (LR 6.4 p. 206)	slice 2
+MOVE	group receives, REDEFINES beside or around it	IBM	count	new	not tried	slice 2
+MOVE	REDEFINES, element, reference modification: which write reaches which read	IBM	REACHES	new	as expected (own/COU)	none: right today, tried
+CALL	RETURNING, called program in the file	IBM; FUJITSU; HITACHI	PASSES	new	USES write; no PASSES, no word (IBM tried, others by reading)	slice 1: back only
+CALL	RETURNING, called program in another file; then that loses RETURNING	MF	PASSES	--base	PASSES both ways, both deleted in the upper layer (base/)	none: right today, tried
+CALL	the same	IBM; RM	PASSES	--base	no PASSES	slice 1
+CALL	GIVING and header GIVING, either order with USING	RM	PASSES	new	no PASSES for GIVING, no word; those of USING right	slice 1: both ways
+CALL	RETURNING and header RETURNING	GC	PASSES	new	no PASSES, no word; run refuses the header	slice 1: decision 2
+CALL	USING A, header GIVING Q alone	RM; GC; IBM	PASSES	new	false PASSES A to Q both ways; check tells a false problem	slice 1
+CALL	USING A, header GIVING Q alone	MF	PASSES	new	no PASSES for A	none: right today, tried
+CALL	RETURNING, header without it	all	PASSES	new	no PASSES; the item is written	slice 1: IBM, RM: the item keeps its value, no page read for IBM
+CALL	RETURNING, called program not in the project	all	unknown	new	`not-found`	none: told
+CALL	RETURNING T(I); RETURNING an item of a program around	IBM; RM	PASSES	new	not tried	slice 1
+CALL	RETURNING an item which is after USING too	IBM; RM	PASSES	new	not tried	slice 1
+CALL	RETURNING of a contained program (T1203)	IBM	PASSES	new	`parameter` where the item is of a program around	slice 1
+INVOKE	RETURNING	IBM; MF	PASSES	new	methods are not linked (design/returning-item-flow.md, Known limits)	none: stated limit
+USE FOR DEBUGGING	what the section writes and reads	MF; IBM; GC; RM	unknown	new	no edge, no word (own/DBG: run --debugging shows 1)	slice 6
+USE FOR DEBUGGING	without WITH DEBUGGING MODE	all	unknown	new	the section is a comment	slice 6: nothing is told
+USE FOR DEBUGGING	D lines	MF; IBM; GC	statements	new	missing	none: T1213
+EXEC SQL, CICS, DLI	all operands	MF; IBM	USES	new	modules of their own, looked at in T1123 and T1132; cobaltite-ir does not tell host variables	none: design/reads.md Known limits; rows DFL, OES
+RECEIVE, SEND, ENABLE, DISABLE, ACCEPT MESSAGE COUNT	all operands	MF up to level 12; RM	USES	new	arms in decided(), by reading	none: rows of dfl667 to 672, dfl778 to 784, dfl788
+GENERATE, INITIATE, TERMINATE	items of the report	MF; IBM	USES	new	report_groups.rs, by reading	none: rows of dfl075, 281, 747 to 758
+TRANSCEIVE, REPLY, ERASE, FETCH, STORE, ACQUIRE, DROP, CHECKPOINT, STARTBACKUP	items	HITACHI; ILE; TANDEM	USES	new	no arm: `any`, by reading (ERASE tried)	slice 5: a line with its reason
+a statement which the grammar gets later	all operands	all	test	new	`any`, seen only if a program of the tests has it and is lowered	slice 4: the test over the grammar

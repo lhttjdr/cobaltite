@@ -2,18 +2,18 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
 commits: [e01cda0fa, b3038e6fc]
-actual_min: 245
+actual_min: 273
 progress: 90
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-30 17:45
+updated: 2026-12-30 18:22
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 15:04 → 15:24 and 15:57 → 2026-12-30 16:04 author of T1192, return 2
 - 2026-12-30 16:11 → 2026-12-30 16:39 author of T1192, round 3
 - 2026-12-30 16:41 → 2026-12-30 17:51 author of T1192, round 4 and code review 1
-- 2026-12-30 17:54 → (open) author of T1192, round 5 and code review 2
+- 2026-12-30 17:54 → 2026-12-30 18:22 author of T1192, round 5 and code review 2
 
 ## Log
 
@@ -38,10 +38,11 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 16:04 Return 2: "in doubt hidden" written, not committed, waits for a pool machine (progress 90: the precheck is left). State, commands and message: selfcheck/T1192-reply-2.md; patch: tasks/T1192-wip.patch.
 - 2026-12-30 16:39 Round 3 written, not committed, waits for a pool machine: selfcheck/T1192-reply-3.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 - 2026-12-30 17:45 Round 4 and code review 1 written, not committed, waits for a pool machine: selfcheck/T1192-reply-4.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
+- 2026-12-30 18:22 Round 5 and code review 2 written, not committed: selfcheck/T1192-reply-5.md, patch renewed.
 
 ## Result
 
-Passwords of 52 kinds of cases (PWD-001 to 052) of SQL Server and Db2 are `***` wherever the text of a statement is shown; the database gets the statement as it is. One list, `password/rows.txt`, for Rust and Java. Page: design/openesql-passwords.md; self-check: selfcheck/T1192-code.tsv.
+Passwords of 56 kinds of cases (PWD-001 to 056) of SQL Server and Db2 are `***` wherever the text of a statement is shown; the database gets the statement as it is. One list, `password/rows.txt`, for Rust and Java. Page: design/openesql-passwords.md; self-check: selfcheck/T1192-code.tsv.
 
 ## Notes for others
 
