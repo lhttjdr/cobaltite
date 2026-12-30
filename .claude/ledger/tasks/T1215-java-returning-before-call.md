@@ -2,7 +2,7 @@
 id: T1215
 title: "Java, Micro Focus: CALL ... RETURNING an item without an address runs the called program first"
 short: "Java：RETURNING 目标无地址时先跑了子程序才停"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,9 +11,10 @@ owner: java-engineer
 worktree: ../koopa-rs-t1215-returning
 branch: t1215-returning
 claims: []
-progress: 90
+progress: 100
+actual_min: 52
 batch: 302
-updated: 2026-12-30 14:20
+updated: 2026-12-30 14:30
 ---
 
 ## Brief
@@ -40,4 +41,15 @@ design/cases/calls.tsv, CALLS-1445 to 1468 (branch t1215-returning).
 
 ## Time
 
-- 2026-12-30 13:40 → (open) java-engineer
+- 2026-12-30 13:40 → 14:30 java-engineer (50 min)
+
+## Result
+
+Java looks at the item after RETURNING or GIVING after the arguments and before the program or method runs (`check_returned_is_there`), for CALL and INVOKE, where the header has RETURNING (Micro Focus). Commits 2 on t1215-returning, last 6de4000f6. Tests: selfcheck/T1215-logs/tests.log, precheck.log.
+
+## Notes for others
+
+- On main, `COBALTITE_THREE_WAYS=call_cases.txt … --test three_ways` is red: calls-289, 774, 909 (not in not_yet.tsv), and no_other_program_of_the_tests_has_text_before_it for program_address.rs (control-three-ways-of-main.log).
+- studies/T1125.md, H2: "INVOKE is right" and "never came to a normal end" are both wrong.
+- Hand-over: gate.py took the design (small, with code and tests, 6de4000f6). It takes the code only once the design is passed; the text for that call: `submit T1215 code java-engineer "small: 6de4000f6 on t1215-returning (2 commits)"`. The proof is whole.
+- 1329 tests ran on f92c9ee73; the precheck, with call_cases, compile and micro_focus, on 6de4000f6, which changes only the case CALLS-1446.

@@ -1,0 +1,108 @@
+how the program is called	item after RETURNING or GIVING	its storage	dialect, header	run	compiled	Java	rows; each combination was run: selfcheck/T1215-logs/matrix.log
+literal	whole elementary item RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445 (one row for each part of the combination)
+literal	whole elementary item GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451 (one row for each part of the combination)
+literal	whole elementary item RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450 (one row for each part of the combination)
+literal	whole elementary item GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455 (one row for each part of the combination)
+literal	element of a table RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446 (one row for each part of the combination)
+literal	element of a table GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1451 (one row for each part of the combination)
+literal	element of a table RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+literal	element of a table GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+literal	part RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447 (one row for each part of the combination)
+literal	part GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1451 (one row for each part of the combination)
+literal	part RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1450 (one row for each part of the combination)
+literal	part GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1447, 1455 (one row for each part of the combination)
+literal	group of varying length RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1465 (one row for each part of the combination)
+literal	group of varying length GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1465 (one row for each part of the combination)
+literal	group of varying length RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1465 (one row for each part of the combination)
+literal	group of varying length GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1465 (one row for each part of the combination)
+literal	pointer RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1467 (one row for each part of the combination)
+literal	pointer GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1467 (one row for each part of the combination)
+literal	pointer RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+literal	pointer GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+literal	object reference RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	whole elementary item RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452 (one row for each part of the combination)
+name in an item	whole elementary item GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1452 (one row for each part of the combination)
+name in an item	whole elementary item RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1452 (one row for each part of the combination)
+name in an item	whole elementary item GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1452, 1455 (one row for each part of the combination)
+name in an item	element of a table RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1452 (one row for each part of the combination)
+name in an item	element of a table GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1452 (one row for each part of the combination)
+name in an item	element of a table RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1452 (one row for each part of the combination)
+name in an item	element of a table GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1452, 1455 (one row for each part of the combination)
+name in an item	part RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1452 (one row for each part of the combination)
+name in an item	part GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1452 (one row for each part of the combination)
+name in an item	part RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1452 (one row for each part of the combination)
+name in an item	part GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1452, 1455 (one row for each part of the combination)
+name in an item	group of varying length RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1452, 1455, 1465 (one row for each part of the combination)
+name in an item	pointer RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1452, 1455, 1467 (one row for each part of the combination)
+name in an item	object reference RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	whole elementary item RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453 (one row for each part of the combination)
+pointer	whole elementary item GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1453 (one row for each part of the combination)
+pointer	whole elementary item RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1453 (one row for each part of the combination)
+pointer	whole elementary item GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1453, 1455 (one row for each part of the combination)
+pointer	element of a table RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1453 (one row for each part of the combination)
+pointer	element of a table GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1453 (one row for each part of the combination)
+pointer	element of a table RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1453 (one row for each part of the combination)
+pointer	element of a table GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1453, 1455 (one row for each part of the combination)
+pointer	part RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1453 (one row for each part of the combination)
+pointer	part GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1453 (one row for each part of the combination)
+pointer	part RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1453 (one row for each part of the combination)
+pointer	part GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1453, 1455 (one row for each part of the combination)
+pointer	group of varying length RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1453, 1455, 1465 (one row for each part of the combination)
+pointer	pointer RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453, 1467 (one row for each part of the combination)
+pointer	pointer GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1453, 1467 (one row for each part of the combination)
+pointer	pointer RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1453, 1467 (one row for each part of the combination)
+pointer	pointer GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1453, 1455, 1467 (one row for each part of the combination)
+pointer	object reference RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference GIVING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference GIVING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+INVOKE	whole elementary item RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1455, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1455, 1461 (one row for each part of the combination)
+INVOKE	group of varying length RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	pointer RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1455, 1461, 1467 (one row for each part of the combination)
+INVOKE	object reference RETURNING	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1455, 1461, 1468 (one row for each part of the combination)
+literal	element of a GLOBAL record, in a contained program	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1449
+literal	parameter of the caller	address taken away	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1460
+literal	item the program never uses; it ends with STOP RUN	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1448
+literal, RECURSIVE program	element	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1459
+literal	element, and an argument without an address	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1466
+literal and name in an item, no such program, ON EXCEPTION and ON OVERFLOW	element	no address	MF	goes on 0	goes on 0	goes on 0	CALLS-1454
+literal	binary item	no address	MF, no RETURNING in the header	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1456
+literal	element	no address	IBM	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1457
+literal	binary item	no address	GC, no RETURNING in the header	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1458
+any	any	no address	GC, RETURNING in the header	refused	refused	refused	none: refused before the run in each way, as cobc gives the item no storage (selfcheck/T1215-logs/before.log)
+any	item of WORKING-STORAGE or LOCAL-STORAGE	there	any	runs	runs	runs	none: it always has storage; CALLS-1463 tests that its Java has no look

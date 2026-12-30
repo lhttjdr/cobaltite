@@ -896,3 +896,15 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:29	T1143	submit	design	internal-designer	95809af6a in t1142-functions: review 1 answered, 36 rows and NUM-720 to 723, matrix 316 cells	
 2026-12-30 14:29	T1070	submit	design	java-engineer	small: after return 1, fae227a38 in t1070-t1089: guide and TINY (P11), NUM-725 with the value of p. 837 as a defect (P12)	
 2026-12-30 14:29	T1089	submit	design	java-engineer	small: after return 1, 71003ab04 in t1070-t1089: EXEC blocks with a tab stay, FML-142, 143 (P11); manuals searched, SRL-015, 022 to 024 (P12); header	
+2026-12-30 14:31	T1070	pass	design	a5d-reviewer	round 2: fae227a38; guide en, zh, ja with TINY, NUM-725 by p. 837 as a defect in each way, known limit; precheck of 71003ab04 green	
+2026-12-30 14:31	T1070	submit	code	a09eb66cb098ea4fb	small: fae227a38 (with c85bab757)	
+2026-12-30 14:31	T1070	pass	code	a5d-reviewer	Java as limited_division, by reading; rows, guide test in three ways; correction is words, rows and a test only	
+2026-12-30 14:31	T1089	pass	design	a5d-reviewer	round 2: 71003ab04; EXEC blocks with a tab stay as written for GC and MF (FML-142, 143); pages of ACU, RM, Hitachi, NetCOBOL told, SRL-022 to 024 as defects	
+2026-12-30 14:31	T1089	submit	code	a09eb66cb098ea4fb	small: 71003ab04 (with 632f64092)	
+2026-12-30 14:31	T1089	pass	code	a5d-reviewer	lines_with_tabs, with_its_tabs, layout read; literals and spaces are separate tokens, so a literal behind the first text of any line of a block is found; tests green	
+2026-12-30 14:31	T1215	submit	design	java-engineer	small: design/calls.md (Steps, 3), CALLS-1445 to 1468, matrix; branch t1215-returning 6de4000f6	
+2026-12-30 14:32	T1141	return	code	code-reviewer	f9e78bfc1: DLI-022 pins 002BBB for GU CUST*N-LFUV, but IMS13 220 says L is disregarded at the root level (F too, 218), so 001AAA of the design was right and the self-check line is false; guide: one way out for all is not true for each entry; PURG of A(1:4) told without a case; Java refusing ims at the start has no test. The bytes asked for, their order and what becomes known: read for all functions, nothing wrong	
+2026-12-30 14:32	T1070	submit	unit	a09eb66cb098ea4fb	fae227a38, precheck of 71003ab04	
+2026-12-30 14:32	T1070	pass	unit	a42e334645407276d	round 2: rows, guide example, logs read	
+2026-12-30 14:32	T1089	submit	unit	a09eb66cb098ea4fb	71003ab04, precheck of 71003ab04	
+2026-12-30 14:32	T1089	pass	unit	a42e334645407276d	round 2: rows, guide example, logs read	

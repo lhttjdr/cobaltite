@@ -5,3 +5,34 @@ check    ok       32 s
 clippy   ok       28 s
 rules    ok       10 s
 results  ok      114 s
+tests    ok      329 s
+
+precheck of 80e02642d against bab999b94: ok (522 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 48277 programs, 48102 of them in the list, 0 changed, 1 vary by the list, in 108 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3734 IBM, 1029 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 674 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 201 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 262 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  cargo test -p cobaltite-cli --test compile --test graph: 162 passed, 0 failed, 2 ignored (2 binaries)
+  cargo test -p cobaltite-description --lib: 107 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test sql: 486 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 21 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test sql: 538 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  opentp1-openesql.tsv OES-062: java `yes`, but no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-063: java `yes`, but no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-064: java `yes`, but no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-065: java `yes`, but guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283 shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-067: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-068: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-069: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-070: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-071: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-072: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-073: java `yes`, but answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-074: java `yes`, but answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l shows no call of it: call it, or write `read`
+  opentp1-openesql.tsv OES-075: java `yes`, but no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 shows no call of it: call it, or write `read`
+pool-run: sccache: Compile requests 973 Cache hits 449 Cache misses 12 Non-cacheable calls 500 

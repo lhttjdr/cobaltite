@@ -2,7 +2,7 @@
 id: T1070
 title: IBM: DIVIDE with REMAINDER where the quotient has more than 30 digits - run cuts, Java does not
 short: IBM：超长商的 REMAINDER
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1.5
@@ -13,7 +13,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1070-t1089
 branch: t1070-t1089
 depends: [T0942]
 claims: [crates/cobaltite-java]
-progress: 95
+progress: 100
 batch: 302
 ---
 

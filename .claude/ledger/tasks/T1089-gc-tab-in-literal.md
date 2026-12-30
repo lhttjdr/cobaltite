@@ -2,7 +2,7 @@
 id: T1089
 title: GnuCOBOL: a tab in an ordinary literal is kept, cobc 3.2 pads it
 short: GC：普通字面量里的制表符应补空格
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1
@@ -13,7 +13,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1070-t1089
 branch: t1070-t1089
 depends: [T1060]
 claims: [crates/cobaltite-cobol]
-progress: 95
+progress: 100
 batch: 302
 ---
 
@@ -36,3 +36,4 @@ A tab in a source of GC is spaces up to its stop, in literals too, by --tab-leng
 
 ## Notes for others
 - 2026-12-30 14:14 pm: the five crates whole on 632f64092 (crates.log): green, as the unit review asked; so unit passed (ae371b27aaa2fec2b), to be recorded after the code.
+- One case for `format --renumber` on an EXEC block with a tab (from the unit review of T1089): with the integration cases of batch 302.

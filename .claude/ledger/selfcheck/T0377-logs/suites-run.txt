@@ -867,3 +867,174 @@ test check_finds_no_errors_guid_bc811861 ... ok
 test spaces_in_numeric_items_hrcdrhcdir64_hrrtrhrtsw0e ... ok
 test formatted_programs_do_the_same ... ok
 test test_suite_guid_e6b7ebe0 ... ok
+test batch_programs_hrcdrhcdir73_hrcdrhcdir35_hrcdrhcdir4i_14_14_14_25 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.36s
+
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+
+running 2 tests
+test selection::selection_of_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test table_cases has been running for over 60 seconds
+test table_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.09s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+
+running 23 tests
+test unspecified_of_a_project_is_checked ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test java_warns_of_accepted_run_time_points_hrlhlhclanu020 ... ok
+test unspecified_option_takes_levels_and_keys ... ok
+test java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a ... ok
+test run_takes_the_policy_for_run_time_rules_hrlhlhclanu020 ... ok
+test run_java_and_compile_refuse_assign_keyboard_ufi029_prdevc_lhpdf209 ... ok
+test run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005 ... ok
+test run_keeps_the_order_of_a_pipe_bkfhfhnames013_ufi020 ... ok
+test check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72 ... ok
+test check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img ... ok
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08 ... ok
+test java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a ... ok
+test a_compiled_program_refuses_bytes_which_are_not_known ... ok
+test run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhcdir58 ... ok
+test call_prototypes_and_uca030_hrlhlhdpf602_hrlhlhcpro01u905 ... ok
+test a_parameter_with_two_storages_is_accepted_by_run_alone_uca066_uca067_hrlhlhdpf602 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+test a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test a_method_with_the_name_of_a_private_one_udt058_hrlhlhpdfx06 ... ok
+test static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02 ... ok
+test run_waits_for_a_two_way_pipe_bkfhfhnames015_fhname ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.43s
+
+     Running tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+
+running 12 tests
+test why_of_a_rule_in_two_spellings ... ok
+test rules_of_a_release ... ok
+test whether_a_release_has_a_directive_of_two_files ... ok
+test whether_a_release_has_a_directive ... ok
+test a_directive_of_a_user_in_a_directive_file ... ok
+test where_a_rule_is_from ... ok
+test the_example_of_the_guide ... ok
+test patches_which_are_not_listed ... ok
+test naming_a_release_of_a_rule_file ... ok
+test words_of_a_release ... ok
+test what_is_told_of_a_patch_in_json ... ok
+test lint_flow_analyze_and_format_with_a_rule_file ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe576419e85bab2b/out/with_data-fe576419e85bab2b)
+
+running 32 tests
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test operators_are_units_hrlhlhpdfx11 ... ok
+test class_object_in_a_class_body_with_a_section_of_its_own_17_4 ... ok
+test java_refuses_a_group_with_data_hrlhlhooxt02 ... ok
+test check_of_class_initialization_18_3_1 ... ok
+test the_kept_index_follows_the_class_15_2_1 ... ok
+test what_is_wrong_in_the_data_is_told_of_its_class_11_3_2_1 ... ok
+test the_class_is_in_the_project_11_3_2_1 ... ok
+test messages_have_the_whole_names_hrlhlhooxt02 ... ok
+test private_data_is_an_error_hrlhlhooxt02 ... ok
+test the_class_is_not_found_15_2_1 ... ok
+test the_class_cannot_be_used_15_2_1 ... ok
+test the_class_is_in_another_source_hrlhlhooxt02 ... ok
+test what_cannot_be_inherited_hrlhlhooxt02 ... ok
+test an_opened_circle_15_2_1 ... ok
+test an_incremental_graph_is_the_full_one_11_3_2_1 ... ok
+test items_described_in_a_header_hrlhlhdpf602 ... ok
+test run_and_java_say_the_same_of_with_data_hrlhlhooxt02 ... ok
+test only_sources_which_can_have_the_class_hrlhlhooxt04 ... ok
+test the_graph_has_the_data_of_the_class_11_3_2_1 ... ok
+test several_sources_have_the_class_11_3_2_1 ... ok
+test operators_refused_hrlhlhpdfx11 ... ok
+test operators_in_other_places_hrlhlhpdfx11 ... ok
+test example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02 ... ok
+test property_value_in_an_accessor_guid_dc9a6b61 ... ok
+test class_initialization_with_hostfd_hrcdrhcdir8s ... ok
+test example_of_the_user_guide_on_class_initialization_11_4_2 ... ok
+test the_names_of_the_classes_are_whole_hrlhlhooxt02 ... ok
+test class_object_in_a_class_with_a_section_of_its_own_17_4 ... ok
+test references_without_an_item_as_parameters_by_platform_hrlhlhpdf40q ... ok
+test local_storage_of_a_class_with_class_object_17_4_hrlhlhooxt04 ... ok
+test external_item_of_a_class_hrlhlhpdf409 ... ok
+test class_initialization_uses_the_files_of_the_class_17_4 ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.74s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 27.22s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/e5c2f0c5303604c6/out/gnucobol-e5c2f0c5303604c6)
+  Executable tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/1b3648a1ae1a9f8b/out/keyed_and_sorted-1b3648a1ae1a9f8b)
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e0915f0b496e5a05/out/micro_focus-e0915f0b496e5a05)
+  Executable tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/93b56c5d0c6d77d3/out/nested_and_shared-93b56c5d0c6d77d3)
+  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/9dbfbd2b209f6e76/out/programs-9dbfbd2b209f6e76)
+  Executable tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/b4bb0c278853ab6c/out/recursion-b4bb0c278853ab6c)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+
+running 45 tests
+test addresses_kept_of_passed_records_are_refused ... ok
+test how_programs_were_called ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test call_of_a_program_not_given_hrlhlhpdf902 ... ok
+test externals ... ok
+test global_declaratives ... ok
+test pointer_which_is_no_number_stays ... ok
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... ok
+test characters_of_signed_numbers_which_are_no_digits ... ok
+test unit_test_routines_outside_a_test_suite ... ok
+test options_of_files ... ok
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... ok
+test what_is_refused ... ok
+test what_it_looks_like ... ok
+test unbounded_tables_end_with_the_view_of_an_external_record ... ok
+test class_with_declaratives_is_final ... ok
+test undefined_global_and_external_reads ... ok
+test declaratives ... ok
+test passed_indexes ... ok
+test other_parameters_have_all_of_their_argument_in_external_records ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... ok
+test edited_items_of_returning_for_ibm ... ok
+test part_of_the_item_after_returning_hrlhlhpdf804 ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... ok
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... ok
+test edited_item_of_returning_hrlhlhdpf602 ... ok
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... ok
+test calls ... ok
+test characters_which_are_no_digits_stay_in_a_group ... ok
+test external_numbers_without_a_value_hrlhlhpdf409 ... ok
+test files ... ok
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... ok
+test files_which_the_description_places_docs_using_input ... ok
+test values_and_returning ... ok
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... ok
+test undefined_passed_and_released ... ok
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... ok
+test micro_focus_entry_points ... ok
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... ok
+test undefined_rest_of_area ... ok
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
+test description_without_sql_files_or_stop_docs_using_input ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.98s
+
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/e5c2f0c5303604c6/out/gnucobol-e5c2f0c5303604c6)
+
+running 40 tests
+test floating_point_as_text ... ok
+test rules_of_both_compilers ... ok
+test how_functions_look ... ok
+test pages_and_lengths_of_files ... ok
