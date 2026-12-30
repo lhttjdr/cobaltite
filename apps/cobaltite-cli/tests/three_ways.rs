@@ -162,7 +162,7 @@ fn cases_in(root: &Path) -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
                 continue;
             }
             seen.insert(hash, all.len());
-            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false });
+            all.push(Case { id, sources: with_start_first(found.sources.clone()), dialect, is_only_read: false, is_only_run: false, rules: None });
             others.push(Vec::new());
         }
     }
@@ -422,7 +422,7 @@ fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
 fn generated(kit: &Kit, messages: &[Vec<&str>], is_taken: impl Fn(&str) -> bool, summary: &mut Vec<String>) -> (Vec<Case>, Vec<Outcome>) {
     let id = |s: &generated::Snippet| format!("generated::{}", s.name);
     let snippets: Vec<generated::Snippet> = generated::snippets().into_iter().filter(|s| is_taken(&id(s))).collect();
-    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false };
+    let case = |all: &[&generated::Snippet], id: String, is_only_read| Case { id, sources: vec![generated::together(all)], dialect: all[0].dialect.clone(), is_only_read, is_only_run: false, rules: None };
     let read: Vec<Case> = snippets.iter().map(|s| case(&[s], id(s), true)).collect();
     let mut outcomes = compared(kit, &read, messages, |_, _| false);
     let of_read = outcomes.clone();
@@ -599,7 +599,7 @@ fn three_ways() {
             } else if s.takes(&[&id], &[]) {
                 of_table.insert(id.clone(), c.known);
                 names.push(vec![id.clone()]);
-                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false });
+                cases.push(Case { id, sources, dialect: c.dialect, is_only_read: false, is_only_run: false, rules: c.rules.map(String::from) });
             }
         }
     }
@@ -679,7 +679,7 @@ fn results_of_run() {
     let mut take = |id: String, others: &[String], sources: Vec<String>, dialect: String| {
         let ids: Vec<&str> = [&id].into_iter().chain(others).map(String::as_str).collect();
         if selection.as_ref().is_none_or(|s| s.takes(&ids, &sources)) && seen.insert(named("", &dialect, &sources)) {
-            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true });
+            cases.push(Case { id, sources, dialect, is_only_read: false, is_only_run: true, rules: None });
         }
     };
     let (all, others, _) = crate::cases();
@@ -740,7 +740,7 @@ fn results_of_run() {
 /// The outcomes which are wrong, and those which a line of a table allows.
 #[test]
 fn differences_need_a_line() {
-    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false };
+    let case = |id: &str| Case { id: id.into(), sources: vec!["x".into()], dialect: "MF".into(), is_only_read: false, is_only_run: false, rules: None };
     let not_yet = vec![vec!["java", "USAGE BIT", "bits"]];
     let messages = vec![vec!["java", "(position)", "(position)", "none"], vec!["java", "(code)", "(code)", "none"], vec!["java", " is too small for ", "no room for ", "names"]];
     let judge = |differences: Vec<Vec<&'static str>>, id: &str, outcome: Outcome, is_full: bool| {
@@ -845,7 +845,7 @@ fn long_lines_of_programs_are_parted_hrlhlhintr01u008() {
     let body = format!("PROGRAM-ID. T. PROCEDURE DIVISION. {} DISPLAY '{}'. STOP RUN.\n", "DISPLAY 'one' UPON CONSOLE. ".repeat(12), "a  b ".repeat(20));
     let case = |test: &str, dialect: &str| {
         let sources = vec![body.clone()];
-        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true }
+        Case { id: named(&format!("x.rs::{test}"), dialect, &sources), sources, dialect: dialect.into(), is_only_read: false, is_only_run: true, rules: None }
     };
     let (long, about, gc) = (case("long", "MF"), case("of_hrlhlhintr01u008", "MF"), case("long", "GC"));
     assert!(long.written()[0].lines().count() > 2 && long.written()[0].lines().all(|l| l.len() <= 256));

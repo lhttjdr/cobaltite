@@ -17,6 +17,14 @@ use super::{compiler, native, short_lines};
 
 /// The files of Micro Focus programs are those of UNIX: without a platform, line sequential files are refused.
 const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// The rules which the own test of a case gives it, where they are others: their names, and what is in the file.
+pub const NO_RULES: &str = "none";
+pub const ADDRESS_4: &str = "address-4";
+pub const FILES_OF_RM: &str = "files-rm";
+const OF_CASES: [(&str, &str); 2] = [
+    (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
+    (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
@@ -36,6 +44,8 @@ pub struct Case {
     pub is_only_read: bool,
     /// Whether only `run` runs it, for [`Outcome::result`].
     pub is_only_run: bool,
+    /// The name of its rules, where they are not those which every program of its dialect gets.
+    pub rules: Option<String>,
 }
 
 impl Case {
@@ -326,12 +336,22 @@ impl Kit {
         Kit { work: work.to_path_buf(), rules: work.join("unix-mf.toml"), runtime: work.join("runtime"), of_runtime }
     }
 
+    /// The rule file with which a case runs, beside its dialect.
+    fn rules_of(&self, case: &Case) -> Option<PathBuf> {
+        match case.rules.as_deref() {
+            Some(NO_RULES) => None,
+            Some(name) => Some(self.work.join(format!("{name}.toml"))),
+            None => (case.dialect == "MF").then(|| self.rules.clone()),
+        }
+    }
+
     /// The options for clang are those of `native`, or none if programs cannot be compiled here.
     pub fn new(work: &Path) -> Kit {
         let _ = fs::remove_dir_all(work);
         let kit = Kit::at(work);
         fs::create_dir_all(&kit.runtime).unwrap();
         fs::write(&kit.rules, UNIX).unwrap();
+        OF_CASES.iter().for_each(|(name, text)| fs::write(work.join(format!("{name}.toml")), text).unwrap());
         for (name, source) in runtime() {
             fs::write(kit.runtime.join(format!("{name}.java")), source).unwrap();
         }
@@ -398,8 +418,8 @@ impl Kit {
         let command = |name: &str| {
             let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
             c.arg(name).args(["--format", if case.is_fixed() { "FIXED" } else { "FREE" }, "--dialect", &case.dialect]).args(case.has_copies().then_some("--preprocess"));
-            if case.dialect == "MF" {
-                c.arg("--rules").arg(&self.rules);
+            if let Some(rules) = self.rules_of(case) {
+                c.arg("--rules").arg(rules);
             }
             c
         };
@@ -581,7 +601,7 @@ pub fn worker(work: &Path) {
         let (number, id) = line.split_once(' ').unwrap();
         let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
         let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
-        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap() };
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap(), is_only_run: case["is_only_run"].as_bool().unwrap(), rules: case["rules"].as_str().map(String::from) };
         let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
         println!("@@ {number} {}", outcome.to_json());
         let _ = fs::remove_dir_all(work.join(format!("p{number}")));
@@ -590,7 +610,7 @@ pub fn worker(work: &Path) {
 
 /// As [`worker`] reads it.
 pub fn ask(work: &Path, number: usize, case: &Case) -> String {
-    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run }).to_string()).unwrap();
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read, "is_only_run": case.is_only_run, "rules": case.rules }).to_string()).unwrap();
     format!("{number} {}\n", case.id)
 }
 
@@ -605,15 +625,16 @@ fn base_of(dialect: &str, syntax: &str) -> Option<cobaltite_semantics::Dialect> 
 }
 
 /// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
-fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+fn settings(kit: &Kit, case: &Case) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+    let dialect = case.dialect.as_str();
     let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
     let base = base_of(dialect, syntax.name).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
         return Err("a version whose storage rules are not known".into());
     }
-    let rules = match dialect {
-        "MF" => std::sync::Arc::new(cobaltite_rules::Rules::load(&[kit.rules.display().to_string()], Path::new("")).unwrap()),
-        _ => cobaltite_rules::Rules::of(base),
+    let rules = match kit.rules_of(case) {
+        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file.display().to_string()], Path::new("")).unwrap()),
+        None => cobaltite_rules::Rules::of(base),
     };
     let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;
     Ok((syntax, rules.with_syntax(&syntax.full_name())))
@@ -621,7 +642,7 @@ fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std:
 
 fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
     use cobaltite_parser::{CobolParser, CodeTarget, ParserConfig, SourceFormat};
-    let (syntax, rules) = match settings(kit, &case.dialect) {
+    let (syntax, rules) = match settings(kit, case) {
         Ok(both) => both,
         Err(why) => return left_out(&why),
     };
