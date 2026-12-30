@@ -23,7 +23,7 @@ Reach: **usual** UCA041, 051, 053, 054, 058, 059, 062, 066, 067, 072, 081, USR00
   - UCA051, a hint only: the program of the vendor's staff in 12161 reads the size of the file from offset 1, so one byte over the end, and stops if `return-code not = 0`. With the declaration corrected nobody printed a result; the later version (R …-27522, 2025-11-17) reads from offset 0. 12592 (KB 3956) has no program.
   - UCA058: KB 1289 (R …-14505) says only that a folder has to be empty.
 - **Memory, UCA069 to 077:** no result. comp.lang.cobol 2007-08-24 (`<oevuc3p14g4rs76gsdsib68fu3feto1l0m@4ax.com>`) shows memory which stays over the exit of a program that is not `INITIAL`; compiler not named.
-- **Prototypes, UCA017 and 031 to 037; conventions, UCA018 to 020 and 022:** no result; two threads on prototypes are under "To read later".
+- **Prototypes, UCA017 and 031 to 037; conventions, UCA018 to 020 and 022:** no result; the threads on prototypes are under "Read later".
 - **Parameters and results, UCA040, 041, 050, 066, 067, 078:** no result. UCA040: comp.lang.cobol 1999-02-18 (Pro*COBOL, MF 4.05, HP-UX) prints `RETURN-CODE` +0000 after `SQLBEX` with Oracle 7.3.2 and +5028 with 7.3.4, which fits "undefined"; it has no `RETURNING`.
 - **Functions, UCA079 to 081:** no result. The thread of 2004 above ends with the vendor's advice not to use one item as parameter and as result.
 - **Text, UCA042 and 044:** no result.
@@ -58,29 +58,23 @@ Reach: **usual** UCA041, 051, 053, 054, 058, 059, 062, 066, 067, 072, 081, USR00
 - UCA021: the refusal, and the same program running with call convention 0 (article 2351, HHMXCHMIXL19). UCA055: access-mode 64 gives 14773, 65 opens (article 17300, HRCLRHCALL3G).
 - UCA060: only on Windows, delete of an open file 14657 (article 16758). UCA065: 23 bytes with length 24 (article 5044, HRCLRHCALL4D).
 
-## To read later (403 today; each after `https://community.rocketsoftware.com/`)
+## Read later (T1222, 2026-12-30): none left
 
-- `UCA030-037` rocket-visual-cobol-28/how-do-program-prototypes-work-with-call-14996
-- `UCA030-037` rocket-visual-cobol-28/help-using-program-prototypes-27962
-- `UCA030-037` rocket-net-express-server-express-30/cobch1058e-number-of-parameters-is-greater-than-in-prototype-5239
-- `UCA030-037` rocket-net-express-server-express-30/how-to-make-compiler-give-error-when-parameter-lists-differ-on-call-5120
-- `UCA030-037` rocket-net-express-server-express-30/demo-decribing-how-to-create-prototypes-in-cobol-2974
-- `UCA018,021` rocket-rm-cobol-32/rm-cobol-library-routines-call-convention-2171
-- `UCA077` rocket-acucobol-29/linkage-section-memory-freeing-9293
-- `UCA041` rocket-net-express-server-express-30/what-is-a-return-code-of-128-from-stop-run-goback-18670
-- `UCA041` rocket-net-express-server-express-30/unix-system-return-codes-from-cobol-9583
-- `UCA041` rocket-net-express-server-express-30/need-the-goback-value-when-return-to-operating-system-19115
-- `UCA041` rocket-rm-cobol-32/knowledge-doc-where-can-the-documentation-on-the-exit-codes-for-call-system-be-found-6623
-- `UCA082` rocket-net-express-server-express-30/upper-and-lower-cases-10994
-- `UCA082` rocket-net-express-server-express-30/program-id-does-not-match-cbl-filename-can-we-compile-and-animate-this-2658
-- `UCA079-081` rocket-visual-cobol-28/user-defined-functions-19665
-- `UCA079-081` rocket-net-express-server-express-30/are-iso2002-user-defined-funtions-supported-in-net-express-v3-1-12397
-- `UCA079-081` rocket-net-express-server-express-30/avoiding-error-1304-s-when-using-a-user-defined-function-7378
-- `USR003-010` rocket-enterprise-suite-33/unable-to-compile-program-with-basis-mechanism-22228
-- `USR013` rocket-rm-cobol-32/0801-compile-error-on-replace-statement-134
-- `USR013` rocket-acucobol-29/nested-copy-replace-issue-runtime-9-747
-- `USR013` rocket-net-express-server-express-30/cp-preprocessor-ignores-copy-files-within-exec-sql-end-exec-22519
-- `UCA030,066` rocket-acucobol-29/item-passed-smaller-than-linkage-section-item-5
-- `UCA030,066` rocket-enterprise-suite-33/how-to-determine-how-many-parameters-a-cobol-program-is-called-with-1918
-- `UCA030,066` rocket-net-express-server-express-30/how-can-a-user-detect-an-omitted-parameter-on-a-call-3261
-- `UCA077` rocket-net-express-server-express-30/what-does-remove-from-memory-really-mean-when-a-program-is-canceled-17168
+"RC n" is the thread with that number at the end of its address on community.rocketsoftware.com; fetched 2026-12-30, T1222, pages in `~/.cobaltite/scratch-moved/points-web/later/<n>.txt`. "KB" is an old article of the vendor (dates of 2013-02-15 are those of the move to the forum).
+
+| Point | What the thread gives | Result |
+| --- | --- | --- |
+| **UCA037** | 27962 (2026-03-26, Visual COBOL, version not told, ISO2002, sources shown): beside `PROGRAM-ID. p1 as 'p1' IS PROTOTYPE`, `CALL "p1" USING x10 results RETURNING results` gives "Parameter results is not consistent with that defined in prototype: category/usage mismatch" and "Number of input parameters is greater than in prototype: 2 parameter(s) found but prototype specifies 1"; `CALL "p1" USING x10 RETURNING results` "works fine" | **Settled**: the literal is checked. See [settled-later.md](settled-later.md) |
+| UCA030 | Listing, 5120 (KB 2077, Server Express, `cob -xv`): `call "sprog2" using inputa f-key arg-line` gives `1058-E` and `1059-E`, both for one CALL. 14996 (2020-05-25, Visual COBOL before 6.0): an argument of 15 bytes for one of 20 is 1059 (employee); BY CONTENT for BY REFERENCE was 1057, wrongly, corrected in 6.0 | **Narrowed**: numbers and level as we have them, but ours calls the shorter argument COBCH1964. What the code then passes: open |
+| UCA031 to 036 | 14996: a prototype alone and a CALL of its name: error 173 at run time. A definition before a program which nests another of that name: no error. 2974, 5239: nothing (5239 has another text than its title) | Open |
+| UCA021, 018 | KB 36608, 2171 (2012-11-15, Visual COBOL): with DIALECT(RM) the routines of Visual COBOL need `CALL-CONVENTION 0`; without it those of RM/COBOL need 1024 | UCA021 **confirmed** (as KB 35356); UCA018 open |
+| UCA041 | 18670 (KB 5192), 19115 (KB 2336), 6623: literals and RETURN-CODE only; without one of them ERRORLEVEL is undefined. 9583: see arithmetic-data-run.md, exit status 255 | Open |
+| UCA077 | 17168 (a DLL and Cache Programs), 9293 (ACUCOBOL-GT) | Open |
+| UCA079 to 081 | 19665 (2013-08-28): function and program in one source, by the employee, no output. 12397 (KB 4046): from Net Express 4.0 on. 7378: RDFPATH | Open |
+| UCA082 | 10994, 2658: nothing on CASE | As section 1 |
+| UCA066 | 3261 (KB 5818, printed): `CALL "subprog" USING OMITTED OMITTED WS-VAR-3`, first parameter used: `error code: 203 … CALL parameter not supplied`. 1918: nothing. 5 (ACUCOBOL-GT): CHECK_USING | Open; ours stops there too, without the number |
+| USR003 | 22228 (2013-12-04, Enterprise Developer): "In unix, the subject file must be located in the same directory as the control file. In Eclipse, it can be located with the directories indicated in COBCPY"; the extension on UNIX is `.cbl` in small letters | **Narrowed**, for a name which is a word (`BASIS DBASIS`): the folder of the **source**, which speaks against `working-folder` where the two differ. A literal: not told |
+| USR013 | 22519 (2015-10-30, Server Express 5.1.11, Red Hat, COBSQL with CP): COPY within EXEC SQL is not expanded. 134 (RM/COBOL), 747 (ACUCOBOL-GT): no REPLACE in EXEC SQL | Open |
+
+Beside the points: 747 (2011-08, ACUCOBOL-GT 8, listing shown): a COPY with REPLACING LEADING in a copybook keeps the outer REPLACING from the text of the inner one; the vendor says that neither compiler, Acu or Micro Focus, supports REPLACING in a copybook of a copybook.
+

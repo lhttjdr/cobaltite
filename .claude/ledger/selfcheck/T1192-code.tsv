@@ -35,7 +35,10 @@ valid	code review 2, point 1: the password of a URL in every literal, value and 
 told	code review 2, point 2: searched in_marked, in_used, makes_text, Part::, is_executed, SECRET_ROWS, "cut before" in design, docs and comments: the two sentences corrected, no other	design/openesql-passwords.md
 valid	code review 2, binding: a comment is read to 512 bytes of a literal, and hidden from its begin if that is not all (PWD-055); the Java test of 1 MB has a limit for each text, 60 s, to be lowered after the first run	crates/cobaltite-core/src/password.rs ; crates/cobaltite-java/tests/descriptions.rs
 cause	round 5: the end of an argument was told by the mark behind it; now by the place in the statement (Place), and only words which cannot be a name end it (ENDS). Search: no other condition of the reader looks behind a value but for ( + |	crates/cobaltite-core/src/password/rows.rs
-control	the 99 conditions of the reader and of the values, each dropped alone: a red test for each; one which no test needed is taken out	selfcheck/T1192-logs/controls-return4.log
+reader	comments of the program (found by batch 303): every command was tried with the binary of main on p.cbl of batch 303 and a program with 9 forms, in five settings: only java shows a comment; every use of Tag::COMMENT read: lint SQL008 has the end of a comment in columns 73 to 80 (corrected), no other	crates/cobaltite-java/src/comments.rs ; crates/cobaltite-lint/src/rules/sql.rs ; apps/cobaltite-cli/tests/json.rs
+valid	a comment within a statement without a password stays; a comment with CONNECT-DB or DISCONNECT too (PWD-057, 058)	apps/cobaltite-cli/tests/json.rs ; crates/cobaltite-core/src/password.rs
+cause	comments: a part of a statement was read alone, as return 1 had it for skipped parts (P7). Search: callers of in_statement, in_comment, places and is_in_password: each gets a whole statement now, in_comment a comment outside of one	crates/cobaltite-java/src/comments.rs ; crates/cobaltite-semantics/src/syntax.rs ; crates/cobaltite-lint/src/rules/sql.rs
+control	the 107 conditions of the reader and of the values, each dropped alone: a red test for each; one which no test needed is taken out	selfcheck/T1192-logs/controls-return4.log
 control	COMMENT in a comment: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return4.log
 control	COMMENT not even: the first end: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return4.log
 control	PIECES the prefix of a literal is no word: dropped alone, red: a_text_which_ends_anywhere_is_read each_statement_of_sql_server_and_db2_hides_its_password passwords_of_sql_server_and_db2_and_what_is_none passwords_at_each_place_in_each_notation	selfcheck/T1192-logs/controls-return4.log
@@ -135,4 +138,12 @@ control	GIVEN to a variable of the rows: dropped alone, red: passwords_of_sql_se
 control	GIVEN CASE: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return4.log
 control	GIVEN no function or sum: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return4.log
 control	GIVEN NULL: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return4.log
+control	WITHIN the statement alone: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	WITHIN the statement with its comments: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	WITHIN one of the lines alone: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	WITHIN a host variable counts: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	WITHIN clauses without a value: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	CONNECT the word alone: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	CONNECT up to the next one: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
+control	CONNECT in quotes: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
 control	the lint, COPY and comment places: without the call the password is shown (seen before the change: run4 for the comments, main for COPY INTO)	selfcheck/T1192-logs/first-run4.log ; apps/cobaltite-cli/tests/json.rs

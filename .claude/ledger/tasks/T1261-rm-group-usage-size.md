@@ -30,12 +30,19 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 19:49 code, tests and docs written, not committed. New key `storage.binary.group-bytes` (MF binary-items, RM and DIALECT"RM" items-without-usage), one condition in build.rs. Rows UBY-001 to 019 (017 to 019 are new ids: P12 d, no directive, files with --dialect RM; to be put into row-ids.md). Every program tried with the binary of main in the layout of then (numbers at the items), run, compiled and Java: selfcheck/T1261-logs/new-layout.log
 - 2026-12-30 19:49 three cells of the design were read, not run, and are otherwise: a COMP-5 item in a statement does not run with RM (no rule run.comp-5), so UBY-003 shows the lengths of the groups and the graph those of the items; Java refuses DIALECT"MF" behind DIALECT"RM" (DEFAULTCALLS"1024" stays), so UBY-009 is Java no and UBY-018 has the program without a directive; `check --for` is no where Java is. No rule of the design changes
 - 2026-12-30 19:49 beside the rows: an item COMP-1 in a group BINARY (4) had no length with DIALECT"RM" (it became "COMP-1(4)"), now 2: in the unit test
+- 2026-12-30 20:21 local: all tests of cobaltite-rules green but options::dump::options_do_what_they_did, which names 9 rows: the new key at (none) for mf, ibm, gc, iso and DIALECT"RM", no other option. Its hashes are written in the pool (step 0): locally it was not through after 15 minutes. Until then nothing of the task is committed, as the tree is red. The text part of precheck is clean on a throwaway commit; cobaltite-cli with its tests compiles without warnings
+- 2026-12-30 20:21 the base fe5a7847c does not compile in Java (isAlphanumeric twice in CobolSql.java, known from T1250): the same Join commit as in the other trees taken over, f926dbb54
 
 ## Pool run (after midnight, UTC+9)
 
-W=/home/demo/Workspaces/koopa-rs-t1261-rm; P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh
+    W=/home/demo/Workspaces/koopa-rs-t1261-rm; P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; O=/tmp/claude-1000/s/880630107846/scratchpad/T1261
 
-1. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- --nocapture usage_bytes_cases rows_and_programs dialect_rm_and_the_number_of_a_group a_rule_file_with_group_bytes guide_on_the_number_of_a_group'` (5 tests; grep `kipped`: compiled programs must not be skipped)
+0. The hashes of the options, then fetched and committed with the code:
+
+       $P any $W 'COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump && echo ==HASHES== && git diff -- crates/cobaltite-rules/tests/options_dump/hashes.tsv' > $O/dump.log
+       sed '1,/^==HASHES==$/d' $O/dump.log | git -C $W apply
+
+   Expected in the diff: the 9 rows of the log (alone and under), and in the last column (after) only options with DIALECT"RM" in their course.
+1. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- --nocapture usage_bytes_cases rows_and_programs dialect_rm_and_the_number_of_a_group a_rule_file_with_group_bytes guide_on_the_number_of_a_group'`: 5 tests; grep `kipped`, compiled programs must not be skipped
 2. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-semantics --lib rm_dialect && cargo test --locked --no-fail-fast -p cobaltite-semantics --test model && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_dialects dialect_rm && cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus rm && cargo test --locked --no-fail-fast -p cobaltite-cli --test graph layout_of_dialect_rm'`
-3. `$P any $W 'tools/dev/precheck.sh fe5a7847c'` (whole, once, on the commit; has the changed test files, the rules tests and results of run)
-- 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P9 to P11; --dialect RM runs no file, guide corrected; UBY-012 to 016
+3. Commit, then `$P any $W 'tools/dev/precheck.sh f926dbb54'` (whole, once: with the rules tests and the results of run)

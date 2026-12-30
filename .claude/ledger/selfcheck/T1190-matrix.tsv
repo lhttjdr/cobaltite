@@ -173,27 +173,6 @@ what to do, PREPARE FROM	GC	11.2	0: nothing told	0: +000000000	0: translated	+00
 what to do, USING	MF	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
 what to do, USING	IBM	11.2	0: nothing told	0: 000000000	0: translated	000000000	not tried	not tried	as run	PHV-434
 what to do, USING	GC	11.2	0: nothing told	0: +000000000	0: translated	+000000000	not tried	not tried	as run	PHV-434
-what to do, CONNECT	MF	11.2	0: nothing told	0: [SCOTT/TIGER ]+0011 +000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]+0011 +000000000	not tried	not tried	as run	PHV-434
-what to do, CONNECT	IBM	11.2	0: nothing told	0: [SCOTT/TIGER ]0011 000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]0011 000000000	not tried	not tried	as run	PHV-434
-what to do, CONNECT	GC	11.2	0: nothing told	0: [SCOTT/TIGER ]+0011 +000000000	0: s-connect.cbl:14:12: note: A-SQL-LEN can lose the first digits of a large number here	[SCOTT/TIGER ]+0011 +000000000	not tried	not tried	as run	PHV-434
-what to do, a block: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	0: translated	[   AB] 000000000	not tried	not tried	as run	PHV-435
-what to do, a block: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	0: translated	[ABCDE] 000000000	not tried	not tried	as run	PHV-435
-what to do, a block: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-435
-what to do, a block: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: NULL	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: NULL	IBM	11.2	0: nothing told	0: [     ] 000000000	0: translated	[     ] 000000000	not tried	not tried	as run	PHV-435
-what to do, a block: NULL	GC	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block: no row	MF	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-435
-what to do, a block: no row	IBM	11.2	0: nothing told	0: [ZZZZZ] 000001403	0: translated	[ZZZZZ] 000001403	not tried	not tried	as run	PHV-435
-what to do, a block: no row	GC	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-435
-what to do, a block which leaves A as sent	MF	11.2	0: nothing told	0: [   XY] +000000000	0: translated	[   XY] +000000000	not tried	not tried	as run	PHV-435
-what to do, a block which leaves A as sent	IBM	11.2	0: nothing told	0: [   XY] 000000000	0: translated	[   XY] 000000000	not tried	not tried	as run	PHV-435
-what to do, a block which leaves A as sent	GC	11.2	0: nothing told	0: [   XY] +000000000	0: translated	[   XY] +000000000	not tried	not tried	as run	PHV-435
 what to do, INTO: "AB"	MF	8.0.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
 what to do, INTO: "AB"	MF	8.1.5	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
 what to do, INTO: "AB"	MF	8.1.6	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
@@ -249,5 +228,149 @@ what to do, VALUES of a group	MF	10.2	0: nothing told	0: [007][   AB]+000000000	
 what to do, VALUES of a group	MF	11.1	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
 what to do, VALUES of a group	MF	12.1	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
 what to do, VALUES of a group	MF	default (26)	0: nothing told	0: [007][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+A itself, INTO with an indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-439
+A itself, INTO with an indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-439
+A itself, INTO with an indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-439
+what to do, INTO with an indicator: NULL	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-439
+what to do, INTO with an indicator: NULL	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-439
+what to do, INTO with an indicator: NULL	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-439
+the same with the indicator in the first test: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-439
+the same with the indicator in the first test: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-439
+the same with the indicator in the first test: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-439
+the same: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000 +0000	0: translated	[   AB] +000000000 +0000	not tried	not tried	as run	PHV-439
+the same: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-439
+the same: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-439
+the same: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000 +0000	0: translated	[     ] +000000000 +0000	not tried	not tried	as run	PHV-439
+the same: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-439
+the same: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-439
+A itself, INTO without an indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] -000001405	0: translated	[ZZZZZ] -000001405	not tried	not tried	as run	PHV-439
+A itself, INTO without an indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000140N	not tried	not tried	not tried	not tried	as run	PHV-439
+A itself, INTO without an indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] -000001405	not tried	not tried	not tried	not tried	as run	PHV-439
+what to do, INTO without an indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] -000001405	0: translated	[ZZZZZ] -000001405	not tried	not tried	as run	PHV-439
+what to do, INTO without an indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000140N	not tried	not tried	not tried	not tried	as run	PHV-439
+what to do, INTO without an indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] -000001405	not tried	not tried	not tried	not tried	as run	PHV-439
+the same: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-428
+the same: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+the same: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-428
+the same: no row	MF	11.2	0: nothing told	0: [ZZZZZ] +000001403	0: translated	[ZZZZZ] +000001403	not tried	not tried	as run	PHV-428
+the same: no row	IBM	11.2	0: nothing told	0: [ZZZZZ] 000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+the same: no row	GC	11.2	0: nothing told	0: [ZZZZZ] +000001403	not tried	not tried	not tried	not tried	as run	PHV-428
+what to do, a cursor with WHERE E = :A, before OPEN	MF	11.2	0: nothing told	0: X+000000000	0: translated	not tried	not tried	not tried	as run	PHV-434
+what to do, a cursor with WHERE E = :A, before OPEN	IBM	11.2	0: nothing told	0: X000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, a cursor with WHERE E = :A, before OPEN	GC	11.2	0: nothing told	0: X+000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, CONNECT	MF	11.2	0: nothing told	0: [SCOTT/TIGER ]+000000000	0: translated	not tried	not tried	not tried	as run	PHV-434
+what to do, CONNECT	IBM	11.2	0: nothing told	0: [SCOTT/TIGER ]000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+what to do, CONNECT	GC	11.2	0: nothing told	0: [SCOTT/TIGER ]+000000000	not tried	not tried	not tried	not tried	as run	PHV-434
+:G itself: NULL for the other item	MF	11.2	0: nothing told	0: [OLD][AB   ]+000000000	0: translated	not tried	not tried	not tried	as run	PHV-437
+:G itself: NULL for the other item	IBM	11.2	0: nothing told	0: [OLD][AB   ]000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+:G itself: NULL for the other item	GC	11.2	0: nothing told	0: [OLD][AB   ]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, a group: NULL for the other item	MF	11.2	0: nothing told	0: [OLD][   AB]+000000000	0: translated	not tried	not tried	not tried	as run	PHV-437
+what to do, a group: NULL for the other item	IBM	11.2	0: nothing told	0: [OLD][   AB]000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, a group: NULL for the other item	GC	11.2	0: nothing told	0: [OLD][   AB]+000000000	not tried	not tried	not tried	not tried	as run	PHV-437
+what to do, two FETCH of a table	MF	11.2	0: nothing told	0: [   AB][    C]+000000000 / [   DE][    C]+000001403	0: q-fetch-table.cbl:21:16: note: GOT can lose the first digits of a large number here / q-fetch-table.cbl:24:24: note: I can lose the first digits of a 	not tried	not tried	not tried	as run	PHV-436
+what to do, two FETCH of a table	IBM	11.2	0: nothing told	0: [   AB][    C]000000000 / [   DE][    C]000001403	not tried	not tried	not tried	not tried	as run	PHV-436
+what to do, two FETCH of a table	GC	11.2	0: nothing told	0: [   AB][    C]+000000000 / [   DE][    C]+000001403	not tried	not tried	not tried	not tried	as run	PHV-436
+a block: A itself, only read, indicator -1	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: A itself, only read, indicator -1	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: A itself, only read, indicator -1	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: what to do, only read, indicator -1	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: what to do, only read, indicator -1	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: what to do, only read, indicator -1	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: what to do, only read, no indicator	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+a block: what to do, only read, no indicator	IBM	11.2	0: nothing told	0: [   AB] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: what to do, only read, no indicator	GC	11.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: "AB" comes	MF	11.2	0: nothing told	0: [   AB] +000000000 +0000	0: translated	[   AB] +000000000 +0000	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: "AB" comes	IBM	11.2	0: nothing told	0: [   AB] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: "AB" comes	GC	11.2	0: nothing told	0: [   AB] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: NULL comes	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: NULL comes	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: NULL comes	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: left as it is	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: left as it is	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator -1: left as it is	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: "AB" comes	MF	11.2	0: nothing told	0: [   AB] +000000000 +0000	0: translated	[   AB] +000000000 +0000	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: "AB" comes	IBM	11.2	0: nothing told	0: [   AB] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: "AB" comes	GC	11.2	0: nothing told	0: [   AB] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: NULL comes	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: NULL comes	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: NULL comes	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 +0000	0: translated	[ZZZZZ] +000000000 +0000	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: an error	MF	11.2	0: nothing told	0: [ZZZZZ] -000000001 +0000	0: translated	[ZZZZZ] -000000001 +0000	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: an error	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000000J 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, indicator 0: an error	GC	11.2	0: nothing told	0: [ZZZZZ] -000000001 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: NULL comes	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: NULL comes	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: NULL comes	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: A itself, indicator -1: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	[ABCDE] +000000000	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	[     ] +000000000	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000	0: translated	[ZZZZZ] +000000000	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] -000001405	0: translated	[ZZZZZ] -000001405	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000140N	not tried	not tried	not tried	not tried	as run	PHV-435
+a block: filled, no indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] -000001405	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, only read, indicator -1	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: A itself, only read, indicator -1	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, only read, indicator -1	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, indicator -1	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, indicator -1	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, indicator -1	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, no indicator	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, no indicator	IBM	11.2	0: nothing told	0: [   AB] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: what to do, only read, no indicator	GC	11.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: "AB" comes	MF	11.2	0: nothing told	0: [   AB] +000000000 +0000	0: translated	[   AB] +000000000 +0000	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: "AB" comes	IBM	11.2	0: nothing told	0: [   AB] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: "AB" comes	GC	11.2	0: nothing told	0: [   AB] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: NULL comes	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: NULL comes	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: NULL comes	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: left as it is	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: left as it is	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator -1: left as it is	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: "AB" comes	MF	11.2	0: nothing told	0: [   AB] +000000000 +0000	0: translated	[   AB] +000000000 +0000	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: "AB" comes	IBM	11.2	0: nothing told	0: [   AB] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: "AB" comes	GC	11.2	0: nothing told	0: [   AB] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: NULL comes	MF	11.2	0: nothing told	0: [     ] +000000000 -0001	0: translated	[     ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: NULL comes	IBM	11.2	0: nothing told	0: [     ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: NULL comes	GC	11.2	0: nothing told	0: [     ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 +0000	0: translated	[ZZZZZ] +000000000 +0000	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: an error	MF	11.2	0: nothing told	0: [ZZZZZ] -000000001 +0000	0: translated	[ZZZZZ] -000000001 +0000	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: an error	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000000J 0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, indicator 0: an error	GC	11.2	0: nothing told	0: [ZZZZZ] -000000001 +0000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: NULL comes	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: NULL comes	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: NULL comes	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	0: translated	[ZZZZZ] +000000000 -0001	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000 000J	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: A itself, indicator -1: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000 -0001	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "AB"	MF	11.2	0: nothing told	0: [   AB] +000000000	0: translated	[   AB] +000000000	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "AB"	IBM	11.2	0: nothing told	0: [   AB] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "AB"	GC	11.2	0: nothing told	0: [   AB] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "ABCDE"	MF	11.2	0: nothing told	0: [ABCDE] +000000000	0: translated	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "ABCDE"	IBM	11.2	0: nothing told	0: [ABCDE] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: "ABCDE"	GC	11.2	0: nothing told	0: [ABCDE] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: an empty text	MF	11.2	0: nothing told	0: [     ] +000000000	0: translated	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: an empty text	IBM	11.2	0: nothing told	0: [     ] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: an empty text	GC	11.2	0: nothing told	0: [     ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: left as it is	MF	11.2	0: nothing told	0: [ZZZZZ] +000000000	0: translated	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: left as it is	IBM	11.2	0: nothing told	0: [ZZZZZ] 000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +000000000	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] -000001405	0: translated	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000140N	not tried	not tried	not tried	not tried	as run	PHV-435
+CALL: filled, no indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] -000001405	not tried	not tried	not tried	not tried	as run	PHV-435
 VALUES (:A) with OpenESQL, Db2, HiRDB	MF	none	0: nothing told (design-today.log)	not tried	not tried	not tried	not tried	not tried	as today	PHV-427
-REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	refused as USR013, by reading	not tried	not tried	not tried	not tried	not tried	done	PHC-075 to 083, 087
+REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	not run: refused as USR013 by reading	not tried	not tried	not tried	not tried	not tried	done	PHC-075 to 083, 087
