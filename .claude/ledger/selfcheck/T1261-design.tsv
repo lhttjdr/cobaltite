@@ -1,0 +1,16 @@
+# T1261, branch t1256-usage, design/
+reader	P5: who gives the number of a group on: grep given_bytes and "own}({bytes})": build.rs alone; layout, graph, run and Java take it from the item; the key is new, one place reads it	crates/cobaltite-semantics/src/build.rs:2338
+reader	P4: COMP-1 of RM is made COMP-4(2) at the group and goes the same way: UBY-005	crates/cobaltite-semantics/src/build.rs:2242 selfcheck/T1261-logs/today.log
+valid	P1, P2, P3: e1.cbl with RM, MF, DIALECT"RM" and the rule file: UBY-001 to 004, 007 to 009; today 11, 12, 16 and 6 bytes for G	selfcheck/T1261-logs/today.log
+valid	P3: a redefinition of G and a number at the item itself (e3.cbl, the remedy for who wants the old record: 8 bytes): UBY-011	selfcheck/T1261-logs/today.log
+refusal	none new: UBY-010 is the message of a rule file with a wrong word, as every key has it	none
+claim	P6: DIALECT"RM" does not run, so its half is seen in layout, check and graph and with the rule file in run and Java: UBY-007, UBY-008	selfcheck/T1261-logs/today.log
+claim	P6: with --dialect RM Java refuses every program for SIGN"EBCDIC": rows have java no	selfcheck/T1261-logs/today.log
+claim	P1: the words of p. 141 are in the Language References of 7.5, 8.0 and 9 too: page of the design	~/.cobaltite/scratch-moved/T1256/rm12.txt
+when	P5: IBMCOMP behind the dialect changes given-bytes and not the key; DIALECT"MF" behind it sets it back; a file without the key: only without MF and RM, where the grammar has no such form	UBY-008, UBY-009, UBY-010
+when	P7: 2.3 and later as before: the grammar decides, nothing changes there	UBY-097; Cobol.kg usageOperand
+told	P8: option-effects.md says that DIALECT"RM" sets four rules: five; semantic-rules.md gets the key; other-results.md the RM row, in en, zh, ja: "Docs which change with the code"	search given-bytes, empty-groups, "first four" in docs
+control	the condition group-bytes = binary-items dropped: UBY-001 red; made always false: UBY-009 red	UBY-001, UBY-009
+control	the key left out of the list of DIALECT"RM": UBY-008 red; left out of without-dialect: UBY-009 red	UBY-008, UBY-009
+question	a rule set by a dialect: the dialect behind another one; a user's rule file with all keys of yesterday	UBY-009, UBY-010
+question	a row whose value differs from main is a line of the guide	UBY-001 to UBY-006: other-results.md

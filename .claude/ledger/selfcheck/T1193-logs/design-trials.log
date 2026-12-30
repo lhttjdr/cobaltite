@@ -283,3 +283,68 @@ eval-subj.cbl:17:21: not supported: ADDRESS OF PROGRAM "S"
 F
 END
 -- status 0
+== java
+F
+END
+-- status 0
+### pa/eval-not GC
+== run
+eval-not.cbl:15:21: not supported: ADDRESS OF PROGRAM "S"
+eval-not.cbl:17:32: not supported: ADDRESS OF PROGRAM "S"
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:15:21: not supported: ADDRESS OF PROGRAM "S"
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:17:32: not supported: ADDRESS OF PROGRAM "S"
+-- java refuses, status 1
+### pa/eval-not IBM
+== run
+eval-not.cbl:5:8: the length of P is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-not.cbl:8:8: the length of GP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-not.cbl:11:8: the length of TP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-not.cbl:15:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+eval-not.cbl:16:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+eval-not.cbl:17:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:5:8: the length of P is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:8:8: the length of GP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:11:8: the length of TP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:15:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:16:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-not.cbl:17:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1
+### pa/eval-also MF
+== run
+T
+END
+-- status 0
+== java
+T
+END
+-- status 0
+### pa/eval-also GC
+== run
+eval-also.cbl:15:21: not supported: ADDRESS OF PROGRAM "S"
+eval-also.cbl:17:38: not supported: ADDRESS OF PROGRAM "S"
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:15:21: not supported: ADDRESS OF PROGRAM "S"
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:17:38: not supported: ADDRESS OF PROGRAM "S"
+-- java refuses, status 1
+### pa/eval-also IBM
+== run
+eval-also.cbl:5:8: the length of P is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-also.cbl:8:8: the length of GP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-also.cbl:11:8: the length of TP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+eval-also.cbl:15:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+eval-also.cbl:16:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+eval-also.cbl:17:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:5:8: the length of P is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:8:8: the length of GP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:11:8: the length of TP is not known: the rules of IBM do not tell the size of USAGE PROGRAM-POINTER
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:15:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:16:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+/home/demo/.cobaltite/scratch-moved/T1193/pa/eval-also.cbl:17:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+-- java refuses, status 1

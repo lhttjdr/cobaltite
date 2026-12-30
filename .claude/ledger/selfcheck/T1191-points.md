@@ -24,3 +24,5 @@ P16 (cause: refusal) "The old columns, without the end of the line" lets export 
 P17 (cause: question) `find path MAIN INNER`, where MAIN calls INNER and only OUTER contains one: the page says both that INNER stands for each program of the name and that a name without file can be the end of a chain. Today MAIN, INNER, status 0. Say which, with a row; and `find path MAIN OUTER/INNER` beside it.
 P18 (cause: question; missing dimension: the program AROUND is there twice) OUTER with INNER in two files (iy): both are OUTER/INNER, so call-graph.csv joins their rows, and find callers/callees OUTER/INNER gives both. A row, and the limit named in the page and the guide.
 P19 (cause: claim) Rows without a value: IDX-008 "IBM as Linker::find has it" (is_seen_inside: only with RECURSIVE), IDX-012 "as run". Write what is expected.
+
+## Design review, round 2 (216a11914, 2026-12-30): PASS. P16 to P19 answered. Binding for the code: the guide (en, zh, ja) names the limits of IDX-032, 033 and 034.

@@ -7,11 +7,12 @@ priority: high
 size: M
 estimate_h: 6
 depends: [T1205]
+branch: t1256-usage
 claims: []
 batch: 304
-actual_min: 31
-progress: 10
-updated: 2026-12-30 18:54
+actual_min: 56
+progress: 30
+updated: 2026-12-30 19:09
 ---
 
 ## Brief
@@ -19,10 +20,11 @@ updated: 2026-12-30 18:54
 Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. Better one place: usage and size apart. List with lines in tasks/T1205; example: a text item in a group with COMP (4) is refused, COMP allows it.
 
 ## Time
-- 2026-12-30 18:44 → (open) feasibility-checker (study and design; T1261, T1256, T1253 together)
+- 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (25 min; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
 
 ## Log
 - 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)
 - 2026-12-30 18:43 task-investigator: study handed in: studies/T1256.md (T1253: section 9), selfcheck/T1256-matrix.tsv (371 cells), T1256-points.md. Slices A to F, 8.5 h for both. Progress 10 % = loop 0 of 4. Open: web search for decisions 2 and 4 (no browser in this session)
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
+- 2026-12-30 19:09 feasibility-checker: design handed over: 11c87d919, design/usage-bytes.md, UBY-020 to 097, matrix 346 cells, proof whole. Open: web search for UDT079 (COMP (n) with COMP"DISPLAY", "PACKED", "UNPACKED", MS); level 66, BINARY-LONG and COMP-6 as a task of their own. Progress 30 % = study passed, design handed over

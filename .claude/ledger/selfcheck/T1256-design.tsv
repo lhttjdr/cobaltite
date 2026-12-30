@@ -1,0 +1,31 @@
+# T1256, branch t1256-usage, design/
+reader	P15, P18: grep "Usage::(Binary|NativeBinary)" (60 lines) and "Usage::Other" (50) outside of the tests, each read; those which change are the table "Who asks, and what changes"; the rest build an item or name another word	crates/cobaltite-semantics/src/storage.rs:78 crates/cobaltite-ir/src/lower.rs:3270
+reader	P18: copies of usage alone: TYPEDEF (to.usage = from.usage) gets a second line; the parts of a record use ..clone; record_of_type has a name of a type, never a number; Formal and Binary have the size of the layout	crates/cobaltite-semantics/src/build.rs:1955 crates/cobaltite-semantics/src/build.rs:1250 crates/cobaltite-semantics/src/prototypes.rs:1258
+reader	P18, P11: usage of the graph is kebab of the Debug text: with a field it is binary and native-binary: UBY-078	crates/cobaltite-graph/src/data.rs:202
+reader	P19: ids of methods: the number stays in type_of: UBY-079. FORMAT does not rise: no new shape or value, by its own comment	crates/cobaltite-graph/src/ids.rs:293 crates/cobaltite-graph/src/lib.rs:36
+reader	P21: three tables of the storage of a binary item become binary_repr: UBY-092, 093, 029	crates/cobaltite-ir/src/lower.rs:3273 crates/cobaltite-ir/src/prototypes.rs:303 crates/cobaltite-java/src/data.rs:139
+reader	P17: the change of T1261 stays: the group is asked for usage_bytes, the item for its word: step 5; UBY-001 to 011 run again with the root	crates/cobaltite-semantics/src/build.rs:2338
+valid	P1, P2, P14: 56 templates, each word at item, group, TYPEDEF: the study; UBY-020 has them all as the pair test	~/.cobaltite/scratch-moved/T1256/hand.json
+valid	P3: a text in a group with COMP (4) refused today, with COMP it runs: UBY-021, 022, 024	selfcheck/T1256-logs/today.log
+valid	P4: COMP(4) for COMP (4), RELAXED, header: UBY-027 to 030; EXTERNAL runs today and stays: UBY-096	~/.cobaltite/scratch-moved/T1256/hand.json selfcheck/T1256-logs/today.log
+valid	right today and unchanged: r26 (6 and 2 bytes), r36, r96, ov, ovm: UBY-026, 036, 093, 095, 096	selfcheck/T1256-logs/today.log
+refusal	P10: UDT079: dsDISPLAY, dsUNPACKED, dsPACKED, dsms run today with 2 bytes; the remedies BINARY (2) and COMP without a number are in the same programs and have 2 and 4 bytes: UBY-074, 075	selfcheck/T1256-logs/today.log
+refusal	P9: COBSQL: zcq4, zcqb run today with +000000007 and BIG; the remedy COMP-5 (4) is zcq5, which runs: UBY-070, 071	selfcheck/T1256-logs/today.log
+refusal	P9: SQLADR: adr2 to adr5 run without a word today, adr1 (COMP) is refused; the remedy COMP-5 (2), adr6, runs: UBY-072, 073	selfcheck/T1256-logs/today.log
+refusal	P12: COMP (0), (17), (-1), S undefined: UBY-034, 035; today "not supported" for all, and for the constant S which is valid: UBY-033	selfcheck/T1256-logs/today.log
+refusal	P20: X(4) COMP-5 (4) and X(2) in such a group: the words and the certainty of today: UBY-023	selfcheck/T1256-logs/today.log
+claim	P5: COMP5=YES would convert COMP (4) once it is Usage::Binary: usage_bytes is asked first: UBY-077	crates/cobaltite-semantics/src/pro_cobol.rs:618
+claim	P5: UDT046, UDT051, implicit items and COMP-1 of RM as before: UBY-090, 080, 091	selfcheck/T1256-logs/today.log
+claim	P6: with IBMCOMP the rounded bytes are compared, as is_same takes the size of the layout: UBY-094	crates/cobaltite-semantics/src/prototypes.rs:1175
+claim	P7: {:?} of Usage is in two messages of kind_of_formal; both get usage_text; usage_text gives the words as written, as three tests of today want	crates/cobaltite-ir/src/prototypes.rs:191 crates/cobaltite-ir/src/prototypes.rs:197
+claim	P8: DAT006 goes by the digits: right for a value which is too large for the 9s; what fits the 9s and not the bytes is UDT046: UBY-055	crates/cobaltite-semantics/src/types.rs:1937
+claim	P13: GEN-SQLCA asks digits and usage, so COMP-5 (8) would be taken: the size is asked: UBY-032	crates/cobaltite-ir/src/sql.rs:3620
+when	P10: COMP"UNPACKED" comes from DIALECT"RM" too: UBY-076; BINARY (n) and COMP-4 (n) are not touched: UBY-075; the web search is open and comes before the point is registered	UBY-074 to UBY-076
+when	Pro*COBOL without COBSQL: COMP (4) as a host variable goes on as today (pq4.cbl); releases before the form: UBY-097	UBY-020, UBY-097
+told	the list "Docs which change with the code"; UDT046 names 4.0 as without the form; DAT-044 to 047, DAT-354, MDN-070, 074, 076 stay true	search "BINARY (n)", "COMP (n)", UDT046 in docs, design/cases and unspecified/
+control	usage_bytes dropped in: size_of_item UBY-026; UDT046 UBY-090; pro_cobol UBY-077; ids UBY-079; has_untold_boundary UBY-080; GEN-SQLCA size UBY-032	the rows named
+control	the refusal UDT079 without the number: UBY-075 (COMP alone) red; for BINARY too: UBY-075 red	UBY-075
+question	a check by USAGE: also the form with a size (T1205): the whole task	UBY-020
+question	a registered point read in check, lint or graph, also at unguaranteed (T1149): UDT079 has no value and holds at every level	UBY-074
+question	a new difference stops programs which run today: named with the reason: "Programs which change"	UBY-070, UBY-072, UBY-074
+claim	P16: level 66, BINARY-LONG and COMP-6 are the same with and without a number: not here, Known limits; proposed as a task	crates/cobaltite-semantics/src/types.rs:1930

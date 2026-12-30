@@ -198,3 +198,7 @@
 | CALLS | 1600 to 1655 | T1236 |
 | GRF | 137 to 141 | T1236 |
 | GRF | 142 | T1223 |
+| UBY | 001 to 011 (new table usage-bytes) | T1261 |
+| UBY | 020 to 097 | T1256 |
+| GCX | 001 to 068 (new table gc-comp5-characters) | T1253 |
+| UDT | 079 (point) | T1256 |

@@ -21,3 +21,9 @@ P16 The proof does not compare FROM with itself: the other program has a written
 P17 Slice 3: bits into characters and a group, G and N literals with DBCS(3), numeric functions: GC runs, MF and IBM name the page.
 P18 Told: design/files.md:78 ("are the MOVE to the record already"), docs/using/floating-moves.md:29, semantic-rules.md:636, compatibility rows; en, zh, ja.
 P19 The other implicit moves of section 4 are tasks or lines of found.md, not half solved here.
+P20 `record_of` calls the body of `move_statement`; nothing of it is copied. The message names of a constant (`written`) find the operand of FROM as they find that of MOVE.
+P21 HOST-NUMMOVE and a file which is not open: the MOVE stops first; a good number keeps 48 (chk/c1, c2, c3).
+P22 The remedy depends on the sender: PICTURE X for an integer, an edited item, a literal; not for a number with decimals (chk/r5), there a group record (chk/r3).
+P23 A literal longer than the record is told by check and lint as for MOVE (DAT006).
+P24 The receiver behind the temporary of TRUNC"ACU" is asked for URR061 in MOVE, INTO, CORRESPONDING and FROM; a MOVE of an item to itself still runs.
+P8 is limited by the decision of the PM: RM, Fujitsu and Hitachi stay as on main.

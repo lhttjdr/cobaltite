@@ -13,3 +13,4 @@ P8 run, compiled, Java for each of these.
 P9 FILES-326, 329, 332: new expected result, and the page which carries it, not only READ.
 P10 Told: docs/using/read-into.md:16 and the example, en, zh, ja: who had the left side, old and new, remedy tried; `Changed-results:`.
 P11 A national or DBCS JUSTIFIED item: INTO gives what the MOVE of a group gives today; the open question is a line, not decided in passing.
+P12 Java, a short record into a JUSTIFIED item: `······12`, not `····12··` as main gives without RECORD VARYING (chk/j1.cbl); a row with 2 of 4 bytes in Java, IBM and HOSTFD.
