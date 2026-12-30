@@ -348,3 +348,26 @@ fn call_of_a_program_with_cics_sc34_7401() {
     assert!(without.contains("U has only 0 parameters, but gets 2 arguments [CAL002]"), "{without}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// FML-037 with the commands: `check` and `lint` report only the section which nothing uses, and `flow` shows that the statement performs
+/// the other one, which it uses as a function (GUID-5F718DAC, GUID-7241BE36 of Enterprise Developer 9.0).
+#[test]
+fn a_section_as_a_function_with_check_lint_and_flow_guid_5f718dac_guid_7241be36() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("section-function-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = PLUS1(3)\n    DISPLAY D1\n    STOP RUN.\n\
+                  PLUS1 SECTION (A AS BINARY-LONG) RETURNING B AS BINARY-LONG.\n    COMPUTE B = A + 1.\nLAST-ONE SECTION.\n    DISPLAY 'L'.\n";
+    std::fs::write(folder.join("s.cob"), source).unwrap();
+    let shown = |command: &str| {
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "s.cob", "--dialect", "MF", "--format", "free"]).current_dir(&folder).output().unwrap();
+        String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr)
+    };
+    for command in ["check", "lint"] {
+        let text = shown(command);
+        let told: Vec<&str> = text.lines().filter(|l| l.contains("FLW001")).collect();
+        assert!(matches!(told[..], [one] if one.contains("s.cob:10:1: ") && one.contains("section LAST-ONE is never executed")), "{command}: {text}");
+    }
+    let flow = shown("flow");
+    assert!(flow.contains("  MAIN SECTION\n    performs PLUS1\n") && flow.contains("  PLUS1 SECTION\n") && flow.contains("  LAST-ONE SECTION  (never executed)\n"), "{flow}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
