@@ -2,7 +2,7 @@
 id: T1170
 title: "MF: clauses on a group of a screen: BLANK WHEN ZERO is refused, JUSTIFIED ignored without a word"
 short: MF 画面：组项目的 BLANK WHEN ZERO 被忽略
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -12,7 +12,7 @@ branch: t1170-screen-group
 depends: []
 claims: []
 progress: 100
-actual_min: 241
+actual_min: 252
 batch: 299
 ---
 
@@ -29,12 +29,14 @@ Corrected by the points of the review (2026-12-30 05:36, selfcheck/T1170-points.
 - 2026-12-30 08:39 runtime-engineer: one rule for whose BLANK SCREEN takes effect, DAT-740 to 748; main merged; 09b541271, precheck ok
 - 2026-12-30 09:13 runtime-engineer: table of the words of CONTROL, NO takes away only its own form, bells counted; 65f1d3df8, precheck ok, tests.log made on that commit
 - 2026-12-30 09:39 runtime-engineer: NO of CONTROL for all four pairs, one function, DAT-800 to 804; 54f1f0a2a (77b20535a had a red test and was replaced within minutes, not to be taken); precheck ok
+- 2026-12-30 10:05 runtime-engineer: page of each word of CONTROL, CONTROL at a group in DAT-800; 71b02bb6d, changed tests and docs tests green
 
 ## Time
 - 2026-12-30 05:31 → 2026-12-30 07:48 runtime-engineer (137 min)
 - 2026-12-30 07:54 → 2026-12-30 08:41 runtime-engineer (47 min)
 - 2026-12-30 08:41 → 2026-12-30 09:14 runtime-engineer (33 min)
 - 2026-12-30 09:15 → 2026-12-30 09:39 runtime-engineer (24 min, T1173 written in the same time)
+- 2026-12-30 09:58 → 2026-12-30 10:09 runtime-engineer (11 min, half of it with T1173)
 
 ## Result
 - Commits 71cd09054, 7ba2e5bbe, 09b541271, 65f1d3df8, 54f1f0a2a (main merged: 4db9b858c) in t1170-screen-group. Rows DAT-690 to 729 (DAT-457 changed), design/data-descriptions.md, guide other-results.md, screens.md, numbers.md, json.md, unspecified-behaviour.md, evidence.

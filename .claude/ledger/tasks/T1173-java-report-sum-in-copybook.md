@@ -2,7 +2,7 @@
 id: T1173
 title: Java: SUM of a report whose RD is in a copybook is 0
 short: Java：RD 在 COPY 里时合计为 0
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1.5
@@ -23,9 +23,11 @@ crates/cobaltite-java/src/reports.rs:262 looks for what GENERATE adds only in th
 ## Log
 - 2026-12-30 09:16 runtime-engineer: started; points, reports.rs of java and ir read. Rule: what GENERATE adds is at entries of the REPORT SECTION of the program, by their place with the chain of COPY
 - 2026-12-30 09:56 runtime-engineer: 34e44faf0; 11 rows red before in Java alone, green now; precheck ok against afa560d4f. progress 100
+- 2026-12-30 10:05 runtime-engineer: guide names the programs which stop now (error 163), EXEC SQL in two copybooks tested; a0193e60b, changed tests and docs tests green
 
 ## Time
 - 2026-12-30 09:39 → 2026-12-30 09:56 runtime-engineer (17 min; the 24 min before are with T1170)
+- 2026-12-30 09:58 → 2026-12-30 10:09 runtime-engineer (counted with T1170)
 
 ## Result
 - 34e44faf0 in t1173-java-report-copy (on afa560d4f of T1172, whose branch goes on). Rows REPORT-068, 070 to 079 in apps/cobaltite-cli/tests/report_copy_cases.txt; guide other-results.md, java.md in three languages; design/reports.md.

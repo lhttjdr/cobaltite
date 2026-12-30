@@ -617,3 +617,13 @@ time	task	verb	gate	who	what	back to
 2026-12-30 09:57	T1173	submit	design	a795d6ec0a97f972c	small: 34e44faf0	
 2026-12-30 09:58	T1170	return	unit	af8936dc2aca1c81b	edition of the page for UPPER, LOWER, ERASE; a claim of the guide on groups without a test	code
 2026-12-30 09:58	T1173	return	design	ab57f13bca72b1082	REPORT-077: Java stops where it went on, not told; EXEC in copybooks not run	
+2026-12-30 10:08	T1173	submit	design	a795d6ec0a97f972c	small: a0193e60b	
+2026-12-30 10:09	T1173	pass	design	ab57f13bca72b1082	a0193e60b	
+2026-12-30 10:09	T1173	submit	code	a795d6ec0a97f972c	small: a0193e60b	
+2026-12-30 10:09	T1173	pass	code	a940153f5b3091374	34e44faf0; a0193e60b by ab57f13bca72b1082	
+2026-12-30 10:09	T1173	submit	unit	a795d6ec0a97f972c	a0193e60b	
+2026-12-30 10:09	T1173	pass	unit	af8936dc2aca1c81b	34e44faf0; a0193e60b by ab57f13bca72b1082	
+2026-12-30 10:09	T1170	submit	code	a795d6ec0a97f972c	small: 71b02bb6d	
+2026-12-30 10:09	T1170	pass	code	af8936dc2aca1c81b	71b02bb6d	
+2026-12-30 10:09	T1170	submit	unit	a795d6ec0a97f972c	71b02bb6d	
+2026-12-30 10:09	T1170	pass	unit	af8936dc2aca1c81b	71b02bb6d	
