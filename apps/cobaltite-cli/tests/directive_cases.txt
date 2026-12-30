@@ -17444,3 +17444,31 @@ goback.
 --- encoding shift_jis
 --- out
 wide
+=== mdv-284 level 8: CASE FOLDCALLNAME"LOWER" DBCS"3" MF"8": the names of programs are folded, and SPACE is two single-byte spaces (HRCDRHCDIR3F, MF and DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set CASE FOLDCALLNAME"LOWER" DBCS"3" MF"8"
+identification division.
+program-id. M.
+procedure division.
+call "SUB"
+stop run.
+end program M.
+identification division.
+program-id. "Sub".
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+display "called"
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+exit program.
+end program "Sub".
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+called
+20

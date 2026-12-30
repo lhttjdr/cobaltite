@@ -152,3 +152,37 @@ fn the_rows_of_the_table() {
         assert_eq!((status, &*out, &*err), (Some(0), "", ""), "a folder of copybooks");
     }
 }
+
+/// STR-266: the program and the member of docs/using/input/procobol-options.md, "A host variable whose entry is only partly in a copybook", corrected as the
+/// page says (GUID-0499C071 of the Pro*COBOL Programmer's Guide 26), as a folder and as a project: no word of a source without a program, as the member has
+/// an extension of copybooks (docs/using/source-units.md), and `run` gives the row.
+#[test]
+fn the_member_of_the_guide_on_entries_partly_in_a_copybook_guid_0499c071() {
+    let page = include_str!("../../../docs/using/input/procobol-options.md").replace('\r', "");
+    let part = page.split_once("<a id=\"procobol-host-partly-in-copy\"></a>").unwrap().1;
+    let blocks: Vec<&str> = part.split("```").skip(1).step_by(2).take(5).map(|b| b.split_once('\n').unwrap().1).collect();
+    let [program, _, _, entry, include] = blocks[..] else { panic!("{blocks:?}") };
+    let partly = "       01 CUST-NAME COPY NAMEPIC.\n";
+    assert_eq!(program.matches(partly).count(), 1);
+    let f = Folder::new("member");
+    std::fs::write(f.0.join("CUST.cbl"), program.replace(partly, include)).unwrap();
+    std::fs::write(f.0.join("CUSTNAME.cpy"), entry).unwrap();
+    std::fs::write(f.0.join("in.toml"), "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n").unwrap();
+    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\ndialect = \"mf\"\nsql = \"oracle\"\n").unwrap();
+    let ask = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&f.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap();
+        (o.status.code(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).replace('\r', ""))
+    };
+    for command in ["check", "lint"] {
+        for of in [&["--dialect", "MF", "--sql", "oracle", "--preprocess", "."][..], &["--project", ".", "."]] {
+            let (status, out, err) = ask(&[&[command], of].concat());
+            let all = format!("{out}{err}");
+            assert!(!all.contains(".cpy") && !all.contains("no program"), "{command} {of:?}: {status:?}\n{all}");
+            // lint has a remark on the program itself, which tests no SQLCODE (SQL005).
+            let others = all.lines().filter(|l| l.contains(".cbl:") && !(command == "lint" && l.ends_with("[SQL005]"))).count();
+            assert!(others == 0 && (command == "lint" || status == Some(0)), "{command} {of:?}: {status:?}\n{all}");
+        }
+    }
+    let (status, out, err) = ask(&["run", "--dialect", "MF", "--sql", "oracle", "--preprocess", "--input", "in.toml", "CUST.cbl"]);
+    assert_eq!((status, out.trim_end()), (Some(0), "SMITH"), "{err}");
+}

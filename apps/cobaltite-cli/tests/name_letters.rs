@@ -252,3 +252,76 @@ fn description_answers_the_second_name_of_a_prototype_hrlhlhpdfx02() {
     let (ended, out, errors) = f.both(&["--input=in.toml"], "p.cbl");
     assert_eq!((ended, out.trim_end()), (true, "called\nk"), "{errors}");
 }
+
+/// CALLS-1403, 1404: of two programs whose names differ by the letters one has two parameters with one storage (UCA067, HRLHLHDPF602): `check` and `run`
+/// name the point of the CALL, the letters where either can be meant, and the storage where only that program has the name.
+#[test]
+fn check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602() {
+    let f = Folder::with("two-storages", &[]);
+    for (source, point, other) in [(r#"$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "SUB" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+"#, "UCA082", "UCA067"), (r#"$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "sub" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+"#, "UCA067", "UCA082")] {
+        std::fs::write(f.0.join("m.cbl"), source).unwrap();
+        for way in [&["run"][..], &["check", "--json", "--for", "run,compile"]] {
+            let o = f.cobaltite(&[way, &["--format", "free", "--dialect", "MF", "m.cbl"]].concat());
+            let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            // check has the letters under a name of their own.
+            let is_told = told.contains(point) || way[0] == "check" && point == "UCA082" && told.contains("run.program.letters");
+            assert!(is_told && !told.contains(other) && !told.contains("xxxx"), "{way:?}: {told}");
+        }
+    }
+}

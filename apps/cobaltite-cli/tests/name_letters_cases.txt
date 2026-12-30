@@ -2725,3 +2725,218 @@ end program "PP".
 --- out
 --- told
 CALL of pp, which does not find the same if the name of the program prototype pp is pp and if it is PP
+=== calls-1400 a contained program In1 of another file is not called from outside, and by its container in other letters (HRLHLHPDFX02, HRLHLHCLANU008)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "in1" on exception display "none" end-call
+call "outer"
+stop run.
+end program M.
+*>file outer.cbl
+$set case
+program-id. "outer".
+procedure division.
+call "in1" on exception display "none o" end-call
+exit program.
+program-id. In1.
+procedure division.
+display "in"
+exit program.
+end program In1.
+end program "outer".
+--- out
+none
+in
+=== calls-1401 CASE: "INN" beside ENTRY "inn": only the ENTRY has the name (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "subp"
+call "inn"
+stop run.
+end program M.
+*>file inn.cbl
+$set case
+program-id. "INN".
+procedure division.
+display "program"
+exit program.
+end program "INN".
+*>file subp.cbl
+$set case
+program-id. "subp".
+procedure division.
+display "subp"
+exit program.
+entry "inn".
+display "entry"
+exit program.
+end program "subp".
+--- out
+subp
+entry
+=== calls-1401-nocase NOCASE: the program comes before the ENTRY (HRCDRHCDIR1R, HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+procedure division.
+call "subp"
+call "inn"
+stop run.
+end program M.
+*>file inn.cbl
+$set nocase
+program-id. "INN".
+procedure division.
+display "program"
+exit program.
+end program "INN".
+*>file subp.cbl
+$set nocase
+program-id. "subp".
+procedure division.
+display "subp"
+exit program.
+entry "inn".
+display "entry"
+exit program.
+end program "subp".
+--- out
+subp
+program
+=== calls-1402 CASE: text before a program is found by no name, and a program without PROGRAM-ID by that of its file as it is written (HRLHLHPDF101, HRLHLHPDFX01, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "sub" on exception display "none" end-call
+call "SUB" on exception display "none" end-call
+call "plain" on exception display "none" end-call
+call "PLAIN" on exception display "none" end-call
+call "s2"
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+environment division.
+program-id. s2.
+procedure division.
+display "s2"
+exit program.
+*>file plain.cbl
+$set case
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+display "plain"
+exit program.
+--- out
+none
+none
+plain
+none
+s2
+=== calls-1402-nocase the same with NOCASE (HRLHLHPDF101, HRLHLHPDFX01, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+procedure division.
+call "sub" on exception display "none" end-call
+call "SUB" on exception display "none" end-call
+call "plain" on exception display "none" end-call
+call "PLAIN" on exception display "none" end-call
+call "s2"
+stop run.
+end program M.
+*>file sub.cbl
+$set nocase
+environment division.
+program-id. s2.
+procedure division.
+display "s2"
+exit program.
+*>file plain.cbl
+$set nocase
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+display "plain"
+exit program.
+--- out
+none
+none
+plain
+plain
+s2
+=== calls-1403 CASE: sub has two parameters with one storage and "SUB" has not; CALL "SUB" (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no unspecified UCA082
+--- not yet in Java
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "SUB" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+--- out
+SUB xxxxyyyy
+=== calls-1404 the same with CALL "sub", which only sub can be (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "sub" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+--- out
+
+--- told
+(UCA067 
