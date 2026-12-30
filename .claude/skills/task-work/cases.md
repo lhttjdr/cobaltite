@@ -536,3 +536,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1203, valid: a crash turned into a refusal "for all dialects": ask cobc first whether GnuCOBOL runs the program, and run `check` in every dialect that `check` takes, not only in those with run rules.
 - 2026-12-30 T1203, refusal: a page number for a list: the item of the list can be on the page after the sentence which begins it.
 - 2026-12-30 T1221, claim: "the GO TO was executed, so its target was entered": not with ALTER. And "all of them are not": what is told when there are none (an empty section)?
+- A rule taken out of a dialect flag: cross it with a caller of another dialect, a user's rule file with all keys of yesterday, and each kind of receiver (number, edited, binary) (T0614, 2026-12-30).

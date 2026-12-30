@@ -1,5 +1,5 @@
-Rust and Java show the same, compared byte for byte on the final reader (2026-12-30 16:26)
-all combinations and cut texts: 81372 SAME
+Rust and Java show the same, compared byte for byte on the final reader (2026-12-30 16:36)
+all combinations and cut texts: 81523 SAME
 behind everything and the texts of the review, whole and cut: 28688 SAME
 42778d6e6b8d7cfdbd2e8db6daf6e3ccd32debbbe997d35f4e503921e7743ac8  crates/cobaltite-core/src/password.rs
 36681f3fc04b0805815986515a1c7ff95b2c1f47b29b7332bd84326264feea96  crates/cobaltite-core/src/password/rows.rs

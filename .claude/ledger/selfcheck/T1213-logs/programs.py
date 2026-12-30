@@ -53,3 +53,28 @@ add('061',pid('M')+ENV+NO+'       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n 
 add('058','       01 REC.\n           05 A PIC X.\n      D    05 B PIC X.\n',('MF','IBM','GC')); P['058']=(P['058'][0],[], {'ALONE.cpy':P['058'][2]['a.cbl']})
 P['059']=(('MF',),[],{'ALONE.cpy':'       01 REC.\n           05 A PIC X.\n'})
 add('060',P['001'][2]['a.cbl'],('HITACHI',))
+FIVE=('MF','IBM','GC','ISO:1985','RM'); FOUR=('MF','IBM','ISO:1985','RM')
+bad='MOVE MOVE ( TO'
+add('027',pid('M')+ENV+SC+PD+d('DISPLAY "D1"')+st('DISPLAY "1"','STOP RUN.')+end('M')+pid('S')+PD+d(bad)+st('STOP RUN.')+end('S'),FOUR)
+add('030',pid('M')+ENV+SC+'       REPLACE ==ENDP== BY ==END PROGRAM==.\n'+PD+d('DISPLAY "D".')+st('DISPLAY "M".','STOP RUN.')+'       ENDP M.\n',FIVE,['--preprocess'])
+SUBC=pid('OLD')+PD+st('DISPLAY "I".','GOBACK.')+end('OLD')
+add('031',pid('M')+ENV+SC+PD+d('DISPLAY "D".')+st('CALL "I".','CALL "N".','STOP RUN.')+'       COPY SUB REPLACING ==PROGRAM-ID. OLD== BY ==PROGRAM-ID. I==\n           ==PROGRAM OLD== BY ==PROGRAM I==.\n'+end('M')+pid('N')+PD+st('DISPLAY "N".')+d('DISPLAY "DN".')+st('GOBACK.')+end('N'),('MF','IBM','GC','ISO:1985'),['--preprocess'],SUB_cpy=SUBC)
+UD='       DECLARATIVES.\n       DS SECTION. USE FOR DEBUGGING ON P1.\n       DP. DISPLAY "DBG".\n       END DECLARATIVES.\n       MAIN SECTION.\n       P0.\n           PERFORM P1\n           CALL "I"\n           STOP RUN.\n       P1.\n           DISPLAY "1".\n'
+add('034',pid('M')+PD+UD+pid('I')+ENV+SC+PD+d('DISPLAY "DI"')+st('GOBACK.')+end('I')+end('M'),('MF',))
+add('036',pid('M')+ENV+NO+'       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.\n'+PD+d('DISPLAY "D".')+st('DISPLAY "1".','STOP RUN.'),FIVE,['--preprocess'])
+add('062','       REPLACE ==PID== BY ==PROGRAM-ID==.\n'+pid('M').replace('PROGRAM-ID','PID')+ENV+SC+PD+d('DISPLAY "D1"')+st('DISPLAY "1"','STOP RUN.')+end('M')+pid('S')+PD+d('DISPLAY "D2"')+st('STOP RUN.')+end('S'),FOUR,['--preprocess'])
+RM_='       REPLACE ==WITH DEBUGGING MODE== BY == ==.\n'
+add('063',RM_+pid('M')+ENV+SC+PD+d('DISPLAY "D".')+st('DISPLAY "M".','STOP RUN.'),FIVE,['--preprocess'])
+add('066',pid('M')+ENV+'       COPY CLA REPLACING ==WITH DEBUGGING MODE== BY == ==.\n'+PD+d('DISPLAY "D".')+st('DISPLAY "M".','STOP RUN.'),FIVE,['--preprocess'],CLA_cpy=SC)
+add('067',pid('M')+ENV+'       COPY CLA REPLACING ==XM== BY ==WITH DEBUGGING MODE==.\n'+PD+d('DISPLAY "D".')+st('DISPLAY "M".','STOP RUN.'),FIVE,['--preprocess'],CLA_cpy='       SOURCE-COMPUTER. PC XM.\n')
+add('068','       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.\n'+pid('M')+ENV+'       SOURCE-COMPUTER. PC XM.\n'+PD+d('DISPLAY "D".')+st('DISPLAY "M".','STOP RUN.'),('GC',),['--preprocess'])
+OU=lambda t:pid('M')+ENV+'       COPY CLA.\n'+PD+st('CALL "I".','STOP RUN.')+t
+IN=pid('I')+WS+N+'      D01 X PIC 9 VALUE 2.\n'+PD+st('MOVE X TO N.')+d('DISPLAY "DI".')+st('GOBACK.')+end('I')
+add('069',OU(IN+end('M')),FIVE,CLA_cpy=SC)
+add('086',OU(end('M')+IN),FIVE,CLA_cpy=SC)
+add('085',"       CLASS-ID. K INHERITS FROM BASE.\n"+ENV+SC+'       OBJECT SECTION.\n       CLASS-CONTROL.\n           K IS CLASS "k"\n           BASE IS CLASS "base".\n       OBJECT.\n      *> the first\n       METHOD-ID. "say".\n'+PD+d('DISPLAY "DK"')+st('EXIT METHOD.')+'       END METHOD "say".\n      * the second\n       METHOD-ID. "say2".\n'+PD+d('DISPLAY "DK2"')+st('EXIT METHOD.')+'       END METHOD "say2".\n       END OBJECT.\n       END CLASS K.\n'+pid('S')+PD+d('DISPLAY "DS"')+st('DISPLAY "2"','GOBACK.')+end('S'),('MF',))
+# more dialects for programs there are
+for i,more in {'012':('ISO:1985','RM'),'033':('ISO:1985','RM'),'056':('GC','ISO:1985','RM'),'057':('IBM','GC','ISO:1985','RM'),'061':('IBM','GC','ISO:1985','RM'),'058':('ISO:1985','RM'),'059':('IBM','GC','ISO:1985','RM'),'024':('RM',),'023':('RM',),'025':('IBM','GC'),'010':('IBM',)}.items():
+    P[i]=(tuple(dict.fromkeys(P[i][0]+more)),)+P[i][1:]
+add('039',two(SC,NO).replace('PROGRAM-ID. M.','PROGRAM-ID. "M".').replace('END PROGRAM M.','END PROGRAM "M".'),('MF','IBM'))
+add('040',two(SC,NO).replace('       PROGRAM-ID. M.','       Program-Id.\n           m.').replace('END PROGRAM M.','End Program\n           M.'),('MF','IBM','ISO:1985'))

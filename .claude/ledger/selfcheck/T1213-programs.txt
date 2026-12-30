@@ -730,6 +730,62 @@ not understood: (
 --- check
 --- statements 4 5 9 10 12
 
+=== DBL-039 DBL-016 with the name of the program as a literal in PROGRAM-ID and END PROGRAM (HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
+--- dialects MF IBM
+--- status 0
+       PROGRAM-ID. "M".
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           CALL "S"
+           GOBACK.
+       END PROGRAM "M".
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+--- out
+D1
+2
+--- check
+--- statements 6 7 8 16 17
+
+=== DBL-040 DBL-016 with the words and the name in other letters, and the name in the line behind PROGRAM-ID and END PROGRAM (HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
+--- dialects MF IBM ISO:1985
+--- status 0
+       Program-Id.
+           m.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           CALL "S"
+           GOBACK.
+       End Program
+           M.
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+--- out
+D1
+2
+--- check
+--- statements 7 8 9 18 19
+
 === DBL-050 REPLACE makes the clause (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
 --- options --preprocess

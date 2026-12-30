@@ -4,11 +4,13 @@ MF='HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en)'; CO='HRLHLHCOM
 STD='X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61'
 MEA='measured: cobc 3.2, tools/gnucobol, design/debugging-lines.md'
 five=['MF','IBM','GC','ISO:1985','RM']
-W1='the debugging line in line %d is read as a comment, though its program is WITH DEBUGGING MODE'
-W2='the debugging line in line %d is read as program text, though its program is not WITH DEBUGGING MODE'
-W3='the debugging lines from line %d on are read as comments: WITH DEBUGGING MODE can be in what was not read before them'
-W4='the debugging lines from line %d on are read as comments: whether they are program text depends on the program which copies this file'
-W5='the debugging lines from line %d on are read as comments: Hitachi takes them for program text by the option -DebugLine'
+W1='the debugging line in line %d stands before WITH DEBUGGING MODE of its program, and is read as a comment'
+W2='the debugging line in line %d is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program'
+W3='the debugging line in line %d is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program'
+W4='the debugging line in line %d is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found'
+T1='the debugging lines from line %d on are read as comments: WITH DEBUGGING MODE can be in what was not read before them'
+T2='the debugging lines from line %d on are read as comments: whether they are program text depends on the program which copies this file'
+T3='the debugging lines from line %d on are read as comments: Hitachi takes them for program text by the option -DebugLine'
 FL=':paragraph P1 is never executed'
 # id: programs id, dialects, situation, source, out (None: refused), told, check lines, statement lines of the graph
 E={}
@@ -22,9 +24,9 @@ e('006',five,'COPY in column 8 of a debugging line, with the clause',CO+'; '+STD
 e('007',five,'COPY in column 8 of a debugging line, without the clause: the copybook has an item twice',CO+'; '+STD,'1',[7,8])
 e('008',five,'a debugging line in a copybook',CO+'; '+STD,'2',[10,11,12])
 e('009',five,'the clause in a copybook',MF+'; X3.23-1985, VI-141','2',[10,11,12])
-e('010',['MF'],'free format: D and a space in column 1','umx1742953017636 (VC 12.0 en)','P1 3',[10,11,12,13,14,16])
+e('010',['MF','IBM'],'free format: D and a space in column 1','umx1742953017636 (VC 12.0 en)','P1 3',[10,11,12,13,14,16])
 e('011',['MF'],'variable format by $SET SOURCEFORMAT','umx1742953017636 (VC 12.0 en)','P1 3',[11,12,13,14,15,17])
-e('012',['MF','IBM','GC'],'a tab behind the D',MF+'; HRCDRHCDIRCE (VC 11.0 ja)','2',[9,10,11])
+e('012',five,'a tab behind the D',MF+'; HRCDRHCDIRCE (VC 11.0 ja)','2',[9,10,11])
 e('013',['GC'],'>>D from column 8 on in fixed format','GnuCOBOL 3.2 manual, PDF page 14','D 1',[6,7,8])
 e('014',five,'d for D; a debugging line without text',MF+'; '+STD,'D 1',[6,8,9])
 e('016',['MF','IBM','ISO:1985'],'two programs, only the first has the clause: the lines of the second are comments',MF+'; '+STD,'D1 2',[6,7,8,16,17])
@@ -40,25 +42,53 @@ e('024',['MF','IBM','ISO:1985'],'items named CLASS-ID and METHOD-ID in the progr
 e('025',['MF'],'FUNCTION-ID with the clause, and a program behind it',MF,'8',[9,10,11,21,23,24])
 e('026',['MF'],'CLASS-ID with the clause: the line of a method is text, that of the program behind is a comment',MF,'2',[12,13,20,21])
 e('032',five,'a wrong statement on a debugging line, with the clause: refused as on any other line, and check --for tells it',MF+'; '+STD,None,None,[],'not understood: (')
-e('033',['MF','IBM','GC'],'USE FOR DEBUGGING and a debugging line, without the clause: both are comments','HRLHLHDEBU01S002 (ED 2.1 en)','1',[4,5,9,10,12])
-e('050',['MF'],'REPLACE makes the clause','ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone',None,None,['a.cbl:'+W1%9,'11~X is not defined'],'not supported: '+W1%9)
-e('051',['IBM','ISO:1985','RM'],'REPLACE makes the clause: valid, and refused','Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141','2',None,['a.cbl:'+W1%9,'11~X is not defined'],'not supported: '+W1%9,'050')
-e('052',['MF','IBM','ISO:1985','RM'],'a debugging line before the clause','HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER',None,None,['a.cbl:'+W1%4],'not supported: '+W1%4,'053')
-e('053',['GC'],'a debugging line before the clause: a comment for cobc','measured:','2',None,['a.cbl:'+W1%4],'not supported: '+W1%4,'053')
-e('054',['MF','IBM','ISO:1985'],'REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line','ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en)',None,None,['a.cbl:'+W2%16],'not supported: '+W2%16)
-e('055',five,'the clause is in a copybook, and copybooks are not read','ours: what was not read is told',None,None,['a.cbl:'+W3%8,'10~X is not defined'],'something is missing here: COPY CLA.')
-e('056',['MF','IBM'],'the same with --preprocess, and the copybook is missing','ours: what was not read is told',None,None,['a.cbl:'+W3%8,'10~X is not defined'],'something is missing here: COPY CLA.')
-e('057',['MF'],'a COPY which was not read in the PROCEDURE DIVISION: nothing of the clause is told','ours: the clause cannot be there',None,None,['!are read as comments'],'something is missing here: COPY CLA.')
-e('061',['MF'],'SOURCE-COMPUTER without the clause, and behind it a COPY which was not read: nothing of the clause is told','ours: the clause cannot be there',None,None,['!are read as comments'],'something is missing here: COPY CLA.')
-e('058',['MF','IBM','GC'],'check of a copybook alone with a debugging line','ours: what was not read is told','n/a',None,['ALONE.cpy:'+W4%3])
-e('059',['MF'],'check of a copybook alone without one: nothing is told','ours: nothing is unknown','n/a',None,['!debugging'])
-e('060',['HITACHI'],'the program of DBL-001 with Hitachi: comments, and check tells why','3021-3-602-50, PDF page 784','n/a',[10,13,14,16],['a.cbl:'+W5%8])
+e('033',['MF','IBM','GC','ISO:1985'],'USE FOR DEBUGGING and a debugging line, without the clause: both are comments','HRLHLHDEBU01S002 (ED 2.1 en)','1',[4,5,9,10,12])
+e('039',['MF','IBM'],'DBL-016 with the name of the program as a literal in PROGRAM-ID and END PROGRAM',MF+'; '+STD,'D1 2',[6,7,8,16,17])
+e('040',['MF','IBM','ISO:1985'],'DBL-016 with the words and the name in other letters, and the name in the line behind PROGRAM-ID and END PROGRAM',MF+'; '+STD,'D1 2',[7,8,9,18,19])
+NS='not supported: '; MFN='ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone'; STDR='Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141'
+def ref(i,dia,sit,src,w,prog=None,unc=()): e(i,dia,sit,src,None,None,['a.cbl:'+w,*unc],NS+w,prog)
+ref('050',['MF'],'REPLACE makes the clause',MFN,W2%9,None,['11~X is not defined'])
+e('051',['IBM','ISO:1985','RM'],'REPLACE makes the clause: valid, and not done yet',STDR,'2',None,['a.cbl:'+W2%9,'11~X is not defined'],NS+W2%9,'050')
+ref('052',['MF','IBM','ISO:1985','RM'],'a debugging line before the clause','HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER',W1%4,'053')
+e('053',['GC'],'a debugging line before the clause is a comment','measured:','2',[11,12,13])
+ref('054',['MF','IBM','ISO:1985'],'REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line','ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en)',W4%16)
+ref('062',['MF','IBM','ISO:1985','RM'],'REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line','ours: as DBL-054',W4%13)
+ref('063',['MF'],'REPLACE takes the clause away',MFN,W3%7)
+e('064',['IBM','ISO:1985','RM'],'REPLACE takes the clause away: valid, and not done yet',STDR,'M',None,['a.cbl:'+W3%7],NS+W3%7,'063')
+e('065',['GC'],'REPLACE takes the clause away: the lines are text for cobc','measured:','D M',[7,8,9],prog='063')
+ref('066',['MF'],'COPY REPLACING takes the clause away',MFN,W3%6)
+e('067',['IBM','ISO:1985','RM'],'COPY REPLACING takes the clause away: valid, and not done yet',STDR,'M',None,['a.cbl:'+W3%6],NS+W3%6,'066')
+e('068',['GC'],'COPY REPLACING takes the clause away: text for cobc','measured:','D M',[6,7,8],prog='066')
+ref('069',['MF'],'COPY REPLACING makes the clause',MFN,W2%6,'067')
+e('085',['IBM','ISO:1985','RM'],'COPY REPLACING makes the clause: valid, and not done yet',STDR,'D M',None,['a.cbl:'+W2%6],NS+W2%6,'067')
+e('086',['GC'],'COPY REPLACING makes the clause: comments for cobc','measured:','M',[7,8],prog='067')
+e('087',['GC'],'REPLACE makes the clause: comments for cobc','measured:','M',[8,9],prog='068')
+e('027',['MF','IBM','ISO:1985','RM'],'two programs without CALL, only the first has the clause; a wrong statement on a debugging line of the second',MF+'; '+STD,'D1 1',[6,7,8,13])
+e('028',['RM'],'two programs, only the first has the clause (DBL-016), in check, lint and the graph; run and compiled refuse the CALL (URR042)','RM/COBOL 12 Language Reference, p. 61',None,[6,7,8,16,17],[],'URR042','016')
+e('029',['RM'],'contained programs under the clause (DBL-018), in check, lint and the graph; run and compiled refuse the CALL (URR042)','RM/COBOL 12 Language Reference, p. 61',None,[6,7,8,9,12,13,14,18,19,20],[],'URR042','018')
+e('030',five,'END PROGRAM in pseudo-text of REPLACE: the clause goes on','ours: words of pseudo-text are no text of the program where they stand; '+MF,'D M',[7,8,9])
+e('031',['MF','IBM','ISO:1985'],'PROGRAM-ID and PROGRAM in pseudo-text of COPY REPLACING, a contained program in the copybook, and a program behind with a debugging line','ours: as DBL-030; '+MF,'D I N',[6,7,8,9,15,17,'3','4'])
+e('035',['GC'],'the same with GnuCOBOL: text in the last program too','measured:','D I N DN',[6,7,8,9,15,16,17,'3','4'],prog='031')
+e('034',['MF'],'USE FOR DEBUGGING without the clause; a contained program has it: its line is text, the section is not performed','HRLHLHDEBU01S002, HRLHLHPDF203 (ED 2.1 en)','1 DI',[4,5,9,10,11,13,19,20])
+e('036',five,'WITH DEBUGGING MODE in pseudo-text of a REPLACE behind SOURCE-COMPUTER: no clause','ours: as DBL-030; '+MF,'1',[8,9])
+e('037',['MF'],'CLASS-ID with the clause, comment lines before each METHOD-ID: the lines of both methods are text, that of the program behind is a comment',MF,'2',[13,14,19,20,27,28],prog='085')
+e('038',['IBM','GC'],'FUNCTION-ID with the clause and a program behind it (DBL-025), in check, lint and the graph; run does not have such functions',STD+'; GnuCOBOL: measured, text in both',None,None,[],'not supported: FU is not a program','025')
+e('055',five,'the clause is in a copybook, and copybooks are not read','ours: what was not read is told',None,None,['a.cbl:'+T1%8,'10~X is not defined'],'something is missing here: COPY CLA.')
+e('056',five,'the same with --preprocess, and the copybook is missing','ours: what was not read is told',None,None,['a.cbl:'+T1%8,'10~X is not defined'],'something is missing here: COPY CLA.')
+e('088',['MF','IBM','GC','ISO:1985'],'the copybook which was not read is of the program around: told for the line of the contained one','ours: what was not read is told',None,None,['a.cbl:'+T1%12,'14~X is not defined'],'something is missing here: COPY CLA.','069')
+e('089',['GC'],'the copybook which was not read is of a program before: told, as the clause goes on to the end of the file','ours: what was not read is told',None,None,['a.cbl:'+T1%13,'15~X is not defined'],'something is missing here: COPY CLA.','086')
+e('090',['MF','IBM','ISO:1985'],'the same: the clause cannot reach this program, so nothing of it is told, and X is not defined for certain','ours: the clause ends with its program; HRLHLHPDF203 (ED 2.1 en)',None,None,['15:X is not defined','!are read as comments'],'something is missing here: COPY CLA.','086')
+e('057',five,'a COPY which was not read in the PROCEDURE DIVISION: nothing of the clause is told','ours: the clause cannot be there',None,None,['!are read as comments'],'something is missing here: COPY CLA.')
+e('061',five,'SOURCE-COMPUTER without the clause, and behind it a COPY which was not read: nothing of the clause is told','ours: the clause cannot be there',None,None,['!are read as comments'],'something is missing here: COPY CLA.')
+e('058',five,'check of a copybook alone with a debugging line','ours: what was not read is told','n/a',None,['ALONE.cpy:'+T2%3])
+e('059',five,'check of a copybook alone without one: nothing is told','ours: nothing is unknown','n/a',None,['!debugging'])
+e('060',['HITACHI'],'the program of DBL-001 with Hitachi: comments, and check tells why','3021-3-602-50, PDF page 784','n/a',[10,13,14,16],['a.cbl:'+T3%8])
 today={}
 for l in open('today.tsv'): c=l.rstrip('\n').split('\t'); today[c[0],c[1]]=c
 L='/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/'
 WT='/home/demo/Workspaces/koopa-rs-t1213-debugging/'
 norm=lambda s:' '.join(re.sub(r'\|?-- status 0$|\[0\]$','',s).replace('|',' ').split())
-rows=[]; out=['The programs of design/cases/debugging-lines.tsv with what they shall give, written from the pages (not from an output of Cobaltite).\nFor each: dialects; options; status 0 or stops; the source as a.cbl; further files; out; told by run, compile and java where refused; check: what check and lint\nhave to tell (`17:text` a finding at that line, `10~text` one which is uncertain, `a.cbl:text` a message of preprocessing, `!text` not told; nothing else of kind\nproblem or preprocessing may be there); statements: the lines of all statements of the graph.\n']
+NOTYET=('051','064','067','085'); rows=[]; out=['The programs of design/cases/debugging-lines.tsv with what they shall give, written from the pages (not from an output of Cobaltite).\nFor each: dialects; options; status 0 or stops; the source as a.cbl; further files; out; told by run, compile and java where refused; check: what check and lint\nhave to tell (`17:text` a finding at that line, `10~text` one which is uncertain, `a.cbl:text` a message of preprocessing, `!text` not told; nothing else of kind\nproblem or preprocessing may be there); statements: the lines of all statements of the graph.\n']
 def tnow(i,x,k):  # is today right?
     return today.get((i,x),['']*12)[k]
 for i,(p,dia,sit,src,o,st,ck,told) in E.items():
@@ -84,16 +114,16 @@ for i,(p,dia,sit,src,o,st,ck,told) in E.items():
         if not ck and 'never executed' in t: ck_ok=False
     bad='bad' in ways or not g_ok or not ck_ok
     refused=o is None
-    state='defect' if bad or i in('051','053') else 'refused' if refused else 'no-test'
+    state='defect' if bad or i in NOTYET else 'refused' if refused else 'no-test'
     v=lambda w:'n/a' if w=='n/a' else ('yes' if state=='defect' else 'read')
     if state=='refused': state='no-test'
     exp=(('status 0, shown: '+' / '.join(o.split(' ')) ) if o not in (None,'n/a') and i!='023' else 'status 0, shown: END PROGRAM M. / D1 / 2' if i=='023' else 'refused before the run: '+told if refused else 'nothing is executed')
-    if i in('051','053'): exp='status 0, shown: 2; not yet: refused before the run, '+told
+    if i in NOTYET: exp='status 0, shown: '+' / '.join(o.split(' '))+'; not yet: refused before the run, '+told
     exp+='; check and lint: '+('; '.join(('nothing of "%s"'%c[1:]) if c[0]=='!' else re.sub(r'^a\.cbl:|^ALONE\.cpy:','',c).replace('~',': uncertain, ') for c in ck) or 'nothing')
-    if st: exp+='; statements of the graph in lines '+', '.join(map(str,st))
+    if st: st=[int(x) if isinstance(x,int) else x+' of the copybook' for x in st]; exp+='; statements of the graph in lines '+', '.join(map(str,st))
     rid='DBL-'+(i if i!='016g' else '015')
-    gcol='n/a' if refused or i in('051','053','058','059') else v('x')
-    if i in('050','051','052','053','054','055','056'): gcol=v('x')
+    gcol='n/a' if refused or i in(*NOTYET,'058','059') else v('x')
+    if i in('028','029','038','050','051','052','054','055','056','062','063','064','066','067','069','085','088','089','090'): gcol=v('x')
     rows.append([rid,', '.join(dia).replace('ISO:1985','ISO 1985')+': '+sit,exp,src]+[v(w) for w in ways]+['',state,'',v('x'),gcol])
     out.append('=== %s %s (%s)\n--- dialects %s\n%s--- %s\n%s%s%s--- check\n%s%s'%(rid,sit,src,' '.join(dia),'--- options '+' '.join(opts)+'\n' if opts else '','status 0' if not refused and o!='n/a' else 'stops' if refused else 'not executed',
       ''.join(('' if n==next(iter(files)) and n=='a.cbl' else '--- file %s\n'%n)+t for n,t in files.items()),
