@@ -1966,7 +1966,7 @@ ok	DFL942	reach 7:N<3
 ok	DFL943	reach 2:N<
 ok	DFL943	reach 4:N<
 ok	DFL943	reach 5:N<
-ok	DFL943	reach 7:N<3
+ok	DFL943	reach 6:N<
 ok	DFL944	reach 2:N<1
 ok	DFL944	reach 3:N<1
 ok	DFL944	reach 4:N<1
@@ -1997,3 +1997,19 @@ ok	DFL947	reach 4:N<
 ok	DFL947	reach 5:N<
 ok	DFL949	uses N1.1=r:TAIL ir:N
 ok	DFL949	reach N1.1:N<M1.1
+ok	DFL950	uses 2=w:R1
+ok	DFL950	reach 2:N<
+ok	DFL950	reach 3:N<
+ok	DFL950	reach 4:N<1
+ok	DFL951	uses 2=r:Z ir:N
+ok	DFL951	reach 2:N<1
+ok	DFL951	reach 3:N<
+ok	DFL952	reach 2:N<
+ok	DFL952	reach 3:N<
+ok	DFL952	reach 4:N<1
+ok	DFL953	uses 2=w:TAIL ir:N
+ok	DFL953	reach 2:N<1
+ok	DFL953	reach 4:N<3
+ok	DFL953	reach 5:N<
+ok	DFL953	reach 6:N<
+defect	DFL954	reach 2:N<

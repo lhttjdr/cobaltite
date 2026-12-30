@@ -999,15 +999,15 @@ impl Layouter<'_> {
     }
 }
 
-/// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.
-/// The grammar ends such an entry with an `unknown` which has no text. Not one of level 77, which is no group, nor one
-/// whose usage, that of the group it is in, needs no PICTURE, such as INDEX: "If the USAGE clause is written at a group
-/// level, it applies to each elementary item in the group" (RM/COBOL Language Reference 12, p. 141; INDEX and POINTER, p. 145).
 /// Whether what follows a table with DEPENDING ON may move with its number of occurrences. If the rules do not tell, it may.
 pub(crate) fn moves_what_follows(rules: &Rules) -> bool {
     rules.storage.after_variable_table != Some(AfterTable::Stays)
 }
 
+/// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.
+/// The grammar ends such an entry with an `unknown` which has no text. Not one of level 77, which is no group, nor one
+/// whose usage, that of the group it is in, needs no PICTURE, such as INDEX: "If the USAGE clause is written at a group
+/// level, it applies to each elementary item in the group" (RM/COBOL Language Reference 12, p. 141; INDEX and POINTER, p. 145).
 fn is_empty_group(item: &DataItem, rules: &Rules) -> bool {
     item.children.is_empty()
         && item.level != 77

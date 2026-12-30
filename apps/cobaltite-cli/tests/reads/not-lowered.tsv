@@ -28,6 +28,7 @@ ibm/dfl688	not supported: SORT-CONTROL here
 ibm/dfl689	not supported: SORT-CORE-SIZE here
 ibm/dfl712	not supported: EXEC CICS INQUIRE
 ibm/dfl786	not supported: EXEC CICS POST
+ibm/dfl951	not supported: Z, as there are both REDEFINES and OCCURS DEPENDING ON
 mf/dfl122	1 characters cannot be replaced by 4
 mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
 mf/dfl138	not supported: A after GIVING as the status of the run, as i

@@ -134,6 +134,7 @@ What a rule or a word lets pass:
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
 - `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
+- `accept-hidden`: each ACCEPT of an item of WORKING-STORAGE in `screens-accept-mf`, also one without SECURE, whose read the graph has to have. The other programs with an ACCEPT from the screen have no line.
 - `address-of`: each address, in any program. The graph has no item for one, so no edge of it can get lost; that a statement lacks `address` or the `USES` of X is not seen.
 - `reports`: any item in the programs which it names, for the lowered program only.
 - `debugging`: for index-names only in DB105A; else in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.

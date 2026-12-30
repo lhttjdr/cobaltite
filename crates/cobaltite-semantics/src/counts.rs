@@ -147,7 +147,9 @@ fn placing<'a>(p: &Program, item: ItemId, within: &impl Fn(ItemId) -> &'a [ItemI
             out.extend(within(at).iter().filter(|&&t| t != at));
         }
         let Some(parent) = items[at].parent else { break };
-        out.extend(items[parent].children.iter().take_while(|&&c| c != at).flat_map(|&c| within(c)));
+        // A redefinition begins where the item begins which it redefines, whatever is in that one.
+        let first = std::iter::successors(Some(at), |&i| items[i].redefines).last();
+        out.extend(items[parent].children.iter().take_while(|&&c| Some(c) != first).flat_map(|&c| within(c)));
     }
     out
 }
