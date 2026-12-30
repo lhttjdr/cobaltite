@@ -504,3 +504,17 @@ fn lint_of_a_call_which_finds_no_program_hrcdrhcdir1r() {
         assert_eq!(texts("CAL003").len(), count, "{statement} {name}");
     }
 }
+
+/// CALLS-1480: with CASE only the CALL in the letters of "sub" is compared with it, and the argument `A OF G` is A, neither its group nor the A of another record.
+#[test]
+fn qualified_argument_with_case_hrcdrhcdir1r() {
+    let f = Folder::with("qualified", &[]);
+    let source = "$SET CASE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H. 05 A PIC X(9).\n01 G. 05 A PIC X(2) VALUE \"ab\". 05 B PIC X(7).\nPROCEDURE DIVISION.\n    CALL \"sub\" USING A OF G ON EXCEPTION DISPLAY \"none\" END-CALL\n    STOP RUN.\nEND PROGRAM MAIN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"sub\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM \"sub\".\n";
+    for (name, is_told) in [("sub", true), ("SUB", false)] {
+        std::fs::write(f.0.join("main.cbl"), source.replace("CALL \"sub\"", &format!("CALL \"{name}\""))).unwrap();
+        let o = f.cobaltite(&["check", "--format", "free", "--dialect", "MF", "main.cbl"]);
+        let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert_eq!(said.contains("SUB uses 5 bytes of L, but A OF G has only 2 bytes"), is_told, "{name}: {said}");
+        assert_eq!(said.contains("SUB uses"), is_told, "{name}: {said}");
+    }
+}

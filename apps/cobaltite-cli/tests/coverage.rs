@@ -609,21 +609,49 @@ fn search_all_in_a_redefinition_hrlhlhpdf40r() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// COV-073 (HRLHLHPDF40F): with ODOSLIDE the table which SEARCH ALL looks through moves with the count before it: its keys are 3, 5, 7 with two occurrences there and
+/// COV-073, COV-079 (HRLHLHPDF40F): with ODOSLIDE the table which SEARCH ALL looks through moves with the count before it: its keys are 3, 5, 7 with two occurrences there and
 /// 1, 3, 5 with one. Without the directive they are the bytes 5 to 7, 5, 7, 9, each time.
 #[test]
 fn search_all_in_a_table_which_moves_hrlhlhpdf40f() {
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 N PIC 9.\n 05 A PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 05 T OCCURS 3 ASCENDING KEY IS K INDEXED BY I.\n  10 K PIC X.\n\
         PROCEDURE DIVISION.\nMAIN.\n    MOVE \"2113579\" TO G.\n    PERFORM LOOK.\n    MOVE 1 TO N.\n    PERFORM LOOK.\n    STOP RUN.\n\
         LOOK.\n    SEARCH ALL T AT END DISPLAY \"no 7\" WHEN K(I) = \"7\" DISPLAY \"7\" END-SEARCH.\n    SEARCH ALL T AT END DISPLAY \"no 1\" WHEN K(I) = \"1\" DISPLAY \"1\" END-SEARCH.\n";
-    let slide = format!("$SET ODOSLIDE\n{program}");
-    for (source, shown, counts) in [(slide.as_str(), "7\nno 1\nno 7\n1\n", [2, 1, 1, 2, 1, 1]), (program, "7\nno 1\n7\nno 1\n", [2, 0, 2, 2, 2, 0])] {
-        let folder = folder_with("slide", &[("s.cbl", source)]);
-        let counted = counted_with_graph(&folder, FREE_MF, &["s.cbl"]);
-        assert_eq!((counted.status, counted.out.as_str()), (Some(0), shown), "{}", counted.told);
-        assert_eq!((1..=6).map(|i| counted.of(&format!("statement:S//LOOK#{i}"))).collect::<Vec<_>>(), counts, "{shown}");
-        std::fs::remove_dir_all(&folder).unwrap();
+    // The same with the group named, beside another record with these names.
+    let qualified = program
+        .replace("DEPENDING ON N.", "DEPENDING ON N OF G.")
+        .replace("MOVE 1 TO N.", "MOVE 1 TO N OF G.")
+        .replace("SEARCH ALL T ", "SEARCH ALL T OF G ")
+        .replace("K(I)", "K OF T OF G(I)")
+        .replace("01 G.", "01 H.\n 05 N PIC 9 VALUE 3.\n 05 T OCCURS 3.\n  10 K PIC X VALUE \"1\".\n01 G.");
+    for program in [program, &qualified] {
+        let slide = format!("$SET ODOSLIDE\n{program}");
+        for (source, shown, counts) in [(slide.as_str(), "7\nno 1\nno 7\n1\n", [2, 1, 1, 2, 1, 1]), (program, "7\nno 1\n7\nno 1\n", [2, 0, 2, 2, 2, 0])] {
+            let folder = folder_with("slide", &[("s.cbl", source)]);
+            let counted = counted_with_graph(&folder, FREE_MF, &["s.cbl"]);
+            assert_eq!((counted.status, counted.out.as_str()), (Some(0), shown), "{}", counted.told);
+            assert_eq!((1..=6).map(|i| counted.of(&format!("statement:S//LOOK#{i}"))).collect::<Vec<_>>(), counts, "{shown}");
+            std::fs::remove_dir_all(&folder).unwrap();
+        }
     }
+}
+
+/// COV-074 (docs/using/input/README.md, "An I/O area which is filled in part"): a CALL of DL/I whose bytes are there is counted as one which ends the run for want of
+/// one byte; nothing behind that is counted. The record has 9 bytes with a value: LL 9 needs them, LL 10 one more.
+#[test]
+fn calls_of_dli_are_counted() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT F1 ASSIGN TO F1.\nDATA DIVISION.\nFILE SECTION.\nFD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING ON L.\n\
+        01 A. 05 LL PIC S9(4) COMP. 05 ZZ PIC XX. 05 TXT PIC X(36).\nWORKING-STORAGE SECTION.\n01 L PIC 9(4) COMP. 01 ISR PIC X(4) VALUE 'ISRT'.\nLINKAGE SECTION.\n01 ALTPCB PIC X(12).\nPROCEDURE DIVISION USING ALTPCB.\n\
+        FILL.\n    OPEN OUTPUT F1 MOVE 9 TO L LL MOVE LOW-VALUES TO ZZ MOVE 'HELLO' TO TXT WRITE A CLOSE F1 OPEN INPUT F1.\n    READ F1 NOT AT END DISPLAY 'read' AT END DISPLAY 'empty' END-READ.\n\
+        DELIVER.\n    CALL 'CBLTDLI' USING ISR ALTPCB A\n    DISPLAY 'sent'\n    MOVE 10 TO LL\n    CALL 'CBLTDLI' USING ISR ALTPCB A\n    DISPLAY 'never'\n    GOBACK.\n";
+    let input = "format = 1\nfiles = { F1 = \"a.dat\" }\n[ims]\n[[ims.pcbs]]\ntype = \"alternate\"\nname = \"ALT\"\ndestination = \"PRINTER1\"\n";
+    let folder = folder_with("dli", &[("m.cbl", program), ("in.toml", input)]);
+    let counted = counted_with_graph(&folder, "format = \"free\"\ndialect = \"ibm\"", &["m.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(3), "read\nsent\n"), "{}", counted.told);
+    assert!(counted.told.contains("A is used, but READ left it undefined"), "{}", counted.told);
+    assert_eq!((1..=6).map(|i| counted.of(&format!("statement:M//DELIVER#{i}"))).collect::<Vec<_>>(), [1, 1, 1, 1, 0, 0]);
+    // NOT AT END stands first.
+    assert_eq!((9..=10).map(|i| counted.of(&format!("statement:M//FILL#{i}"))).collect::<Vec<_>>(), [1, 0]);
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// COV-075 (docs/using/formatter.md, "What it guarantees"; HRCDRHCDIRCE; cobc 3.2, measured): a source with tabs, in literals too, shows and counts the same after `format`,
@@ -649,6 +677,20 @@ fn a_source_with_tabs_counts_the_same_after_format_hrcdrhcdirce() {
         assert_eq!((1..=7).map(|i| after.of(&format!("statement:S//MAIN#{i}"))).collect::<Vec<_>>(), [1, 0, 1, 1, 1, 0, 1], "{dialect}");
         std::fs::remove_dir_all(&folder).unwrap();
     }
+}
+
+/// COV-078 (GUID-5F718DAC, GUID-7241BE36): a section used as a function is counted each time, under the id of the graph; one which nothing uses has 0, and `lint` tells only of that.
+#[test]
+fn a_section_used_as_a_function_is_counted_guid_7241be36() {
+    let folder = folder_with("function", &[("f.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(4).\nPROCEDURE DIVISION.\nM1 SECTION.\n    COMPUTE X = S1(3)\n    COMPUTE X = S1(X) + 1\n    DISPLAY X\n    STOP RUN.\nS1 SECTION (N AS BINARY-LONG) RETURNING R AS BINARY-LONG.\n    COMPUTE R = N.\nNEVER SECTION.\n    DISPLAY \"never\".\n")]);
+    let counted = counted_with_graph(&folder, FREE_MF, &["f.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(0), "0004\n"), "{}", counted.told);
+    let of = |section: &str, n: usize| (1..=n).map(|i| counted.of(&format!("statement:F/{section}/#{i}"))).collect::<Vec<_>>();
+    assert_eq!((of("M1", 4), of("S1", 1), of("NEVER", 1)), (vec![1; 4], vec![2], vec![0]));
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--format", "free", "--dialect", "MF", "f.cbl"]).output().unwrap();
+    let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(said.contains("section NEVER is never executed [FLW001]") && said.matches("[FLW001]").count() == 1, "{said}");
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 /// COV-076 (docs/using/other-results.md, "More than 30 digits on the way"; Language Reference 6.5, p. 347): DIVIDE with REMAINDER whose quotient has 35 digits, in the WHEN of a

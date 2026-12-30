@@ -3556,3 +3556,31 @@ a
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
 --- items
 program:M data:M/P=? program:OTHER
+=== PGA-177 SET P OF H TO ENTRY N OF H and SET P OF G TO ENTRY N OF G, with "S" and "MQCONN" in the two N, then CALL P OF H and CALL P OF G (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there; HRLHLHCLANU045F001 (ED 2.1 en))
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G. 05 P PROCEDURE-POINTER. 05 N PIC X(8) VALUE "MQCONN".
+01 H. 05 P PROCEDURE-POINTER. 05 N PIC X(8) VALUE "S".
+PROCEDURE DIVISION.
+    SET P OF H TO ENTRY N OF H
+    SET P OF G TO ENTRY N OF G
+    CALL P OF H
+    CALL P OF G
+    DISPLAY "no"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+    DISPLAY "S"
+    GOBACK.
+END PROGRAM S.
+--- out
+S
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/G.P=? data:M/G.N=8 data:M/H.P=? data:M/H.N=8 program:S
