@@ -2,10 +2,10 @@
 id: T1158
 title: MF data descriptions the pages forbid: tables and RENAMES, VALUE and level 88, clauses, version rows (slices 2 to 5)
 short: MF 手册禁止的数据写法：其余步骤
-state: review
+state: ready-to-merge
 priority: high
 size: S
-estimate_h: 21
+estimate_h: 5.5
 owner: runtime-engineer
 worktree: ../koopa-rs-t1158-forbidden-2
 branch: t1158-forbidden-2
@@ -13,7 +13,7 @@ depends: [T1063]
 claims: []
 actual_min: 85
 commits: [4d176f269, fc99346ed, 020893367, 7f4309453, 2a53b8134]
-progress: 26  # slices 1 to 4 of 17 by the hours of the study, 5.5 of 21; these four are ready for review
+progress: 100
 batch: 302
 ---
 
@@ -49,3 +49,4 @@ Hand-over 2026-12-30 13:30: slices 1 to 4 in t1158-forbidden-2, one commit each:
 ## Decisions of the PM, 2026-12-30 13:05
 Batch 302: slices 1 to 4 of studies/T1158.md (each its own commit); the others stay in this task, 21 h in all. VALUE of a group with COMP items (DAT-139, 140, 333) is not refused: HRLHLHPDF40R tells the result. IBM (LR p. 225, 226): a line in found.md.
 - 2026-12-30 13:36 pm: slices 1 to 4 in review; the rest of the slices becomes T1212 when they are merged; findings (a), (b) belong to it.
+- 2026-12-30 pm: slices 1 to 4 passed (2a53b8134); the rest is T1240 (not T1212).

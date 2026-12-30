@@ -872,3 +872,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:16	T1158	pass	design	reviewer-T1158-1	2a53b8134: tables of VALUE and EXTERNAL against forbidden.rs, all 118 cells of T1158-matrix.tsv; C1 to C5 and U1 answered	
 2026-12-30 14:16	T1158	submit	code	a5abb5f7c8a862ffa	small: 7f4309453..2a53b8134 (entered by the reviewer on the word of the PM)	
 2026-12-30 14:16	T1158	pass	code	reviewer-T1158-1	diff 7f4309453..2a53b8134 read whole; the green logs were read, not rerun; INITIALIZE TO VALUE tried with main's binary; open: a VALUE FROM (2) TO (2) of the first item counts as a value of all its bytes in the advice	
+2026-12-30 14:17	T1158	submit	unit	a5abb5f7c8a862ffa	2a53b8134, precheck of ddd45c3cf and logs	
+2026-12-30 14:17	T1158	pass	unit	aa2f8a0800a52a6d7	round 2: rows, guide and logs read	

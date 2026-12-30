@@ -773,3 +773,5 @@ batch	task	first review	cause of each return
 302	T0377	return	code: "the only page" without the release notes of the version before
 302	T1197	pass	design round 3
 302	T1158	pass	unit round 2
+302	T1158	pass	design, code round 2
+303	T1125	return	design: a rule right for one group of statements taken for all
