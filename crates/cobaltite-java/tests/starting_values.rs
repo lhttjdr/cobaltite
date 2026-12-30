@@ -130,6 +130,20 @@ fn behind_the_first_description_hrcdrhcdir2l() {
         "IF R = 'abcd' DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. DISPLAY A. STOP RUN.",
     );
     assert_eq!(java_shown("behind-other-value", &[vec![other]], Dialect::MicroFocus), ["SPACES\nabcd\n"]);
+    // A table whose VALUE ... FROM ... TO gives its bytes keeps them where a rule file allows it for IBM (types.table-values).
+    let folder = std::env::temp_dir().join(format!("cobaltite-t1257-rule-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("ibm-table-values.toml");
+    std::fs::write(&path, "format = 1\nname = 'ibm-table-values'\nextends = ['IBM']\n[types]\ntable-values = true\n").unwrap();
+    let rules = cobaltite_semantics::Rules::load(&[path.to_string_lossy().into_owned()], std::path::Path::new("")).unwrap();
+    let program = source(
+        "VALUEFROM",
+        "01 A PIC X(4) VALUE 'abcd'.\n01 R REDEFINES A.\n 05 R1 PIC X(4).\n 05 T PIC X OCCURS 2 VALUE 'z' FROM (1) TO (2).",
+        "DISPLAY R. STOP RUN.",
+    );
+    with_rules(rules, || check_groups_by("behind-value-from", &[vec![program]], &[], Dialect::Ibm));
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// Under NOBOUND and NOBOUNDOPT a subscript can reach behind the table: the record is one which a subscript reaches, so the storage
