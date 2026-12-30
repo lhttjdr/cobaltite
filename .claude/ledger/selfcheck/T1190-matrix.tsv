@@ -390,5 +390,38 @@ INTO :A, level 49 without VARCHAR=YES, JUST at the text	MF	11.2	0: nothing told	
 INTO :A, level 49 without VARCHAR=YES, JUST at the text	IBM	11.2	0: nothing told	0: [AB   ]0002	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-429
 :G in a contained program, EXEC SQL VAR G around it	MF	11.2	0: nothing told	0: [ABCDEFGH]	not tried	not tried	not tried	not tried	as today	PHV-440
 :G in a contained program, EXEC SQL VAR G around it	IBM	11.2	0: nothing told	0: [ABCDEFGH]	not tried	not tried	not tried	not tried	as today	PHV-440
+DESCRIBE INTO SEL, an SQLDA with a JUST item	MF	11.2	0: nothing told	0: +000000000	0: translated	not tried	not tried	not tried	as today	PHV-442
+DESCRIBE INTO SEL, an SQLDA with a JUST item	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+DESCRIBE INTO SEL, an SQLDA with a JUST item	GC	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+DESCRIBE INTO :SEL	MF	11.2	0: nothing told	0: +000000000	0: translated	not tried	not tried	not tried	as today	PHV-442
+DESCRIBE INTO :SEL	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+DESCRIBE INTO :SEL	GC	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+USING DESCRIPTOR SEL	MF	11.2	0: nothing told	0: +000000000	0: translated	not tried	not tried	not tried	as today	PHV-442
+USING DESCRIPTOR SEL	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+USING DESCRIPTOR SEL	GC	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	as today	PHV-442
+:G outside, EXEC SQL VAR G in a contained program	MF	11.2	0: nothing told	0: [007AB   ]+000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+:G outside, EXEC SQL VAR G in a contained program	IBM	11.2	0: nothing told	0: [007AB   ]000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+:G outside, EXEC SQL VAR G in a contained program	GC	11.2	0: nothing told	0: [007AB   ]+000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+INTO :G, EXEC SQL VAR G CONVBUFSZ	MF	11.2	0: nothing told	0: [007AB   ]+000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+INTO :G, EXEC SQL VAR G CONVBUFSZ	IBM	11.2	0: nothing told	0: [007AB   ]000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+INTO :G, EXEC SQL VAR G CONVBUFSZ	GC	11.2	0: nothing told	0: [007AB   ]+000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-440
+EXEC SQL VAR A CONVBUFSZ alone	MF	11.2	0: nothing told	0: X	0: translated	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL VAR A CONVBUFSZ alone	IBM	11.2	0: nothing told	0: X	not tried	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL VAR A CONVBUFSZ alone	GC	11.2	0: nothing told	0: X	not tried	not tried	not tried	not tried	as today	PHV-432
+INTO :G, EXEC SQL VAR G IS ... CONVBUFSZ	MF	11.2	0: nothing told	0: [ABCDEFGH]+000000000	0: translated	not tried	not tried	not tried	as today	PHV-440
+INTO :G, EXEC SQL VAR G IS ... CONVBUFSZ	IBM	11.2	0: nothing told	0: [ABCDEFGH]000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+INTO :G, EXEC SQL VAR G IS ... CONVBUFSZ	GC	11.2	0: nothing told	0: [ABCDEFGH]+000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+level 49, a text for the length, without VARCHAR=YES	MF	11.2	0: nothing told	0: [007AB   ]	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-429
+level 49, a text for the length, without VARCHAR=YES	IBM	11.2	0: nothing told	0: [007AB   ]	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-429
+level 49, a text for the length, without VARCHAR=YES	GC	11.2	0: nothing told	0: [007AB   ]	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-429
+ALLOCATE, SET, GET, DEALLOCATE DESCRIPTOR :A, DYNAMIC=ANSI	MF	11.2	0: nothing told	0: +000000001+000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+ALLOCATE, SET, GET, DEALLOCATE DESCRIPTOR :A, DYNAMIC=ANSI	IBM	11.2	0: nothing told	0: 000000001000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+ALLOCATE, SET, GET, DEALLOCATE DESCRIPTOR :A, DYNAMIC=ANSI	GC	11.2	0: nothing told	0: +000000001+000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+USING DESCRIPTOR :A, DYNAMIC=ANSI	MF	11.2	0: nothing told	0: +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+USING DESCRIPTOR :A, DYNAMIC=ANSI	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+USING DESCRIPTOR :A, DYNAMIC=ANSI	GC	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+DESCRIBE USING DESCRIPTOR :A, DYNAMIC=ANSI	MF	11.2	0: nothing told	0: +000000000	0: translated	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+DESCRIBE USING DESCRIPTOR :A, DYNAMIC=ANSI	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
+DESCRIBE USING DESCRIPTOR :A, DYNAMIC=ANSI	GC	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-441
 VALUES (:A) with OpenESQL, Db2, HiRDB	MF	none	0: nothing told (design-today.log)	not tried	not tried	not tried	not tried	not tried	as today	PHV-427
 REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	not run: refused as USR013 by reading	not tried	not tried	not tried	not tried	not tried	done	PHC-075 to 083, 087

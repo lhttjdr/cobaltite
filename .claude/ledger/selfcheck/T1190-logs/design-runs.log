@@ -1080,3 +1080,85 @@ l-cursor oracle:11.2 MF check -> 0
 l-cursor oracle:11.2 MF run -> 0 X+000000000
 l-cursor oracle:11.2 IBM check -> 0 
 l-cursor oracle:11.2 IBM run -> 0 X000000000
+k-var-inner oracle:11.2 MF check -> 0 
+k-var-inner oracle:11.2 MF run -> 0 [007AB   ]+000000000
+k-var-inner oracle:11.2 IBM check -> 0 
+k-var-inner oracle:11.2 IBM run -> 0 [007AB   ]000000000
+k-var-inner oracle:11.2 GC check -> 0 
+k-var-inner oracle:11.2 GC run -> 0 [007AB   ]+000000000
+k-convbuf oracle:11.2 MF check -> 0 
+k-convbuf oracle:11.2 MF run -> 0 [007AB   ]+000000000
+k-convbuf oracle:11.2 IBM check -> 0 
+k-convbuf oracle:11.2 IBM run -> 0 [007AB   ]000000000
+k-convbuf oracle:11.2 GC check -> 0 
+k-convbuf oracle:11.2 GC run -> 0 [007AB   ]+000000000
+k-convbuf-alone oracle:11.2 MF check -> 0 
+k-convbuf-alone oracle:11.2 MF run -> 0 X
+k-convbuf-alone oracle:11.2 IBM check -> 0 
+k-convbuf-alone oracle:11.2 IBM run -> 0 X
+k-convbuf-alone oracle:11.2 GC check -> 0 
+k-convbuf-alone oracle:11.2 GC run -> 0 X
+k-var-convbuf oracle:11.2 MF check -> 0 
+k-var-convbuf oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+k-var-convbuf oracle:11.2 IBM check -> 0 
+k-var-convbuf oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+k-var-convbuf oracle:11.2 GC check -> 0 
+k-var-convbuf oracle:11.2 GC run -> 0 [ABCDEFGH]+000000000
+k-v49-text-length oracle:11.2 MF check -> 0 
+k-v49-text-length oracle:11.2 MF run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2 IBM check -> 0 
+k-v49-text-length oracle:11.2 IBM run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2 GC check -> 0 
+k-v49-text-length oracle:11.2 GC run -> 0 [007AB   ]
+k-v49-text-length oracle:11.2+V MF check -> 0 
+k-v49-text-length oracle:11.2+V MF run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-v49-text-length oracle:11.2+V IBM check -> 0 
+k-v49-text-length oracle:11.2+V IBM run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-v49-text-length oracle:11.2+V GC check -> 0 
+k-v49-text-length oracle:11.2+V GC run -> 1 k-v49-text-length.cbl:10:43: not supported: A
+k-ansi-allocate oracle:11.2+A MF check -> 0 
+k-ansi-allocate oracle:11.2+A MF run -> 0 +000000001+000000000
+k-ansi-allocate oracle:11.2+A IBM check -> 0 
+k-ansi-allocate oracle:11.2+A IBM run -> 0 000000001000000000
+k-ansi-allocate oracle:11.2+A GC check -> 0 
+k-ansi-allocate oracle:11.2+A GC run -> 0 +000000001+000000000
+k-var-inner oracle:11.2 MF java -> 0 
+k-convbuf oracle:11.2 MF java -> 0 
+k-convbuf-alone oracle:11.2 MF java -> 0 
+k-var-convbuf oracle:11.2 MF java -> 0 
+k-v49-text-length oracle:11.2 MF java -> 0 
+k-ansi-using oracle:11.2+A MF check -> 0 
+k-ansi-using oracle:11.2+A MF run -> 0 +000000000
+k-ansi-using oracle:11.2+A IBM check -> 0 
+k-ansi-using oracle:11.2+A IBM run -> 0 000000000
+k-ansi-using oracle:11.2+A GC check -> 0 
+k-ansi-using oracle:11.2+A GC run -> 0 +000000000
+k-ansi-describe oracle:11.2+A MF check -> 0 
+k-ansi-describe oracle:11.2+A MF run -> 0 +000000000
+k-ansi-describe oracle:11.2+A IBM check -> 0 
+k-ansi-describe oracle:11.2+A IBM run -> 0 000000000
+k-ansi-describe oracle:11.2+A GC check -> 0 
+k-ansi-describe oracle:11.2+A GC run -> 0 +000000000
+k-ansi-using oracle:11.2+A MF java -> 0 
+k-ansi-describe oracle:11.2+A MF java -> 0 
+k-sqlda oracle:11.2 MF check -> 0 
+k-sqlda oracle:11.2 MF run -> 0 +000000000
+k-sqlda oracle:11.2 IBM check -> 0 
+k-sqlda oracle:11.2 IBM run -> 0 000000000
+k-sqlda oracle:11.2 GC check -> 0 
+k-sqlda oracle:11.2 GC run -> 0 +000000000
+k-sqlda-colon oracle:11.2 MF check -> 0 
+k-sqlda-colon oracle:11.2 MF run -> 0 +000000000
+k-sqlda-colon oracle:11.2 IBM check -> 0 
+k-sqlda-colon oracle:11.2 IBM run -> 0 000000000
+k-sqlda-colon oracle:11.2 GC check -> 0 
+k-sqlda-colon oracle:11.2 GC run -> 0 +000000000
+k-sqlda-using oracle:11.2 MF check -> 0 
+k-sqlda-using oracle:11.2 MF run -> 0 +000000000
+k-sqlda-using oracle:11.2 IBM check -> 0 
+k-sqlda-using oracle:11.2 IBM run -> 0 000000000
+k-sqlda-using oracle:11.2 GC check -> 0 
+k-sqlda-using oracle:11.2 GC run -> 0 +000000000
+k-sqlda oracle:11.2 MF java -> 0 
+k-sqlda-colon oracle:11.2 MF java -> 0 
+k-sqlda-using oracle:11.2 MF java -> 0 
