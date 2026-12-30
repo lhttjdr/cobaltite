@@ -5715,6 +5715,8 @@ fn rules_standing_in_rif_104_105_106_107() {
         check_case(&format!("standing-107-{}", settings.len()), settings, caller_a, sub_giving(" GIVING Q"), false, vec![], 1, false, false);
         check_case(&format!("standing-107-give-{}", settings.len()), settings, caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
     }
+    // RIF-106: dialect ibm with rules MF is the source Micro Focus: GIVING alone CAL002; GOBACK no read; no next-call.
+    check_case("standing-106-give", "dialect = \"ibm\"\nrules = [\"MF\"]", caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
     for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
         let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
         let graph = graph_of_results(&format!("standing-107-ret-{}", settings.len()), settings, &[only]);
@@ -5733,6 +5735,27 @@ fn rules_standing_in_rif_104_105_106_107() {
         let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
         if read || next {
             wrong.push(format!("standing-104-ret {syntax}: read {read}, next {next}"));
+        }
+    }
+    // RIF-106: header RETURNING Q reads no RETURN-CODE and has no next-call under dialect ibm with rules MF.
+    {
+        let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of_results("standing-106-ret", "dialect = \"ibm\"\nrules = [\"MF\"]", &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if read || next {
+            wrong.push(format!("standing-106-ret: read {read}, next {next}"));
+        }
+    }
+    // RIF-105: header RETURNING Q reads RETURN-CODE and has no next-call under ACU/TANDEM rules IBM.
+    for syntax in ["ACU", "TANDEM"] {
+        let end = if syntax == "TANDEM" { "EXIT PROGRAM" } else { "GOBACK" };
+        let only = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\n{end}.\nEND PROGRAM SUB.\n");
+        let graph = graph_of_results(&format!("standing-105-ret-{syntax}"), &format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]"), &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if !read || next {
+            wrong.push(format!("standing-105-ret {syntax}: read {read}, next {next}"));
         }
     }
     // RIF-107: CALL with the phrase and header without it gives parameter.

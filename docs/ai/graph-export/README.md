@@ -567,7 +567,7 @@ How the edges are made:
   - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
     RETURNING or GIVING it does not where the item is what the program gives back (Micro Focus, IBM, ILE, Fujitsu, Hitachi, the
     standard from 2002 on); it does in RM/COBOL, where GIVING is one more argument (Language Reference 12, pp. 21, 283), and where the
-    rules set `by_value` giving by reference. It does not in GnuCOBOL, ACUCOBOL-GT, NonStop COBOL or the standard of 1985.
+    rules set `by_value` giving by reference. It does not in GnuCOBOL, ACUCOBOL-GT, NonStop COBOL or the standard of 1985 with their own rules.
   - After a CALL with ON EXCEPTION or ON OVERFLOW, and one whose program is not known, the earlier value is a possible source too. So it
     is after a service of Language Environment with OMITTED for the feedback code, `CALL "CEEDAYS" USING ... OMITTED` (Enterprise COBOL
     6.4 Programming Guide, p. 790).
@@ -774,7 +774,7 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     | GnuCOBOL, ACUCOBOL-GT, NonStop COBOL, the standard of 1985 | none, and `parameter`: no page tells what comes back | the same |
 
     - There is none, and `parameter`, for a Micro Focus source with rules of another dialect and `syntax = "MF"`, because `returning` is then absent; and between two programs of dialects which do it in different ways; for Micro Focus with two call conventions, or with the convention 1024 and RETURNING on one side only; and for an ENTRY with RETURNING.
-    - A formal parameter of the program called which is in its WORKING-STORAGE or FILE SECTION is a copy: `PASSES` goes one way from the argument to it, with no `back`, and there is no `parameter`. Only an item after RETURNING or GIVING of the header which is no record of its LINKAGE SECTION gives no `PASSES` and `parameter` in `unknown` of the CALL.
+    - A formal parameter of level 01 or 77 of the program called which is in its WORKING-STORAGE or FILE SECTION is a copy: `PASSES` goes one way from the argument to it, with no `back`, and there is no `parameter`. An item after RETURNING or GIVING of the header, or a parameter which is not of level 01 or 77, which is no record of its LINKAGE SECTION gives no `PASSES` and `parameter` in `unknown` of the CALL.
     - A header which is a COPY of a missing copybook gives no `PASSES`, and the CALL has `parameter` if it has an item after RETURNING or GIVING or an item as argument; a CALL without both, or with a literal only, gets nothing.
     - GOBACK has no `USES` of the item of the header: the edge begins at that item. INVOKE has no `PASSES` for it, not yet, as a method is not joined with its INVOKE.
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
@@ -1038,9 +1038,9 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
-  - `parameter`: a CALL that passes an item to a parameter which is a name not defined or an item of a program around it, or has an item after
+  - `parameter`: a CALL that passes an item to a parameter which is a name not defined, an item of a program around it, or an item of the program called which is not of level 01 or 77, or has an item after
     RETURNING or GIVING for that of the header which is no record of the LINKAGE SECTION of the program called (an item of its WORKING-STORAGE
-    or FILE SECTION, or one which is not of level 01 or 77). A formal parameter in the WORKING-STORAGE or FILE SECTION is a copy and has `PASSES` one way, no `parameter`. Also a CALL with an item after RETURNING or GIVING or an item as argument of
+    or FILE SECTION, or one which is not of level 01 or 77). A formal parameter of level 01 or 77 in the WORKING-STORAGE or FILE SECTION is a copy and has `PASSES` one way, no `parameter`. Also a CALL with an item after RETURNING or GIVING or an item as argument of
     a program whose header is a COPY of a missing copybook, and one with an item after RETURNING or GIVING of which it is not known what it
     gets ([Between programs](#between-programs)). What is done with the item is not known, and there is no `PASSES`;
   - `user-function`: a statement that refers to a function of the user (`FUNCTION-ID`, Micro Focus): it has no edge to the function, and

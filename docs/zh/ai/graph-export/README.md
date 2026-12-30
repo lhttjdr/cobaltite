@@ -366,7 +366,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 从屏幕接收而没有 UPDATE 的 ACCEPT 写它的项；在 Micro Focus 程序中还有一条带 `implicit` 的 `read`：在输入任何内容之前，字段先显示项中的内容（HRLHLHPDF801；这是默认设置，见 Server Express 4.0 SP2 的 uiadcf）。有 UPDATE 时为 `update`。有指令 MS 时没有这条 `read`，因为字段从空格开始（HRLHLHDMSO01U909）；有 SECURE 或 NO-ECHO 时也没有，因为只显示空格（HRLHLHPDF50Q）。ADISCTRL 中不先显示字段的设置不被读取，所以那时也有这条 `read`。
 - CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。`F1 AT P1`（P1 是指针）中的 AT 不是位置（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
-  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时，在由该项返回值的方言中不写：Micro Focus、IBM、ILE、Fujitsu、Hitachi、2002 年起的标准；在 RM/COBOL 中写，因为 GIVING 只是多一个实参（Language Reference 12，pp. 21、283）；规则把 `by_value` 的 giving 设为按引用时也写。在 GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准中不写。
+  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时，在由该项返回值的方言中不写：Micro Focus、IBM、ILE、Fujitsu、Hitachi、2002 年起的标准；在 RM/COBOL 中写，因为 GIVING 只是多一个实参（Language Reference 12，pp. 21、283）；规则把 `by_value` 的 giving 设为按引用时也写。在用自己的规则的 GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准中不写。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
   - 在 IBM 的程序中，执行 EXEC SQL 之后 RETURN-CODE “might not be valid”（同一手册，p. 509）：该语句写它，之前的值也是可能的来源，`unknown` 中有 `return-code`。
   - Micro Focus 的逻辑例程（如 `CBL_AND`）不改变它（HRCLRHCALL0E），带第 2 位的调用约定也不改变它（HHMXCHMIXL19）。
@@ -441,7 +441,6 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
 
 
-
     ```cypher
     MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
     RETURN w.id, d.item
@@ -483,7 +482,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     | GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准 | 没有，并有 `parameter`：没有资料说明返回什么 | 相同 |
 
     - 源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时没有这种边，并有 `parameter`，因为这时没有 `returning`；以下情况也没有这种边，并有 `parameter`：两个程序的方言做法不同；Micro Focus 的调用约定不同，或约定为 1024 而只有一方有 RETURNING；带 RETURNING 的 ENTRY。
-    - 被调程序的工作存储节或文件节中的形参是一份副本：`PASSES` 只从实参单向指向它，没有 `back`，也没有 `parameter`。只有在首部 RETURNING 或 GIVING 之后、不是其连接节记录的项才没有 `PASSES`，CALL 的 `unknown` 中有 `parameter`。
+    - 被调程序工作存储节或文件节中第 01 或 77 层的形参是一份副本：`PASSES` 只从实参单向指向它，没有 `back`，也没有 `parameter`。在首部 RETURNING 或 GIVING 之后的项，或不是第 01 或 77 层的形参，不是其连接节记录的，没有 `PASSES`，CALL 的 `unknown` 中有 `parameter`。
     - 首部是缺失的 COPY 时没有 `PASSES`；CALL 带 RETURNING 或 GIVING 之后的项或数据项实参时，`unknown` 中有 `parameter`；两者都没有，或只有字面量时，什么都不写。
     - GOBACK 没有对头部该项的 `USES`：边从该项开始。INVOKE 尚没有这种 `PASSES`，因为方法没有与其 INVOKE 连接。
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
@@ -637,7 +636,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里，或嵌套在别的程序中而此处不能引用其名字的 CALL；
-  - `parameter`：CALL 把数据项传给名字没有定义或属于外层程序的形参，或用 RETURNING、GIVING 对应首部的数据项，而后者不是被调程序连接节的记录（属于被调程序的工作存储节或文件节，或不是 01 或 77 层）。被调程序工作存储节或文件节中的形参是一份副本，有单向的 `PASSES`，没有 `parameter`。以下情况也有：CALL 带 RETURNING 或 GIVING 之后的项或数据项实参，而被调程序的首部是缺失的 COPY；以及 CALL 的 RETURNING 或 GIVING 之后的项不知道得到什么（见“程序之间的边”中的 `PASSES`）。不知道对该数据项做了什么，也没有 `PASSES`；
+  - `parameter`：CALL 把数据项传给名字没有定义、属于外层程序或属于被调程序但不是 01 或 77 层的形参，或用 RETURNING、GIVING 对应首部的数据项，而后者不是被调程序连接节的记录（属于被调程序的工作存储节或文件节，或不是 01 或 77 层）。被调程序工作存储节或文件节中第 01 或 77 层的形参是一份副本，有单向的 `PASSES`，没有 `parameter`。以下情况也有：CALL 带 RETURNING 或 GIVING 之后的项或数据项实参，而被调程序的首部是缺失的 COPY；以及 CALL 的 RETURNING 或 GIVING 之后的项不知道得到什么（见“程序之间的边”中的 `PASSES`）。不知道对该数据项做了什么，也没有 `PASSES`；
   - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；Db2 和 OpenESQL 中是使用 SQLDA 的 OPEN、FETCH 和 EXECUTE；
   - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
