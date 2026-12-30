@@ -73,7 +73,7 @@ No other message shows a value which can be a password: the one about a literal 
 - **A comment in a comment** is one of SQL Server and Db2. Where they do not close evenly, the first end counts, as in Oracle.
 - **A word without quotes** is hidden after `NAME =`, after `AUTHORIZATION a PASSWORD` and as an argument of a procedure; not a variable (`@P`), `NULL` or `DEFAULT`.
 - **In a comment of the program** a whole `EXEC SQL ... END-EXEC` is a statement. In the rest only a literal and the password of a URL are hidden: "identified by name" are words of a person. A literal is read there to 512 bytes; if it is longer, everything behind its begin is hidden. CONNECT is read there by its own forms, also without `EXEC SQL`.
-- **A comment within a statement is hidden whole** (`in_comments_of_statement`), if the statement, with or without its comments, or one of them has to do with a password: `USER 'u.p'` or `'p'` on a line of its own is a password only by the words around it. The statement goes from `EXEC SQL` to `END-EXEC` by its tokens, so also where the grammar does not know it.
+- **A comment within a statement is hidden whole** (`in_comments_of_statement`), if the statement, with or without its comments, or one of them has to do with a password: `USER 'u.p'` or `'p'` on a line of its own is a password only by the words around it. The statement goes from `EXEC SQL` to `END-EXEC` by its tokens, so also where the grammar does not know it. A token is cut by characters, also where U+3000 or a source in Shift_JIS has a space of several bytes.
 - **The number of the graph format stays**: a result is corrected, and no shape is new. The guide says to write old graphs anew.
 
 ## Refusals

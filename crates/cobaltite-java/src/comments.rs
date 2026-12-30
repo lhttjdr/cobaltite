@@ -54,8 +54,8 @@ impl Statement {
             self.with_comments.clone_from(&self.text);
             self.is_open = true;
         } else if !t.text().trim().is_empty() && !last.ends_with("EXEC") && !last.ends_with("EXECUTE") {
-            // Only what can begin EXEC SQL is kept.
-            let from = self.text.rfind(char::is_whitespace).map_or(0, |i| i + 1);
+            // Only what can begin EXEC SQL is kept. A space can be several bytes (U+3000).
+            let from = self.text.char_indices().rev().find(|&(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8());
             self.text.drain(..from);
             self.with_comments.clone_from(&self.text);
         }

@@ -525,6 +525,78 @@ fn comments_have_no_password_of_statements_of_sql_server_and_db2() {
     assert!(count > 60, "{count}");
 }
 
+/// U+3000 (HRLHLHDBCS01S015; IBM SC27-8713-03, p. 58; mdv-198a and mdv-198b of directive_cases) in a literal, before a statement
+/// and in a comment on a line of its own: the tokens of a statement of EXEC SQL are cut by characters, not by bytes, in UTF-8 and in
+/// Shift_JIS (bcj1764777205979; Transact-SQL reference, CREATE LOGIN; PWD-057). A comment line within a statement (`*`, D, `*>`) with
+/// a password is hidden whole.
+#[test]
+fn double_byte_spaces_in_comments_of_a_statement_are_read_as_characters() {
+    let program = concat!(
+        "       IDENTIFICATION DIVISION.\n",
+        "       PROGRAM-ID. M.\n",
+        "       DATA DIVISION.\n",
+        "       WORKING-STORAGE SECTION.\n",
+        "       PROCEDURE DIVISION.\n",
+        "           DISPLAY \"A\u{3000}B\".\n",
+        "      *\u{3000}CONNECT TO 'db' USER 'u.Secret9'\n",
+        "           \u{3000}DISPLAY \"C\".\n",
+        "           EXEC SQL CONNECT TO 'db'\n",
+        "      D\u{3000}    USER 'u.Secret9'\n",
+        "      *      USER 'u.Secret9'\n",
+        "             USER 'u.Own7'\n",
+        "           END-EXEC.\n",
+        "           EXEC SQL SET ENCRYPTION PASSWORD = *>\u{3000}'Secret9'\n",
+        "             'Own7'\n",
+        "           END-EXEC.\n",
+        "           DISPLAY \"D\".\n",
+        "           STOP RUN.\n",
+    );
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("comments-u3000-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    for (encoding, utf8) in [(None, true), (Some("Shift_JIS"), false)] {
+        let bytes: Vec<u8> = match encoding {
+            Some(_) => program.chars().flat_map(|c| match c {
+                '\u{3000}' => vec![0x81, 0x40],
+                c if c.is_ascii() => vec![c as u8],
+                c => panic!("{c:?} has no code in Shift_JIS"),
+            }).collect(),
+            None => program.as_bytes().to_vec(),
+        };
+        let file = folder.join("m.cbl");
+        std::fs::write(&file, bytes).unwrap();
+        let translated = || {
+            let config = ParserConfig { format: SourceFormat::FIXED, executing: true, dialect: Some(cobaltite_parser::Dialect::from_name("MF:LEVEL-8").unwrap()), ..Default::default() };
+            let parsed = CobolParser::new(config).unwrap().parse_file(&file).unwrap();
+            assert!(parsed.valid, "{encoding:?}: {:?}", parsed.errors);
+            let tree = parsed.tree.clone().unwrap();
+            let options = cobaltite_semantics::Options {
+                open_esql: true,
+                source_bytes: std::sync::Arc::new(parsed.source_bytes),
+                encoding: encoding.map(str::to_string),
+                ..cobaltite_semantics::Options::of(cobaltite_semantics::Dialect::MicroFocus)
+            };
+            let model = cobaltite_semantics::analyze(&tree, options);
+            let options = cobaltite_java::Options { utf8, files: vec!["m.cbl".into()], ..Default::default() };
+            let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{encoding:?}: {:?}", e.iter().map(|e| e.text.clone()).collect::<Vec<_>>()));
+            classes.iter().map(|c| c.source.clone()).collect::<Vec<_>>().join("\n")
+        };
+        let java = match encoding {
+            Some(name) => {
+                cobaltite_core::util::set_thread_source_encoding(Some(name)).unwrap();
+                let java = translated();
+                cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+                java
+            }
+            None => translated(),
+        };
+        assert!(java.contains("class M") && !java.contains("Secret9"), "{encoding:?}: {java}");
+        let hidden = java.lines().filter(|l| l.trim_start().starts_with("//") && l.contains("***")).count();
+        assert_eq!(hidden, 4, "{encoding:?}: {java}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// Every test of [`NOT_YET`] is one of the interpreter.
 #[test]
 fn not_yet_are_tests() {
