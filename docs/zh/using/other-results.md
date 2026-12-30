@@ -9,7 +9,9 @@
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
+| IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR`；没有该短语时没有警告，某些情况下余数不同 | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
+| GnuCOBOL：[字面量中的制表符](#gnucobol-字面量中的制表符) | 字面量中是制表符 X"09" | 是到下一个制表位为止的空格，与 cobc 3.2 相同：字符不同，长度也常常不同 | 需要制表符时写 `X"09"`；重新编译和翻译 |
 | 其他所有方言：同样的情况，以及 `WRITE` 过长的记录 | 状态 44 | 运行在该处以 `UFI056` 停止 | 先打开文件，或用 `--unspecified UFI056=unguaranteed` 接受 GnuCOBOL 的状态 |
 | IBM、ISO 1985 和 Micro Focus：[`STRING`、`UNSTRING` 或 `INSPECT TALLYING` 改变自己操作数的下标](string-subscripts.md) | 部分操作数使用改变后的下标 | 全部使用语句执行前的下标 | 需要改变后的下标时，用两条语句 |
 | 所有方言：向多个数据项的 [`MOVE`](move-subscripts.md) 改变了发送项的下标或发送项本身 | 其后另一种类的接收项（如组）得到改变后的下标所指的元素 | 全部得到语句执行前的发送项。对 GnuCOBOL，没有下标也没有引用修改的发送项对每个接收项重新读取 | 需要改变后的内容时，用两条语句 |
@@ -92,6 +94,62 @@ warning: an intermediate result has more than 30 digits: its first digits are cu
 ```
 
 请先除后乘。第一行写 `CBL ARITH(EXTEND)` 时有 31 位，第一条语句也会正确；`cobaltite java` 拒绝这个选项。
+
+**带 `REMAINDER` 的 `DIVIDE` 的商也是这样的结果。** "The quotient used to calculate the remainder is in an intermediate field"（Language Reference 6.5，第 347 页）。这里的商有 35 位，后 30 位都是零，所以没有任何迹象表明它放不下。`IF` 事先检查是否放得下：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. QUOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 100000000000000000.
+       01 B PIC V9(17) VALUE .00000000000000001.
+       01 Q PIC 9(18).
+       01 R PIC 9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+               ON SIZE ERROR DISPLAY "TOO LARGE"
+               NOT ON SIZE ERROR DISPLAY Q
+           END-DIVIDE
+           IF A / 999999999999999999 > B
+               DISPLAY "TOO LARGE"
+           END-IF
+           GOBACK.
+```
+
+用 `--dialect IBM` 时显示如下，并给出同样的警告：
+
+```text
+000000000000000000
+TOO LARGE
+```
+
+`cobaltite java` 过去对这条语句执行 `ON SIZE ERROR`。请重新翻译这样的程序。
+
+**没有 `ON SIZE ERROR` 时，Java 现在也给出警告；商和除数的小数位合计超过 30 位时，余数可能不同。** 这时两者的乘积只保留 30 位小数。这里合计 36 位：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TINY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 999999999999999998.
+       01 B PIC V9(18) VALUE .000000000000000007.
+       01 Q PIC V9(18).
+       01 R PIC V9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+           DISPLAY R
+           GOBACK.
+```
+
+各种方式都显示如下，而 Java 过去显示全零：
+
+```text
+999994000000000000
+```
+
+按 Programming Guide 第 837 页的表，这里的乘积有 18 位小数，最后一位是 1：各种方式都尚未这样实现。请除以小数位较少的数据项，或让商的小数位较少。
 
 超过 30 位的乘方（`**`）还不是这样：仍是长度错误，因为手册没有说明乘方的内部结果有多少位。
 
@@ -694,6 +752,42 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - 请在每个带 `S` 的基本项上写 `SIGN LEADING SEPARATE` 或 `SIGN TRAILING SEPARATE`。没有 `SEPARATE` 的 `SIGN` 在那里也不支持。
 - `--unspecified USC051=unguaranteed` 在显示组项本身时执行一次该子句，并给出警告。`--unspecified USC052=unguaranteed` 忽略 `SIGN`。
 - 对其他方言的源代码使用 Micro Focus 的规则时，例如 `--dialect ACU --rules MF`，只有 `CONTROL` 中 `NO` 的那一行适用。除此之外，这样的程序显示的内容与以前相同。
+
+## GnuCOBOL 字面量中的制表符
+
+**使用 `--dialect GC` 时，源程序中的制表符是到下一个制表位为止的空格，字面量中也一样。** 制表位是行中每 8 列一个，按字节计，与 cobc 3.2 相同（实测），copybook、`REPLACE`、续行的字面量和自由格式中也是如此。因此字面量的字符和长度可能不同，与含有真正制表符的文件比较时会不相等。
+
+这个程序的第一个字面量在 `A` 和 `B` 之间有一个制表符，位于第 31 列：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TABBED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(12) VALUE "A	B".
+       01 T PIC X VALUE X"09".
+       PROCEDURE DIVISION.
+           DISPLAY A "|"
+           MOVE "A" & X"09" & "B" TO A
+           DISPLAY A "|"
+           IF A(2:1) = T
+               DISPLAY "tab"
+           END-IF
+           GOBACK.
+```
+
+它显示
+
+```text
+A  B        |
+A	B         |
+tab
+```
+
+- 需要真正的制表符时写 `X"09"`，如第二个字面量。
+- `--tab-length n` 或项目的 `tab-length` 给出其他制表位，与 cobc 的 `-ftab-width=n` 相同。使用 `--tab-stops` 时制表符移到那些制表位；cobc 没有这样的选项。
+- 除了有 [`SOURCETABSTOP`](../dialects/compatibility/options.md) 的 Micro Focus，其他方言把制表符保留为 `X"09"`。NetCOBOL 的规则就是如此（J2UL-2305-03Z0，第 583 页），IBM 的手册和 1985 年标准没有提到制表符。RM/COBOL（User's Guide 12，第 150 页）、ACUCOBOL-GT（Reference Manual 8.1.3，第 2-10 页）和日立（3021-3-602-50，第 741 页）也是空格，这里尚未实现：请直接写空格或 `X"09"`。
+- Pro\*COBOL 的 `EXEC SQL` 字面量中的[制表符仍被拒绝](input/procobol-options.md#procobol-tab)（`USQ052`）。
 
 ## Java 的类名
 

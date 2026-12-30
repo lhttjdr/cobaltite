@@ -1726,6 +1726,9 @@ fn kept_lines_run_the_same() {
         let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF"], None);
         assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
         assert!(before.1 && !before.0.is_empty(), "{name}: {}", before.0.escape_ascii());
+        // Only of a tab in a literal.
+        let told = "P.cbl: a tab in a literal becomes the spaces which the compiler reads for it, on line 4; write X\"09\" where a tab is meant\n";
+        assert_eq!((said.contains(told), said.contains("a tab in a literal")), (name == "tab", name == "tab"), "{name}: {said}");
         assert!(shown.is_empty() || before.0 == shown.as_bytes(), "{name}: {}", before.0.escape_ascii());
         assert_eq!(after, before, "{name}");
     }
@@ -1746,6 +1749,49 @@ fn kept_lines_run_the_same() {
     assert!(formatted.ends_with(b"           DISPLAY \"x\".\r\n           STOP RUN."), "{}", formatted.escape_ascii());
     assert_eq!((before.0.as_slice(), before.1), (&b"x\n"[..], true));
     assert_eq!(after, before);
+}
+
+/// FML-142 (GnuCOBOL) and FML-143 (Micro Focus): an EXEC block with a tab behind the first text of a line stays as it is, also where it would move,
+/// so what a program was refused for by USQ052 it is refused for after it; the tab of a COBOL literal beside it becomes spaces, which is told.
+/// A block whose tabs are all before its text moves as another one (docs/using/formatter.md, "EXEC SQL and EXEC CICS").
+#[test]
+fn a_tab_in_an_exec_block_stays_as_written() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-exec-tab-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       PROCEDURE DIVISION.\n";
+    let literal = "             EXEC SQL DELETE FROM T WHERE N = 'C\tD' END-EXEC.\n";
+    let words = "\t      EXEC SQL DELETE\tFROM T\n\t\tWHERE N = 1 END-EXEC.\n";
+    let same_line = "             DISPLAY 'E\tF'. EXEC SQL DELETE\tFROM T END-EXEC.\n";
+    let before = "\t\tEXEC SQL DELETE FROM T END-EXEC.\n";
+    std::fs::write(dir.join("in.toml"), "format = 1\n").unwrap();
+    for dialect in ["GC", "MF"] {
+        let cobaltite = |words: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&dir).args(words).arg("P.cbl").output().unwrap();
+        let formatted = |lines: &str| {
+            std::fs::write(dir.join("P.cbl"), format!("{head}{lines}           STOP RUN.\n")).unwrap();
+            let o = cobaltite(&["format", "--dialect", dialect, "--sql", "oracle"]);
+            let said = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success(), "{dialect}: {said}");
+            (std::fs::read_to_string(dir.join("P.cbl")).unwrap(), said)
+        };
+        for kept in [literal, words, same_line] {
+            let (text, said) = formatted(&format!("             DISPLAY   'A\tB'.\n{kept}"));
+            assert_eq!(text, format!("{head}           DISPLAY 'A{}B'.\n{kept}           STOP RUN.\n", " ".repeat(7)), "{dialect}: {said}");
+            assert!(said.contains("a tab in a literal becomes the spaces which the compiler reads for it, on line 7; write"), "{dialect}: {said}");
+            // Again: the same.
+            let (again, said) = (formatted(text.strip_prefix(head).unwrap().strip_suffix("           STOP RUN.\n").unwrap()), "again");
+            assert!(again.0 == text && !again.1.contains("a tab in a literal"), "{dialect} {said}: {}", again.1);
+        }
+        let (text, said) = formatted(before);
+        assert_eq!(text, format!("{head}           EXEC SQL DELETE FROM T END-EXEC.\n           STOP RUN.\n"), "{dialect}: {said}");
+        // Refused before and after.
+        std::fs::write(dir.join("P.cbl"), format!("{head}{literal}           STOP RUN.\n")).unwrap();
+        for _ in 0..2 {
+            let o = cobaltite(&["run", "--dialect", dialect, "--preprocess", "--sql", "oracle", "--input", "in.toml"]);
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("(USQ052 "), "{dialect}: {}", String::from_utf8_lossy(&o.stderr));
+            assert!(cobaltite(&["format", "--dialect", dialect, "--sql", "oracle"]).status.success());
+        }
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 /// Free format: a literal continued by `"abc"-`, one put together by `&`, and lines which would begin with `*`, `/` or `D` and

@@ -72,6 +72,7 @@ gave it, and the directive lines stay as they were.
 - The text inside EXEC blocks (see below).
 - Literals, also continued ones, and the pseudo-text of COPY REPLACING and REPLACE.
 - Compiler directive lines.
+- But for tabs with Micro Focus and GnuCOBOL, whose compilers read them as spaces: the formatter writes these spaces, in literals and comments too, so a literal which it moves keeps its value. For literals it tells the lines: `a tab in a literal becomes the spaces which the compiler reads for it`. Where a tab is meant, write `X"09"` first.
 - Names of members, those behind `::`, also when the name is a reserved word: `--case` leaves `S::Close()`.
 - Characters which a compiler does not take as text. They stay in the file as they are:
   - x"00" before the character which it escapes in a literal (`NULL-ESCAPE` of Micro Focus,
@@ -95,6 +96,9 @@ its own:
   `--width`.
 - In fixed format, if moving a block would put a line before column 8 or past column 72, every
   line of it stays at its column.
+- A block with a tab behind the first text of a line stays as it was, its tabs included, with Micro Focus and
+  GnuCOBOL: a tab in a literal of `EXEC SQL` is still [asked for](input/procobol-options.md#procobol-tab) when the program runs.
+  The sentence is laid out line by line.
 - A block with a continuation line, or in a sentence kept line by line, stays as it was. If it begins
   on the line of another sentence, it gets a line of its own, at its column.
 

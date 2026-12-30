@@ -1262,7 +1262,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
 - `unguaranteed`：値は `compiler-tab-stops`。コンパイラがほかの行を読むのと同じように行を読み、プログラムはこの点の警告付きで動きます。
   - MF：SOURCETABSTOP で読み、NOSOURCETABSTOP ではタブを 1 桁とします。
-  - GC：`cobc` 3.2 と同じく、次の 8 桁ごと（または `--tab-length`）の位置まで空白で埋めます。`--tab-stops` を指定するとタブのまま残します。
+  - GC：`cobc` 3.2 が自分のタブ位置でするのと同じく、次の 8 桁ごと（または `--tab-length`、`--tab-stops`）の位置まで空白で埋めます。
   - IBM と既定の方言：定数の中のタブは x"09" のままです。
 - プロジェクトは `[unspecified]` でレベルを指定します。
 - Java：`cobaltite java` も同じように行を読み、同じ拒否と同じ警告を出します。

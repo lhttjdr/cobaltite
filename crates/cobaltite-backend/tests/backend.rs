@@ -824,6 +824,28 @@ fn versions_of_pro_cobol() {
     assert_eq!(warnings(SqlPrecompiler::None, ""), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
 }
 
+/// GnuCOBOL has spaces up to the next stop for a tab, in a literal too (cobc 3.2, measured), by the tab length of the settings, or by their
+/// tab stops. IBM keeps it, and NetCOBOL, where "a tab as a value is the tab value itself" (J2UL-2305-03Z0, p. 583). The places are those of
+/// the file. Row SRL-020 of `design/cases/source-characters.tsv`. SRL-023, a defect not corrected yet: Hitachi has spaces up to the next stop
+/// of 8 columns (3021-3-602-50, pp. 741 and 863).
+#[test]
+fn tabs_in_literals_of_gnucobol() {
+    let b = CobaltiteBackend::new();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"A\tB\" C.\n    STOP RUN.\n";
+    let cases: [(Dialect, u32, &[u32], &str); 7] =
+        [(Dialect::Gc, 8, &[], "\"A  B\""), (Dialect::Gc, 4, &[], "\"A  B\""), (Dialect::Gc, 1, &[], "\"A B\""), (Dialect::Gc, 8, &[20], "\"A      B\""), (Dialect::Ibm, 8, &[], "\"A\tB\""), (Dialect::Fujitsu, 8, &[], "\"A\tB\""), (Dialect::Hitachi, 8, &[], "\"A\tB\"")];
+    for (dialect, tab_length, tab_stops, literal) in cases {
+        let settings = ParserSettings { format: SourceFormat::Free, dialect, tab_length, tab_stops: tab_stops.to_vec(), ..Default::default() };
+        let r = b.parse_text("p.cbl", text.to_string(), &settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        let mut nodes = Vec::new();
+        walk(r.tree.as_ref().unwrap(), &mut nodes);
+        let place = |name: &str| nodes.iter().find(|n| n.token.is_some() && n.name == name).map(|n| (n.start.unwrap(), n.end.unwrap()));
+        let at = text.find('"').unwrap();
+        assert_eq!((place(literal), place("C")), (Some((at, at + 5)), Some((at + 6, at + 7))), "{dialect:?} {tab_length} {tab_stops:?}");
+    }
+}
+
 /// The tab length and tab stops of the settings with the dialect of Micro Focus, which has none of its own:
 /// a tab is padded to the stops of SOURCETABSTOP from outside the source, every 8 columns without it, and
 /// one column with NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL 11.0). Settings which say the same are

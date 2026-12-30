@@ -7,7 +7,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
+| Java with a dialect of the IBM mainframe: [`DIVIDE … REMAINDER` whose quotient has more than 30 digits](#more-than-30-digits-on-the-way) | `ON SIZE ERROR`; without the phrase no warning, and in some cases another remainder | The first digits of the quotient are lost, with a warning, as with `run` | Ask before whether the quotient fits, and translate again |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
+| GnuCOBOL: [a tab in a literal](#a-tab-in-a-literal-of-gnucobol) | The literal had the tab, X"09" | It has spaces up to the next stop, as with cobc 3.2: other characters, and often another length | Write `X"09"` where a tab is meant; compile and translate again |
 | All other dialects: the same, and `WRITE` of a record which is too long | Status 44 | The run stops there with `UFI056` | Open the file first, or accept the statuses of GnuCOBOL with `--unspecified UFI056=unguaranteed` |
 | IBM, ISO 1985 and Micro Focus: [`STRING`, `UNSTRING` or `INSPECT TALLYING` which changes a subscript of its own operands](string-subscripts.md) | Some operands had the changed subscript | All have the one of before the statement | Use two statements where the changed one is wanted |
 | All dialects: [`MOVE` to several items](move-subscripts.md) which changes the subscript of what it sends, or the sender itself | A receiver of another kind behind it, such as a group, got the element of the changed subscript | All get what the sender was before the statement. With GnuCOBOL a sender without a subscript and without reference modification is read again for each receiver | Use two statements where the changed one is wanted |
@@ -90,6 +92,62 @@ warning: an intermediate result has more than 30 digits: its first digits are cu
 ```
 
 Divide before you multiply. `CBL ARITH(EXTEND)` in the first line gives 31 digits, and the first statement is right with it too; `cobaltite java` refuses that option.
+
+**The quotient of `DIVIDE` with `REMAINDER` is such a result too.** "The quotient used to calculate the remainder is in an intermediate field" (Language Reference 6.5, p. 347). Here it has 35 digits, and the last 30 are zeros, so nothing tells that it does not fit. `IF` asks before whether it does:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. QUOT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 100000000000000000.
+       01 B PIC V9(17) VALUE .00000000000000001.
+       01 Q PIC 9(18).
+       01 R PIC 9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+               ON SIZE ERROR DISPLAY "TOO LARGE"
+               NOT ON SIZE ERROR DISPLAY Q
+           END-DIVIDE
+           IF A / 999999999999999999 > B
+               DISPLAY "TOO LARGE"
+           END-IF
+           GOBACK.
+```
+
+With `--dialect IBM` it shows the following, and the same warning:
+
+```text
+000000000000000000
+TOO LARGE
+```
+
+`cobaltite java` executed `ON SIZE ERROR` for this statement. Translate such programs again.
+
+**Without `ON SIZE ERROR` Java now gives the warning, and where the quotient and the divisor together have more than 30 decimals the remainder can be another one.** The product of the two is cut to 30 decimals there. Here they have 36:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TINY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 999999999999999998.
+       01 B PIC V9(18) VALUE .000000000000000007.
+       01 Q PIC V9(18).
+       01 R PIC V9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+           DISPLAY R
+           GOBACK.
+```
+
+It shows the following in each way, where Java showed zeros:
+
+```text
+999994000000000000
+```
+
+By the table on p. 837 of the Programming Guide the product has 18 decimals here, and the last digit is 1: not yet so in any way. Divide by an item with fewer decimals, or give the quotient fewer.
 
 A power (`**`) with more than 30 digits is not yet done so: it is still a size error, since the page does not tell how many digits its internal results have.
 
@@ -692,6 +750,42 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - Write `SIGN LEADING SEPARATE` or `SIGN TRAILING SEPARATE` at each elementary item with `S`. `SIGN` without `SEPARATE` is not supported there either.
 - `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
 - With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, only the line on `NO` in `CONTROL` holds. For the rest such a program shows what it showed before.
+
+## A tab in a literal of GnuCOBOL
+
+**With `--dialect GC` a tab in the source is spaces up to the next stop, in a literal too.** The stops are every 8 columns of the line, counted in bytes, as cobc 3.2 has them (measured), in copybooks, `REPLACE`, continued literals and free format too. So the literal can have other characters and another length, and the comparison with a file which has real tabs fails.
+
+The first literal of this program has a tab between `A` and `B`, in column 31:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TABBED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(12) VALUE "A	B".
+       01 T PIC X VALUE X"09".
+       PROCEDURE DIVISION.
+           DISPLAY A "|"
+           MOVE "A" & X"09" & "B" TO A
+           DISPLAY A "|"
+           IF A(2:1) = T
+               DISPLAY "tab"
+           END-IF
+           GOBACK.
+```
+
+It shows
+
+```text
+A  B        |
+A	B         |
+tab
+```
+
+- For a real tab write `X"09"`, as the second literal does.
+- `--tab-length n`, or `tab-length` of the project, gives other stops, as `-ftab-width=n` of cobc. With `--tab-stops` a tab goes to those stops; cobc has no such option.
+- The other dialects but Micro Focus, which has [`SOURCETABSTOP`](../dialects/compatibility/options.md), keep the tab as `X"09"`. For NetCOBOL that is the rule (J2UL-2305-03Z0, p. 583), and the manuals of IBM and the standard of 1985 do not tell of a tab. RM/COBOL (User's Guide 12, p. 150), ACUCOBOL-GT (Reference Manual 8.1.3, p. 2-10) and Hitachi (3021-3-602-50, p. 741) have spaces there too, which is not yet done here: write the spaces, or `X"09"`.
+- In a literal of `EXEC SQL` of Pro\*COBOL [a tab is still refused](input/procobol-options.md#procobol-tab) (`USQ052`).
 
 ## Names of classes of Java
 

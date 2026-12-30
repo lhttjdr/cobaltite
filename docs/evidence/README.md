@@ -2800,3 +2800,18 @@ Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind
 - HRLHLHPDF201 (2.1): "the Environment Division header is optional only if it is the first division in the program", which it is not behind PROGRAM-ID.
 - The examples of the vendor leave it out there, in 57 places which a script found: `SPECIAL-NAMES` directly behind PROGRAM-ID in 49 (`abk1742952287635`, `omh1742952288002` and `qxb1742952242451` of Enterprise Developer 12.0), `CLASS-CONTROL` in 4 (`opexcl` of Server Express 2.0, `dijadt`, `dijafc` and `opmfdi` of Server Express 4.0 SP2), `REPOSITORY` in 3 (`opinte`, `opmeth` there), `INPUT-OUTPUT SECTION` in one of the community pages.
 - So the remedies of the messages leave it out as the text has it, and add no header.
+
+<a id="tabs-in-a-source"></a>
+
+## A tab in a source: which dialects make spaces of it
+
+- **Spaces up to the next stop.**
+  - ACUCOBOL-GT 8.1.3 Reference Manual, 2.2.1 and 2.2.2 (pp. 2-10, 2-11): "Tab characters are converted into spaces such that the "tab stops" are eight characters apart", for the ANSI and the terminal format.
+  - RM/COBOL User's Guide 12, Source Files (p. 150; the same sentence in 7.5, 8.0, 9 and 12.20): "Embedded tab characters are expanded to one or more spaces, according to the default tab column position, which is every fourth column, starting with column 8 and ending with column 72, or according to the value of the TAB-STOPS keyword".
+  - Hitachi COBOL2002 使用の手引 手引編 3021-3-602-50, 32.2.2 (p. 741; -30 and -40 alike): a tab is taken as spaces up to the next tab position; CBLTAB (p. 863) sets it, 1 to 72, 8 without it.
+  - Micro Focus: SOURCETABSTOP (HRCDRHCDIRCE). GnuCOBOL: cobc 3.2, measured (`apps/cobaltite-cli/tests/gc_tabs.rs`).
+- **The tab as a value.** NetCOBOL J2UL-2305-03Z0, A.2.58 TAB (p. 583): TAB(8) or TAB(4) tells the columns, "a tab as a value is the tab value itself".
+- **Nothing found**, by the words tab, tabs, tab character, tab stop, horizontal tab and タブ:
+  - IBM: Language Reference 6.4 and 6.5 and Programming Guide 6.5 of Enterprise COBOL (only the code of the character in tables), COBOL for Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5.
+  - The standards: X3.23-1985 (FIPS 21-2), X3.23a-1989, X3.23b-1993, the drafts of 2001, 2009 and 2010 and the samples of 2014 and 2023.
+  - HPE COBOL for TNS/E and TNS/X.

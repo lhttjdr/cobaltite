@@ -1172,7 +1172,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     before with `ON SIZE ERROR` (`size_tests`); without it the run ends (`HexFloat.limited`). This also holds for `ABS`,
     `MAX`, `MIN` and other functions of such an item. Where a step has as many digits as there can be, 30 or 31, one with
     more is no size error: `HexFloat.carried` cuts off its first digits (`cuts_digits`), also in each step of `SUM` and
-    `RANGE` (`limited_steps`).
+    `RANGE` (`limited_steps`), and in the quotient, the product and the difference of `DIVIDE` with `REMAINDER`
+    (`carried_quotient`, `carried_remainder`, as `limited_division` of the interpreter). It is written only where the
+    `PICTURE`s, or the bytes of a binary item, allow so many.
   - With `ARITHMETIC"OSVS"` and `"VSC2"` of Micro Focus (HRCDRHCDIR1A) nothing is stored then, and the run goes on. With a
     division by an item a `try` keeps the order: only a division by zero which comes first ends the run. `SUM` and
     `RANGE` where a step can have too many digits are refused there without `ON SIZE ERROR`.

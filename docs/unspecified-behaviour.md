@@ -1262,7 +1262,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
 - `unguaranteed`: the value `compiler-tab-stops`. The line is read as the compiler reads any line, and the program runs with the warning of the point:
   - MF: by SOURCETABSTOP, or with a tab as one column under NOSOURCETABSTOP;
-  - GC: with spaces to the next stop of 8 columns, or of `--tab-length`, as `cobc` 3.2 does. With `--tab-stops` the tab stays;
+  - GC: with spaces to the next stop of 8 columns, or of `--tab-length`, or to those of `--tab-stops`, as `cobc` 3.2 does with its stops;
   - IBM and the default dialect: the tab stays x"09" in a literal.
 - A project gives the level by `[unspecified]`.
 - Java: `cobaltite java` reads the lines alike, with the same refusal and the same warning.

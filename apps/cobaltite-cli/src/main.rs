@@ -1095,7 +1095,7 @@ fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops:
     let (every, stops) = match syntax.characters().tabs {
         cobaltite_cobol::sources::Tabs::Stops(n) => (i32::try_from(n).unwrap_or(i32::MAX), format!("every {n} columns")),
         cobaltite_cobol::sources::Tabs::OneColumn => (1, "none, with NO-SOURCETABSTOP".to_string()),
-        cobaltite_cobol::sources::Tabs::AsTheProject => return None,
+        cobaltite_cobol::sources::Tabs::AsTheProject | cobaltite_cobol::sources::Tabs::PaddedAsTheProject => return None,
     };
     let given = match (tab_length.filter(|n| *n != every), tab_stops) {
         (None, false) => return None,
@@ -2041,7 +2041,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
-                        cobaltite_cli::format::format_bytes_with(&f.parser, Some(file), &bytes, encoding, f.cuts_ctrl_z, &style)
+                        cobaltite_cli::format::format_bytes_told(&f.parser, Some(file), &bytes, encoding, f.cuts_ctrl_z, &style)
                     }
                     Err(e) => {
                         eprintln!("{}: {}", file.display(), e.message);
@@ -2051,12 +2051,12 @@ fn cmd_format(o: &Options) -> ExitCode {
             }
             (None, Some(parser)) => {
                 is_copybook = reading::is_copybook(o, file);
-                cobaltite_cli::format::format_bytes_with(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style)
+                cobaltite_cli::format::format_bytes_told(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style)
             }
             (None, None) => unreachable!("a parser or a project"),
         };
-        let out = match formatted {
-            Ok(out) => out,
+        let (out, told) = match formatted {
+            Ok(formatted) => formatted,
             Err(cobaltite_cli::format::Refusal::OnlyPart(why)) if is_copybook => {
                 eprintln!("{}: not formatted, as {}", file.display(), cobaltite_semantics::source_units::copybook_part(&why));
                 parts += 1;
@@ -2072,6 +2072,9 @@ fn cmd_format(o: &Options) -> ExitCode {
             continue;
         }
         changed += 1;
+        if let Some(told) = told {
+            eprintln!("{}: {told}", file.display());
+        }
         if o.check {
             println!("{}", file.display());
         } else if let Err(e) = targets::write(file, &out) {
