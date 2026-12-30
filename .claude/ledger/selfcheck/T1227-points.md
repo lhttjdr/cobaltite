@@ -12,3 +12,4 @@ P9 MF as caller: message and moment in run and Java (D3); the marks of UCA051 an
 P10 The files of T0702: GC reads a relative and an indexed file which an IBM program of the run has open, in run and Java.
 P11 Guide in en, zh, ja: compiled programs gave 1792; who has to compile again.
 P12 Control: copy instead of move; which row turns red in each of the three?
+P13 IBM calls GC, compiled, -5: the bytes of WORKING-STORAGE stay.

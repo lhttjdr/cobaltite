@@ -12,3 +12,4 @@ P9 Together with writeWhole of T1217: a file with mixed WRITEs has the same byte
 P10 Bytes never set (FDCLEAR, records with undefined marks, HOSTFD): what does the area give, and does a refusal of `run` stay one?
 P11 Guide in en, zh, ja with the remedy tried; design/files.md has the sentence once.
 P12 Control: drop the cut from the condition; which row turns red?
+P13 The line sequential file of IBM and ISO 1985 keeps the short record.

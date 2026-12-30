@@ -10,3 +10,4 @@ P7 A program without such bytes is translated to the same Java as before (three_
 P8 HIT-199 turns `ok` in Java; design/hitachi-execution.md:407 names the right place.
 P9 Guide in en, zh, ja: who is affected, old and new result, "translate again"; the example has a test.
 P10 Controls: drop the sign condition, drop the filter: which row turns red?
+P11 An unused redefinition whose number is not the first description (A PIC X(4), R PIC 9(4)): no area, the same Java as before.

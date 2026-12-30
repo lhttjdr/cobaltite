@@ -873,3 +873,5 @@ batch	task	first review	cause of each return
 304	T1260	return	design round 1: Java with a database, kinds of item (not in gates: same reviewer as the study)
 304	T1194	return	design round 1: which Sql is asked; STRING, VARCHAR
 304	T1250	return	design round 1: items known by address only in one program; dialects
+304	T1236	return	design round 1: "all known" where something was cut off
+304	T1223	return	design round 1: readers of the name not named; CANCEL

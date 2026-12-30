@@ -1,0 +1,54 @@
+## oracle:8.0.5 MF
+[AB   ]
+[   AB]
+status 0
+## oracle:8.0.5 IBM
+[AB   ]
+[   AB]
+status 0
+## oracle:8.0.5 GC
+[AB   ]
+[   AB]
+status 0
+## oracle:11.2 MF
+[AB   ]
+[   AB]
+status 0
+## oracle:11.2 IBM
+[AB   ]
+[   AB]
+status 0
+## oracle:11.2 GC
+[AB   ]
+[   AB]
+status 0
+## oracle MF
+[AB   ]
+[   AB]
+status 0
+## oracle IBM
+[AB   ]
+[   AB]
+status 0
+## oracle GC
+[AB   ]
+[   AB]
+status 0
+## varying oracle:8.0.5 MF
+[   AB]
+## varying oracle:8.0.5 IBM
+[   AB]
+## varying oracle:8.0.5 GC
+[   AB]
+## varying oracle:11.2 MF
+[   AB]
+## varying oracle:11.2 IBM
+[   AB]
+## varying oracle:11.2 GC
+[   AB]
+## varying oracle MF
+[   AB]
+## varying oracle IBM
+[   AB]
+## varying oracle GC
+[   AB]

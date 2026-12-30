@@ -559,3 +559,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A row which says "Java: the same": try it for the DEFAULT options (PICX=CHARF) and for IN, OUT and NULL each; the driver refuses some of them (`refuseCharfGiven`, `calledBack`). (T1260, 2026-12-30)
 - A question asked before a statement runs: what is its answer where the statement does not compile at all, and which source of SQL does the question itself get. (T1194, T1260, 2026-12-30)
 - A warning which knows an item by its address: the address taken in another program of the run, and a pointer moved on within the same record. (T1250, 2026-12-30)
+- A list of values which an item can have, gathered with a set of items already looked at: the same sender twice, to a part, to a group of two items, and round in a circle: is an empty answer told as "all known"? (T1236, 2026-12-30)
+- A state "by which name was it called": also entered by a pointer, as the main program, and at another link level of CICS; what does CANCEL do then? (T1223, 2026-12-30)
+- A new way to find a program "asked last": each caller of `can_find` asks for a name which something earlier answers; and nothing may look at the arguments before it is asked. (T1223, 2026-12-30)
