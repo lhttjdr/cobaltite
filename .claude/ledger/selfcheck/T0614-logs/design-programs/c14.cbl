@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01 L PIC X.
+       WORKING-STORAGE SECTION.
+       01 X PIC X.
+       PROCEDURE DIVISION.
+       M.
+           DISPLAY "L".
+           STOP RUN.

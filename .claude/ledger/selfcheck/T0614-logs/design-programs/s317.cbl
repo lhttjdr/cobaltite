@@ -1,0 +1,28 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S317.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          02 N PIC 9 VALUE 2.
+          02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+       01 M PIC 9 VALUE 2.
+       01 H.
+          02 U PIC X OCCURS 1 TO 5 DEPENDING ON M.
+       01 S PIC X(6) VALUE "5ABCDE".
+       01 P PIC 99 VALUE 1.
+       PROCEDURE DIVISION.
+       MAIN-P.
+           MOVE S TO G. DISPLAY "MOVE " G.
+           MOVE 2 TO N. MOVE "2ABCDE" TO G. MOVE 5 TO N.
+           DISPLAY "MOVE2 " G.
+           MOVE 2 TO N. DISPLAY "SEND " G.
+           MOVE "2VWXYZ" TO G. MOVE 2 TO N.
+           STRING "5QRSTU" DELIMITED BY SIZE INTO G
+             ON OVERFLOW DISPLAY "OVF". 
+           MOVE 5 TO N. DISPLAY "STRING " G.
+           MOVE 2 TO N.
+           MOVE "5IJKLM" TO S. UNSTRING S INTO G. MOVE 5 TO N.
+           DISPLAY "UNSTR " G.
+           MOVE 5 TO M. MOVE "VWXYZ" TO H. MOVE 2 TO M.
+           MOVE "ABCDE" TO H. MOVE 5 TO M. DISPLAY "OUTSIDE " H.
+           STOP RUN.

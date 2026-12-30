@@ -1,0 +1,34 @@
+## RM1 IBM: the length asked, then MOVE
+== run
+00001230.
+00005600.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/RM1.fre:18:35: note: L can lose the first digits of a large number here
+00001230.
+00005600.
+-- status 0
+## RGX IBM: the record is a group
+== run
+0123     .
+-- status 0
+== java
+0123     .
+-- status 0
+## RM1 MF --directives HOSTFD: the length asked, then MOVE
+== run
+00001230.
+00005600.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/RM1.fre:18:35: note: L can lose the first digits of a large number here
+00001230.
+00005600.
+-- status 0
+## RGX MF --directives HOSTFD: the record is a group
+== run
+0123     .
+-- status 0
+== java
+0123     .
+-- status 0

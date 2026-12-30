@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(3) VALUE 33.
+       PROCEDURE DIVISION.
+       M.
+           DISPLAY A.
+           STOP RUN.

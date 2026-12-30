@@ -1,0 +1,24 @@
+== retsub
+ run : GHIXXX~
+ comp: GHIXXX~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/t4/retsub.cbl:25:20: note: I can lose the first digits of a large number here~GHIXXX~
+== retloop
+ run : GHIXYZ~
+ comp: GHIXYZ~
+ java: GHIXYZ~
+== partn
+ run : partn.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ comp: partn.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+ java: partn.cbl:23:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 te~
+== dup3
+ run : dup3.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+ comp: dup3.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+ java: dup3.cbl:22:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tel~
+== dup3_f
+ run : SUB GHI~
+ comp: SUB GHI~
+ java: SUB GHI~
+== entry
+ run : entry.cbl:37:30: not supported: ENTRY 'ENT' USING B~entry.cbl:37:59: not supported: B, as it does not have storage of its own, nor is it a parameter~
+ comp: NO: entry.cbl:37:30: not supported: ENTRY 'ENT' USING B~entry.cbl:37:59: not supported: B, as it does not have storage of its own, nor is it a parameter~
+ java: /home/demo/.cobaltite/scratch-moved/T0048-design/t4/entry.cbl:37:30: not supported: ENTRY 'ENT' USING B~/home/demo/.cobaltite/scratch-moved/T0048-design/t4/entry.cbl:37:59: not supported: B, as it does not have storage of its own, nor is it a parameter~-- java refuses, status 1~

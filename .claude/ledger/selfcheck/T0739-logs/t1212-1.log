@@ -1,0 +1,341 @@
+pool-run: took i-028999688ff54d86c (4 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/c91e68d4601982db/out/cobaltite_description-c91e68d4601982db)
+
+running 36 tests
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::odbc::driver::tests::attributes_read_back_through_odbc_vrs1742952484075 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_of_binary_columns ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::odbc::driver::tests::parameters_which_come_back_through_odbc_iaq1742951816041 ... ok
+test sql::odbc::driver::tests::lengths_of_sqlgetdata_with_sql_no_total ... ok
+test sql::odbc::driver::tests::set_option_not_taken_by_the_driver_zao1742952516965 ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::to_odbc::tests::the_result_of_the_call_of_a_cursor_iaq1742951816041_gmc1742952483983 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 47.32s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/eb68d7967ab131f3/out/sql-eb68d7967ab131f3)
+
+running 96 tests
+test describe_through_odbc_hrdbrhesql0c ... ok
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651 ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test execute_immediate_discards_parameters_through_odbc_ezh1742952515167 ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test storage_of_a_call_in_dynamic_sql_which_is_gone_through_odbc_hrdbrhesql0l ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698 ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 390 filtered out; finished in 4.57s
+
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 47.74s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 486 tests
+test answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l ... FAILED
+test answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l ... FAILED
+test no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 ... FAILED
+
+failures:
+
+---- answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l stdout ----
+
+thread 'answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l' (186549) panicked at crates/cobaltite-interp/tests/sql/cases.rs:40:112:
+called `Result::unwrap()` on an `Err` value: DescriptionError { file: "in.toml", line: Some(3), message: "an answer of SQL must have rows or sqlcode" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l stdout ----
+
+thread 'answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l' (186539) panicked at crates/cobaltite-interp/tests/sql/cases.rs:40:112:
+called `Result::unwrap()` on an `Err` value: DescriptionError { file: "in.toml", line: Some(6), message: "an answer of SQL must have rows or sqlcode" }
+
+---- no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 stdout ----
+
+thread 'no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425' (186976) panicked at crates/cobaltite-interp/tests/sql/cases.rs:20640:13:
+INSERT INTO T VALUES (:N:INDS(2)): ["not allowed: INSERT INTO T VALUES (:N:INDS(2)), as the host variable :INDS(2) has a subscript or is a part of an item, and in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0); MOVE it to or from an item without OCCURS, and use that"]
+
+
+failures:
+    answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l
+    answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l
+    no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425
+
+test result: FAILED. 483 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.65s
+
+error: test failed, to rerun pass `-p cobaltite-interp --test sql`
+error: 1 target failed:
+    `-p cobaltite-interp --test sql`
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 53.11s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 528 tests
+test answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l ... FAILED
+test answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l ... FAILED
+test a_prepared_statement_after_commit_with_mode_ansi_usq127_9_10 has been running for over 60 seconds
+test a_prepared_statement_executed_with_release_cursor_usq129_9_4 has been running for over 60 seconds
+test a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6 has been running for over 60 seconds
+test a_varchar_of_a_block_with_a_short_length_field_usq096_6_1 has been running for over 60 seconds
+test conditions_of_expressions_with_host_variables has been running for over 60 seconds
+test cursor_after_commit_with_mode_ansi14_usq080 has been running for over 60 seconds
+test cursors_and_statements_after_release_3_11_9_10 has been running for over 60 seconds
+test cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334 has been running for over 60 seconds
+test dates_and_times_of_open_esql has been running for over 60 seconds
+test describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981 has been running for over 60 seconds
+test no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 ... FAILED
+test execute_of_a_query_usq133_9_3_9_6 has been running for over 60 seconds
+test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 has been running for over 60 seconds
+test for_of_pro_cobol_7_12_7_13_e_30_e_42 has been running for over 60 seconds
+test for_of_zero_in_pro_cobol_usq138 has been running for over 60 seconds
+test for_of_zero_or_less_bkdbdbhostu002_usq103 has been running for over 60 seconds
+test lobs_of_pro_cobol has been running for over 60 seconds
+test names_of_no_connection_yfj1742952516683_hqm1742952528237_usq072 has been running for over 60 seconds
+test statements_without_a_current_connection_iij1742952484981_usq130 has been running for over 60 seconds
+
+failures:
+
+---- answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l stdout ----
+
+thread 'answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l' (226904) panicked at crates/cobaltite-java/tests/../../cobaltite-interp/tests/sql/cases.rs:40:112:
+called `Result::unwrap()` on an `Err` value: DescriptionError { file: "in.toml", line: Some(6), message: "an answer of SQL must have rows or sqlcode" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l stdout ----
+
+thread 'answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l' (227058) panicked at crates/cobaltite-java/tests/../../cobaltite-interp/tests/sql/cases.rs:40:112:
+called `Result::unwrap()` on an `Err` value: DescriptionError { file: "in.toml", line: Some(3), message: "an answer of SQL must have rows or sqlcode" }
+
+---- no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425 stdout ----
+
+thread 'no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425' (324032) panicked at crates/cobaltite-java/tests/../../cobaltite-interp/tests/sql/cases.rs:20640:13:
+INSERT INTO T VALUES (:N:INDS(2)): ["not allowed: INSERT INTO T VALUES (:N:INDS(2)), as the host variable :INDS(2) has a subscript or is a part of an item, and in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0); MOVE it to or from an item without OCCURS, and use that"]
+
+
+failures:
+    answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l
+    answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l
+    no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425
+
+test result: FAILED. 525 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 276.98s
+
+error: test failed, to rerun pass `-p cobaltite-java --test sql`
+error: 1 target failed:
+    `-p cobaltite-java --test sql`
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 47.25s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 3 tests
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 29.98s
+test a_subscript_in_sql_is_refused_iwu1742952492283 ... FAILED
+test compiled_programs_do_what_run_does has been running for over 60 seconds
+test compiled_programs_do_what_run_does ... FAILED
+
+failures:
+
+---- a_subscript_in_sql_is_refused_iwu1742952492283 stdout ----
+
+thread 'a_subscript_in_sql_is_refused_iwu1742952492283' (599307) panicked at apps/cobaltite-cli/tests/compile.rs:3068:13:
+run INSERT INTO TT VALUES (:A:T(2)): exit Some(1)
+--- out
+--- errors
+a.cbl:11:21: not allowed: INSERT INTO TT VALUES (:A:T(2)), as the host variable :T(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0); MOVE it to or from an item without OCCURS, and use that
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- compiled_programs_do_what_run_does stdout ----
+
+thread 'compiled_programs_do_what_run_does' (599310) panicked at apps/cobaltite-cli/tests/compile.rs:233:5:
+1 of 586 programs differ:
+sql-dynamic-call-mf: run does not show what sql-dynamic-call-mf.shows has: FOUR 
+exit Some(2)
+--- out
+--- errors
+/home/ubuntu/src/apps/cobaltite-cli/tests/compile/sql-dynamic-call-mf.toml, line 4: an answer of SQL must have rows or sqlcode
+
+
+
+failures:
+    a_subscript_in_sql_is_refused_iwu1742952492283
+    compiled_programs_do_what_run_does
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 64 filtered out; finished in 60.83s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test compile`
+error: 1 target failed:
+    `-p cobaltite-cli --test compile`
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+pool-run: sccache: Compile requests 96 Cache hits 8 Cache misses 15 Non-cacheable calls 73 

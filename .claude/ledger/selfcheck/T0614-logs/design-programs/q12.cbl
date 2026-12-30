@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N BINARY-LONG VALUE 3.
+       01 E PIC Z9.
+       PROCEDURE DIVISION.
+       M.
+           MOVE N TO E. DISPLAY E.
+           STOP RUN.

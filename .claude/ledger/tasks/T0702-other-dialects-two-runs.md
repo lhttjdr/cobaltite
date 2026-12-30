@@ -1,13 +1,16 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: planned
+state: review
 priority: medium
 owner: runtime-engineer
 size: S
-estimate_h: 0.6
-actual_min: 0
-progress: 0
+estimate_h: 5
+actual_min: 32
+progress: 30
+branch: t0702-locks
+worktree: ../koopa-rs-t0702-locks
+batch: 303
 depends: [T0676]
 ---
 
@@ -18,9 +21,59 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
+- 2026-12-30 13:10 task-investigator: study: true in main (GC and IBM lose the first update). ACU, RM, Fujitsu and Hitachi do not run such programs: nothing to do. studies/T0702.md; D1 to D3 wait for the PM; 3.5 h and 1.5 h.
 
 - 2026-12-26 17:45 pm: created from the report of T0676.
 
+## For the code (beside the page and the rows)
+
+Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 181 to 188). Each stands alone.
+
+**Which row is tested where** (each `defect` row has its test in the commit of its rule, and becomes `ok`):
+
+| Rows | Test |
+| --- | --- |
+| 140 to 143, 148 | commit 1, `two_runs.rs`: the modes test with the dialects; first run by `run`, the second in the three ways |
+| 144 | commit 1, the updates test: every way beside every way |
+| 145, 146, 147 | commit 1 with `run`; compiled and Java beside each other: cases of batch 303 |
+| 149, 150 | commit 1: one run, in the three ways: they must not change |
+| 159, 160, 171, 172, 173, 174, 175, 176 (`run` alone has the functions), 177 | commit 1, three ways |
+| 161, 162 | commit 1: `run`, compiled (GC and ISO:1985), Java |
+| 163 (kill) | commit 1 with each way after itself; each after each: batch 303 |
+| 164 (Windows) | commit 1, `#[cfg(windows)]`, runs on GitHub only; batch 303 reads that run |
+| 165, 166, 168, 170 | commit 1, `#[cfg(unix)]`, three ways |
+| 167, 169, 179, 180 | commit 1 with `run`: they must not change; 180 by the tests there are, named in the row |
+| 178 | commit 1 with `run` |
+| 151 to 158, 181 to 188 | commit 2, three ways; 187 `run` |
+
+- **Tests** in `two_runs.rs`; compiled and Java from `ways()`. `modes_of_two_runs…` with the dialects as a parameter is FBR-140 to 143, `updates_of_two_runs…` FBR-144; `other_dialects_are_as_before` becomes the test of FBR-052 with a SEQUENTIAL file. T1209: one program which takes its steps from ACCEPT, as `~/.cobaltite/scratch-moved/T0702/design/t/OPSI.cbl` and `seq.py`. Unit tests of `keyed.rs`: store joined by OUTPUT, its stamp, other keys.
+- **Tests on main which will change**: `other_dialects_are_as_before` alone, by search for `"GC"`, `"IBM` and `"ISO` in `two_runs*.rs`. `something_else_with_the_name…` and `changes_which_cannot_be_read…` have GC with one run each: as before.
+- **Doubtful conditions for the build with MUT**: the second `refused_by_side_file`; `microFocus` before `unlocked != null` in Java; the stamp after a joined OUTPUT; OUTPUT joins a writer only; the list MADE and its stamp; the order of the keys on a join; `with_one_store` for indexed only; the retry on Windows (only there).
+- **Guide**, en, zh, ja: `docs/using/other-results.md`, a new section and a line in its table (who, old, new, message, what to do) with the program of `design/t/BUSY.cbl`, which asks for 61 or 93; `input/README.md` "A record which another file of the run deleted" (now indexed files of IBM and ISO too), the OpenTP1 line "A program of another dialect … does not look at the lock" (true for sequential files only), and the heading "Files which another run has open (Micro Focus)" gets a link to the new section; `dialects/compatibility/execution.md` "Programs of other dialects make no lock and look at none"; `dialects/compatibility/README.md`, a line for GC, IBM and ISO:1985 beside the one of Micro Focus, in the version tables too.
+
+**Affected** (programs which run today):
+
+| Program | Today | Then | What to do |
+| --- | --- | --- | --- |
+| Two runs at once on one relative or indexed file, one of them writes; GC, IBM, ISO:1985 | both 00, a change can be lost | 61, 93, or the run ends | Run them one after the other, or ask for the status and start again later |
+| A reader (list, report) beside a run which updates | 00 | the same | the same; for GC indexed cobc lets it read |
+| `CALL "SYSTEM"` of a second run while the file is open: not affected, GC, IBM and ISO:1985 stop at the CALL (design-today-system.log) | | | |
+| No FILE STATUS and no USE | goes on | ends with exit code 3 | FILE STATUS |
+| SORT USING or GIVING of such a file | sorts | GC: SORT-RETURN 16; IBM, ISO:1985: ends | the same |
+| Folder in which no file can be made, file opened to be written | no word | one warning, the results as today | rights for the folder |
+| One run, two SELECTs on an indexed file, IBM and ISO:1985 | the other one's change is lost, old records are read | both are kept and seen at once; WRITE of a key which the other wrote: 22 | nothing |
+| IBM and ISO:1985: an indexed file which the run made by one SELECT, opened by another with other keys (not their order, not DUPLICATES) or another record length, also alone and only to read | 00 | 39 | the same keys and length in both |
+| The same where the run did not make the file: two SELECTs open, one writes | 00 | 39 for the second | the same |
+| IBM and ISO:1985: OPEN OUTPUT of an indexed file which another SELECT has open to write | its CLOSE put the old records back | it is emptied for both | CLOSE first |
+| A program of MF opens a relative or indexed file which a GC, IBM or ISO:1985 program of its run has open, `run` and compiled | 00 | 9/065, as in Java | CLOSE before the CALL |
+| The same, sequential access, record deleted by the other SELECT | 00, lost | UFI028 stops the run | `--unspecified UFI028=unguaranteed` (23) |
+| A program of MF copies or deletes a file which a GC or IBM program of its run has open | done | UCA060, UCA056, UFI069 | CLOSE first |
+
 ## Result
+- 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.
+- 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.
+- 2026-12-30 14:15 pm: choices confirmed: IBM never 93 inside one run; Windows retries OPEN for 0.2 s. NOT confirmed without the review: 39 for a second SELECT with other keys (would stop programs that run right today): the review looks for the page; without one it goes on as today and is told.

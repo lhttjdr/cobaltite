@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "12.5".
+       01 N PIC 9(4)V9.
+       PROCEDURE DIVISION.
+       M.
+           MOVE FUNCTION NUMVAL(X) TO N.
+           STOP RUN.

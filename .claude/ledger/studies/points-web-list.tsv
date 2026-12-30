@@ -1,0 +1,610 @@
+group	code	scope	unguaranteed	name	what
+arithmetic	UAR001	MF	yes	unspecified.arithmetic.floating-items-mf	how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC"MF" (the digits an item gives the register of 40 digits, and how a result is stored into one)
+arithmetic	UAR002	MF	no	unspecified.arithmetic.display-signed-or-decimal-literal-mf	what DISPLAY shows of a numeric literal with a sign or decimal places
+arithmetic	UAR003	MF	no	unspecified.arithmetic.comp-2-decimal-sign-vax	the sign bytes of a COMP-2 item with COMP2"DECIMAL" and SIGN"VAX"
+arithmetic	UAR004	MF	no	unspecified.arithmetic.non-integer-exponent-mf	which digits a power with an exponent which may not be an integer has with ARITHMETIC"MF"
+arithmetic	UAR006	MF	no	unspecified.arithmetic.remainder-fp-rounding	whether the remainder of DIVIDE is rounded with FP-ROUNDING and a floating-point literal
+arithmetic	UAR007	MF	no	unspecified.arithmetic.not-on-size-error-checkdiv-acos	whether division by zero is a size error for NOT ON SIZE ERROR without ON SIZE ERROR, with CHECKDIV"ACOS"
+arithmetic	UAR012	MF	yes	unspecified.arithmetic.approximate-functions-mf	which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC"MF"
+arithmetic	UAR013	MF	yes	unspecified.arithmetic.digits-beyond-picture-mf	which digits characters get of a binary item with a numeric picture (COMP-5, COMP-X, COMP with NOTRUNC, or COMP whose bytes were filled through a group) whose value has more digits than its picture, or of PIC X(16) COMP-X or COMP-5 with more than 38 digits, in a MOVE to them or a comparison with them
+arithmetic	UAR014	MF	no	unspecified.arithmetic.signed-or-spaced-literal-mf	which value a number or a numeric-edited item gets from an alphanumeric literal of digits with a sign or with spaces in a MOVE: that of the integer, or zero as from a literal which is no integer
+arithmetic	UAR015	MF	no	unspecified.arithmetic.all-to-number-not-display-mf	how many character positions ALL with a literal is repeated to for a number which is not of USAGE DISPLAY or NATIONAL
+arithmetic	UAR016	MF	no	unspecified.arithmetic.bitwise-signed-operand-mf	the result of B-AND, B-OR, B-XOR and B-NOT of an item with a sign or of a negative number
+arithmetic	UAR017	MF	no	unspecified.arithmetic.bitwise-not-without-item-mf	the size of the result of B-NOT of a literal or of an arithmetic result, and of B-AND, B-OR and B-XOR with a literal or a computed value which is larger than the items, as it is that of the largest item used
+arithmetic	UAR018	MF	no	unspecified.arithmetic.bitwise-decimals-mf	the bits of an operand of a bitwise operator which has decimals, or P in its picture
+arithmetic	UAR019	MF	no	unspecified.arithmetic.unstring-size-of-number-mf	how many characters UNSTRING without DELIMITED BY takes for a number whose USAGE is not DISPLAY
+arithmetic	UAR025	MF	yes	unspecified.arithmetic.remainder-quotient-with-p-mf	which quotient the remainder of DIVIDE is computed with where the item of the quotient has P in its PICTURE, with REMAINDER"2"
+arithmetic	UAR026	IBM	yes	unspecified.arithmetic.remainder-quotient-with-p-ibm	which quotient the remainder of DIVIDE is computed with where the item of the quotient has P in its PICTURE, and ROUNDED or numeric editing
+arithmetic	UAR023	IBM	no	unspecified.arithmetic.position-ending-in-half-ibm	to which integer a start or length of reference modification in floating point is rounded which ends in exactly .5
+arithmetic	UAR024	RM	no	unspecified.arithmetic.position-with-decimals-rm	what becomes of a start or length of reference modification which is no integer
+arithmetic	UAR020	MF	yes	unspecified.arithmetic.unused-half-byte-mf	the value of a packed item (COMP-3 with an even number of digits, COMP-6 with an odd one) whose first half byte, which no digit uses, is not zero, and whether it is NUMERIC
+arithmetic	UAR021	MF	yes	unspecified.arithmetic.digits-of-eight-bytes-mf	whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on
+arithmetic	UAR022	MF	yes	unspecified.arithmetic.negative-zero-edited-mf	whether zero with the sign of a negative number counts as negative in a MOVE to a numeric-edited item which shows signs, or from one
+arithmetic	UAR027	IBM, RM, ISO	yes	unspecified.arithmetic.unused-half-byte	the value of a packed item (COMP-3 with an even number of digits, COMP-6 with an odd one) whose first half byte, which no digit uses, is not zero, and, but for RM/COBOL, whether it is NUMERIC
+calls	UCA001	GC	no	unspecified.calls.omitted-parameter-passed-on-gc	a formal parameter which is omitted itself, passed on whole BY REFERENCE in a CALL: whether the program which is called finds its parameter omitted
+calls	UCA002	GC	no	unspecified.calls.null-address-omitted-gc	a null address as the argument of a CALL, NULL or a BASED or LINKAGE item which has no address, and SET ADDRESS of a formal parameter: whether the omitted-argument condition follows the address the parameter has now
+calls	UCA017	MF	yes	unspecified.calls.invoked-in-call-prototype-mf	INVOKED in the PROCEDURE DIVISION header of a call prototype, which defines statements and functions for the programs which copy it
+calls	UCA018	MF	yes	unspecified.calls.returning-in-one-program-1024-mf	a CALL with the call convention 1024 where only one of the CALL and the PROCEDURE DIVISION header which it calls has RETURNING: which parameters the program which is called gets, and what the item gets
+calls	UCA019	MF	no	unspecified.calls.other-convention-in-called-program-mf	a CALL with another call convention than that of the program which it calls, 0 and 1024
+calls	UCA020	MF	no	unspecified.calls.returning-address-1024-mf	RETURNING or GIVING ADDRESS OF in a CALL with the call convention 1024
+calls	UCA021	MF	no	unspecified.calls.run-time-system-1024-mf	the call convention 1024 between a program and the run-time system: a CALL of one of its routines, INVOKE with RETURNING, and a program or method with RETURNING in its header which the run-time system calls
+calls	UCA022	MF	no	unspecified.calls.returning-beyond-system-area-mf	an item after RETURNING or GIVING of a CALL with the standard call convention which is not a number and is larger than the system area, which has the size of an address
+calls	UCA030	MF	yes	unspecified.calls.prototype-mismatch-mf	a CALL with a literal which does not fit the call prototype of that name: another call convention, BY REFERENCE for BY VALUE, too few or too many arguments, another description, RETURNING on one side only, or no call prototype with PROTOTYPE"REQUIRED"
+calls	UCA031	MF	yes	unspecified.calls.prototype-and-definition-differ-mf	a program, or an ENTRY of it, which has a call prototype or a program prototype in the same source that describes it otherwise
+calls	UCA032	MF	yes	unspecified.calls.several-prototypes-of-a-name-mf	a CALL of a name which more than one call prototype of the source has, by PROGRAM-ID or ENTRY, if they do not all describe the same
+calls	UCA033	MF	yes	unspecified.calls.prototype-after-a-program-mf	a call prototype or a program prototype after a source unit which is none
+calls	UCA034	MF	yes	unspecified.calls.prototype-parameter-class-mf	an argument for a parameter of a call prototype which is alphabetic, national, an object reference or of another class that the rules do not name, and is not described like it
+calls	UCA035	MF	yes	unspecified.calls.prototype-numeric-literal-mf	a numeric literal, ZERO or LENGTH OF as the argument for a numeric parameter of a call prototype which is not a binary integer BY VALUE, or with a SIZE other than that of the parameter
+calls	UCA036	MF	yes	unspecified.calls.delimited-only-spaces-mf	an argument of nothing but spaces for a DELIMITED parameter of a call prototype without BY SIZE: where x"00" is
+calls	UCA037	MF	yes	unspecified.calls.literal-of-a-program-prototype-mf	CALL with a literal, without AS, of a name which only a program prototype (IS PROTOTYPE) of the source has
+calls	UCA040	MF	yes	unspecified.calls.returning-from-run-time-routine-mf	an item after RETURNING or GIVING of a CALL of a routine of the run-time system which gives no value back: those for unit tests, DL/I, the SQLLIB of Pro*COBOL, OpenTP1, the MQI, and X"AF"
+calls	UCA041	MF	yes	unspecified.calls.status-of-run-not-comp-5-mf	the status of the run from an item after GIVING or RETURNING of STOP RUN, or of GOBACK in the program which runs first, which has the size of the status but is not COMP-5, or not an integer
+calls	UCA042	MF	yes	unspecified.calls.case-inside-double-byte-character-mf	CBL_TOUPPER or CBL_TOLOWER over a character of two bytes whose second byte is a letter of ASCII which the routine changes, as of Shift_JIS
+calls	UCA044	MF	yes	unspecified.calls.overlapping-arguments-of-routine-mf	two arguments of a logic routine, X"F4" or X"F5" which overlap without being the same storage
+calls	UCA050	MF	no	unspecified.calls.return-code-after-short-item-mf	RETURN-CODE after a CALL without RETURNING of a program which gives back an alphanumeric item shorter than the system area: what the bytes of the area behind the item have
+calls	UCA051	MF	yes	unspecified.calls.status-of-read-over-the-end-mf	the status of CBL_READ_FILE which gives fewer bytes than byte-count, as the file ends before
+calls	UCA052	MF	yes	unspecified.calls.buffer-after-size-of-file-mf	the buffer after CBL_READ_FILE with flags 128, which gives the size of the file: whether bytes were read into it
+calls	UCA053	MF	yes	unspecified.calls.number-of-failure-of-byte-stream-routine-mf	the number in the status of a routine for byte-stream files which failed: a handle which is not open or not for this, no right to the file, a folder, a missing folder, or no name
+calls	UCA054	MF	yes	unspecified.calls.write-behind-the-end-mf	CBL_WRITE_FILE with bytes at a file-offset behind the end of the file: what is between the old end and them
+calls	UCA055	MF	no	unspecified.calls.value-of-byte-stream-routine-mf	a value which the pages of the routines for byte-stream files do not have: another access-mode or deny-mode, a deny-mode with access-mode 2, a device or flags, a file-offset above 4,294,967,295 without 64 in access-mode, or a byte-count above the size of the buffer
+calls	UCA056	MF	no	unspecified.calls.byte-stream-and-cobol-open-mf	a file which a routine for byte-stream files and a COBOL OPEN of the same run have open at once
+calls	UCA057	MF	yes	unspecified.calls.number-of-failure-of-file-routine-mf	the number in the status of a routine for whole files or folders which failed because of a missing folder, no right, a folder in place of a file, a full disk or no name
+calls	UCA058	MF	no	unspecified.calls.number-of-other-failure-of-file-routine-mf	the number in the status of a routine for folders which failed for a reason that no run-time error fits: the folder to make is there, the one to delete is not empty or no folder, or the current folder does not fit into the item of CBL_READ_DIR
+calls	UCA059	MF	yes	unspecified.calls.details-of-missing-file-mf	the file-details after CBL_CHECK_FILE_EXIST of a file which does not exist
+calls	UCA060	MF	no	unspecified.calls.file-for-which-routine-tells-nothing-mf	a file or folder for which no page tells what a routine does: a name with a wildcard, CBL_CHECK_FILE_EXIST of a folder, a copy of a file onto itself, a rename to a name which exists or in another folder, a file which this or another run has open, and CBL_DELETE_DIR of the current folder
+calls	UCA061	MF	no	unspecified.calls.value-of-filename-routine-mf	a value which the pages of CBL_SPLIT_FILENAME, CBL_JOIN_FILENAME, CBL_LOCATE_FILE and CBL_READ_DIR do not have: a length of the group other than 24, a length or offset outside of its item, a reserved user-mode, user-mode 2 without a call before it, or an illegal name
+calls	UCA062	MF	yes	unspecified.calls.split-of-file-in-root-mf	the length of the path which CBL_SPLIT_FILENAME gives for a file in the root, as /file.ext
+calls	UCA063	MF	yes	unspecified.calls.split-with-separators-of-windows-mf	a backslash or a colon in a name which CBL_SPLIT_FILENAME splits on a system where they are characters of a name
+calls	UCA064	MF	yes	unspecified.calls.join-with-path-of-one-letter-mf	CBL_JOIN_FILENAME with a path of one letter on a system without drives
+calls	UCA065	MF	yes	unspecified.calls.split-join-group-of-23-bytes-mf	the group of CBL_SPLIT_FILENAME and CBL_JOIN_FILENAME with 23 bytes, whose last item has one
+calls	UCA066	MF	yes	unspecified.calls.parameter-named-twice-mf	a CALL which gives two storages to a parameter whose name is more than once after USING
+calls	UCA067	MF	yes	unspecified.calls.parameter-beside-redefined-mf	a CALL which gives two storages to two parameters with the same storage, by REDEFINES or in one record area
+calls	UCA069	MF	yes	unspecified.calls.alloc-mem-of-no-bytes-mf	CBL_ALLOC_MEM with a size of 0
+calls	UCA070	MF	yes	unspecified.calls.alloc-mem-reserved-flag-mf	CBL_ALLOC_MEM with bit 1 or one of the bits 4 to 31 in flags, which are reserved
+calls	UCA071	MF	yes	unspecified.calls.alloc-mem-of-much-shared-memory-mf	CBL_ALLOC_MEM for more than 64000 bytes of shared memory, all of it together
+calls	UCA072	MF	yes	unspecified.calls.contents-of-allocated-memory-mf	the contents of memory of CBL_ALLOC_MEM before the program puts something there
+calls	UCA073	MF	yes	unspecified.calls.pointer-of-failed-alloc-mem-mf	the pointer of CBL_ALLOC_MEM after a status which is not 0, if it was not NULL before
+calls	UCA074	MF	yes	unspecified.calls.alloc-mem-pointer-below-level-01-mf	CBL_ALLOC_MEM with a pointer below level 01
+calls	UCA075	MF	yes	unspecified.calls.free-mem-of-null-mf	CBL_FREE_MEM with a pointer which is NULL
+calls	UCA076	MF	no	unspecified.calls.free-mem-of-other-address-mf	CBL_FREE_MEM with an address which is not that of memory from CBL_ALLOC_MEM, or of memory which is freed
+calls	UCA077	MF	yes	unspecified.calls.memory-of-ended-initial-program-mf	memory of CBL_ALLOC_MEM which is used or freed after its INITIAL program has ended
+calls	UCA078	MF, IBM	yes	unspecified.calls.address-beside-redefined-parameters	where the records are which have one storage by REDEFINES, when the address of one is set or read, and several of them are parameters or STICKY-LINKAGE keeps the link of one
+calls	UCA079	MF	no	unspecified.calls.call-of-a-user-function-mf	a CALL or CANCEL of the name of a user function
+calls	UCA080	MF	no	unspecified.calls.program-and-user-function-of-one-name-mf	one name for a program and a user function of a source
+calls	UCA081	MF	yes	unspecified.calls.user-function-without-a-result-mf	the returning item of a user function to which nothing has given a value in the activation
+calls	UCA082	MF	yes	unspecified.calls.unquoted-program-id-with-case-mf	whether the name of a separate program or prototype whose PROGRAM-ID has no quotation marks is in capitals with CASE, and whether a name with a capital letter in SET ... TO ENTRY or ADDRESS OF PROGRAM finds a program with NOCASE and FOLD-CALL-NAME"LOWER"
+cics	UCI001	CICS	no	unspecified.cics.bms-character-in-column-72	a character of more than one byte of a BMS macro in columns 71 and 72, where column 72 marks a continuation; in ISO-2022-JP also an escape sequence in column 72, or columns 1 to 71 which end after an escape sequence other than ESC ( B
+cics	UCI002	CICS	no	unspecified.cics.bms-initial-cut-in-a-character	LENGTH of DFHMDF which cuts a character of INITIAL of more than one byte in two; in ISO-2022-JP also one which cuts an escape sequence, or cuts after ESC $ B (or another escape sequence) before the ESC ( B which ends it
+cics	UCI003	CICS	no	unspecified.cics.utf16-odd-length	the conversion of container data of UTF-16 with an odd number of bytes
+cics	UCI004	CICS	no	unspecified.cics.utf16-byte-order-mark	the conversion of container data of CCSID 1200, 1201 or 1202 which starts with a byte order mark
+cics	UCI005	CICS	no	unspecified.cics.put-container-datatype-and-fromccsid-without-channel	PUT CONTAINER with DATATYPE and FROMCCSID and without a channel, which INVREQ RESP2 1 and 2 both name
+cics	UCI006	CICS	no	unspecified.cics.noconvert-with-ccsid-to-convert-into	GET CONTAINER with CONVERTST(NOCONVERT) and a CCSID or code page to convert into
+cics	UCI007	CICS	no	unspecified.cics.get-container-two-conditions	GET CONTAINER which raises a condition when a condition of the code page with RESP2 3 is due as well
+cics	UCI009	CICS	no	unspecified.cics.byteoffset-and-lengerr	GET CONTAINER INTO with BYTEOFFSET, when more bytes are left after the offset than INTO or FLENGTH has room for
+cics	UCI010	CICS	no	unspecified.cics.condition-default-action	a condition which nothing handles and whose default action or abend code no page gives
+cics	UCI013	CICS	no	unspecified.cics.document-symbol-without-value	DOCUMENT CREATE or INSERT with SYMBOL of a symbol which has no value
+cics	UCI014	CICS	no	unspecified.cics.document-bookmark-top	DOCUMENT INSERT with BOOKMARK('TOP'), the name of the bookmark which CICS has
+cics	UCI015	CICS	no	unspecified.cics.document-bookmark-twice	inserting, with a template or another document, a bookmark which the document has already
+cics	UCI016	CICS	no	unspecified.cics.document-overlay-of-bookmarks	DOCUMENT INSERT with AT and TO over bookmarks
+cics	UCI017	CICS	no	unspecified.cics.templaterr-offset	a template command which is not valid, whose offset is RESP2 of TEMPLATERR
+cics	UCI018	CICS	no	unspecified.cics.symbol-list-without-equals-sign	a symbol list with a definition which has no equals sign
+cics	UCI019	CICS	no	unspecified.cics.symbolerr-offset	a symbol list with a name which is not valid, whose offset is RESP2 of SYMBOLERR
+cics	UCI020	CICS	no	unspecified.cics.eib-field-in-started-task	a field of the EIB other than EIBDATE and EIBTIME, which the description does not give, in a task which START started
+cics	UCI021	CICS	no	unspecified.cics.eib-field-not-known	a field of the EIB for conversations and sessions (EIBATT, EIBCOMPL, EIBCONF, EIBEOC, EIBERR, EIBERRCD, EIBFMH, EIBFREE, EIBNODAT, EIBRECV, EIBRLDBK, EIBSIG, EIBSYNC, EIBSYNRB)
+cics	UCI022	CICS	no	unspecified.cics.spool-class	SPOOLOPEN OUTPUT with a CLASS of characters other than upper-case letters and digits
+cics	UCI023	CICS	no	unspecified.cics.spool-second-report	SPOOLOPEN OUTPUT while another report of the task is open
+cics	UCI029	CICS	no	unspecified.cics.token-of-another-file	REWRITE, DELETE or UNLOCK with the TOKEN of a record of another file
+cics	UCI030	CICS	no	unspecified.cics.browse-token-not-named	REWRITE, DELETE or UNLOCK of a file while a TOKEN of READNEXT or READPREV, which it does not name, is valid
+cics	UCI031	CICS	no	unspecified.cics.read-update-twice	READ UPDATE with TOKEN of a record which the task has read for update already
+cics	UCI032	CICS	no	unspecified.cics.write-relative-record-there	WRITE to a relative record number which has a record
+cics	UCI033	CICS	no	unspecified.cics.rewrite-esds-length	REWRITE of a record of an entry-sequenced file with another length
+cics	UCI034	CICS	no	unspecified.cics.browse-update-twice	READNEXT or READPREV UPDATE of a record which the task has read for update already
+cics	UCI035	CICS	no	unspecified.cics.retrieve-in-task-started-with-channel	RETRIEVE in a task which START started with a channel
+cics	UCI036	CICS	no	unspecified.cics.startcode-in-task-started-with-channel	ASSIGN STARTCODE in a task which START started with a channel
+cics	UCI037	CICS	no	unspecified.cics.multipart-form	WEB READ FORMFIELD of a form of multipart/form-data
+cics	UCI039	CICS	no	unspecified.cics.http-header-twice	WEB READ HTTPHEADER of a header which the request has more than once
+cics	UCI040	CICS	no	unspecified.cics.user-protocol-extract	WEB EXTRACT with SCHEME, HOST, HOSTTYPE, PORTNUMBER or QUERYSTRING of a message of the USER protocol
+cics	UCI041	CICS	no	unspecified.cics.url-not-ascii	WEB PARSE URL of bytes which are not ASCII
+cics	UCI042	CICS	no	unspecified.cics.url-fragment	WEB PARSE URL of a URL with a fragment
+cics	UCI043	CICS	no	unspecified.cics.url-without-path	WEB PARSE URL of a URL without a path
+cics	UCI044	CICS	no	unspecified.cics.mediatype-without-content-type	MEDIATYPE of a request without a Content-Type header
+cics	UCI045	CICS	no	unspecified.cics.user-protocol-send	WEB SEND with STATUSCODE, STATUSTEXT, STATUSLEN, LENGTH, MEDIATYPE, CLOSESTATUS, CLOSE or NOCLOSE for a message of the USER protocol
+cics	UCI046	CICS	no	unspecified.cics.send-without-chunking-during-chunks	WEB SEND without CHUNKING during a chunked response
+cics	UCI047	CICS	no	unspecified.cics.chunkend-without-chunk	WEB SEND CHUNKING(CHUNKEND) without a chunk before it
+cics	UCI048	CICS	no	unspecified.cics.mediatype-not-ascii	WEB SEND with a MEDIATYPE of bytes which are not ASCII
+cics	UCI049	CICS	no	unspecified.cics.trailing-header	WEB WRITE HTTPHEADER after the response was sent, which would be a trailing header
+cics	UCI050	CICS	no	unspecified.cics.header-after-eventual	WEB WRITE HTTPHEADER after WEB SEND ACTION(EVENTUAL)
+cics	UCI051	CICS	no	unspecified.cics.commarea-and-channel	LINK, XCTL, RETURN or START with both COMMAREA and CHANNEL
+cics	UCI052	CICS	no	unspecified.cics.item-in-record-of-eib-address	an item of a record which has the address of the EIB, whose place in the EIB is not known
+data	UDT042	MF	yes	unspecified.data.parenthesized-nonnumeric-operand-mf	what the compiler does with an identifier which is not numeric in parentheses as an operand of a relation condition, as (A OF T1)
+data	UDT043	MF	yes	unspecified.data.string-into-number-mf	what the compiler does with STRING INTO a number of USAGE DISPLAY
+data	UDT044	GC	no	unspecified.data.operator-before-condition-name-gc	a relational operator before a condition-name in an abbreviated relation, as A = 3 OR = C, or before the name of a switch status, as A = S or EVALUATE A WHEN = S
+data	UDT045	GC	no	unspecified.data.abbreviation-past-condition-name-gc	an abbreviated relation after a condition-name or switch status in the same sequence, as 3 in A = 1 OR C AND = 3 or A = 1 OR C OR 3, where the insertion of the omitted subject and operator ends at the condition-name
+data	UDT046	MF	no	unspecified.data.binary-bytes-fewer-than-picture-mf	what an item of USAGE BINARY (n), COMP (n), COMP-5 (n) or the like holds when its n bytes are fewer than its picture needs and a number does not fit into them
+data	UDT047	MF	no	unspecified.data.constant-offset-outside-linkage-mf	the value of a level 78 constant whose expression has NEXT or START OF an item outside the LINKAGE SECTION and EXTERNAL records
+data	UDT048	MF	no	unspecified.data.constant-length-of-table-mf	the value of a level 78 constant whose expression has LENGTH OF an item with OCCURS: the length of one occurrence or of all of them
+data	UDT049	MF	no	unspecified.data.display-signed-comp-unpacked-mf	what DISPLAY on the console shows of a signed COMP item with COMP"UNPACKED": where its separate sign goes and what stands for plus
+data	UDT050	RM	no	unspecified.data.sync-filler-in-group-rm	where the FILLER byte of SYNCHRONIZED goes, for RM/COBOL and DIALECT"RM" of Micro Focus: for the first item of a group after an odd number of bytes in the group or before it, for an item after a group which does not end on an even byte, for a table whose occurrences have an odd length, and for a redefinition of an item at an odd address
+data	UDT051	MF	no	unspecified.data.sync-boundary-of-16-bytes-mf	the boundary on which SYNCHRONIZED puts a binary item of more than 8 bytes, of BINARY (n) and the like, of 19 to 38 digits or X(9) to X(16) of COMP-5, with IBMCOMP
+data	UDT052	MF	yes	unspecified.data.bit-table-occurrences-mf	where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte
+data	UDT053	SQL	yes	unspecified.data.sql-areas-comp5-procobol	whether COMP5=YES of Pro*COBOL makes the COMP items of the SQLCA, the ORACA, the SQLDA and the status variable SQLCODE COMP-5
+data	UDT054	MF	yes	unspecified.data.aligned-mf	where a bit data item or bit group with ALIGNED starts, if it would not be of whole bytes from a byte on without the clause
+data	UDT055	MF	yes	unspecified.data.bit-comparison-lengths-mf	whether a bit data item is equal to one, or to a boolean literal, of another length
+data	UDT056	MF	no	unspecified.data.bits-with-group-mf	what a MOVE between an alphanumeric group and a bit data item which is not of whole bytes from a byte on does, or one of a boolean literal to such a group, and how a bit data item or boolean literal is compared with one
+data	UDT057	MF	no	unspecified.data.bits-by-type-mf	what a bit data item without a VALUE has at the start with INIT-BY-TYPE
+data	UDT058	MF	yes	unspecified.data.private-same-name-mf	which method INVOKE SELF executes in a method of a class which has a PRIVATE method of that name, for an object of a subclass which has one of the same name too
+data	UDT059	MF	no	unspecified.data.constant-logical-order-mf	with LEVEL78-PREC, which operator of the VALUE of a level 78 comes first where AND, OR, EXCLUSIVE OR or NOT is beside another one, and how far NOT reaches where an operator follows its operand
+data	UDT060	MF	no	unspecified.data.class-of-empty-group-mf	whether a class condition of a group which has the length 0 is true
+data	UDT061	MF	yes	unspecified.data.set-zero-with-blanks-mf	what SET condition-name TO TRUE gives to a numeric-edited item with BLANK WHEN ZERO if the value is the numeric literal 0
+data	UDT062	MF	no	unspecified.data.control-literal-ebcdic-mf	which characters the escape sequences of a control literal, as c"\n", are with CHARSET"EBCDIC"
+data	UDT064	MF	no	unspecified.data.octal-literal-mf	whether native COBOL has the octal literal o"52"
+data	UDT065	MF	yes	unspecified.data.static-in-copies-mf	whether STATIC on an item of the object storage, the local storage or a program with INITIAL makes one item for all objects or calls, of which each has a copy of its own there without the word
+data	UDT066	MF	yes	unspecified.data.length-of-wide-currency-string-mf	the length of a numeric-edited item whose currency string has a character of several bytes: whether the number of characters of the string which it adds are bytes
+data	UDT067	MF	no	unspecified.data.wide-currency-sign-mf	a currency sign without PICTURE SYMBOL whose character has several bytes in the encoding of the source: whether it is a single character
+data	UDT068	MF	yes	unspecified.data.numeric-class-of-binary-mf	whether a COMP, COMP-5 or COMP-X item is NUMERIC while its value is one which its bytes can have and its PICTURE cannot, such as 20000 in PIC S9(4) COMP-5
+data	UDT070	MF	yes	unspecified.data.boolean-operand-lengths-mf	what B-AND, B-OR and B-XOR give for boolean operands of different lengths
+data	UDT071	MF	yes	unspecified.data.boolean-of-zero-mf	whether argument-1 of BOOLEAN-OF-INTEGER can be 0
+data	UDT072	ISO	no	unspecified.data.blank-when-zero-with-sign	whether an item with S in its picture can have BLANK WHEN ZERO in the standard of 1985
+data	UDT073	MF	yes	unspecified.data.address-of-constant-mf	whether ADDRESS OF an item with CONSTANT can be set, by SET, by a command of EXEC CICS or by CBL_ALLOC_MEM
+data	UDT074	MF	yes	unspecified.data.redefines-past-linkage-record-mf	whether REDEFINES at level 01 or 77 of the LINKAGE SECTION can have another record between it and its object
+data	UDT075	MF	yes	unspecified.data.constant-of-group-type-mf	whether an item whose USAGE is a group TYPEDEF with CONSTANT is a constant
+data	UDT076	ISO, HI	yes	unspecified.data.space-before-period-of-picture	whether a comma or a period at the end of a picture belongs to it when spaces stand between it and the period of the entry
+data	UDT077	MF	yes	unspecified.data.constant-of-program-around-mf	which constant of level 78 a name means when the program describes it only behind the use, and a program around has a GLOBAL one of the name
+directives	UDI006	MF	no	unspecified.directives.dbspace-mixed-ebcdic	a program compiled with DBSPACE"MIXED" and CHARSET"EBCDIC"
+directives	UDI007	MF	yes	unspecified.directives.dbcs-default-2x	the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on
+directives	UDI008	MF	no	unspecified.directives.checkrefmod-failure-2x	what a failed check of CHECKREFMOD does, with Visual COBOL and Enterprise Developer 2.2 to 2.3
+directives	UDI001	MF	no	unspecified.directives.command-line-ebcdic	whether the command line which COMMAND-LINE-LINKAGE gives the first program is converted to EBCDIC with CHARSET"EBCDIC"
+directives	UDI003	MF	no	unspecified.directives.flag-lacks	which syntax a dialect of FLAG lacks, other than OSVS, DOSVS, VSC2, ANS74, ANS85, COBOL370, OS390, ENTCOBOL, ISO2002 and MF, so that FLAGAS"S" or "E" would make it an error
+directives	UDI004	MF	no	unspecified.directives.noacu-after-acu	which directives NOACU sets back after ACU
+directives	UDI009	IBM	no	unspecified.directives.numcheck-binary	which uses of binary items NUMCHECK(BIN) checks
+directives	UDI010	MF	no	unspecified.directives.esqlversion-taken-back	whether another value of ESQLVERSION of OpenESQL takes back the AUTOCOMMIT and CURSORCASE which ESQLVERSION=2.0 set
+directives	UDI011	MF	no	unspecified.directives.concat-not-character	what the character of CONCAT or NOT of OpenESQL other than the default becomes in a statement
+directives	UDI013	MF	no	unspecified.directives.nosave-return-code	what RETURN-CODE gets with NOSAVE-RETURN-CODE of OpenESQL
+directives	UDI014	MF	no	unspecified.directives.odoosvs	which changes of the object of OCCURS DEPENDING ON count with ODOOSVS, and the lengths before the first
+directives	UDI015	MF	no	unspecified.directives.currency-sign-lower-case	CURRENCY-SIGN with the code of a lower-case letter which is no symbol of PICTURE
+directives	UDI016	MF	no	unspecified.directives.comp-unpacked	the value read from a COMP item with COMP"UNPACKED" which has a digit byte other than 00h to 09h, or a sign byte other than 0Ch and 0Dh
+directives	UDI017	MF	no	unspecified.directives.fdclear-2	whether the first OPEN of FDCLEAR"2" is that of the file or of the run
+directives	UDI018	MF	no	unspecified.directives.fdclear-3	which files are the print files of FDCLEAR"3"
+directives	UDI019	MF	no	unspecified.directives.rm-beep	whether RM"BEEP" sets RM"ANSI" as well
+directives	UDI020	MF	no	unspecified.directives.cics-bll-cells	how CICSCPY, CICSOPT and CICSOPTIMIZE change the handling of the BLL cells of CICS
+directives	UDI021	MF	no	unspecified.directives.badsigns	what a sign which is not valid gives with BADSIGNS or HOSTSIGNS
+directives	UDI022	MF	no	unspecified.directives.call-adis-map-mcs	how the program which CALLADIS, CALLMAP or CALLMCS names is called
+directives	UDI023	MF	no	unspecified.directives.objlite	when CANCEL does not give the data its first values again with OBJLITE
+directives	UDI024	MF	no	unspecified.directives.iso2000	which behaviours ISO2000 changes
+directives	UDI025	MF	no	unspecified.directives.oldstrsub	after which of the moves of a statement each subscript is evaluated with OLDSTRSUB
+directives	UDI026	MF	no	unspecified.directives.sysin	what ACCEPT does at the end of the file SYSIN of the directive SYSIN, and what becomes of a line of SYSOUT which no DISPLAY ended
+directives	UDI027	MF	no	unspecified.directives.earlyrelease	which syntax EARLYRELEASE adds
+directives	UDI028	MF	no	unspecified.directives.rm-file-errors-plain	what RM-FILE-ERRORS does without a number
+directives	UDI029	MF	no	unspecified.directives.sorttype-syncsort	what SORTTYPE"SYNCSORT" does otherwise than DFSORT
+directives	UDI030	MF	yes	unspecified.directives.outdd	how a record of OUTDD with R is laid out
+directives	UDI031	MF	no	unspecified.directives.oldcopy	what OLDCOPY makes of an entry before COPY which is not a data description of level 01 or 77 with a data-name alone, or of a copybook which does not begin with such an entry
+directives	UDI032	MF	no	unspecified.directives.cmpr2	what VS COBOL II release 2 does otherwise with CMPR2
+directives	UDI033	MF	no	unspecified.directives.de-edit	what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits
+directives	UDI034	MF	no	unspecified.directives.fastcall	what EXIT PROGRAM does in the program which runs first with FASTCALL
+directives	UDI035	MF	no	unspecified.directives.initcall	whether the module of INITCALL is called at each entry or at the first
+directives	UDI036	MF	no	unspecified.directives.initial-2	the items without VALUE of a program with INITIAL"2"
+directives	UDI037	MF	no	unspecified.directives.linkalias	what happens with LINKALIAS when what it lets the compiler assume is wrong
+directives	UDI038	MF	no	unspecified.directives.litval-size-p64	whether LITVAL-SIZE or the system area of 8 bytes gives the bytes of a numeric literal passed BY VALUE without SIZE, with addresses of 8 bytes
+directives	UDI039	MF	no	unspecified.directives.oldreadinto	the record area after a READ INTO which fails, with OLDREADINTO
+directives	UDI040	MF	no	unspecified.directives.protect-linkage	the positions of a parameter which the caller does not pass, with PROTECT-LINKAGE
+directives	UDI059	MF	no	unspecified.directives.cbl-process-mf	what the lines CBL and PROCESS do for Micro Focus
+directives	UDI061	MF	no	unspecified.directives.performtype-mvs	what PERFORM-TYPE"MVS" does with the return jumps of nested PERFORM statements
+directives	UDI062	MF	no	unspecified.directives.dbcs-without-level	the level of DBCS which DBCS without a number gives
+directives	UDI063	MF	no	unspecified.directives.ooctrl-minus-f	how the method of COBOL which an INVOKE names is found with OOCTRL(-F), which leaves the names in their case
+directives	UDI064	MF	no	unspecified.directives.ooctrl-plus-g	what OOCTRL(+G), class data global to instances, does: how names are found, and which copy an object of a subclass reaches
+directives	UDI065	MF	no	unspecified.directives.dbspace-after-mixed	whether the rules of DBSPACE"MIXED" for SPACE stay when a later directive sets DBSPACE as its dependency (NCHAR"2", SAA, VSC2"2" or "3", COBOL370, MF above 7)
+directives	UDI066	MF	no	unspecified.directives.prexml-options	what the options of the XML preprocessor between PREPROCESS(PREXML) and ENDP do, such as WARN and O(file)
+directives	UDI067	MF	no	unspecified.directives.numproc	which handling of data which is not valid NUMPROC"AS400" and NUMPROC"ACOS" give, which their page calls partly compatible with AS/400 and ACOS COBOL
+directives	UDI068	MF	no	unspecified.directives.signfixup	which part of NUMPROC(NOPFD) of the mainframe SIGN-FIXUP gives with HOST-NUMMOVE and HOST-NUMCOMPARE, which its page calls a limited emulation
+directives	UDI069	MF	yes	unspecified.directives.basis-before-5	the BASIS mechanism (BASIS, INSERT and DELETE) with Micro Focus before Visual COBOL and Enterprise Developer 5.0 (MFLEVEL below 20), whose pages describe it but name no directive which turns it on
+directives	UDI070	MF	yes	unspecified.directives.mf-without-level	what MF, MFLEVEL or LANGLEVEL without a level sets after another level, DBCS or DBSPACE, with products other than those of the levels 10 and 11
+directives	UDI071	MF	yes	unspecified.directives.initialize-pointers-level-14	whether INITIALIZE sets pointers and object references with the products of the levels 13 and 14, whose books do not agree
+directives	UDI072	MF	yes	unspecified.directives.initialize-objects-up-to-level-11	whether INITIALIZE sets object references with the products up to level 11
+directives	UDI073	MF	yes	unspecified.directives.ssrange-2-before-3	whether SSRANGE has the value 2 before Visual COBOL and Enterprise Developer 3.0
+directives	UDI074	MF	yes	unspecified.directives.comp-6-3-before-2-2-update-2	whether COMP-6 has the value 3 before Visual COBOL and Enterprise Developer 2.2 Update 2
+directives	UDI075	MF	no	unspecified.directives.sticky-linkage-without-value	whether STICKY-LINKAGE without a value, which DIALECT sets up to Enterprise Developer 2.2 Update 1, is that with 1 or with 2
+directives	UDI076	MF	no	unspecified.directives.dispsign-compat-ascii-signs	what DISPLAY shows with DISPSIGN"COMPAT" of a number with SIGN"ASCII" whose sign is included in a digit, or would be after the conversion to USAGE DISPLAY: the byte which it has here, or the letter which it has on the mainframe
+directives	UDI077	MF	no	unspecified.directives.dispsign-sep-trailing-separate	where DISPLAY shows the sign of a number with SIGN TRAILING SEPARATE with DISPSIGN"SEP"
+directives	UDI078	MF	yes	unspecified.directives.indd-end-of-file	what ACCEPT gives at the end of the file of INDD
+directives	UDI079	MF	yes	unspecified.directives.outdd-unended-line	what becomes of the text of a DISPLAY WITH NO ADVANCING to the file of OUTDD when the run ends before another DISPLAY ends the line
+directives	UDI081	MF	no	unspecified.directives.acusync-boundary	the boundary of an item with SYNCHRONIZED under ACUSYNC which is longer than 8 bytes, or whose boundary is above the value of MFSYNC, the length of a group with such an item and an OCCURS DEPENDING ON, and the place of such an item which redefines one that is not on its boundary
+directives	UDI082	MF	no	unspecified.directives.current-date-long-year	the 8 characters of the special register CURRENT-DATE with CURRENT-DATE"MMDDYYYY", the default of Server Express 2.0 and 2.2, and "DDMMYYYY"
+directives	UDI083	MF	no	unspecified.directives.binlit-numeric-size	how many digits a b"" literal has which is a number, by BINLIT"NUMERIC" or without BINLIT, where its size counts: in DISPLAY, a MOVE to or a comparison with characters, LENGTH OF, an argument of a CALL; and how many it can have, above the 64 which H"" can stand for
+directives	UDI084	MF	yes	unspecified.directives.native-ebcdic-place	the place in the order of NATIVE"EBCDIC" of [, ], ^, | and the bytes above X"7F", where it decides a comparison, a sort, FUNCTION ORD or FUNCTION CHAR
+directives	UDI080	MF	no	unspecified.directives.identifierlen-whole-program-name	which program a CALL or CANCEL finds with the whole name of a program whose word in PROGRAM-ID is longer than IDENTIFIERLEN
+dli	UDL004	DLI	no	unspecified.dli.short-concatenated-key	EXEC DLI with KEYS of fewer bytes than the concatenated key of the segment has
+files	UFI009	MF	yes	unspecified.files.rest-of-shorter-line	what is left in a line sequential file of a line which REWRITE replaces by a shorter one
+files	UFI015	MF	no	unspecified.files.name-byte-separator-in-character	a file name on UNIX, in ISO-2022-JP, which keeps after the filename mapping a character with the byte X'2F' (渥 is ESC $ B 0/ ESC ( B), which the mapping takes as part of the character and UNIX as the separator of folders
+files	UFI016	MF	yes	unspecified.files.assign-printer-letter-case	the case of the letters in the name of the file which ASSIGN-PRINTER() gives ASSIGN TO PRINTER without the name of a file, where the name in the SELECT has a lower-case letter
+files	UFI017	MF	no	unspecified.files.assign-printer-external-hyphen	the name of the file which ASSIGN-PRINTER() gives ASSIGN TO PRINTER without the name of a file with ASSIGN"EXTERNAL", where the name in the SELECT has a hyphen: all of it or only what is after its last hyphen
+files	UFI018	MF	no	unspecified.files.assign-printer-print-ext	the name of the file which ASSIGN-PRINTER() gives with a PRINT-EXT whose value has a period, a separator of folders, a colon or a space, or makes the name longer than the operating system allows
+files	UFI019	MF	no	unspecified.files.pipe-open-mode	OPEN of a file whose name starts a process in another mode than its page has: other than OUTPUT or EXTEND for >, INPUT for < and I-O for |
+files	UFI020	MF	yes	unspecified.files.pipe-exit-status	CLOSE of a file whose name starts a process, where the command ended with an exit code other than 0
+files	UFI021	MF	yes	unspecified.files.two-way-pipe-end-marker	WRITE of a record of only x'1A' to a line sequential file on a two-way pipe on UNIX: whether it ends the input of the command, as the end-of-file marker of the page, or is a line for it
+files	UFI022	MF	no	unspecified.files.two-way-pipe-rewrite	REWRITE of a record of a file on a two-way pipe
+files	UFI023	MF	yes	unspecified.files.assign-printer-second	whether ASSIGN-PRINTER, with the empty value or the name of a file, names the file of ASSIGN TO PRINTER-1 without the name of a file, as that of ASSIGN TO PRINTER, or leaves it the file LPT2
+files	UFI024	MF	yes	unspecified.files.one-path-in-run-unit	what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end
+files	UFI025	MF	yes	unspecified.files.output-with-sharing	whether another file or run can have a file open which is open OUTPUT, or a relative or indexed one which is open EXTEND, with SHARING WITH ALL OTHER or READ ONLY
+files	UFI026	MF	no	unspecified.files.assign-qualified-external	the name of the file assigned to a data name with a qualifier, as ASSIGN TO PRINTER N OF G, with ASSIGN"EXTERNAL", which makes a name in the clause one for the operating system: N, G, or an error of the compiler
+files	UFI027	MF	yes	unspecified.files.assigned-word-only	which file ASSIGN TO a word opens without EXTERNAL and ASSIGN"EXTERNAL" when the program neither declares the word nor has it anywhere else: that of the name of the word, or none, as the word is an item which the program never sets
+files	UFI028	ISO	yes	unspecified.files.sequential-change-of-deleted-record	the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL
+files	UFI029	MF	yes	unspecified.files.assign-console-with-name	whether KEYBOARD or DISPLAY before the name of a file in ASSIGN makes the file line sequential in Object COBOL 4.1 and Server Express 2.0 to 5.1, or leaves it the organization of the other clauses
+files	UFI030	GC	no	unspecified.files.sequential-change-of-deleted-record-gc	the status of a REWRITE or DELETE with sequential access of a relative file when another file of the run unit deleted the record after the READ
+files	UFI032	MF	yes	unspecified.files.assigned-item-size	the size of the item which the compiler makes for a word after ASSIGN TO which the program does not declare, in the levels before 10: a longer name of a file is cut to it
+files	UFI033	MF	yes	unspecified.files.shared-without-lock-mode	what a READ locks in a record sequential, relative or indexed file open I-O which only SHARING lets others have, without LOCK MODE IS MANUAL or AUTOMATIC, AUTOLOCK, FILESHARE, RM or MS
+files	UFI034	MF	yes	unspecified.files.ignore-lock-locks	whether READ WITH IGNORE LOCK locks the record in a file with LOCK MODE IS AUTOMATIC
+files	UFI035	MF	yes	unspecified.files.lock-after-failed-operation	whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked
+files	UFI036	MF	yes	unspecified.files.unlock-of-another-select	whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path
+files	UFI037	MF	yes	unspecified.files.relative-key-of-locked-record	whether the RELATIVE KEY has the number of the record after READ NEXT or PREVIOUS of a record which another file has locked, 9/068
+files	UFI038	MF	yes	unspecified.files.read-next-before-first-record	which record READ NEXT reads after READ PREVIOUS found no record before the first one
+files	UFI039	MF	yes	unspecified.files.hostfd-file-not-open	the record area of a file compiled with HOSTFD used while the file is not open
+files	UFI040	MF	yes	unspecified.files.hostfd-after-open	what the record area of a file compiled with HOSTFD holds after OPEN until something fills it
+files	UFI041	MF	yes	unspecified.files.rest-of-area	what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area)
+files	UFI042	MF	yes	unspecified.files.line-sequential-advancing	which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more
+files	UFI043	MF	yes	unspecified.files.sort-after-use	what becomes of a file of USING or GIVING whose READ or WRITE failed when the USE procedure for it comes back in a SORT or MERGE, unless that was for a WRITE beyond the boundaries of the file, and how a MERGE goes on after the procedure for an OPEN or CLOSE
+files	UFI044	MF	yes	unspecified.files.use-for-second-open	which USE procedure an OPEN of a file needs which is open already in another mode, where the program has one for each of the two modes
+files	UFI045	MF	yes	unspecified.files.indexed-record-sizes	an OPEN of an indexed file with records of several lengths whose shortest or longest record is another one than the program has
+files	UFI046	MF	yes	unspecified.files.line-sequential-open-of-indexed	an OPEN as LINE SEQUENTIAL of a file which was made as an indexed one
+files	UFI047	GC	no	unspecified.files.mf-indexed-file-gc	an OPEN by a program of GnuCOBOL of an indexed file which a program of Micro Focus made, where the file has other keys or record lengths or is damaged, or the program has it RELATIVE
+files	UFI049	GC	no	unspecified.files.sequential-open-of-mf-indexed-gc	an OPEN by a program of GnuCOBOL as SEQUENTIAL or LINE SEQUENTIAL of an indexed file which a program of Micro Focus made
+files	UFI050	MF	yes	unspecified.files.idxformat-of-directive-and-handler	whether the directive IDXFORMAT or the entry IDXFORMAT of the file handler configuration file counts in COBOL 3.2 and earlier and in the levels 13 to 15
+files	UFI051	MF	yes	unspecified.files.nokeycheck-and-handler	whether the directive NOKEYCHECK or the entry KEYCHECK=ON of the file handler configuration file counts in the releases other than Server Express and Net Express
+files	UFI052	MF	yes	unspecified.files.external-advancing-in-one-program	what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING
+files	UFI053	MF	yes	unspecified.files.record-delimiter-organization	whether RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL gives a sequential file its organization from Visual COBOL 4.0 on without DIALECT"RM"
+files	UFI054	MF	yes	unspecified.files.binary-sequential-with-advancing-directive	whether a file with ORGANIZATION BINARY SEQUENTIAL is record sequential or a line advancing file with SEQUENTIAL"ADVANCING"
+files	UFI055	MF	yes	unspecified.files.open-in-missing-folder	the status of an OPEN of a file which it does not make, in a folder which is not there
+files	UFI056	ISO	yes	unspecified.files.state-or-length	the status of a WRITE or REWRITE of a record whose length is not valid while the file is not open for the statement, or while no record was read before the REWRITE, in other dialects than GnuCOBOL
+files	UFI057	MF	no	unspecified.files.sparse-key-value	which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters
+files	UFI058	MF	no	unspecified.files.sparse-key-without-duplicates	whether an alternate key with SUPPRESS and without DUPLICATES is sparse, and whether two records with the suppressed value are then duplicates
+files	UFI060	MF	yes	unspecified.files.sort-stopped-at-its-end	what SORT and MERGE do with 16 in SORT-RETURN which the program sets when no RELEASE or RETURN is left: in a USE procedure for the last file of GIVING, or in an OUTPUT PROCEDURE after its last RETURN
+files	UFI061	MF	yes	unspecified.files.status-without-rm-counterpart	which status of RM/COBOL a full disk (9/007), a folder which is not there (9/009), a part record at the end of a file (9/018), a folder opened as a file (9/021), DELETE FILE of an open file (9/029), a corrupt index file (9/041), a broken pipe (9/042) and WRITE of the relative record 0 (9/129) have with FILETYPE"21"
+files	UFI062	MF	no	unspecified.files.line-sequential-with-interop-rm	what a line sequential file or one for a printer has with INTEROP=RM of the file handler configuration file
+files	UFI064	MF	yes	unspecified.files.lock-and-another-select	whether CLOSE WITH LOCK of one SELECT also keeps another SELECT of the same file from being opened in the run unit
+files	UFI065	MF	no	unspecified.files.start-size-out-of-range	what START WITH SIZE does with a size which is less than 1 or greater than the length of the key
+files	UFI066	MF	no	unspecified.files.reversed-part-record	where OPEN INPUT REVERSED begins to read a file which ends with a part of a record
+files	UFI067	MF	yes	unspecified.files.rewrite-other-length	which status REWRITE gives for a record of another length than the one which was read, in a sequential file
+files	UFI069	MF	no	unspecified.files.delete-file-open-elsewhere	what DELETE FILE does with a file which another SELECT of the run unit or another run has open
+markup	UXJ001	MF	no	unspecified.markup.xml-references-mf	XML PARSE of a document with a reference (&), with XMLPARSE"XMLSS" in native code
+markup	UXJ002	MF	no	unspecified.markup.table-without-occurrences-mf	XML GENERATE of Micro Focus of a table which has no occurrences
+markup	UXJ003	MF	no	unspecified.markup.xml-illegal-characters-mf	XML GENERATE of Micro Focus of characters which XML cannot have, in an attribute or content, or as bytes with hexadecimal digits A to F
+markup	UXJ004	MF	no	unspecified.markup.xml-empty-element-mf	XML GENERATE of Micro Focus of an element with nothing in it
+markup	UXJ005	IBM	no	unspecified.markup.xml-not-well-formed-ibm	XML PARSE of IBM of a document which is not well formed, other than by an end tag which does not match or a prefix which is not declared
+markup	UXJ006	IBM	no	unspecified.markup.json-parse-ibm	JSON PARSE of IBM of a text for which no JSON-CODE is told: not an object or array, or not of the form of the item; two numbers for one name, written differently; a value for a table which is not an array
+markup	UXJ008	MF	no	unspecified.markup.xml-declaration-mf	WITH XML-DECLARATION in XML GENERATE of Micro Focus, for a receiver which is not national
+markup	UXJ009	IBM	no	unspecified.markup.namespace-and-attributes-ibm	XML GENERATE of IBM with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first
+markup	UXJ010	IBM	no	unspecified.markup.xml-decimal-comma-ibm	XML GENERATE of IBM of numbers with decimals, with DECIMAL-POINT IS COMMA
+markup	UXJ011	IBM	no	unspecified.markup.suppress-and-json-status-ibm	JSON PARSE of IBM with SUPPRESS in a program which uses JSON-STATUS: whether a name which is suppressed counts for JSON-STATUS
+markup	UXJ012	IBM	no	unspecified.markup.group-without-name-ibm	a group without a name, with named items in it, in XML or JSON of IBM
+markup	UXJ013	MF	no	unspecified.markup.names-starting-with-xml-mf	XML GENERATE of Micro Focus of a data name which starts with xml, without NAME OF
+markup	UXJ014	IBM	no	unspecified.markup.suppress-numeric-index-ibm	SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of IBM, where an index item is generated: whether it counts as numeric
+markup	UXJ015	IBM	no	unspecified.markup.json-suppress-twice-ibm	JSON GENERATE of IBM where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts
+markup	UXJ016	MF	no	unspecified.markup.floating-point-mf	JSON GENERATE or XML GENERATE of Micro Focus of a COMP-1 or COMP-2 item
+markup	UXJ017	MF	no	unspecified.markup.namespace-and-attributes-mf	XML GENERATE of Micro Focus with NAMESPACE, where the first element has attributes: whether the namespace declaration or the attributes come first
+markup	UXJ018	MF	no	unspecified.markup.group-without-name-mf	a group without a name, with named items in it, in XML or JSON of Micro Focus
+markup	UXJ019	MF	no	unspecified.markup.suppress-numeric-index-mf	SUPPRESS NUMERIC or NONNUMERIC in XML or JSON GENERATE of Micro Focus, where an index item is generated: whether it counts as numeric
+markup	UXJ020	MF	no	unspecified.markup.json-suppress-twice-mf	JSON GENERATE of Micro Focus where an item is named in SUPPRESS and also falls under a generic SUPPRESS with WHEN: which one counts
+markup	UXJ021	MF	no	unspecified.markup.json-nopreservecase-mf	JSON GENERATE of Micro Focus with the directive NOPRESERVECASE
+markup	UXJ022	MF	no	unspecified.markup.names-other-than-ascii-mf	a name with characters other than ASCII in NAME OF of XML or JSON of Micro Focus
+markup	UXJ023	MF	no	unspecified.markup.xml-not-well-formed-mf	XML PARSE of Micro Focus of a document which is not well formed, other than by an end tag which does not match
+markup	UXJ024	MF	no	unspecified.markup.json-parse-mf	JSON PARSE of Micro Focus of a text for which no JSON-CODE is told: those of UXJ006, a name twice in an object, an array where IBM has 108, a number for an item which is not numeric, or no name for an item which SUPPRESS has
+markup	UXJ025	MF	no	unspecified.markup.characters-other-than-ascii-mf	JSON GENERATE or XML GENERATE of Micro Focus of characters other than ASCII in an alphanumeric item: from which code page they become UTF-8
+markup	UXJ027	MF	no	unspecified.markup.json-text-after-value-mf	JSON PARSE of Micro Focus of a text with more after the JSON value, for which IBM has the code 102
+markup	UXJ028	MF	no	unspecified.markup.xml-undeclared-prefix-mf	XML PARSE of Micro Focus of a namespace prefix which is not declared, for which IBM gives a warning
+markup	UXJ029	MF	yes	unspecified.markup.json-parse-characters-mf	JSON PARSE of Micro Focus of characters other than ASCII into an alphanumeric item: to which code page they come from the UTF-8 of the text
+markup	UXJ030	MF	yes	unspecified.markup.json-parse-detail-mf	the messages of JSON PARSE WITH DETAIL of Micro Focus: where they go, their text and order, and whether an offset counts from 0 or 1
+markup	UXJ032	MF	yes	unspecified.markup.json-status-after-null-mf	JSON-STATUS, or a message of WITH DETAIL, after a JSON PARSE of Micro Focus with a null for an item which has INDICATING
+markup	UXJ033	IBM	yes	unspecified.markup.json-status-after-null-ibm	JSON-STATUS, or a message of WITH DETAIL, after a JSON PARSE of IBM with a null for an item which has INDICATING
+markup	UXJ034	MF	yes	unspecified.markup.json-short-array-and-indicating-mf	JSON PARSE of Micro Focus of an array with fewer values than the table has occurrences, where the table or an item in it has INDICATING: what the indicators of the other occurrences get
+markup	UXJ035	IBM	yes	unspecified.markup.json-short-array-and-indicating-ibm	JSON PARSE of IBM of an array with fewer values than the table has occurrences, where the table or an item in it has INDICATING: what the indicators of the other occurrences get
+markup	UXJ036	MF	no	unspecified.markup.json-parse-null-phrases-against-each-other-mf	JSON PARSE of Micro Focus with one item as the indicator of two items, SUPPRESS of an item with INDICATING, or CONVERTING of one item from NULL with two constants: which phrase counts
+markup	UXJ037	IBM	no	unspecified.markup.json-parse-null-phrases-against-each-other-ibm	JSON PARSE of IBM with one item as the indicator of two items, SUPPRESS of an item with INDICATING, or CONVERTING of one item from NULL with two constants: which phrase counts
+markup	UXJ038	MF	no	unspecified.markup.subscript-all-with-name-mf	JSON GENERATE or JSON PARSE of Micro Focus with the subscript ALL and without NAME ... OMITTED for that table
+markup	UXJ039	MF	yes	unspecified.markup.json-name-of-indicator-mf	JSON GENERATE or JSON PARSE of Micro Focus with NAME or SUPPRESS of an item which INDICATING has as the indicator
+markup	UXJ040	IBM	yes	unspecified.markup.json-name-of-indicator-ibm	JSON GENERATE or JSON PARSE of IBM with NAME or SUPPRESS of an item which INDICATING has as the indicator
+markup	UXJ041	MF	yes	unspecified.markup.json-indicator-in-text-mf	JSON PARSE of Micro Focus of a text with the name of an item which INDICATING has as the indicator
+markup	UXJ042	IBM	yes	unspecified.markup.json-indicator-in-text-ibm	JSON PARSE of IBM of a text with the name of an item which INDICATING has as the indicator
+mq	UMQ001	MQ	no	unspecified.mq.mqlong-byte-order	an MQLONG field of an MQI structure where the program declares no binary item of its size
+national	UNC019	MF	yes	unspecified.national.dbspace-later-set-level-88	the DBCS space of the values of a level 88 of a DBCS item (SPACE, and the padding of the others) where a later $SET DBSPACE or NODBSPACE is between the level 88 entry and the statement which uses it, with 2.1 to 2.3 and the levels up to 17
+national	UNC020	MF	yes	unspecified.national.length-of-dbcs-literal-mf	what FUNCTION LENGTH gives for a DBCS literal (G"...", N"..." under DBCS) or an NCHAR literal (N"..." under NCHAR, and up to level 15 a quoted literal of DBCS characters only): characters or bytes
+objects	UOO001	MF	no	unspecified.objects.sorted-before-resort	a message to a SortedCollection after addNoSort and before reSort
+objects	UOO002	MF	no	unspecified.objects.does-not-understand-parameters	a doesNotUnderstand written in COBOL with parameters or RETURNING
+objects	UOO003	MF	no	unspecified.objects.does-not-understand-returning	RETURNING of a message which goes to doesNotUnderstand
+objects	UOO004	MF	no	unspecified.objects.method-twice-with-extensions	a method which a class has more than once with its class extensions
+objects	UOO005	MF	no	unspecified.objects.set-delegate-null	setDelegate with a null object reference
+objects	UOO006	MF	no	unspecified.objects.class-name-or-file-name	the name of a class whose CLASS-ID differs from the name of its file
+objects	UOO007	MF	no	unspecified.objects.message-longer-than-30	a message name of more than 30 characters given to a Callback, entryCallback or SortedCollection
+objects	UOO008	MF	no	unspecified.objects.get-parameter-beyond	getParameter of an entryCallback beyond the parameters it has
+objects	UOO009	MF	no	unspecified.objects.entry-point-case	equal of entryCallbacks whose entry-point names differ only in case
+objects	UOO010	MF	no	unspecified.objects.entry-callback-equal-callback	equal of an entryCallback with a Callback
+objects	UOO011	MF	no	unspecified.objects.exception-handler-again	register of an object which already has an exception handler
+objects	UOO012	MF	no	unspecified.objects.class-extension-procedure	the PROCEDURE DIVISION of a class extension
+objects	UOO026	MF	no	unspecified.objects.array-element-not-stored	an element of an Array which atPut did not store
+objects	UOO028	MF	no	unspecified.objects.with-all-of-another-object	withAll with an object which is not one of the collections
+objects	UOO029	MF	no	unspecified.objects.identity-of-intrinsic-data	a comparison by identity of elements or data which are intrinsic data
+objects	UOO030	MF	no	unspecified.objects.association-key-moved	setkey of an Association which a Dictionary ofAssociations holds, where the place of the key is not known
+objects	UOO031	MF	no	unspecified.objects.association-key-hash	setkey of an Association which a Dictionary ofAssociations holds, to a key whose hash is not known
+objects	UOO033	MF	no	unspecified.objects.with-do-of-values	withDo with collections ofValues
+objects	UOO036	MF	no	unspecified.objects.undefined-contents	a method which reads a CharacterArray or ByteArray whose contents are undefined
+objects	UOO037	MF	no	unspecified.objects.fold-not-ascii	folding the case of a byte which is not of ASCII
+objects	UOO038	MF	no	unspecified.objects.internal-filename-quote	asInternalFilename of a name with a quote at one end only
+objects	UOO039	MF	no	unspecified.objects.as-comp5-not-digits	asCOMP5 of a string which is not only digits of a number up to 999999999
+objects	UOO040	MF	no	unspecified.objects.spies	addSpy, addSpyCallback, removeSpy and removeSpyCallback of Base
+objects	UOO041	MF	no	unspecified.objects.signal-handlers	getSignalHandlers of Base
+objects	UOO042	MF	no	unspecified.objects.disconnect-signal	disconnectSignal of Base
+objects	UOO043	MF	no	unspecified.objects.signal-dependency-list	removeSignalDependant of Base
+objects	UOO044	MF	no	unspecified.objects.duplicates-not-ok	duplicatesNotOK of Base
+objects	UOO045	MF	no	unspecified.objects.copy-contents	copyContents of Base
+objects	UOO046	MF	no	unspecified.objects.trace-level	getTraceLevel and setTraceLevel of Base
+objects	UOO047	MF	no	unspecified.objects.order-of-classes	the order of allClasses, allInstances, allmethods and immediatesubclasses of Behavior
+objects	UOO048	MF	no	unspecified.objects.file-name-object	getFileName of Behavior
+objects	UOO049	MF	no	unspecified.objects.number-of-objects	GetNumberOfObjects of Behavior
+objects	UOO050	MF	no	unspecified.objects.handle-from-file-name	handlefromfilename and handlefromfilenameAndClassName of Behavior
+objects	UOO051	MF	no	unspecified.objects.indexed-instance	newIndexedInstance of Behavior
+objects	UOO052	MF	no	unspecified.objects.what-didnt-i-understand	whatdidntIUnderstand outside a doesNotUnderstand which Base called
+objects	UOO053	MF	no	unspecified.objects.becomes-null	becomes with a null object reference
+objects	UOO054	MF	no	unspecified.objects.becomes-class	becomes of a class object or with one
+objects	UOO055	MF	no	unspecified.objects.becomes-delegate	becomes of an object which has a delegate or with one
+objects	UOO056	MF	no	unspecified.objects.becomes-dependents	becomes of an object which has dependents or is one, or with one
+objects	UOO057	MF	no	unspecified.objects.becomes-exception-handler	becomes of an object which has an exception handler or with one
+objects	UOO058	MF	no	unspecified.objects.becomes-while-executing	becomes while a method of one of the objects is executing
+objects	UOO059	MF	no	unspecified.objects.nil-storing-objects	storingObjects of the NilObject
+objects	UOO060	MF	no	unspecified.objects.nil-base-methods	a method of Base or Behavior sent to the NilObject
+objects	UOO064	MF	no	unspecified.objects.hash-beyond-nine-digits	hash of data whose hash has more than nine digits on the way
+objects	UOO065	MF	no	unspecified.objects.byte-array-description	description of a ByteArray
+objects	UOO066	MF	no	unspecified.objects.as-hex-not-hex	asHEX of a string which does not hold one to eight hexadecimal digits
+objects	UOO067	MF	no	unspecified.objects.compatible-strings	isCompatible of a ByteArray with another kind of string
+objects	UOO068	MF	no	unspecified.objects.position-from-0-or-1	the position of getValueWithSizeAtPosition
+objects	UOO069	MF	no	unspecified.objects.value-with-size-beyond	getValueWithSize of more bytes than the string has
+objects	UOO070	MF	no	unspecified.objects.at-into-larger	at of a string into an item of more than one byte
+objects	UOO071	MF	no	unspecified.objects.index-of-from	a search of a string from outside it, or for an empty string
+objects	UOO072	MF	no	unspecified.objects.copy-from-to-range	copyFromTo of a string with indices outside it
+objects	UOO073	MF	no	unspecified.objects.filename-trailing-spaces	equal of Filenames which differ only by spaces at the end
+objects	UOO075	MF	no	unspecified.objects.equal-other-class	a comparison of a string with an object of another class in a collection
+objects	UOO077	MF	no	unspecified.objects.association-template	a Dictionary ofAssociations given an object which is not an instance of its Association template
+objects	UOO078	MF	no	unspecified.objects.system-dictionary-empty-key	a key of length zero for the SystemDictionary
+objects	UOO079	MF	no	unspecified.objects.symbol-trailing-space	a key of a SymbolTable which ends with a space
+objects	UOO080	MF	no	unspecified.objects.bag-remove-missing	remove or removeAll of a Bag which does not have the element
+objects	UOO083	MF	no	unspecified.objects.intrinsic-of-another-class	a collection of intrinsic data of another class or size as a parameter
+objects	UOO084	MF	no	unspecified.objects.range-out-of-bounds	a range of indices outside a collection
+objects	UOO086	MF	no	unspecified.objects.index-out-of-bounds	an index outside a collection, of the methods which do not raise an exception for it
+objects	UOO087	MF	no	unspecified.objects.not-a-sequence	a parameter which is not an Array, OrderedCollection or SortedCollection, where another collection is taken
+objects	UOO088	MF	no	unspecified.objects.empty-sub-collection	indexOfSubCollection or copyReplaceAll with an empty collection
+objects	UOO093	MF	no	unspecified.objects.overlapping-occurrences	copyReplaceAll where the occurrences overlap
+objects	UOO099	MF	no	unspecified.objects.compatible-template	isCompatible with an object which is not one of the collections
+objects	UOO101	MF	no	unspecified.objects.empty-collection	first, last, max, min and the like of an empty collection
+objects	UOO105	MF	no	unspecified.objects.grow-to-returning	growTo with RETURNING
+objects	UOO108	MF	no	unspecified.objects.growth	capacity or clear of a collection which has grown
+objects	UOO110	MF	no	unspecified.objects.sorted-replace-all	replaceAll of a SortedCollection
+objects	UOO114	MF	no	unspecified.objects.minus-comparison	minus of sets which compare their elements otherwise
+objects	UOO115	MF	no	unspecified.objects.new-class-size	newClass of an intrinsic class for data of an unusual size
+objects	UOO116	MF	no	unspecified.objects.association-object-part	a size or value method of an Association whose part is an object
+objects	UOO118	MF	no	unspecified.objects.invoke-as-size	INVOKE ... AS a class of data of another size than the item
+objects	UOO120	MF	no	unspecified.objects.get-address	getAddress of intrinsic data
+objects	UOO124	MF	no	unspecified.objects.filename-wildcards	expandWildcards and findFirst of Filename
+objects	UOO125	MF	no	unspecified.objects.filename-unknown-file	a Filename whose file the system does not tell of
+objects	UOO126	MF	no	unspecified.objects.filename-part	a part of a Filename which is empty or has a separator or a point
+objects	UOO127	MF	no	unspecified.objects.size-of-file	sizeOfFile of a directory or of a file of more than 999999999 bytes
+objects	UOO128	MF	no	unspecified.objects.filename-class	the class of what the methods of Filename give back
+objects	UOO129	MF	no	unspecified.objects.filename-attributes	which files are hidden, read-only or system files
+objects	UOO130	MF	no	unspecified.objects.error-message-user	errorMessage of an exception number which is not one of the class library
+objects	UOO131	MF	no	unspecified.objects.class-name-of-class-object	className of a class object
+objects	UOO132	MF	no	unspecified.objects.deep-copy-of-cobol-object	deepCopy and the deep finalize methods of an object of a class written in COBOL
+objects	UOO133	MF	no	unspecified.objects.what-didnt-i-understand-case	whatdidntIUnderstand of a message name with upper case letters
+opentp1	UTP001	OPENTP1	no	unspecified.opentp1.call-before-open	a call of a program of OpenTP1 without a successful CBLDCRPC('OPEN    ') before it, which comes first, once a process (PCBL0124), where the page of the call gives no status code for it; an OPEN which failed was called, so that the codes of CALL and CBLDCLOG for one which was not do not tell of it
+opentp1	UTP002	OPENTP1	no	unspecified.opentp1.call-after-close	a call of a program of OpenTP1 after CBLDCRPC('CLOSE   '), after which they cannot be used and OPEN cannot be called again (PCBL0115)
+opentp1	UTP003	OPENTP1	no	unspecified.opentp1.transaction-without-attribute	CBLDCTRN from a UAP without the transaction attribute (atomic_update), which the pages ask for (PCBL0139, PCBL0140, PCBL0142)
+opentp1	UTP004	OPENTP1	no	unspecified.opentp1.parameter-count	a CALL of a program of OpenTP1 with another number of parameters than the form of its page
+opentp1	UTP005	OPENTP1	no	unspecified.opentp1.parameter-too-short	a parameter shorter than the data names of its page, whose lengths are not to be changed, or the program may not work (PCBL0027)
+opentp1	UTP006	OPENTP1	no	unspecified.opentp1.service-ends-run-unit	a statement which ends the run unit, such as STOP RUN, in a service program of an SPP (PCBL0030) or of an MHP (PCBL0031), which must not use one; what the UAP does then is not guaranteed
+opentp1	UTP007	OPENTP1	no	unspecified.opentp1.service-calls-for-main-program	CBLDCRPC('OPEN    ') or ('CLOSE   '), CBLDCADM('COMPLETE'), CBLDCRSV('MAINLOOP') or CBLDCMCF('OPEN    '), ('CLOSE   ') or ('MAINLOOP') from a service program of an SPP (PCBL0030) or of an MHP (PCBL0031), or CBLDCTRN in a service function of an MHP (PROG0112 of 3000-3-D51-A0), which cannot call them
+opentp1	UTP008	OPENTP1	no	unspecified.opentp1.service-program-form	a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030), one of an MHP with parameters (PCBL0031), or one of XATMI with parameters, which gets its data from TPSVCSTART (PCBL0176)
+opentp1	UTP009	OPENTP1	no	unspecified.opentp1.service-beyond-data-area	a service program of an SPP which uses its input beyond the length passed, the area for its answer beyond the length which the client gave, or that area or its length for RPC without an answer (PCBL0030)
+opentp1	UTP010	OPENTP1	no	unspecified.opentp1.service-answer-not-set	what the area for the answer of a service program of an SPP has before the program sets it, also where it goes to the client as a part of the answer (PCBL0030)
+opentp1	UTP011	OPENTP1	no	unspecified.opentp1.transaction-left-open	a transaction which the process itself began and which is still open where a service program of an SPP comes back (PCBL0030), or where CBLDCRSV('MAINLOOP') is called (PCBL0129)
+opentp1	UTP012	OPENTP1	no	unspecified.opentp1.file-name-and-descriptor	CBLDCDAM with a logical file name in data name C which is not the name of the file which the file descriptor in data name H is for (PCBL0039, PCBL0043, PCBL0044, PCBL0048)
+opentp1	UTP013	OPENTP1	no	unspecified.opentp1.file-item-value	a value which a page of CBLDCDAM or CBLDCTAM does not allow and has no status code for: data name Z not 0, data name M of READ with a lock not 'W', 'N' or a space (PCBL0043), data name E of REWT with 'C' not the length of the blocks (PCBL0044), data name F of a search of a TAM table for updates not a space (PCBL0134)
+opentp1	UTP015	OPENTP1	no	unspecified.opentp1.dam-update-block-count	which blocks count against dam_update_block, where the readings of its definition differ (DEFI0104): a block read or written twice, one which was rewritten, and more blocks than it in one READ for reference of a file which is not recoverable (PCBL0043, PCBL0048)
+opentp1	UTP017	OPENTP1	no	unspecified.opentp1.read-of-uncommitted	what a call finds of what another branch or transaction changed and did not commit: CBLDCDAM('READ') without a lock (PCBL0043), and a search by CBLDCTAM over a table with locks of records only, in which another transaction added or deleted records (PCBL0134)
+opentp1	UTP018	OPENTP1	yes	unspecified.opentp1.tam-hash-order	the order in which CBLDCTAM finds the first and the next record of a hash table, which is that of the hash, and what comes after a key which no record has (PCBL0134)
+opentp1	UTP019	OPENTP1	no	unspecified.opentp1.tam-request-code-for-table	CBLDCTAM with a request code which its page has for tables of another record length, up to or above 32767 bytes, where no status code is for it, or 'update or add' for a table whose records are updated only (PCBL0133, PCBL0134, PCBL0137)
+opentp1	UTP020	OPENTP1	no	unspecified.opentp1.tam-full-after-delete	CBLDCTAM which adds a record to a full table in which the transaction deleted some, where the table is locked as a whole: whether their place is free before the commit (PCBL0137)
+opentp1	UTP021	OPENTP1	no	unspecified.opentp1.tam-rpc-not-synchronous	access to a TAM table in a transaction with RPC which is not synchronous: every RPC of the transaction has to be (PROG0151)
+opentp1	UTP022	OPENTP1	no	unspecified.opentp1.files-after-branch-rollback	access to a DAM file or a TAM table after CBLDCTRN('U-ROLL  ') of a branch other than the root, which leaves the branch in the transaction (PCBL0145): whether the changes and locks of the branch are still there
+opentp1	UTP023	OPENTP1	no	unspecified.opentp1.tam-tree-key-order	the order of keys with bytes from X"80" on in a tree table, where signed and unsigned bytes give CBLDCTAM different records (PCBL0134)
+opentp1	UTP024	OPENTP1	no	unspecified.opentp1.tx-with-cbldctrn	CBLDCTRN and the calls of TX in one process, which cannot be used together (PROG0197; also PCBL0180, PCBL0182 and PCBL0184-0188)
+opentp1	UTP025	OPENTP1	no	unspecified.opentp1.txopen-in-transaction	TXOPEN in a transaction or in an MHP, where table 4-2 does not allow it (PCBL0163), while its page has no status for a wrong context, lets it be repeated until TXCLOSE (PCBL0184), and the state table of X/Open allows it in a transaction
+opentp1	UTP026	OPENTP1	no	unspecified.opentp1.octet-without-length	TPCALL or TPRETURN with a record of X_OCTET whose LEN is 0, which is not to be set for it (PCBL0168, PCBL0174); only a service with void can be called so (PCBL0017)
+opentp1	UTP027	OPENTP1	no	unspecified.opentp1.xatmi-service-call-in-rpc-service	TPSVCSTART or TPRETURN in a service program which CBLDCRPC called: appendix A.3 lists them as usable there (PCBL0215), TPRETURN is only for a service program of XATMI by table 4-2 (PCBL0163), and server_type betran leaves its service programs without XATMI (DEFI0138)
+opentp1	UTP028	OPENTP1	no	unspecified.opentp1.tpreturn-not-last	TPRETURN in a program which the service program called, which is not to call it (PCBL0174), or anything after it but the end of the service program, whose operation is not guaranteed (PROG0192)
+opentp1	UTP029	OPENTP1	no	unspecified.opentp1.tpnochange-other-reply	TPCALL with TPNOCHANGE where the answer has another type than OTPTYPE-REC and either no data or TPFAIL: whether TPEOTYPE comes, or the answer (PCBL0168)
+opentp1	UTP030	OPENTP1	no	unspecified.opentp1.mcf-order	a call of CBLDCMCF in an order which its pages state and give no status code for: before CBLDCMCF('OPEN    ') was called (PCBL0082), CBLDCMCF('MAINLOOP') more than once (PCBL0081), CBLDCMCF('CLOSE   ') again or another program after CBLDCMCF('CLOSE   ') (PCBL0077)
+opentp1	UTP031	OPENTP1	no	unspecified.opentp1.mcf-item-value	a value which the TCP/IP pages of CBLDCMCF ask for and give no status code for: data name C of CBLDCMCF('CLOSE   ') not 0 (PCBL0077), data name C of CBLDCMCF('COMMIT  ') not LOW-VALUE (PCBL0078), data name M7 of CBLDCMCF('TEMPGET ') or ('TEMPPUT ') not '1' or '2' and data name G of TEMPGET above 32008 (format 1) or 32006 (format 2) and of TEMPPUT not 0 (PCBL0096, PCBL0097), the data names of RECEIVE, SEND, REPLY, TEMPGET and TEMPPUT which their TCP/IP pages ask to be spaces or 0 (TCPI0069, TCPI0071, TCPI0073)
+opentp1	UTP032	OPENTP1	yes	unspecified.opentp1.txbegin-in-mhp	TXBEGIN in the main program of an MHP, or in an MHP without the transaction attribute: table 4-2 allows it (PCBL0163), as does the list of the guide (PROG0024), and the page of TXBEGIN says that an MHP cannot call it (PCBL0180), as does table 5-7 of the guide (PROG0195)
+opentp1	UTP033	OPENTP1	no	unspecified.opentp1.txinform-other-branch-rolls-back	TRANSACTION-STATE which TXINFORM gives in a branch, where another branch has made the transaction only roll back: it is the state of the current transaction (PCBL0183), but the mark is one of the branch, which the root branch is told of (PCBL0185, PROG0060)
+opentp1	UTP034	OPENTP1	yes	unspecified.opentp1.transaction-control-below-mhp	CBLDCTRN('BEGIN   '), CBLDCTRN('U-ROLL  '), TXBEGIN or TXROLLBACK in a service program of an SPP which the service program of an MHP called, or which such an SPP called: the guide says that an SPP which an MHP calls cannot use the calls of transaction control (PROG0059, PROG0112), and the pages of the calls allow them in every SPP (PCBL0139, PCBL0145, PCBL0163, PCBL0180, PCBL0185) and give no status for it; no page tells whether the guide's rule holds for an SPP which that SPP calls
+plsql	UPL001	ORACLE	no	unspecified.plsql.out-char-length	the length of a parameter OUT or IN OUT of CHAR or NCHAR of a subprogram of PL/SQL whose argument is a text of another type, such as a VARCHAR2, and so to what length the value is blank-padded
+plsql	UPL002	ORACLE	no	unspecified.plsql.into-after-exception	the value of a variable of INTO of PL/SQL after a SELECT or FETCH which raised an exception, such as TOO_MANY_ROWS, but not the NO_DATA_FOUND of a SELECT INTO without a row, and after an INSERT, UPDATE, DELETE or MERGE with RETURNING INTO of no row
+plsql	UPL003	ORACLE	no	unspecified.plsql.call-not-found	whether a CALL of SQL whose subprogram ends with a NO_DATA_FOUND which no handler took ends with ORA-01403
+plsql	UPL004	ORACLE	no	unspecified.plsql.territory-formats	the default formats of dates and timestamps, the decimal character, the group separator, the currency symbol and the first day of the week of a territory of NLS_LANG, where no manual gives them and no database is there to tell them
+plsql	UPL005	ORACLE	yes	unspecified.plsql.using-in-out-host-variable	which value a host variable, or a bind variable of a block of EXECUTE IMMEDIATE, has after a block of PL/SQL which has it in USING IN OUT of EXECUTE IMMEDIATE and gives it no value elsewhere: the new one, as the manual returns it, or the old one, which Oracle Database Free leaves there
+run	URR020	MF	yes	unspecified.run.sort-return-mf	whether a program in another one has its own SORT-RETURN, for Micro Focus (run.sort.sort-return)
+run	URR035	MF	yes	unspecified.run.byte-order-mf	the byte order of COMP-5 and of the other items in the order of the machine, for Micro Focus
+run	URR040	GC	yes	unspecified.run.accept-gc	what ACCEPT from the console and SYSIN makes of a number and of the end of the input, with -std=acu and -std=rm of cobc 3.2 (run.accept)
+run	URR041	RM	no	unspecified.run.arithmetic-rm	how many decimals a quotient keeps and how an intermediate result beyond them is cut, for RM/COBOL (run.arithmetic)
+run	URR042	RM	no	unspecified.run.program-names-rm	whether the case of the letters counts when CALL and CANCEL match the name of a program, for RM/COBOL (run.program-names)
+run	URR043	MF	no	unspecified.run.cobconfig-line-mf32	a line of the run-time configuration file of COBOL 3.2 which its page does not tell how to read: a name which is no run-time tunable of 3.2, a line other than a comment of more than 80 characters, a comment of more than 80 characters with its line end, or a number which begins with 0
+run	URR044	MF	no	unspecified.run.cobconfig-value-mf32	a run-time tunable of COBOL 3.2 set to other than its default where its pages do not tell what the run then gives: command_line_linkage FALSE, long_filenames FALSE
+run	URR045	MF	no	unspecified.run.cobconfig-command-line-linkage-mf	the run-time tuner command_line_linkage set to TRUE on Windows or to FALSE on UNIX, which are not its defaults (FALSE on Windows, TRUE on UNIX), in a run which is not a linked executable
+run	URR046	MF	no	unspecified.run.cobconfig-entry-point-mapper-mf	the run-time tuner entry_point_mapper set to TRUE: where the names which the entry point mapper maps come from
+run	URR047	MF	no	unspecified.run.cobconfig-duplicate-entry-point-mf	the run-time tuner error_on_duplicate_entry_point set to TRUE: when in a run RTS 119 comes, as it comes when a program is loaded
+run	URR048	MF	no	unspecified.run.cobconfig-intra-process-locking-mf	the run-time tuner intra_process_record_locking set to FALSE: how a file which is open more than once in the process is shared and locked
+run	URR049	MF	no	unspecified.run.cobconfig-strict-file-locking-mf	the run-time tuner strict_file_locking set to FALSE: the earlier locking and sharing which it gives back
+run	URR050	MF	no	unspecified.run.cobconfig-nul-quote-mf	the run-time tuner filename_quote_char set to NUL (\0): what quotes file names then
+run	URR051	MF	no	unspecified.run.cobconfig-arguments-are-initial-mf	the run-time tuner arguments_are_initial set to TRUE: which arguments ACCEPT FROM ARGUMENT-NUMBER and ARGUMENT-VALUE give in a run which is neither by a trigger (run, cobrun) nor by an executable
+run	URR052	MF	no	unspecified.run.cobconfig-screen-cols-mf	the run-time tuner screen_cols set: the width of the screen of a run whose screen is the terminal's or that of the description of the input, 0, or a width which the terminal cannot have
+run	URR053	MF	no	unspecified.run.cobconfig-screen-lines-mf	the run-time tuner screen_lines set: the height of the screen of a run whose screen is the terminal's or that of the description of the input, 0, or a height which the terminal cannot have
+run	URR054	MF	no	unspecified.run.isam-open-key-check-false-mf	an OPEN by a program of COBOL 3.2, with the run-time tunable isam_open_key_check FALSE (its default), of an indexed file whose keys do not match those of the program: what the OPEN and other I/O then do with the file
+run	URR055	MF	no	unspecified.run.nokeycheck-open-mf	with the directive NOKEYCHECK, an indexed file whose keys do not match those of the program: what I/O does which uses the record key without naming it, and what OPEN does where the file has no record of its keys and its records contradict those of the program
+run	URR059	MF	yes	unspecified.run.initialize-depending-odoslide-mf	how many occurrences INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets under ODOSLIDE, from Net Express 4.0 and Server Express 4.0 SP1 to 6.0
+run	URR060	ISO	yes	unspecified.run.occurs-count-below-first	the use of a group with a table with OCCURS DEPENDING ON, or of the whole table, while the number of occurrences is below the first number of OCCURS, in the dialects of Micro Focus and IBM and in COBOL 85
+run	URR061	MF, IBM	yes	unspecified.run.overlapping-operands	a statement which reads one operand and changes another one that shares storage with it
+run	URR068	MF	yes	unspecified.run.string-delimiter-in-itself	when STRING of a part of an item into the item itself looks for the delimiter, where the characters which are moved cover or make one
+run	URR065	MF	yes	unspecified.run.exhibit-unqualified-name-mf	the name which EXHIBIT NAMED shows of an item in a group which the statement does not qualify: alone, or with its groups
+run	URR066	MF	no	unspecified.run.exhibit-subscripted-name-mf	the name which EXHIBIT NAMED shows of an item with subscripts, as written or with their values, or of a part of an item
+run	URR067	MF	yes	unspecified.run.exhibit-changed-after-cancel-mf	what EXHIBIT CHANGED compares with when it was executed before the CANCEL of its program, or before the last call of its INITIAL program: the values shown then, or none
+run	URR069	MF	yes	unspecified.run.unbounded-receiver-mf	the length of a group with OCCURS UNBOUNDED and the number of its occurrences in it, where a statement changes the group
+screens	USC003	MF	no	unspecified.screens.cursor-in-window	CURSOR for an ACCEPT in a window of the window syntax: whether its line and column count from the corner of the window
+screens	USC004	MF	no	unspecified.screens.before-time-other-key	a key which is no character before the time of BEFORE TIME is over: whether it stops the time
+screens	USC005	MF	no	unspecified.screens.below-window	a place below the last line of a window of the window syntax: whether the window goes up, or the screen
+screens	USC015	MF	no	unspecified.screens.space-with-size	SPACE with SIZE in DISPLAY: whether it still clears the rest of the screen
+screens	USC016	MF	no	unspecified.screens.position-without-line	a position of ACCEPT or DISPLAY without a line: which line it is
+screens	USC017	MF	no	unspecified.screens.position-without-column	a position of ACCEPT or DISPLAY without a column: which column it is
+screens	USC018	MF	no	unspecified.screens.display-at-one-colour	only one of FOREGROUND-COLOR and BACKGROUND-COLOR with the directive DISPLAY-AT: whether the other one is taken from it
+screens	USC019	MF	no	unspecified.screens.before-time-exception	BEFORE TIME with ON EXCEPTION: whether the end by the time is an exception
+screens	USC020	MF	no	unspecified.screens.before-time-status	BEFORE TIME with CRT STATUS: what the status is when the time is over
+screens	USC021	MF	no	unspecified.screens.ms-number-without-update	ACCEPT with the directive MS, without UPDATE, of an item which is not one of characters: what the field gets first
+screens	USC022	MF	no	unspecified.screens.nchar-conversion	ACCEPT with the directive NCHAR into an item of class NCHAR: "their double-byte equivalent" of the characters of one byte typed into it
+screens	USC023	MF	no	unspecified.screens.display-line-box	DISPLAY LINE and DISPLAY BOX of the window syntax: which characters draw them
+screens	USC024	MF	no	unspecified.screens.boxed-shadow	BOXED and SHADOW in DISPLAY WINDOW: which characters draw them
+screens	USC030	MF	no	unspecified.screens.window-colour-reverse	reverse video (1024) in WITH COLOR of DISPLAY WINDOW: whether it is REVERSED, which also erases the window, or what else it does to a window
+screens	USC031	MF	no	unspecified.screens.adis-buffer-other-field	Backspace or Delete taking back a character which went into the restore or overflow buffer of Adis before the cursor came into the field: whether moving to another field empties these buffers
+screens	USC032	MF	no	unspecified.screens.adis-buffer-earlier-accept	Backspace or Delete with an empty restore or overflow buffer of Adis after an earlier ACCEPT left characters in it: whether the end of an ACCEPT empties these buffers
+screens	USC033	MF	no	unspecified.screens.adis-cleared-number	Backspace taking back from the restore buffer of Adis what Clear to End of Field or Clear Field took from a numeric field with zero suppression, or more than digits: which characters these put there
+screens	USC034	MF	no	unspecified.screens.adis-lengthened-number	Backspace taking back, at another place, a digit which made a numeric field with zero suppression one digit longer: what is put back for it
+screens	USC035	MF	no	unspecified.screens.adis-left-of-point	Backspace to the left of the decimal point of a numeric field with zero suppression, other than right after a digit was typed there
+screens	USC036	MF	no	unspecified.screens.window-colour-underline-blink	underline (8192) or blink (16384) in WITH COLOR of DISPLAY WINDOW: what they do to a window
+screens	USC037	MF	no	unspecified.screens.window-colour-white-background	a white background in WITH COLOR of DISPLAY WINDOW, which the page gives as 25 where the other backgrounds go up by 32
+screens	USC038	MF	no	unspecified.screens.clear-after-window	clearing a part of the screen other than by DISPLAY SPACES UPON CRT after the window syntax was used
+screens	USC039	MF	no	unspecified.screens.control-character	DISPLAY on the screen of a character below 32 which clears nothing
+screens	USC040	MF	no	unspecified.screens.cursor-in-no-field	a place of CURSOR in no field of the ACCEPT: the next field, or the first one
+screens	USC041	MF	no	unspecified.screens.status-after-last-field	CRT STATUS after an ACCEPT which ended by going on from its last field
+screens	USC042	MF	no	unspecified.screens.window-without-position	ACCEPT or DISPLAY without a position in a window of the window syntax
+screens	USC043	MF	no	unspecified.screens.reversed-intensity	HIGHLIGHT, LOWLIGHT or a colour from 8 on, of a statement or of the window, in a window with REVERSED: whether the intensity goes with the foreground
+screens	USC044	MF	no	unspecified.screens.window-past-edge	a window of DISPLAY WINDOW which goes past the edge of the screen
+screens	USC045	MF	no	unspecified.screens.close-earlier-window	CLOSE WINDOW of a window which is not the last open one: what is shown then of the windows made after it
+screens	USC046	MF	no	unspecified.screens.reversed-reverse-video	REVERSE-VIDEO in a window with REVERSED: whether it exchanges the colours back
+screens	USC047	MF	no	unspecified.screens.accept-escape-sequences	ACCEPT of fields on the screen for a source in ISO-2022-JP, whose escape sequences are bytes of the items: where the cursor goes over one and what typing over one does
+screens	USC048	MF	no	unspecified.screens.two-times	two phrases which give a time in one ACCEPT, TIME-OUT twice or TIME-OUT and BEFORE TIME: which one counts
+screens	USC049	MF	no	unspecified.screens.time-out-status	CRT STATUS after an ACCEPT which ended by TIME-OUT: which values it gets
+screens	USC050	MF	no	unspecified.screens.time-out-other-key	a key which enters no character, in an ACCEPT with TIME-OUT whose time starts again by X"AF": whether it starts the time again
+screens	USC051	MF	yes	unspecified.screens.group-bell-erase-blank-line	BELL, ERASE or BLANK LINE at a group of the Screen Section: whether it is an error, counts for each item in the group, or once for the group
+screens	USC052	MF	yes	unspecified.screens.group-sign	SIGN at a group of the Screen Section: whether it is an error, or counts for the items with S in the group
+source	USR001	SOURCE	yes	unspecified.source.mixed-line-endings	a source, copybook or member of a dialect of Micro Focus, in a format other than TERMINAL, whose lines end in CR LF and in LF, or with a CR which ends no line as the others end
+source	USR002	SOURCE	yes	unspecified.source.mixed-line-endings-other	a source, copybook or member of a dialect neither of Micro Focus nor of GnuCOBOL whose lines end in CR LF and in LF, or with a CR which ends no line
+source	USR003	MF	yes	unspecified.source.basis-relative-literal	the folder in which the file of a BASIS statement is looked for, which its literal names without a folder or with a relative one
+source	USR004	MF	yes	unspecified.source.basis-text-name	the file which the text-name of a BASIS statement names
+source	USR005	MF	yes	unspecified.source.basis-number-not-in-subject	an INSERT or DELETE of the BASIS mechanism whose sequence number, or every number of whose range, no line of the subject program has
+source	USR006	MF	no	unspecified.source.basis-subject-out-of-order	a subject program which INSERT or DELETE edit, a line of which has no number of six digits in columns 1 to 6, or a number not above that of the line before
+source	USR007	MF	yes	unspecified.source.basis-lines-before-edit	lines of an edit control file between its BASIS statement and its first INSERT or DELETE
+source	USR008	MF	yes	unspecified.source.basis-with-other-preprocessor	PREPROCESS(BASIS) from outside the source together with another preprocessor
+source	USR009	MF	no	unspecified.source.basis-sequence-error	what the compiler makes of an edit control file whose sequence numbers in INSERT and DELETE are not in ascending order, after its message COBCH0019
+source	USR010	MF	yes	unspecified.source.basis-without-statement	a source compiled with PREPROCESS(BASIS) whose first line is no BASIS statement
+source	USR011	MF	no	unspecified.source.second-else-of-if	a second $ELSE of one $IF
+source	USR013	SQL	yes	unspecified.source.replace-in-exec-sql	REPLACE of text in EXEC SQL with Pro*COBOL
+source	USR014	MF	no	unspecified.source.quotient-of-directive	a quotient which is no integer in a calculation of >>DEFINE, >>IF or >>EVALUATE
+sql	USQ001	SQL	no	unspecified.sql.lob-write-polling-not-ended	LOB WRITE ONE or FIRST while a WRITE by polling is not ended by LAST
+sql	USQ002	SQL	no	unspecified.sql.lob-write-next-without-first	LOB WRITE NEXT or LAST without a WRITE FIRST before it
+sql	USQ003	SQL	no	unspecified.sql.lob-write-next-with-offset	LOB WRITE NEXT or LAST with an offset, whose data follow those of the WRITE before
+sql	USQ004	SQL	no	unspecified.sql.lob-allocated-changed	a LOB statement which changes the empty LOB that ALLOCATE gave, which is of no table
+sql	USQ005	SQL	no	unspecified.sql.lob-disable-buffering-unflushed	DISABLE BUFFERING of a LOB whose writes through the buffers are not flushed
+sql	USQ006	ORACLE	no	unspecified.sql.bfile-opened-twice	LOB OPEN of a BFILE which its locator opened already
+sql	USQ007	ORACLE	no	unspecified.sql.lob-opened-twice	LOB OPEN of an internal LOB which is open already
+sql	USQ008	ORACLE	no	unspecified.sql.bfile-not-opened	a LOB statement which reads a BFILE that its locator did not open
+sql	USQ017	SQL	no	unspecified.sql.ora-01405-text	the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 25
+sql	USQ028	SQL	no	unspecified.sql.oraca-text-not-parsed	the text which the ORACA saves after a statement which Oracle may not parse, such as CLOSE or DESCRIBE
+sql	USQ029	IBM	no	unspecified.sql.db2-cursor-rows	SQLERRD(1) and SQLERRD(2) after the last row of a Db2 cursor which is neither INSENSITIVE nor SENSITIVE STATIC
+sql	USQ030	SQL	no	unspecified.sql.describe-name-too-long	a name longer than its buffer, which DESCRIBE puts into an SQLDA of Oracle dynamic SQL method 4
+sql	USQ031	SQL	no	unspecified.sql.bind-variables-over-sqldnum	a statement with more bind variables than SQLDNUM of its SQLDA of method 4
+sql	USQ032	SQL	no	unspecified.sql.sqlerrd-after-null-without-indicator	SQLERRD after a NULL for a host variable without an indicator ends a statement with ORA-01405
+sql	USQ033	MF	no	unspecified.sql.openesql-picx-from-binary	a PIC X host variable which is not SQL TYPE IS BINARY and gets a binary column, without PICXBINARY
+sql	USQ034	SQL	no	unspecified.sql.block-after-ora-01405	the other host variables of a PL/SQL block when a NULL for one without an indicator ends it with ORA-01405
+sql	USQ035	SQL	no	unspecified.sql.sqlerrd3-after-sql-02112	SQLERRD(3) after SQL-02112 of SELECT INTO host tables
+sql	USQ037	SQL	no	unspecified.sql.set-descriptor-value-out-of-range	SET DESCRIPTOR VALUE n where n is not from 1 to the COUNT of the descriptor
+sql	USQ038	SQL	no	unspecified.sql.returned-length-fixed-character	RETURNED_LENGTH or RETURNED_OCTET_LENGTH of an ANSI descriptor item where the database gave no length
+sql	USQ039	SQL	no	unspecified.sql.ansi-type-cobol-datatype	the COBOL datatype which an ANSI type code of Table 10-1 without a COBOL datatype is for
+sql	USQ041	SQL	no	unspecified.sql.bind-variables-over-count	a statement with more bind variables than the COUNT of its ANSI descriptor
+sql	USQ043	SQL	no	unspecified.sql.describe-input-returning	DESCRIBE INPUT of a statement with RETURNING ... INTO
+sql	USQ044	MF	no	unspecified.sql.openesql-execute-immediate-for	FOR with EXECUTE IMMEDIATE of OpenESQL
+sql	USQ046	MF	no	unspecified.sql.openesql-fetch-previous	FETCH PREVIOUS of OpenESQL, which its page has beside PRIOR
+sql	USQ047	MF	no	unspecified.sql.openesql-gen-hv-table-in-group	a group host variable with a table in a group in it, under GEN-HV-FROM-GROUP
+sql	USQ051	ORACLE	no	unspecified.sql.block-charf-longer	a block of PL/SQL which gives a CHARF host variable, or an element of a host table of CHARF, a value longer than its bytes, bound as a CHAR of them
+sql	USQ052	SQL	yes	unspecified.sql.tab-in-sql-line	whether Pro*COBOL pads a tab in a literal of EXEC SQL with spaces, and which stop a tab of its line has where SOURCETABSTOP of Micro Focus gives another one than that of 8 columns
+sql	USQ053	SQL	no	unspecified.sql.var-length-field-big-endian	the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL "SQLADR" of Oracle dynamic SQL Method 4, or an indicator whose address that CALL puts into SELDI or BNDDI, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5
+sql	USQ054	SQL	yes	unspecified.sql.var-varying-group-shape	a group host variable of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is not two items, a binary length item of the 2 or 4 bytes of the length field in the order of the machine and the text
+sql	USQ055	MF	yes	unspecified.sql.openesql-run-ends-in-transaction	the end of a run of OpenESQL through ODBC without AUTOCOMMIT, with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back
+sql	USQ056	ORACLE	no	unspecified.sql.block-text-bind-cut	a block of PL/SQL which gives a text bind variable a value longer than the bind of the client (8191 characters of the set of NLS_LANG), with NLS_LANG in another character set than the database
+sql	USQ057	SQL	yes	unspecified.sql.sqlerrd-reserved	SQLERRD(1), (2), (4) or (6) of the SQLCA of Pro*COBOL, or SQLERRD with a subscript which is not a number, which a program looks at; the guides reserve them for future use and do not say what SQLLIB leaves there
+sql	USQ058	MF	yes	unspecified.sql.openesql-connect-reset-in-transaction	DISCONNECT or CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes which no COMMIT or ROLLBACK ended; Cobaltite rolls them back
+sql	USQ059	MF	yes	unspecified.sql.openesql-connection-error-text	the text in SQLERRMC of OpenESQL after SQLCODE -19701 ("NULL connection name" or "Connection name not found") or -19702 ("Connection name not found" or "Attempt to close non-existent connection")
+sql	USQ060	ORACLE	no	unspecified.sql.lob-read-only-written	LOB COPY or LOAD FROM FILE of more than 0 into a LOB of a table opened READ ONLY
+sql	USQ061	ORACLE	no	unspecified.sql.lob-row-not-locked	LOB COPY or LOAD FROM FILE of more than 0 into a LOB of a table whose row the statement which got it did not lock
+sql	USQ062	ORACLE	no	unspecified.sql.lob-temporary-read-only-written	LOB COPY or LOAD FROM FILE of more than 0 into a temporary LOB opened READ ONLY
+sql	USQ063	MF	yes	unspecified.sql.openesql-execute-of-a-query	EXECUTE of OpenESQL through ODBC of a prepared statement which returns a result set, where the pages say that only statements which do not return results can be executed so
+sql	USQ064	MF	yes	unspecified.sql.openesql-dynamic-text-not-allowed	dynamic SQL of OpenESQL, through ODBC or with the answer `other-sql`, with what the pages say it cannot have: a text of PREPARE with SELECT INTO, a host variable or a comment, one of EXECUTE IMMEDIATE with SELECT INTO, a host variable or a parameter marker, and EXECUTE or OPEN of a prepared statement with another number of host variables in USING than it has parameter markers
+sql	USQ065	MF	no	unspecified.sql.openesql-prepared-at-another-connection	EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement
+sql	USQ067	SQL	yes	unspecified.sql.statement-after-release	a statement which needs a session, after COMMIT or ROLLBACK ... RELEASE logged off its database and before CONNECT
+sql	USQ072	MF	yes	unspecified.sql.openesql-set-connection-unknown	SET CONNECTION of OpenESQL to a name of no connection, or a statement AT such a name, for which both -19701 and -19702 fit
+sql	USQ071	SQL	no	unspecified.sql.ansi-get-raw-type-differs	GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW into a host variable of another kind, or whose TYPE is another into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW
+sql	USQ070	SQL	no	unspecified.sql.raw-shorter-than-fixed-raw	a RAW, a text or a column of characters of fewer bytes than a fixed host variable of EXEC SQL VAR ... IS RAW or LONG RAW: what the rest of the host variable gets
+sql	USQ074	MF	yes	unspecified.sql.openesql-describe-type-open	DESCRIBE, DESCRIBE CURSOR or PREPARE INTO of OpenESQL through ODBC of a column whose SQLTYPE or SQLLEN the pages leave open: SQLLEN of BIGINT (the page gives "1, 2, 4, or 18"), of a date, a time and a timestamp, the SQLTYPE and SQLLEN of floating-point and long columns and of columns which the driver gives as Unicode, a column whose nullability the driver does not know, SQLNAME of an input parameter of DESCRIBE BIND VARIABLES FOR, and for DESCRIBE CURSOR the precision and the scale of a NUMERIC of PostgreSQL which has none declared, or of which the driver does not tell whether it has
+sql	USQ075	MF	yes	unspecified.sql.openesql-describe-datetime-default	DESCRIBE or PREPARE INTO of OpenESQL of a date, a time or a timestamp column when neither BEHAVIOR nor DESCRIBEDTCHAR or DESCRIBEDTREC is given: DESCRIBE and DESCRIBEDTREC give the records as the default, while BEHAVIOR=OPTIMIZED, the default of BEHAVIOR, sets DESCRIBEDTCHAR
+sql	USQ076	SQL	yes	unspecified.sql.parse-error-offset	SQLERRD(5) of Pro*COBOL, the offset of a parse error, which a program looks at after a statement which failed with a parse error in another text than the statement as the program has it (host variables sent as bind variables), after a statement which Oracle may not parse (CONNECT, FETCH, COMMIT, CLOSE, ...), or after an error for which the database gave no offset
+sql	USQ068	ORACLE	no	unspecified.sql.block-national-bind-cut	a block of PL/SQL which gives a national bind variable (PIC N) a value longer than the bind of the client (8191 characters of UTF-8, 32764 bytes), in any character set of NLS_LANG and of the database
+sql	USQ077	SQL	yes	unspecified.sql.closed-cursor-statement	FETCH of a cursor of Pro*COBOL which is not open (never opened, its OPEN failed, closed by CLOSE, or closed by COMMIT or ROLLBACK as the precompiler options have it), and CLOSE of one which was never opened or whose OPEN failed
+sql	USQ078	SQL	no	unspecified.sql.varraw-rest	the rest of the data of a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW (a PIC X(n) or a group of a length item and the data) after fewer bytes than it holds: what those bytes get; they are not known, and a program which uses them ends there (a compiled program and Java are refused at the statement)
+sql	USQ079	MF	yes	unspecified.sql.openesql-driver-option-choice	the option which SCROLL (of DECLARE CURSOR, RO_CURSOR or UPD_CURSOR) or OPTIMISTIC (of DECLARE CURSOR or UPD_CONCURRENCY) of OpenESQL through ODBC picks, where the driver supports more than one of those it picks from
+sql	USQ080	SQL	yes	unspecified.sql.ansi14-close-on-commit	whether COMMIT or ROLLBACK, with MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT, closed a cursor of Pro*COBOL which was open then and is neither FOR UPDATE nor of CURRENT OF, at the next OPEN, FETCH or CLOSE of it
+sql	USQ081	MF	no	unspecified.sql.openesql-cut-indicator	the indicator variable of a PIC X or binary host variable of OpenESQL which gets a text or binary value longer than itself, which is cut with SQLWARN1
+sql	USQ082	MF	no	unspecified.sql.openesql-cut-characters	a text of OpenESQL which is not ASCII and is longer than its PIC X host variable, where a character may not fit whole
+sql	USQ083	MF	no	unspecified.sql.openesql-cut-message	SQLERRMC of OpenESQL after a value which OpenESQL, not the driver, cut to fit its host variable (SQLSTATE 01004)
+sql	USQ084	MF	no	unspecified.sql.openesql-cut-and-other-warning	a statement of OpenESQL which cuts a value to fit its host variable, or gets a NULL without an indicator in a FETCH, and also gives another SQLCODE or warning, as +1, 21000 and SQLWARN4 of a SELECT INTO of more than one row
+sql	USQ085	MF	no	unspecified.sql.openesql-select-into-tables-more-rows	SELECT INTO host tables of OpenESQL which finds more rows than the elements it is for (the smaller of the size of the tables and FOR)
+sql	USQ086	MF	no	unspecified.sql.openesql-select-into-tables-fewer-rows	the SQLCODE and SQLSTATE of SELECT INTO host tables of OpenESQL which finds some rows, but fewer than the elements it is for
+sql	USQ087	MF	no	unspecified.sql.openesql-host-table-set-error	an INSERT, UPDATE or DELETE of OpenESQL with host tables whose execution for one set of elements fails while others ran: whether the other sets run, and SQLCODE and SQLERRD(3)
+sql	USQ088	MF	no	unspecified.sql.openesql-comp-1-out-of-range	a COMP-1 host variable of OpenESQL which gets a floating point column beyond the largest value of COMP-1
+sql	USQ089	MF	no	unspecified.sql.openesql-fetch-tables-fewer-rows	the SQLCODE of a FETCH into host tables of OpenESQL which gets some rows, but fewer than the elements it is for (the smaller of the size of the tables and FOR), at the end of the rows or by an error, and what the tables get then
+sql	USQ090	MF	no	unspecified.sql.openesql-open-host-tables	what a host table in USING of OPEN of OpenESQL does: for which of its elements the cursor is opened, and with which SQLCODE
+sql	USQ091	MF	no	unspecified.sql.openesql-set-host-option	what the host variable of SET :h = OPTION (DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE, with a value) of OpenESQL gets, and whether the option is set
+sql	USQ092	MF	no	unspecified.sql.openesql-get-diagnostics	what GET DIAGNOSTICS of OpenESQL gives where its page does not say it: without a statement before it, ROW_COUNT after a statement which failed or is not INSERT, UPDATE, DELETE or FETCH, the number and the contents of the records where SQLCODE is not that of a record of the driver, a record which there is not; and whether WHENEVER acts after it on the SQLCODE of the statement before it
+sql	USQ093	SQL	no	unspecified.sql.ansi-returned-octet-length-national	GET DESCRIPTOR ... RETURNED_OCTET_LENGTH of an ANSI item with NATIONAL_CHARACTER 2 and no DATA: in the bytes of which character set it is
+sql	USQ094	MF	yes	unspecified.sql.openesql-diagnostics-message	which message MESSAGE_TEXT of GET DIAGNOSTICS of OpenESQL gives for the one record of a statement which ended well
+sql	USQ095	SQL	yes	unspecified.sql.method4-indicator-not-2-bytes	what an indicator of Oracle dynamic SQL Method 4, whose address CALL "SQLADR" puts into SELDI or BNDDI, gets or gives when it is a number which is not a signed binary of 2 bytes, such as SEL-DI PIC S9(9) COMP, or an unsigned PIC 9(4) COMP
+sql	USQ096	SQL	yes	unspecified.sql.block-varchar-short-length	what a VARCHAR host variable, or another one with a length field, gets from a block of PL/SQL or CALL (INTO too) which gives it a value longer than its length field was before the statement, but not longer than its declared length
+sql	USQ097	SQL	yes	unspecified.sql.integer-beyond-picture	what a program finds in a COMP, BINARY or COMP-4 host variable, indicator or length field of Pro*COBOL, whose numbers COBOL cuts to its PICTURE (TRUNC(STD); TRUNC"ANSI" of Micro Focus), after Oracle put a number there which its bytes hold but its PICTURE does not, such as 10000 to 32767 in PIC S9(4) COMP
+sql	USQ098	MF	yes	unspecified.sql.openesql-set-option-scope	whether SET OPTION DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP or DETECTDATE of OpenESQL is for the statements of its source file, as the directives of the same names are, or for those of the whole run unit
+sql	USQ099	MF	yes	unspecified.sql.openesql-set-option-default	which format SET OPTION DATE DEFAULT or TIME DEFAULT of OpenESQL sets where the directive DATE or TIME gives another than ODBC: that of the directive or ODBC, the default of the directive
+sql	USQ100	MF	no	unspecified.sql.openesql-set-option-time-external	which format SET OPTION TIME EXTERNAL of OpenESQL sets
+sql	USQ101	MF	yes	unspecified.sql.openesql-diagnostics-no-row	what ROW_NUMBER, DB2_ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS of OpenESQL give for a record which is of no row or no column, or for which the driver does not know them
+sql	USQ102	MF	no	unspecified.sql.openesql-client-given-twice	which name of the application or the workstation is passed to the data source by a CONNECT of OpenESQL whose connection string has one, after SET OPTION APPLICATION or HOST
+sql	USQ103	MF	yes	unspecified.sql.openesql-for-none	the SQLCODE, SQLSTATE and SQLERRD(3) of a statement of OpenESQL with FOR of 0 or less, which processes no rows
+sql	USQ110	MF	no	unspecified.sql.openesql-level-49-bytes	whether a static statement of OpenESQL without ALLOWNULLCHAR sends a group of two items at level 49 whose bytes are no text, or which is for a binary column, as a VARCHAR or as a VARBINARY
+sql	USQ111	MF	no	unspecified.sql.openesql-init-later-start	what the connection is when a program with INIT of OpenESQL starts after a statement of EXEC SQL was executed, or has ENTRY
+sql	USQ112	MF	no	unspecified.sql.openesql-call-result-set-without-cursor	what a program gets when a stored procedure gives a result set to a CALL or EXECSP of OpenESQL without a cursor
+sql	USQ113	MF	yes	unspecified.sql.openesql-level-49-unknown-parameter	whether dynamic SQL, or a static statement with ALLOWNULLCHAR, of OpenESQL sends a group of two items at level 49 whose bytes are text, with a backslash or a character which is not ASCII, as a VARCHAR or as a VARBINARY where the driver does not tell whether the parameter is a binary one
+sql	USQ114	MF	no	unspecified.sql.openesql-close-of-call-not-one-row	what the host variables of the return value and the output parameters of a stored procedure of OpenESQL get at CLOSE of the cursor of its call when it gives no row, or more than one, for them, as a function of PostgreSQL which returns a set
+sql	USQ115	SQL	yes	unspecified.sql.sqlwarn-in-doubt	single flags of SQLWARN of Pro*COBOL: SQLWARN4 and SQLWARN5 after an UPDATE or DELETE without WHERE, executed or prepared, from 8.1 on; SQLWARN2 after an INSERT, UPDATE, DELETE, MERGE, CREATE TABLE ... AS SELECT or CREATE MATERIALIZED VIEW with a group function, and in Java after rows with a group function which come through DBMS_SQL; SQLWARN2 and SQLWARN5 after a warning of the database with the release 8.0; SQLWARN5 and SQLSTATE after a block which compiled an object with errors; and SQLWARN0 with any of them
+sql	USQ116	SQL	no	unspecified.sql.fewer-columns-than-host-variables	what a SELECT INTO or FETCH of Pro*COBOL with more host variables than the query has columns does
+sql	USQ117	SQL	no	unspecified.sql.fetch-after-number-too-large	which row a FETCH of Pro*COBOL gets after one which ended at a row whose number its host variable cannot hold or whose text is no number for it
+sql	USQ118	SQL	yes	unspecified.sql.sqlerrd3-after-failure	SQLERRD(3) of Pro*COBOL after a statement which failed, but for the rows before an error in a table operation
+sql	USQ119	SQL	yes	unspecified.sql.sqlerrd3-rows-not-told	SQLERRD(3) of Pro*COBOL after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, which can process rows
+sql	USQ120	ORACLE	no	unspecified.sql.compile-warning-of-other-statement	SQLWARN and SQLSTATE of Pro*COBOL after a statement which the database ends with the warning ORA-24344, "success with compilation error", and which is no static EXEC SQL CREATE of a procedure, function, package or package body: CREATE TYPE, TYPE BODY and TRIGGER, CREATE FORCE VIEW, ALTER ... COMPILE, and any text of EXECUTE IMMEDIATE or PREPARE
+sql	USQ121	SQL	yes	unspecified.sql.row-error-of-rows-fetched-ahead	at which statement a program of Pro*COBOL gets the error of a row where rows are fetched ahead and how many is not told: with a scrollable cursor, with MEMFORPREFETCH other than 0, and with a cursor from which FETCH statements for one row and FETCH statements for host tables take rows, or no FETCH of the program does
+sql	USQ122	ORACLE	no	unspecified.sql.data-definition-executed-again	a second EXECUTE of Pro*COBOL, or OPEN of a cursor, of a data definition statement which PREPARE executed, or the first one after a COMMIT or ROLLBACK with MODE=ANSI, without another PREPARE between: whether the statement is executed again
+sql	USQ123	SQL	no	unspecified.sql.using-of-another-number	a statement of dynamic SQL whose USING has another number of host variables than it has place-holders, or which has place-holders and no USING: which error the program gets
+sql	USQ124	SQL	yes	unspecified.sql.get-descriptor-above-max	GET DESCRIPTOR ... VALUE n of Pro*COBOL with n above the WITH MAX of the descriptor: whether it ends with SQL-02147 or with "no data found"
+sql	USQ125	SQL	yes	unspecified.sql.host-variable-for-two-place-holders	the value of a host variable which USING of Pro*COBOL gives for more than one place-holder of a dynamic block, where the block gives two of them different values
+sql	USQ126	ORACLE	yes	unspecified.sql.prepared-at-another-connection	EXECUTE or DESCRIBE of a statement of Pro*COBOL, or OPEN of a cursor for it, at another connection than that of its PREPARE, as after a change of the host variable of AT in DECLARE STATEMENT or DECLARE CURSOR
+sql	USQ127	ORACLE	yes	unspecified.sql.prepared-before-commit-mode-ansi	EXECUTE or DESCRIBE of a statement of Pro*COBOL which is no query, or OPEN of a cursor for it, after its PREPARE and the end of a transaction at its connection, without another PREPARE, with MODE=ANSI
+sql	USQ128	SQL	yes	unspecified.sql.decimal-of-sqlda-with-more-decimals	what a DECIMAL (7) of an SQLDA of Pro*COBOL Method 4 gets for a number with more decimals than its format has: the number rounded, or cut, at the scale of the format
+sql	USQ129	ORACLE	yes	unspecified.sql.prepared-executed-release-cursor	EXECUTE or DESCRIBE of a prepared statement of Pro*COBOL, or OPEN of a cursor for it, which was executed with RELEASE_CURSOR=YES after its PREPARE, or whose cursor was opened with it and closed, without another PREPARE
+sql	USQ133	ORACLE	yes	unspecified.sql.execute-of-a-query	EXECUTE or EXECUTE IMMEDIATE of Pro*COBOL whose statement is a query, which the guides say it must not be
+sql	USQ134	ORACLE	yes	unspecified.sql.execute-using-tables-and-items	EXECUTE of Pro*COBOL whose USING has host tables beside host variables which are none, without ARRAYLEN ... EXECUTE
+sql	USQ135	MF	yes	unspecified.sql.openesql-record-fraction	of how many digits the fraction of a second is which the item -FRAC of SQL TYPE IS TIMESTAMP-RECORD or TIMESTAMP-OFFSET-RECORD of OpenESQL gets, where it is not 0
+sql	USQ136	MF	yes	unspecified.sql.openesql-record-offset-minutes	whether the item -TZ-MIN of SQL TYPE IS TIMESTAMP-OFFSET-RECORD of OpenESQL gets the minutes of an offset before UTC, as -02:30, with a sign
+sql	USQ137	ORACLE	yes	unspecified.sql.group-outside-select-and-insert	a group as a host variable of Pro*COBOL in INTO of RETURNING, in VALUES of MERGE, or in a statement of a block of PL/SQL
+sql	USQ138	ORACLE	yes	unspecified.sql.for-of-zero	which SQLCODE, SQLSTATE and SQLERRD(3) a statement of Pro*COBOL gets which is not executed because its FOR is 0, or below 0 in the release 8.0
+sql	USQ139	ORACLE	yes	unspecified.sql.one-indicator-table-for-a-table-of-groups	a row of a table of groups of Pro*COBOL with one elementary table of indicators, whose indicator is -1 when the row is sent, or whose columns give different indicators
+sql	USQ140	ORACLE	yes	unspecified.sql.host-variable-goes-on-in-copy	a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it
+sql	USQ141	ORACLE	yes	unspecified.sql.comp5-of-entry-partly-in-copy	whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PICTURE, as a part is in a COPY; also the length of an item with VARYING
+sql	USQ130	MF	no	unspecified.sql.openesql-no-current-connection	a statement of OpenESQL without AT after the current connection ended while others are open: which connection is current then, if any, and which SQLCODE the statement gets
+sql	USQ131	MF	no	unspecified.sql.openesql-prepared-before-disconnect	EXECUTE or DESCRIBE of a statement of OpenESQL whose connection ended after its PREPARE, or OPEN of a cursor for it, after a new CONNECT and without another PREPARE
