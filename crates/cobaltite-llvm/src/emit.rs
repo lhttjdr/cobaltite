@@ -581,7 +581,7 @@ impl<'a> Gen<'a> {
         if self.first_starts && !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
-        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)) {
+        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)).chain(cobaltite_ir::externals::refused_records(programs)) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);

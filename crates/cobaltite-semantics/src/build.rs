@@ -470,7 +470,7 @@ impl Program {
 
     /// [MF] "In the same source element, the externalized name of the subject of the entry that includes the EXTERNAL clause must
     /// not be the same as the externalized name of any other entry that includes the EXTERNAL clause" (HRLHLHPDF409 of Enterprise
-    /// Developer 2.1). A contained program is a source element of its own. Capitals do not count, as for the storage.
+    /// Developer 2.1). A contained program is a source element of its own. The letters of a literal count, as for the storage (HRLHLHCLANU005).
     fn external_names_differ(&mut self) {
         if !self.settings.external_names_differ() {
             return;
@@ -482,11 +482,11 @@ impl Program {
         let mut first: HashMap<String, (String, bool, bool)> = HashMap::new();
         let mut twice = Vec::new();
         for (entry, name, name_node) in of_files.chain(of_items) {
-            let Some(external) = crate::calls::external_name(entry, name) else { continue };
+            let Some(external) = crate::calls::external_name(&self.settings, entry, name) else { continue };
             let whole = whole_word_of(name_node);
             let (is_cut, by_literal) = (whole.is_some(), first_below(entry, "externalClause").is_some_and(|c| first_below(&c, "literal").is_some()));
             let name = whole.unwrap_or_else(|| name.to_string());
-            match first.get(&external.to_ascii_uppercase()) {
+            match first.get(&external) {
                 Some((other, other_is_cut, other_by_literal)) => {
                     let by_cut = (is_cut || *other_is_cut) && !by_literal && !other_by_literal && !name.eq_ignore_ascii_case(other);
                     let reason = if by_cut { format!(", as IDENTIFIERLEN\"{}\" cuts their names (GUID-E0DE015B)", self.settings.identifier_length.unwrap_or_default()) } else { String::new() };
@@ -494,7 +494,7 @@ impl Program {
                         "{name} has the external name {external}, as {other} has{reason}, but those of a program have to differ (HRLHLHPDF409)"
                     )));
                 }
-                None => _ = first.insert(external.to_ascii_uppercase(), (name, is_cut, by_literal)),
+                None => _ = first.insert(external, (name, is_cut, by_literal)),
             }
         }
         for (entry, text) in twice {

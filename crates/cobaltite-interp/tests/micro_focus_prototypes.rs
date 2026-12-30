@@ -1195,8 +1195,9 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(all, blocks(include_str!("../../../docs/zh/using/calls.md")));
     assert_eq!(all, blocks(include_str!("../../../docs/ja/using/calls.md")));
     // The sources in fixed format, without the columns before the text.
-    // LOOKS is in free format, and has its test in `the_guide` of crates/cobaltite-java/tests/looks.rs.
-    let of_page = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).filter(|b| !b.contains("program-id. LOOKS."));
+    // LOOKS is in free format, and has its test in `the_guide` of crates/cobaltite-java/tests/looks.rs; so is the one on the letters after
+    // AS, DAT-750 of cobaltite-cli.
+    let of_page = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).filter(|b| !b.contains("program-id. LOOKS.") && !b.starts_with("IDENTIFICATION"));
     let sources: Vec<String> = of_page.map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
     // The last one is in `address_beside_parameters.rs` of cobaltite-cli.
     let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..] else { panic!("{} sources", sources.len()) };
@@ -1222,8 +1223,8 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     assert_eq!(shown(lowered(&[&redefined.replacen("USING NAME-IN NAME-2", "USING NAME-IN", 1).replacen("DISPLAY NAME-IN", "DISPLAY NAME-2", 1)], &[])), "Anna \n");
     // Also where control never reaches the CALL.
     refused_at(&[&twice.replacen("    CALL \"GREET\"", "    STOP RUN\n    CALL \"GREET\"", 1)], "", of_twice, "UCA066");
-    // The messages, up to the text of the registry.
-    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    // The messages, up to the text of the registry. That of a rule file without a rule is tested in `data_cases.rs` of cobaltite-cli.
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ") && !b.starts_with("there is no rule for")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
     let [of_class, of_several, of_program, of_text, of_nested, of_level_12, of_level_21, ..] = messages[..] else { panic!("{messages:?}") };
 
     let getpet = |class: &str| {

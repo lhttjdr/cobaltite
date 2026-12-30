@@ -2098,11 +2098,22 @@ pub fn wanted_letters(p: &Program, call: &Call, name: &str) -> Option<String> {
 }
 
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
-/// literal of AS or BY as it is written, or its own name in capitals (HRLHLHPDF409).
-pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {
+/// characters of the literal of AS or BY, or its own name in capitals (HRLHLHPDF409, HRLHLHCLANU005). Where capitals and small letters are
+/// the same (`run.external-record-names`), all of it is in capitals. A literal whose characters are not known here has its text.
+pub fn external_name(settings: &Settings, entry: &Rc<Tree>, name: &str) -> Option<String> {
     let clause = first_below(entry, "externalClause")?;
-    let literal = first_below(&clause, "literal").and_then(|l| as_written(&text_of(&l)));
-    Some(literal.unwrap_or_else(|| name.to_uppercase()))
+    let Some(literal) = first_below(&clause, "literal") else { return Some(name.to_uppercase()) };
+    // Each part of "re" & "c" is a node of its own, all but the first in a node with the operator.
+    let of_node = |n: &Rc<Tree>| match n.is_node_named("concatenatedLiteral") {
+        true => n.children().iter().find(|c| c.is_node()).map(|c| text_of(c)),
+        false => Some(text_of(n)),
+    };
+    let joined: Option<String> = match literal.has_child("concatenatedLiteral") {
+        true => literal.children().iter().filter(|c| c.is_node()).map(|n| characters_of(settings, &of_node(n)?)).collect(),
+        false => characters_of(settings, &text_of(&literal)),
+    };
+    let external = joined.unwrap_or_else(|| text_of(&literal).trim().to_string());
+    Some(if settings.rules.run.external_records_have_case == Some(true) { external } else { external.to_uppercase() })
 }
 
 /// What is done with the arguments of each call in each program of a model,

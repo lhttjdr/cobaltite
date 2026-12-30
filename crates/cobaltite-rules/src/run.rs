@@ -787,11 +787,14 @@ const SELDOM_NEEDED: Run = Run {
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     markup_is_gnucobol: Some(false),
+    all_suppressed_is_null: Some(false),
     screens: Some(Screens::None),
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
+    // Asked for by a record with a literal after AS or BY.
+    external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
@@ -1143,6 +1146,8 @@ run_rules! {
     /// JSON GENERATE and XML GENERATE write, and are refused, as with cobc 3.2, which has no JSON PARSE and XML PARSE.
     /// Otherwise all four are as IBM has them; where Micro Focus differs, the lowered statement has it.
     markup_is_gnucobol: bool = "json-and-xml", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    /// JSON GENERATE writes null for the outermost group if SUPPRESS leaves out everything in it. Otherwise an empty object.
+    all_suppressed_is_null: bool = "json-all-suppressed", |v| choice(v, &[("empty-object", false), ("null", true)]);
     /// The figurative constant QUOTE is an apostrophe. Otherwise a quotation mark.
     quote_is_apostrophe: bool = "quote", |v| choice(v, &[("quotation-mark", false), ("apostrophe", true)]);
     /// Day 1 of FUNCTION INTEGER-OF-DATE and others is 15 October 1582. Otherwise 1 January
@@ -1215,6 +1220,9 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+    /// EXTERNAL records are the same only if the letters of their external names are: the literal of AS or BY as it is written,
+    /// or the name of the record in capitals. Otherwise capitals and small letters are the same in both.
+    external_records_have_case: bool = "external-record-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     by_value: ByValue = "by-value", |v| {
         choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea), ("giving-by-reference", ByValue::GivingByReference)])
     };
@@ -1367,8 +1375,8 @@ run_rules! {
     /// a program further in. Otherwise the one further in comes first.
     finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
 
-    /// The names of EXTERNAL files are the same only if their case is. That of
-    /// other EXTERNAL data never matters.
+    /// The names of EXTERNAL files are the same only if their case is. For
+    /// EXTERNAL records there is `external-record-names`.
     external_files_have_case: bool = "files.external-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.

@@ -1211,7 +1211,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
     - `UXJ039`、`UXJ040`：对指示项的 `NAME` 和 `SUPPRESS` 没有作用。
     - `UXJ041`、`UXJ042`：文本中指示项的名字视为没有对应数据项的名字，`JSON-STATUS` 为 2。
     - 任何级别都不接受 `UXJ036` 和 `UXJ037`（`JSON PARSE` 中相互矛盾的短语）以及 `UXJ038`（对有名字的表使用下标 `ALL`）。
-  - `UXJ007`、`UXJ026` 和 `UXJ031` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。使用 `NOODOSLIDE` 且表之后还有内容时，表当前没有的出现的空间属于组项（HRLHLHPDF40F），所以位于其中的数据项与组项重叠。
+  - `UXJ007`、`UXJ026` 和 `UXJ031` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），由规则 `run.json-all-suppressed` 给出。使用 `NOODOSLIDE` 且表之后还有内容时，表当前没有的出现的空间属于组项（HRLHLHPDF40F），所以位于其中的数据项与组项重叠。
 
 ## EXEC SQL 的点
 

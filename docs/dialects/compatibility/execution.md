@@ -741,8 +741,8 @@ these differences:
   - In other statements, such as `MOVE`, a group with `NOODOSLIDE` and items after the table has all occurrences ([who is affected](../../using/occurs-count.md)).
   - A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have now ends the run where an item follows the table: with `NOODOSLIDE` the group has all occurrences, so they overlap.
 - `JSON PARSE` refuses characters other than ASCII for an alphanumeric item when the program runs, as no page tells their code page there (`UXJ029`); `--unspecified UXJ029=unguaranteed` puts them in the encoding of the source.
-- `JSON GENERATE` refuses when the program runs: a `SUPPRESS` which leaves nothing, which
-  3.0 and 4.0 write as `null` and 5.0 on as `{}`; and characters other than ASCII in alphanumeric items, as
+- `JSON GENERATE` whose `SUPPRESS` leaves nothing of the outermost group writes an empty object for it, `{"G":{}}`, from 4.0 on (GUID-EA039140, bo4qNheOXKz7ZQdSPlaI1g of 12.0), and `{"G":null}` at 3.0 (GUID-EA039140 of 3.0). The rule is `run.json-all-suppressed`. A group below it of which nothing is left is left out in every version. [Example](../../using/json-null.md#a-group-of-which-suppress-leaves-nothing-micro-focus).
+- `JSON GENERATE` refuses when the program runs: characters other than ASCII in alphanumeric items, as
   no page says from which code page they become UTF-8. Before the program runs it refuses `COMP-1` and `COMP-2`, as
   Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
   Names other than ASCII in `NAME` are refused for the same reason as the

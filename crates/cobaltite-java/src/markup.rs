@@ -197,6 +197,7 @@ impl<'a> Maker<'a> {
             from: self.shape(&g.from),
             point: g.point,
             micro_focus: g.micro_focus,
+            all_suppressed_is_null: g.all_suppressed_is_null,
             unsettled: g.unsettled.clone(),
         }
     }

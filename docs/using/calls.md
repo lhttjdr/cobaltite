@@ -346,11 +346,70 @@ cobaltite java --dialect MF -o out MAIN.cbl
 
 ## Two EXTERNAL entries with one external name
 
-**The external names of the `EXTERNAL` records and files of a program have to differ (HRLHLHPDF409).** The external name is the literal after `AS` or `BY`, or else the name of the record or the file; capital and small letters are the same.
+**The external names of the `EXTERNAL` records and files of a program have to differ (HRLHLHPDF409).** The external name is the literal after `AS` or `BY`, as it is written, or else the name of the record or the file in capitals: [the letters of a literal count](#capital-and-small-letters-in-external-as).
 
 - **Who is affected:** a Micro Focus program with `01 R1 PIC X EXTERNAL AS "SHARED".` and `01 R2 PIC X EXTERNAL AS "SHARED".`, or with the same `EXTERNAL` record twice, as from a copybook copied twice. That ran before, and both had one storage. Now it is refused before the run: `R2 has the external name SHARED, as R1 has`.
 - **Remedy:** give one of them another name after `AS`, or take the second away. For two views of one storage write `01 R2 REDEFINES R1.`
 - Programs of their own, also one contained in the other, can have the same external name: that is how they share the record.
+
+## Capital and small letters in EXTERNAL AS
+
+**For Micro Focus, `EXTERNAL AS "rec"` and `EXTERNAL AS "REC"` are two records.** The literal is the external name "in a case-sensitive manner"; without a literal the name is folded to capitals (HRLHLHCLANU005). So `01 rec EXTERNAL.`, `01 REC EXTERNAL.` and `AS "REC"` are one record, and `AS "rec"` is another one.
+
+**Who is affected:** Micro Focus programs which share a record by names that differ only in their letters. Nothing tells it when they run: each program has a record of its own, which starts with spaces, or with the byte of `DEFAULTBYTE`.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+```
+
+| The programs have | Earlier builds | Now |
+| --- | --- | --- |
+| `AS "rec"` and `AS "REC"`, as here | one record: `S[a]`, `M[b]` | two: `S[ ]`, `M[a]` |
+| `01 REC EXTERNAL.` and `AS "rec"` | one record | two |
+| `AS "rec"` and `AS "REC"` in one program | refused | two records |
+| the same with two lengths | the `CALL` ended the run | two records |
+| an `EXTERNAL` file whose `ASSIGN` or `RECORD KEY` item, or another item of its description, has two such names | one file | the `CALL` ends the run: `what it is assigned to is not the same for the EXTERNAL file F`; `java` refuses with `the EXTERNAL file F, as its description is not the same in all programs` |
+| `AS X"41"` and the record `A`, in one program | one storage | refused before the run: `A has the external name A, as B has` |
+
+- **What to do:** write the literal with the same letters in all programs, here `AS "rec"` in both. They share one record again.
+- IBM and GnuCOBOL do not tell the letters apart, as before; cobc 3.2 does the same.
+- **Before Net Express 3.0 and Server Express 1.0** no page tells whether the letters count. Cobaltite has the same rule there.
+- **Programs of Micro Focus and of another dialect in one run** share a record if both rules say so, as with `AS "rec"` in both. `"REC"` in one and `"rec"` in the other is one record by one rule and two by the other: `run`, `compile` and `java` refuse it before anything runs, with `which are one by the rules of one of these programs and two by those of the other`. Earlier builds had one record there. Write the same letters in both.
+
+### A rule file without external-record-names
+
+**A rule file which extends no dialect needs `external-record-names` for an `EXTERNAL` record with a literal after `AS` or `BY`.** Such programs ran before; now they are refused before the run. `EXTERNAL` without a literal runs. The message has:
+
+```
+there is no rule for run.external-record-names
+```
+
+- **Remedy:** add the rule, or extend a dialect. `"same-case"` is for Micro Focus, `"any-case"` for all others:
+
+```toml
+[run]
+external-record-names = "same-case"
+```
 
 ## A program named by a literal with a prefix
 

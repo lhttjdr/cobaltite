@@ -611,6 +611,52 @@ fn sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf
     }
 }
 
+/// EXTERNAL records in a program of GnuCOBOL, P, and one of Micro Focus, Q, for which alone the letters of the literal count
+/// (HRLHLHCLANU005), called in both orders: `run`, the compiled program and Java do the same where both rules have one answer (DAT-771,
+/// 773), and refuse before anything runs where they have two (DAT-772).
+#[test]
+fn external_records_of_two_dialects_hrlhlhclanu005() {
+    let program = |name: &str, other: &str, entry: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 {entry}.\n    05 R PIC X.\nPROCEDURE DIVISION.\n    \
+             IF R = '{other}' DISPLAY '{name} SEES {other}' ELSE DISPLAY '{name} ALONE' END-IF\n    MOVE '{name}' TO R\n    GOBACK.\n"
+        )
+    };
+    let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"gc\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"mf\"\n";
+    let refusal = "which are one by the rules of one of these programs and two by those of the other, as only one of them tells capital and small letters apart";
+    let (rec, capitals, name, other) = ("G EXTERNAL AS \"rec\"", "G EXTERNAL AS \"REC\"", "REC EXTERNAL", "G EXTERNAL AS \"abc\"");
+    let sources = ["A.cbl", "P.cbl", "sub/Q.cbl"];
+    // Whether the two have one record; `None` where the rules do not agree.
+    let cases = [(rec, rec, Some(true)), (capitals, capitals, Some(true)), (name, name, Some(true)), (capitals, rec, None), (rec, capitals, None), (name, rec, None), (other, rec, Some(false))];
+    for (n, (of_gc, of_mf, is_one)) in cases.into_iter().enumerate() {
+        for [first, second] in [["P", "Q"], ["Q", "P"]] {
+            let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL '{first}'\n    CALL '{second}'\n    GOBACK.\n");
+            let files = [("A.cbl", main.as_str()), ("P.cbl", &program("P", "Q", of_gc)), ("sub/Q.cbl", &program("Q", "P", of_mf)), ("cobaltite.toml", settings)];
+            let f = Folder::new(&format!("external-letters-{n}-{first}"), &files);
+            let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
+            let made = compile_options().map(|options| f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat()));
+            if let Err(why) = &made {
+                eprintln!("Skipped: {why}.");
+            }
+            let Some(is_one) = is_one else {
+                let java = f.cobaltite(&[&["java", "--project", ".", "-o", "java"], &sources[..]].concat());
+                for o in [Some(ran), made.ok(), Some(java)].into_iter().flatten() {
+                    assert!(!o.status.success() && o.stdout.is_empty() && text(&o.stderr).contains(refusal), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+                }
+                continue;
+            };
+            let expected = format!("START\n{first} ALONE\n{second} {}\n", if is_one { format!("SEES {first}") } else { "ALONE".into() });
+            let compiled = made.ok().map(|made| {
+                assert!(made.status.success(), "{of_gc}, {of_mf}: {}", shown(&made));
+                f.output(&mut Command::new(f.0.join("program")))
+            });
+            for o in [Some(ran), compiled, Some(f.java(&sources, "M"))].into_iter().flatten() {
+                assert_eq!((o.status.code(), text(&o.stdout)), (Some(0), expected.clone()), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+            }
+        }
+    }
+}
+
 /// An EXTERNAL file which programs of Micro Focus and of GnuCOBOL share is one object, made with the rules of the first of them,
 /// and it asks by those: each program decides all that it can ask, by the policy of its own file. A.cbl and what is beside it are
 /// of GnuCOBOL, `sub/**` of Micro Focus. UFI030 at REWRITE in a program of Micro Focus of a file made by GnuCOBOL; UFI020 at CLOSE
