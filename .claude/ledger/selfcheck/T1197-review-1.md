@@ -15,3 +15,5 @@
 Codable: with 1 done, yes; with the nine states no (one state USC031 to USC035 and another not is not told). Size: one reading, one commit.
 Checked against their pages, right: 71 wrong today: 002 to 005, 011, 014, 016 to 018, 020, 024 to 026, 032 to 034, 037, 042, 043, 045 to 049, 051, 054 to 056, 058, 061, 068 to 071, 074, 075, 078, 079, 082, 087, 090, 091, 093 to 095, 098, 099, 133 to 137.
 Tests with old results: the two of BackTab; `undo_and_then_backspace` stays as it is with reading 1.
+
+**PM, 2026-12-30: neither point stops.** Both readings are taken (PROMPT: the last place is the first prompt character; Undo: the place where the cursor came into the field), told as a registered point whose default goes on with one warning after the run ("such a place was used"), refuse only when chosen; the guide says so. Points 2 to 8: as the review says; 7: the guide names the keys not yet handled, and Insert on UNIX is passed over instead of doing something else; 8: UNIX on, as T1218 (H1).

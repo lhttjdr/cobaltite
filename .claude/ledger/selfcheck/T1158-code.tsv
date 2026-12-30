@@ -29,3 +29,12 @@ control	external of a file: without the clause of the FD	DAT-847 beside DAT-846
 question	P5 forms of VALUE: figurative, ALL, NULL, FROM, VALUES ARE, level 78 as literal, no PICTURE, REDEFINES behind PICTURE, FILLER, no name	DAT-822 to 824; list `entry` in a_value_in_a_redefinition
 question	"a refusal stops programs which run right today": yes: the same VALUE in both places, and EXTERNAL at level 77 or with THREAD-LOCAL; the guide says so	docs/using/data-descriptions.md
 question	"a page is cited for a refusal: every condition of the sentence": the record of an EXTERNAL or GLOBAL FD without a name is in the sentence of HRLHLHPDF402 and is not refused yet	design/data-descriptions.md, "Not yet"
+# after review 1: C1 to C5, U1
+cause	the remedy was derived from the page alone and tried for one kind of item: each remedy is now decided by bytes and kind, and each branch has a case	fn in_place_of_value, fn unfit_external; crates/cobaltite-semantics/tests/forbidden.rs
+refusal	P11 (C1, C2) other kinds: COMP, COMP-1, COMP-3, pointer over characters: MOVE or SET; same bytes and description: VALUE there; all bytes with a value: none; partly: the item of A or MOVE	DAT-860 to 867, DAT-824; lists `entry`, `first`, `first, second` in a_value_in_a_redefinition
+refusal	P12 (C3) two faults: REDEFINES first; the words have all that lacks; no "give it to A" where A cannot have it (level, section, VALUE); nested groups with VALUE are all named	DAT-868, 869, 872, 873; an_external_clause_out_of_its_place, "Two faults"
+valid	P13 (C4) EXTERNAL in a method runs; VALUE in a redefinition in a method is refused; instance data: not yet	DAT-870, DAT-871; design/data-descriptions.md; docs/dialects/compatibility/README.md
+claim	C5 the probes hold the rows up to DAT-813	design/data-descriptions.md
+claim	U1 INITIALIZE TO VALUE used the VALUE of EXTERNAL and of LINKAGE redefinitions; at the start neither had it; without the VALUE the statement leaves the item (HRLHLHPDF90B)	~/.cobaltite/scratch-moved/T1158/try/init.cbl, init2.cbl, lv.cbl (old build, run); guide_on_data_descriptions (with_initialize); DAT-874
+control	is_covered, is_table, same bytes, is_alike (usage, sign, picture, JUSTIFIED, OCCURS), can_have (type, VALUE in it, no name)	one entry for each in the three lists of a_value_in_a_redefinition; type: ("01 T TYPEDEF…", MOVE); external: DAT-848
+question	a VALUE counts once and a MOVE at each CALL	DAT-875; docs/using/data-descriptions.md

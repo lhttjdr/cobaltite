@@ -29,9 +29,10 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
 
 - 2026-12-30 12:48 → 13:02 feasibility-checker
-- 2026-12-30 13:03 → (open) internal-designer
+- 2026-12-30 13:03 → 13:57 internal-designer (design of slice 1, 54 min)
 
 ## Log
+- 2026-12-30 13:57 internal-designer: design of slice 1 handed over: ba3906167 in t0048-call-reach, design/unknown-contents.md (CALL) and rows UKC-070 to 127, selfcheck/T0048-design.tsv (gate proof: whole), docs tests 11/11 on the commit. Departs from studies/T0048.md section 9 in one point: a parameter passed on is asked for at the CALL which passes it on, not by a reach through all programs. Two traps found: RETURNING loses its mark before the CALL (wrong result today with ON EXCEPTION), and LINK with a LENGTH behind the parameter.
 - 2026-12-30 13:02 feasibility-checker: **slice 1 PASS** with the rule of studies/T0048.md section 9; **slice 2 RETURN**: not before slice 3, as `refused_calls` would refuse valid programs before the run (`g/keepone`). Assumption 1 is refuted as written (the IR has no length, and a program called passes its parameter on), but one field and one function in cobaltite-ir give it to run, compiled and Java. Points P11 to P14 added.
 - 2026-12-30 12:44 task-investigator: study written, studies/T0048.md: one point of the brief closed, three open, one new (a valid CALL stops); 4 slices; slice 1 = what a CALL uses; points in selfcheck/T0048-points.md.
 

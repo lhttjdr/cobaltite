@@ -31,7 +31,7 @@ DLI-030	ssa-key	defect
 DLI-031	ssa-key	no-test
 DLI-032	ssa-2nd	defect
 DLI-033	ssa-ac; ssa-ak; ssa-aj; ssa-op; ssa-gl	defect
-DLI-034	ssa-ac; ssa-ak; ssa-aj; ssa-op; ssa-gl	no-test
+DLI-034	ssa; ssa-aj; ssa-gl	no-test
 DLI-035	ssa-hash	defect
 DLI-036	gets-all; gu-db	defect
 DLI-037	gu-db	defect
@@ -44,7 +44,7 @@ DLI-043	isrt-path	defect
 DLI-044	isrt-path	no-test
 DLI-045	isrt-aj	defect
 DLI-046	isrt-qual	no-test
-DLI-047	am-isrt; am-repl; am-dlet	no-test
+DLI-047	am-isrt; am-repl	no-test
 DLI-048	v1	no-test
 DLI-049	repl	defect
 DLI-050	repl	no-test
@@ -54,12 +54,12 @@ DLI-053	repl-n1	defect
 DLI-054	repl-nvar	defect
 DLI-055	repl-nlen	no-test
 DLI-056	repl-dj; dlet-dj	defect
-DLI-057	dlet	defect
-DLI-058	dlet	no-test
-DLI-059	dlet-first	defect
-DLI-060	dlet-second-unknown	no-test
-DLI-061	dlet-all	defect
-DLI-062	dlet-short	no-test
+DLI-057	dlet; dlet-g	defect
+DLI-058	dlet-first; dlet-second-unknown	defect
+DLI-059	dlet-all	defect
+DLI-060	dlet3; dlet-short	no-test
+DLI-061	aib-dlet	defect
+DLI-062	dlet-om	defect
 DLI-063	dlet-none	defect
 DLI-064	isrt-io; isrt-alt	defect
 DLI-065	isrt-io; isrt-ll	no-test
@@ -112,3 +112,22 @@ DLI-111	over	defect
 DLI-112	linkage	defect
 DLI-113	omitted	no-test
 DLI-114	accepted	no-test
+DLI-115	fn2	defect
+DLI-116	fn-xx; fn-xx-aib	no-test
+DLI-117	ssa4; ssa8; ssa-noparen; ssa-lock	defect
+DLI-118	ssa4-no; ssa-field; ssa-operator	no-test
+DLI-119	isrtio4; log5; isrtdb4; repl4	defect
+DLI-180	chkp4; chkpsym4; chkpmsg4; chng4; mod5	defect
+DLI-181	len2	defect
+DLI-182	gu-qc	no-test
+DLI-183	gn-qd	no-test
+DLI-184	gn-qe	no-test
+DLI-185	gu-al; gn-al	no-test
+DLI-186	gu-there	defect
+DLI-187	ll-0000; ll-0001; ll-0003; ll-000D; ll-0029	defect
+DLI-188	ll-am; ll-am-long	defect
+DLI-189	ll-next	defect
+DLI-190	ll-n-0000; ll-n-0001; ll-n-0029	defect
+DLI-191	ll-v-0001; ll-v-0029	defect
+DLI-192	aib-known7; aib-reason	no-test
+DLI-193	accepted SSA: u.cbl	no-test

@@ -2,7 +2,7 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -20,6 +20,18 @@ batch: 301
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 13:56 runtime-engineer: **handed in c9de6c91d**, on 28fa02412. No engine code changed. A reply to each point of selfcheck/T1127-unit-review-2.md:
+  - R1, C3: SHS-069 is the row of the refusal, "has CALL; do it in the program", compared in run, compile and Java, for Micro Focus (IBM refuses the function itself). "Function" is out of the list of section 4, and was never in the guide.
+  - R2: other-results.md, en, zh, ja: a row for 1b and one for 1a, each with before, now and what to do.
+  - R3: SHS-020 has GnuCOBOL, 101 the receiver behind the sender (BYTE-MODE-MOVE), 105 the pointer which nothing takes; 070 is cut to the routine which the table has.
+  - R4, C1: LINK and XCTL are out of the sentence of the guide; it says that they go on, and that an address given back leads to the item. SHS-132 LINK and 136 XCTL to itself go on, 133 the address (back.cbl) stops, also with the point accepted.
+  - R5: the whole table on c9de6c91d with --nocapture: 167 programs, green, nothing skipped.
+  - R6: head of the design. Words of the self-check: SHS-130 proves nothing there; SHS-124, 125 named for b7ad01d3f.
+  - C2: SHS-067 has `no` for compiled; LINK to itself is run and its refusal compared. XCTL runs compiled.
+  - C4: p. 327 in all titles but those with STRING or UNSTRING; the comment at the LINK test cites CICS TS 5.3, SC34-7402, p. 391.
+  - C5: NOTFOUND runs compiled; the copybook is narrowed to run and compiled; the row names tests/sql.rs of cobaltite-java, which includes the test of the interpreter. The precheck still asks about that `yes`: it does not see the include.
+  - Rows for CANCEL (SHS-134) and ENTRY (135; Java refuses ENTRY with USING, not yet), both for Micro Focus.
+  - Tests: docs tests by local-run.sh 11 of 11; precheck of c9de6c91d against 28fa02412 ok (600 s). Affected: nothing new; other-results.md tells what 1a and 1b changed.
 - 2026-12-30 13:23 runtime-engineer: **handed in 28fa02412**, on 1b cfc25d30f: case 83 of it/B301.md. A parameter of WHENEVER ... DO CALL is given away (`given::reachable`).
   - SHS-131: stops with URR061 in run, compiled and Java, for MF and IBM; NOTFOUND, which does not call, and another item go on; accepted: CDEFGHGH and a warning. Its column compiled is settled by a run of the program (`no` was wrong), KEPT from a copybook.
   - Other embedded text: LINK, XCTL and ADDRESS OF were counted; DO PERFORM, GOTO, EXEC SQL CALL and HANDLE give no item. Said in section 4.
@@ -47,7 +59,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
-- 2026-12-30 13:29 → (open) runtime-engineer (return of 28fa02412)
+- 2026-12-30 13:29 → 2026-12-30 13:56 runtime-engineer (return of 28fa02412, 27 min; waits for the pool and the local queue are in it)
 - 2026-12-30 13:10 → 2026-12-30 13:23 runtime-engineer (1b: DO CALL of WHENEVER, 13 min; waits for the pool are in it)
 - 2026-12-30 12:34 → 2026-12-30 13:10 runtime-engineer (return of 1a, code of 1b, 36 min; waits for the pool are in it)
 - 2026-12-30 11:01 → 2026-12-30 12:33 runtime-engineer (design corrected, code of 1a, 94 min; waits for the pool are in it)
@@ -61,6 +73,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 Loop 1, round 4, for the design review. 99 rows: 52 defect, 44 no-test, 2 ok, 1 unsettled. Slices: section 12 of design/shared-storage.md.
 
 ## Notes for others
+- PM, for T1142 (I do not write into another task's file): "With CALL in a function, SHS-069 of design/cases/shared-storage.tsv becomes a program which stops with URR061; `function` goes back into the list of section 4 of design/shared-storage.md."
+- PM, for found.md: IBM: a program with FUNCTION-ID is refused with "FUNCTION F, which IBM 6.4 does not have, as a function of the user", but the Language Reference of Enterprise COBOL 6.4 has them (chapter 20, FUNCTION-ID paragraph, p. 113): a misleading message at least.
 - PM, for found.md: remarks and graph of Micro Focus do not count a parameter of EXEC SQL WHENEVER ... DO CALL as given away (crates/cobaltite-semantics/src/given.rs, `find` and `walk`).
 - PM, for found.md: crates/cobaltite-java/src/functions.rs:274 writes an index into a lambda (`Functions.pickedAgain(() -> …)`); whether it can be the variable of a loop, which javac would refuse, is not tried. Found by reading, older than this task.
 - PM: /tmp was full at 12:35 (5.9 GB in /tmp/claude-1000, 2.5 MB of it mine): commands lost their output. My scratch is now in ~/.cobaltite/scratch-moved/T1127. Whose the rest is I did not look up, and deleted nothing.

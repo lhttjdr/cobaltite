@@ -798,3 +798,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:56	T1171	pass	code	a801e007f5f37204a	round 3, diff read	
 2026-12-30 13:56	T1171	submit	unit	a06499b3a705be814	76e13c12d, precheck.log	
 2026-12-30 13:56	T1171	pass	unit	aa848a50ac046b8c1	round 3	
+2026-12-30 13:56	T0048	submit	design	internal-designer	ba3906167 (t0048-call-reach), design/unknown-contents.md and rows UKC-070 to 127, selfcheck/T0048-design.tsv	
+2026-12-30 13:56	T0702	submit	design	a87d13b8d665c25f4	b049c0aee	

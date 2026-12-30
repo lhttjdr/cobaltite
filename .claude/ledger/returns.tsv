@@ -744,3 +744,4 @@ batch	task	first review	cause of each return
 302	T1141	return	design: bytes behind the item; two sentences of the page against each other
 302	T0948	return	design: one class of data forgotten; receivers treated alike
 301	T1171	pass	design, code, unit round 3
+302	T1197	return	design: a default that stops the operator`s input

@@ -56,3 +56,4 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158; 14
 ## Result
 - 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.
 - 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.
+- 2026-12-30 14:15 pm: choices confirmed: IBM never 93 inside one run; Windows retries OPEN for 0.2 s. NOT confirmed without the review: 39 for a second SELECT with other keys (would stop programs that run right today): the review looks for the page; without one it goes on as today and is told.
