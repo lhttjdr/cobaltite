@@ -10,7 +10,7 @@ depends: [T1212]
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 15:58
+updated: 2026-12-30 18:31
 ---
 
 ## Brief
@@ -19,4 +19,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 
 ## Time
 
-- 2026-12-30 18:12 → (open) task-investigator (study)
+- 2026-12-30 18:12 → 18:31 task-investigator (study; both T1194 and T1250 in this time, 19 min)
+
+## Log
+
+- 2026-12-30 18:31 task-investigator: Study done: studies/T1250.md, 3.5 h in 2 slices. OpenESQL settled by cck1742952470485: COMP-5 plain, 8192 for a COMP item, 4096 for a COMP indicator. COMP items with a plain SQLTYPE run right today and change. Open: web search for Db2 LUW and level 49, ODBC not run, decisions 1 to 4.

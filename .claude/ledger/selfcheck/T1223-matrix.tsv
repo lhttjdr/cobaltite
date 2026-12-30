@@ -1,0 +1,957 @@
+what (PROGRAM-ID, ENTRY)	directives	statement	name asked	way	run today (tried)	with the name as written	change	rows
+sub	CASE	CALL literal, phrase	sub	run, compiled, Java	POINT	found	POINT -> found	CALLS-1280 (corrected)
+sub	CASE	CALL literal, phrase	SUB	run, compiled, Java	POINT	none	POINT -> none	CALLS-1280 (corrected)
+sub	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1281
+sub	CASE	CALL literal	SUB	run, compiled, Java	found	no program	found -> no program	CALLS-1282 (corrected)
+sub	CASE	CALL item, phrase	sub	run, compiled, Java	POINT	found	POINT -> found	CALLS-1293 (corrected)
+sub	CASE	CALL item, phrase	SUB	run, compiled, Java	POINT	none	POINT -> none	CALLS-1293 (corrected)
+sub	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1281
+sub	CASE	CALL item	SUB	run, compiled, Java	found	no program	found -> no program	CALLS-1292 (corrected)
+sub	CASE	SET TO ENTRY	sub	run, compiled, Java	POINT	found	POINT -> found	CALLS-1290 (corrected)
+sub	CASE	SET TO ENTRY	SUB	run, compiled, Java	POINT	no program	POINT -> no program	CALLS-1291 (corrected)
+sub	CASE	SET TO ENTRY item	sub	run, compiled, Java	POINT	found	POINT -> found	PGA-075 as address; new for SET
+sub	CASE	SET TO ENTRY item	SUB	run, compiled, Java	POINT	no program	POINT -> no program	PGA-075 as address; new for SET
+sub	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	POINT	found	POINT -> found	PGA-073 (corrected)
+sub	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	null	POINT -> null	PGA-074 (corrected)
+sub	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+sub	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+sub	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+SUB	CASE	CALL literal, phrase	sub	run, compiled, Java	none	none	none	CALLS-1311
+SUB	CASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	CALL literal	sub	run, compiled, Java	no program	no program	none	CALLS-1311
+SUB	CASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	CALL item, phrase	sub	run, compiled, Java	none	none	none	CALLS-1311
+SUB	CASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	CALL item	sub	run, compiled, Java	no program	no program	none	CALLS-1311
+SUB	CASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1311
+SUB	CASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1311
+SUB	CASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1311
+SUB	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1311; PGA-078
+SUB	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1311; PGA-078
+SUB	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+SUB	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+SUB	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+SUB	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+SUB	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+SUB	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+SUB	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+SUB	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+SUB	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+SUB	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+SUB	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+SUB	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+SUB	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+SUB	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+SUB	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+SUB	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+SUB	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+Sub	CASE	CALL literal, phrase	sub	run, compiled, Java	none	none	none	CALLS-1412
+Sub	CASE	CALL literal, phrase	SUB	run, compiled, Java	POINT	none	POINT -> none	CALLS-1280 (corrected)
+Sub	CASE	CALL literal	sub	run, compiled, Java	no program	no program	none	CALLS-1412
+Sub	CASE	CALL literal	SUB	run, compiled, Java	found	no program	found -> no program	CALLS-1282 (corrected)
+Sub	CASE	CALL item, phrase	sub	run, compiled, Java	none	none	none	CALLS-1412
+Sub	CASE	CALL item, phrase	SUB	run, compiled, Java	POINT	none	POINT -> none	CALLS-1293 (corrected)
+Sub	CASE	CALL item	sub	run, compiled, Java	no program	no program	none	CALLS-1412
+Sub	CASE	CALL item	SUB	run, compiled, Java	found	no program	found -> no program	CALLS-1292 (corrected)
+Sub	CASE	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1290 (corrected)
+Sub	CASE	SET TO ENTRY	SUB	run, compiled, Java	POINT	no program	POINT -> no program	CALLS-1291 (corrected)
+Sub	CASE	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	PGA-075 as address; new for SET
+Sub	CASE	SET TO ENTRY item	SUB	run, compiled, Java	POINT	no program	POINT -> no program	PGA-075 as address; new for SET
+Sub	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-073 (corrected)
+Sub	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	null	POINT -> null	PGA-074 (corrected)
+Sub	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+Sub	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+Sub	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+Sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+Sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+Sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+Sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+Sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+Sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+Sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+Sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+Sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+Sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+Sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+Sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+Sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+Sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+"sub"	CASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	CALL literal, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1312
+"sub"	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	CALL literal	SUB	run, compiled, Java	no program	no program	none	CALLS-1312
+"sub"	CASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	CALL item, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1312
+"sub"	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	CALL item	SUB	run, compiled, Java	no program	no program	none	CALLS-1312
+"sub"	CASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1312
+"sub"	CASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1312
+"sub"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1312
+"sub"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1312; PGA-078
+"sub"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1312; PGA-078
+"sub"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"sub"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+"sub"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+"sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+"sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+"sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+"sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+"sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+"sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+"sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+"sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+"SUB"	CASE	CALL literal, phrase	sub	run, compiled, Java	none	none	none	CALLS-1312
+"SUB"	CASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	CALL literal	sub	run, compiled, Java	no program	no program	none	CALLS-1312
+"SUB"	CASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	CALL item, phrase	sub	run, compiled, Java	none	none	none	CALLS-1312
+"SUB"	CASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	CALL item	sub	run, compiled, Java	no program	no program	none	CALLS-1312
+"SUB"	CASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1312
+"SUB"	CASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1312
+"SUB"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1312
+"SUB"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1312; PGA-078
+"SUB"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1312; PGA-078
+"SUB"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+"SUB"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+"SUB"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+"SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+"SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+"SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+"SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+"SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+"SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+x AS "sub"	CASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	CALL literal, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1314
+x AS "sub"	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	CALL literal	SUB	run, compiled, Java	no program	no program	none	CALLS-1314
+x AS "sub"	CASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	CALL item, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1314
+x AS "sub"	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	CALL item	SUB	run, compiled, Java	no program	no program	none	CALLS-1314
+x AS "sub"	CASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1314
+x AS "sub"	CASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1314
+x AS "sub"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1314
+x AS "sub"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1314; PGA-078
+x AS "sub"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1314; PGA-078
+x AS "sub"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+x AS "sub"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1316
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	CALLS-1337
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-106
+x AS "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+x AS "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	found	found	none	PGA-079
+x AS "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+contained sub	CASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained sub	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1318, 1319
+contained "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	refused: address of a contained program	refused: address of a contained program	none	refused as today (address of a contained program), no row of this task
+contained "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+contained "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA table (contained: NULL)
+ENTRY "sub"	CASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	CALL literal, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1328
+ENTRY "sub"	CASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	CALL literal	SUB	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "sub"	CASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	CALL item, phrase	SUB	run, compiled, Java	none	none	none	CALLS-1328
+ENTRY "sub"	CASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	CALL item	SUB	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "sub"	CASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "sub"	CASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "sub"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "sub"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1328; PGA-078
+ENTRY "sub"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1328; PGA-078
+ENTRY "sub"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "sub"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1329
+ENTRY "sub"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1329
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1337
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-106
+ENTRY "sub"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-106
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "sub"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "sub"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "SUB"	CASE	CALL literal, phrase	sub	run, compiled, Java	none	none	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL literal	sub	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL item, phrase	sub	run, compiled, Java	none	none	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL item	sub	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "SUB"	CASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "SUB"	CASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1328
+ENTRY "SUB"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1328
+ENTRY "SUB"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1328; PGA-078
+ENTRY "SUB"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1328; PGA-078
+ENTRY "SUB"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1329
+ENTRY "SUB"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1329
+ENTRY "SUB"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1329
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1315
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	CALLS-1337
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1327
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1336
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1336
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-106
+ENTRY "SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-106
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1323, 1324
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	found	found	none	CALLS-1325
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	found	found	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+ENTRY "SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+sub and "SUB"	CASE	CALL literal, phrase	sub	run, compiled, Java	POINT	small	POINT -> small	CALLS-1295
+sub and "SUB"	CASE	CALL literal, phrase	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	CALLS-1294 (corrected)
+sub and "SUB"	CASE	CALL literal	sub	run, compiled, Java	small	small	none	CALLS-1295
+sub and "SUB"	CASE	CALL literal	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	CALLS-1294 (corrected)
+sub and "SUB"	CASE	CALL item, phrase	sub	run, compiled, Java	POINT	small	POINT -> small	CALLS-1295
+sub and "SUB"	CASE	CALL item, phrase	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	CALLS-1294 (corrected)
+sub and "SUB"	CASE	CALL item	sub	run, compiled, Java	small	small	none	CALLS-1295
+sub and "SUB"	CASE	CALL item	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	CALLS-1294 (corrected)
+sub and "SUB"	CASE	SET TO ENTRY	sub	run, compiled, Java	POINT	small	POINT -> small	new
+sub and "SUB"	CASE	SET TO ENTRY	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	new
+sub and "SUB"	CASE	SET TO ENTRY item	sub	run, compiled, Java	POINT	small	POINT -> small	new
+sub and "SUB"	CASE	SET TO ENTRY item	SUB	run, compiled, Java	POINT	capitals	POINT -> capitals	new
+sub and "SUB"	CASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	POINT	small	POINT -> small	new
+sub and "SUB"	CASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	capitals	POINT -> capitals	new
+sub and "SUB"	NOCASE	CALL literal, phrase	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL literal, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL literal	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL literal	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL item, phrase	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL item, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL item	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	CALL item	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	SET TO ENTRY	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	SET TO ENTRY	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	SET TO ENTRY item	sub	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	SET TO ENTRY item	SUB	run, compiled, Java	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	several	several	none	CALLS-1316
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	several	several	none	CALLS-1315
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	several	several	none	CALLS-1337
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	several	several	none	CALLS-1327
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	several	several	none	CALLS-1336
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	several	several	none	CALLS-1336
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	POINT	POINT	none	CALLS-1335, 1353, 1354; stays a point
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	several	several	none	PGA-106
+sub and "SUB"	NOCASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	POINT	POINT	none	PGA-107, 116; stays a point
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	sub	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	sub	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL literal	SUB	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	sub	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	sub	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	CALL item	SUB	run, compiled, Java	several	several	none	CALLS-1323, 1324
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY	SUB	run, compiled, Java	several	several	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	sub	run, compiled, Java	no program	no program	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	SET TO ENTRY item	SUB	run, compiled, Java	several	several	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+sub and "SUB"	CASE FOLDCALLNAME"UPPER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	several	several	none	PGA-079
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	sub	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	sub	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL literal	SUB	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	sub	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item, phrase	SUB	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	sub	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	CALL item	SUB	run, compiled, Java	several	several	none	CALLS-1325
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	sub	run, compiled, Java	several	several	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	sub	run, compiled, Java	several	several	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	SET TO ENTRY item	SUB	run, compiled, Java	no program	no program	none	CALLS-1326
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	sub	run, compiled, Java (Java: not yet in a condition)	several	several	none	PGA-079
+sub and "SUB"	CASE FOLDCALLNAME"LOWER"	ADDRESS OF PROGRAM	SUB	run, compiled, Java (Java: not yet in a condition)	null	null	none	PGA-079
+sub	CASE	CANCEL before any CALL	sub, SUB	run, compiled, Java	nothing	nothing	none	CALLS-1287, 1288
+sub	CASE	CALL "sub", CANCEL "SUB", CALL "sub"	SUB	run, compiled, Java	N=1, N=2 (settled)	N=1, N=2: SUB is no program	none	CALLS-1280 (corrected)
+m, the first program	CASE	CANCEL "M"	M	run, compiled, Java	POINT	nothing	POINT -> nothing	CALLS-1289 (corrected)
+sub and Sub	CASE	CALL "SUB"; CANCEL "SUB"	SUB	run, compiled, Java	several programs; POINT	no program; nothing	changes	CALLS-1297, 1338 (corrected)
+sub in a CASE file	caller NOCASE	CALL "sub" without phrase	sub	run, compiled, Java	found (settled)	no program: the CALL asks SUB	found -> no program	CALLS-1304 (corrected)
+sub in a CASE file	caller NOCASE	CALL "sub", phrase	sub	run, compiled, Java	POINT	none	POINT -> none	CALLS-1305 (corrected)
+cbl_or	CASE	CALL "cbl_or"	cbl_or	run, compiled, Java	POINT	the program of the user	POINT -> found	CALLS-1299 (corrected)
+cbl_or	CASE	CALL "CBL_OR"	CBL_OR	run, compiled, Java	POINT	the routine	POINT -> routine	CALLS-1300 (corrected)
+cbltdli	CASE	CALL "CBLTDLI"	CBLTDLI	run, compiled, Java	POINT	DL/I	POINT -> DL/I	DLI-213 (corrected)
+sub	CASE	CALL "SUB", description of the input answers SUB	SUB	run, compiled	POINT	the description	POINT -> answer	CALLS-1301 (corrected)
+prototype f	CASE	CALL "f" / "F" with program "f" / "F"	f, F	run, compiled; Java: DELIMITED not yet	POINT	the prototype counts for "f" alone	POINT -> certain	CALLS-1342, 1344, 1345 (corrected)
+prototype pp	CASE	CALL pp	pp	run, compiled, Java	found	program pp or "pp"	none	CALLS-1349, 1350
+prototype pp AS "SUB", program sub	CASE	CALL pp, phrase	SUB	run, compiled, Java	POINT	none	POINT -> none	CALLS-1351 (corrected)
+sub-1, MAPNAME	CASE	CALL "sub-1" / "SUB-1"	both	run, compiled, Java	found	found / no program	"SUB-1": found -> no program	CALLS-1302, 1303 (corrected)
+abcdefgh, TRUNCCALLNAME	CASE	CALL "abcdefghij", phrase	cut name	run, compiled, Java	POINT	found	POINT -> found	CALLS-1331 (corrected)
+sub	CASE	"active", "finalize" of an entryCallback	sub, SUB	run, compiled, Java	POINT	by the letters	POINT -> certain	CALLS-1282 (corrected)
+show, Pro*COBOL	CASE	WHENEVER ... DO CALL "SHOW"	SHOW	run, compiled, Java	found (settled)	no program	found -> no program	CALLS-1358 (corrected)
+any	CASE, NOCASE	EXEC CICS LINK, XCTL	any letters	run, compiled	found	found	none	CALLS-1424, GRF-119
+no PROGRAM-ID, sub.cbl	CASE	CALL	sub, SUB	run, compiled, Java	sub found, SUB not	the same	none	CALLS-1356, 1357
+sub in SUB.cbl	CASE	CALL "SUB" without phrase	file name	run, compiled, Java	found (settled)	found, by its file	none only with slice 1	new (slice 1)
+bar in FOO.cbl	CASE, NOCASE	CALL "FOO", literal and item, with and without phrase	file name	run, compiled, Java	none / no program	found, by its file	new: valid program refused today	new (slice 1)
+bar in FOO.cbl	CASE, NOCASE	CALL "foo"	file name in other letters	run, compiled, Java	none	UNIX: none; Windows: found	platform	new (slice 1), D3
+bar in FOO.cbl	CASE, NOCASE	CALL "FOO" and CALL "bar"	both names of one file	run, compiled, Java	none, found	no page: one storage or two	-	new (slice 1), refused, D3
+sub	CASE; Visual COBOL 2.1, 2.2 U2, 11.0; platform unix, windows, none	CALL, SET	both	run	the same at each (tried, 5 programs)	the same	the directive decides, not the release	CALLS-1280 to 1295; the default is T1150
+sub	CASE	check, lint: arguments of CALL "SUB"	SUB	check, lint	compared	nothing: not called	changes	CALLS-1333, 1412, 1413 (corrected)
+sub	CASE	check --for run,compile: run.program.letters	both	check	warning	no warning	warning goes	CALLS-1332, 1307 (corrected)
+sub	CASE	analyze	SUB	graph	joined, ambiguous beside "SUB"	not-found; one	changes	GRF-117, 123 (corrected)
+sub	CASE	find, export, definition in the editor	SUB	index	any letters	any letters	none here	T1236
+sub	CASE, UCA082 unguaranteed in a rule file or on the command line	CALL	both	run, compiled, Java	accepted with a warning; Java refuses the level	the level decides nothing here	no warning; Java runs	CALLS-1308, 1309, 1310, 1352, 1403, 1432, PRT-052, 053 (corrected or other code)
+buffer	any	CBL_READ_FILE flags 128, then DISPLAY, MOVE, CBL_WRITE_FILE of the buffer	-	run, compiled, Java	UCA052	as before the call	refused -> runs	MLB-020, MLM-116, 139, 147, 149, 150 (corrected)
+routine	DEFAULTCALLS"1024"	CALL "CBL_OR"	-	run, compiled; Java refuses the convention	UCA021	UCA021, words with the remedy	words	PRT-004, MLT-068, MLM-010
+routine	DEFAULTCALLS"1024"	CALL STD "CBL_OR", CALL-CONVENTION 0 IS STD	-	run (tried)	runs	runs	none	new: the remedy, in each way

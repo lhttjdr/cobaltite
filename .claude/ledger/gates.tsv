@@ -1045,3 +1045,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 17:51	T1212	pass	design	design-reviewer (a7a4dd47fabe975db)	round 4: round 3 left only the CURSOR sentence; it and its source cdz1742952471651 checked by the PM on the page, as the reviewer asked	
 2026-12-30 18:25	T1187	submit	study	task-investigator	studies/T1187.md, selfcheck/T1187-matrix.tsv, selfcheck/T1187-points.md (draft); nothing compiled	
 2026-12-30 18:25	T1191	submit	study	task-investigator	studies/T1191.md, selfcheck/T1191-matrix.tsv, selfcheck/T1191-points.md (draft); nothing compiled	
+2026-12-30 18:31	T1223	submit	study	task-investigator	studies/T1223.md: 924 combinations tried, 27 stops with UCA082 go, 25 stay; file name of a program first; 5 slices, 8.5 h; decisions D1 to D4; matrix 956 lines, points P1 to P14	
+2026-12-30 18:31	T1236	submit	study	task-investigator	studies/T1236.md: names in items, index, find, export, language server, SCP003, SCP004; wrong certain name after MOVE to a part; 5 slices, 6 h; D1, D2; matrix 120 lines, points P1 to P14	
+2026-12-30 18:31	T1194	submit	study	task-investigator	studies/T1194.md, selfcheck/T1194-points.md, T1194-matrix.tsv; 39 blocks with the interpreter, 7 with answers; no database run	
+2026-12-30 18:31	T1250	submit	study	task-investigator	studies/T1250.md, selfcheck/T1250-points.md, T1250-matrix.tsv; 480 programs in run, 14 in Java and compiled; ODBC not run	

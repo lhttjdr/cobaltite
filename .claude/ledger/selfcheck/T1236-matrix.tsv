@@ -1,0 +1,121 @@
+program (MF, CASE unless said)	name	reader	run	reader today	right	how known	rows
+item, VALUE	SUB, program "sub"	check	none	joined in any letters	not joined	tried	CALLS-1422
+item, VALUE	sub, program "sub"	check	called	joined in any letters	joined	tried	CALLS-1422
+item, VALUE	SUB, program "sub"	lint	none	joined in any letters	not joined	tried	CALLS-1422
+item, VALUE	sub, program "sub"	lint	called	joined in any letters	joined	tried	CALLS-1422
+item, VALUE	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	CALLS-1422
+item, VALUE	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	CALLS-1422
+item, VALUE	SUB, program "sub"	graph	none	joined in any letters	not joined	read	GRF-118
+item, VALUE	sub, program "sub"	graph	called	joined in any letters	joined	read	GRF-118
+item, MOVE of a literal	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	check	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+item, MOVE of a literal	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+item, MOVE of a literal	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	check	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+item, MOVE of another item	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+item, MOVE of another item	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	check	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+group of two items	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+group of two items	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	check	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+level 78, X"535542"	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+level 78, X"535542"	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	check	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	check	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	lint	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	lint	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	data flow (DAT001 to 003)	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	data flow (DAT001 to 003)	called	joined in any letters	joined	read	new
+entry of a table with REDEFINES	SUB, program "sub"	graph	none	joined in any letters	not joined	read	new
+entry of a table with REDEFINES	sub, program "sub"	graph	called	joined in any letters	joined	read	new
+item with "sub" and later "SUB", both programs	both	check	each called	one name of two programs: nothing told	each compared and joined	tried	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	check	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	check	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	check	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	check	called	joined	joined	read	GRF-119
+contained program, item	any	check	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	check	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	check	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	tried (check: MF, IBM)	new (slice 0)
+item with "sub" and later "SUB", both programs	both	lint	each called	one name of two programs: nothing told	each compared and joined	read	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	lint	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	lint	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	lint	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	lint	called	joined	joined	read	GRF-119
+contained program, item	any	lint	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	lint	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	lint	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	read	new (slice 0)
+item with "sub" and later "SUB", both programs	both	graph	each called	one name of two programs: nothing told	each compared and joined	read	new
+SET P TO ENTRY I; ADDRESS OF PROGRAM I	SUB, program "sub"	graph	no program; NULL	any letters	not joined	read	PGA-078 for literals; new for items
+caller NOCASE, item "sub", program "sub" of a CASE file	sub	graph	none	any letters	not joined	read	new
+NOCASE, or FOLDCALLNAME, item	any	graph	called	joined	joined	read	CALLS-1327
+EXEC CICS LINK PROGRAM(I)	any	graph	called	joined	joined	read	GRF-119
+contained program, item	any	graph	called	joined	joined	read	GRF-112
+GnuCOBOL; IBM PGMNAME(LONGMIXED), item	SUB, program "sub"	graph	none	joined	not joined: a defect row, no code (D1 of T1149)	read	CALLS-1426, GRF-119
+MOVE "B" TO I (4:1), I VALUE "SUBA"; every dialect	SUBB	graph	SUBB called	B and SUBA, taken as certain: false error in check	not known, or SUBB	read	new (slice 0)
+CALL "SUB", only program "sub"	SUB	find callers	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find callers	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find callers	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find callers	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find callees	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find callees	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find callees	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find callees	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find path	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find path	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find path	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find path	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find copybooks	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	find copybooks	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find copybooks	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find copybooks	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	find unresolved	none	not listed, as known	the known names: as today	tried	new
+CALL "sub" and CALL "SUB", both programs	both	find unresolved	each called	not listed, as known	as today	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	find unresolved	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	find unresolved	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export calls.csv	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export calls.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export calls.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export calls.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export call-graph.csv	none	found = the file with "sub"	no file	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export call-graph.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export call-graph.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export call-graph.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	export external.csv	none	empty: not told as missing	a row, not found	tried	new
+CALL "sub" and CALL "SUB", both programs	both	export external.csv	each called	one name, both files	each its own file; names by D1, D2	tried	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	export external.csv	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	export external.csv	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	language server: definition	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	language server: definition	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	language server: definition	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	language server: definition	called	joined	joined	read	tests/project.rs, as today
+CALL "SUB", only program "sub"	SUB	language server: programs of other files	none	found = the file with "sub"	no file	read	new
+CALL "sub" and CALL "SUB", both programs	both	language server: programs of other files	each called	one name, both files	each its own file; names by D1, D2	read	new
+PROGRAM-ID. sub. (T1223), CALL "SUB"	SUB	language server: programs of other files	none after T1223	joined	not joined	read	new, after T1223
+NOCASE; contained; CICS	any	language server: programs of other files	called	joined	joined	read	tests/project.rs, as today
+main program "x", CALL "X" of another	X	SCP003	x not called	told nothing	told	tried	new
+main program "x", CALL "x"	x	SCP003	called	told nothing	told nothing	tried	new
+main program "x", CALL of an item "X"	X	SCP003	x not called	told nothing	told	read	new, after slice 1
+main program x, NOCASE, CALL "X"	X	SCP003	called	told nothing	told nothing	read	new
+main program "x", CALL "X" of another	X	SCP004	x not called	told nothing	told	read	new
+main program "x", CALL "x"	x	SCP004	called	told nothing	told nothing	read	new
+main program "x", CALL of an item "X"	X	SCP004	x not called	told nothing	told	read	new, after slice 1
+main program x, NOCASE, CALL "X"	X	SCP004	called	told nothing	told nothing	read	new
