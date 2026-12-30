@@ -2,7 +2,7 @@
 id: T1135
 title: Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines)
 short: Java：被调用程序中的地址项
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: [T1009, T1017]
 claims: []
-progress: 0
+progress: 10
 ---
 
 ## Brief
@@ -20,7 +20,11 @@ Java refuses every called program of Micro Focus with a LINKAGE record that gets
 
 ## Log
 
+- 2026-12-31 08:18 study started: read refusals (cobaltite-java/src/lib.rs:626), ir/pointers.rs, interp/llvm tell_addresses, java calls.rs/pointers.rs/places.rs; ran lkp-001, MLM-001/003/055, sticky example, keep.cbl with run/compile/java; found second Java gap: the special register ADDRESS OF X as RETURNING/GIVING target (and as BY REFERENCE argument) fails in places.rs path.
+
 ## Time
+
+- 2026-12-31 08:18 → (open) task-investigator
 
 ## Result
 

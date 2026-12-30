@@ -1,62 +1,62 @@
 Today trials with /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (build of 2026-12-30, main 6ff4e4089), 2026-12-31
-== UAR-028/030 mean1.cbl default
+== UAR-041/030 mean1.cbl default
 mean1.cbl:8:29: not supported: MEAN, as it is not known which digits it has for Micro Focus (UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC"MF" is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits but those of E and PI (HRLHLHPDF70F, HRLHLHPDF715)); [unspecified] in cobaltite.toml or --unspecified UAR012=<level> accepts it with unguaranteed)
 mean1.cbl:10:29: not supported: MEAN, as it is not known which digits it has for Micro Focus (UAR012 unspecified.arithmetic.approximate-functions-mf, unknown: which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC"MF" is not settled by the manuals (searched: HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits but those of E and PI (HRLHLHPDF70F, HRLHLHPDF715)); [unspecified] in cobaltite.toml or --unspecified UAR012=<level> accepts it with unguaranteed)
-== UAR-028/030 mean1.cbl UAR012=unguaranteed
+== UAR-041/030 mean1.cbl UAR012=unguaranteed
 10000
 01500
-== UAR-030 mean2.cbl unguaranteed
+== UAR-043 mean2.cbl unguaranteed
 7
 8
-== UAR-029 sqrtprobe default
+== UAR-042 sqrtprobe default
 sqrtprobe.cbl:7:33: not supported: SQRT, as it is not known which digits it has for Micro Focus (UAR012 unspecified.arit
-== UAR-029 sqrtprobe unguaranteed
+== UAR-042 sqrtprobe unguaranteed
 41421356237309504880168872420969807857
-== UAR-032 probes unguaranteed
+== UAR-045 probes unguaranteed
 10000
 00500
 10000
-== UAR-031 sin1 default
+== UAR-044 sin1 default
 sin1.cbl:7:24: not supported: SIN, as it is not known which digits it has for Micro Focus (UAR012 unspecified.arithmetic
-== UAR-031 sin1 unguaranteed
+== UAR-044 sin1 unguaranteed
 084147098480789650
-== UAR-034 comp2arg UAR001=unguaranteed
+== UAR-047 comp2arg UAR001=unguaranteed
 comp2arg.cbl:8:37: not supported: a function of SIN with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined t
-== UAR-033 meanall unguaranteed (V99)
+== UAR-046 meanall unguaranteed (V99)
      2.8500
      1.5000
      4.1250
      0.3542
-== UAR-035 sumtest default
+== exact SUM over 39 digits (today, unchanged in slice 1; no row)
 99999999999999999999999999999999999999
 99999999999999999999999999999999999999
-== UAR-036 posmean unguaranteed
+== UAR-049 posmean unguaranteed
 B
      6.9999
-== UAR-037 meanfloat IBM/GC/MF
+== UAR-050 meanfloat IBM/GC/MF
 ibm:      7.0000
 gc:      6.9999
      6.9999
-== UAR-038 RANDOM unguaranteed (same/seed)
+== UAR-051 RANDOM unguaranteed (same/seed)
 same
 seed
-== UAR-039 E/PI/NUMVAL-F default
+== UAR-052 E/PI/NUMVAL-F default
      2.7183
      3.1416
   1500.0000
-== UAR-040 check --json --for
+== UAR-053 check --json --for
 [('unspecified', 'UAR012', ['run', 'compile', 'java']), ('unspecified', 'UAR012', ['run', 'compile', 'java']), ('unspecified', 'UAR012', ['run', 'compile', 'java'])]
-== UAR-040 check alone and lint
+== UAR-053 check alone and lint
 check exit 0
 3
 lint exit 0
-== remedy UAR-032/guide: command --unspecified UAR012=unguaranteed ROOT.cbl
+== remedy UAR-045/guide: command --unspecified UAR012=unguaranteed ROOT.cbl
 ROOT.cbl: warning: UAR012 ...: 40-digits is used ...
      1.4142
-== remedy UAR-032/guide: cobaltite.toml [unspecified] rules = { UAR012 = "unguaranteed" }; cobaltite run --project . ROOT.cbl
+== remedy UAR-045/guide: cobaltite.toml [unspecified] rules = { UAR012 = "unguaranteed" }; cobaltite run --project . ROOT.cbl
 ROOT.cbl: warning: UAR012 ...: 40-digits is used ...
      1.4142
-== UAR-040 check --for at levels (funcs.cbl: MEAN, SQRT, SIN)
+== UAR-053 check --for at levels (funcs.cbl: MEAN, SQRT, SIN)
 default: 3 unspecified UAR012 error refused_by [run,compile,java] (today)
 measured: 3 unspecified UAR012 error refused_by [run,compile,java] (today)
 unguaranteed: 1 unspecified UAR012 warning level unguaranteed (today; after the rule only SQRT, plus SIN not-executable)

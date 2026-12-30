@@ -1,0 +1,53 @@
+Model of design/mf-external-floating.md (external_float.rs rules) against rows MFL-035..055, DAT-151..153, NUM-096/097 (2026-12-31).
+Rule: value v -> exact decimal significant digits; cut and round at picture digits must agree (no page tells cut/round);
+      E = e + 1 - before must be in -99..=99; COMP-1 and COMP-2 round to the same digits (A02 equivalent internal float);
+      encode sign char, digits with actual/assumed point, E, exponent sign char, two exponent digits.
+      parse validates sign/point/digits/E/exponent; zero refused; numeric receiver truncates by CLANU036; external->internal
+      requires both equivalent internal paths to agree. Compile refusals (VALUE forms, JUSTIFIED, elementary text MOVE, statements)
+      are by reading of the IR/semantic places named in the design audit table (rules-reviewer checks the code);
+      today's binary on the same programs is in selfcheck/T1146-logs/today.log.
+
+DAT-151: VALUE "+1.250E+02" -> A bytes +1.250E+02; MOVE A TO N PIC 9(4).9 -> 0125.0 (matches page 40R/40G; today refused has the picture).
+DAT-152: -9.9(3)E-99 byte strings ' 1.250E 02', '-1.250E-02' (matches row out).
+DAT-153: +9V9(3)E+99 '+1250E+02' size 9 (matches row out).
+NUM-096: matches row out exactly. NUM-097: 00125000 / 00000012 matches row out.
+
+[MFL-035] sizes +9.9(3)E+99, -9.9(3)E-99, -.9(4)E-99, +9V9(3)E+99, +99.E-99, +9(15)V9E-99 -> ok: (10, 10, 10, 9, 8, 21)
+[MFL-036] DAT-152 -9.9(3)E-99: 1.25E2 and -1.25E-2 -> ok: (' 1.250E 02', '-1.250E-02')
+[MFL-036b] DAT-153 +9V9(3)E+99: 1.25E2 -> ok: +1250E+02
+[MFL-037] NUM-096: 12.5 and -.00125 to +9.9(3)E+99, -9.9(3)E-99, -.9(4)E-99 -> ok: ['+1.250E+01', ' 1.250E 01', ' .1250E 02', '-1.250E-03', '-1.250E-03', '-.1250E-02']
+[MFL-038] NUM-097: +1.250E+02 and +1.250E-02 to PIC 9(5)V9(3) -> ok: ('00125000', '00000012')
+[MFL-039] DAT-151: VALUE "+1.250E+02" to +9.9(3)E+99 -> DISPLAY A; MOVE A TO PIC 9(4).9 -> ok: (Decimal('125.0'), '0125.0')
+[MFL-042] MOVE 0 to +9.9(3)E+99 -> refused: zero: zero has no digits or exponent which a page tells
+[MFL-042b] external bytes +0.000E+00 decode -> refused: zero: A is zero
+[MFL-043] 1.234 to 4 digits -> ok: +1.234E+00
+[MFL-043b] 1.2345 to 4 digits -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 1234E0, round 1235E0)
+[MFL-043c] 12345 to 4 digits -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 1234E4, round 1235E4)
+[MFL-043d] 1200 to 4 digits -> ok: +1.200E+03
+[MFL-044] 0.1 to 16 digits -> refused: floatagree: COMP-1 and COMP-2 do not give the same digits: COMP-1 gives 1000000014901161, the value 1000000000000000
+[MFL-044b] 0.00125 to 4 digits -> ok: +1.250E-03
+[MFL-044c] 1234567890123456 to 16 digits -> refused: floatagree: COMP-1 and COMP-2 do not give the same digits: COMP-1 gives 1234567948140544, the value 1234567890123456
+[MFL-045] 1e100 to +9.9(3)E+99 (exponent 100) -> refused: exponent: the exponent 100 does not fit the two digits 99 of the picture
+[MFL-045b] 1e-101 to -.9(4)E-99 (E=-100) -> refused: exponent: the exponent -100 does not fit the two digits 99 of the picture
+[MFL-045c] 4e38 to +9V9(3)E+99 (f32 overflow) -> refused: overflow: a number too large for COMP-1 (overflow)
+[MFL-045d] 3e38 to +9V9(3)E+99 -> ok: +3000E+38
+[MFL-046] COMP-1 12.5 to 4 digits -> ok: +1.250E+01
+[MFL-046b] COMP-1 8.7 to 4 digits -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 8699E0, round 8700E0)
+[MFL-046c] COMP-2 8.7 to 4 digits -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 8699E0, round 8700E0)
+[MFL-046d] COMP-2 0.00125 to 4 digits -> ok: +1.250E-03
+[MFL-046e] COMP-2 1.234 to 4 digits -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 1233E0, round 1234E0)
+[MFL-049] +1.250E+02 to 3-digit +9.99E+99 -> ok: +1.25E+02
+[MFL-049b] +1.250E+02 to 2-digit +9.9E+99 -> refused: lastdigit: the last digit is to be cut or rounded, which no page tells (cut 12E2, round 13E2)
+[MFL-048] invalid byte +12A0E+02 -> refused: bytes: A has 'A' in a digit position
+[MFL-048b] blank sign in "+" picture -> refused: bytes: A has sign byte ' '; the picture has "+"
+[MFL-048c] wrong E -> refused: bytes: A has 'X' where the picture has "E"
+[MFL-048d] exponent sign not allowed -> refused: bytes: A has exponent sign ' '; the picture has "+"
+[MFL-048e] non-digit exponent -> refused: bytes: A has '2A' as the exponent
+[MFL-048f] wrong point -> refused: bytes: A has ',' where the picture has "."
+
+Boundary controls for P14:
+  1.234 (4 digits) runs; 1.2345 refuses lastdigit; 1200 runs; 12345 refuses lastdigit.
+  0.00125 (4 digits) and 12.5 run; 0.1 and 1234567890123456 at 16 digits refuse floatagree.
+  3E+38 runs (+3000E+38); 4E+38 refuses overflow; 1E+100 refuses exponent; 1E-101 refuses exponent.
+  COMP-1/COMP-2 12.5 run; 8.7 refuses lastdigit; COMP-2 0.00125 runs; COMP-2 1.234 refuses lastdigit.
+  Invalid bytes: '+1.2A0E+02' digit, ' 1.250E+02' sign in + picture, '+1.250X+02' E, '+1.250E 02' exponent sign, '+1.250E+2A' exponent digits, '+1,250E+02' point all refuse.

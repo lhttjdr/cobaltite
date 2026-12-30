@@ -27,6 +27,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:42 → 07:48 internal-designer (6 min)
 - 2026-12-31 07:54 → 07:58 internal-designer (4 min)
 - 2026-12-31 07:59 → 08:01 internal-designer (2 min)
+- 2026-12-31 08:06 → (open) runtime-engineer
 
 ## Log
 

@@ -305,11 +305,6 @@ $ cobaltite check --dialect MF /tmp/t0683-review/progt.cbl
 /tmp/t0683-review/progt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
 /tmp/t0683-review/progt.cbl:2:8: problem: PROGRAM-ID. P IS PROTOTYPE. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
 exit: 1
---- check --dialect MF funcproto.cbl
-$ cobaltite check --dialect MF funcproto.cbl
-funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
-/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
-exit: 0
 --- run --dialect MF /tmp/t0683-review/progt.cbl
 $ cobaltite run --dialect MF /tmp/t0683-review/progt.cbl
 /tmp/t0683-review/progt.cbl:2:8: not understood: PROGRAM-ID. P IS PROTOTYPE
@@ -329,6 +324,767 @@ $ cobaltite run --dialect MF copyidproto.cbl
 What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
 M
 exit: 0
+--- parse --dialect MF copyidproto.cbl
+$ cobaltite parse --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+        </cobolWord>
+      </textName>
+      <t><![CDATA[.]]></t>
+    </copyStatement>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <callPrototypeDefinition>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <callPrototypeIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[P]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[EXTERNAL]]></t>
+            <t><![CDATA[.]]></t>
+          </callPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision>
+          <header>
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <linkageSection>
+            <header>
+              <t><![CDATA[LINKAGE]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[      ]]></t>
+            <t><![CDATA[ ]]></t>
+            <recordDescriptionEntry>
+              <dataDescriptionEntry>
+                <levelNumber>
+                  <t><![CDATA[01]]></t>
+                </levelNumber>
+                <t><![CDATA[ ]]></t>
+                <entryName>
+                  <dataName>
+                    <cobolWord>
+                      <t><![CDATA[A]]></t>
+                    </cobolWord>
+                  </dataName>
+                </entryName>
+                <t><![CDATA[ ]]></t>
+                <pictureClause>
+                  <t><![CDATA[PIC]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <pictureString>
+                    <t><![CDATA[X]]></t>
+                  </pictureString>
+                </pictureClause>
+                <unknown />
+                <t><![CDATA[.]]></t>
+              </dataDescriptionEntry>
+            </recordDescriptionEntry>
+          </linkageSection>
+        </dataDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[ ]]></t>
+            <using>
+              <t><![CDATA[USING]]></t>
+              <t><![CDATA[ ]]></t>
+              <byReference>
+                <arg>
+                  <value>
+                    <dataName>
+                      <cobolWord>
+                        <t><![CDATA[A]]></t>
+                      </cobolWord>
+                    </dataName>
+                  </value>
+                </arg>
+              </byReference>
+            </using>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[P]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </callPrototypeDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <identificationDivision>
+          <programIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[MAIN]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <displayStatement>
+                <t><![CDATA[DISPLAY]]></t>
+                <t><![CDATA[ ]]></t>
+                <literal>
+                  <literalValue>
+                    <alphanumericLiteral>
+                      <t><![CDATA["M"]]></t>
+                    </alphanumericLiteral>
+                  </literalValue>
+                </literal>
+              </displayStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[MAIN]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </copybook>
+</koopa>
+exit: 0
+--- parse --dialect MF copyidprogt.cbl
+$ cobaltite parse --dialect MF copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <copybook>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <copyStatement>
+      <t><![CDATA[COPY]]></t>
+      <t><![CDATA[ ]]></t>
+      <textName>
+        <cobolWord>
+          <t><![CDATA[MISSING]]></t>
+        </cobolWord>
+      </textName>
+      <t><![CDATA[.]]></t>
+    </copyStatement>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programPrototype>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <programPrototypeIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[P]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <t><![CDATA[.]]></t>
+          </programPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <dataDivision>
+          <header>
+            <t><![CDATA[DATA]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <linkageSection>
+            <header>
+              <t><![CDATA[LINKAGE]]></t>
+              <t><![CDATA[ ]]></t>
+              <t><![CDATA[SECTION]]></t>
+              <t><![CDATA[.]]></t>
+            </header>
+            <t><![CDATA[
+]]></t>
+            <t><![CDATA[      ]]></t>
+            <t><![CDATA[ ]]></t>
+            <recordDescriptionEntry>
+              <dataDescriptionEntry>
+                <levelNumber>
+                  <t><![CDATA[01]]></t>
+                </levelNumber>
+                <t><![CDATA[ ]]></t>
+                <entryName>
+                  <dataName>
+                    <cobolWord>
+                      <t><![CDATA[A]]></t>
+                    </cobolWord>
+                  </dataName>
+                </entryName>
+                <t><![CDATA[ ]]></t>
+                <pictureClause>
+                  <t><![CDATA[PIC]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <pictureString>
+                    <t><![CDATA[X]]></t>
+                  </pictureString>
+                </pictureClause>
+                <unknown />
+                <t><![CDATA[.]]></t>
+              </dataDescriptionEntry>
+            </recordDescriptionEntry>
+          </linkageSection>
+        </dataDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[ ]]></t>
+            <using>
+              <t><![CDATA[USING]]></t>
+              <t><![CDATA[ ]]></t>
+              <byReference>
+                <arg>
+                  <value>
+                    <dataName>
+                      <cobolWord>
+                        <t><![CDATA[A]]></t>
+                      </cobolWord>
+                    </dataName>
+                  </value>
+                </arg>
+              </byReference>
+            </using>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[P]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </programPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <identificationDivision>
+          <programIdParagraph>
+            <t><![CDATA[PROGRAM-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <programName>
+              <alphanumeric>
+                <alphanumericConstant>
+                  <cobolWord>
+                    <t><![CDATA[MAIN]]></t>
+                  </cobolWord>
+                </alphanumericConstant>
+              </alphanumeric>
+            </programName>
+            <t><![CDATA[.]]></t>
+          </programIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <procedureDivision>
+          <header>
+            <t><![CDATA[PROCEDURE]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <displayStatement>
+                <t><![CDATA[DISPLAY]]></t>
+                <t><![CDATA[ ]]></t>
+                <literal>
+                  <literalValue>
+                    <alphanumericLiteral>
+                      <t><![CDATA["M"]]></t>
+                    </alphanumericLiteral>
+                  </literalValue>
+                </literal>
+              </displayStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <t><![CDATA[    ]]></t>
+          <sentence>
+            <statement>
+              <gobackStatement>
+                <t><![CDATA[GOBACK]]></t>
+              </gobackStatement>
+            </statement>
+            <t><![CDATA[.]]></t>
+          </sentence>
+        </procedureDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[PROGRAM]]></t>
+        <t><![CDATA[ ]]></t>
+        <programName>
+          <alphanumeric>
+            <alphanumericConstant>
+              <cobolWord>
+                <t><![CDATA[MAIN]]></t>
+              </cobolWord>
+            </alphanumericConstant>
+          </alphanumeric>
+        </programName>
+        <t><![CDATA[.]]></t>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </copybook>
+</koopa>
+exit: 0
+--- check --dialect MF copyidproto.cbl
+$ cobaltite check --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- lint --dialect MF copyidproto.cbl
+$ cobaltite lint --dialect MF copyidproto.cbl
+copyidproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyidproto.cbl
+$ cobaltite run --dialect MF copyidproto.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- check --dialect MF copyidprogt.cbl
+$ cobaltite check --dialect MF copyidprogt.cbl
+copyidprogt.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyidprogt.cbl
+$ cobaltite run --dialect MF copyidprogt.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+M
+exit: 0
+--- run --dialect MF p_id_only.cbl
+$ cobaltite run --dialect MF p_id_only.cbl
+p_id_only.cbl:0:0: there is no program, only prototypes, which are never executed (HRLHLHPDF601)
+exit: 1
+--- parse --dialect MF funcproto.cbl
+$ cobaltite parse --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+                <copyStatement>
+                  <t><![CDATA[COPY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <textName>
+                    <cobolWord>
+                      <t><![CDATA[MISSING]]></t>
+                    </cobolWord>
+                  </textName>
+                  <t><![CDATA[.]]></t>
+                </copyStatement>
+              </fileControlEntry>
+            </fileControlParagraph>
+          </ioSection>
+        </environmentDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <functionPrototype>
+        <identificationDivision>
+          <header>
+            <t><![CDATA[IDENTIFICATION]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[DIVISION]]></t>
+            <t><![CDATA[.]]></t>
+          </header>
+          <t><![CDATA[
+]]></t>
+          <t><![CDATA[      ]]></t>
+          <t><![CDATA[ ]]></t>
+          <functionPrototypeIdParagraph>
+            <t><![CDATA[FUNCTION-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[F]]></t>
+                <t><![CDATA[1]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <functionEntryClauses />
+            <t><![CDATA[.]]></t>
+          </functionPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[FUNCTION]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[F]]></t>
+            <t><![CDATA[1]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </functionPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>
+exit: 0
+--- check --dialect MF funcproto.cbl
+$ cobaltite check --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF funcproto.cbl
+$ cobaltite lint --dialect MF funcproto.cbl
+funcproto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto.cbl:3:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto.cbl:1:8: warning: program FUNCPROTO has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF funcproto.cbl
+$ cobaltite run --dialect MF funcproto.cbl
+funcproto.cbl:3:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+--- parse --dialect MF funcproto_noid.cbl
+$ cobaltite parse --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+<?xml version='1.0' encoding='UTF-8'?>
+<koopa>
+  <compilationGroup>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <programDefinition>
+        <environmentDivision>
+          <ioSection>
+            <fileControlParagraph>
+              <fileControlEntry>
+                <copyStatement>
+                  <t><![CDATA[COPY]]></t>
+                  <t><![CDATA[ ]]></t>
+                  <textName>
+                    <cobolWord>
+                      <t><![CDATA[MISSING]]></t>
+                    </cobolWord>
+                  </textName>
+                  <t><![CDATA[.]]></t>
+                </copyStatement>
+              </fileControlEntry>
+            </fileControlParagraph>
+          </ioSection>
+        </environmentDivision>
+      </programDefinition>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+    <t><![CDATA[      ]]></t>
+    <t><![CDATA[ ]]></t>
+    <sourceUnit>
+      <functionPrototype>
+        <identificationDivision>
+          <functionPrototypeIdParagraph>
+            <t><![CDATA[FUNCTION-ID]]></t>
+            <t><![CDATA[.]]></t>
+            <t><![CDATA[ ]]></t>
+            <name>
+              <cobolWord>
+                <t><![CDATA[F]]></t>
+                <t><![CDATA[1]]></t>
+              </cobolWord>
+            </name>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[IS]]></t>
+            <t><![CDATA[ ]]></t>
+            <t><![CDATA[PROTOTYPE]]></t>
+            <functionEntryClauses />
+            <t><![CDATA[.]]></t>
+          </functionPrototypeIdParagraph>
+        </identificationDivision>
+        <t><![CDATA[
+]]></t>
+        <t><![CDATA[      ]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[END]]></t>
+        <t><![CDATA[ ]]></t>
+        <t><![CDATA[FUNCTION]]></t>
+        <t><![CDATA[ ]]></t>
+        <name>
+          <cobolWord>
+            <t><![CDATA[F]]></t>
+            <t><![CDATA[1]]></t>
+          </cobolWord>
+        </name>
+        <t><![CDATA[.]]></t>
+      </functionPrototype>
+    </sourceUnit>
+    <t><![CDATA[
+]]></t>
+  </compilationGroup>
+</koopa>
+exit: 0
+--- check --dialect MF funcproto_noid.cbl
+$ cobaltite check --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 0
+--- lint --dialect MF funcproto_noid.cbl
+$ cobaltite lint --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/funcproto_noid.cbl:2:8: uncertain: not supported yet: the function F1 is a prototype; define the function in front of the program
+/tmp/t0683/probes/funcproto_noid.cbl:1:8: warning: program FUNCPROTO_NOID has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF funcproto_noid.cbl
+$ cobaltite run --dialect MF funcproto_noid.cbl
+funcproto_noid.cbl:2:8: not supported yet: the function F1 is a prototype; define the function in front of the program
+exit: 1
+--- check --dialect MF id_nopid_copy.cbl
+$ cobaltite check --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+--- lint --dialect MF id_nopid_copy.cbl
+$ cobaltite lint --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+/tmp/t0683/probes/id_nopid_copy.cbl:5:11: info: data item A is never referenced [DAT010]
+/tmp/t0683/probes/id_nopid_copy.cbl:1:8: warning: program ID_NOPID_COPY has no END PROGRAM [SCP002]
+/tmp/t0683/probes/id_nopid_copy.cbl:2:8: warning: program  has no END PROGRAM [SCP002]
+exit: 1
+--- run --dialect MF id_nopid_copy.cbl
+$ cobaltite run --dialect MF id_nopid_copy.cbl
+id_nopid_copy.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+id_nopid_copy.cbl:2:8: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 1
+--- check --dialect GC --rules MF mymain_noid.cbl
+$ cobaltite check --dialect GC --rules MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
 --- check --dialect MF /tmp/t0683-review/copyclass.cbl
 $ cobaltite check --dialect MF /tmp/t0683-review/copyclass.cbl
 /tmp/t0683-review/copyclass.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false

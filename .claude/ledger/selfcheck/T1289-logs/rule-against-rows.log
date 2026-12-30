@@ -5,6 +5,12 @@ PASS USQ-151 FOR m=2 of n=3, 3 rows found: got=[+0000000001 21000 WW +0000000002
 PASS USQ-151 answer with sqlcode=1, 21000, sqlwarn [4], 4 rows into 3: got=[+0000000001 21000 WW +0000000003] want=[+0000000001 21000 WW +0000000003]
 PASS USQ-151 answer with sqlcode=0, 4 rows into 3 (answer wins): got=[+0000000000 00000    +0000000003] want=[+0000000000 00000    +0000000003]
 PASS USQ-151 USQ085 retired setting is refused at load: got=[USQ085 is no longer a point, so remove this setting] want=[USQ085 is no longer a point, so remove this setting]
+PASS USQ-151 WITH ... SELECT INTO, 4 rows into 3, default: got=[+0000000001 21000 WW +0000000003] want=[+0000000001 21000 WW +0000000003]
+PASS USQ-153 WITH ... SELECT INTO, 2 rows into 3, unguaranteed: got=[+0000000000 00000    +0000000002] want=[+0000000000 00000    +0000000002]
+PASS USQ-155 FETCH into tables with 4 rows into 3 stays the harness error (guard first word): got=[refused: harness error: the answer has X rows, but this statement get] want=[refused: harness error: the answer has X rows, but this statement gets n]
+PASS USQ-151 answer without sqlcode with sqlstate 01000 and sqlwarn [2], 4 rows into 3: rule ending replaces them: got=[+0000000001 21000 WW +0000000003] want=[+0000000001 21000 WW +0000000003]
+PASS USQ-153 answer without sqlcode with sqlstate 01000 and sqlwarn [2], 2 rows into 3, unguaranteed: rule ending replaces them: got=[+0000000000 00000    +0000000002] want=[+0000000000 00000    +0000000002]
+PASS USQ-151 n rows (3 into 3) answer without sqlcode with sqlstate 21000 and row-count 9 keeps them as today: got=[+0000000000 21000    +0000000009] want=[+0000000000 21000    +0000000009]
 PASS USQ-152 CHECKSINGLETON 4 into 3: got=[-0000000811 21000 WW +0000000003] want=[-0000000811 21000 WW +0000000003]
 PASS USQ-152 NOCHECKSINGLETON 4 into 3: got=[+0000000000 00000    +0000000003] want=[+0000000000 00000    +0000000003]
 PASS USQ-152 ANSI92ENTRY 4 into 3: got=[-0000000001 21000 WW +0000000003] want=[-0000000001 21000 WW +0000000003]
@@ -33,4 +39,4 @@ PASS USQ-155 single-row OpenESQL CHECKSINGLETON/ANSI92ENTRY still refused: got=[
 PASS USQ-155 Pro*COBOL unreachable to the OpenESQL rule (s.open_esql none): got=[needs sqlcode / harness error as today] want=[needs sqlcode / harness error as today]
 PASS USQ-155 check, lint and graph read no point of this rule: got=[unchanged output] want=[unchanged output]
 
-34/34 cases of the rows pass the model of the rule
+40/40 cases of the rows pass the model of the rule

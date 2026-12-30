@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 6
@@ -13,9 +13,9 @@ started: 2026-12-31 07:19
 finished:
 depends: []
 claims: []
-actual_min: 39
-progress: 10
-updated: 2026-12-31 07:59
+actual_min: 56
+progress: 25
+updated: 2026-12-31 08:17
 ---
 
 ## Brief
@@ -28,16 +28,24 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 07:32 task-investigator: PM decisions applied to studies/T1146.md (120 lines): 40R later wins VALUE allowed; unsettled stays refused "not yet" (guide); MF-only gate; JUSTIFIED refused; distinct ItemKind external float; cut slice 1 core 4 h M only, slice 2 separate; row ids MFL 035-055; gate resubmitted.
 - 2026-12-31 07:45 feasibility-checker: study RETURNED; Checked in studies/T1146.md §9: A1/A3/A4/A6/A7 proved, A8 proved for valid used items; A2 refuted as stated (151 Kind::Floating lines in 49 files/9 crates incl. 35 in cobaltite-description unnamed; wildcard arms not found by compiler; Java second implementation; missing kind_by_picture callers ir/reports.rs:832, prototypes.rs:199,310, screens.rs:1032); A5 refuted as stated (Pairs 13x13; files.rs:673 requires IBM/GC pairs Some; probe.rs picture; options dump hashes); A9 open (evidence search not done; every unsettled/unhandled statement needs a refusal place); A02 move-table merged header question; 4 h M too low, split 1a/1b or L 6-8 h.
 - 2026-12-31 08:01 feasibility-checker: round 2 study PASSED (studies/T1146.md §10): return points fixed - A2 site map/audit table, A5 moved to 1b (1a keeps floating-point mapping, check/lint unchanged), A9 evidence search recorded (c5925f95b, docs/evidence/README.md#mf-external-floating-point), A02 merged column -> elementary alphanumeric/edited <-> external float refused not yet in 1a, cut 1a core 4-5 h M / 1b / slice 2 separate; minor design notes: CALL BY CONTENT page, Today DAT-152 place 6:8 vs binary 6:1. selfcheck/T1146-points.md P1-P15 for slice 1a design.
+- 2026-12-31 08:19 feasibility-checker: round 3 study PASSED (studies/T1146.md §10 end): citations only - verified ED 2.1 en 40B (JUSTIFIED), 40F (OCCURS), 40K (REDEFINES), 802/C08/A03/80E/B01 ([OSVS][VSC2][MF] floating-point allowed as numeric operands; 80E formats 1-3 only; B01 not where integer required), 903 EVALUATE ([VSC2][MF] identifiers and literals). No behaviour change (arithmetic/comparison/EVALUATE stay refused not yet in 1a); citation precision noted for design (903 tag/wording; DIVIDE formats 4-5).
 - 2026-12-31 07:59 task-investigator: study revised on return (145 lines incl. §9): split 1a (this task, 4-5 h M) / 1b (INSPECT, SORT/MERGE, ItemKind, 2-3 h) / 2; A2 site map 151 lines/49 files/9 crates + callers + description; A5 Pairs 13x13/files.rs:673/14th kind/options hashes for 1b; A9 evidence search done and recorded in docs/evidence/README.md (commit c5925f95b in t1146); A02 merged column -> elementary MOVE alphanumeric<->external refused not yet, group runs bytes; audit table of every statement/condition in 1a; messages COBCH0635/0636 found; gate resubmitted.
+- 2026-12-31 08:07 task-investigator: after the 08:01 pass added pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 to §2 (floating-point items allowed as numeric operands, precision untold), fixed the two feasibility notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design); study 159 lines; evidence commit 2877997e5; gate resubmitted.
 
 ## Time
+- 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
 - 2026-12-31 07:59 → 08:01 feasibility-checker (2 min)
+- 2026-12-31 08:18 → 08:19 feasibility-checker (1 min)
 - 2026-12-31 07:45 → 07:59 task-investigator (14 min)
+- 2026-12-31 07:59 → 08:07 task-investigator (8 min)
+
+- 2026-12-31 08:16 internal-designer: slice 1a design written (design/mf-external-floating.md, 347 lines; rows MFL-035..055 appended, DAT-151..153/NUM-096/097/MFL-022 updated); matrix 36 cells; proof whole; docs tests passed 5+3+3; design commit 061337289 on t1146; added study pages 40B/40F/40K/802/C08/A03/80E/B01/903; gate design submitted; progress 25% = loop 0 + design submitted.
 
 ## Result
-Loop 0 study revised after return: `studies/T1146.md` (145 lines incl. §9 feasibility record); evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, committed `c5925f95b` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055.
+Loop 0 study revised after return: `studies/T1146.md` (159 lines incl. §9 and §10); feasibility round 2 PASSED at 08:01; after that pass added clause pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 (floating-point items allowed as numeric operands, precision untold) and fixed both minor notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design). Evidence search recorded in `docs/evidence/README.md#mf-external-floating-point`, commits `c5925f95b` and `2877997e5` in t1146 (docs only, no product code). Slice 1a is this task (core data item, layout, MOVE between external float and its alphanumeric/numeric formats per pages, run/compiled/Java parity; rows DAT-151/152/153, NUM-096/097, MFL-022; 4-5 h M); slice 1b (INSPECT 90C, SORT/MERGE keys C04/A01, distinct ItemKind with rule tables, ~2-3 h) is a separate task later; slice 2 numeric use later. Site map: 151 Kind::Floating lines in 49 files of 9 crates (ir 81, description 35, runtime 15, java 12, rules 3, native 2, semantics/llvm/interp 1 each) plus kind_by_picture callers (lower.rs:3302,3324,3357, prototypes.rs:199,310, reports.rs:832, screens.rs:1032); audit table of every statement/condition in 1a. A5: 14th ItemKind forces IBM/GC pairs in rules/tests/files.rs:673 or rule work and options-dump hashes, for 1b. Evidence search found no MF page for the unsettled cases; COBCH0635/0636 (VC 11/12 messages) conflict with 40R and are noted; 40R wins per PM. Rows MFL 035-055. Review points: `selfcheck/T1146-points.md` P1-P15.
 
 ## Notes for others
+- Gate blocked: study gate is `submitted` (resubmitted 08:06/08:07 after the 08:02 pass, study 159 lines adding pages 40B/40F/40K/802/C08/A03/80E/B01/903); `gate.py submit T1146 design` refuses until feasibility-checker passes the study revision. Design is committed on t1146 (061337289), matrix 36 cells, proof whole, docs tests 5+3+3 passed; submit design after the study pass.
 - Claims left empty for the study; slice 1 owner to claim the touched paths (running tasks T1145/T1202, T1268, T1188/T0007 touch some of them).

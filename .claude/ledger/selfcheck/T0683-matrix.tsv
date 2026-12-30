@@ -10,16 +10,19 @@ COPY then PROGRAM-ID (MYMAIN)	check, lint, run	expand = false in a project	MF	fi
 COPY then PROGRAM-ID (MYMAIN)	check, lint, run	--preprocess, copybook found	MF	fixed	MLF-120
 COPY then PROGRAM-ID (MYMAIN)	check	off	GC	fixed	MLF-121
 COPY then PROGRAM-ID (MYMAIN)	check	off	IBM	fixed	MLF-121
-COPY then PROGRAM-ID (MYMAIN)	check	off	GC --rules MF	fixed	MLF-123
+COPY then PROGRAM-ID (MYMAIN)	check	off	GC --rules MF	fixed	MLF-121
 COPY then PROGRAM-ID (MYMAIN)	check, lint, run	off	MF	free (--free-format)	MLF-121
 two COPYs, directive or comment before PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-121
-COPY then IDENTIFICATION DIVISION (with or without END PROGRAM)	check, lint, run	off	MF	fixed	MLF-122
+COPY then IDENTIFICATION DIVISION with PROGRAM-ID (with or without END PROGRAM)	check, lint, run	off	MF	fixed	MLF-122
+COPY then IDENTIFICATION DIVISION without PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-122
 COPY then ENVIRONMENT DIVISION, no PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-123
 COPY then DATA DIVISION, no PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-123
 COPY then SPECIAL-NAMES, no PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-123
 COPY then ENVIRONMENT DIVISION then PROGRAM-ID	check, run	off	MF	fixed	MLF-123
-COPY then call prototype, program prototype or function prototype	check, lint, run	off	MF	fixed	MLF-123
-COPY then IDENTIFICATION DIVISION then call prototype	check, run	off	MF	fixed	MLF-123
+COPY then call or program prototype (IS EXTERNAL / IS PROTOTYPE) without IDENTIFICATION DIVISION	check, run	off	MF	fixed	MLF-123
+COPY then IDENTIFICATION DIVISION then call or program prototype	parse, check, run	off	MF	fixed	MLF-123
+COPY then FUNCTION-ID prototype without IDENTIFICATION DIVISION	parse, check, lint, run	off	MF	fixed	MLF-123
+COPY then IDENTIFICATION DIVISION then FUNCTION-ID prototype	parse, check, lint, run	off	MF	fixed	MLF-123
 COPY alone	check, parse, run	off	MF	fixed	MLF-123
 COPY then IDENTIFICATION DIVISION then CLASS-ID	check, lint, run	off	MF	fixed	MLF-123
 COPY before a nested program inside a parent	check, run	off	MF	fixed	MLF-123
@@ -28,4 +31,4 @@ REPLACE then PROGRAM-ID	check, lint, run	off	MF	fixed	MLF-123
 no COPY, PROGRAM-ID at the start without IDENTIFICATION DIVISION	check, run, format	off	MF	fixed	MLF-123
 COPY inside WORKING-STORAGE	check, run	--preprocess, copybook missing	MF	fixed	MLF-123
 COPY before the program with our built-in cbltypes.cpy or cblproto.cpy	all	--preprocess	MF	fixed	none: slices B to E (MLF-124 to MLF-139); only the leading COPY rule is designed here
-a call or program prototype behind COPY with the copybook text read	all	--preprocess, copybook found	MF	fixed	none: slice C (MLF-130); the rule keeps the old path for prototypes
+a call or program prototype behind COPY with the copybook text read	all	--preprocess, copybook found	MF	fixed	none: slice C (MLF-130), not part of slice A; prototypes keep the results they have

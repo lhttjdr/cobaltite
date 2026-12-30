@@ -11,8 +11,8 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 95
-updated: 2026-12-31 08:02
+progress: 100
+updated: 2026-12-31 08:12
 ---
 
 ## Brief
@@ -76,6 +76,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 
 - 2026-12-31 07:25 parser-engineer: new 16-core machine i-07b1f5893076ae67f up; runU (unit + precheck 0cd6efb8d vs 10b94ad35) started.
 
+- 2026-12-31 08:12 parser-engineer: unit loop on e84c59336 (pool i-07b1f5893076ae67f; logs in selfcheck/T1193-logs): unit.log (12 result lines green: quoted_words 6, parser dialects 205 + openesql 2, description 109, semantics forbidden 17, program_address 26, call_cases 1, data_cases 1, program_address_cases 1, guide+rows 5, interp sql OES 5, diagram overview 1; 0 failed, 0 skipped); docs.log 11/11; odbc.log exact calls_through_odbc_iaq1742951816041 and refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 1 passed each; odbc-all.log 37+97 odbc tests passed with base group test skipped; golden.log (golden full) koopa 1/1, koopa_free 1/1, cobol85 510/510, cobol85_pp 459/459, 0 differ, 3 passed, 0 skipped; unit-extra-base-reds.log evaluate_when 14, gui_texts 4, guide_program_names 10, program_address 26 green, graph 106 passed + base red passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph (T1192); precheck-base-reds.log e84c59336 vs 10b94ad35 commit/text/check/clippy/rules ok, results only base 331, tests only base interp sql 4. Unit submitted at gate.
+- 2026-12-31 08:04 parser-engineer: code review round 5 fixed (ledger only, no product commit): selfcheck/T1193-code.tsv:39 now names both CALL P WITH FOO and EXECSP P (:N) FOO (with the space) through ODBC and their old driver texts {call P WITH FOO()} / {call CBL_ODBC_F1 WITH FOO()} and {call P((?) FOO)} / {call CBL_ODBC_F1((?) FOO)}, both now stop with the CALL/EXECSP refusal; cause line for Return 5 added; proof whole; resubmitted at gate.
 - 2026-12-31 08:02 parser-engineer: code review round 4 fixed in e84c59336: control line 42 current read_call result {call P(WITH FOO)}; control 35 adds PGA-192; second ODBC case EXECSP CBL_ODBC_F1 (:N) FOO with the space form (pins older {call P((?) FOO)}), OES-102 names EXECSP old run; guide data-descriptions en/zh/ja and design say the rules of CONSTANT treat the word as the name; ODBC program tests cited to odbc.log (exact calls_through_odbc_iaq1742951816041 and refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651, 1 passed each; odbc-all.log all 37+97 odbc tests with base group test skipped). runV on e84c59336: unit.log 12/12 result lines green (all task tests); precheck vs 10b94ad35 commit/text/check/clippy/rules ok, results FAILED only 331 base, tests FAILED only base interp sql 4; docs local 11/11; cause line 6 added. Resubmit at gate.
 - 2026-12-31 07:34 parser-engineer: runU on 0cd6efb8d (unit.log green, all task tests; precheck vs 10b94ad35: commit/text/check/clippy/rules ok, results FAILED only base 331, tests FAILED only base interp sql 4, no look-at-again; log precheck-base-reds.log). Code resubmitted at gate (`gate.py submit` accepted, code=submitted, returns of code: 3); design passed. Code review follows.
 
@@ -117,6 +119,10 @@ $P any $W 'tools/dev/precheck.sh fb16ea9b9'
 ```
 
 Golden does not cover all of KGFILE-023: the case tables (free format) in GC and IBM, and Hitachi, RM and ISO 85, are compared as XML of a build of fb16ea9b9 and of this tree with ~/.cobaltite/scratch-moved/T1193/core/all.py (corpus.py makes the files). KGFILE-023 stays `no-test` until this has run.
+
+## Result
+
+Unit loop on e84c59336: unit scope green (unit.log), docs 11/11 (docs.log), ODBC target tests 2/2 (odbc.log; all ODBC tests 134 passed in odbc-all.log with the base group test skipped), golden full 1/1, 1/1, 510/510, 459/459, 0 differ, 0 skipped (golden.log), extra CLI tests green except the base graph password test (unit-extra-base-reds.log), precheck vs 10b94ad35 commit/text/check/clippy/rules ok and results/tests red only on base faults (precheck-base-reds.log). Product commit e84c59336 in t1193-code; code passed round 6; unit submitted.
 
 ## Affected
 

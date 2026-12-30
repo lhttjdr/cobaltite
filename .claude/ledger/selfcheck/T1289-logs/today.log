@@ -60,6 +60,27 @@ warning: USQ103 unspecified.sql.openesql-for-none, unknown: the SQLCODE, SQLSTAT
 for3.toml: not used: the answer in line 2
 rc=0
 
+## WITH ... SELECT ... INTO host tables and FETCH into host tables with 4 rows (today)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input w4.toml pw.cbl
+pw.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: WITH X AS (SELECT K FROM T) SELECT K INTO :NUM FROM X
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input w2.toml pw.cbl
+pw.cbl:24:5: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input f4.toml pf.cbl
+pf.cbl:28:5: the description of the input has no answer for FOR :N SELECT K INTO :NUM FROM T
+f4.toml: not used: the answer in line 2
+f4.toml: not used: the answer in line 5
+rc=3
+
+## answers without sqlcode carrying sqlstate, message, row-count, sqlwarn (today)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input n_extra.toml p1.cbl
++0000000000 21000 W  +0000000009 000010000200003
+rc=0
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input m_extra.toml p1.cbl
+p1.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+rc=3
+
 ## USQ-155 neighbours: single-row SELECT INTO with directives; Pro*COBOL SELECT INTO tables
 ### single SQL
 a     +0000000001 21000 W W

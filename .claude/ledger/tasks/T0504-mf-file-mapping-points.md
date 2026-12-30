@@ -6,13 +6,14 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7
-actual_min: 0
-progress: 0
-state: planned
-worktree: /home/demo/Workspaces/koopa-rs-t0504-file-names
-branch: t0504-file-names (from b294-fix-rest)
+actual_min: 10
+progress: 10
+state: review
+worktree: /home/demo/Workspaces/koopa-rs-t0504
+branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
+updated: 2026-12-31 08:17
 ---
 
 ## Brief
@@ -22,8 +23,11 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 ## Time
 
 - 2026-12-29 12:06 - start, runtime-engineer
+- 2026-12-31 08:07 → 2026-12-31 08:17 task-investigator (10 min; first scratch file 08:07)
 
 ## Log
+- 2026-12-31 08:16 task-investigator: loop 0 study `studies/T0504.md` (114 lines): basis main d1f24ca23, worktree koopa-rs-t0504 (branch t0504), binary 12-30 12:41; 18 programs tried in run, 2 compiled (c1, c18), Java on c1/c3/c12/c18b/c18oc; 10 settled-but-wrongly-refused rules and 15 points; old branch 4dce5ca3d has design/mf-file-names.md + 49 MFN rows and WIP files.rs (UFI061-075 clashes with main's UFI061-069; next free UFI070); T0502/T0367 neighbours; 11 assumptions; slices S1 2 h, S2 2.5 h, S3 2 h, S4 1 h (7.5 h total); D1-D7.
+- 2026-12-31 08:2x task-investigator: PM decisions D1-D7 applied to studies/T0504.md (117 lines): T0504 = S1 2 h (OC-4.1 `$` and lists, MFN-006..013), S2-S4 separate tasks later; base 4dce5ca3d design/MFN rows on pushed main, WIP dropped; row ids MFN 001-060, UFI 070-090; CLI LEVEL-12 cause found (releases/MF.toml:370 LEVEL-12 stands-for NE-5.1, CLI with_syntax resolves named release → EveryElement, while interp test sets rules.syntax directly → Level12; for found.md). Resubmitted study gate.
 - 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
 - 2026-12-29 paused by the coordinator (written work goes to main first). Uncommitted in the worktree and never compiled: the mapping in crates/cobaltite-runtime/src/files.rs (`Points`, codes UFI061 to 075, lists and `$` of 4.1, COBDATA). Still missing: unspecified/files.toml, `unnoted`, configuration.rs, the unit tests of files.rs, Java, case file, docs, design rows.
 
@@ -31,7 +35,10 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 
 ## Result
 
+Loop 0 study: `studies/T0504.md` (117 lines), PM decisions D1–D7 recorded and submitted at the study gate. Question has two parts: 10 settled-but-wrongly-refused rules and 15 manual-silent refusals as registered points. After D1: **T0504 = S1 only (2 h)**: settled Object COBOL 4.1 `$` and lists, MFN-006..013, Rust + compiled + Java, docs execution.md en/zh/ja; S2 (policy plumbing + points 2.5 h), S3 (remaining settled rules 2 h), S4 (Windows/config points + docs 1 h) are separate tasks later. Base: `design/mf-file-names.md` + MFN rows from branch t0504-file-names commit 4dce5ca3d on pushed main; WIP `files.rs` dropped; row ids MFN 001–060 and UFI 070–090. Basis main d1f24ca23, worktree `/home/demo/Workspaces/koopa-rs-t0504` (branch t0504), binary 2026-12-30 12:41; 18 cases in run, c1/c18 compiled, Java on 5 cases. 11 assumptions; CLI LEVEL-12 discrepancy checked (releases/MF.toml:370, with_syntax named release). No product code, no commit.
+
 ## Notes for others
+- 2026-12-31 08:17 task-investigator for PM: claims need `crates/cobaltite-runtime/src/configuration.rs`, `docs/dialects/compatibility/execution.md` (en, zh, ja), `docs/using` (en, zh, ja), `design/mf-file-names.md` and `design/cases/mf-file-names.tsv`; worktree/branch updated to `koopa-rs-t0504`/`t0504`. Research commit 4dce5ca3d (MFN-001..049, design/mf-file-names.md, docs/evidence/micro-focus.md#mf-file-name-points) is on branch t0504-file-names, not main; no MFN range in `row-ids.md`. Old WIP files.rs there uses UFI061–075, clashing with main's UFI061–069; next free UFI070. Open point: CLI `--dialect MF:LEVEL-12` with `--rules` behaved as EveryElement in c20 while the interp test drives Level12 directly.
 - 2026-12-25 12:37 pm: from T0243 re-review: also the OC4.1 refusal of an unmapped hyphenated EXTERNAL name (Rust object_cobol_mapped / Java objectCobolMapped) is manual-silent; include it.
 - 2026-12-25 pm note (T0499 re-review): execution.md en/zh/ja could add that the SE 4.0 SP1 Japanese fhname is byte-identical to SE 2.2 (likely stale), as part of the reason SX4.0SP1 is unknown.
 - 2026-12-29 researcher: rows and pages are in commit 0ec32acad (branch t0997-mf-research, worktree koopa-rs-t0997-mf-research): design/mf-file-names.md, design/cases/mf-file-names.tsv (MFN-001 to 049), docs/evidence/micro-focus.md#mf-file-name-points. No code, no cargo run; `design_cases` of cobaltite-rules is to run in the pool.

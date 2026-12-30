@@ -1,0 +1,502 @@
+
+### THR-001a thread-local record with VALUE
+$ run --format FREE --dialect MF  M.cbl  -> rc=0
+  5
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### THR-001b second call keeps the value (6 then 7)
+$ run --format FREE --dialect MF  M.cbl  -> rc=0
+  6
+  7
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### THR-002 77-level entry
+$ run --format FREE --dialect MF  M.cbl  -> rc=0
+  07
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### THR-003 OPEN E / OPEN X
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:6:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:8:12: not supported: OPEN E
+  M.cbl:9:12: not supported: OPEN X
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4, 'run': 4}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E')
+
+### THR-004 OPEN E1 E2
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:6:8: the length of E2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:8:12: not supported: OPEN E1 E2
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3, 'run': 3}
+  ('check.layout.length', 'uncertain', None, 'the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E1 E2')
+
+### THR-005 OPEN qualified / subscripted
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:8: the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:9:12: not supported: OPEN E OF G
+  M.cbl:10:12: not supported: OPEN ET(1)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4, 'run': 4}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E OF G')
+
+### THR-006 OPEN E(1:1)
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:12: not supported: OPEN E(1:1)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E(1:1)')
+
+### THR-007 OPEN T thread-pointer
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: OPEN T
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN T')
+
+### THR-008 C36
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:6:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:8: the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:8:8: the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:10:8: the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:12:16: not supported: E, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: E, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: E1, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+
+### THR-009 C37
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:6:8: the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:8: the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:8:8: the length of E4 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:10:8: the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:12:16: not supported: E1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: E1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: E4, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of E1 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E2 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E3 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of E4 is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of ET is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+
+### THR-010 C38
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:6:8: the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:7:8: the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:8:8: the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:10:8: the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:12:16: not supported: M, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: M1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: M, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTE')
+  ('check.layout.length', 'uncertain', None, 'the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+
+### THR-011 C39
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:6:8: the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:7:8: the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:8:8: the length of M4 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:10:8: the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:12:16: not supported: M1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: M1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: M4, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of M3 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of M4 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+  ('check.layout.length', 'uncertain', None, 'the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
+
+### THR-012 C41
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:6:8: the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:7:8: the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:8:8: the length of X4 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:10:8: the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:12:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: X4, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X4 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+
+### THR-013 C44
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:6:8: the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:7:8: the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:8:8: the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:10:8: the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:12:16: not supported: X, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: X, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: X1, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X1 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X2 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of X3 is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of XT is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+
+### THR-014 C42
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:6:8: the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:7:8: the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:8:8: the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:11:8: the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:14:16: not supported: S, as it does not have storage of its own, nor is it a parameter
+  M.cbl:15:26: not supported: N, as it does not have storage of its own, nor is it a parameter
+  M.cbl:16:16: not supported: S1, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POIN')
+  ('check.layout.length', 'uncertain', None, 'the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+
+### THR-016 C43
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:6:8: the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:7:8: the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:8:8: the length of S4 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:10:8: the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:12:16: not supported: S1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:13:16: not supported: S1, as it does not have storage of its own, nor is it a parameter
+  M.cbl:14:16: not supported: S4, as it does not have storage of its own, nor is it a parameter
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of S1 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of S2 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of S3 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of S4 is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+  ('check.layout.length', 'uncertain', None, 'the length of ST is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POI')
+
+### THR-015 C42 reference modified
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:8:24: N(2:2) is alphanumeric, so it cannot be used in arithmetic
+  M.cbl:9:26: N(1:2) is alphanumeric, so it cannot be used in arithmetic
+  M.cbl:5:8: the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+  M.cbl:8:24: N(2:2) is not a number
+  M.cbl:9:26: N(1:2) is not a number
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('check.layout.length', 'uncertain', None, 'the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POIN')
+  ('check.arithmetic.not-numeric', 'problem', ['run', 'compile', 'java'], 'N(2:2) is alphanumeric, so it cannot be used in arithmetic')
+  ('check.arithmetic.not-numeric', 'problem', ['run', 'compile', 'java'], 'N(1:2) is alphanumeric, so it cannot be used in arithmetic')
+
+### THR-017 SET thread-pointer
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### THR-018 WAIT format 1 forms
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:17:12: not supported: START "WORKER" IDENTIFIED BY T
+  M.cbl:18:12: not supported: WAIT T
+  M.cbl:19:12: not supported: WAIT T RETURNING P
+  M.cbl:20:12: not supported: WAIT T RETURNING INTO P
+  M.cbl:21:12: not supported: WAIT T RETURNING V
+  M.cbl:22:12: not supported: WAIT T RETURNING V2 OF G
+  M.cbl:23:12: not supported: WAIT T RETURNING VT(1)
+  M.cbl:24:12: not supported: WAIT T RETURNING V(1:4)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 15, 'java': 15, 'run': 15}
+  ('check.layout.length', 'uncertain', None, 'the length of G is not known, as addresses and RETURN-CODE have 8 bytes with P64, the defa')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED BY T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T RETURNING P')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T RETURNING INTO P')
+
+### THR-019 WAIT qualified/subscripted thread pointer
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 11:22: Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 12:12.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < pr')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### THR-020 WAIT STATUS reference modified
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:8:12: not supported: START "WORKER" IDENTIFIED BY T
+  M.cbl:9:12: not supported: WAIT T STATUS S(1:2)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED BY T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT T STATUS S(1:2)')
+
+### THR-021 WAIT format 2 event
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:7:12: not supported: OPEN E
+  M.cbl:8:16: not supported: E, as it does not have storage of its own, nor is it a parameter
+  M.cbl:9:12: not supported: WAIT E
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3, 'run': 3}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: OPEN E')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: WAIT E')
+
+### THR-022 WAIT event qualified/subscripted
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl: error: 9:22: Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 10:12.
+  Could not parse M.cbl
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('check.syntax.error', 'syntax', None, 'Incomplete parse. Last successful match: missingPeriod < sentence < procedureDivision < pr')
+  ('check.syntax.unparsable', 'syntax', ['run', 'compile', 'java'], 'Could not parse M.cbl')
+
+### THR-023 START literal and repetition
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: START "WORKER"
+  M.cbl:8:12: not supported: START "A" "B"
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER"')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "A" "B"')
+
+### THR-024 START identifier/procedure-pointer alone
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:8:18: N is not a file
+  M.cbl:10:18: PP is not a file
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'N is not a file')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'PP is not a file')
+
+### THR-025 START classes with a phrase
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:12:12: not supported: START N OF G IDENTIFIED BY T
+  M.cbl:13:12: not supported: START NT(1) IDENTIFIED BY T
+  M.cbl:14:12: not supported: START N(1:6) IDENTIFIED BY T
+  M.cbl:15:12: not supported: START PP OF G IDENTIFIED BY T
+  M.cbl:16:12: not supported: START PPT(1) IDENTIFIED BY T
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('check.layout.length', 'uncertain', None, 'the length of G is not known, as addresses and RETURN-CODE have 8 bytes with P64, the defa')
+  ('DAT003', 'remark', None, 'NT is used, but never given a value')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START N OF G IDENTIFIED BY T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START NT(1) IDENTIFIED BY T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START N(1:6) IDENTIFIED BY T')
+
+### THR-026 START USING/CONTENT/classes
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:10:12: not supported: START "WORKER" USING D
+  M.cbl:11:12: not supported: START "WORKER" USING BY CONTENT D
+  M.cbl:12:12: not supported: START "WORKER" USING D2 OF G
+  M.cbl:13:12: not supported: START "WORKER" USING DT(1)
+  M.cbl:14:12: not supported: START "WORKER" USING D(1:1)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('DAT003', 'remark', None, 'DT is used, but never given a value')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING D')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING BY CONTENT D')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING D2 OF G')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" USING DT(1)')
+
+### THR-027 START RETURNING/INTO/classes
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:10:12: not supported: START "WORKER" RETURNING V
+  M.cbl:11:12: not supported: START "WORKER" RETURNING INTO V
+  M.cbl:12:12: not supported: START "WORKER" RETURNING V2 OF G
+  M.cbl:13:12: not supported: START "WORKER" RETURNING VT(1)
+  M.cbl:14:12: not supported: START "WORKER" RETURNING V(1:4)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5, 'run': 5}
+  ('DAT001', 'remark', None, 'V is given a value, but it is never used')
+  ('DAT001', 'remark', None, 'V2 is given a value, but it is never used')
+  ('DAT001', 'remark', None, 'VT is given a value, but it is never used')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" RETURNING V')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" RETURNING INTO V')
+
+### THR-028 START IDENTIFIED/classes
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:10:12: not supported: START "WORKER" IDENTIFIED T
+  M.cbl:11:12: not supported: START "WORKER" IDENTIFIED BY T2
+  M.cbl:12:12: not supported: START "WORKER" IDENTIFIED T2 OF G
+  M.cbl:13:12: not supported: START "WORKER" IDENTIFIED TT(1)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4, 'run': 4}
+  ('check.layout.length', 'uncertain', None, 'the length of G is not known, as addresses and RETURN-CODE have 8 bytes with P64, the defa')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED T')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED BY T2')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED T2 OF G')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" IDENTIFIED TT(1)')
+
+### THR-029 START STATUS/classes
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:10:12: not supported: START "WORKER" STATUS S
+  M.cbl:11:12: not supported: START "WORKER" STATUS S2 OF G
+  M.cbl:12:12: not supported: START "WORKER" STATUS ST(1)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 3, 'java': 3, 'run': 3}
+  ('DAT001', 'remark', None, 'S is given a value, but it is never used')
+  ('DAT001', 'remark', None, 'S2 is given a value, but it is never used')
+  ('DAT001', 'remark', None, 'ST is given a value, but it is never used')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS S')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS S2 OF G')
+
+### THR-030 START STATUS reference modified
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: START "WORKER" STATUS S(1:2)
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('DAT001', 'remark', None, 'S is given a value, but it is never used')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" STATUS S(1:2)')
+
+### THR-031 START EXCEPTION/NOT EXCEPTION
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:12: not supported: START "WORKER" ON EXCEPTION DISPLAY "E" END-START
+  M.cbl:8:12: not supported: START "WORKER" NOT ON EXCEPTION DISPLAY "N" END-START
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 2, 'java': 2, 'run': 2}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" ON EXCEPTION DISPLAY "E" END-START')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: START "WORKER" NOT ON EXCEPTION DISPLAY "N" END-START')
+
+### THR-032 group length default four bytes (probe with platform windows)
+$ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/win-mf.toml M.cbl  -> rc=0
+  000000005
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### THR-032 group length P64 (probe with platform unix and P64)
+$ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/unix-mf.toml --directives P64 M.cbl  -> rc=0
+  000000009
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ check --json --for run,compile,java -> rc=0; refused={'compile': 0, 'java': 0, 'run': 0}
+
+### THR-032 layout default (no platform)
+  PROGRAM M
+    offset  length  occurs  item
+         0       ?          01 T                             USAGE THREAD-POINTER
+         0       1          01 Z                             PIC X
+         0       ?          01 G
+         0       ?            05 T2                          USAGE THREAD-POINTER
+         ?       1            05 A                           PIC X
+
+### THR-032 layout windows
+  PROGRAM M
+    offset  length  occurs  item
+         0       4          01 T                             USAGE THREAD-POINTER
+         0       1          01 Z                             PIC X
+         0       5          01 G
+         0       4            05 T2                          USAGE THREAD-POINTER
+         4       1            05 A                           PIC X
+
+### THR-032 layout unix P64
+  PROGRAM M
+    offset  length  occurs  item
+         0       8          01 T                             USAGE THREAD-POINTER
+         0       1          01 Z                             PIC X
+         0       9          01 G
+         0       8            05 T2                          USAGE THREAD-POINTER
+         8       1            05 A                           PIC X
+
+### THR-033 LENGTH OF THREAD-POINTER item default
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### THR-033 LENGTH OF THREAD-POINTER item P64
+$ run --format FREE --dialect MF --rules /home/demo/.cobaltite/scratch/T1290/p/unix-mf.toml --directives P64 M.cbl  -> rc=1
+  M.cbl:5:8: not supported: T has USAGE THREAD-POINTER
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'not supported: T has USAGE THREAD-POINTER')
+
+### THR-034 CALL CBL_EVENT_CLEAR
+$ run --format FREE --dialect MF  M.cbl  -> rc=3
+  M.cbl:7:12: warning: CALL "CBL_EVENT_CLEAR": a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  M.cbl:7:12: not supported: CALL "CBL_EVENT_CLEAR", a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_EVENT_CLEAR' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0, 'run': 0}
+  ('CAL003', 'remark', None, 'CALL "CBL_EVENT_CLEAR": a routine of the Micro Focus library (HRCLRHCALL1W, Enterprise Dev')
+
+### THR-035 CALL CBL_MUTEX_ACQUIRE
+$ run --format FREE --dialect MF  M.cbl  -> rc=3
+  M.cbl:7:12: warning: CALL "CBL_MUTEX_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL36, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  M.cbl:7:12: not supported: CALL "CBL_MUTEX_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL36, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_MUTEX_ACQUIRE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0, 'run': 0}
+  ('CAL003', 'remark', None, 'CALL "CBL_MUTEX_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL36, Enterprise D')
+
+### THR-036 CALL CBL_SEMAPHORE_ACQUIRE
+$ run --format FREE --dialect MF  M.cbl  -> rc=3
+  M.cbl:7:12: warning: CALL "CBL_SEMAPHORE_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL46, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  M.cbl:7:12: not supported: CALL "CBL_SEMAPHORE_ACQUIRE", a routine of the Micro Focus library (HRCLRHCALL46, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_SEMAPHORE_ACQUIRE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0, 'run': 0}
+  ('CAL003', 'remark', None, 'CALL "CBL_SEMAPHORE_ACQUIRE": a routine of the Micro Focus library (HRCLRHCALL46, Enterpri')
+
+### THR-037 CALL CBL_MONITOR_BROWSE
+$ run --format FREE --dialect MF  M.cbl  -> rc=3
+  M.cbl:7:12: warning: CALL "CBL_MONITOR_BROWSE": a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  M.cbl:7:12: not supported: CALL "CBL_MONITOR_BROWSE", a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_MONITOR_BROWSE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0, 'run': 0}
+  ('CAL003', 'remark', None, 'CALL "CBL_MONITOR_BROWSE": a routine of the Micro Focus library (HRCLRHCALL2U, Enterprise ')
+
+### THR-038 CALL CBL_THREAD_CREATE
+$ run --format FREE --dialect MF  M.cbl  -> rc=3
+  M.cbl:7:12: warning: CALL "CBL_THREAD_CREATE": a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+  M.cbl:7:12: not supported: CALL "CBL_THREAD_CREATE", a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'CBL_THREAD_CREATE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 0, 'java': 0, 'run': 0}
+  ('CAL003', 'remark', None, 'CALL "CBL_THREAD_CREATE": a routine of the Micro Focus library (HRCLRHCALL4I, Enterprise D')
+
+### THR-039 valid file START in MF, IBM, GC
+  --dialect MF -> rc=0: STATUS    | AAAA | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned
+  --dialect IBM -> rc=0: STATUS    | AAAA | 
+  --dialect GC -> rc=0: STATUS    | AAAA | 
+
+### THR-040 START T (t3)
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:7:18: T is not a file
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 1, 'java': 1, 'run': 1}
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'T is not a file')
+
+### not run here
+compiled and Java were not run on the development machine (pool needed); the study ran t2, t3, t4, t5, t6, t7 and the library CALL on a fresh pool build of the base commit with the same refusals as run; Java translates t2 and t6 (thread-local and THREAD-POINTER unused item) and refuses with the same lowering errors the rest.
+
+### P1 plain items of the four usages (policy: refused for the size gap)
+$ run --format FREE --dialect MF  M.cbl  -> rc=1
+  M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER
+  M.cbl:6:8: the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
+  M.cbl:7:8: the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER
+  M.cbl:8:8: the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POINTER
+$ check --json --for run,compile,java -> rc=1; refused={'compile': 4, 'java': 4, 'run': 4}
+  ('check.layout.length', 'uncertain', None, 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTE')
+  ('check.layout.length', 'uncertain', None, 'the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER')
+  ('check.layout.length', 'uncertain', None, 'the length of S is not known: the rules of MF do not tell the size of USAGE SEMAPHORE-POIN')
+  ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER')
+
+### P10 MF:VC-2.1 thread-local
+  rc=0: 5 | What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.file
+  MF:VC-2.1 START literal rc=1: M.cbl:7:12: not supported: START "WORKER" | 
+  MF:VC-2.1 WAIT thread rc=1: M.cbl:7:12: not supported: WAIT T | 
+  MF:VC-2.1 OPEN event rc=1: M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER | M.cbl:7:12: not supported: OPEN E | 
+  MF:VC-2.1 SET event rc=1: M.cbl:5:8: the length of E is not known: the rules of MF do not tell the size of USAGE EVENT-POINTER | M.cbl:7:16: not supported: E, as it does not have storage
