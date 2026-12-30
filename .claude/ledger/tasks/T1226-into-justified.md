@@ -8,9 +8,11 @@ size: S
 estimate_h: 1.25
 depends: [T0948]
 claims: []
+worktree: /home/demo/Workspaces/koopa-rs-t1254-from
+branch: t1254-from
 batch: 304
-progress: 15
-updated: 2026-12-30 18:49
+progress: 35
+updated: 2026-12-30 19:26
 ---
 
 ## Brief
@@ -20,7 +22,9 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 ## Log
 
 - 2026-12-30 18:49 task-investigator: study written: studies/T1226.md, points, matrix. Any record, not only a group; also NOIOCONV with READ INTO and WRITE FROM. One slice, 1.25 h. Handed in at the gate, 18:52.
+- 2026-12-30 19:26 feasibility-checker: Study checked: compiled and Java tried here; Java of main puts a short record wrong (····12··), the code of T0948 right by reading. A fourth row pins the old side: FILES-262. Design: design/files.md, "JUSTIFIED counts for these group moves too"; rows 262, 326, 329, 332, 1270 to 1279. 9d0e0e75b in t1254-from; local-run docs 11 of 11; no program of the new code has run. For the engineer: First commit of the branch. as_group keeps RightText.
 
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
+- 2026-12-30 18:52 → 2026-12-30 19:26 feasibility-checker, check of the study and design of T1226, T1254 and T1230 together

@@ -1,0 +1,19 @@
+---
+id: T1271
+title: "Data flow: tables which a count moves: before and after each single change of the count"
+short: "数据流图：表里项目位移后读写配对"
+state: open
+priority: high
+branch: t1268-places
+batch: 304
+size: M
+estimate_h: 3
+depends: [T1187]
+claims: []
+progress: 0
+updated: 2026-12-30 19:27
+---
+
+## Brief
+
+Slice 3 of T1187, cut out: its rule keeps one before and one after set per count and is refuted by its own row DFL-997 (N set in statements 1 and 5, TAIL written in 2 and 3: the read gets {3}, not {2,3}). To correct in the design: E1 to E5 in tasks/T1187-graph-more-reads.md (Result), selfcheck/T1187-logs/code-stop.log and between_model.py: pairing by each single change (two node sets per change; cost and DFL-1031 anew), moved and layout.moves inside table elements and level 66 (DFL-1006), addresses.renewed without unknown ones (DFL-1003), INITIAL programs, SET of RM/COBOL with several groups. The rest of the design of slice 3 passed (d630cc8a7), binding points B1 to B4 of selfcheck/T1187-points.md belong here.

@@ -12,7 +12,7 @@ branch: t1193-forms
 worktree: ../koopa-rs-t1193-forms
 batch: 304
 progress: 30
-updated: 2026-12-30 19:12
+updated: 2026-12-30 19:26
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 ## Log
 - 2026-12-30 18:41 task-investigator: Study written: 3 of 5 forms valid and refused, DISPSIGN"ROCKET" done, 01 CONSTANT reserved from level 21 on. Two roots in the grammar; 5 slices, 6.5 h. studies/T1193.md, selfcheck/T1193-matrix.tsv, -points.md.
 - 2026-12-30 19:12 feasibility-checker: study passed with corrections ("Checked"); design written in t1193-forms: page, rows, matrix, self-check, guide text.
+- 2026-12-30 19:26 feasibility-checker: design handed in, t1193-forms 8ad963b91; self-check whole, local docs tests green. Not run: golden full, any build of the rule.
 
 ## Affected
 
@@ -29,4 +30,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 
 ## Time
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
-- 2026-12-30 18:44 → 2026-12-30 19:12 feasibility-checker (T1190, T1193 and T1195 together, study and design)
+- 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)

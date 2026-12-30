@@ -4,9 +4,9 @@
 ## the whole rule (gV)
 fixed MF 2812 2812 incomplete 909 909 differ 0
 free MF 15357 15357 incomplete 4383 4383 differ 0
-Terminated                 python3 -I allv.py fixed MF,IBM,GC,FUJITSU,HITACHI,RM,ISO:1985
+fixed FUJITSU 2812 2812 incomplete 914 914 differ 0
 ## a first run, whose script left out 72 of the words (gU)
 fixed MF 2812 2812 incomplete 909 909 differ 0
 fixed IBM 2812 2812 incomplete 918 918 differ 0
 fixed GC 2812 2812 incomplete 918 918 differ 0
-## not run: the other dialects, and golden full with the comparison to Java: with the code, KGFILE-023
+## not run: Hitachi, RM and ISO 85, the case tables in other dialects than MF, and golden full with the comparison to Java: with the code, KGFILE-023

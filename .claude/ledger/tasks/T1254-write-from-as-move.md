@@ -8,9 +8,11 @@ size: S
 estimate_h: 5
 depends: [T0948]
 claims: []
+worktree: /home/demo/Workspaces/koopa-rs-t1254-from
+branch: t1254-from
 batch: 304
-progress: 15
-updated: 2026-12-30 18:49
+progress: 35
+updated: 2026-12-30 19:26
 ---
 
 ## Brief
@@ -20,7 +22,9 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 ## Log
 
 - 2026-12-30 18:49 task-investigator: study written: studies/T1254.md, points, matrix. FROM leaves out more than the brief says: the table of MOVE (IBM, MF, GC; nothing in check), index, object reference; bits and DBCS literals are refused though valid. New size 5 h in 3 slices. T1226 first (the same line of record_of). Handed in at the gate, 18:52.
+- 2026-12-30 19:26 feasibility-checker: Study checked: 17,736 results compiled as run; REWRITE and RELEASE in Java; URR061 with TRUNC"ACU" is one function, cured here. Design: design/files.md, "FROM is the written MOVE of its operand to the record" and "What FROM as a MOVE ... change", move-arithmetic.md, MOVE, step 5; rows 1243 to 1269, 1280 to 1289, 1296. 9d0e0e75b in t1254-from; local-run docs 11 of 11; no program of the new code has run. For the engineer: Second commit: move_one, table, Java, guide page. Third: the mark of the grammar for a literal (golden full). Slice 3 of the study falls out of the first.
 
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
+- 2026-12-30 18:52 → 2026-12-30 19:26 feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
