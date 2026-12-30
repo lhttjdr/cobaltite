@@ -2,15 +2,17 @@
 id: T1197
 title: "Micro Focus screens: keys of ACCEPT after the Adis key table (Up, Down, BackTab, Home, End, Undo, Right)"
 short: "Micro Focus 屏幕：按键后输入落到别处"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
 depends: []
 claims: []
-progress: 25
+branch: t1197-screen-keys
+commits: [b76721fae, 4315c2eb7]
+progress: 80
 batch: 302
-updated: 2026-12-30 14:15
+updated: 2026-12-30 16:01
 ---
 
 ## Brief
@@ -23,6 +25,9 @@ Slice 1 of studies/T0900.md (A1 to A7), pages and places there. Two tests of tod
 - 2026-12-30 14:09 Design after review 1 handed over: 27655dab2. USC053 and USC054 go on by default with one warning each (a point gets a `default`, shared with T1186; `Levels::of` and `sql_levels` must keep a chosen refuse). cobc 3.2 measured: Ctrl+Home and Ctrl+End do nothing. 151 programs tried, docs tests 11/11.
 - 2026-12-30 14:20 pm: Ctrl+T as the UNIX key for insert mode (uiadis) is added in this task, so nobody loses insert mode. The registry feature "a point whose default is not refuse" is built HERE first (it is coded before T1186): Levels::of and sql_levels included, with a test that a chosen `refuse` still refuses; T1186 uses it.
 - 2026-12-30 14:15 Design after review 2 handed over: efa86d4fb. SCR-176 warns; Ctrl+T is Key::InsertMode, told apart from Insert by dialect and system; five rules of the model compared into the page; screens_time_out.rs:321 has to change on UNIX. 154 programs, docs tests 11/11.
+- 2026-12-30 16:01 Code handed over: b76721fae (registry: default of a point), 4315c2eb7 (keys). 160 programs green in run and compiled, Java refuses; results of run: 0 of 48090 changed. Not run, no machine: check, clippy and the whole precheck on the commit (commit and text ok here), Oracle suite. Progress: study, design, code of the loops; the unit test is open.
+- 2026-12-30 16:01 To run when a machine is up: `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1197-screen-keys 'tools/dev/precheck.sh; until [ -e /run/oracle-ready ]; do sleep 2; done; COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol'`
+- 2026-12-30 16:01 For the designer, not changed by me: (1) SCR-116 expects `-Zb`, the rule of End gives `-abZ` (after `ab` in three places the cursor is on the last one); the program gives `-abZ`; the row stays no-test. (2) Step 4 says Home uses the place if there is a CURSOR item; SCR-085, with CURSOR, and the model have no warning; coded as the row. (3) cobc rings the bell at Ctrl+Home, Ctrl+End and Ctrl+T (tools/screens w01a to w01e), we do not.
 
 ## Time
-- 2026-12-30 14:17 → (open) coder T1197
+- 2026-12-30 14:17 → 2026-12-30 16:01 coder T1197 (with the wait of the usage limit)

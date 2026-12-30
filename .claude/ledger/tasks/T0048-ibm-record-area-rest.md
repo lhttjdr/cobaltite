@@ -2,7 +2,7 @@
 id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
-state: review
+state: blocked
 priority: high
 size: S
 actual_min: 59
@@ -31,8 +31,11 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 13:03 → 13:57 internal-designer (design of slice 1, 54 min)
 - 2026-12-30 14:06 → 14:12 internal-designer (review 1)
 - 2026-12-30 14:13 → 15:12 runtime-engineer, code of slice 1 (59 min)
+- 2026-12-30 15:18 → 15:21, 15:57 → 16:02 runtime-engineer, return 1 of the code
 
 ## Log
+- 2026-12-30 16:02 runtime-engineer: return 1, points 1 to 5 written, NOT run and NOT committed (no pool machine): changes lie in the worktree on top of 75ca2e8de. cargo check of cobaltite-llvm and cobaltite-cli --tests (also --features mq) without errors, docs tests 11/11. The machine went away in the first run; a commit made for it (f7ec65174) was taken back.
+  **The one run for tomorrow: `bash ~/.cobaltite/scratch-moved/T0048-code/tomorrow.sh`** (compile, guide, three_ways, flow_trace, format, graph_warnings of the new programs; precheck against 75ca2e8de; the MQ test with its queue manager; log tomorrow.log beside it). Green: commit with `git commit -F ~/.cobaltite/scratch-moved/T0048-code/msg2`, logs to selfcheck/T0048-logs, `gate.py submit T0048 code`.
 - 2026-12-30 15:12 runtime-engineer: code handed over: 75ca2e8de in t0048-call-reach (batch301 merged at adad5a5f3). Rules 1 and 2 in one commit, as 1 alone reads undefined bytes. Precheck green (commit, text, check, clippy, rules, results, tests: compile, arithmetic_cases, lint, three_ways 128; options 43; ir 23; files_and_calls 45; runtime 286); flow_trace 48, format 60, graph_warnings 12, call_cases, file_cases, control_cases, mq_mode, cics, described, dli, objects green. Controls: selfcheck/T0048-code.tsv.
   Two words of design/unknown-contents.md, "In run and compiled programs", for the designer (page not changed): (1) the question comes AFTER cbl_eib_arguments, not before it, as "Order" and run have it; (2) cbl_used_by_answer does not ask Ctx::answers itself, but cbl_answered before the arguments are found, else a compiled `CALL 'NONE' USING E(9) ON EXCEPTION` in a program called ends at the subscript where run does the phrase (undefined-call-passed-on-none-ibm.cbl).
   Two programs more than the rows ask: undefined-call-part-longer-ibm (UKC-085, a length known only to the run) and undefined-call-longer-full-ibm (UKC-086, the end of the record).

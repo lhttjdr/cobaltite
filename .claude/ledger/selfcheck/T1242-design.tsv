@@ -1,0 +1,22 @@
+# T1242, design/own-part.md and rows OWP-001 to 058. Logs: selfcheck/T1242-logs; programs ~/.cobaltite/scratch-moved/T1242/feas
+reader	P12: grep "referenceModifier" in all crates of batch302: every hit is in a line of "Places" or "Places which stay" of the page; none in lint, java, interp, llvm, backend. first_below for subscript, function, qualifier listed there too	crates/cobaltite-semantics/src/syntax.rs:424
+reader	P4, P5: the tree of each form, parsed in MF, IBM and GC: where the part, the function and the arguments hang (tree.py, tr.py); T (I (1) + 1) is read as a function and made an element before	crates/cobaltite-semantics/src/table_elements.rs:21
+reader	P8: after prototypes.rs the lowering has no refusal of its own: prototyped_argument ends in argument()	crates/cobaltite-ir/src/prototypes.rs
+reader	P14: has_part of T1196 has two users, string_part and address_size.rs; both get the same answer, but for a function without FUNCTION, which is told on the page	crates/cobaltite-semantics/src/types.rs:1572 crates/cobaltite-semantics/src/address_size.rs:158
+reader	Other tasks: T1127 is in batch302; T1142 (given.rs, uses.rs), T0948 (types.rs), T1149 (calls.rs) change other functions; the code takes the merged state	studies/T1242.md
+valid	P1, P3, P7: each refused program with T (2), T (FUNCTION NUMVAL (Q)) and T (@), in run, compiled and Java, MF, IBM, GC: the first two run and give the expected value of the row	selfcheck/T1242-logs/design-today.log
+valid	P7: the same refused programs compiled with cobc 3.2: all values as expected	selfcheck/T1242-logs/design-cobc.log
+valid	P8: arguments and RETURNING with a prototype, X (2) beside X (@)	selfcheck/T1242-logs/design-today.log
+refusal	P6: no new refusal. Those which stay with a part of the operand itself: OWP-009, 017, 027, 041	selfcheck/T1242-logs/design-today.log selfcheck/T1242-logs/design-check.log
+refusal	P11: the three problems which are new, and what to do: MOVE ZERO, and L described as LN, tried: check status 0, right values; the longer argument is the page of CAL002	selfcheck/T1242-logs/design-check.log
+claim	The lowering executes the operand right today: G::T (@) in three ways	selfcheck/T1242-logs/design-today.log
+claim	P9: L in X2 (L) (1:1), B (L:1), FUNCTION TRIM (L) (1:1): remark today, problem for the same without a part	selfcheck/T1242-logs/design-check.log
+claim	P10: count shorter, equal and longer, for LENGTH OF and for the argument	selfcheck/T1242-logs/design-given.log
+claim	P13: x/f-trimpart.pco with cobaltite sql, the graph and the text of T (@): of the study, by reading for the number of characters	studies/T1242.md
+claim	Known limit local_of: programs with DECLARE and a function of the item: no wrong finding	selfcheck/T1242-logs/design-locals.log
+when	P1: all dialects, no directive: the function reads the tree. MF alone: `::`, prototypes, INITIALIZE of the problem, routines of the library. IBM: an expression with a function as a subscript stays refused, OWP-008	selfcheck/T1242-logs/design-today.log
+told	P11: search for subscript with modification, part or function in docs/using and compatibility: no page tells today's refusal. New section of docs/using/lint.md, named on the page	docs/using/lint.md
+control	P2: own_below compares the name before the list: else OWP-012 (own part beside an inner one) is lost. List: subscript OWP-001, argument OWP-053 and 057, managedArguments OWP-022 and 010, referenceModifier OWP-052, qualifiedSubscript and plainSubscript (PL/SQL names) in the unit test OWP-057	design/own-part.md
+control	COMPUTED with own_below: a function as the whole argument stays unknown, OWP-029; without the change OWP-020 is red	design/own-part.md
+question	A loop up through the ancestors: where does it end? At the first node of WITHIN: OWP-052, 053; without it they stay a remark	design/own-part.md
+question	P2: the four forms side by side: T (I), T (I) (1:2), T (@), T (@) (1:2) in OWP-001 to 015, 025 to 028, 040 to 051	design/cases/own-part.tsv

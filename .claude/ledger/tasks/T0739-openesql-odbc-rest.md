@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 short: ODBC 其余写法
-state: review
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0739-describe
@@ -12,7 +12,7 @@ batch: 302
 size: M
 estimate_h: 4
 actual_min: 84
-progress: 90
+progress: 100
 depends: [T0685, T1164]
 ---
 

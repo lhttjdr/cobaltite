@@ -981,3 +981,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:00	T1213	submit	design	feasibility-checker	t1213-debugging: design/debugging-lines.md, design/cases/debugging-lines.tsv; selfcheck/T1213-programs.txt (programs with expected results), T1213-matrix.tsv, T1213-design.tsv; docs tests green	
 2026-12-30 16:01	T0739	submit	unit	ab75db6a48a1b1bdd	36686c79b: tests.log ODBC 97/97, precheck of de0139603 ok, matrix 257 cells	
 2026-12-30 16:01	T0739	pass	unit	test-reviewer	36686c79b: ODBC 97/97 and 36/36, each test named by an ODY row green; precheck of de0139603 ok (interp sql 488, java 540, compile and graph 162); matrix read against rows; compiled refusal has no test found (T1154)	
+2026-12-30 16:01	T1197	submit	code	coder T1197	b76721fae 4315c2eb7 in t1197-screen-keys: 160 rows green in run and compiled on this tree; check, clippy and whole precheck NOT run (no machine), command in the task file	
+2026-12-30 16:03	T1217	pass	study	feasibility-checker	sections 3a, D6, D7, matrix by record format, P21 to P25; HRLHLHPDFC0E 'fixed-length records, the entire record area' read. Slices 1 and 2; D7 (a). The condition cannot be smallest = largest: RECORDING MODE V with one length has that too	
+2026-12-30 16:03	T1215	pass	design	code-reviewer	round 2, ec2320727: matrix of 432 cells against its log, both source changes, rows 1469 to 1479, guide row; 5 points of review 1 answered; 1478, 1479 with T1243	
+2026-12-30 16:03	T1215	submit	code	java-engineer	small: ec2320727 on t1215-returning (3 commits)	
+2026-12-30 16:03	T1215	pass	code	code-reviewer	same review as the design (small task): pointers.rs, sharing.rs, calls.rs, tests, docs in en, zh, ja read	
+2026-12-30 16:04	T1215	submit	unit	java-engineer	ec2320727; one command of the task file still to run 2026-12-31	
