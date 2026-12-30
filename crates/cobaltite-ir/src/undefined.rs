@@ -297,7 +297,7 @@ fn is_returning(program: &Program, p: &Place) -> bool {
 }
 
 /// [MF] RETURN-CODE and the items after RETURNING which can have a status that is not told (UCA051, UCA053, UCA057, UCA058), and the
-/// arguments which can be one (UCA052, UCA059; design/mf-library-byte-streams.md, design/mf-library-files.md).
+/// arguments which can be one (UCA059; design/mf-library-byte-streams.md, design/mf-library-files.md).
 pub fn of_byte_files(program: &Program) -> impl Iterator<Item = &Place> {
     let of_calls = crate::library::byte_file_calls(program).flat_map(|(e, arguments, returning)| {
         let status = match returning {

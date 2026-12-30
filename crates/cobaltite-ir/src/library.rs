@@ -171,15 +171,12 @@ pub fn byte_file_calls(program: &Program) -> impl Iterator<Item = (&'static Exec
     program.byte_file_calls.iter().filter_map(move |&b| byte_file_call(program, &program.blocks[b].end))
 }
 
-/// The argument which can be a point after the CALL: the buffer of a CBL_READ_FILE where flags is 128 (UCA052), and the details of a
-/// file which does not exist after CBL_CHECK_FILE_EXIST (UCA059).
+/// The argument which can be a point after the CALL: the details of a file which does not exist after CBL_CHECK_FILE_EXIST (UCA059).
 pub fn untold_buffer<'a>(e: &Executed, arguments: &'a [Argument]) -> Option<&'a crate::Place> {
-    let which = match e.does {
-        Does::ReadFile => 4,
-        Does::CheckFile => 1,
-        _ => return None,
-    };
-    arguments.get(which).filter(|a| arguments.len() == e.parameters.len() && !a.is_copy).map(|a| &a.place)
+    if e.does != Does::CheckFile {
+        return None;
+    }
+    arguments.get(1).filter(|a| arguments.len() == e.parameters.len() && !a.is_copy).map(|a| &a.place)
 }
 
 /// A CALL which is refused before the run.

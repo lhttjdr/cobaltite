@@ -723,7 +723,89 @@ move 0 to return-code stop run.
 --- out
 0000000010
 00000
-=== mlb-020 a look at the buffer after flags 128 is not told (HRCLRHCALL3K HRCLRHCALL7C)
+=== mlb-020 the buffer after flags 128 is as before: shown, moved and written (HRCLRHCALL3K)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 acc pic x comp-x value 3.
+01 deny pic x comp-x value 0.
+01 dev pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 h2 pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 5.
+01 fl pic x comp-x value 0.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 b2 pic x(10) value "0123456789".
+01 b3 pic x(10).
+procedure division.
+call "CBL_CREATE_FILE" using nm acc deny dev h
+move 10 to cnt call "CBL_WRITE_FILE" using h off cnt fl buf move 5 to cnt
+move all "." to buf
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl
+move off to n display n
+display buf
+move buf to b3 display b3
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl b2 move 0 to fl
+display b2
+move 0 to off
+call "CBL_WRITE_FILE" using h off cnt fl b2
+move return-code to rc display rc
+move 0 to return-code stop run.
+--- out
+0000000010
+..........
+..........
+0123456789
+00000
+--- left
+a.dat=01234WORLD
+=== mlb-020-called a program by a name in an item gets the buffer of before, BY REFERENCE and BY CONTENT (HRCLRHCALL3K HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 nm pic x(20) value "a.dat".
+01 acc pic x comp-x value 3.
+01 deny pic x comp-x value 0.
+01 dev pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 h2 pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 5.
+01 fl pic x comp-x value 0.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 sub pic x(8) value "S".
+procedure division.
+call "CBL_CREATE_FILE" using nm acc deny dev h
+move 10 to cnt call "CBL_WRITE_FILE" using h off cnt fl buf move 5 to cnt
+move "abcdefghij" to buf
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl
+call sub using by reference buf
+call sub using by content buf
+move 0 to return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 y pic x(10).
+procedure division using y.
+display y
+exit program.
+end program S.
+--- out
+abcdefghij
+abcdefghij
+=== mlb-020-memory a buffer whose bytes were not known before is not known after it (HRCLRHCALL3K HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -741,53 +823,22 @@ working-storage section.
 01 buf pic x(10) value "HELLOWORLD".
 01 rc pic 9(5).
 01 n pic 9(10).
+01 p pointer.
+linkage section.
+01 a pic x(10).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc deny dev h
 move 10 to cnt call "CBL_WRITE_FILE" using h off cnt fl buf move 5 to cnt
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl move off to n display n
-move all "." to buf
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl move off to n display n
-display "start"
-display buf
+call "CBL_ALLOC_MEM" using p by value 10 0
+set address of a to p
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl a move 0 to fl
+move off to n display n
+display a
 move 0 to return-code stop run.
 --- out
 0000000010
-0000000010
-start
 --- told
-UCA052
-=== mlb-020-accepted the same, accepted (HRCLRHCALL3K)
---- status 0 dialect MF compiled yes java yes accept UCA052
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 nm pic x(20) value "a.dat".
-01 acc pic x comp-x value 3.
-01 deny pic x comp-x value 0.
-01 dev pic x comp-x value 0.
-01 h pic x(4) comp-5 value 0.
-01 h2 pic x(4) comp-5 value 0.
-01 off pic x(8) comp-x value 0.
-01 cnt pic x(4) comp-x value 5.
-01 fl pic x comp-x value 0.
-01 buf pic x(10) value "HELLOWORLD".
-01 rc pic 9(5).
-01 n pic 9(10).
-procedure division.
-call "CBL_CREATE_FILE" using nm acc deny dev h
-move 10 to cnt call "CBL_WRITE_FILE" using h off cnt fl buf move 5 to cnt
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl move off to n display n
-move all "." to buf
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl move off to n display n
-display "start"
-display buf
-move 0 to return-code stop run.
---- out
-0000000010
-0000000010
-start
-..........
+memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B)
 === mlb-020-written the buffer has a new value before the look (HRCLRHCALL3K HRCLRHCALL7C)
 --- status 0 dialect MF compiled yes java yes
 identification division.

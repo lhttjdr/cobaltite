@@ -2531,7 +2531,7 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
 - **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
 - **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; the number of a write to a file open for reading, of a closed handle and of missing rights.
 - **Deny-modes between processes:** "sharing" of an `OPEN` and of a call of `CBL_OPEN_FILE` is applied alike from Enterprise Developer 2.3 on, with `strict_file_locking=true`, the default (GUID-8AD22EC0-B0B0-4D14-A16A-B4D6CEE5A9E3 of Enterprise Developer 8.0, Japanese).
-- **Web, in English, Japanese and Chinese,** for `UCA051` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524 and 15686 add nothing; 12161 and 18676 are below, at flags 128.
+- **Web, in English, Japanese and Chinese,** for `UCA051`, `UCA053` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524 and 15686 add nothing; 18676 and 12161 are below, at flags 128.
 
 <a id="mf-codes-of-cbl-routines"></a>
 
@@ -2539,9 +2539,10 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
   - 9/034 "Incorrect mode or file descriptor", 9/142 "File not open - cannot be closed", 9/021 "File is a directory", 9/009 "Directory not found", 9/007 "Disk space exhausted", 9/104 "Null file name used in a file operation".
   - Two fit a missing right: 9/037 "File access denied" and 9/035 "Attempt to access a file with incorrect permission".
   - 9/036 "File already exists" says nothing of folders, and a folder which is not empty is not in the list (`UCA058`).
-- **Flags 128 leaves the buffer as it was.** The page has only the size (HRCLRHCALL3K). Two published results of community.rocketsoftware.com:
-  - 18676 (KB 7148, 2013): `CBL_OPEN_FILE` and `CBL_READ_FILE` give status 0, and "no data is received into his input buffer"; the cause was flags 128.
-  - 12161 (2024-08-29, Visual COBOL 9 on Windows 10, program in full): a buffer with `VALUE SPACES` is blank after the call. Alone it would fit a buffer filled with spaces too.
+- **Flags 128 leaves the buffer as it was.** The page has only the size (HRCLRHCALL3K). A published result of community.rocketsoftware.com carries it:
+  - Article 18676, of the vendor's knowledge base (KB 7148, 2013, Net Express and Server Express): `CBL_OPEN_FILE` and `CBL_READ_FILE` gave status 0, "but no data is received into his input buffer". "Setting the flags to 0 resolved the no data returned in the input buffer issue", so nothing else was wrong.
+  - Its weak side: the program is told and not shown, no release is named, and what the buffer had before the call is not told.
+  - The vendor's staff in thread 12161 (2024-08-29, Visual COBOL): flags 128 "simply returns the size of the file into the file-offset data-item". It is a statement, no result: the program there has `byte-count` in 8 bytes where the routine takes 4, and its buffer was blank after the read with flags 0 too.
 
 <a id="mf-library-files"></a>
 

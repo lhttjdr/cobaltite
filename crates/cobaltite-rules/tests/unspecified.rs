@@ -72,13 +72,17 @@ fn registry_is_well_formed() {
 #[test]
 fn old_names_of_retired_points_are_told() {
     let all = registry();
-    assert_eq!(all.retired_names.len(), 7);
+    assert_eq!(all.retired_names.len(), 8);
     for (name, code) in &all.retired_names {
         let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{name}=unguaranteed")).unwrap_err().to_string();
         assert!(why.contains(&format!("{name} is no longer a point, so remove this setting: {}", all.retired[code])), "{why}");
     }
     let name = "unspecified.run.declaratives-after-close-mf";
     assert_eq!(all.retired_names[name], "URR014");
+    // MLB-020: the buffer after CBL_READ_FILE with flags 128 (HRCLRHCALL3K).
+    assert_eq!(all.retired_names["unspecified.calls.buffer-after-size-of-file-mf"], "UCA052");
+    let why = cobaltite_rules::unspecified::Policy::default().take("UCA052=unguaranteed").unwrap_err().to_string();
+    assert!(why.contains("UCA052 is no longer a point, so remove this setting: ") && why.contains("HRCLRHCALL3K"), "{why}");
 }
 
 /// The area prefixes are U + 2 letters, and no two areas share one.

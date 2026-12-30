@@ -6339,7 +6339,7 @@ final class Cobol {
     }
 
     /**
-     * [MF] What a routine for byte-stream files left in `area` is the point `code` (UCA051 to UCA053), as `mark_point` of
+     * [MF] What a routine for files left in `area` is the point `code` (UCA051, UCA053, UCA057 to UCA059), as `mark_point` of
      * `cobaltite_runtime::undefined`: `decision` is `-` and the refusal, or `+` and the warning. With `isFailure` it is a status which
      * is not 0, so that a comparison with 0 is known.
      */
@@ -6379,7 +6379,7 @@ final class Cobol {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
                 if (u.point != null && u.point.length > 3) {
-                    // [MF] What a routine for byte-stream files does not tell (UCA051 to UCA053).
+                    // [MF] What a routine for files does not tell (UCA051, UCA053, UCA057 to UCA059).
                     if (u.point[1].equals("refuse")) {
                         throw new IllegalStateException(u.point[2]);
                     }

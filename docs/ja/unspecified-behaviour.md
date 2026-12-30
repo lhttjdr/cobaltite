@@ -232,7 +232,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA050` | `unspecified.calls.return-code-after-short-item-mf` | unknown | MF | refuse |
 | `UCA051` | `unspecified.calls.status-of-read-over-the-end-mf` | unknown | MF | refuse, unguaranteed |
-| `UCA052` | `unspecified.calls.buffer-after-size-of-file-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA053` | `unspecified.calls.number-of-failure-of-byte-stream-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA054` | `unspecified.calls.write-behind-the-end-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA055` | `unspecified.calls.value-of-byte-stream-routine-mf` | undefined | MF | refuse |
@@ -819,7 +818,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA018`：`CALL` と、それが呼ぶプログラムの見出しの一方だけに `RETURNING` があること。もう一方が何を得るかを述べるページはありません。`unguaranteed` は RM/COBOL と同じにし（Language Reference 12、pp. 190-191、283）、警告を出します：`CALL` の項目は値を保ち、見出しの項目は省略になります。HRLHLHPDF804 は、値を返さないプログラムに `GIVING` を使うことを誤りとしています。RM/COBOL では誤りではありません。コンパイルしたプログラムは警告を出せません。そのためこの選択では、定数による `CALL` はコンパイルできず、項目中の名前やポインタの `CALL` は、実行された時点でコンパイルしたプログラムを終わらせます。
   - `UCA019`：呼ばれるプログラムと違う規則の `CALL`（0 と 1024）。COBOL システムは "may become corrupt" なので（HRLHLHPDF804、HRLHLHDPF602）、受け入れるレベルはありません。
   - `UCA020`：1024 での `RETURNING ADDRESS OF`：アドレスはシステム領域で戻りますが（HRLHLHPDF804）、1024 はそれを使いません。受け入れるレベルはありません。
-  - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。
+  - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。`CBL_OR` などライブラリのルーチンでは、メッセージが方法を示します：`CALL-CONVENTION 0 IS STD` と `CALL STD`。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
 - `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。`T(J:N)` のように長さが `CALL` のときに初めてわかる部分は、プログラムに入る前に `CALL` で拒否します。そのプログラムがなければ `ON EXCEPTION` を実行し、拒否しません。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
 - `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
@@ -845,14 +844,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` は 2 バイト文字をそのまま残し、警告を出します。コンパイルしたプログラムと Java も同じです。
 - `UCA044`（MF）：論理ルーチン、`X"F4"`、`X"F5"` の 2 つの引数が、同じ記憶域ではないのに重なる場合。ルーチンが先に変えたバイトを後で読むとき何になるかを述べるページはありません。`unguaranteed` は左から 1 バイトずつ処理します。
 - `UCA050`（MF）：`RETURNING` のない `CALL` で呼び出したプログラムが、システム領域より短い英数字項目を返した後の `RETURN-CODE`。項目は `MOVE` のように領域に入り（HRLHLHPDF907）、`RETURN-CODE` は領域を `COMP-5` の数として受け取ります（HRLHLHPDF804）。それが項目の中の数なのか、後ろに空白が付いた文字なのかを述べるページはありません。プログラムが戻った時点で実行は終わります（[根拠](../evidence/micro-focus.md#mf-returning-short-item)）。
-- `UCA051` から `UCA056`（MF）：バイトストリームファイルのルーチン、`CBL_CREATE_FILE` から `CBL_FLUSH_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#バイトストリームファイル)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-byte-streams)にあります。
+- `UCA051` と、`UCA053` から `UCA056`（MF）：バイトストリームファイルのルーチン、`CBL_CREATE_FILE` から `CBL_FLUSH_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#バイトストリームファイル)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-byte-streams)にあります。
   - `UCA051`：ファイルの中から始まり、終わりを越える `CBL_READ_FILE` の状態。そこまでのバイトは渡されます（HRCLRHCALL7C）。状態を述べるページはありません。`unguaranteed`：0。
-  - `UCA052`：フラグ 128 でファイルの大きさを返した `CBL_READ_FILE` の後のバッファ（HRCLRHCALL3K）。`unguaranteed`：呼び出しの前と同じ。
   - `UCA053`：どのページにも番号がない失敗の番号。開いていないか、その用途に開いていないハンドル、権限がない、フォルダである、フォルダがない、名前がない（HRCLRHCALL7J）。0 ではないので、0 との比較は未規定の点ではありません。`unguaranteed`：文面の合う実行時エラーの 9/nnn。
   - `UCA054`：ファイルの終わりより後ろにバイトを書く `CBL_WRITE_FILE`（HRCLRHCALL57）。`unguaranteed`：元の終わりとの間は x"00"。
   - `UCA055`：ページにない値。access-mode 2 での deny-mode 1 や、バッファより大きい byte-count など（HRCLRHCALL3G、HRCLRHCALL3K）。受け付けるレベルはありません。
   - `UCA056`：同じ実行で、このようなルーチンと COBOL の `OPEN` が同じファイルを同時に開くこと（Server Express 2.0 の fhbyte）。受け付けるレベルはありません。
-  - `UCA051` から `UCA053` は、プログラムが状態かバッファを見るところで問われます。実行の終わりにも、実行の状態のために問われます。見る前に新しい値が入れば問われません。ほかは、ファイルに触れる前に `CALL` で問われます。コンパイルしたプログラムと Java でも同じです。
+  - `UCA051` と `UCA053` は、プログラムが状態を見るところで問われます。実行の終わりにも、実行の状態のために問われます。見る前に新しい値が入れば問われません。ほかは、ファイルに触れる前に `CALL` で問われます。コンパイルしたプログラムと Java でも同じです。
 - `UCA057` から `UCA065`（MF）：ファイル、フォルダー、ファイル名のルーチン、`CBL_CHECK_FILE_EXIST` から `CBL_LOCATE_FILE`。対処は[ライブラリのルーチン](using/library-routines.md#ファイルフォルダー名前)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-files)にあります。
   - `UCA057`：どのページも番号を示さない失敗の番号：フォルダーがない、権限がない、ファイルのはずがフォルダーである、ディスクがいっぱい、名前がない（HRCLRHCALL7J）。0 ではないので、0 との比較は点ではありません。`unguaranteed`：文の合う実行時エラーの 9/nnn。
   - `UCA058`：どの実行時エラーも合わない失敗の番号：作るフォルダーが既にある、削除するフォルダーが空でないかフォルダーでない、現在のフォルダーが長すぎて `CBL_READ_DIR` の項目に入らない。0 との比較は点ではありません。番号を示すレベルはありません。

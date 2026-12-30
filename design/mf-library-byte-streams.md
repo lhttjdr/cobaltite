@@ -40,7 +40,7 @@ Only the bytes which a routine reads in a call have to be known: [the accessor o
 - **`RETURN-CODE` has the file status as two bytes**, the first one times 256 (HRCLRHCALL7J, HRCLRHCALL04). It is always the ANSI'74 status, else 9/nnn: 12592 at the end of the file, 14605 for a missing file, 14657 for a denied one.
 - **`CBL_CREATE_FILE` takes 1, 2 and 3** (HRCLRHCALL1O). The older chapters have only 0, which runs too.
 - **A read over the end gives the bytes there**, as the example needs it (HRCLRHCALL7C); its `RETURN-CODE` is not told.
-- **A read with flags 128 leaves the buffer as it was**, in run, compiled programs and Java, without a mark and without a point (MLB-020). The page has only the size in `file-offset` (HRCLRHCALL3K). Two published results: "no data is received into his input buffer" with status 0 (community.rocketsoftware.com, article 18676, KB 7148, 2013), and a buffer with `VALUE SPACES` which is blank after the call (12161, 2024, Visual COBOL 9). A buffer without a value is as unknown as before.
+- **A read with flags 128 leaves the buffer as it was**, in run, compiled programs and Java, without a mark and without a point (MLB-020). The page has only the size in `file-offset` (HRCLRHCALL3K). A published result of the vendor's knowledge base has status 0 and "no data is received into his input buffer", until flags was 0 (community.rocketsoftware.com, article 18676, KB 7148, 2013); its program is told and not shown, and no release is named. Bytes which were not known before are not known after it: memory of `CBL_ALLOC_MEM` (`UCA072`) and the details of a missing file (`UCA059`, MLM-116).
 - **`byte-count` 0 extends a file at every level** (HRCLRHCALL57). No page tells what the new bytes hold; they are `x"00"`, as the system makes them.
 - **A program of the user with the name of a routine is called instead of it**, as for the other routines.
 - **`--input` counts for these routines as for `OPEN`.** Without it the file is that of the system.
@@ -58,7 +58,7 @@ Only the bytes which a routine reads in a call have to be known: [the accessor o
 ## Known limits
 
 - In Java the name of the routine has to be a literal, as for the other routines.
-- Where the item of a status or the buffer is not followed, as for a name in an item which the program makes from parts, or the item of `RETURNING` of such a `CALL`, the points `UCA051` to `UCA053` are asked at the `CALL`.
+- Where the item of a status is not followed, as for a name in an item which the program makes from parts, or the item of `RETURNING` of such a `CALL`, the points `UCA051` and `UCA053` are asked at the `CALL`.
 - Between two runs only files which are read with deny-mode 1 or 3 are open together. Where the deny-modes would allow more it is refused: the locks between runs know only alone and together.
 - A file in a library (`.lbr`) and the locks on bytes: not yet, refused with the name.
 - `CBL_FLUSH_FILE` gives -1 where the system cannot flush (HRCLRHCALL25). No system on which we run does that, so no case has it.

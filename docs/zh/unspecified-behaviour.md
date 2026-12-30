@@ -232,7 +232,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA050` | `unspecified.calls.return-code-after-short-item-mf` | unknown | MF | refuse |
 | `UCA051` | `unspecified.calls.status-of-read-over-the-end-mf` | unknown | MF | refuse, unguaranteed |
-| `UCA052` | `unspecified.calls.buffer-after-size-of-file-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA053` | `unspecified.calls.number-of-failure-of-byte-stream-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA054` | `unspecified.calls.write-behind-the-end-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA055` | `unspecified.calls.value-of-byte-stream-routine-mf` | undefined | MF | refuse |
@@ -819,7 +818,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA018`：`CALL` 和它所调用程序的首部中只有一方有 `RETURNING`。没有页面说明另一方得到什么。`unguaranteed` 按 RM/COBOL 执行（Language Reference 12，pp. 190-191、283），并给出警告：`CALL` 的数据项保持原值，首部的数据项视为省略。HRLHLHPDF804 把对不返回值的程序使用 `GIVING` 称为错误；在 RM/COBOL 中不是错误。编译后的程序给不出警告：选择此项时，用字面量的 `CALL` 不能编译，对数据项中的名称或指针的 `CALL` 在执行到时结束编译后的程序。
   - `UCA019`：`CALL` 的约定与被调用程序的约定不同（0 和 1024）。此时 COBOL 系统“may become corrupt”（HRLHLHPDF804、HRLHLHDPF602），所以没有级别接受它。
   - `UCA020`：1024 下的 `RETURNING ADDRESS OF`：地址通过系统区返回（HRLHLHPDF804），而 1024 不使用系统区。没有级别接受它。
-  - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。
+  - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。对库中的例程（如 `CBL_OR`），消息给出办法：`CALL-CONVENTION 0 IS STD` 和 `CALL STD`。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
 - `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
 - `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
@@ -845,14 +844,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 保留该双字节字符不变，并给出警告。编译后的程序和 Java 相同。
 - `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
 - `UCA050`（MF）：不带 `RETURNING` 的 `CALL` 所调用的程序返回比系统区短的字母数字数据项之后的 `RETURN-CODE`。数据项如同用 `MOVE` 送入系统区（HRLHLHPDF907），而 `RETURN-CODE` 把系统区当作 `COMP-5` 数（HRLHLHPDF804）：得到的是数据项中的数，还是其字符加上后面的空格，没有页面说明。运行在该程序返回时结束（[依据](../evidence/micro-focus.md#mf-returning-short-item)）。
-- `UCA051` 到 `UCA056`（MF）：字节流文件的例程，`CBL_CREATE_FILE` 到 `CBL_FLUSH_FILE`。处理办法见[库例程](using/library-routines.md#字节流文件)。检索记录见[证据](../evidence/micro-focus.md#mf-library-byte-streams)。
+- `UCA051` 和 `UCA053` 到 `UCA056`（MF）：字节流文件的例程，`CBL_CREATE_FILE` 到 `CBL_FLUSH_FILE`。处理办法见[库例程](using/library-routines.md#字节流文件)。检索记录见[证据](../evidence/micro-focus.md#mf-library-byte-streams)。
   - `UCA051`：从文件之内开始并越过文件末尾的 `CBL_READ_FILE` 的状态。末尾之前的字节会给出（HRCLRHCALL7C）；没有页面说明状态。`unguaranteed`：0。
-  - `UCA052`：标志为 128 的 `CBL_READ_FILE` 给出文件大小之后的缓冲区（HRCLRHCALL3K）。`unguaranteed`：与调用之前相同。
   - `UCA053`：没有页面给出编号的失败的编号：句柄没有打开或不是为此打开；没有权限；是文件夹；文件夹不存在；没有名字（HRCLRHCALL7J）。它不是 0，所以与 0 比较不是未定点。`unguaranteed`：文字相符的运行时错误的 9/nnn。
   - `UCA054`：`CBL_WRITE_FILE` 在文件末尾之后写入字节（HRCLRHCALL57）。`unguaranteed`：原末尾与这些字节之间是 x"00"。
   - `UCA055`：页面没有的值，例如 access-mode 2 时的 deny-mode 1，或大于缓冲区的 byte-count（HRCLRHCALL3G、HRCLRHCALL3K）。没有级别接受它。
   - `UCA056`：同一次运行中，这样的例程和 COBOL 的 `OPEN` 同时打开同一个文件（Server Express 2.0 的 fhbyte）。没有级别接受它。
-  - `UCA051` 到 `UCA053` 在程序查看状态或缓冲区时询问，在运行结束时也会为运行的状态询问。查看之前有了新值就不再询问。其余的在 `CALL` 处询问，此时文件还没有被触及。编译的程序和 Java 也是如此。
+  - `UCA051` 和 `UCA053` 在程序查看状态时询问，在运行结束时也会为运行的状态询问。查看之前有了新值就不再询问。其余的在 `CALL` 处询问，此时文件还没有被触及。编译的程序和 Java 也是如此。
 - `UCA057` 到 `UCA065`（MF）：文件、文件夹和文件名的例程，`CBL_CHECK_FILE_EXIST` 到 `CBL_LOCATE_FILE`。处理办法见[库例程](using/library-routines.md#文件文件夹和名字)。检索记录见[证据](../evidence/micro-focus.md#mf-library-files)。
   - `UCA057`：没有页面给出编号的失败的编号：缺少文件夹、没有权限、该是文件的地方是文件夹、磁盘已满、没有名字（HRCLRHCALL7J）。它不是 0，所以与 0 比较不是未定点。`unguaranteed`：文字相符的运行时错误的 9/nnn。
   - `UCA058`：没有运行时错误与之相符的失败的编号：要创建的文件夹已存在，要删除的文件夹不为空或不是文件夹，或当前文件夹太长，放不进 `CBL_READ_DIR` 的数据项。与 0 比较不是未定点。没有级别给出编号。

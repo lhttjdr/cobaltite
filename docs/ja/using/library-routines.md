@@ -131,6 +131,7 @@ ABCdef
 - **`CALL` で拒否するもの**：レコードの終わりを越える長さと、負の長さ。
 - **大文字と小文字のルーチンが変えるのは、英字 `a` から `z` と `A` から `Z` だけです。** "é" にあるような 127 より大きいバイトはそのまま残ります。長さは項目と照合されません。項目より長いと、レコードの終わりまで、項目に続くバイトも変わります（BKPPPPLIBRS092）。項目だけを対象にするなら `length of s` を与えてください。
 - **どのページも述べていないこと**：Shift_JIS の "ア" X"8341" のように 2 バイト目が英字である 2 バイト文字を大文字と小文字のルーチンがどうするか（[UCA042](../unspecified-behaviour.md#登録済みの点)）と、重なる 2 つの引数の結果（`UCA044`）。そこで実行は終わります。`--unspecified UCA042=unguaranteed` ならそのような文字をそのまま残し、警告を出します。データが Shift_JIS なら、ソースが ASCII だけでも `--encoding Shift_JIS`（またはデータのエンコーディング）を指定してください。指定がないか UTF-8 のときは、バイト列が UTF-8 でない限り、127 より大きいバイトの直後にある、変わるはずの英字で実行が終わります。
+- **呼び出し規則 1024 では**、このような `CALL` を拒否します（[UCA021](../unspecified-behaviour.md#登録済みの点)）。`SPECIAL-NAMES` に `CALL-CONVENTION 0 IS STD` と書き、`CALL STD "CBL_TOUPPER"` としてください。Java は指令 `DEFAULTCALLS"1024"` そのものを拒否するので、そこでは外してください。
 - **Java では**名前がリテラルでなければなりません。名前が項目にあると、実行は `CALL` で終わります。
 
 ## 以前のビルドと現在の結果
@@ -241,8 +242,10 @@ call "CBL_CREATE_FILE" using file-name access-mode deny-mode device file-handle
 if return-code not = 0 display "no file" stop run end-if
 call "CBL_WRITE_FILE" using file-handle file-offset byte-count flags buffer
 move 128 to flags
+move all "-" to buffer
 call "CBL_READ_FILE" using file-handle file-offset byte-count flags buffer
 if file-offset = 5 display "size 5" end-if
+display buffer
 move 0 to flags file-offset
 move 10 to byte-count
 move all "." to buffer
@@ -255,13 +258,14 @@ stop run.
 
 ```
 size 5
+----------
 HELLO.....
 ```
 
 - **実行は `HELLO` の後、`display return-code` で止まります。** 終わりを越える読み取りの状態は未規定の点 [UCA051](../unspecified-behaviour.md#登録済みの点) です。先にフラグ 128 で大きさを調べ、残りより多くのバイトを求めないでください。または `--unspecified UCA051=unguaranteed` で受け付けると、状態は 0 になり、警告が出ます。
 - **`STOP RUN` もこれを見ます。** `RETURN-CODE` は実行の状態だからです。`MOVE 0 TO RETURN-CODE` か、このようなルーチンの次の `CALL` で新しい値になります。
 - **状態**は 0 か、2 バイトのファイル状態です。ファイルの終わりでは 12592（1/0）、ファイルがなければ 14605（9/013）、ほかがファイルを使っていれば 14657（9/065）です。ほかの失敗の番号はどのページにもありません。`IF RETURN-CODE NOT = 0` は動き、番号を見るのは `UCA053` です。
-- **フラグ 128 の後**のバッファの内容は述べられていません。見る前に値を入れるか、読み込んでください（`UCA052`）。
+- **フラグ 128 の後**のバッファは、呼び出しの前の内容のままです。`UCA052` の設定は削除してください。もう未規定の点ではないので、残っているとコマンドは止まり、そのことを示します。
 - **`--input` があるとき**、記述にないファイルで実行は終わります。`other-files = "environment"` があれば別です。
 - **まだ対応していないもの：**ライブラリ（`.lbr`）の中のファイルと、バイトのロック（`CBL_GET_RECORD_LOCK` とほかの 2 つ）。
 - **2 つの実行**が同時に 1 つのファイルを使えるのは、どちらも deny-mode 1 か 3 で読むときだけです。deny-mode がそれ以上を許すときは、2 つ目の実行を拒否し、理由を示します。
