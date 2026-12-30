@@ -57,9 +57,12 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 
 - `Header::gives` and `Entry::gives`: the name after RETURNING or GIVING of the header, or of the ENTRY, in every dialect. `returned` stays what it is, for Micro Focus. `result_name` of `headers` has the name already.
 - The summary of a program has `results` (`storage`, `argument`, `back`, `unknown`), and each entry `result`, the id of that item, if it is a record of level 01 or 77 of the LINKAGE SECTION of this program. `returning` (with `first`) stays for Micro Focus.
+- **A header which is a COPY of a missing copybook is marked**: `Header::is_missing` and `Entry::is_missing` are true where the header of the procedure division has a `copyStatement` left, alone or behind USING; the entry in the summary then has `header_missing`. It is set on the entries of the program itself, for a CALL and for CICS, and not on an ENTRY, which has a list of its own. Neither the parameters nor the result are known then: `parameters` is `None`, as before, and `gives` too. `using: null` alone does not say it: a program with ANY or REPEATED, and one whose header the translator of CICS writes, have it too (RIF-099).
 - The CALL has `returning` or `result` as before. A CALL without the phrase, with ADDRESS OF there, or of CICS has neither, and nothing of this is asked.
 
-**The links**, for a CALL which has the item and each entry which it can go to, in this order:
+**A missing header comes first.** For each entry which a CALL, LINK or XCTL can go to: has it `header_missing`, the statement gets `parameter` if it has an item after RETURNING or GIVING, or an argument which is an item (`data`), and nothing else is asked of this entry: no `PASSES`, in no dialect. A CALL without both, or with literals only, gets nothing (RIF-079 to 085). In RM/COBOL and Micro Focus a header without the phrase means "ignored" and "system area"; of a missing one that is not known.
+
+**The links**, for a CALL which has the item and each other entry which it can go to, in this order:
 
 1. `returns_elsewhere` of the entry: `parameter`, as before.
 2. The ways of the two programs differ: `parameter`.
@@ -76,12 +79,57 @@ The format of the graph is 28: the summaries have new fields, and a base without
 
 | Reader | Change |
 | --- | --- |
-| `check`, `lint`, language server: `calls.rs` (`compare`), `agrees` | RIF-066, 067: the false "uses 4 bytes of Q" goes, CAL002 comes, for GIVING alone outside of Micro Focus. Nothing for RETURNING |
+| `check`, `lint`, language server: `calls.rs` (`compare`), `agrees` | RIF-066, 067: the false "uses 4 bytes of Q" goes, CAL002 comes, for GIVING alone outside of Micro Focus. The false "uses its parameter Q, which is not given" of a CALL without USING goes too (RIF-093, 094). Nothing for RETURNING |
 | `calls::parameters`, asked by `again.rs` | takes the item of `gives` in every dialect: its storage is new in each call |
 | `is_called` in `again.rs` | asks `gives` instead of `returned` (RIF-075) |
-| `gives_item` in `return_code.rs` | not with the way `argument`: the register of RM/COBOL is given back as always (RIF-076) |
+| `gives_item` in `return_code.rs` | only with the ways `storage` and `back`: [below](#return-code-at-the-end-of-a-program) |
 | `declared` in `uses.rs` | takes the name of `gives` too, so the name in the header is no use of its own |
 | `prototypes.rs`, `dataflow.rs`, `cobaltite-ir`, run, compiled programs, Java | none: they ask the tree or have code of their own |
+
+## RETURN-CODE at the end of a program
+
+**An item in the header stands in place of the register only for the ways `storage` and `back`.** `gives_item` is `result_of_call()` is `Storage` or `Back`, matched by name, and an entry with `returned` or `returns_unknown`. For the others GOBACK and EXIT PROGRAM read RETURN-CODE, whatever the header has:
+
+| Way | Header with RETURNING or GIVING | Why |
+| --- | --- | --- |
+| `storage`, `back` | GOBACK and EXIT PROGRAM do not read the register | the item is what the program gives back |
+| `argument` (RM) | they read it | the item is an argument, beside the register (RM/COBOL Language Reference 12, pp. 21, 283) |
+| `unknown`: GC | they read it | measured with cobc 3.2: `PROCEDURE DIVISION RETURNING Q`, `MOVE 3 TO RETURN-CODE`, then GOBACK, EXIT PROGRAM or the end of the program: the caller has 3. So with `-std=default`, `ibm`, `mf` and `rm` |
+| `unknown`: ACU | they read it | the register "is shared by all programs of a run unit" (ACUCOBOL-GT Reference Manual 8.1.3, p. 6-116) |
+| `unknown`: TANDEM, ISO:1985 | they read it | no page puts an item in its place. An edge too much is better than one which is lost |
+
+- **STOP RUN reads the register in each dialect and with each header**, as before: it ends the run, and no caller gets an item (RIF-088).
+- `hands_on_return_code` follows `gives_item`, for a program which does not name the register and has a CALL which can set it, and for one which comes to its end without a statement (RIF-090).
+- `GIVING Q` alone sets `returns_unknown` now, so for IBM, Fujitsu and Hitachi the read goes (RIF-087).
+
+## Older and now
+
+"Older" is a graph of format 27 and the `check` which goes with it; each line was tried for each dialect which it names. The guide tells the same lines, in en, zh and ja: those of the graph in [the graph export](../docs/ai/graph-export/README.md), "Older graph", those of `check` in [other results](../docs/using/other-results.md).
+
+| In the source | Dialects | Older | Now | Rows |
+| --- | --- | --- | --- | --- |
+| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi | no `PASSES` of the item, nothing told | from the program to the CALL | RIF-053, 054 |
+| the same | RM | the same | both ways | RIF-056 |
+| the same | GC, ISO:1985 | the same | no `PASSES`, `parameter` | RIF-061, 093 |
+| the same | ILE, with the rules of Micro Focus | both ways | from the program to the CALL only | RIF-055, 091 |
+| the same | ACU, TANDEM, with the rules of Micro Focus | both ways | none, `parameter` | RIF-062, 091 |
+| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GC, and ILE, ACU, TANDEM with the rules of Micro Focus | no `PASSES` of the item, nothing told | the same, and `parameter` | RIF-059, 061 |
+| the same | MF, RM | the same | the same | RIF-057, 065 |
+| a CALL with RETURNING of an ENTRY with RETURNING | MF | the same | the same, and `parameter` | RIF-064 |
+| an item of WORKING-STORAGE after RETURNING of the header, a CALL with RETURNING | all | no `PASSES` of it, nothing told | the same, and `parameter` | RIF-064, 095 |
+| a header which is a COPY of a missing copybook, a CALL with an item | all | no `PASSES`, nothing told | the same, and `parameter` | RIF-079 to 081 |
+| header `GIVING Q` alone, `CALL "SUB" USING A` | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985 | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 | RIF-066, 067 |
+| header `GIVING Q` alone, `CALL "SUB" GIVING R` or `CALL "SUB"` | the same | `check`: "SUB uses its parameter Q, which is not given", status 1 | nothing told, status 0 | RIF-093, 094 |
+| header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985 | `next-call` | the edges from one call to the next | RIF-075, 092 |
+| header with GIVING alone, the same | all | the edges | the edges | RIF-092 |
+| a header with RETURNING, or with USING and GIVING; GOBACK, EXIT PROGRAM | RM, GC, ISO:1985 | no read of RETURN-CODE | a read, and `REACHES` to it | RIF-086, 089 |
+| a header with RETURNING or GIVING; the same | ACU, TANDEM, with the rules of Micro Focus | no read | a read | RIF-089 |
+| header `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi | a read, and `REACHES` to it | none | RIF-087 |
+| header `GIVING Q` alone; the same | RM, GC, ISO:1985 | a read | a read | RIF-086, 089 |
+
+NonStop COBOL and the standard of 1985 have no GOBACK: for TANDEM and ISO:1985 the lines on it hold for EXIT PROGRAM. GnuCOBOL takes RETURNING in a header, but no GIVING ("syntax error, unexpected GIVING", cobc 3.2): Cobaltite reads it, and the lines for GC with a header with GIVING are of a source which cobc refuses.
+
+## Uses of the item
 
 `USES` of the CALL stays: `update` for Micro Focus and RM/COBOL, else `write`. With the rules of Micro Focus standing in for another dialect it is `update` too, which is one read too much.
 
@@ -103,6 +151,10 @@ None: this area reports. A convention which cannot be executed is refused where 
 ## Known limits
 
 - The item after RETURNING of INVOKE is taken as only written: not yet, as methods are not linked to their INVOKE. No `PASSES` joins it (RIF-078).
+- A missing header is taken as one without RETURNING for RETURN-CODE: GOBACK reads the register, which can be an edge too much (RIF-098).
+- `ENTRY "E"` with a COPY of a missing copybook behind the literal: the parser takes the COPY as a statement of its own, so E has no parameters, and `check` tells CAL002 for a CALL with an argument. With `USING P` before the COPY, P is joined and the rest is not known. Nothing marks either: not yet (RIF-096).
+- A CALL whose own USING is a COPY of a missing copybook has no arguments in the graph, and only the missing copybook is told: not yet (RIF-097).
+- A header with ANY or REPEATED (Micro Focus) names no fixed parameters, so a CALL of it has no `PASSES` for its arguments, and nothing tells that: not yet (RIF-099).
 - GOBACK has no `USES` of the item of the header: `PASSES` starts at that item (RIF-074).
 - One item at several places of a CALL, of which the program gives any a value: no remark, also where the item is read first (RIF-039). Places which share only a record (`T(1)` and `T(2)`, a group and one of its fields) count as one storage too, so a remark on the other bytes is not given.
 - Two programs of one name: it is not known which is called, so no remark is given.
