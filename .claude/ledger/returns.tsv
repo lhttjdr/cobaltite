@@ -731,3 +731,9 @@ batch	task	first review	cause of each return
 301	T1171	return	code round 2: readers which count a list without asking for the severity
 301	T1171	return	unit round 2: claims without a row; a list of commands with one that does not exist
 301	T1177	return	third review: cases run without their options count as equal
+302	T0739	return	code: a value found by name where it was given by position; a shared refusal not true for one statement
+302	T1160	return	code: a sentence true for most of a list, not for all; a remedy tried in one way of three
+302	T1149	return	unit: a suite named by tests-for.py not run
+302	T1160	return	unit: `read` where a run was possible
+302	T1196	return	unit: suites not run; changed results not told
+302	T0739	pass	unit: first review

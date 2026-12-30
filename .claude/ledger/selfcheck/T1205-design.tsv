@@ -25,3 +25,4 @@ control	Packed behind only for MicroFocus: without the style the SEP line of sig
 question	P6: affected programs: none stops; one list of CICS changes; what is refused now and runs then	MDN-032; "Affected" in the task file
 question	Rule for zoned items: also binary and packed ones? A rule for one dialect in shared code? A second dialect with a page of its own?	the table "What micro-focus shows"; display_as changes for Style::MicroFocus alone; UDT078 has its own source
 question	A page ID of one edition: do the older ones have it?	HRLHLHCLANU943 and lrclan of Object COBOL 4.1 for COMP-X; HRLHLHPDF80D since 4.1 for the separate sign
+claim	The page, its table and the page IDs pass docs_contents, manual_pages and design_cases, 11 of 11	selfcheck/T1205-logs/design-docs.log

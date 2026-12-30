@@ -35,7 +35,7 @@ Forms: P = NAMEPIC.cpy; F = NAMEPIC.cbl in a folder of copybooks; O = NAMEPIC.cb
 | detect | "Failed", status 1 | a line of its own, "Parts", status 0; directives and hints count as before | "Failed", status 1 |
 | language server | error at the place of the parser | information at that place with "alone" | error |
 | desktop application: file, map, overview | "could not be parsed", error | "Copybook which cannot be read alone", information, no error in the counts | error |
-| parse, query, dialects, scan | refused, status 1 | not of this task | refused |
+| parse, query, dialects, batch | refused, status 1 | not of this task | refused |
 
 ## Log
 - 2026-12-30 12:26 grammar-engineer: started; the worktree of the brief was not there, made from main 2d1f92f42
@@ -81,5 +81,5 @@ A mistake in a copybook was red alone and is now only the info with its line. In
 Not run: NIST, three_ways, Java and compiled suites beyond STR-277 (batch).
 
 ## Notes for others
-- `parse`, `query`, `dialects` and `scan` still refuse such a copybook (status 1): each is asked for the tree of the file.
+- `parse`, `query`, `dialects` and `batch` still refuse such a copybook (status 1): each is asked for the tree of the file.
 - tools/dev/local-run.sh: all worktrees share ~/.cobaltite/local-target, and a test binary has the path of its worktree in it. `docs` passed here on a table with a fault which the pool found; the binary has the path of koopa-rs-t1196-false-findings.

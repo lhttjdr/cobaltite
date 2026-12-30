@@ -120,7 +120,11 @@ def record(verb, task, gate, who, what, to=''):
     def of(v, g): return {e[4] for e in ev if e[1] == task and e[3] == g and e[2] in v}
     if verb == 'submit' and gate == 'code' and who in of(['submit'], 'design') and not what.startswith('small:'):
         sys.exit(f'{task}: the designer does not write the code (a small task: start the text with "small:")')
-    if gate == 'design' and who in of(['pass', 'return'], 'study'): sys.exit(f'{task}: {who} checked the study; the design needs others')
+    # Who checked a study of somebody else may write the design (he knows it best); a third one reviews it. Only a small task may
+    # have one reviewer for study and design.
+    small = any(e[1] == task and e[3] == 'design' and e[2] == 'submit' and e[5].startswith('small:') for e in ev)
+    if verb != 'submit' and gate == 'design' and not small and who in of(['pass', 'return'], 'study'):
+        sys.exit(f'{task}: {who} checked the study; the design needs another reviewer')
     if verb != 'submit' and gate == 'code' and who in of(['pass', 'return'], 'design'):
         sys.exit(f'{task}: {who} reviewed the design; the code needs another reviewer')
     if verb != 'submit' and gate == 'unit' and who in of(['submit'], 'code') | of(['submit'], 'design'):

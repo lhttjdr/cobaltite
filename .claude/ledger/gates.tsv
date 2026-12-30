@@ -765,3 +765,16 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:39	T1125	submit	study	task-investigator	studies/T1125.md, slices 1 to 4	
 2026-12-30 13:39	T1125	pass	study	feasibility-checker	slices 1 to 4, points 1 to 7 of section Feasibility binding: 1 and 2 also need the look at the turn of a receiver, and come after T1127; A3 yes by T1127; A2 refuted; reach also EXEC SQL	
 2026-12-30 13:39	T1177	pass	study	a6dfc84e32620609c	said in the third review	
+2026-12-30 13:40	T1160	return	study	code-reviewer	ce2758876: study 2 and the message say that Cobaltite executes the routine for a CALL of its name; false for 33 of the 80 names in run (OpenTP1 18, MQI 13, MFU 2), and in Java and compiled programs for whole families; remedy of the guide fails there; PGA-160 Java read against LIB-051 no; list of affected sources in the guide. Design and code go back with it	
+2026-12-30 13:40	T0739	return	code	a7a4dd47fabe975db	3 points: selfcheck/T0739-review-2.md	
+2026-12-30 13:40	T1212	submit	study	pm	task file, with T0739 review 2 point 1	
+2026-12-30 13:40	T1215	submit	study	pm	studies/T1125.md slice 3	
+2026-12-30 13:40	T1215	pass	study	ad3f7343de1bc51bd	study of T1125, slice 3	
+2026-12-30 13:40	T1160	submit	study	pm	studies/T1160.md, section 2 corrected by review 2 point 1	
+2026-12-30 13:41	T1205	pass	study	a3b517152fcfe4b51	pages read again by the designer (feasibility), selfcheck/T1205-design.tsv	
+2026-12-30 13:41	T1197	pass	study	a30a40895d2ec5319	pages read again by the designer (feasibility)	
+2026-12-30 13:41	T0377	pass	study	a20c101e3efe84235	each page checked by the author, study by another	
+2026-12-30 13:41	T1192	pass	study	ab1695c5ca3650061	each form checked by the author, study by another	
+2026-12-30 13:41	T1149	pass	study	reviewer-T1149-1	studies/T1149.md read against the pages (HRLHLHCLANU005 opened again) and the code: facts and slices hold. Its table of forms lacks files of two dialects, the level of UCA082 and an older --base: P11 to P13 added to the points; they are answered by the design	
+2026-12-30 13:42	T1205	submit	design	a3b517152fcfe4b51	5a3ed2a81	
+2026-12-30 13:42	T1177	return	design	a6dfc84e32620609c	point 6: cases without their level or release	

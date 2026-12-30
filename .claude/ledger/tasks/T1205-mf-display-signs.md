@@ -9,9 +9,9 @@ estimate_h: 2.5
 branch: t1205-display-signs
 depends: []
 claims: []
-progress: 0
+progress: 25
 batch: 302
-updated: 2026-12-30 13:15
+updated: 2026-12-30 13:40
 ---
 
 ## Brief
@@ -50,4 +50,8 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 - `cobaltite java` does not print the note on assumed rules which `run` and `compile` print, for COMP-5 neither.
 
 ## Time
-- 2026-12-30 13:15 → (open) internal-designer
+- 2026-12-30 13:15 → 2026-12-30 13:40 internal-designer, design (25 min)
+
+## Log
+- 2026-12-30 13:40 design finished, not submitted yet (gate.py: the study waits for its review): 5a3ed2a81 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11 (selfcheck/T1205-logs/design-docs.log); no code.
+- 2026-12-30 14:00 pm: COMP-3 by default stays, with the note; the design words the evidence as weak as it is (thread 6381: the answer does not say which variable). COMP-X without a point: the design review decides by the pages. DISPSIGN"SEP" with DIALECT"MF": line in found.md.
