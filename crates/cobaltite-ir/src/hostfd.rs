@@ -635,7 +635,26 @@ fn refuse_condition_addresses(files: &[Option<File>], c: &Condition, position: &
                 ));
             }
         }
-        _ => {}
+        // They keep no address.
+        Condition::Always(_)
+        | Condition::Numbers(..)
+        | Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::MayBeBetween { .. }
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. } => {}
     }
 }
 

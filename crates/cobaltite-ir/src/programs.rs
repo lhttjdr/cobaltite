@@ -234,7 +234,25 @@ fn addresses_in<'p>(c: &'p Condition, position: &'p Position, out: &mut Vec<(&'p
         Condition::And(a, b) | Condition::Or(a, b) => [a, b].into_iter().for_each(|c| addresses_in(c, position, out)),
         Condition::Observed { inner, position, .. } => addresses_in(inner, position, out),
         Condition::Addresses(a, _, b) => out.extend([a, b].into_iter().filter(|a| matches!(a, Address::Program(_) | Address::Outermost(_))).map(|a| (a, position))),
-        _ => {}
+        Condition::Always(_)
+        | Condition::Numbers(..)
+        | Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::MayBeBetween { .. }
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::AreaKept
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. } => {}
     }
 }
 
