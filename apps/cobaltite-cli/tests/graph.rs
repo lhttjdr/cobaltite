@@ -3056,8 +3056,8 @@ fn passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804() {
     }
 }
 
-/// CALLS-1501, 1502, 1503, 1505, 1514, 1516, 1545, 1548 and 1549: a CALL which passes an item to a parameter, or has one after RETURNING or
-/// GIVING for that of the header, which is no item of the program called: there is no `PASSES`, and the statement has `parameter` in `unknown`, once. Not for a
+/// CALLS-1501, 1502, 1503, 1505, 1514, 1516, 1545, 1548, 1549 and 1551: a CALL which passes an item to a parameter, or has one after RETURNING or
+/// GIVING for that of the header, which is no record of the program called: there is no `PASSES`, and the statement has `parameter` in `unknown`, once. Not for a
 /// literal, nor for a name which neither program describes, as DFHEIBLK.
 #[test]
 fn a_parameter_which_is_no_item_of_the_program_called() {
@@ -3087,6 +3087,10 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         ("rm", program("", outer, "CALL \"S\" USING A GIVING B.", "01 Q PIC 9(3).", " USING Q GIVING R", "MOVE Q TO R."), both("Q", "reference", 1), true),
         // CALLS-1516
         ("mf", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        // CALLS-1551: an item of S itself which is no record.
+        ("mf", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "01 G.\n05 R PIC 9(3).", " USING R", "CONTINUE."), none(), true),
+        ("mf", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
         // CALLS-1549: a literal, a name which neither program describes, a CALL without the argument, a header without RETURNING.
         ("mf", program("", outer, "CALL \"S\" USING \"abc\".", "", " USING R", "MOVE 42 TO R."), none(), false),
         ("ibm", program("", "", "CALL \"S\" USING DFHEIBLK A.", "01 Q PIC 9(3).", " USING DFHEIBLK Q", "MOVE 42 TO Q."), both("Q", "reference", 2), false),
@@ -3116,6 +3120,11 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         assert_eq!(count, usize::from(is_unknown), "{dialect}: {call}\n{source}");
         let listed = manifest_in(&out)["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();
         assert_eq!(listed, usize::from(is_unknown), "{dialect}\n{source}");
+        // The graph of one program, whose unit has the program called too.
+        let drill = root.join("drill");
+        analyze_with(&root, &drill, &["--program", "M"]);
+        let graph = json_lines(&drill.join("graph.ndjson"));
+        assert_eq!(graph.iter().find(|v| v["id"] == call["id"]).map(|v| &v["properties"]["unknown"]), Some(&call["properties"]["unknown"]), "{dialect}\n{source}");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

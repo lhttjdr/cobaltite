@@ -192,7 +192,7 @@ schema 仍保留 `Definitions`、`DEFINES_INTO` 和 `REACHES` 类型及其索引
 
 - `units/` 只有该程序的单元（源文件）：它的全部程序（包括嵌套的和后面的）在 `full` 级别下，含语句、基本块、数据项和 `REACHES`；
 - `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）包含该单元的行、它用到的共享顶点（copybook、文件、表、列、容器、事务），以及在本单元内连起来的 links：到同一单元的程序或运行时系统 `Routine` 的 `CALLS`（带 `Routine` 顶点）、它的数据项之间的 `PASSES`、`RUNS`；
-- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found` 和 `parameter`；
+- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；对同一单元的程序则有 `parameter`；
 - `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
 
 只分析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只生成一个单元的图；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。名字在不止一个单元里时，报错信息列出这些单元；`--program NAME@<unit>` 选那个单元的程序，id 按 [程序的名字](README.md#程序的名字)。

@@ -616,7 +616,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `use-global`：内側のプログラムの入出力文で、外側のプログラムの USE GLOBAL 手続きが処理しうるもの（HRLHLHPDFC0C）。その手続きへの `declarative` の辺も、それを通る `REACHES` もない
   - `use-reporting`：USE BEFORE REPORTING の手続きを実行する GENERATE または TERMINATE（HRLHLHRWRI11）。その手続きへの辺も、それを通る `REACHES` もない
   - `not-found`：呼ばれるプログラムがプロジェクトにないか、別のプログラムに含まれていてその名前をここから参照できない CALL
-  - `parameter`：項目をパラメーターに渡す CALL、または RETURNING か GIVING で見出しの項目に対応させる CALL で、それが呼ばれるプログラムの項目でないもの。外側のプログラムの項目か、定義のない名前である。項目に何をするかは分からず、`PASSES` もない
+  - `parameter`：項目をパラメーターに渡す CALL、または RETURNING か GIVING で見出しの項目に対応させる CALL で、それが呼ばれるプログラムのレコードでないもの。外側のプログラムの項目、定義のない名前、または呼ばれるプログラム自身にあってもレベル 01 か 77 の項目でないものである。項目に何をするかは分からず、`PASSES` もない
   - `user-function`：ユーザー関数（Micro Focus の `FUNCTION-ID`）を参照する文。その関数への辺はなく、関数が引数をどう変えるかも示さない
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである。Db2 と OpenESQL では、SQLDA を使う OPEN、FETCH、EXECUTE である
   - `oraca-text`：ORACA=YES のとき、OPEN、CLOSE、ROLLBACK のように、そのテキストを ORACA が受け取るかどうかをどのページも述べていない文（8-20）
@@ -654,7 +654,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
 | `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
 | `CASE` または二つの方言のファイルがあり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う（Micro Focus） | そこへの `CALLS` と `PASSES` | なし。文に `not-found`。`"sub"` と `"SUB"` では実行時に呼び出す方だけ |
-| 呼ばれるプログラムの項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような項目 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
+| 呼ばれるプログラムのレベル 01 か 77 の項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような名前 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
 
 結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 27 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 

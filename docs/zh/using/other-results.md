@@ -1219,9 +1219,12 @@ today
 
 ## 下标中的部分引用
 
-**`T(FUNCTION NUMVAL(P(1:1)))` 这样的元素是 T 的整个元素，类别和长度都是 T 的：部分引用属于 P（HRLHLHCLANU045F005）。** 每条语句对它的处理与对 `T(2)` 相同。`T(LENGTH OF P(1:2))` 以及其他带有部分引用的下标也是如此。
+**`T(FUNCTION NUMVAL(P(1:1)))` 这样的元素是 T 的整个元素，类别和长度都是 T 的：部分引用属于 P（HRLHLHCLANU045F005）。** 每条语句对它的处理与对 `T(2)` 相同。`T(LENGTH OF P(1:2))` 以及其他带有部分引用的下标也是如此，前提是方言接受这种下标：对 IBM，带函数的表达式（如 `T(J + FUNCTION NUMVAL(Q))`）仍被拒绝。
 
-**以下语句现在能运行，早期 Cobaltite 拒绝它们：** 算术语句、`PERFORM … TIMES` 和 `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` 和 `UNSTRING` 的 `POINTER` 与 `COUNT IN`、`INSPECT`，以及指针的 `SET`。使用 Micro Focus 时，还包括带调用原型或按程序头进行的 `CALL`，其参数的下标或自身的部分引用中有函数或长度。
+**以下语句现在能运行，早期 Cobaltite 拒绝它们：** 算术语句、`PERFORM … TIMES` 和 `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` 和 `UNSTRING` 的 `POINTER` 与 `COUNT IN`、`INSPECT`，以及指针的 `SET`。使用 Micro Focus 时还有：
+
+- 带调用原型或按程序头进行的 `CALL`，其参数的下标中有函数或长度，或以函数作为自身部分引用的起点，如 `W(FUNCTION NUMVAL(Q):3)`。如果函数或长度是该部分的长度，如 `W(1:FUNCTION NUMVAL(Q))` 或 `W(1:LENGTH OF P)`，仍被拒绝，因为运行前不知道长度：请写数字 `W(1:3)`。只有形参为一个字节的调用原型接受它；
+- 对写成 `G::Y(…)` 或 `G(…)::Y`、下标中有函数的字符项使用 `UPPER-CASE`、`LOWER-CASE`、`REVERSE` 和 `TRIM`。
 
 **以下语句在运行前被拒绝，以前只是碰巧能运行：**
 

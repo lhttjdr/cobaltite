@@ -1217,9 +1217,12 @@ today
 
 ## A reference modification within a subscript
 
-**An element such as `T(FUNCTION NUMVAL(P(1:1)))` is the whole element of T, with its class and length: the reference modification is one of P (HRLHLHCLANU045F005).** Each statement does with it what it does with `T(2)`. The same holds for `T(LENGTH OF P(1:2))` and for every other subscript with a part in it.
+**An element such as `T(FUNCTION NUMVAL(P(1:1)))` is the whole element of T, with its class and length: the reference modification is one of P (HRLHLHCLANU045F005).** Each statement does with it what it does with `T(2)`. The same holds for `T(LENGTH OF P(1:2))` and for every other subscript with a part in it, if the dialect takes the subscript: with IBM an expression with a function, such as `T(J + FUNCTION NUMVAL(Q))`, stays refused.
 
-**These run, which an earlier Cobaltite refused:** arithmetic, `PERFORM … TIMES` and `VARYING`, `GO TO … DEPENDING ON`, `SET … UP BY`, `POINTER` and `COUNT IN` of `STRING` and `UNSTRING`, `INSPECT` and `SET` of pointers. With Micro Focus also a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript or in its own reference modification.
+**These run, which an earlier Cobaltite refused:** arithmetic, `PERFORM … TIMES` and `VARYING`, `GO TO … DEPENDING ON`, `SET … UP BY`, `POINTER` and `COUNT IN` of `STRING` and `UNSTRING`, `INSPECT` and `SET` of pointers. With Micro Focus also:
+
+- a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript, or a function as the start of its own reference modification, such as `W(FUNCTION NUMVAL(Q):3)`. As the length of that part, `W(1:FUNCTION NUMVAL(Q))` or `W(1:LENGTH OF P)`, it stays refused, as the length is not known before the run: write a number, `W(1:3)`. Only a call prototype whose parameter has one byte takes it;
+- `UPPER-CASE`, `LOWER-CASE`, `REVERSE` and `TRIM` of characters written `G::Y(…)` or `G(…)::Y` with a function in the subscript.
 
 **These are refused before the run, which ran by accident:**
 

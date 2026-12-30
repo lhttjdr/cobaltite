@@ -1516,12 +1516,16 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     for s in &mut states {
         s.linkage_memory = of_linkage.get(&s.unit).cloned().unwrap_or_default();
     }
+    // Of a program which was found, so for the graph of one program too.
+    let up_map = ids_by_unit(&unknown_parameters, &states);
+    for s in &mut states {
+        s.unknown_parameters = up_map.get(&s.unit).cloned().unwrap_or_default();
+    }
     let links = match &want {
         None => {
-            let (nf_map, up_map) = (ids_by_unit(&not_found, &states), ids_by_unit(&unknown_parameters, &states));
+            let nf_map = ids_by_unit(&not_found, &states);
             for s in &mut states {
                 s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
-                s.unknown_parameters = up_map.get(&s.unit).cloned().unwrap_or_default();
             }
             links
         }

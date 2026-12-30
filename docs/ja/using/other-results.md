@@ -1219,9 +1219,12 @@ today
 
 ## 添字の中の部分参照
 
-**`T(FUNCTION NUMVAL(P(1:1)))` のような要素は T の要素全体で、字類も長さも T のものです。部分参照は P のものです（HRLHLHCLANU045F005）。** どの文も `T(2)` と同じように扱います。`T(LENGTH OF P(1:2))` など、部分参照を含むほかの添字も同じです。
+**`T(FUNCTION NUMVAL(P(1:1)))` のような要素は T の要素全体で、字類も長さも T のものです。部分参照は P のものです（HRLHLHCLANU045F005）。** どの文も `T(2)` と同じように扱います。`T(LENGTH OF P(1:2))` など、部分参照を含むほかの添字も、方言がその添字を受け付けるなら同じです。IBM では `T(J + FUNCTION NUMVAL(Q))` のように関数を含む式は引き続き拒否します。
 
-**以前の Cobaltite が拒否し、現在は実行する文：** 算術文、`PERFORM … TIMES` と `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` と `UNSTRING` の `POINTER` と `COUNT IN`、`INSPECT`、ポインターの `SET`。Micro Focus では、呼び出しプロトタイプのある `CALL` とプログラムの見出しによる `CALL` で、引数の添字またはそれ自身の部分参照に関数や長さがあるものも実行します。
+**以前の Cobaltite が拒否し、現在は実行する文：** 算術文、`PERFORM … TIMES` と `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` と `UNSTRING` の `POINTER` と `COUNT IN`、`INSPECT`、ポインターの `SET`。Micro Focus では次のものも実行します。
+
+- 呼び出しプロトタイプのある `CALL` とプログラムの見出しによる `CALL` で、引数の添字に関数や長さがあるもの、または `W(FUNCTION NUMVAL(Q):3)` のように引数自身の部分参照の始まりが関数であるもの。`W(1:FUNCTION NUMVAL(Q))` や `W(1:LENGTH OF P)` のように部分の長さである場合は、実行前に長さが分からないので引き続き拒否します。`W(1:3)` のように数字を書いてください。受け付けるのは、パラメーターが 1 バイトの呼び出しプロトタイプだけです。
+- `G::Y(…)` または `G(…)::Y` と書き、添字に関数がある文字の項目の `UPPER-CASE`、`LOWER-CASE`、`REVERSE`、`TRIM`。
 
 **偶然に実行できていて、現在は実行前に拒否する文：**
 

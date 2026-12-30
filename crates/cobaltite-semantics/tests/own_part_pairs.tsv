@@ -1,5 +1,5 @@
 # The statements and kinds of items of OWP-060 to 091 (design/cases/own-part.tsv): `S` a statement with its text, where E@ is the element;
-# `K` a kind with the description of E; `P` a row, a statement, a dialect and the kinds of the row for it. See own_part.rs.
+# `K` a kind with the description of E; `P` a row, a statement, a dialect and the kinds of the row for it. See types.rs.
 S	MOVE to X	MOVE E@ TO TX.
 S	MOVE to 9	MOVE E@ TO N.
 S	MOVE to A	MOVE E@ TO AA.

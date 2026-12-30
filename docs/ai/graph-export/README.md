@@ -1018,9 +1018,9 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
-  - `parameter`: a CALL that passes an item to a parameter, or has one after RETURNING or GIVING for that of the header, which is no item
-    of the program called: an item of a program around it, or a name which is not defined. What is done with the item is not known, and there is
-    no `PASSES`;
+  - `parameter`: a CALL that passes an item to a parameter, or has one after RETURNING or GIVING for that of the header, which is no record
+    of the program called: an item of a program around it, a name which is not defined, or something of the program called itself which is no item
+    of level 01 or 77. What is done with the item is not known, and there is no `PASSES`;
   - `user-function`: a statement that refers to a function of the user (`FUNCTION-ID`, Micro Focus): it has no edge to the function, and
     what the function does with its arguments is not told;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
@@ -1081,7 +1081,7 @@ The row on `parameter` is new with format 27, the one on `CASE` with format 26, 
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
 | `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
-| a parameter, or an item after RETURNING or GIVING of a header, which is no item of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
+| a parameter, or an item after RETURNING or GIVING of a header, which is no item of level 01 or 77 of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
 
 The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 27 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 

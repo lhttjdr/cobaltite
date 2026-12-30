@@ -303,7 +303,7 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 - no links to programs of other units: a `CALL` of a program in another unit stays as its statement
   in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
   (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
-  them, and the statements have no `not_found` and no `parameter` here;
+  them, and the statements have no `not_found` here. `parameter` is there for a program of the same unit;
 - `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
   PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
   layer, for the unit.

@@ -1759,7 +1759,8 @@ impl Checker<'_> {
         if OPERATIONS.iter().any(|o| has_below(argument, o)) || has_below(argument, "lengthOf") {
             return true;
         }
-        let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(argument, n)) else { return false };
+        // Not one in a subscript or in the own part of the argument, which is of an item then.
+        let Some(f) = own_below(argument, &["function", "functionWithoutKeyword"]) else { return false };
         match first_below(&f, "functionName").map(|n| name_of(&n)).as_deref() {
             Some("MAX" | "MIN") => all_below(&f, "argument").first().is_some_and(|a| self.is_number(a)),
             Some(name) => NUMBERS.contains(&name),

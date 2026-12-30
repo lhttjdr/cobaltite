@@ -250,8 +250,8 @@ pub(crate) fn summary(
             if let (Some((id, _)), Some(first)) = (returned, e.returning_is_first) {
                 entry["returning"] = json!({"data": id, "first": first});
             }
-            // The item after RETURNING or GIVING is none of this program: what is done with that of the CALL is not known.
-            if e.returns_elsewhere {
+            // The item after RETURNING or GIVING is no record of this program: what is done with that of the CALL is not known.
+            if e.returns_elsewhere || e.returned.as_ref().is_some_and(|x| parameter(&x.name).is_none()) {
                 entry["returns_elsewhere"] = json!(true);
             }
             entry
@@ -367,8 +367,9 @@ pub struct Links {
     pub lines: Vec<String>,
     /// The statements whose CALL names a program which no unit has, or only one which it cannot name ([`Scopes`]).
     pub not_found: Vec<String>,
-    /// The statements which pass an item to a parameter, or have one after RETURNING for that of the header, which is no item of the program
-    /// called: one of a program around it, or a name which is not defined. What is done with the item is not known, and there is no `PASSES`.
+    /// The statements which pass an item to a parameter, or have one after RETURNING for that of the header, which is no record of the program
+    /// called: an item of a program around it, a name which is not defined, or none of level 01 or 77. What is done with the item is not known, and
+    /// there is no `PASSES`.
     pub unknown_parameters: Vec<String>,
     /// [MF] The vertices with [`LINKAGE_MEMORY`] because something in the project can leave an item of LINKAGE: each statement which
     /// gives away an item with others in its storage, and those others.

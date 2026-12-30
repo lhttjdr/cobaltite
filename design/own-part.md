@@ -46,10 +46,11 @@ Why `argument` is in the list and `function` is not:
 | `types.rs`, `operand` | `own_part`; the length is that of this part | OWP-001 to 009, 011 to 015, 060 to 091 |
 | `types.rs`, `local_of` | `has_part` | no effect |
 | `types.rs`, `initialize` | `has_part` | OWP-016, 017 |
+| `types.rs`, `is_number`: the class of an argument of `UPPER-CASE`, `REVERSE` and the like by its own function | `own_below (argument, &["function", "functionWithoutKeyword"])`. An item written with `::` comes here, as `sole` does not know it | OWP-092 |
 | `prototypes.rs`, `given`, `COMPUTED` | `own_below (&identifier, &COMPUTED)`. USING and RETURNING come here, of a CALL with a call prototype and of one by the header of the program (`prototypes/called_as.rs`) | OWP-018, 020 to 039 |
 | `prototypes.rs`, `given`, the part | `own_part` | OWP-025, 027, 028, 036 to 039 |
 | `calls.rs`, `misused`: `is_text`, `is_whole` | `has_part` | OWP-040, 041 |
-| `calls.rs`, `arguments` | `has_part` | OWP-042 to 044 |
+| `calls.rs`, `arguments` | `has_part`. It gives `size`, `room` and `number` of the argument, which are read by `misused` (faults of the library routines by size, length and flags), by the comparison with the parameter (bytes, form, decimals, byte order) and by the remark on the description of an argument of a routine | OWP-042 to 044, 093 to 095 |
 | `calls.rs`, `in_item`, and `values` for a MOVE to the name | `has_part` | OWP-045, 046 |
 | `given.rs`, `bytes_of` | `own_part`. The node can be an `arg` or a `lengthOf`; `own_below` goes through both | OWP-047 to 049 |
 | `uses.rs`, `says_part` | see below | OWP-050 to 053 |
@@ -87,7 +88,7 @@ No place of `cobaltite-semantics` asks `first_below (…, "referenceModifier")`.
 
 Affected are only programs with a reference modification within a subscript, and a `CALL` with a prototype whose argument has a function or a length in its subscript or part.
 
-**Programs which were refused run** (OWP-001 to 007, 018, 020 to 024, 028, 030, 032, 033, 035, 036, 060 to 068): arithmetic, `PERFORM TIMES` and `VARYING`, `GO TO DEPENDING ON`, `SET UP BY`, `POINTER` and `COUNT IN`, `INSPECT`, `SET` of pointers. cobc 3.2 takes all of these without a prototype.
+**Programs which were refused run** (OWP-001 to 007, 018, 020 to 024, 028, 030, 032, 033, 035, 036, 060 to 068, 092, 094): arithmetic, `PERFORM TIMES` and `VARYING`, `GO TO DEPENDING ON`, `SET UP BY`, `POINTER` and `COUNT IN`, `INSPECT`, `SET` of pointers. cobc 3.2 takes all of these without a prototype.
 
 **Programs which ran by accident stop before the run**, as the plain form does. cobc 3.2 refuses those marked GC too.
 
@@ -111,6 +112,8 @@ Affected are only programs with a reference modification within a subscript, and
 | MF, IBM | the functions above with a number of any usage | OWP-086 | an item `PIC X` |
 | IBM, GC | `MOVE SPACES` to a numeric-edited item | OWP-088 | `MOVE ZERO`, or an item `PIC X` |
 | MF, IBM, GC | `LN (…) is binary, but L of S is DISPLAY` | OWP-043 | describe L as LN is |
+| MF, IBM, GC | `T (…) has 0 decimals, but L of S has 1`; `S uses 12 bytes of L, but X (…) has only 3 bytes` | OWP-095 | describe the argument as L is |
+| MF | `CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes`, and the like for each routine with a size on its page | OWP-093 | an item of that length |
 | MF, IBM, GC | `S uses 7 bytes of L, but A has only 5 bytes` | OWP-050, 052, 053 | make A as long as L |
 
 **Remarks** are those of the plain form (OWP-011, 012, 014, 015, 042, 045, 047 to 049, 090): some go, some come, with status 0.
@@ -121,8 +124,8 @@ Affected are only programs with a reference modification within a subscript, and
 
 | Rows | Test |
 | --- | --- |
-| OWP-001 to 010, 017, 018, 020 to 039, 060 to 074 | `own_part_cases.txt`, run in three ways by `call_cases.rs::own_part_cases`; a case for each dialect named. `lint.rs::own_part_checks` runs `check` on them too |
-| OWP-011 to 017, 040 to 053, 058 | `own_part_checks.txt`: all that `check` tells, its status, and the same with `lint`, by `lint.rs::own_part_checks`; OWP-047 and 048 also with `analyze` there |
+| OWP-001 to 010, 017, 018, 020 to 039, 060 to 074, 092, 094 | `own_part_cases.txt`, run in three ways by `call_cases.rs::own_part_cases`; a case for each dialect named. `lint.rs::own_part_checks` runs `check` on them too |
+| OWP-011 to 017, 040 to 053, 058, 093 to 095 | `own_part_checks.txt`: all that `check` tells, its status, and the same with `lint`, by `lint.rs::own_part_checks`; OWP-047 and 048 also with `analyze` there |
 | OWP-060 to 091 | `crates/cobaltite-semantics/tests/types.rs` with `own_part_pairs.tsv`: 101 statements with 13 kinds in three dialects. The findings with a part in the subscript are those of the plain form, but for the text of the subscript, with the same certainty; the pairs of each row are counted |
 | OWP-054 to 056 | `crates/cobaltite-semantics/tests/dataflow.rs`; OWP-054 with `cobaltite sql` too |
 | OWP-057 | unit tests in `syntax.rs`: each form with its part, and each node of `WITHIN` |

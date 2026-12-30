@@ -192,7 +192,7 @@ schema には `Definitions`、`DEFINES_INTO`、`REACHES` の型とその索引�
 
 - `units/` はそのプログラムの単位（ソースファイル）だけを持つ：入れ子のものと後ろのものも含めたすべてのプログラムを `full` レベルで、文、基本ブロック、データ項目、`REACHES` を含む。
 - `graph.ndjson.gz`（`--compress none` では `graph.ndjson`）は、その単位の行、それを使う共有の頂点（copybook、ファイル、表、列、コンテナ、トランザクション）、および単位の中でつながる links を持つ：同じ単位のプログラムや実行時の `Routine` への `CALLS`（`Routine` 頂点も含む）、そのデータ項目の間の `PASSES`、`RUNS`。
-- ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` も `parameter` もない。
+- ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。同じ単位のプログラムについては `parameter` がある。
 - `manifest.json` はその 1 単位だけの下層のマニフェストで、`"program": "<NAME>"`（大文字の PROGRAM-ID）を持つ。`links.jsonl`、`shared.jsonl`、`schema.sql` は下層と同じで、その単位に対するものである。
 
 `PROGRAM-ID` とその名前を含むファイルだけを解析するので、ドリルダウンは 1 単位だけのグラフを作る。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。複数の単位にある名前のエラーは、その単位を挙げる。`--program NAME@<unit>` はその単位のプログラムを選び、id は [プログラムの名前](README.md#プログラムの名前) のとおりである。

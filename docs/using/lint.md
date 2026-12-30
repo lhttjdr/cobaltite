@@ -384,6 +384,8 @@ Other points:
 | Micro Focus, IBM | `UPPER-CASE`, `REVERSE` and `TRIM` of such a number of any usage | An item `PIC X` |
 | IBM, GnuCOBOL | `MOVE SPACES` to such a numeric-edited item | `MOVE ZERO`, or an item `PIC X` |
 | Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` which is binary, for a parameter which is not | Describe the parameter as the argument is |
+| Micro Focus, IBM, GnuCOBOL | such an argument of a `CALL` with another number of decimals than the parameter, or with fewer bytes, with what comes behind it, than the program uses | Describe the argument as the parameter is |
+| Micro Focus | such an argument of a routine of the library which is shorter than its page has it: `CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | An item of that length; the run refuses the shorter one too |
 | Micro Focus, IBM, GnuCOBOL | a program which uses such an element of its parameter, where the argument ends before it; also a parameter which is itself a subscript, the start of a part or an argument of a function there | Make the argument as long as the parameter |
 
 With this program `cobaltite check` ends with status 1:

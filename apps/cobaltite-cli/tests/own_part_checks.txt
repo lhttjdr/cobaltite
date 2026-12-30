@@ -1,3 +1,261 @@
+=== owp-093-a an element which is shorter than a routine of the library uses
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 Y PIC X(8) VALUE "abc".
+PROCEDURE DIVISION.
+CALL "CBL_CHECK_FILE_EXIST" USING Y X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+--- told
+11: problem: CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes (HRCLRHCALL1I); it is refused
+=== owp-093-b the same for each routine with such an item
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+01 GB.
+05 B1 PIC X OCCURS 3 VALUE "a".
+01 Y PIC X(8) VALUE "abc".
+01 H PIC X(4) COMP-5.
+01 O8 PIC X(8) COMP-X.
+01 C4 PIC X(4) COMP-X VALUE 1.
+01 FL PIC X COMP-X VALUE 0.
+01 BU PIC X(9).
+PROCEDURE DIVISION.
+CALL "CBL_OPEN_FILE" USING Y FL FL FL X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_CREATE_FILE" USING Y FL FL FL X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_CLOSE_FILE" USING X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_FLUSH_FILE" USING X (FUNCTION NUMVAL (P (1:1))).
+CALL "CBL_READ_FILE" USING H X (FUNCTION NUMVAL (P (1:1))) C4 FL BU.
+CALL "CBL_READ_FILE" USING H O8 X (FUNCTION NUMVAL (P (1:1))) FL BU.
+CALL "CBL_WRITE_FILE" USING H X (FUNCTION NUMVAL (P (1:1))) C4 FL BU.
+CALL "CBL_SPLIT_FILENAME" USING X (FUNCTION NUMVAL (P (1:1))) BU.
+CALL "CBL_JOIN_FILENAME" USING X (FUNCTION NUMVAL (P (1:1))) BU BU BU BU.
+CALL "CBL_LOCATE_FILE" USING Y FL B1 (FUNCTION NUMVAL (P (1:1))) FL FL.
+CALL X"F4" USING FL X (FUNCTION NUMVAL (P (1:1))).
+CALL X"F5" USING FL X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX GB.
+STOP RUN.
+END PROGRAM M.
+--- told
+18: problem: CALL "CBL_OPEN_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL3G); it is refused
+19: problem: CALL "CBL_CREATE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1O); it is refused
+20: problem: CALL "CBL_CLOSE_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL1K); it is refused
+21: problem: CALL "CBL_FLUSH_FILE" with an item for file-handle which is shorter than its 4 bytes (HRCLRHCALL25); it is refused
+22: problem: CALL "CBL_READ_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL3K); it is refused
+23: problem: CALL "CBL_READ_FILE" with an item for byte-count which is shorter than its 4 bytes (HRCLRHCALL3K); it is refused
+24: problem: CALL "CBL_WRITE_FILE" with an item for file-offset which is shorter than its 8 bytes (HRCLRHCALL57); it is refused
+25: problem: CALL "CBL_SPLIT_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL4D); it is refused
+26: problem: CALL "CBL_JOIN_FILENAME" with an item for sj-param which is shorter than its 23 bytes (HRCLRHCALL2S); it is refused
+27: problem: CALL "CBL_LOCATE_FILE" with an item for actual-file-spec which is shorter than its 3 bytes (HRCLRHCALL2T); it is refused
+28: problem: CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74); it is refused
+29: problem: CALL X"F5" with an item for array which is shorter than its 8 bytes (HRCLRHCALL75); it is refused
+=== owp-093-c an element which is as the page has it
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GH VALUE LOW-VALUES.
+05 HD PIC X(4) COMP-5 OCCURS 3.
+PROCEDURE DIVISION.
+CALL "CBL_CLOSE_FILE" USING HD (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-094 an element of two bytes as flags
+--- status 0 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 PQ POINTER OCCURS 3.
+01 GF.
+05 F PIC S9(4) COMP-5 OCCURS 3 VALUE 0.
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING PQ (1) BY VALUE 8 BY VALUE F (FUNCTION NUMVAL (P (1:1))).
+STOP RUN.
+END PROGRAM M.
+--- told
+=== owp-095-a-mf more bytes are used than the table has
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-a-ibm more bytes are used than the table has
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-a-gc more bytes are used than the table has
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 GX.
+05 X PIC X(3) OCCURS 3 VALUE "abc".
+PROCEDURE DIVISION.
+CALL "S" USING X (FUNCTION NUMVAL (P (1:1))).
+DISPLAY GX.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC X(12).
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: S uses 12 bytes of L, but X (FUNCTION NUMVAL (P (1:1))) has only 3 bytes
+=== owp-095-b-mf a number with other decimals than the parameter
+--- status 1 dialect MF
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
+=== owp-095-b-ibm a number with other decimals than the parameter
+--- status 1 dialect IBM
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
+=== owp-095-b-gc a number with other decimals than the parameter
+--- status 1 dialect GC
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 Q PIC X VALUE "2".
+01 G.
+05 T PIC 9(3) OCCURS 3 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S" USING T (FUNCTION NUMVAL (P (1:1))).
+DISPLAY G.
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID.
+S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 99V9.
+PROCEDURE DIVISION USING L.
+DISPLAY L.
+GOBACK.
+END PROGRAM S.
+--- told
+10: problem: T (FUNCTION NUMVAL (P (1:1))) has 0 decimals, but L of S has 1
 === owp-011-mf the length is that of the element
 --- status 0 dialect MF
 IDENTIFICATION DIVISION.

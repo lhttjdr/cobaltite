@@ -317,6 +317,8 @@ PROCEDURE DIVISION.
 | Micro Focus、IBM | どの用途でも、そのような数の `UPPER-CASE`、`REVERSE`、`TRIM` | `PIC X` の項目を使う |
 | IBM、GnuCOBOL | そのような数字編集項目への `MOVE SPACES` | `MOVE ZERO`、または `PIC X` の項目を使う |
 | Micro Focus、IBM、GnuCOBOL | `CALL` のそのような引数が 2 進で、仮引数が 2 進でない | 仮引数を引数と同じに記述する |
+| Micro Focus、IBM、GnuCOBOL | `CALL` のそのような引数の小数部の桁数が仮引数と違う、または後ろに続く記憶域を含めても、プログラムが使うバイト数に足りない | 引数を仮引数と同じに記述する |
+| Micro Focus | ライブラリのルーチンのそのような引数が、ページの定める長さより短い：`CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | その長さの項目を使う。短いものは実行でも拒否する |
 | Micro Focus、IBM、GnuCOBOL | プログラムが仮引数のそのような要素を使い、引数がその前で終わる。仮引数がそこで添字、部分参照の始まり、関数の引数である場合も | 引数を仮引数と同じ長さにする |
 
 このプログラムでは `cobaltite check` は状態 1 で終わります。

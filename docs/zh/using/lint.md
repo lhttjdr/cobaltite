@@ -311,6 +311,8 @@ PROCEDURE DIVISION.
 | Micro Focus、IBM | 对这种任何用法的数字使用 `UPPER-CASE`、`REVERSE`、`TRIM` | 使用 `PIC X` 的数据项 |
 | IBM、GnuCOBOL | 把 `SPACES` 移到这种数字编辑项 | `MOVE ZERO`，或使用 `PIC X` 的数据项 |
 | Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数是二进制，而形参不是 | 按实参描述形参 |
+| Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数的小数位数与形参不同，或连同其后的存储也少于程序使用的字节 | 按形参描述实参 |
+| Micro Focus | 库例程的这种参数比其页面规定的短：`CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | 使用该长度的数据项；较短的在运行时也被拒绝 |
 | Micro Focus、IBM、GnuCOBOL | 程序使用其形参的这种元素，而实参在它之前就结束；形参本身在那里作为下标、部分引用的起点或函数的参数时也一样 | 让实参与形参一样长 |
 
 对这个程序，`cobaltite check` 以状态 1 结束：
