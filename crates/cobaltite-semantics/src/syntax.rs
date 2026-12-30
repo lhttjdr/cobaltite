@@ -460,6 +460,35 @@ pub(crate) fn has_part(node: &Rc<Tree>) -> bool {
     })
 }
 
+/// What stands in an operand with a value of its own: its subscripts, the arguments of a function or method, and what is in its reference
+/// modification. What is in one of these belongs to an operand there, and not to the one around it (HRLHLHCLANU045F005).
+const WITHIN: [&str; 6] = ["subscript", "qualifiedSubscript", "plainSubscript", "argument", "managedArguments", "referenceModifier"];
+
+/// Whether a node is one of [`WITHIN`].
+pub(crate) fn is_within_operand(node: &Tree) -> bool {
+    WITHIN.iter().any(|n| node.is_node_named(n))
+}
+
+/// The first node with one of these names which belongs to the operand itself: not one in a subscript, in an argument of a function or
+/// method, or in the reference modification.
+pub(crate) fn own_below(node: &Rc<Tree>, names: &[&str]) -> Option<Rc<Tree>> {
+    node.children().iter().find_map(|c| {
+        if names.iter().any(|n| c.is_node_named(n)) {
+            Some(c.clone())
+        } else if is_within_operand(c) {
+            None
+        } else {
+            own_below(c, names)
+        }
+    })
+}
+
+/// The reference modification of the operand itself. That of a function stands behind its arguments, beside the node `function` or in
+/// `functionWithoutKeyword`.
+pub(crate) fn own_part(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    own_below(node, &["referenceModifier"])
+}
+
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
 }

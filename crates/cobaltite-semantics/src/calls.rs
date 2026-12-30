@@ -1194,14 +1194,15 @@ pub(crate) fn varies(p: &Program, item: ItemId) -> bool {
     x.occurs.as_ref().is_some_and(|o| o.variable) || x.children.iter().any(|&c| varies(p, c))
 }
 
-/// Where a program can be entered.
-pub(crate) fn headers(p: &Program) -> Vec<Header> {
+/// Where a program can be entered. `id`: the number of the program. A name in a header can find a GLOBAL item of a program around it, whose
+/// number counts there: that is no parameter of this one, and has no item here, as a name which is not defined ([`Declared::item`]).
+pub(crate) fn headers(p: &Program, id: ProgramId) -> Vec<Header> {
     let Some(definition) = p.node.child_named("programDefinition") else { return Vec::new() };
     let items: HashMap<*const Tree, ItemId> = p
         .references
         .iter()
         .filter_map(|r| match r.outcome {
-            Outcome::Resolved(Target { definition: Definition::Item(i), .. }) => Some((Rc::as_ptr(&r.node), i)),
+            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) if program == id => Some((Rc::as_ptr(&r.node), i)),
             _ => None,
         })
         .collect();
@@ -2584,7 +2585,7 @@ pub struct Local {
 pub fn within(model: &Model) -> Vec<Vec<Local>> {
     let files = [summarize(model)];
     let l = Linker::names(&files);
-    let headers: Vec<Vec<Header>> = model.programs.iter().map(headers).collect();
+    let headers: Vec<Vec<Header>> = model.programs.iter().enumerate().map(|(id, p)| headers(p, id)).collect();
     let of = |u: usize, c: &Call| {
         let names = if c.to.is_empty() { &c.candidates } else { &c.to };
         let found_all: Vec<Option<EntryId>> = names.iter().flat_map(|n| l.find_each(0, u, c, n)).collect();
@@ -2603,7 +2604,7 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
 }
 
 /// The records which the callers of a program pass for each of its entries, with the item of RETURNING.
-pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
+pub fn parameters(p: &Program, id: ProgramId) -> HashMap<StepId, HashSet<ItemId>> {
     let mut out: HashMap<StepId, HashSet<ItemId>> = HashMap::new();
     for h in headers(p, id) {
         out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.gives).filter_map(|d| d.item));
