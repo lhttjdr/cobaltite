@@ -2045,3 +2045,8 @@ test diagrams_of_acucobol ... ok
 test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
 test diagrams_of_ibm ... ok
 test diagrams_of_fujitsu ... ok
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 23.18s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
