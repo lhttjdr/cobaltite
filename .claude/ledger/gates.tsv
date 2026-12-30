@@ -697,3 +697,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 12:37	T1127	return	code	a940153f5b3091374	Java: the question in a lambda reads the local of a PERFORM VARYING; a based area asked without its address	
 2026-12-30 12:44	T1175	submit	code	a42ac28c5fd6962fb	small: f5b0a92e3	
 2026-12-30 12:44	T1176	submit	design	a42ac28c5fd6962fb	small: 49e2dd848	
+2026-12-30 12:45	T1175	pass	code	a940153f5b3091374	f5b0a92e3	
+2026-12-30 12:45	T1175	submit	unit	a42ac28c5fd6962fb	f5b0a92e3	
+2026-12-30 12:45	T1175	pass	unit	a9f61cc449423208f	1863081aa; PHC-076v, w by a940153f5b3091374	
+2026-12-30 12:47	T1176	return	design	af7242a2a37f9db9a	Db2 forbids COPY in a block (SC27-8845-02 p. 289)	

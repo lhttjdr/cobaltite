@@ -704,3 +704,6 @@ batch	task	first review	cause of each return
 301	T1127	return	unit: two rows answer one question of the page differently; words of the guide on known defects not compared
 301	T1177	pass	design, code, unit: first review
 301	T1127	return	code: Java code moved into a lambda, no row with a loop
+301	T1175	pass	code: round 3
+301	T1176	return	code round 2: a condition no row needs; a log older than the commit
+301	T1176	return	design round 2: a page cited, the page behind it forbids it

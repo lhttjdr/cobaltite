@@ -2,13 +2,13 @@
 id: T1158
 title: MF data descriptions the pages forbid: tables and RENAMES, VALUE and level 88, clauses, version rows (slices 2 to 5)
 short: MF 手册禁止的数据写法：其余步骤
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 21
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1158-forbidden-2
+branch: t1158-forbidden-2
 depends: [T1063]
 claims: []
 progress: 0

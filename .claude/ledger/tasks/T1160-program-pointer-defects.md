@@ -2,17 +2,17 @@
 id: T1160
 title: Program pointers: Java ends for a pointer to a separate program when the caller contains one of that name; SET P TO ENTRY of a library routine gives an address without a word
 short: 程序指针：Java 找错同名程序、库例程地址不报
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1160-library-address
+branch: t1160-library-address
 depends: [T1108]
 claims: []
 progress: 0
-batch: 301
+batch: 302
 ---
 
 ## Brief

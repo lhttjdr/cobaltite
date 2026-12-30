@@ -2,7 +2,7 @@
 id: T1175
 title: Pro*COBOL: EXEC SQL in the text of COPY REPLACING or REPLACE is accepted
 short: Pro*COBOL：REPLACING 文本里的 EXEC SQL 未报错
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3

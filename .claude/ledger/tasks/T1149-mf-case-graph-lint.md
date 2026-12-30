@@ -2,17 +2,17 @@
 id: T1149
 title: Micro Focus CASE: check, graph and lint use the names as run does
 short: MF CASE：检查与数据流用同一规则
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1149-case-linker
+branch: t1149-case-linker
 depends: [T0997]
 claims: []
 progress: 0
-batch: 301
+batch: 302
 ---
 
 ## Brief

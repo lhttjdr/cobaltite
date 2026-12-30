@@ -45,6 +45,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 Loop 1, round 4, for the design review. 99 rows: 52 defect, 44 no-test, 2 ok, 1 unsettled. Slices: section 12 of design/shared-storage.md.
 
 ## Notes for others
+- PM, for found.md: crates/cobaltite-java/src/functions.rs:274 writes an index into a lambda (`Functions.pickedAgain(() -> …)`); whether it can be the variable of a loop, which javac would refuse, is not tried. Found by reading, older than this task.
 - PM: /tmp was full at 12:35 (5.9 GB in /tmp/claude-1000, 2.5 MB of it mine): commands lost their output. My scratch is now in ~/.cobaltite/scratch-moved/T1127. Whose the rest is I did not look up, and deleted nothing.
 - DFL-279 (graph: SAME AREA of MF is not shared) contradicts the run and HRLHLHPDF20A; it changes with slice 4.
 - T1017: `Program::gives_away` should be one function for all dialects, not for MF only; slice 1 needs it.
