@@ -616,3 +616,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1250, evidence: a point 'no page tells' on a data item: read the chapter on data types of every release in reference/, not only the page of the statement.
 - 2026-12-30 T1271, claim: a model stands for the code: does it have a record of every shape for which the code has a branch of its own?
 - 2026-12-30 T1188, reader: a question made wider (parameters only → everything which can fail): each neighbour that relied on the narrow one is tried with the OLD kind as target and the NEW kind as sender.
+- 2026-12-30 T1190, reader: a condition 'below node X' by `ancestor`: can the reference be X itself? `ancestor` begins with the parent.
