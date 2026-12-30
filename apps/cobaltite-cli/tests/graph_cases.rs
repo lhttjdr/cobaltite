@@ -1773,3 +1773,26 @@ fn check_takes_a_program_before_an_entry_as_run() {
         }
     }
 }
+
+/// DFL-991 (HRLHLHPDF40F; cdz1742952471651 of Visual COBOL 12.0; HRDBRHESQL0L of 11.0): the item which a call of OpenESQL gives a value stands behind a table with
+/// DEPENDING ON N OF G. With ODOSLIDE each statement which uses it reads N of G, and never the N of another record; without it no N is read.
+#[test]
+fn values_of_calls_behind_a_variable_table_hrlhlhpdf40f_cdz1742952471651() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    for (id, slides) in [("PHC-129a", true), ("PHC-129b", false), ("PHC-130a", true), ("PHC-130b", false)] {
+        let case = rows.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
+        let source: String = case["files"]["a.cbl"].as_array().unwrap().iter().map(|l| format!("{}\n", l.as_str().unwrap())).collect();
+        let graph = graph_with(&id.to_lowercase(), "sql = \"openesql\"\n", &source, &[]);
+        let [moves, sql] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+        assert_eq!(moves.len(), 3, "{id}: {moves:?}");
+        let of_tail: Vec<&String> = sql.iter().filter(|s| !uses_of(&graph, s, "data:A/G.TAIL").is_empty()).collect();
+        assert!(!of_tail.is_empty(), "{id}: no statement uses TAIL");
+        for s in of_tail {
+            let (implicit, told) = implicit_and_told(&graph, s, "data:A/G.N");
+            assert_eq!((implicit.contains(&"read".to_string()), told.is_empty()), (slides, true), "{id} {s}");
+            let writers = writers_of(&graph, s, "data:A/G.N");
+            assert!(writers.contains(&moves[1]) == slides && !writers.contains(&moves[2]), "{id} {s}: {writers:?}");
+        }
+        assert!(sql.iter().all(|s| uses_of(&graph, s, "data:A/H.N").is_empty()), "{id}: N of H");
+    }
+}

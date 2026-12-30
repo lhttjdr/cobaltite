@@ -1769,3 +1769,77 @@ fn other_readers_name_the_parts_of_sql_programs() {
         assert!(done.status == Some(0) && format!("{}{}", done.out, done.err).contains(part_name), "{name}: {done:?}");
     }
 }
+
+/// STR-287 (HRLHLHPDF40K, HRLHLHPDF40R; docs/using/source-units.md, "A copybook which is a part of an entry"): a VALUE which a copybook brings under or into a redefinition is told
+/// once, at its line of the copybook and with the statement which brought it in. The copybook is no error by itself, and where nothing is redefined nothing is told.
+#[test]
+fn a_value_in_a_copybook_under_a_redefinition_hrlhlhpdf40r() {
+    let bad = "IDENTIFICATION DIVISION.\nPROGRAM-ID. BAD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC X(6).\n01 P REDEFINES D.\n   COPY PARTS.\n01 Q PIC X(4).\n01 R REDEFINES Q\n   COPY PICV.\nPROCEDURE DIVISION.\n    DISPLAY \"ran\"\n    STOP RUN.\n";
+    let good = "IDENTIFICATION DIVISION.\nPROGRAM-ID. GOOD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P.\n   COPY PARTS.\n01 D REDEFINES P PIC X(6).\n01 R\n   COPY PICV.\nPROCEDURE DIVISION.\n    DISPLAY D\n    DISPLAY R\n    STOP RUN.\n";
+    let host = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HBAD.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n       01 D PIC X(5).\n       01 P REDEFINES D.\n       EXEC SQL INCLUDE HOSTF END-EXEC.\n       EXEC SQL END DECLARE SECTION END-EXEC.\n       EXEC SQL INCLUDE SQLCA END-EXEC.\n       PROCEDURE DIVISION.\n           DISPLAY \"ran\"\n           STOP RUN.\n";
+    let mf = Folder::new("value-in-copybook", &[("all/BAD.cbl", bad), ("all/GOOD.cbl", good), ("all/PARTS.cpy", "   05 Y PIC 9(4) VALUE 2026.\n   05 M PIC 99 VALUE 12.\n"), ("all/PICV.cpy", "PIC 9(4) VALUE 1.\n")]);
+    let sql = Folder::new("value-in-member", &[("all/HOST1.cbl", host), ("all/HOSTF.cpy", "           05 HNAME PIC X(5) VALUE \"ab\".\n")]);
+    let free: &[&str] = &["--format", "free", "--dialect", "MF", "--preprocess"];
+    let oracle: &[&str] = &["--dialect", "MF", "--sql", "oracle", "--preprocess"];
+    // The file and the line of each VALUE, and the program and the line which brought it in.
+    let of_mf = [("PARTS.cpy", 1, "BAD.cbl", 7), ("PARTS.cpy", 2, "BAD.cbl", 7), ("PICV.cpy", 1, "BAD.cbl", 10)];
+    for (f, options, wanted) in [(&mf, free, &of_mf[..]), (&sql, oracle, &[("HOSTF.cpy", 1, "HOST1.cbl", 8)])] {
+        let json = document(f, &[&["check", "--json"], options, &["all"]].concat());
+        assert_eq!(json["exit"], 1, "{json}");
+        let errors: Vec<&Value> = json["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] == "error").collect();
+        assert_eq!(errors.len(), wanted.len(), "{json}");
+        for (d, (file, line, program, at)) in errors.iter().zip(wanted) {
+            let ends = |v: &Value, name: &str| v.as_str().unwrap().ends_with(name);
+            let place = &d["position"];
+            assert!(d["id"] == "check.data.value-place" && ends(&place["file"], file) && place["line"] == *line, "{file}: {d}");
+            assert!(place["copy"].as_array().unwrap().len() == 1 && ends(&place["copy"][0]["file"], program) && place["copy"][0]["line"] == *at, "{file}: {d}");
+        }
+        for command in ["check", "lint"] {
+            let done = f.command(&[&[command], options, &["all"]].concat());
+            assert_eq!((done.status, format!("{}{}", done.out, done.err).matches("cannot have VALUE").count()), (Some(1), wanted.len()), "{command}: {done:?}");
+        }
+    }
+    let done = mf.command(&[&["check"], free, &["all/GOOD.cbl"]].concat());
+    assert!(done.status == Some(0) && !format!("{}{}", done.out, done.err).contains("VALUE"), "{done:?}");
+}
+
+/// STR-288 (docs/using/json.md, `run.program.routine-address`; HRLHLHCOMP02): the warning of SET ... TO ENTRY of a routine in a copybook is told once, for the copy which has that name, at its
+/// line of the copybook and with the COPY.
+#[test]
+fn a_routine_named_by_replacing_is_told_at_the_copybook_hrlhlhcomp02() {
+    let f = Folder::new("routine-in-copybook", &[("M.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PROCEDURE-POINTER.\nPROCEDURE DIVISION.\n    DISPLAY \"a\"\n    COPY SETP REPLACING ==:N:== BY ==\"MQCONN\"==.\n    COPY SETP REPLACING ==:N:== BY ==\"S\"==.\n    CALL P\n    STOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n    DISPLAY \"S\"\n    GOBACK.\nEND PROGRAM S.\n"), ("SETP.cpy", "    SET P TO ENTRY :N:\n")]);
+    let json = document(&f, &["check", "--json", "--for", "run,compile", "--format", "free", "--dialect", "MF", "--preprocess", "M.cbl"]);
+    let told: Vec<&Value> = json["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.program.routine-address").collect();
+    assert_eq!(told.len(), 1, "{json}");
+    let place = &told[0]["position"];
+    let ends = |v: &Value, name: &str| v.as_str().unwrap().ends_with(name);
+    assert!(told[0]["text"].as_str().unwrap().contains("\"MQCONN\"") && ends(&place["file"], "SETP.cpy") && place["line"] == 1, "{json}");
+    assert!(place["copy"].as_array().unwrap().len() == 1 && ends(&place["copy"][0]["file"], "M.cbl") && place["copy"][0]["line"] == 8, "{json}");
+}
+
+/// OES-090 (docs/using/input/openesql.md, "Host variables with a subscript"; iwu1742952492283 of Visual COBOL 12.0; SC27-8845-02, pp. 289, 290): `:QTY(2)` which a COPY brings into a block is
+/// refused before the run, once, with the place of the statement; with Db2 the COPY itself is. Without a precompiler told, the message names NetCOBOL too.
+#[test]
+fn a_subscript_from_a_copybook_in_a_block_iwu1742952492283() {
+    let source = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 T.", "   05 QTY PIC S9(4) COMP OCCURS 3.", "PROCEDURE DIVISION.", "    DISPLAY \"ran\"", "    EXEC SQL INSERT INTO T1 VALUES (", "    COPY ARGS.", "    ) END-EXEC", "    GOBACK."];
+    let source: String = source.iter().map(|l| format!("       {l}\n")).collect();
+    let f = Folder::new("subscript-in-copybook", &[("a.cbl", &source), ("ARGS.cpy", "           :QTY(2)\n")]);
+    let subscript = "as the host variable :QTY(2) has a subscript or is a part of an item, and ";
+    let of = |why: &str| format!("{subscript}{why}");
+    let refused = [
+        (&["--sql", "openesql"][..], of("in OpenESQL \"subscripting is not allowed in SQL statements\""), "a.cbl:9:"),
+        (&["--sql", "hirdb"], of("what it means to HiRDB no manual at hand tells"), "a.cbl:9:"),
+        (&[], of("no precompiler which it can be for takes that"), "a.cbl:9:"),
+        (&["--sql", "db2"], "SC27-8845-02, p. 289".to_string(), "a.cbl"),
+    ];
+    for (options, told, place) in refused {
+        for (way, made) in ways() {
+            let done = f.command(&[&way[..], &["--dialect", "MF", "--preprocess", "-I", "."], options, &["a.cbl"]].concat());
+            assert!(done.status == Some(1) && done.out.is_empty(), "{options:?} {way:?}: {done:?}");
+            let lines: Vec<&str> = done.err.lines().filter(|l| l.contains(&told)).collect();
+            assert!(lines.len() == 1 && lines[0].contains(place), "{options:?} {way:?}: {done:?}");
+            assert_eq!(done.err.contains("NetCOBOL"), options.is_empty(), "{options:?} {way:?}: {done:?}");
+            assert!(!f.0.join(made).exists() || std::fs::read_dir(f.0.join(made)).is_ok_and(|mut d| d.next().is_none()), "{options:?} {way:?}: something was written");
+        }
+    }
+}

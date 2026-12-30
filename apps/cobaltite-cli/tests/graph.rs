@@ -4721,3 +4721,55 @@ fn incremental_letters_of_a_program_hrcdrhcdir1r() {
         let _ = std::fs::remove_dir_all(folder);
     }
 }
+
+/// GRF-135 (HRCDRHCDIR1R; docs/ai/graph-export/README.md, "Names of programs"): with CASE a file with "SUB" comes beside the one with "sub", and goes again. Both then
+/// have the unit in their ids, and each CALL of M, whose source is the same, is joined with the one in its letters: with `--base` as without.
+#[test]
+fn incremental_second_program_in_other_letters_hrcdrhcdir1r() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-second-letters-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nPROCEDURE DIVISION.\nCALL \"sub\"\nCALL \"SUB\"\nGOBACK.\n").unwrap();
+    let write = |file: &str, name: &str| std::fs::write(root.join("src").join(file), format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"{name}\".\nPROCEDURE DIVISION.\nGOBACK.\n")).unwrap();
+    let joined = |out: &Path| -> Vec<(String, String)> {
+        let of = |v: &serde_json::Value, end: &str| v[end]["id"].as_str().unwrap().to_string();
+        let mut all: Vec<_> = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["label"] == "CALLS").map(|v| (of(v, "start"), of(v, "end"))).collect();
+        all.sort();
+        all
+    };
+    let calls = |ends: &[(usize, &str)]| ends.iter().map(|(n, end)| (format!("statement:M//#{n}"), format!("program:{end}"))).collect::<Vec<_>>();
+    let (base, second, third) = (outside(&root, "base"), outside(&root, "second"), outside(&root, "third"));
+    write("small.cbl", "sub");
+    analyze(&root, &base);
+    assert_eq!(joined(&base), calls(&[(1, "SUB")]));
+    write("large.cbl", "SUB");
+    upper_run(&root, &base, &second, "added");
+    assert_eq!(joined(&second), calls(&[(1, "SUB@src/small.cbl"), (2, "SUB@src/large.cbl")]));
+    std::fs::remove_file(root.join("src/large.cbl")).unwrap();
+    upper_run(&root, &second, &third, "removed");
+    assert_eq!(joined(&third), calls(&[(1, "SUB")]));
+    for folder in [&root, &base, &second, &third] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// GRF-136 (docs/using/program-names.md, "Arguments in check, lint and the graph"; HRCDRHCDIR1R): with CASE a program "cbltdli" is not what CALL "CBLTDLI" gets: the edge goes
+/// to the routine, and nothing is passed to the program. In its letters the CALL is that of the program.
+#[test]
+fn routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r() {
+    for (name, end) in [("CBLTDLI", "routine:CBLTDLI"), ("cbltdli", "program:CBLTDLI")] {
+        let source = format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 FN PIC X(4) VALUE \"GU\".\nPROCEDURE DIVISION.\nCALL \"{name}\" USING FN\nGOBACK.\nEND PROGRAM \"M\".\n\
+            IDENTIFICATION DIVISION.\nPROGRAM-ID. \"cbltdli\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 F PIC X(4).\nPROCEDURE DIVISION USING F.\nDISPLAY F\nGOBACK.\nEND PROGRAM \"cbltdli\".\n");
+        let root = project_with_copybooks(&format!("dli-letters-{}", &name[..1]), "", &[("src/m.cbl", &source)]);
+        let out = outside(&root, "out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let ends: Vec<&str> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+        assert_eq!(ends, [end], "{name}");
+        assert_eq!(graph.iter().any(|v| v["label"] == "PASSES"), end.starts_with("program:"), "{name}");
+        for folder in [&root, &out] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
