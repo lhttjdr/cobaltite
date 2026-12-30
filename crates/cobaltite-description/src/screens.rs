@@ -1031,7 +1031,7 @@ trait Shared: Executes {
             match control {
                 Control::Bell => l.has_bell = on,
                 Control::Blink => l.colours.blinks = on,
-                Control::Bright(bright) => l.colours.is_bright = on.then_some(bright),
+                Control::Bright(bright) => change(&mut l.colours.is_bright, bright, on),
                 Control::Reverse => l.colours.is_reverse = on,
                 Control::Underline => l.colours.is_underlined = on,
                 Control::Colour(true, n) => l.colours.foreground = Some(Colour::Literal(n)),
@@ -1041,12 +1041,10 @@ trait Shared: Executes {
                 Control::Full => l.field.has_to_be_full = on,
                 Control::Required => l.field.is_required = on,
                 Control::ZeroFill => l.field.fills_with_zeros = on,
-                Control::Upper(upper) => l.field.is_upper = on.then_some(upper),
+                Control::Upper(upper) => change(&mut l.field.is_upper, upper, on),
                 Control::Prompt => l.field.prompt = None,
-                // The two forms of one clause: with NO only the form which is named goes (HRLHLHPDF509).
-                Control::Blank(b) if on => l.blank = Some(b),
-                Control::Blank(b) => l.blank = l.blank.filter(|has| *has != b),
-                Control::Erase(e) => l.erase = on.then_some(e),
+                Control::Blank(b) => change(&mut l.blank, b, on),
+                Control::Erase(e) => change(&mut l.erase, e, on),
                 Control::Nothing => {}
             }
         }
@@ -1127,6 +1125,16 @@ trait Shared: Executes {
 }
 
 impl<E: Executes + ?Sized> Shared for E {}
+
+/// What a word of CONTROL makes of a clause with two forms, as BLANK LINE and BLANK SCREEN or HIGHLIGHT and LOWLIGHT: the form it names,
+/// and with NO only this form goes (HRLHLHPDF509).
+fn change<T: PartialEq>(clause: &mut Option<T>, form: T, on: bool) {
+    if on {
+        *clause = Some(form);
+    } else if clause.as_ref() == Some(&form) {
+        *clause = None;
+    }
+}
 
 fn repeat(text: &[u8], at: usize, size: usize, screen: &mut Screen, paint: &Paint) -> usize {
     let columns = screen.columns();

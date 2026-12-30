@@ -259,7 +259,8 @@ DISPLAY of a screen item clears the screen once, before anything of it is shown 
    - A word without NO replaces the clause, as the two are forms of one. A word with NO takes away only the form which it names; the page does not say more of NO than its place in the diagram, so this is the plain reading of the two words.
    - Several words count one after another. BLANK or NO BLANK without LINE or SCREEN, which the diagram has, ends the run as not supported.
    - BLANK LINE of a group is not in the table: it is `USC051`, and with `unguaranteed` it acts once for the group.
-   - The words of CONTROL are read in this way for every source with the screens of Micro Focus.
+   - HIGHLIGHT and LOWLIGHT, UPPER and LOWER, ERASE EOS and ERASE EOL are pairs of the same kind, and one function, `change` of `crates/cobaltite-description/src/screens.rs`, does all four: the word gives its form, NO takes away only the form it names (DAT-800 to 804). They count at the item alone.
+   - The words of CONTROL are read in this way for every source with the screens of Micro Focus, also of ACU, RM and GC with its rules.
 
 So one item with NO BLANK SCREEN does not keep the screen when another one shown has BLANK SCREEN, which clears all of it; if no item is left with it, nothing is cleared. This follows from the pages, which give the clause to the items and not to the group (DAT-710 to 712, DAT-740 to 746, DAT-748, DAT-749).
 

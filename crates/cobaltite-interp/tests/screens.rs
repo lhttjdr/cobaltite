@@ -360,6 +360,8 @@ fn windowed_with(set: &str, data: &str, procedure: &str) -> Result<Vec<cobaltite
         lines("PROCEDURE DIVISION."),
         lines(procedure)
     );
+    // What is behind column 72 would be cut, and the test would be of another program.
+    assert!(source.lines().skip(1).all(|l| l.chars().count() <= 72), "a line is too long:\n{source}");
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
@@ -955,6 +957,49 @@ fn bell_at_the_first_item_of_a_group_hrlhlhpdf504() {
         let data = format!("01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 S-A.\n  10 S-I LINE 1 COL 1 PIC 99 FROM N {clause}.\n  10 S-J LINE 2 COL 1 PIC 99 FROM N.");
         for (statement, rings) in [("DISPLAY S", 1), ("DISPLAY S-A", 1), ("DISPLAY S-I", 1), ("DISPLAY S-J", 0)] {
             assert_eq!(window_screen_and_bells("", &data, statement, Vec::new()).unwrap().1, rings, "{clause} {statement}");
+        }
+    }
+}
+
+/// HRLHLHPDF509: the other pairs of words of CONTROL which are two forms of one clause. A word gives its form, and with NO takes away only
+/// this one, whatever the clause of the item is.
+#[test]
+fn words_of_control_in_pairs_hrlhlhpdf509() {
+    type Shows<'a> = &'a dyn Fn(&str, &str) -> String;
+    let shown = |item: &str, word: &str, statement: &str, keys: Vec<Key>| {
+        let data = format!("01 D PIC X(30) VALUE '{word}'.\n01 X PIC X(4) VALUE SPACES.\nSCREEN SECTION.\n01 S.\n 05 S-I LINE 2 COL 3 CONTROL D\n    {item}.");
+        window_screen_typed("", &data, &format!("DISPLAY 'zzzzzz' AT 0201\nDISPLAY 'old' AT 0501\n{statement}"), keys).unwrap()
+    };
+    // The colour 2 with HIGHLIGHT, and 10 with LOWLIGHT, are another one.
+    let light = |clause: &str, word: &str| {
+        let of = |colour: usize| colours_at(&shown(&format!("VALUE 'I' FOREGROUND-COLOR {colour} {clause}"), word, "DISPLAY S", Vec::new()), 2, 3).0;
+        format!("{} {}", of(2), of(10))
+    };
+    let letters = |clause: &str, word: &str| {
+        let keys = vec![Key::Character('a'), Key::Character('B'), Key::Enter];
+        shown(&format!("PIC X(4) USING X {clause}"), word, "DISPLAY S ACCEPT S DISPLAY X AT 0701", keys).text().lines().nth(6).unwrap().trim_end().to_string()
+    };
+    let erased = |clause: &str, word: &str| {
+        let text = shown(&format!("VALUE 'I' {clause}"), word, "DISPLAY S", Vec::new()).text();
+        format!("{} {}", text.contains("zzIzzz"), text.contains("old"))
+    };
+    // The two forms, and what is seen of the first, the second and neither.
+    let pairs: [(&str, &str, [&str; 3], Shows); 3] = [
+        ("HIGHLIGHT", "LOWLIGHT", ["10 10", "2 2", "2 10"], &light),
+        ("UPPER", "LOWER", ["AB", "ab", "aB"], &letters),
+        ("ERASE EOS", "ERASE EOL", ["false false", "false true", "true true"], &erased),
+    ];
+    for (a, b, [is_a, is_b, is_none], shows) in pairs {
+        for (word, own_a, own_b, none) in [
+            (String::new(), is_a, is_b, is_none),
+            (a.to_string(), is_a, is_a, is_a),
+            (b.to_string(), is_b, is_b, is_b),
+            (format!("NO {a}"), is_none, is_b, is_none),
+            (format!("NO {b}"), is_a, is_none, is_none),
+        ] {
+            for (clause, expected) in [(a, own_a), (b, own_b), ("", none)] {
+                assert_eq!(shows(clause, &word), expected, "{word:?}, clause {clause:?}");
+            }
         }
     }
 }

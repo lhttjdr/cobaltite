@@ -581,7 +581,7 @@ Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in t
 | `BLANK SCREEN`, and `DISPLAY` of one item in the group | The rest of the screen stayed | The screen is cleared first, as with `DISPLAY` of the group (HRLHLHPDF505). After the window syntax (`DISPLAY WINDOW`) the run stops there with `USC038`, as with `BLANK SCREEN` at the item |
 | `CONTROL` with `NO BLANK SCREEN` at an item or a group, and `BLANK SCREEN` at a group around it | `DISPLAY` of the group cleared the screen | The words count for this item. The screen is cleared if another item shown still has `BLANK SCREEN` (HRLHLHPDF509) |
 | `BLANK SCREEN` at a group or an item which is not the first | What the entries before it show was cleared | The screen is cleared once, before anything is shown, wherever the clause is (HRLHLHPDF505) |
-| `CONTROL` with `NO BLANK LINE` in its item, and `BLANK SCREEN` as the clause; or the reverse | The clause was taken away | It stays: `NO` takes away only the form which it names (HRLHLHPDF509) |
+| `CONTROL` with `NO` and the other form of a clause in its item, at an item or a group: `NO BLANK LINE` with `BLANK SCREEN`, `NO LOWLIGHT` with `HIGHLIGHT`, `NO LOWER` with `UPPER`, `NO ERASE EOL` with `ERASE EOS`, and each the other way round | The clause was taken away | It stays: `NO` takes away only the form which it names (HRLHLHPDF509) |
 | `CONTROL` with `BLANK SCREEN` in its item | Each item of the group cleared the screen, so that only the last one stayed | The screen is cleared once, before all of them |
 | `PROMPT CHARACTER '*'`, and `PROMPT` without a character at an item | `*` | The default prompt character, here a space |
 | `BELL`, `ERASE`, `BLANK LINE` | Carried out once, for the group | Refused before the run (`USC051`) |
@@ -634,7 +634,7 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - Write `BELL`, `ERASE` or `BLANK LINE` at the first elementary item, and not at a group in the group: `05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` `ERASE` and `BLANK LINE` then begin at the place of this item. If the group had another `LINE` or `COLUMN`, or none, more or less of the screen was cleared before.
 - Write `SIGN LEADING SEPARATE` or `SIGN TRAILING SEPARATE` at each elementary item with `S`. `SIGN` without `SEPARATE` is not supported there either.
 - `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
-- With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, nothing of this section holds: such a program shows what it showed before.
+- With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, only the line on `NO` in `CONTROL` holds. For the rest such a program shows what it showed before.
 
 ## Names of classes of Java
 

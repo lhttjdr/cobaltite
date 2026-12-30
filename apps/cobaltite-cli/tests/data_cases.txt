@@ -10354,6 +10354,127 @@ old
 ---
 --- items
 D=10 E=13 N=2 Z=1
+=== DAT-801 an item UPPER with "NO LOWER" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12) VALUE "NO LOWER".
+01 X PIC X(4) VALUE SPACES.
+SCREEN SECTION.
+01 S.
+ 05 LINE 1 COL 1 PIC X(4) USING X UPPER CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY S
+ACCEPT S
+DISPLAY X AT 0301
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["aB{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 3,5 ---
+AB
+
+AB
+---
+--- items
+D=12 X=4
+=== DAT-804 an item LOWER with "NO UPPER" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12) VALUE "NO UPPER".
+01 X PIC X(4) VALUE SPACES.
+SCREEN SECTION.
+01 S.
+ 05 LINE 1 COL 1 PIC X(4) USING X LOWER CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY S
+ACCEPT S
+DISPLAY X AT 0301
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["aB{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 3,5 ---
+ab
+
+ab
+---
+--- items
+D=12 X=4
+=== DAT-802 an item ERASE EOS with "NO ERASE EOL" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12) VALUE "NO ERASE EOL".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S.
+ 05 LINE 2 COL 3 PIC 99 FROM N ERASE EOS CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "zzzzzz" AT 0201
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,5 ---
+
+zz05
+---
+--- items
+D=12 N=2
+=== DAT-803 an item ERASE EOL with "NO ERASE EOS" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12) VALUE "NO ERASE EOS".
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S.
+ 05 LINE 2 COL 3 PIC 99 FROM N ERASE EOL CONTROL D.
+PROCEDURE DIVISION.
+DISPLAY "zzzzzz" AT 0201
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,5 ---
+
+zz05
+
+
+old
+---
+--- items
+D=12 N=2
 === DAT-723 GRID at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50E (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.

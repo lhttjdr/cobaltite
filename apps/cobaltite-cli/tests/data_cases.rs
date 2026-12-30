@@ -418,6 +418,26 @@ fn bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504() {
     }
 }
 
+/// DAT-800: HIGHLIGHT with NO LOWLIGHT in the item of CONTROL, and LOWLIGHT with NO HIGHLIGHT, on a terminal with `run` and compiled: each
+/// clause stays (HRLHLHPDF509), so green, the colour 2, is bright, and 10, bright green, is not.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-light-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 D PIC X(12) VALUE \"NO LOWLIGHT\".\n01 E PIC X(12) VALUE \"NO HIGHLIGHT\".\nSCREEN SECTION.\n01 S.\n 05 LINE 2 COL 1 VALUE \"bright\" FOREGROUND-COLOR 2 HIGHLIGHT CONTROL D.\n 05 LINE 3 COL 1 VALUE \"dark\" FOREGROUND-COLOR 10 LOWLIGHT CONTROL E.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    // Also for a source of another dialect with the rules of Micro Focus.
+    let sources = [&["--dialect", "MF"][..], &["--dialect", "ACU", "--rules", "MF"], &["--dialect", "RM", "--rules", "MF"], &["--dialect", "GC", "--rules", "MF"]];
+    let all = sources.iter().flat_map(|s| on_terminal(&folder, &[s, &["--format", "FREE", "m.cbl"][..]].concat()));
+    for (way, text) in all {
+        for look in ["\x1b[38;5;10m\x1b[48;5;0mbright", "\x1b[38;5;2m\x1b[48;5;0mdark"] {
+            assert!(text.contains(look), "{way}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 /// What a program writes on a terminal of 25 lines and 80 columns, which `script` of util-linux gives, with `run` and compiled.
 #[cfg(target_os = "linux")]
 fn on_terminal(folder: &Path, arguments: &[&str]) -> Vec<(&'static str, String)> {
