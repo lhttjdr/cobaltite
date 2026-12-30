@@ -235,6 +235,8 @@ struct Finder<'a> {
     opened: HashMap<String, Vec<StepId>>,
     /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
     only_reads: HashSet<String>,
+    /// The prepared statement of each cursor declared `FOR` it.
+    cursor_statements: HashMap<String, String>,
     arguments: HashMap<*const Tree, ArgumentId>,
     /// [MF] The names of the pointers which are dereferenced.
     pointers: HashSet<*const Tree>,
@@ -280,10 +282,15 @@ impl<'a> Finder<'a> {
             }
         }
         let mut prepared: HashMap<String, bool> = HashMap::new();
+        let mut cursor_statements: HashMap<String, String> = HashMap::new();
         for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
             let StepKind::Statement(n) = &s.kind else { continue };
-            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e, options.pro_cobol)) {
+            let Some(exec) = n.child_named("execSQLStatement") else { continue };
+            if let Some((name, gives)) = embedded::prepared_statement(&exec, options.pro_cobol) {
                 *prepared.entry(name).or_default() |= gives;
+            }
+            if let Some((cursor, statement)) = embedded::declared_prepared_cursor(&exec) {
+                cursor_statements.insert(cursor, statement);
             }
         }
         let only_reads = prepared.into_iter().filter(|(_, gives)| !gives).map(|(name, _)| name).collect();
@@ -299,7 +306,7 @@ impl<'a> Finder<'a> {
         for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
             dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
         }
-        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments, of_indexes: Vec::new() }
+        Finder { model, id, found, files, screens, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, cursor_statements, arguments, of_indexes: Vec::new() }
     }
 
     /// Gives the uses of the index-names.
@@ -826,9 +833,12 @@ impl<'a> Finder<'a> {
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
         // The prepared statement tells which way the values go: of Pro*COBOL (Programmer's Guide 10.2, 9-22), and of OpenESQL, a call of a
         // stored procedure with OUT or INOUT behind a parameter marker (cdz1742952471651 of Visual COBOL 12.0).
-        let may_give = (self.options.pro_cobol || open_esql) && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        // OPEN of a prepared statement which is not a query executes it (11-25), so its USING is that of EXECUTE.
+        let executed = embedded::executed_statement(exec)
+            .or_else(|| embedded::opened_using(exec).and_then(|cursor| self.cursor_statements.get(&cursor).cloned()));
+        let may_give = (self.options.pro_cobol || open_esql) && executed.is_some_and(|name| !self.only_reads.contains(&name));
         for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
-            if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
+            if may_give && n.access == Access::Read && (n.node.ancestor("executeUsing").is_some() || n.node.ancestor("inputUsing").is_some()) {
                 (n.access, n.in_out) = (Access::Any, true);
             }
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {

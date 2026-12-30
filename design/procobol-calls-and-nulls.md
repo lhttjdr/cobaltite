@@ -19,7 +19,7 @@ Two questions of Pro\*COBOL: what a `CALL` of dynamic SQL gives back, and which 
 | `crates/cobaltite-java/src/CobolSql.java`, `CobolDatabase.java` | The same rules, without the interpreter, which Java refuses. `CobolDatabase.isPlsql` is `gives_back`; `modeOf` is `mode_of`, for `rawReads`, `readsEmpty` and the parameters of a `CALL` |
 | `crates/cobaltite-description/src/sql/lob.rs`: `locators_of_session` | Counts a prepared `CALL` as one which sets its host variables already |
 
-`run` and compiled programs share the code. `check`, `lint` and the graph take each host variable of USING as "set or used" and ask none of this.
+`run` and compiled programs share the code. `check`, `lint` and the graph take each host variable of `USING` of a prepared block or `CALL`, by `EXECUTE` and by `OPEN` (11-25), as "set or used"; those of a query's `OPEN` are only read, and none of this is asked of the description.
 
 ## A prepared CALL
 
