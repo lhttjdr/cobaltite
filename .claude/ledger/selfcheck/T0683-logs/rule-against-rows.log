@@ -1,0 +1,181 @@
+# T0683 design slice A: rows MLF-120 to MLF-123 against the rule of design/program-structure.md
+# Design loop: the grammar change is not implemented yet. Where a row is the after-change result,
+# it is modelled, and the model is named: the same program with the COPY expanded to an empty
+# copybook (--preprocess -I empty) gives the model the grammar produces after the change for
+# check, lint, check --json, export and format; run/compile/java/check --for are modelled by the
+# one-program-my-with-missing-COPY shape today (mymain_withid.cbl, which already one program);
+# the grammar reading (copyStatement* inside identificationDivision) is what makes the parse equal.
+
+=== ROW MLF-120 (valid control): identical to the rule; tried today
+--- run --dialect MF --preprocess -I empty mymain_withid_end.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_withid_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_end.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_end.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- run --dialect MF --preprocess -I empty mymain_noid.cbl
+$ cobaltite run --dialect MF --preprocess -I empty mymain_noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+
+=== ROW MLF-121 (defect): MYMAIN shape, COPY not read
+## today (see today.log): check/lint problem skipped, name P in export, run has 4 extra refusals, format not formatted
+## model after the change: check/lint silent (preprocessing warning only), status 0
+--- check --dialect MF --preprocess -I empty mymain_noid.cbl
+$ cobaltite check --dialect MF --preprocess -I empty mymain_noid.cbl
+
+exit: 0
+--- lint --dialect MF --preprocess -I empty mymain_end.cbl
+$ cobaltite lint --dialect MF --preprocess -I empty mymain_end.cbl
+
+exit: 0
+--- check --dialect MF --json --preprocess -I empty mymain_noid.cbl
+$ cobaltite check --dialect MF --json --preprocess -I empty mymain_noid.cbl
+{"command":"check","diagnostics":[],"exit":0,"files":["mymain_noid.cbl"],"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+exit: 0
+## model after the change: check --for run = preprocessing warning + run refusal at COPY, refused 1 withheld 0
+--- check --dialect MF --json --for run mymain_withid.cbl
+$ cobaltite check --dialect MF --json --for run mymain_withid.cbl
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"mymain_withid.cbl"},"severity":"warning","text":"COPY \"cblproto.cpy\". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":8,"copy":[],"file":"mymain_withid.cbl","line":1},"refused_by":["run"],"severity":"error","text":"something is missing here: COPY \"cblproto.cpy\". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)"}],"exit":1,"files":["mymain_withid.cbl"],"for":{"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":1},"version":1}
+exit: 1
+## model after the change: name MYMAIN in export (preprocessed empty copybook)
+$ cobaltite export --project . -o out2
+copybook,path,file,programs,copied in,line
+cblproto.cpy,/tmp/t0683/empty/cblproto.cpy,p.cbl,MYMAIN,p.cbl,1
+## model after the change: run/compile/java only the missing COPY text (same tree as mymain_withid today)
+--- run --dialect MF mymain_withid.cbl
+$ cobaltite run --dialect MF mymain_withid.cbl
+mymain_withid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- run --dialect MF --preprocess mymain_withid.cbl
+$ cobaltite run --dialect MF --preprocess mymain_withid.cbl
+mymain_withid.cbl: preprocessing: Missing copybook "cblproto.cpy"
+mymain_withid.cbl:1:8: something is missing here: COPY "cblproto.cpy". (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+## model after the change: format unchanged, as a program without COPY
+--- format --dialect MF --check noid.cbl
+$ cobaltite format --dialect MF --check noid.cbl
+1 files, 0 would be changed, 0 not formatted
+exit: 0
+## controls for the row's extra shapes: free format, two COPYs, directive, comment (today defect in each)
+--- check --dialect MF --free-format free.cbl
+$ cobaltite check --dialect MF --free-format free.cbl
+free.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/free.cbl:2:1: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF two.cbl
+$ cobaltite check --dialect MF two.cbl
+two.cbl: preprocessing: COPY A. in line 1 and 1 more statement of COPY, REPLACE or EXEC SQL INCLUDE were not read, so what they bring in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/two.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF directive.cbl
+$ cobaltite check --dialect MF directive.cbl
+directive.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/directive.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF comment.cbl
+$ cobaltite check --dialect MF comment.cbl
+comment.cbl: preprocessing: COPY A. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/comment.cbl:3:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+
+=== ROW MLF-122 (defect): COPY before IDENTIFICATION DIVISION / ENVIRONMENT DIVISION
+## today: two units (lint SCP002 twice; ENVIRONMENT shape refused as not a program)
+--- lint --dialect MF mymain_withid_end.cbl
+$ cobaltite lint --dialect MF mymain_withid_end.cbl
+mymain_withid_end.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_withid_end.cbl:1:8: warning: program MYMAIN_WITHID_END has no END PROGRAM [SCP002]
+exit: 1
+--- check --dialect MF copyenv.cbl
+$ cobaltite check --dialect MF copyenv.cbl
+copyenv.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenv.cbl:2:8: uncertain: not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)
+exit: 0
+## model after the change: one program, check only preprocessing (mymain_noid and copyenv without COPY)
+--- check --dialect MF --preprocess -I empty mymain_withid_end.cbl
+$ cobaltite check --dialect MF --preprocess -I empty mymain_withid_end.cbl
+
+exit: 0
+--- check --dialect MF --preprocess -I empty mymain_noid.cbl
+$ cobaltite check --dialect MF --preprocess -I empty mymain_noid.cbl
+
+exit: 0
+## ENVIRONMENT DIVISION shape after preprocessing with empty copybook is one program named by the file (valid MF)
+--- check --dialect MF envonly_nocopy.cbl
+$ cobaltite check --dialect MF envonly_nocopy.cbl
+
+exit: 0
+--- format --dialect MF --check envonly_nocopy.cbl
+$ cobaltite format --dialect MF --check envonly_nocopy.cbl
+1 files, 0 would be changed, 0 not formatted
+exit: 0
+
+=== ROW MLF-123 (controls): shapes unchanged by the slice; all tried today
+## COPY before DATA DIVISION, SPECIAL-NAMES, REPLACE, no COPY, COPY inside program, other dialects, prototypes
+--- check --dialect MF copydata.cbl
+$ cobaltite check --dialect MF copydata.cbl
+copydata.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copydata.cbl
+$ cobaltite run --dialect MF copydata.cbl
+copydata.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- check --dialect MF copyspec.cbl
+$ cobaltite check --dialect MF copyspec.cbl
+copyspec.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF copyspec.cbl
+$ cobaltite run --dialect MF copyspec.cbl
+copyspec.cbl:1:8: something is missing here: COPY MISSING. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+exit: 1
+--- check --dialect MF replace_noid.cbl
+$ cobaltite check --dialect MF replace_noid.cbl
+replace_noid.cbl: preprocessing: REPLACE ==A== BY ==B==. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- run --dialect MF replace_noid.cbl
+$ cobaltite run --dialect MF replace_noid.cbl
+replace_noid.cbl:1:8: something is missing here: REPLACE ==A== BY ==B==. (it was not done: that needs --preprocess, or a project without expand = false)
+exit: 1
+--- check --dialect MF noid.cbl
+$ cobaltite check --dialect MF noid.cbl
+
+exit: 0
+--- run --dialect MF noid.cbl
+$ cobaltite run --dialect MF noid.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+HI
+exit: 0
+--- check --dialect MF inside.cbl
+$ cobaltite check --dialect MF inside.cbl
+inside.cbl: preprocessing: COPY MISSING. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+exit: 0
+--- check --dialect GC mymain_noid.cbl
+$ cobaltite check --dialect GC mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect IBM mymain_noid.cbl
+$ cobaltite check --dialect IBM mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect GC --rules MF mymain_noid.cbl
+$ cobaltite check --dialect GC --rules MF mymain_noid.cbl
+mymain_noid.cbl: preprocessing: COPY "cblproto.cpy". in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/mymain_noid.cbl:2:8: problem: PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
+--- check --dialect MF copyenvpid.cbl
+$ cobaltite check --dialect MF copyenvpid.cbl
+copyenvpid.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/copyenvpid.cbl:2:8: problem: the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+exit: 1
+--- check --dialect MF proto.cbl
+$ cobaltite check --dialect MF proto.cbl
+proto.cbl: preprocessing: COPY MISSING. in line 1 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+/tmp/t0683/probes/proto.cbl:2:8: problem: PROGRAM-ID. P IS EXTERNAL. is not known in the INPUT-OUTPUT SECTION: the grammar skips it
+exit: 1
