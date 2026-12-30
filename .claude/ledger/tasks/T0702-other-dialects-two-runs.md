@@ -1,12 +1,12 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: running
+state: blocked
 priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 41
+actual_min: 119
 progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
@@ -21,14 +21,14 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
-- 2026-12-30 14:12 → (open) runtime-engineer (code)
+- 2026-12-30 14:12 → 2026-12-30 16:09 runtime-engineer (code), without the stop from 15:20 to 15:59: 78 min
 - 2026-12-30 14:02 → 2026-12-30 14:11 internal-designer (design, return 1) 9 min
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
 - 2026-12-30 16:07 runtime-engineer: no machine until tomorrow. Precheck of 89c06be75 (selfcheck/T0702-logs/precheck-89c06be75.log): two_runs 148/148, results, check, clippy, text ok; red: design_cases (measured: without a file first; edition of HRCLRHCALL1M) and `the_runtime_uses_these_of_java_lang` (a class name of Java more in my wait for Windows). Both corrected, not run in the pool yet. Commit 1 alone: green (commit-1-dc0e798ab.log).
 - 2026-12-30 16:07 runtime-engineer: the endless program (GC-Relative): no lock and no second run. My case program read ACCEPT behind the end of its input, where GnuCOBOL leaves the item as it was, so it did the last step for ever after its test had failed. Corrected twice: it ends with its input, and `Session` ends its run when it is dropped. 0 left over after the next run on that machine.
-- 2026-12-30 16:07 runtime-engineer: local-run.sh docs was green for nothing here until 14:55: its test binary was that of koopa-rs-t1145-any-length, whose tables it read (strings of the binary). The copied build folder keeps builds of other worktrees. `touch crates/cobaltite-rules/tests/*.rs` forces a new one.
+- 2026-12-30 16:07 runtime-engineer: local-run.sh docs was green for nothing here until 15:20: its test binary was that of koopa-rs-t1145-any-length, whose tables it read (strings of the binary). The copied build folder keeps builds of other worktrees. `touch crates/cobaltite-rules/tests/*.rs` forces a new one.
 - 2026-12-30 15:02 runtime-engineer: process 2534563 on i-028999688ff54d86c was mine and is ended, 100 others of the same kind before it: the case program of a failed test looped at ACCEPT, as GnuCOBOL leaves the item at the end of the input. No lock was waited for. The program ends with its input now, and a session ends its run when its test fails. Commit 1 made, tested alone next.
 - 2026-12-30 14:28 runtime-engineer: main merged; Rust and Java of T0702 written, tests in two_runs/dialects.rs; first build in the pool. MADE stays for the order of the keys only: without it the order of duplicates is wrong where the file has its orders (FBR-184, tried: scratch T0702/code/MADE.cbl).
 - 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
@@ -90,6 +90,7 @@ C=~/.cobaltite/scratch-moved/T0702/code; $C/merge.sh && $C/run.sh tomorrow.log "
 Green: commit the merge, copy tomorrow.log to selfcheck/T0702-logs/tests.log, `tools/dev/precheck.sh` once on that commit (its log to precheck.log), `gate.py submit T0702 code`, the same for T1209. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows` and `a_killed_run_keeps_nobody_out`; FBR-164 is `no-test` until then.
 
 ## Result
+- 2026-12-30 16:09 code: 9aa24482b (T0702), de0472b73 (T1209) in t0702-locks; not handed over: the correction of two red tests was not run in the pool, main is not merged. Blocked by: no machine. Next: "Tomorrow, one command".
 - 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".
 - 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.
 - 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.

@@ -518,3 +518,5 @@ Every line comes from a review return. Go through the common part and the part o
 - Marks taken away where an item gets its value: by the bytes it has now, or by its maximum length? A group with OCCURS DEPENDING ON after RETURNING, with the number outside of it, in run and compiled (T0048, 2026-12-30).
 - 2026-12-30 T1221, claim: a rule on the blocks of the IR about lines of Java: find what the translation leaves out or joins (an IF with CONTINUE only has no Java code) and try the rule there.
 - 2026-12-30 T1221, reader: a report of another tool: what its options leave out of the measurement (excludes, a repeated name of a session, classes compiled again) looks like "not executed".
+- A rule with "partly filled or empty": try n = 0 in each branch, also where the key is refused. A place set by the program (CURSOR) follows its own page, not that of the keys (T1197, 2026-12-30).
+- A check by USAGE: also the form with a size, `COMP-5 (n)`, `BINARY (n)`, `COMP-X (n)`. A directive which another one switches off: compare with `SETS` in `in_effect.rs` (T1205, 2026-12-30).

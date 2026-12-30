@@ -7,8 +7,10 @@ priority: high
 size: S
 estimate_h: 3
 depends: [T1196]
-claims: []
-progress: 0
+claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,uses,texts,resolve}.rs, design/own-part.md, design/cases/own-part.tsv]
+branch: t1242-own-part
+worktree: ../koopa-rs-t1242-own-part
+progress: 25
 batch: 303
 updated: 2026-12-30 14:20
 ---
@@ -19,6 +21,8 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 ## Log
 - 2026-12-30 15:08 task-investigator: study written: studies/T1242.md, selfcheck/T1242-points.md, T1242-matrix.tsv (169 lines, 54 programs in 3 dialects). types.rs:536 makes run, compiled and Java refuse valid programs (ADD 1 TO T (FUNCTION NUMVAL (P (1:1)))) in MF, IBM and GC; 10 more places give false or lost findings, 5 have no effect. Estimate 3 h in two slices, after T1196.
+- 2026-12-30 16:15 feasibility-checker and internal-designer: study checked and passed; design written: design/own-part.md, rows OWP-001 to 058 (52 rows), matrix 233 lines. Found beside the study: RETURNING of a prototype, a CALL by the header of a program (prototypes/called_as.rs), the function in texts.rs:459. Every refused program gives the expected value with cobc 3.2.
 
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
+- 2026-12-30 15:09 → 2026-12-30 16:15 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
