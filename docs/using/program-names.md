@@ -246,7 +246,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **What is found:** only programs which are not in others. The name of a contained program or of an `ENTRY` gives `NULL`; `SET … TO ENTRY` finds an `ENTRY`.
 - **After `CANCEL`** of the program a `CALL` of the pointer stops the run (HRLHLHPDF804). Set the pointer again.
 - **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: Cobaltite executes it only for a `CALL` of its name.
-- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, and with a program prototype. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
+- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, with a program prototype, and with a national literal or item, as `N"S"` with `NSYMBOL"NATIONAL"`. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
 
 <a id="small-letters-with-case"></a>
 ## Small letters with CASE

@@ -447,7 +447,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - `ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，总共至多 2^30 字节，没有空间时（包括堆中没有空间）指针得到 `NULL`。它的字符是一个 Java `char` 数组，直接以零创建，从不复制，所以最大的 `ALLOCATE`（2^30 个字符）占 2 GiB 堆。
 - `FREE` 忘掉它的地址并使指针为 `NULL`；不是 `ALLOCATE` 给出的地址结束程序，但 GnuCOBOL 下什么也不做。位于指针所指记录中的实参与参数共享，所以该存储被释放后，被调程序也不能再用它。
 - `SET ... TO ENTRY` 用同一套数给程序一个地址，每次相同，记在从地址到程序的表中，通过指针的 `CALL` 在那里找到它；`CANCEL` 使它失效，但 GnuCOBOL 下不会。嵌套在其他程序中的程序没有地址，会被拒绝；未知的名字也被拒绝，GnuCOBOL 下则为 `NULL`。
-- [MF] `ADDRESS OF PROGRAM` 由 `calls.rs` 的 `outermost_address` 处理：文字在翻译时确定，数据项中的名字用覆盖所有独立程序的 `switch`。`0L` 即 `NULL`，名字在数据项中时的警告由 `Cobol.noted` 记录。条件在到达之前不能执行任何内容，因此条件中数据项里的名字被拒绝；被同名内含程序遮住的程序也被拒绝。
+- [MF] `ADDRESS OF PROGRAM` 由 `calls.rs` 的 `outermost_address` 处理：文字在翻译时确定，数据项中的名字用覆盖所有独立程序的 `switch`。`0L` 即 `NULL`，名字在数据项中时的警告由 `Cobol.noted` 记录。条件在到达之前不能执行任何内容，因此条件中数据项里的名字被拒绝。对指针的 `CALL` 可以找到所有独立程序，即使有同名的内含程序。
 
 解释器在哪里给出地址（`crates/cobaltite-interp/src`），以及 Java 在哪里给出：
 

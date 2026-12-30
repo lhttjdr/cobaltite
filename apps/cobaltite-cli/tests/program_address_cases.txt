@@ -84,7 +84,7 @@ END PROGRAM S.
 S
 S
 S
-=== PGA-005 A DBCS literal, with DBCS"3" and the source in Shift_JIS: SET P TO ADDRESS OF PROGRAM N"Ｓ" CALL P (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en), HRLHLHDBCS12 (VC 11.0 ja))
+=== PGA-005 A DBCS literal, with DBCS"3" and the source in Shift_JIS: SET P TO ADDRESS OF PROGRAM N"Ｓ" CALL P (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en), HRLHLHDBCS01S014 (VC 11.0 ja))
 --- options --encoding Shift_JIS
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET DBCS"3"
@@ -214,6 +214,7 @@ END PROGRAM M.
 F
 === PGA-011 PROGRAM-ID S2 AS "EXTY": the address of "EXTY", then CALL P; that of "S2" IF P = NULL (HRLHLHCLANU045F012, HRLHLHPDFX02 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "S2": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -302,6 +303,7 @@ END PROGRAM S.
 not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus, as it came with Net Express 4.0
 === PGA-015 SET P TO ADDRESS OF PROGRAM "NOWHERE" IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -321,6 +323,7 @@ END PROGRAM S.
 T
 === PGA-016 MOVE "NOWHERE" TO N SET P TO ADDRESS OF PROGRAM N IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "NOWHERE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -341,6 +344,7 @@ END PROGRAM S.
 T
 === PGA-017 MOVE SPACES TO N SET P TO ADDRESS OF PROGRAM N IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -361,6 +365,7 @@ END PROGRAM S.
 T
 === PGA-018 The address of "NOWHERE", then CALL P (HRLHLHCLANU045F012, HRLHLHPDF804 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -381,6 +386,7 @@ END PROGRAM S.
 the program in P is called, but it is NULL
 === PGA-019 Only a contained program has the name: C in M; a literal, IF P = NULL (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "C": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -400,6 +406,7 @@ END PROGRAM M.
 T
 === PGA-020 The same with C COMMON, and the name in an item (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "C" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -419,8 +426,7 @@ END PROGRAM M.
 --- out
 T
 === PGA-021 A contained S and a separate S: the address of "S", then CALL P (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
---- status 0 run yes compiled yes java no check no graph yes
---- not yet (java) not supported in Java: ADDRESS OF PROGRAM S, as a contained program has that name too
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -445,8 +451,7 @@ END PROGRAM S.
 --- out
 S
 === PGA-022 The same with the name in an item (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
---- status 0 run yes compiled yes java no check yes graph yes
---- not yet (java) not supported in Java: ADDRESS OF PROGRAM S, as a contained program has that name too
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -503,6 +508,7 @@ S
 F
 === PGA-024 The name of an ENTRY statement of S, which was called: CALL "S" SET P TO ADDRESS OF PROGRAM "E2" IF P = NULL; then SET P TO ENTRY "E2" CALL P (HRLHLHCLANU045F012, HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "E2": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -648,6 +654,7 @@ END PROGRAM S2.
 there are several programs S
 === PGA-030 A routine of the library which Cobaltite does not have, as a literal: "CBL_THREAD_CREATE" (ours: what we do not have is told and never guessed)
 --- status stops run yes compiled yes java yes check n/a graph n/a
+--- warned ADDRESS OF PROGRAM "CBL_THREAD_CREATE": a routine of the Micro Focus library
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -677,6 +684,7 @@ END PROGRAM M.
 not supported: ADDRESS OF PROGRAM "CBL_THREAD_CREATE", a routine of the Micro Focus library
 === PGA-032 A routine which is executed for a CALL alone: "CBL_TOUPPER" (ours: what we do not have is told and never guessed)
 --- status stops run yes compiled yes java yes check n/a graph n/a
+--- warned ADDRESS OF PROGRAM "CBL_TOUPPER": a routine of the Micro Focus library
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -728,6 +736,7 @@ not supported: ADDRESS OF PROGRAM "MQCONN", a routine of the run-time system
 === PGA-036 IF I = 1 AND P = ADDRESS OF PROGRAM "CBL_THREAD_CREATE", with I = 0 (ours: what we do not have is told and never guessed)
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: ADDRESS OF PROGRAM CBL_THREAD_CREATE in a condition
+--- warned ADDRESS OF PROGRAM "CBL_THREAD_CREATE": a routine of the Micro Focus library
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -923,6 +932,7 @@ END PROGRAM S.
 T
 === PGA-046 IF ADDRESS OF PROGRAM "NOWHERE" = NULL: the form on the left (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -964,6 +974,7 @@ T
 === PGA-048 A loop whose name changes: MOVE "Q" TO N SET P TO ENTRY "S" PERFORM UNTIL P = ADDRESS OF PROGRAM N DISPLAY N MOVE "S" TO N END-PERFORM (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+--- warned ADDRESS OF PROGRAM N: no separate program "Q" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -987,6 +998,7 @@ END PROGRAM S.
 Q
 === PGA-049 Abbreviated: SET P TO ENTRY "S" IF P = ADDRESS OF PROGRAM "NOWHERE" OR ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1411,6 +1423,7 @@ END PROGRAM S.
 not supported: ADDRESS OF PROGRAM "S"
 === PGA-071 CASE, PROGRAM-ID S: SET P TO ADDRESS OF PROGRAM "s" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja), HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "s": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1431,6 +1444,7 @@ END PROGRAM S.
 T
 === PGA-072 A routine whose name is a number: X"91" (ours: what we do not have is told and never guessed)
 --- status stops run yes compiled yes java yes check n/a graph n/a
+--- warned ADDRESS OF PROGRAM X"91": a routine of the Micro Focus library
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1555,6 +1569,7 @@ sub
 sub
 === PGA-078 CASE, PROGRAM-ID "sub" in quotation marks: the address of "sub", CALL P, then that of "SUB" IF P = NULL (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1576,6 +1591,7 @@ sub
 T
 === PGA-079 CASE FOLDCALLNAME"UPPER", PROGRAM-ID sub: the address of "SUB", CALL P, then that of "sub" IF P = NULL (HRCDRHCDIR3F (VC 11.0 ja) names CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID, and not this form; HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "sub": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE FOLDCALLNAME"UPPER"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2106,6 +2122,7 @@ END PROGRAM S.
 not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus
 === PGA-102 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2227,8 +2244,7 @@ END PROGRAM S.
 --- told
 ADDRESS OF PROGRAM K gets no value: it can only be read
 === PGA-110 CASE, M contains SUB, and sub without quotation marks is separate: CALL "sub", then SET P TO ADDRESS OF PROGRAM "sub" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status 3 run yes compiled yes java no check no graph yes
---- not yet (java) as a contained program has that name too
+--- status 3 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2256,8 +2272,7 @@ inner
 --- told
 ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
 === PGA-111 The same with FOLDCALLNAME"UPPER" and ADDRESS OF PROGRAM "SUB" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR3F (VC 11.0 ja))
---- status 0 run yes compiled yes java no check no graph yes
---- not yet (java) as a contained program has that name too
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE FOLDCALLNAME"UPPER"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2285,6 +2300,7 @@ inner
 outer
 === PGA-112 The name of a call prototype, which has no program: "f" (HRLHLHCLANU045F012 (ED 2.1 en); HRLHLHDPF602 (VC 11.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "f": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. "f" IS EXTERNAL.
@@ -2387,6 +2403,7 @@ END PROGRAM S.
 P is called, but it does not have the address of a program, or of one which was cancelled
 === PGA-116 FOLDCALLNAME"LOWER" without CASE, the name of ENTRY "e2" in an item in capitals: MOVE "E2" TO N SET P TO ADDRESS OF PROGRAM N IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en), HRCDRHCDIR3F (VC 11.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "E2" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
 $SET FOLDCALLNAME"LOWER"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2407,7 +2424,7 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
-=== PGA-117 The address after CANCEL is another one, also of a program which nothing calls: SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" SET Q TO ADDRESS OF PROGRAM "S" IF P = Q (HRLHLHPDF804 (ED 2.1 en), HRLHLHCLANU045F012 (ED 2.1 en))
+=== PGA-117 The address of a program which nothing calls, before and after CANCEL: SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" SET Q TO ADDRESS OF PROGRAM "S" IF P = Q (ours: HRLHLHPDF804 (ED 2.1 en) has only that the value becomes invalid)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2428,3 +2445,122 @@ GOBACK.
 END PROGRAM S.
 --- out
 F
+=== PGA-118 A national literal: SET P TO ADDRESS OF PROGRAM N"S" CALL P, with NSYMBOL"NATIONAL" (HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: N"S", and other national literals, as they are only for IBM
+$SET NSYMBOL"NATIONAL"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM N"S" CALL P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+=== PGA-119 The pointer goes to a program which contains an S of its own, and is called there: with ADDRESS OF PROGRAM "S", with SET ... TO ENTRY "S", and with ON EXCEPTION (HRLHLHPDF40Q, HRLHLHPDFC03, HRLHLHPDF804 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S" CALL "C2" USING P
+SET P TO ENTRY "S" CALL "C3" USING P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. C2.
+DATA DIVISION.
+LINKAGE SECTION.
+01 LP USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION USING LP.
+CALL LP
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "inner"
+GOBACK.
+END PROGRAM S.
+END PROGRAM C2.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. C3.
+DATA DIVISION.
+LINKAGE SECTION.
+01 LP USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION USING LP.
+CALL LP ON EXCEPTION DISPLAY "none" END-CALL CALL LP
+GOBACK.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "inner"
+GOBACK.
+END PROGRAM S.
+END PROGRAM C3.
+--- out
+S
+S
+S
+=== PGA-120 CALL P after CANCEL of a program which nothing calls, as it calls the program with the pointer itself: T has SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" CALL P, and S has CALL "T" (HRLHLHPDF804 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+CALL "T"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+CALL "T"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" CALL P
+GOBACK.
+END PROGRAM T.
+--- out
+--- told
+P is called, but it does not have the address of a program, or of one which was cancelled
+=== PGA-121 A national hexadecimal literal: SET P TO ADDRESS OF PROGRAM NX"0053" CALL P (HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run no compiled no java no check no graph yes
+--- not yet not supported: NX"0053"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM NX"0053" CALL P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S

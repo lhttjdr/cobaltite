@@ -50,6 +50,7 @@ Signatures:
 
 - An address is a number of `Addresses<Callable>`. A program which is found has `Callable::Program(id)`, the same number as with `TO ENTRY`. An answer of `[[calls]]` has `Callable::Described(name)`. NULL is 0. `Callable::Unavailable` and `Callable::Entry` never come from this form.
 - `CANCEL` takes the address away as it does now (`cancelled`): a `CALL` of the pointer ends the run (HRLHLHPDF804), and a new `SET` gives a new address.
+- **What an old address is equal to after `CANCEL` no page tells** (PGA-117, unsettled): HRLHLHPDF804 has only that it becomes invalid and must not be used. A comparison goes on without a word, as it does for an address of `TO ENTRY` and for one of data which is gone: it looks at the number alone, and no number is given twice, so it is never equal to a new one.
 
 ## Letters of the name
 
@@ -121,7 +122,7 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 - **A text.** R2, R5, R6 and R7 are decided in the translation: `Cobol.Addresses.ofProgram(class)`, or `0L`. Where the run ends (several programs, a routine), a `SET` uses `may_end_here` and `0L`. Where the halves of `look` differ, the statement gets the code which that page has for `SET … TO ENTRY` (`Cobol.Letters`), and `Cobol.noted(text)` with `0L` where the settled reading finds nothing.
 - **An item, in `SET`.** A `switch` as in `program_address`, with `as_called` over the outermost programs whose names are not shared, instead of `seen_from`, and with `outermost_shared()`: one `case` for each, `case_of_several` for the shared names, so that no name has two, and in `default` `refuses_routine`, then the routines of the run-time system, then `Cobol.noted(text)` with the text of R7, and `0L`. The names of the latter are written into `CobolLibrary.java` from the Rust list when the source is made, as `library()` does with the routines of the libraries, so that there is one list. No `case` for entry points and contained programs.
 - **In a condition** the lines of a `switch` or `throw` would be executed once before the statement, also where the condition is not reached. So an item, and a text at which the run would end or whose halves of `look` differ, are refused by the translation, not yet. `addresses_test` tells `outermost_address` that it is in a condition.
-- **A contained program hides the name.** `CALL P` in Java finds the program among those which the caller sees by name (`seen_from`), and an outermost program behind a contained one of that name is not there. So the address of such a program is refused: a text by the translation, an item where it is executed (a `throw` in its `case`). The test: `seen_from(self.id)` does not have the program which `outermost_program` found. A name which several outermost programs have ends the run as such, before this is asked.
+- **A `CALL` of the pointer** looks among the programs whose address a statement of the run takes (`with_addresses`; where one has the name in an item, all which are not in others), and not among those which the caller sees by name: a pointer has no name, so a contained program of the same name hides nothing (PGA-021, 119).
 - `has_program_addresses` asks `program_addresses`, so that `CANCEL` forgets the addresses, also of a program which was never called (PGA-025). `has_address`, which is about entry points, and `program_names` do not take `Outermost`.
 
 ### Check, lint and graph
@@ -157,7 +158,6 @@ The lines with "in the run" end it where the operand is reached. All others are 
 | Argument, `GIVING`, IBM, GnuCOBOL | `not supported: ADDRESS OF PROGRAM <S>` | `unsupported` |
 | Java, item in a condition | `not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition` | `outermost_address` |
 | Java, routine or several programs in a condition | `not supported in Java: ADDRESS OF PROGRAM <S> in a condition, as the run would end there` | `outermost_address` |
-| Java, hidden name | `not supported in Java: ADDRESS OF PROGRAM <S>, as a contained program has that name too` | `outermost_address`; for an item in the run |
 | Letters of the name | those of `mf-names-of-programs.md` | in the run |
 | Name in the record of a closed file | those of `UFI039` | in the run |
 | Several programs | `there are several programs <S>` | in the run |
@@ -177,7 +177,7 @@ No program which runs changes or stops, as each form is refused before the run w
 
 ## Tests
 
-The rows are programs of `program_address_cases.txt` in the third table of `apps/cobaltite-cli/tests/data_cases.rs`; the warnings, the document of `--json`, `[[calls]]`, `uses`, `CAL003`, `--strict` and the graph are in `apps/cobaltite-cli/tests/program_address.rs`.
+The rows are programs of `program_address_cases.txt` in the third table of `apps/cobaltite-cli/tests/data_cases.rs`, which also compares the warnings of this form in each way: those of a case, and none where it has none. The document of `--json`, `[[calls]]`, `uses`, `CAL003`, `--strict` and the graph are in `apps/cobaltite-cli/tests/program_address.rs`.
 
 ## Known limits
 
@@ -187,5 +187,5 @@ Not yet, and refused before the run:
 - after `GIVING` of `GOBACK`, `EXIT PROGRAM` and `STOP RUN`;
 - `EVALUATE P WHEN ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF60E allows the comparison there;
 - a program prototype, whose externalized name can be another one after AS;
-- the name as a function, as `FUNCTION TRIM(N)`, and an item of category national, which HRLHLHCLANU045F012 allows, and `CALL` and `TO ENTRY` do not take either;
+- the name as a function, as `FUNCTION TRIM(N)`, and an item or a literal of category national (`N"S"` with `NSYMBOL"NATIONAL"`, `NX"0053"`), which HRLHLHCLANU045F012 allows, and `CALL` and `TO ENTRY` do not take either: Cobaltite has national items and literals for IBM alone (PGA-042, 118, 121). A DBCS literal is taken, as wherever a nonnumeric one can stand (HRLHLHDBCS01S014; PGA-005);
 - what the table of refusals has for Java.

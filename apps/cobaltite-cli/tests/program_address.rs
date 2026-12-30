@@ -27,6 +27,20 @@ impl Folder {
         serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
     }
 
+    /// The program M which is translated in the folder `j`, compiled and run, with this description of the input.
+    fn java(&self, input: Option<&str>) -> Output {
+        let java = self.0.join("j");
+        let files: Vec<String> = std::fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&java).output().expect("javac has to be on the PATH");
+        assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+        let mut java_command = Command::new("java");
+        java_command.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "M"]).current_dir(&java);
+        if let Some(input) = input {
+            java_command.env("COBALTITE_INPUT", input);
+        }
+        java_command.output().unwrap()
+    }
+
     /// `run`, the compiled program and Java: what each shows, and its warnings of this form. What is told when the program is made comes first.
     fn all(&self) -> Vec<(&'static str, String, Vec<String>)> {
         const MF: [&str; 4] = ["--format", "FREE", "--dialect", "MF"];
@@ -46,11 +60,7 @@ impl Folder {
         }
         let made = self.cobaltite(&[&["java"], &MF[..], &["-o", "j", "M.cbl"]].concat());
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-        let java = self.0.join("j");
-        let files: Vec<String> = std::fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
-        let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&java).output().expect("javac has to be on the PATH");
-        assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
-        out.push(of("java", Some(&made), &Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "M"]).current_dir(&java).output().unwrap()));
+        out.push(of("java", Some(&made), &self.java(None)));
         out
     }
 }
@@ -180,6 +190,12 @@ fn an_answer_of_the_description_lib_051() {
         let o = Command::new(f.0.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&f.0).output().unwrap();
         assert_eq!(String::from_utf8_lossy(&o.stdout), "F\nk\n", "{}", String::from_utf8_lossy(&o.stderr));
     }
+    // Java ends the run before the first statement, as it does not follow `[[calls]]`.
+    let made = f.cobaltite(&["java", "--format", "FREE", "--dialect", "MF", "-o", "j", "M.cbl"]);
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let o = f.java(Some("../in.toml"));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && o.stdout.is_empty() && errors.contains("in.toml, line 2: calls is not taken by a program translated to Java"), "{errors}");
 }
 
 /// PGA-068: the item is read (HRLHLHCLANU045F012), so one which never gets a value is told, and `uses` has it as used and not as set.

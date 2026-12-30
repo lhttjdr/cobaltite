@@ -27,6 +27,8 @@ use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
 const TABLES: [(&str, &str); 3] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address")];
+/// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
+const WARNED: &str = "--- warned ";
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -41,12 +43,16 @@ struct Case {
     out: String,
     told: Option<String>,
     items: Vec<(String, Option<i64>)>,
+    /// The beginning of each warning of ADDRESS OF PROGRAM, in their order.
+    warned: Vec<String>,
 }
 
 fn cases(file: &str) -> Vec<Case> {
     let text = not_yet::cases_of(&format!("{file}.txt"));
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
+        let warned: Vec<String> = case.lines().filter_map(|l| l.strip_prefix(WARNED)).map(String::from).collect();
+        let case: String = case.split_inclusive('\n').filter(|l| !l.starts_with(WARNED)).collect();
         let (title, rest) = case.split_once('\n').unwrap();
         let (options, rest) = match rest.strip_prefix("--- options ") {
             Some(rest) => rest.split_once('\n').unwrap(),
@@ -71,6 +77,7 @@ fn cases(file: &str) -> Vec<Case> {
             files,
             out: out.trim_end_matches('\n').to_string(),
             told,
+            warned,
             items: items
                 .split_whitespace()
                 .map(|i| i.split_once('=').map_or((i.to_string(), None), |(name, length)| (name.to_string(), Some(length.parse().unwrap()))))
@@ -358,6 +365,17 @@ fn each_in_every_way(file: &str) {
         case.write(&here);
         let mut found: Vec<(usize, &str, String)> = Vec::new();
         let mut otherwise = Vec::new();
+        // What is told when the program is made comes first.
+        let warnings = |way: usize, all: &[&Output]| {
+            if file != "program_address_cases" || case.marks[way] != "yes" {
+                return None;
+            }
+            let errors: String = all.iter().map(|o| String::from_utf8_lossy(&o.stderr).to_string()).collect();
+            let found: Vec<String> = errors.lines().filter_map(|l| l.split_once("warning: ")).map(|(_, text)| text.to_string()).filter(|t| t.starts_with("ADDRESS OF PROGRAM")).collect();
+            let is_told = found.len() == case.warned.len() && found.iter().zip(&case.warned).all(|(is, wanted)| is.starts_with(wanted.as_str()));
+            (!is_told).then(|| format!("{} has the warnings {found:#?}, and the case {:#?}", WAYS[way], case.warned))
+        };
+        let mut other_warnings = Vec::new();
         let mut add = |way: usize, did: Did| {
             let (Did::Refused(o) | Did::Ran(o)) = &did;
             let mark = mark(case, &did);
@@ -368,22 +386,35 @@ fn each_in_every_way(file: &str) {
             }
             found.push((way, mark, shown(o)));
         };
-        add(0, Did::Ran(cobaltite("run", case, &run).output().unwrap()));
+        let ran = cobaltite("run", case, &run).output().unwrap();
+        other_warnings.extend(warnings(0, &[&ran]));
+        add(0, Did::Ran(ran));
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             add(1, match made.status.success() {
                 false => Did::Refused(made),
-                true => Did::Ran(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
+                true => {
+                    let ran = Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap();
+                    other_warnings.extend(warnings(1, &[&made, &ran]));
+                    Did::Ran(ran)
+                }
             });
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         add(2, match made.status.success() {
             false => Did::Refused(made),
             true => {
+                let translated = made;
                 let made = javac(&java, Some(&runtime));
                 let classes = std::env::join_paths([java.as_path(), runtime.as_path()]).unwrap();
                 let start = || Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap();
-                Did::Ran(if made.status.success() { start() } else { made })
+                Did::Ran(if made.status.success() {
+                    let ran = start();
+                    other_warnings.extend(warnings(2, &[&translated, &ran]));
+                    ran
+                } else {
+                    made
+                })
             }
         });
         let (said, text) = check(case, &run);
@@ -405,6 +436,7 @@ fn each_in_every_way(file: &str) {
         let mut wrong: Vec<String> =
             found.into_iter().filter(|(way, mark, _)| case.marks[*way] != *mark).map(|(way, mark, text)| format!("{} is {mark}, and {} in the case: {text}", WAYS[way], case.marks[way])).collect();
         wrong.extend(otherwise);
+        wrong.extend(other_warnings);
         (!wrong.is_empty()).then(|| format!("{}\nexpected: {}\n{}", case.title, case.out, wrong.join("\n")))
     })
     .into_iter()

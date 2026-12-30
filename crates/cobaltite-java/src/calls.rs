@@ -201,11 +201,18 @@ impl<'a> World<'a> {
         // An item can have the name of any program, but those which called
         // this one cannot be called again.
         let by_item = |i: usize| -> Vec<usize> {
-            let is_by_item = |b: &ir::Block| matches!(&b.end, End::Call { program: Operand::Item(_), .. });
-            if !out.all[i].1.blocks.iter().any(is_by_item) {
+            let items = out.all[i].1.blocks.iter().filter_map(|b| if let End::Call { program: Operand::Item(p), .. } = &b.end { Some(is_pointer(p)) } else { None });
+            let (by_pointer, by_name): (Vec<bool>, Vec<bool>) = items.partition(|is_pointer| *is_pointer);
+            if by_pointer.is_empty() && by_name.is_empty() {
                 return Vec::new();
             }
-            out.seen_from(i).into_iter().filter(|&j| !out.is_in(i, j) && !reached_from(j, &direct).contains(&i)).collect()
+            let mut found = if by_name.is_empty() { Vec::new() } else { out.seen_from(i) };
+            if !by_pointer.is_empty() {
+                found.extend(out.with_addresses());
+                found.sort_unstable();
+                found.dedup();
+            }
+            found.into_iter().filter(|&j| !out.is_in(i, j) && !reached_from(j, &direct).contains(&i)).collect()
         };
         let by_item: Vec<Vec<usize>> = (0..out.all.len()).map(by_item).collect();
         direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
@@ -518,6 +525,27 @@ impl<'a> World<'a> {
             cobaltite_runtime::programs::outermost_programs(&programs, &wanted, Reading::AsWritten).len() > 1
         };
         self.names.iter().filter(|n| is_shared(n)).map(|n| (n.clone(), true)).collect()
+    }
+
+    /// The programs of which a pointer can have the address, wherever the CALL of it is: those which a SET ... TO ENTRY or an ADDRESS OF PROGRAM
+    /// of the run names, and where one has the name in an item each which is not in another one, but those with one name, which gives none. A
+    /// contained program of the name does not hide them, as the pointer has no name.
+    fn with_addresses(&self) -> Vec<usize> {
+        let mut found = BTreeSet::new();
+        for (i, (_, l)) in self.all.iter().enumerate() {
+            for (name, by, _) in ir::programs::program_addresses(l).into_iter().filter_map(|(address, _)| ir::programs::named_by(address)) {
+                let Operand::Text(name) = name else {
+                    let is_one = |i: usize| self.parents[i].is_none() && matches!(self.all[i].1.unit, ir::Unit::Program) && !self.has_namesake(i);
+                    return (0..self.all.len()).filter(|&i| is_one(i)).collect();
+                };
+                // Bytes which are no characters are refused where the statement is translated.
+                let Ok(name) = crate::encoded::literal_name(l, name) else { continue };
+                // That of an entry point is one of its program.
+                let of = |f| if let Finding::Program(id) | Finding::Entry(id, _) = f { Some(id) } else { None };
+                found.extend(self.findings(i, by, &name, None, !l.calls_statically).into_iter().filter_map(of).filter(|&id| self.parents[id].is_none()));
+            }
+        }
+        found.into_iter().collect()
     }
 
     /// All programs which can be called by their names in an item in another one. For IBM
@@ -1444,7 +1472,8 @@ impl<'a> Translator<'a> {
             return self.no("CALL of a program whose name is in an item, with both ON EXCEPTION and NOT ON EXCEPTION");
         }
         let names = &self.world.names;
-        let seen = self.world.seen_from(self.id);
+        let is_pointer = is_pointer(name);
+        let seen = if is_pointer { self.world.with_addresses() } else { self.world.seen_from(self.id) };
         let seen_all = seen.clone();
         let (here, not_here): (Vec<usize>, Vec<usize>) =
             seen.into_iter().partition(|i| self.world.by_item[self.id].contains(i) && self.fits(*i, call));
@@ -1456,7 +1485,6 @@ impl<'a> Translator<'a> {
         self.note(note + ". Programs which were not given are not found");
 
         // Through a pointer: the program which has that address.
-        let is_pointer = matches!(&*name.kind, Kind::Pointer(_));
         let text = match is_pointer {
             true => crate::encoded::quoted_text(&name.name),
             false => self.text_of(name)?.code,
@@ -1840,7 +1868,6 @@ impl<'a> Translator<'a> {
         let shared = world.outermost_shared();
         let is_one = |i: usize| world.parents[i].is_none() && matches!(world.all[i].1.unit, ir::Unit::Program) && !shared.contains(&(world.names[i].clone(), true));
         let programs: Vec<usize> = (0..world.all.len()).filter(|&i| is_one(i)).collect();
-        let seen = world.seen_from(self.id);
         let text = self.text_of(p)?.code;
         let (named, label, shared, called) = self.as_called((By::Address, true), &text, &p.name, &programs, shared)?;
         let address = self.method.names.add("address");
@@ -1849,13 +1876,8 @@ impl<'a> Translator<'a> {
         self.method.switches += 1;
         for &id in &programs {
             self.method.open(&format!("case \"{}\" ->", label(id)));
-            if seen.contains(&id) {
-                self.called_as(id, true);
-                self.method.line(format!("{address} = Cobol.Addresses.ofProgram(\"{}\");", world.classes[id]));
-            } else {
-                let text = format!("not supported in Java: {}", hidden(&world.names[id]));
-                self.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
-            }
+            self.called_as(id, true);
+            self.method.line(format!("{address} = Cobol.Addresses.ofProgram(\"{}\");", world.classes[id]));
             self.method.close("");
         }
         self.case_of_several(shared, several_programs, &called);
@@ -1883,8 +1905,6 @@ impl<'a> Translator<'a> {
         };
         match *finding {
             Finding::Program(id) if self.world.parents[id].is_some() => self.no(format!("the address of {shown}, which is in another program")),
-            // A CALL of the pointer finds it among those which this program sees by their names.
-            Finding::Program(id) if by == By::Address && !self.world.seen_from(self.id).contains(&id) => self.no(hidden(shown)),
             Finding::Program(id) => {
                 self.called_as(id, !self.ir.calls_statically);
                 Ok(format!("Cobol.Addresses.ofProgram(\"{}\")", self.world.classes[id]))
@@ -3372,9 +3392,9 @@ fn is_linage_counter(p: &Place) -> bool {
     p.item.is_none() && p.name == "LINAGE-COUNTER"
 }
 
-/// Why the address of an outermost program is refused which a contained one of the same name hides from this program.
-fn hidden(name: &str) -> String {
-    format!("ADDRESS OF PROGRAM {name}, as a contained program has that name too")
+/// Whether the item of a CALL is a pointer, and not one with a name.
+fn is_pointer(p: &Place) -> bool {
+    matches!(&*p.kind, Kind::Pointer(_))
 }
 
 /// Whether a program uses the addresses of programs.

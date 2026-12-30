@@ -1117,7 +1117,7 @@ Refused:
   a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL`
   takes it away, but for GnuCOBOL. A program in another one has no address and is refused, as
   is an unknown name, which is `NULL` for GnuCOBOL.
-- [MF] `ADDRESS OF PROGRAM` is `outermost_address` in `calls.rs`: a literal is decided while translating, a name in an item by a `switch` over the separate programs. `0L` is `NULL`, and `Cobol.noted` keeps the warning of a name in an item. In a condition nothing can be done before it is reached, so a name in an item is refused there, and so is a program which a contained one of the same name hides.
+- [MF] `ADDRESS OF PROGRAM` is `outermost_address` in `calls.rs`: a literal is decided while translating, a name in an item by a `switch` over the separate programs. `0L` is `NULL`, and `Cobol.noted` keeps the warning of a name in an item. In a condition nothing can be done before it is reached, so a name in an item is refused there. A `CALL` of a pointer finds every separate program, also where a contained one has the same name.
 
 Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
 
