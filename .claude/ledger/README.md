@@ -160,6 +160,8 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 5. Is this its first repair round in this sprint (a second red on the same point goes out)?
 A task taken out keeps the red, its cause and the command to reproduce it in its task file, so the next sprint starts from it. The sprint has a hard stop (time-box, hours, never a day): what is not green by then is carried over, whatever the reason.
 
+**Rolling integration into `next`** (user, 2026-12-31: a 17-task join took hours of conflict work): main carries an integration branch `next`. As soon as a task has passed loops 0 to 3 its branch (cut from the current `next` or main) is merged into `next` by `merge-tester` at once, conflicts resolved then, and the tests the change touches run there; nothing waits for a batch to be assembled. A sprint window then only does: integration cases for the tasks merged since the last window, the full test on `next`, the docs check, the fast-forward of main and the push. Task branches are always cut from the latest `next`, never from a trial tree.
+
 **Size, length and completion of a sprint** (user, 2026-12-31):
 - Length: one merge window, time-boxed to about 4 to 6 hours (never a day); a sprint that is still red at the box ends there.
 - Size: the scope fixed at opening holds at most about 15 tasks (what one full test on the machines can carry and the integration designer can cover).
