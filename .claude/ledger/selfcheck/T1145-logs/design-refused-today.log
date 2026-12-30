@@ -1,0 +1,162 @@
+ANL-060 outermost at Visual COBOL 4.0: status 1 ''
+   060.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+060.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-061 outermost at 5.0 RUNS: status 1 ''
+   061.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+061.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-062 contained at 2.3 Update 2 RUNS: status 1 ''
+   062.cbl:17:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+062.cbl:19:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-063 the first program of the run: status 1 ''
+   063.cbl:7:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+063.cbl:9:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-064 "invoke" of an entryCallback: status 1 ''
+   064.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+064.cbl:24:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-070 PICTURE X(5): status 1 ''
+   070.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+070.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-071 PICTURE X(1): status 1 ''
+   071.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+071.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-072 PICTURE N: status 1 ''
+   072.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+072.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-073 level 77: status 1 ''
+   073.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+073.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-074 JUSTIFIED: status 1 ''
+   074.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+074.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-075 GLOBAL: status 1 ''
+   075.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+075.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-076 BY VALUE in the header: status 1 ''
+   076.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+076.cbl:19:1: not supported: 01 P PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+076.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-077 RETURNING in the header: status 1 ''
+   077.cbl:16:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+077.cbl:16:1: not supported: 01 P PIC X ANY LENGTH., as it does not have storage of its own, nor is it a parameter
+077.cbl:18:13: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-078 only after ENTRY: status 1 ''
+   078.cbl:16:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+078.cbl:20:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-079 in the header and after ENTRY: status 1 ''
+   079.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+079.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-080 not in the header, used: status 1 ''
+   080.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-081 not in the header, not used RUNS: status 0 'A\nABC1234567'
+   
+ANL-082 redefined: status 1 ''
+   082.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+082.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-083 SYNCHRONIZED and BLANK WHEN ZERO: status 1 ''
+   083.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+083.cbl:21:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-090 CALL BY REFERENCE of it: status 1 ''
+   090.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+090.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'T[ABC      ]\nABC1234567', '')
+ANL-091 CALL BY CONTENT: status 1 ''
+   091.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+091.cbl:21:27: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-092 CALL with a part: status 1 ''
+   092.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+092.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-093 CALL RETURNING it: status 1 ''
+   093.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+093.cbl:21:20: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-094 CALL BY CONTENT LENGTH OF it: status 1 ''
+   094.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+094.cbl:21:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-095 CALL of the name in it: status 1 ''
+   095.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+095.cbl:21:6: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-096 a routine of the library: status 1 ''
+   096.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+096.cbl:21:26: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-100 ADDRESS OF it: status 1 ''
+   100.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+100.cbl:22:22: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-101 SET ADDRESS OF it: status 1 ''
+   101.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+101.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-102 STICKY-LINKAGE"2": status 1 ''
+   102.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+102.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-103 DISPLAY AT: status 1 ''
+   103.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+103.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'ABC      \nABC1234567', '')
+ANL-104 ACCEPT AT: status 1 ''
+   104.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+104.cbl:21:8: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-105 XML GENERATE FROM: status 1 ''
+   105.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+105.cbl:22:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-106 INITIALIZE REPLACING: status 1 ''
+   106.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+106.cbl:21:12: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'zz 1234567', '')
+ANL-107 INITIALIZE which needs a copy: status 1 ''
+   107.cbl:21:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+107.cbl:23:13: not supported: P, as it does not have storage of its own, nor is it a parameter
+107.cbl:23:26: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, '1234567', '')
+ANL-108 EXHIBIT CHANGED: status 1 ''
+   108.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+108.cbl:21:23: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-109 EXEC SQL: status 1 ''
+   109.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+109.cbl:21:25: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-110 EXEC CICS: status 1 ''
+   110.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+110.cbl:21:26: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-120 an ODO group BY REFERENCE: status 1 ''
+   120.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+120.cbl:20:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+120.cbl:20:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'qq', '')
+ANL-121 an ODO group BY CONTENT: status 1 ''
+   121.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+121.cbl:20:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+121.cbl:20:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'qq', '')
+ANL-128 ODOSLIDE: an ODO group with an item behind its table: status 1 ''
+   128.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+128.cbl:22:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+128.cbl:22:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-122 an ODO group, the name in an item: status 1 ''
+   122.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+122.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+122.cbl:21:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-123 a part of it without a length: status 1 ''
+   123.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+123.cbl:20:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+123.cbl:20:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-124 a part with a length, and one element RUNS: status 1 ''
+   124.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+124.cbl:20:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+124.cbl:20:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-125 a national item as the argument: status 1 ''
+   125.cbl:6:1: not supported: T, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes de
+125.cbl:17:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+125.cbl:19:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+125.cbl:19:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-126 as the argument of a function of the user: status 1 ''
+   126.cbl:34:21: P is described as PIC X, and the parameter X of F as PIC X: an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004); MOVE it to an item described as the
+ANL-084 it redefines another: status 1 ''
+   084.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+084.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-127 a DBCS item as the argument: status 1 ''
+   127.cbl:17:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+127.cbl:19:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+127.cbl:19:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-097 INVOKE with it: status 1 ''
+   097.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+097.cbl:22:21: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-130 a constant from its length: status 1 ''
+   130.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+130.cbl:22:9: not supported: L

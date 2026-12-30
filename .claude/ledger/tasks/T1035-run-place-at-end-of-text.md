@@ -12,7 +12,6 @@ branch:
 depends: [T0953]
 claims: [crates/cobaltite-interp]
 progress: 0
-batch: 301
 ---
 
 ## Brief

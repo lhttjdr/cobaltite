@@ -1,0 +1,42 @@
+## ALR IBM
+== run
+00012300.
+-- status 0
+== java
+00012300.
+-- status 0
+## ALR MF
+== run
+00012300.
+-- status 0
+== java
+00012300.
+-- status 0
+## ALR MF --directives HOSTFD
+== run
+00012300.
+-- status 0
+== java
+00012300.
+-- status 0
+## NAR IBM
+== run
+0123    .
+-- status 0
+== java
+0123    .
+-- status 0
+## NAR MF
+== run
+0123    .
+-- status 0
+== java
+0123    .
+-- status 0
+## NAR MF --directives HOSTFD
+== run
+0123    .
+-- status 0
+== java
+0123    .
+-- status 0

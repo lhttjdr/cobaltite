@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "g1.dat"
+           ORGANIZATION INDEXED RECORD KEY K.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R. 02 K PIC X(2). 02 V PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 FS PIC XX VALUE "--".
+       PROCEDURE DIVISION.
+       M.
+           OPEN OUTPUT F. MOVE "aabbb" TO R. WRITE R. CLOSE F.
+           DISPLAY "DONE".
+           STOP RUN.

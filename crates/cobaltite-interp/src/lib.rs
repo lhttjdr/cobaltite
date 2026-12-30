@@ -2355,12 +2355,13 @@ impl<'a> Machine<'a> {
             Operation::Shares { statement, pairs } => {
                 for p in pairs.iter() {
                     if let Some(late) = p.late {
-                        let first = if late.first.is_none() { Some(self.range(&p.a)?) } else { None };
+                        let first = if late.first.is_none() { self.range_if_there(&p.a)? } else { None };
                         self.late_shares.push((statement.clone(), p.clone(), first));
                         continue;
                     }
-                    let (a, b) = (self.range(&p.a)?, self.range(&p.b)?);
-                    self.shares(statement, p, &a, &b, None)?;
+                    if let (Some(a), Some(b)) = (self.range_if_there(&p.a)?, self.range_if_there(&p.b)?) {
+                        self.shares(statement, p, &a, &b, None)?;
+                    }
                 }
             }
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
@@ -2450,6 +2451,16 @@ impl<'a> Machine<'a> {
         Ok(copy.and_then(|(bytes, _)| cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes, || !is_text || is_changed())))
     }
 
+    /// Where an operand of a pair is, or nothing if it is not there: it has no address, its argument was left out, or a subscript or a part
+    /// is out of range. Such an operand shares nothing, and what uses it tells that, if the statement comes to it.
+    fn range_if_there(&self, place: &Place) -> Result1<Option<Range<usize>>> {
+        match self.range(place) {
+            Ok(range) => Ok(Some(range)),
+            Err(Problem::Text(_) | Problem::Fault(_)) => Ok(None),
+            Err(e @ Problem::Output(_)) => Err(e),
+        }
+    }
+
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
     /// the operation sends, and where it is. Gives what [`Self::shares`] does.
     fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
@@ -2457,10 +2468,12 @@ impl<'a> Machine<'a> {
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");
             if when.first == Some(n) {
-                *first = Some(self.range(&p.a)?);
+                *first = self.range_if_there(&p.a)?;
             }
             if let (true, Some(a)) = (when.second == n, &*first) {
-                fills = self.shares(statement, p, a, &self.range(&p.b)?, copy)?.or(fills);
+                if let Some(b) = self.range_if_there(&p.b)? {
+                    fills = self.shares(statement, p, a, &b, copy)?.or(fills);
+                }
             }
         }
         Ok(fills)

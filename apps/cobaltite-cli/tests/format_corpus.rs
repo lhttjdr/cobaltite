@@ -200,7 +200,7 @@ fn run(samples: &[Sample]) -> Vec<((Group, Variant), Counts)> {
                     },
                 }
             }
-            Err(Refusal::NotParsed(why)) => Outcome::RefusedNotParsed(format!("{what}: {why}")),
+            Err(Refusal::NotParsed(why) | Refusal::OnlyPart(why)) => Outcome::RefusedNotParsed(format!("{what}: {why}")),
             Err(Refusal::NotUnderstood(places)) => Outcome::RefusedNotUnderstood(format!("{what}: {}", places.join(", "))),
             Err(e) => Outcome::Failed(format!("{what}: {e}")),
         }

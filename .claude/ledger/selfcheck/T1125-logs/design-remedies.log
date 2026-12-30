@@ -1,0 +1,60 @@
+## a1
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+/home/demo/.cobaltite/scratch-moved/T1125-feas/a1.cbl:19:1: a subscript of E is 0, and has to be from 1 to 3
+## a1 UCA072=unguaranteed
+IN
+AFTER 1 0007 211
+## a4
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+AFTER 2 0007 111
+## a4 UCA072=unguaranteed
+IN
+AFTER 2 0007 111
+## b2
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+AFTER 1 0007 211
+## b2 UCA072=unguaranteed
+IN
+AFTER 1 0007 211
+## b3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+AFTER 1 0007 211
+## b3 UCA072=unguaranteed
+IN
+AFTER 1 0007 211
+## sq4 MF
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/sq4.cbl:13:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2) except by a FETCH which tells the rows of a static cursor (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423): the copy holds what the program had in them. After some statements SQLSTATE and SQLERRD(3) can be not known: the program then ends where something looks at them, in the copy too. Nothing has to be done if the copy is only asked for SQLCODE and what is always known; otherwise give `sqlstate` and `row-count` in the answers of the description of the input
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+c/sq4.cbl:14:1: a subscript of E is 0, and has to be from 1 to 3
+## sq4 IBM
+/home/demo/.cobaltite/scratch-moved/T1125-design/c/sq4.cbl:13:6: warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(4), SQLERRD(5) and SQLERRD(6) are not filled, nor is SQLERRD(2) except by a FETCH which tells the rows of a static cursor (Db2 12 for z/OS SQL Reference, SC27-8859-02, Table 236, p. 2423): the copy holds what the program had in them. After some statements SQLSTATE and SQLERRD(3) can be not known: the program then ends where something looks at them, in the copy too. Nothing has to be done if the copy is only asked for SQLCODE and what is always known; otherwise give `sqlstate` and `row-count` in the answers of the description of the input
+c/sq4.cbl:14:1: a subscript of E is 0, and has to be from 1 to 3
+## rest MF
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+c/rest.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+## rest IBM
+IN
+c/rest.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+## rest GC
+IN
+c/rest.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+## null without UNSAFE_NULL
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+AFTER 1 211
+## zp GC: MOVE with K ** K, then ADD ON SIZE ERROR
+SE
+b  0008
+## dz without a description, MF GC
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+SE
+AFTER 1 111
+IN
+SE
+AFTER 1 111

@@ -16,11 +16,11 @@
 - [命令行](../../README.zh.md#命令行)：`cobaltite` 的命令及常用选项。
 - [桌面应用程序与项目](using/gui-features.md)：桌面应用程序中的项目（`cobaltite.toml`），与 Java 版本比较。
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名；程序为什么因未执行的 `COPY` 而停止；以及使用 `OLDCOPY` 的 `COPY`。
-- [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中的 `REPLACE` 被拒绝时该怎么做。
+- [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中或宿主变量条目中的 `REPLACE` 被拒绝时该怎么做。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么。
 - [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么。
-- [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么。
+- [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；以及如何检查只是描述项一部分的 copybook。
 - [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，如何使用 `CBL_ALLOC_MEM` 的内存，以及与早期构建的不同。
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。
@@ -34,7 +34,7 @@
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么；对所有方言，还有未使用的半字节不为零的 `COMP-3` 或 `COMP-6` 项，以及被拒绝的 `BLANK WHEN ZERO`。
-- [overlapping-operands](using/overlapping-operands.md)：一条语句读取并改变同一存储时，应该修改或设置什么（Micro Focus、IBM）。
+- [overlapping-operands](using/overlapping-operands.md)：一条语句读取并改变同一存储时（包括自己的数据项作为形参返回时），应该修改或设置什么（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。

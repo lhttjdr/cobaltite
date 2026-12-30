@@ -7,7 +7,6 @@ mod copy_include;
 mod includes_in_comments;
 mod left;
 mod old_copy;
-mod places;
 mod replace;
 pub mod replacing;
 mod sql_include;

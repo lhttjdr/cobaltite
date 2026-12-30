@@ -1,0 +1,47 @@
+# T1192, one proof for design and code
+reader	P1: every output with the text of a statement asks cobaltite_core::password (grep "password::", "in_statement"): messages and ir (syntax.rs:117, show.rs:287), unknown, format and desktop (NotUnderstood::text, semantics syntax.rs:504), graph (graph lib.rs:668), Java comments (java sql.rs:243), record of run --json and sql (interp sql.rs:394, cli sql.rs:189), messages of the run (short in description sql.rs, shortly in Java)	crates/cobaltite-semantics/src/syntax.rs:504 ; crates/cobaltite-graph/src/lib.rs:668 ; crates/cobaltite-ir/src/syntax.rs:117
+reader	P1: three places did not ask and were found by trying: the warning about COPY INTO, columns 73 to 80 in lint SQL008, comments of the program kept in Java; corrected (PWD-025, 026, 027)	crates/cobaltite-parser/src/preprocessing/copy_include.rs ; crates/cobaltite-lint/src/rules/sql.rs ; crates/cobaltite-java/src/comments.rs
+reader	P1: no text of a statement: parser errors (only positions), check, flow, uses, layout, dialects, batch (test), flow trace (names of COBOL). LSP sends the messages of check and lint and the names under the pointer (by reading). The source itself: parse, query, HTML of coverage; the class of Java holds the statement it executes: told in the guide	apps/cobaltite-lsp/src/analysis.rs:308 ; apps/cobaltite-cli/src/coverage_report.rs:387 ; apps/cobaltite-cli/tests/json.rs
+valid	P2: 100 forms with the page of each: quotes, N'...', hashed, host variable, several lines, comments, lower case, OLD_PASSWORD, credentials, connection strings, dynamic texts, joined with + and ||. REKEY is in neither reference (searched in the three texts)	crates/cobaltite-core/tests/data/sqlserver-db2-passwords.txt ; crates/cobaltite-core/src/password/rows.txt ; selfcheck/T1192-logs/precheck.log
+valid	P4: a column PASSWORD or SECRET in SELECT, UPDATE, WITH, CREATE TABLE, a table SWIFT, a value sp_password, GRANT ON sp_setapprole stay (PWD-020). In a block or another statement PASSWORD = 'x' is hidden: told in the guide	crates/cobaltite-core/tests/data/sqlserver-db2-texts.txt ; selfcheck/T1192-logs/precheck.log
+refusal	none new: nothing is refused	none
+claim	P3: the database, the answers of a description and the Java class get the text with the password: the answers in the test are for it, and the class has it in CobolSql.statement	crates/cobaltite-interp/tests/sql/cases.rs ; apps/cobaltite-cli/tests/json.rs ; selfcheck/T1192-logs/precheck.log
+claim	P5: Rust and Java read the same rows (test compares both lists) and show the same for more than 17000 texts, cut at each place	crates/cobaltite-java/tests/descriptions.rs ; selfcheck/T1192-logs/rust-against-java.log
+claim	the graph format stays 25: the constant says that it does not rise when a result is corrected; the guide says to write old graphs anew	crates/cobaltite-graph/src/lib.rs:34 ; docs/ai/graph-export/README.md
+when	without condition: every dialect, precompiler and kind, as no text tells its database; so texts of Oracle are read by the rows too, and its forms still show what they did	crates/cobaltite-core/tests/data/statement-passwords.txt ; selfcheck/T1192-logs/precheck.log
+told	P6: sql.md (section renamed, example tested), json.md, graph-export README in en, zh, ja; searched CREATE LOGIN, "statements of Oracle" and the old anchor in docs and design: no page tells the state before. Version tables: no row about passwords	docs/using/input/sql.md ; docs/zh/using/input/sql.md ; docs/ja/using/input/sql.md
+question	two places answer alike: Rust and Java by one test over all forms; a list of names: another database's name is read too, on purpose	design/openesql-passwords.md
+question	a page named: the sentence after it (KEY_SOURCE and IDENTITY_VALUE to be stored securely; WITH HINT is given back by GETHINT, so it is shown)	docs/evidence/sql.md
+control	not in a query (is_of_rows): dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	WITH PASSWORD is no query: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	@ before a parameter: dropped alone, red: each_row_of_the_list_hides_its_argument passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	a named argument has no place: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	semicolon parts: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log
+control	AUTHORIZATION a PASSWORD word: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	AUTHORIZATION needed for a word: dropped alone, red: each_statement_of_oracle_hides_its_password	selfcheck/T1192-logs/controls.log
+control	option before ?: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
+control	EXTERNAL before NAME: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	a word of a procedure: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	only of a procedure: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	not before a literal: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	no value: argument: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	hash in a function: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	no value: after =: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	joined pieces once: dropped alone, no test red: it only saves reading a joined literal twice, the places are the same	selfcheck/T1192-logs/controls.log
+control	quote by CHAR(39): dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	quotes given to a function: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	a quote written twice: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables passwords_of_sql_server_and_db2_and_what_is_none each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log
+control	QUOTENAME puts quotes around: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	function needs a parenthesis: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	procedure is executed: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	schema before a procedure: dropped alone, red: a_text_which_ends_anywhere_is_read each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	a name in '...' is a value: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	all one host variable: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
+control	comments /* */: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	prefix N: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	+ ends a host name: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
+control	URL needs @: dropped alone, red: each_row_of_the_list_hides_its_argument passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
+control	both found the same: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log
+control	the order of places: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
+control	a text in a value: dropped alone, red: passwords_in_comments passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
+control	the lint, COPY and comment places: without the call the password is shown (seen before the change: run4 for the comments, main for COPY INTO)	selfcheck/T1192-logs/first-run4.log ; apps/cobaltite-cli/tests/json.rs

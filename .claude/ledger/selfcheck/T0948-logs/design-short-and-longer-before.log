@@ -1,0 +1,32 @@
+F2 [IBM] 000000123400.|000000005600.|
+F2 [MF] F2.cbl:24:12: opening G (F2.dat) failed with the status 39|
+F2 [ISO:1985] 000000123400.|000000563400.|
+F2 [MF --directives HOSTFD] F2.cbl:24:12: opening G (F2.dat) failed with the status 39|
+F4 [IBM] 000000123400.|000000005600.|
+F4 [MF] F4.cbl:24:12: opening G (F4.dat) failed with the status 39|
+F4 [ISO:1985] 082537349200.|089274450000.|
+F4 [MF --directives HOSTFD] F4.cbl:24:12: opening G (F4.dat) failed with the status 39|
+F7 [IBM] 000000123400.|000000005600.|
+F7 [MF] F7.cbl:24:12: opening G (F7.dat) failed with the status 39|
+F7 [ISO:1985] 000000000000.|000000000000.|
+F7 [MF --directives HOSTFD] F7.cbl:24:12: opening G (F7.dat) failed with the status 39|
+K1 [IBM] 00001200.|
+K1 [MF] K1.cbl:21:12: T does not have a valid number in it, but X"313220202020" (error 163, COBRT163: the characters of a numeric item do not agree with its p|
+K1 [ISO:1985] K1.cbl:21:12: T does not have a valid number in it, but X"313200000000"|
+K1 [MF --directives HOSTFD] K1.cbl:21:12: G does not have a valid number in it, but X"313220202020" (error 163, COBRT163: the characters of a numeric item do not agree with its p|
+G1 [IBM] G1.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G1 [MF] G1.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G1 [ISO:1985] G1.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G1 [MF --directives HOSTFD] G1.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G2 [IBM] G2.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G2 [MF] G2.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G2 [ISO:1985] G2.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G2 [MF --directives HOSTFD] G2.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G7 [IBM] G7.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G7 [MF] G7.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G7 [ISO:1985] G7.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"|
+G7 [MF --directives HOSTFD] G7.cbl:17:46: F does not have a valid number in it, but X"30313233202020202020" (error 163, COBRT163: the characters of a numeric item do not agree wi|
+G8 [IBM]   123.00.|
+G8 [MF]    12.30.|
+G8 [ISO:1985]    12.30.|
+G8 [MF --directives HOSTFD]   123.00.|

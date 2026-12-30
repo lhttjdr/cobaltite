@@ -80,6 +80,8 @@ pub struct ParseOutcome {
     pub accepted: bool,
     /// The syntax tree, if the parse was accepted.
     pub tree: Option<Rc<Tree>>,
+    /// See [`cobaltite_parser::ParseResults::is_only_part`].
+    pub is_only_part: bool,
     /// Every token which came out of the token pipeline, in stream order
     /// (Java `TokenTracker`, including the tokens after the end of the parse).
     /// Tree leaves share these tokens (same `Rc`).
@@ -207,7 +209,11 @@ impl Parser for GrammarParser {
         if let Some(dialect) = opts.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));
         }
-        parse = parse.with_placeholders(|source| opts.copybook || cobaltite_grammars::base::may_have_placeholders(source));
+        let mut begins_unit = true;
+        parse = parse.with_placeholders(|source| {
+            begins_unit = cobaltite_grammars::source_units::begins_unit(source);
+            opts.copybook || cobaltite_grammars::base::may_have_placeholders(source)
+        });
         parse = parse.with_picture_end(cobaltite_grammars::decimal_comma::picture_end_of(opts.dialect.or(opts.strict)));
         // As cobaltite_parser does: a copybook by itself does not tell the decimal point.
         if !opts.copybook {
@@ -265,6 +271,7 @@ impl Parser for GrammarParser {
             let token = unparsed.or_else(|| token_at(&tail.tokens, &final_position));
             parse.messages().error(token, format!("Incomplete parse.{trace}{advice}"));
         }
+        let is_not_read = !accepted;
 
         let loc = parse
             .source_mut()
@@ -387,7 +394,7 @@ impl Parser for GrammarParser {
         let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
+        ParseOutcome { accepted, tree, is_only_part: is_not_read && errors.len() == 1 && !begins_unit, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
     }
 }
 
@@ -465,6 +472,7 @@ impl Parser for PreprocessingParser {
         ParseOutcome {
             accepted: r.valid,
             tree: r.tree,
+            is_only_part: r.is_only_part,
             tokens: r.tokens.unwrap_or_default(),
             token_trees: r.token_trees,
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),

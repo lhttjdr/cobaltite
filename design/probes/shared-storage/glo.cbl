@@ -1,0 +1,19 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GLO.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G PIC X(8) GLOBAL VALUE "ABCDEFGH".
+       PROCEDURE DIVISION.
+           CALL "INN" USING G
+           DISPLAY "[" G "]"
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INN.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       PROCEDURE DIVISION USING P.
+           MOVE P(1:6) TO G(3:6)
+           GOBACK.
+       END PROGRAM INN.
+       END PROGRAM GLO.

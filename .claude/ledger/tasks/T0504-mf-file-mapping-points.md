@@ -5,7 +5,7 @@ short: 文件名映射
 owner: runtime-engineer
 priority: high
 size: M
-estimate_h: 2.5
+estimate_h: 7
 actual_min: 0
 progress: 0
 state: planned
@@ -24,7 +24,7 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-29 12:06 - start, runtime-engineer
 
 ## Log
-
+- 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
 - 2026-12-29 paused by the coordinator (written work goes to main first). Uncommitted in the worktree and never compiled: the mapping in crates/cobaltite-runtime/src/files.rs (`Points`, codes UFI061 to 075, lists and `$` of 4.1, COBDATA). Still missing: unspecified/files.toml, `unnoted`, configuration.rs, the unit tests of files.rs, Java, case file, docs, design rows.
 
 - 2026-12-25 pm: created from T0243 review item 3.
@@ -39,3 +39,4 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
   - Points left: 16 rows, 15 points (MFN-030 and 031 are one). `SystemNames` already carries the policy (UFI015).
   - Affected programs: `/dir/f` is no longer mapped by `dd_f` (MFN-018); a `dd_` name without a folder beside COBDATA is refused where the readings differ (MFN-031).
   - With the code: docs/dialects/compatibility/execution.md (en, zh, ja) says that the page of Object COBOL 4.1 tells nothing of `$`; that is wrong.
+- 2026-12-30 pm: the uncommitted codes UFI061 to 075 clash with main: new codes first (studies/points-2026-12-30.md, 4).

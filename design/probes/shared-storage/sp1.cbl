@@ -1,0 +1,24 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SP1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 2.
+       01 O PIC X(6) VALUE SPACES.
+       PROCEDURE DIVISION.
+           CALL "SPS" USING I O
+           DISPLAY "[" O "]"
+           GOBACK.
+       END PROGRAM SP1.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SPS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TAB VALUE "aabbcc".
+          05 T PIC XX OCCURS 3.
+       LINKAGE SECTION.
+       01 I PIC 9.
+       01 O PIC X(6).
+       PROCEDURE DIVISION USING I O.
+           STRING T(I) T(I) DELIMITED BY SIZE INTO O
+           GOBACK.
+       END PROGRAM SPS.

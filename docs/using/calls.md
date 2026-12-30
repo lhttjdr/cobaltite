@@ -274,7 +274,6 @@ In Java these programs went on, or had another message, with an earlier build:
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Test `K` with `IF` before the statement |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`, `IBM`: `X does not have a valid number in it`; `GC`: `a subscript of TN is 10, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Give `X` a number |
 | `COMPUTE C = X + TN(K)` | `MF`, `IBM`: `a subscript of TN is 0, and has to be from 1 to 3` | `MF`, `IBM`: `'z' is not a number` | Give `X` a number, and test `K` |
-| `ADD TN(2) TO U` | `MF`, `IBM`: `U is used, but the program was called without it` | `TN is used, but what is in it is not known` | Give `U` and `TN(2)` in the description |
 | `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` is 1, and `TN(1)` gets 1 more | Write two statements: `ADD 1 TO K`, then `ADD 1 TO TN(K)` |
 | the same with 1 in `K` | `MF`, `IBM`: `TN does not have a valid number in it`; `GC` goes on | `TN is used, but what is in it is not known` | Give `TN(2)` in the description |
 | `SUBTRACT 1 FROM K TN(K)` with 2 in `K` | `TN is used, but what is in it is not known` | `K` is 1, and `TN(1)` gets 1 less | Write two statements, or give `TN(2)` |

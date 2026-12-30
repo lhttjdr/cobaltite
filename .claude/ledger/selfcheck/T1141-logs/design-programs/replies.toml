@@ -1,0 +1,14 @@
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+files = { TEXTS = "texts.dat" }
+
+[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+name = "PRINTER"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "YES"

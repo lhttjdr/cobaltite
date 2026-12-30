@@ -94,6 +94,8 @@ pub struct Dialect {
     /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
     /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
     pub open_esql: bool,
+    /// Whether the precompiler is that of Db2 (`--sql db2`), which allows no COPY statement in a block; see [`Dialect::with_db2`].
+    pub db2: bool,
     /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
     /// known. See [`Dialect::with_rules`].
     pub platform: Option<Platform>,
@@ -696,7 +698,7 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE, condition_levels: [cobaltite_rules::unspecified::Level::Refuse; CONDITION_POINTS.len()] }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, db2: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE, condition_levels: [cobaltite_rules::unspecified::Level::Refuse; CONDITION_POINTS.len()] }
 }
 
 /// A dialect whose versions are in its file of releases (`cobaltite_rules::releases`).
@@ -1516,6 +1518,11 @@ impl Dialect {
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
     pub fn with_open_esql(self, open_esql: bool) -> Dialect {
         Dialect { open_esql, ..self }
+    }
+
+    /// With Db2 as the precompiler, or not, as `--sql db2` gives it.
+    pub fn with_db2(self, db2: bool) -> Dialect {
+        Dialect { db2, ..self }
     }
 
     /// Without the checks of the layout of the source which strict mode makes besides those of syntax: for

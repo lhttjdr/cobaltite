@@ -1,0 +1,166 @@
+# frame | num | keys | expected (item=value;.. C=cursor) or POINT code | situation | source tag
+#-- Tab, function 11
+T|1|abc{Tab}de|A=abc;B=de;C=0203|Tab in the first of two fields goes to the start of the next|F11
+T|2|a{Tab}b{Tab}Z|A=a;B=b   Z;C=0205|Tab in the last field: the cursor goes to its last character, and the key is unsuccessful|F11
+X|3|abc{Tab}Z|X=abc Z;C=0105|Tab in the only field: its last character|F11
+N|4|12{Tab}9|X=12009;C=0105|Tab in the only field, 9(5)|F11
+E|5|12{Tab}9|X= 12.09;C=0106|Tab in the only field, ZZ9.99: the last digit|F11
+S|6|{Tab}{Tab}Z|A=;B=Z;C=0202|Screen Section, Tab in an empty last field: with PROMPT its end is its start|F11P
+Sn|7|a{Tab}b{Tab}|A=a;B=b|Screen Section, Tab in a last field which is not full, then Enter: no later key takes its place from it, so no warning|F11P
+Sn|8|a{Tab}b{Tab}Z|A=a;B=bZ;W=USC053|Screen Section, Tab in a last field which is not full, then a character|P53
+Sauto|9|a{Tab}b{Tab}|A=a;B=b|AUTO: Tab in the last field does not end the ACCEPT, only a character keyed in the last place does|AUTO
+Treq|10|{Tab}x|A=x;B=;C=0102|REQUIRED: Tab does not leave an empty field|VAL
+#-- BackTab, function 12
+T|11|abc{Tab}de{BackTab}Z|A=abc;B=Ze;C=0202|BackTab in the middle of the second field goes to its start|F12
+T|12|abc{Tab}{BackTab}Z|A=Zbc;B=;C=0102|BackTab at the start of the second field goes to the start of the first|F12
+T|13|abc{Tab}de{BackTab}{BackTab}Z|A=Zbc;B=de;C=0102|BackTab twice from the middle of the second field|F12
+X|14|abc{BackTab}Z|X=Zbc;C=0102|BackTab in the only field goes to its start|F12
+X|15|{BackTab}Z|X=Z;C=0102|BackTab at the start of the first field is unsuccessful|F12
+X|16|abcde{BackTab}Z|X=Zbcde;C=0102|BackTab in a full field, where the cursor is on the last character|F12
+N|17|12{BackTab}9|X=92000;C=0102|BackTab, 9(5)|F12
+E|18|12{BackTab}9|X= 92.00;C=0103|BackTab, ZZ9.99: the first character which is not protected|F12
+S1|19|a{Tab}b{BackTab}Z|A=Z;B=b|BackTab in a field of one character which is full: the cursor is at the first position, so the field before|F12
+Tfull|20|abcdede{BackTab}fghij|A=abcde;B=fghij|FULL: BackTab within a field which is not full goes to its start, as it does not leave it|F12V
+#-- Left, function 3
+X|21|ab{Left}Z|X=aZ;C=0103|Left in a text|F3
+X|22|{Left}Z|X=Z;C=0102|Left at the first character of the first field: an error|F3
+T|23|abc{Tab}{Left}Z|A=abc Z;B=;C=0201|Left at the start of the second field: the last character of the first|F3
+E|24|12{Left}9|X= 19.00;C=0104|Left from the decimal point, ZZ9.99: the last digit before it|F3
+E|25|12.3{Left}{Left}9|X= 19.30;C=0104|Left over the decimal point, which is skipped|F3S
+S|26|{Tab}{Left}Z|A=Z;B=;C=0102|Screen Section, Left into an empty field: with PROMPT its end is its start|F3P
+S|27|abcde{Tab}{Left}Z|A=abcdZ;B=;C=0105|Screen Section, Left into a full field|F3
+Sn|28|ab{Tab}{Left}Z|A=abZ;B=;W=USC053|Screen Section, Left into a field which is not full, then a character|P53
+#-- Right, function 4
+X|29|ab{Right}c|X=ab c;C=0105|Right behind the text without PROMPT goes over the spaces|50N
+T|30|ab{End}{Right}Z|A=ab;B=Z;C=0202|Right at the last character: the next field|F4
+T|31|{Tab}{End}{Right}Z|A=;B=    Z;C=0205|Right at the last character of the last field: an error|F4
+S|32|ab{Right}c|A=ab;B=c;C=0202|Screen Section: Right behind the text goes to the next field|50N
+S|33|{Right}c|A=;B=c;C=0202|Screen Section: Right in an empty field goes to the next field|50N
+S|34|{Tab}ab{Right}c|A=;B=abc;C=0204|Screen Section: Right behind the text of the last field: there is no next field, an error|50NL
+S|35|abc{Left}{Left}{Right}d|A=abd;B=;C=0104|Screen Section: Right within the text|F4
+Sn|36|abc{Left}{Right}d|A=abcd;B=;W=USC053|Screen Section: Right on the last character of a text which does not fill the field, then a character|P53
+Xp|37|ab{Right}c|X=abc;C=0104|ACCEPT with PROMPT "." of the only field|50NL
+Tp|38|ab{Right}c|A=ab;B=c;C=0202|ACCEPT of a group with PROMPT: the same for each field|50N
+Xps|39|ab{Right}c|X=ab c;C=0105|PROMPT with SECURE has no effect|50N
+Ssec|40|ab{Right}c|A=ab c;B=;C=0105|Screen Section, SECURE: PROMPT has no effect|50N
+Snum|41|1{Right}2|A=10200;B=;C=0104|Screen Section, 9(5): PROMPT has no effect|50N
+Ev|42|{Right}{Right}9|X= 12.94;C=0106|Right in ZZ9.99 with 12.34 skips the decimal point|F3S
+Z2|43|{Right}{Right}x|A= 12;B=x|Right on the last digit of ZZ9 with 12: the next field|F4
+Xpc|44|ab{Right}c|X=abc;C=0104|ACCEPT with PROMPT without a character: on as well|50NL
+#-- Up and Down, functions 5 and 6
+T|45|abc{Down}xy|A=abc;B=   xy;C=0205|Down: the place in direct line below|F6
+T|46|abc{Down}xy{Up}Z|A=abc Z;B=   xy|Up: the place in direct line above|F5
+Tside|47|abc{Down}x|A=abcx;B=;C=0105|Down with no field in direct line: the cursor stays|F6
+Tgap|48|a{Down}x|A=a;B= x;C=0503|Down over lines without a field|F6
+Tthree|49|a{Down}x|A=a;B=;D= x|Down over a line whose field is in another column|F6
+X|50|{Up}x|X=x;C=0102|Up with no field above|F5
+M|51|abc{Down}Z|X1=abc;X81=   Z;C=0205|Down in a field of three lines goes to its next line|F6
+M|52|{Down}{Down}ab{Up}Z|X1=;X81=  Z;X161=ab|Up in a field of three lines|F5
+Te|53|{Down}9|A=;B= 92.34|Down onto a suppressed digit of ZZ9.99 with 12.34: right to the first one|F6P
+Te|54|abc{Down}9|A=abc;B= 12.94|Down onto the decimal point: right to the next digit|F6P
+Te|55|abcd{Down}9|A=abcd;B= 12.94|Down onto a digit|F6
+Tes|56|abcdef{Down}9|A=abcdef;B= 12.39-|Down onto the sign behind the digits: the last digit|F6P
+S|57|abc{Down}xy|A=abc;B=xy;C=0203|Screen Section, Down onto an empty field: with PROMPT its start|F6L
+Sv|58|ab{Down}Z|A=ab;B=pqZs|Screen Section, Down within the text of the field below|F6
+Svn|59|abcd{Down}Z|A=abcd;B=pqZ;W=USC053|Screen Section, Down behind the text of the field below, then a character|P53
+Treq|60|{Down}x|A=x;B=;C=0102|REQUIRED: Down does not leave an empty field|VAL
+#-- Home, function 7
+T|61|abc{Tab}de{Home}Z|A=Zbc;B=de;C=0102|Home goes to the start of the screen at once, from the middle of the second field|F7
+T|62|abc{Tab}de{Home}{Home}Z|A=Zbc;B=de;C=0102|Home twice|F7
+X|63|abc{Home}Z|X=Zbc;C=0102|Home in the only field|F7
+E|64|12{Home}9|X= 92.00;C=0103|Home, ZZ9.99: the first character which is not protected|F7
+Sord|65|{Home}Z|A=Z;B=|Screen Section whose first item stands below the second: the first field, not the upper one|F22
+Tbreq|66|a{Tab}{Home}x|A=a;B=x|REQUIRED: Home does not leave an empty field|VAL
+#-- End, function 10
+X|67|ab{End}Z|X=ab  Z;C=0105|End: the last character of the field|F10
+T|68|ab{End}{End}Z|A=ab;B=Z;C=0202|End at the last character: the start of the last field|F10
+T|69|{Tab}ab{End}{End}Z|A=;B=Zb;C=0202|End twice in the last field: its start|F10
+X|70|ab{End}{End}Z|X=Zb;C=0102|End twice in the only field: its start|F10
+X|71|abcde{End}Z|X=Zbcde;C=0102|End in a full field, where the cursor is on the last character|F10
+N|72|12{End}9|X=12009;C=0105|End, 9(5)|F10
+E|73|12{End}9|X= 12.09;C=0106|End, ZZ9.99|F10
+Z|74|12{End}3|X= 13|End, ZZ9: the last digit, which is typed over|F10
+M|75|abc{End}Z|X1=abc;X80=Z;C=0201|End in a field of three lines: the end of the line|F10
+M|76|{End}{End}Z|X1=;X170=Z|End twice in a field of three lines: the end of the field|F10
+M|77|ab{End}{End}{End}Z|X1=Zb;X170=|End three times, the only field: the start of the last field|F10
+S|78|{End}Z|A=;B=Z;C=0202|Screen Section, End in an empty field, which has no last character: the start of the last field|F10P
+S|79|abcde{End}Z|A=abcde;B=Z;C=0202|Screen Section, End in a full field|F10
+Sn|80|ab{End}Z|A=abZ;B=;W=USC053|Screen Section, End in a field which is not full, then a character|P53
+#-- Undo, function 25
+Xv|81|abc{Undo}|X=vwxyz|Undo: the contents at the start of the ACCEPT|F25
+T|82|abc{Tab}{BackTab}Z{Undo}|A=abc;B=|Undo: the contents when the cursor last moved into the field|F25
+T|83|abcde{BackTab}Z{Undo}|A=abcde;B=|Undo after the cursor left the full field by itself and came back|F25
+Xv|84|{Undo}Z|X=Zwxyz;C=0102|Undo with nothing typed, then a character|F25
+Xv|85|abc{Undo}{Home}Z|X=Zwxyz;C=0102|Undo, then Home and a character: no result depends on the open place|F25
+Xvn|86|abc{Undo}Z|X=Zwxyz;W=USC054|Undo behind the first character, then a character: the place where the cursor came into the field|P54
+M|87|abc{Down}Z{Undo}|X1=abc;X81=|Undo in a field of three lines: only the line of the cursor|F25
+N|88|12{Undo}|X=00000|Undo, 9(5)|F25
+#-- the clears
+X|89|abc{Left}{Left}{ClearToEnd}|X=a;C=0102|Clear to End of Field: the cursor does not move|F19
+Mx|90|{Right}{ClearToEnd}|X1=x;X81=xxxxx|Clear to End of Field in a field of three lines: to the end of the line|F19
+Mx|91|{Down}{ClearField}|X1=xxxxx;X81=;X161=xxxxx;C=0201|Clear Field in a field of three lines: the line, and the cursor at its start|F20
+T|92|abc{Tab}de{ClearField}Z|A=abc;B=Z;C=0202|Clear Field: the current field only|F20
+#-- Enter which is refused
+Efull|93|1{Enter}23|X=123.00|FULL, ZZ9.99: the refused Enter puts the cursor on the decimal point|50D
+Zfull|94|1{Enter}23|X=123|FULL, ZZ9: behind the last digit, where the decimal point is|50D
+Xfull|95|ab{Enter}cde|X=abcde|FULL, a text: Enter is rejected, and the cursor stays|50DT
+Xreq|96|{Right}{Right}{Enter}a|X=a|REQUIRED: the refused Enter puts the cursor at the start|50O
+Ereq|97|{Enter}1|X=  1.00|REQUIRED, ZZ9.99|50O
+#-- where the cursor is in a number
+E|98|12|X= 12.00;C=0104|ZZ9.99 after 12: the cursor is on the decimal point|UIN
+E0|99||X=   .00;C=0104|ZZZ.99 with zero: the cursor is on the decimal point|UIN
+V|100|123|X=12300;C=0104|9(3)V99 after 123: the first decimal digit|UIN
+# -- the others
+X|101|abc{Left}{Left}{Insert}Z|X=aZbc;C=0103|Insert switches to insert mode|F58
+Tn|102|{Insert}1{Tab}Z|A=1000;B=Zpq|Insert mode does nothing in a number and holds in the text after it|F23
+Tq|103|a{Tab}{Backspace}Z|A=a;B=Zq|Backspace at the start of a field does not leave it|SKIP
+X|104|ab{F3}{Esc}{PgUp}{PgDn}c|X=abc;C=0104|User function keys which are not switched on do nothing: DOS, Windows and OS/2, where they are off at first|CFG1
+#-- more kinds of data, conditions, points
+Sn3|105|{End}Z|A=;B=;D=Z|Screen Section of three fields, End in an empty first field: the start of the last field, not of the next|F10P
+Sone|107|{End}Z|A=Z|Screen Section of one empty field, End: its start|F10P
+Sone|108|{Down}x|A=x|Down with one field of one line: the cursor stays|F6
+Xms|109|ab{Right}c|X=abc|MS, ACCEPT without PROMPT: it is on|MS
+Snopr|110|ab{Right}c|A=ab c;B=|CONTROL with NO PROMPT: off|509
+Ssec|111|ab{End}Z|A=ab  Z;B=|Screen Section, SECURE: End goes to the last character|50N
+Tocc|112|a{Tab}b{Tab}c{Home}Z|T1=Z;T2=b;T3=c|a table: each occurrence is a field, Home goes to the first one|F7
+Tocc|113|ab{Down}{Down}Z{Up}{BackTab}Y|T1=ab;T2=Y;T3=  Z|a table: Down twice, Up, BackTab|F6
+Link|114|abc{BackTab}Z|X=Zbc|an item of the LINKAGE SECTION|F12
+Tred|115|abc{Tab}de{BackTab}Z|A=abc;B=Ze|a group which redefines an item|F12
+Xref|116|ab{End}{End}Z|X=-Zb|reference modification X(2:3)|F10
+Tjust|117|ab{Tab}{BackTab}Z{Undo}|A=   ab;B=|JUSTIFIED: Undo gives what the field had when the cursor came back, moved to the right|F25
+Sauto|118|abcde{BackTab}{BackTab}Z|A=Zbcde;B=|AUTO: a full field goes on by itself, BackTab comes back|F12
+Svn|119|{Down}{Down}x|A=;B=xq|Screen Section: Down in the last field, nothing below|F6
+Te|120|{Down}{Up}x|A= x;B= 12.34|Up from an edited field: the column is that of the digit|F5C
+Esgn|122|{End}9|X= 12.39-|End with a sign behind the digits: the last digit|F10
+Tz2|123|{Down}{Right}{Right}3|A=;B= 13|Right on the last digit in the last field: an error|F4
+M75|124|abcdef{Undo}|X=abcdevwxyz|a field of ten characters from column 76 on: typing goes on to the next line, and Undo takes back that line only|F25
+T|125|abc{Tab}{Left}{Left}{BackTab}Z|A=Zbc;B=|BackTab after Left into the field before|F12
+Xv|126|ab{ClearToEnd}{Undo}|X=vwxyz|Clear to End of Field, then Undo|F25
+Xv|127|ab{ClearField}{Undo}|X=vwxyz|Clear Field, then Undo|F25
+Sreq|128|{Tab}x|A=x;B=|Screen Section, REQUIRED: Tab does not leave an empty field|VAL
+S|129|ab{End}{BackTab}Z|A=Zb;B=;C=0102;W=USC053|Screen Section, End in a field which is not full, then BackTab|P53
+Sn|130|ab{End}|A=ab;B=|Screen Section, End in a field which is not full, then Enter: no later key takes its place from it, so no warning|P53
+Sn|131|abcd{Left}{Down}|A=abcd;B=|Screen Section, Down onto an empty field, then Enter|F6L
+Tp|132|ab{End}{Right}Z|A=ab;B=Z;C=0202;W=USC053|ACCEPT with PROMPT of a group, End in a field which is not full, then Right: the next field|P53
+X|133|abcde{Left}Z|X=abcZe;C=0105|Left after the last place was typed: the cursor is on the last character, so the one before it|F3E
+N|134|12345{Left}9|X=12395;C=0105|the same in 9(5)|F3E
+E|135|123.45{Left}9|X=123.95;C=0106|the same behind the decimal point|F3E
+X|136|abcde{ClearToEnd}|X=abcd;C=0105|Clear to End of Field after the last place was typed: the last character goes|F19
+N|137|12345{ClearToEnd}|X=12340;C=0105|the same in 9(5)|F19
+X|138|abcde{Backspace}Z|X=abcdZ;C=0105|Backspace after the last place was typed does not move the cursor first|F14
+Z|139|12{Left}9|X= 19|Left behind the last digit of ZZ9 when places are free: the last digit|PZ
+S|140|ab{Left}{End}Z|A=abZ;B=;W=USC053|Screen Section, End on the last character of a text which does not fill the field, then a character|P53
+#-- after review 1
+Z|170|123{Left}9|X=193|Left after the last place of ZZ9 was typed: the cursor is on the last digit, so the one before it|F3E
+SM|171|abc{End}Z|A1=abcZ;B=;W=USC053|Screen Section, a field of three lines, End behind the text|P53
+S|172|ab{End}{End}Z|A=abZ;B=;W=USC053|Screen Section, End twice in a field which is not full: it stays behind the text|P53
+SM|173|abc{Down}Z|A1=abc;B=Z;W=USC053|Screen Section, a field of three lines, Down where its next lines are empty: they are passed over, to the field below|P53
+SMx|174|{Down}Z|A81=Zxxxx|Screen Section, a field of three lines with 100 characters, Down within the text|F6
+SMx|175|{End}{End}Z|A81=xxxxx;A101=Z;W=USC053|the same, End twice: the end of the line, then behind the text|P53
+SMx|176|{End}{Down}Z|A80=Z;A101=;B=|the same, Down in column 80, where the next line has only prompt characters and nothing is below: the cursor stays|F6L
+SMx|177|{Down}Z{Undo}|A81=xxxxx|the same, Undo in the second line|F25
+S|178|ab {Left}{Right}c|A=ab c;B=;W=USC053|Screen Section, a space typed at the end counts as typed|P53S
+S|179|ab {Backspace}{Left}{Right}c|A=abc;B=;W=USC053|Screen Section, a space typed at the end and taken away again|P53S
+Su|180|{Right}{Right}{Right}{Right}{Right}-to|A=Tokyo-to;W=USC053|Screen Section, Right over the text to its end, and typing on|P53
+T|187|abc{Tab}{Left}{Left}Z{Undo}Y|A=abc Y;B=;W=USC054|Undo in a field which the cursor came into by Left: its last place|P54
+S|188|ab{Right}{Left}c|A=abc;B=;W=USC053|Screen Section, Right to the next field and Left back|P53

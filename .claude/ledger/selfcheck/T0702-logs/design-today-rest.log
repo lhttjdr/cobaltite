@@ -1,0 +1,24 @@
+# today: links, rules of others, both INPUT, own dialects
+GC hard link: 00
+GC symbolic link: 00
+IBM:6.4 hard link: 00
+IBM:6.4 symbolic link: 00
+ISO:1985 hard link: 00
+ISO:1985 symbolic link: 00
+ACU --rules GC: 00
+ACU --rules IBM: 00
+ACU --rules ISO1985: 00
+ACU --rules MF: 9A
+RM: MREL.cbl:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, r
+ACU: The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI,
+FUJITSU: MREL.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+HITACHI: MREL.cbl:0:0: it is not known how HITACHI executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+GC both INPUT, other keys: 00 00|00 0002old2|00 0001old1|00 0002old2|
+IBM:6.4 both INPUT, other keys: 00 00|00 0002old2|00 0001old1|00 0002old2|
+ISO:1985 both INPUT, other keys: 00 00|00 0002old2|00 0001old1|00 0002old2|
+/bin/bash: line 7: warning: command substitution: ignored null byte in input
+IBM:6.4 F OUTPUT, G OUTPUT, G closed, G I-O: FO0 00     |FW1 00 0001f   |GO0 00     |GW2 00 0002g   |GC0 00 0002    |GU0 00 0002    |GW3 00 0003h   |FW4 00 0004i   |GC0 00 0003    |FC0 00 0004    |FI0 00 0004    |FR1 00 0001f   |FR2 23 0002    |FR3 23 0003    |FR4 00 0004i   |FC0 00 0004    |
+/bin/bash: line 7: warning: command substitution: ignored null byte in input
+ISO:1985 F OUTPUT, G OUTPUT, G closed, G I-O: FO0 00     |FW1 00 0001f   |GO0 00     |GW2 00 0002g   |GC0 00 0002    |GU0 00 0002    |GW3 00 0003h   |FW4 00 0004i   |GC0 00 0003    |FC0 00 0004    |FI0 00 0004    |FR1 00 0001f   |FR2 23 0002    |FR3 23 0003    |FR4 00 0004i   |FC0 00 0004    |
+/bin/bash: line 7: warning: command substitution: ignored null byte in input
+GC F OUTPUT, G OUTPUT, G closed, G I-O: FO0 00     |FW1 00 0001f   |GO0 00     |GW2 00 0002g   |GC0 00 0002    |GU0 00 0002    |GW3 00 0003h   |FW4 00 0004i   |GC0 00 0003    |FC0 00 0004    |FI0 00 0004    |FR1 00 0001f   |FR2 23 0002    |FR3 23 0003    |FR4 00 0004i   |FC0 00 0004    |

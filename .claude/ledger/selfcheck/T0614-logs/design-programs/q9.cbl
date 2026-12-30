@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(5).
+       PROCEDURE DIVISION.
+       M.
+           DISPLAY X LINE 3 COLUMN 5.
+           STOP RUN.

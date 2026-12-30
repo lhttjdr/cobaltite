@@ -425,6 +425,9 @@ pub struct Program {
     /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
     /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
     pub global_storage: Vec<Range<usize>>,
+    /// [IBM, MF] The records of its own storage which a statement gives away, so that a parameter or an item at an address can be one of them:
+    /// for [`shared::keep_possible`] alone.
+    pub given_storage: Vec<Range<usize>>,
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,

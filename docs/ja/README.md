@@ -16,11 +16,11 @@
 - [コマンドライン](../../README.ja.md#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
 - [デスクトップアプリケーションとプロジェクト](using/gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。取り込まれていない `COPY` でプログラムが止まる理由と、`OLDCOPY` での `COPY` も。
-- [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中の `REPLACE` が拒否されたときの対処。
+- [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中やホスト変数の記述項の `REPLACE` が拒否されたときの対処。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
 - [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
-- [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。
+- [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方も。
 - [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、`CBL_ALLOC_MEM` のメモリをどう使うか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
@@ -34,7 +34,7 @@
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
-- [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき、何を直し、何を設定するか（Micro Focus、IBM）。
+- [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき（自分の項目がパラメータとして戻る場合も）、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。

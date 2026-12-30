@@ -68,6 +68,7 @@
 |---|---|---|---|
 | `syntax` | `error` | ファイルを解析できなかったとき | 構文解析器のエラーと "Could not parse FILE" |
 | `syntax` | `warning` | いいえ | 構文解析器の警告 |
+| `syntax` | `info` | いいえ | 記述項や文の一部だけなので、単独で読めない copybook（[source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)）。`--json` だけ。エラーの代わりに診断が一つある |
 | `dialect` | `error` | はい | `--strict` が見つけ、check が問題として数えるもの |
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
@@ -101,6 +102,7 @@
 | `check.syntax.error` | 構文解析器のエラー |
 | `check.syntax.warning` | 構文解析器の警告 |
 | `check.syntax.unparsable` | ファイルを解析できない |
+| `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
@@ -362,7 +364,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | コード | `check` |
 |---|---|
 | 0 | 数えるものがない：確かな問題がなく、すべてのファイルを解析できた |
-| 1 | 確かな問題、`dialect` の診断、解析できないファイル、または `--for` があるときは拒否がある |
+| 1 | 確かな問題、`dialect` の診断、解析できないファイル（[単独で読めない copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) を除く）、または `--for` があるときは拒否がある |
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
