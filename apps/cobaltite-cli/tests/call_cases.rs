@@ -243,7 +243,7 @@ fn string_turn_cases() {
     all_ways("string_turn_cases.txt", 95);
     // The guide has the message with which Java stops, not yet, for characters which are not known (CALLS-1730).
     for page in [include_str!("../../../docs/using/string-subscripts.md"), include_str!("../../../docs/zh/using/string-subscripts.md"), include_str!("../../../docs/ja/using/string-subscripts.md")] {
-        assert!(page.contains("`B is used, but what is in it is not known`") && page.contains("`STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`") && page.contains("`IF P > 0`"));
+        assert!(page.contains("`B is used, but what is in it is not known`") && page.contains("`the result of the function is used, but what is in it is not known`") && page.contains("`STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`") && page.contains("`STRING W DELIMITED BY SIZE B DELIMITED BY SIZE INTO A`") && page.contains("`UNSTRING W DELIMITED BY \",\" INTO A T`") && page.contains("`IF P > 0`"));
     }
 }
 

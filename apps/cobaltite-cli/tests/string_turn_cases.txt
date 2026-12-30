@@ -3133,6 +3133,73 @@ display '[' a ']'
 goback.
 --- out
 [abc]
+=== calls-1730-size-mf STRING: an item whose characters are not known, up to SIZE, behind an overflow (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 t pic x(2) value 'qq'.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+string w delimited by size b delimited by size into a
+display '[' a ']'
+goback.
+--- out
+[abc]
+=== calls-1730-unstring-mf UNSTRING: a receiver whose characters are not known, with no piece (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 t pic x(2) value 'qq'.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to t
+unstring w delimited by ',' into a t
+display '[' a ']'
+goback.
+--- out
+[abc]
+=== calls-1730-function-upper-mf STRING: a function of an item whose characters are not known, up to a delimiter, behind an overflow (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) the result of the function is used, but what is in it is not known
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 t pic x(2) value 'qq'.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+string w delimited by size function upper-case(b) delimited by ',' into a
+display '[' a ']'
+goback.
+--- out
+[abc]
 === calls-1731-a-mf a function whose argument is wrong, with POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
 --- status 0 dialect MF compiled yes java yes
 identification division.
