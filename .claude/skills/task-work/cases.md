@@ -508,3 +508,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1141, claim: never change an expected result to what the program shows: read the page and the page behind it (IMS13 219, then 220), then write a defect row or correct the program.
 - 2026-12-30 T1142, reader: "what the unit gives away": the same scope in every rule (the unit, those around it, those contained): an item which may not be given can be read under another name, by a GLOBAL REDEFINES.
 - 2026-12-30 T0739, reader: places by order: read where the list is built, for the statement and for the cursor.
+- 2026-12-30 T1215, valid: a new look at run time in Java can itself be refused in the translation: try each kind of item where the called program never uses it, as nothing was translated there before.

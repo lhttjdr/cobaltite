@@ -2050,3 +2050,12 @@ test diagrams_of_micro_focus ... ok
 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 23.18s
 
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.06s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_unknown_parameters ... ok

@@ -924,3 +924,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:36	T1160	submit	unit	a954f5851301780bf	c019f5a49, precheck.log, suites.log	
 2026-12-30 14:36	T1160	pass	unit	a36fbfd2406b748b6	logs read; one red test is main's, corrected in batch 301	
 2026-12-30 14:36	T1215	return	design	code-reviewer	RENAMES: check_returned_is_there refuses the translation of a program which runs in Java on main (b/renunused.cbl, b/reninvoke.cbl: CALL with LR), and does not look at a RENAMES of one number in too short storage (numren.cbl: S still runs); dimension missing in the matrix: called program never names its item; order with a part LG(I:2) told wrongly	design
+2026-12-30 14:36	T1125	submit	design	internal-designer	977fceced, corrects review 1	
