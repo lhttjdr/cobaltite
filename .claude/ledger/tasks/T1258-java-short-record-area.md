@@ -12,7 +12,7 @@ batch: 304
 branch: t1257-java
 worktree: koopa-rs-t1257-java
 progress: 25
-updated: 2026-12-30 19:24
+updated: 2026-12-30 20:00
 ---
 
 ## Brief
@@ -23,8 +23,10 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
+- 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
 
 ## Log
 
 - 2026-12-30 18:39: study: files.rs:171 does not ask for OCCURS DEPENDING ON. Also without RECORDING MODE F, IBM, ISO 1985, relative, indexed, FROM, REWRITE. Not cured by 303. 1 h, one slice with T1257, after T1217. studies/T1258.md, selfcheck/T1258-points.md, T1258-matrix.tsv.
 - 2026-12-30 19:24: study passed (section 9). Design: design/files.md "A record which OCCURS DEPENDING ON makes shorter", FILES-1300 to 1313; programs selfcheck/T1258-programs.txt, results of today selfcheck/T1258-logs. One condition in files.rs:173. For the code: the lines `told` and `control` of selfcheck/T1258-design.tsv.
+- 2026-12-30 20:00: round 2: P14 to P17: check_counts before WRITE and REWRITE, behind the MOVE of FROM; FILES-1314 to 1321; 60 programs with the Java changed by hand, valid and invalid counts, as run; study A1 and A2 corrected.

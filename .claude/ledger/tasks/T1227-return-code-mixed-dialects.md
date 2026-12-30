@@ -12,7 +12,7 @@ batch: 304
 branch: t1257-java
 worktree: koopa-rs-t1257-java
 progress: 25
-updated: 2026-12-30 19:24
+updated: 2026-12-30 20:00
 ---
 
 ## Brief
@@ -40,6 +40,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
+- 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
 
 ## Log
 
@@ -47,3 +48,5 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 19:24: study passed (section 9). Design: design/calls.md step 2, CALLS-1740 to 1749; programs selfcheck/T1227-programs.txt, results of today selfcheck/T1227-logs. CALLS-1748 (byte order) and 1749 (header with RETURNING) are beyond the study: same copy of bytes. For the code: the lines `told` and `control` of selfcheck/T1227-design.tsv.
 - 2026-12-30 19:26 PM: yes to CALLS-1749 (stop with the remedy RETURNING in the CALL); the MF case with S9(9) COMP-5 which gives 7 today is told in Affected.
 - 2026-12-30 19:30 PM: the yes to CALLS-1749 is taken back: no stop at the CALL; RETURN-CODE is unknown where the sides do not agree, and the stop is where it is looked at.
+- 2026-12-30 20:00: round 2: P14 to P18: CALLS-1749 no longer stops a program which runs; "Affected" above; the header with RETURNING is cut off as a second part (studies/T1227.md, section 10, about 4 h, decision on the status of the run). First part 2 h.
+- 2026-12-30 20:01 PM: second part is T1275; status at the end of the run: the called program's RETURN-CODE, with a warning, in all ways.

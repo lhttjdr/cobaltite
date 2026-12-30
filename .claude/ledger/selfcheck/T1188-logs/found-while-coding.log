@@ -40,3 +40,120 @@ unstring function trim(b) delimited by ',' into a with pointer ptr tallying in t
  on overflow display 'ov' end-unstring
 display c ' ' ptr
 goback.
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ov
+200 4
+ov
+200 4
+-- status 0
+== java
+full.cbl:12:1: there is no room for 200
+-- status 3
+##### full.cbl GC (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x(4) value 'zz'.
+01 a pic x(4).
+01 ptr pic 9 value 4.
+01 k pic 9 value 0.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 c pic 9(2) comp-5 value 200.
+procedure division.
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in c
+ on overflow display 'ov' end-unstring
+display c ' ' ptr
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display c ' ' ptr
+goback.
+== run
+ov
+200 4
+ov
+200 4
+-- status 0
+== java
+ov
+200 4
+full.cbl:15:1: a subscript of TC is 0, and has to be from 1 to 2
+-- status 3
+##### nrev.cbl IBM (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(3).
+01 b pic n(3).
+procedure division.
+move n'abc' to b
+move function reverse(b) to a
+if a = n'cba' display 'eq' else display 'ne' end-if
+move spaces to a
+string function reverse(b) delimited by size into a
+if a = n'cba' display 'eq' else display 'ne' end-if
+goback.
+== run
+eq
+eq
+-- status 0
+== java
+ne
+ne
+-- status 0
+##### unk3.cbl MF (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0.
+01 ptr pic 99 value 0.
+01 p usage pointer.
+01 sz pic x(4) comp-5 value 10.
+01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+string w delimited by size b delimited by ',' into a
+display '3[' a ']'
+goback.
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+3[abc]
+-- status 0
+== java
+unk3.cbl:19:1: B is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, 
+-- status 3
+##### bey.cbl MF (build of main, 12-30 12:41)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 k pic 9 value 0. 01 n pic 99 value 6.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+linkage section.
+01 l pic x(2).
+procedure division.
+set address of l to address of w
+string l(1:n) e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+goback.
+== run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+ov
+[abc]
+-- status 0
+== java
+bey.cbl:13:1: a subscript of E is 0, and has to be from 1 to 3
+-- status 3
+##### unk1.cbl MF
