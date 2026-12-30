@@ -14,7 +14,7 @@ worktree: koopa-rs-t1257-code
 actual_min: 70
 progress: 70
 commits: [61760c673]
-updated: 2026-12-30 21:13
+updated: 2026-12-30 21:20
 ---
 
 ## Brief
@@ -35,6 +35,8 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 - 2026-12-30 20:00: round 2: P14 to P17: check_counts before WRITE and REWRITE, behind the MOVE of FROM; FILES-1314 to 1321; 60 programs with the Java changed by hand, valid and invalid counts, as run; study A1 and A2 corrected.
 - 2026-12-30 20:44: code, 62 cases, table, design, guide (en, zh, ja) written; commit 61760c673 on those of T1257. Nothing of the new code has run. Here: docs tests ok, precheck commit and text ok, the 62 cases by `run` of the binary of main as they have it (selfcheck/T1258-logs/cases-by-run.log). A test more than the rows: a contained program which writes the record of the file around it.
 - 2026-12-30 21:13: compiled in the pool on 61760c673, no warning: runtime, java, cli with their tests (selfcheck/T1257-logs/compile.log). Handed over to the review by reading; no test has run.
+- 2026-12-30 21:20: PAUSED, see the log of T1257. P18, nothing changed yet: the guide (en, zh, ja) says by dialect that RECORD CONTAINS 1 TO 8 is one length for Micro Focus and several for IBM and ISO 1985.
+  - Two rows behind FILES-1321, ids 1322 and 1323 (free, but not in row-ids.md: the PM). Program of FILES-1302 with `record contains 1 to 8 characters`; run of main (tried): MF `AAxxxxxx`; IBM `\0\x06\0\0AA`; ISO 1985 `\0\x02\0\0AA`.
 
 ## Result
 
