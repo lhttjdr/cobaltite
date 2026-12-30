@@ -1,0 +1,244 @@
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 05s
+  Executable tests/copy_left.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ac5d1eb5c10a09ba/out/copy_left-ac5d1eb5c10a09ba)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/copy_left.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ac5d1eb5c10a09ba/out/copy_left-ac5d1eb5c10a09ba)
+
+running 4 tests
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+test a_suite_with_a_copy_left_hrlhlhcomp02 ... ok
+test an_include_which_is_a_comment_guid_bd48a3b0 ... ok
+test the_word_copy_in_an_exec_block ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 43.65s
+test programs_with_a_copy_left ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 52.95s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test storage_of_a_copybook_given_by_do_call_8_13_hrlhlhdpf60ru031 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 6.53s
+
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 6 tests
+    Finished `dev` profile [optimized] target(s) in 0.32s
+test a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 ... FAILED
+test the_guide_of_blocks_in_replacing_guid_0499c071 ... ok
+test source_cases ... ok
+test the_guide_of_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... ok
+test copy_in_a_block_without_preprocessing_guid_0499c071 ... ok
+
+failures:
+
+---- a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02 stdout ----
+
+thread 'a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02' (1795915) panicked at apps/cobaltite-cli/tests/source_cases.rs:545:17:
+sql check: Some(0) a.cbl: preprocessing: COPY TAB. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 14.94s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 6 tests
+test a_project_which_does_not_read_its_parts ... FAILED
+test a_host_variable_beside_the_part_of_its_entry_guid_0499c071 ... ok
+test other_readers_name_the_parts_of_sql_programs ... ok
+test the_text_of_a_block_in_a_copybook_hrlhlhcomp02_guid_0499c071 ... ok
+test format_keeps_a_block_with_the_word_copy_13_4_4 ... ok
+test other_readers_name_a_part_and_go_on ... ok
+
+failures:
+
+---- a_project_which_does_not_read_its_parts stdout ----
+
+thread 'a_project_which_does_not_read_its_parts' (1810712) panicked at apps/cobaltite-cli/tests/source_units.rs:1723:13:
+sql lint: Done { status: Some(1), out: "src/TOTAL.cbl:7:1: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]\n", err: "src/TOTAL.cbl: preprocessing: COPY TAB. in line 8 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false\n" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_project_which_does_not_read_its_parts
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 48 filtered out; finished in 3.60s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 2 targets failed:
+    `-p cobaltite-cli --test source_cases`
+    `-p cobaltite-cli --test source_units`
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/copy_left.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ac5d1eb5c10a09ba/out/copy_left-ac5d1eb5c10a09ba)
+
+running 11 tests
+test selection::selection_of_cases ... ok
+test every_row_has_its_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test check_for_refuses_at_the_copy_hrlhlhcomp02 ... ok
+test a_suite_with_a_copy_left_hrlhlhcomp02 ... ok
+test the_graph_tells_of_the_copy ... ok
+test several_statements_have_one_message ... ok
+test an_include_which_is_a_comment_guid_bd48a3b0 ... ok
+test an_item_with_a_copy_has_no_length ... ok
+test the_word_copy_in_an_exec_block ... ok
+test programs_with_a_copy_left ... ok
+test what_stays_certain ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.70s
+
+   Compiling stable_deref_trait v1.2.1
+   Compiling serde v1.0.230
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling percent-encoding v2.3.2
+   Compiling bitflags v1.3.2
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.10
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling form_urlencoded v1.2.3
+   Compiling utf8_iter v1.1.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling synstructure v0.14.0
+   Compiling serde_derive v1.0.230
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_repr v0.1.21
+   Compiling globset v0.4.22
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling lsp-server v0.10.0
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling lsp-types v0.95.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-lsp v0.1.0 (/home/ubuntu/src/apps/cobaltite-lsp)
+    Finished `test` profile [optimized] target(s) in 22.52s
+  Executable tests/server.rs (/home/ubuntu/t/debug/build/cobaltite-lsp/637f097bbae2edd7/out/server-637f097bbae2edd7)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/server.rs (/home/ubuntu/t/debug/build/cobaltite-lsp/637f097bbae2edd7/out/server-637f097bbae2edd7)
+
+running 1 test
+test copybooks_and_refusals_of_sql_programs_guid_0499c071 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 1.16s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Finished `test` profile [optimized] target(s) in 22.60s
+  Executable tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+
+running 31 tests
+test unreadable_files_are_errors ... ok
+test a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02 ... ok
+test batch_parsing_with_custom_columns ... ok
+test detects_the_dialect_of_a_file ... ok
+test directives_and_copy_statements_have_tokens ... ok
+test xpath_queries ... ok
+test basis_points_follow_the_policy_of_the_settings_usr007 ... ok
+test micro_focus_tabs_of_the_settings_hrcdrhcdirce ... ok
+test the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d ... ok
+test free_format_and_auto_detection ... ok
+test mixed_line_endings_usr002 ... ok
+test semantics_of_a_program_with_a_copybook ... ok
+test errors_point_at_the_offending_token ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test matches_the_java_batch_results ... ok
+test tokens_tree_outline_and_metrics ... ok
+test data_in_and_out_of_a_program ... ok
+test semantics_of_types ... ok
+test conditions_are_told_without_preprocessing_hrlhlhcomp0l_ngz1742953186086 ... ok
+test outline_of_the_data_division ... ok
+test incomplete_parse_is_where_the_text_starts_which_could_not_be_parsed ... ok
+test versions_of_pro_cobol ... ok
+test data_of_another_class_hrlhlhooxt02 ... ok
+test a_comma_ends_a_picture_hrlhlhclanu904 ... ok
+test the_parse_of_a_file_decides_the_line_endings_usr001_usr002 ... ok
+test preprocessing_expands_copybooks ... ok
+test a_copybook_which_is_a_part_is_no_error_hrlhlhcomp02 ... ok
+test constants_which_micro_focus_defines ... ok
+test grammars_from_a_folder ... ok
+test sources_of_a_class_in_any_order_11_3_2_1 ... ok
+test whole_cobol85_suite ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.86s
+
+pool-run: sccache: Compile requests 112 Cache hits 43 Cache misses 46 Non-cacheable calls 21 

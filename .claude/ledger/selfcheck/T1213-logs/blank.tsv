@@ -1,0 +1,20 @@
+001	MF	P1|3 [0]	P1|3 [0]	P1|3|-- status 0	 [0]	a.cbl:11:12: info: ADD is not ended by END-ADD [SCP001] [0]	10:MOVE 11:ADD 12:PERFORM 13:DISPLAY 14:STOP 16:DISPLAY
+003	MF	6YZ [0]	6YZ [0]	6YZ|-- status 0	 [0]	 [0]	12:MOVE 13:MOVE 15:DISPLAY 16:STOP
+004	MF	D|1 [0]	D|1 [0]	D|1|-- status 0	 [0]	 [0]	9:DISPLAY 11:DISPLAY 12:STOP
+005	MF	3 [0]	3 [0]	3|-- status 0	 [0]	 [0]	9:PERFORM 10:DISPLAY 11:STOP 13:MOVE
+006	MF	2 [0]	2 [0]	2|-- status 0	 [0]	ITEM1.cpy:2:11: info: data item Y is never referenced [DAT010] [0]	10:MOVE 11:DISPLAY 12:STOP
+008	MF	2 [0]	2 [0]	2|-- status 0	 [0]	 [0]	10:MOVE 11:DISPLAY 12:STOP
+009	MF	2 [0]	2 [0]	2|-- status 0	 [0]	 [0]	10:MOVE 11:DISPLAY 12:STOP
+011	MF	P1|3 [0]	P1|3 [0]	P1|3|-- status 0	 [0]	a.cbl:12:12: info: ADD is not ended by END-ADD [SCP001] [0]	11:MOVE 12:ADD 13:PERFORM 14:DISPLAY 15:STOP 17:DISPLAY
+012	MF	2 [0]	2 [0]	2|-- status 0	 [0]	a.cbl:9:9: info: ADD is not ended by END-ADD [SCP001] [0]	9:ADD 10:DISPLAY 11:STOP
+014	MF	D|1 [0]	D|1 [0]	D|1|-- status 0	 [0]	 [0]	6:DISPLAY 8:DISPLAY 9:STOP
+017	MF	D2|2 [0]	D2|2 [0]	D2|2|-- status 0	 [0]	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001] [0]	7:CALL 8:GOBACK 15:DISPLAY 16:DISPLAY 17:GOBACK
+018	MF	DM|DI|I|DJ|J [0]	DM|DI|I|DJ|J [0]	DM|DI|I|DJ|J|-- status 0	 [0]	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001]|a.cbl:8:12: info: CALL is not ended by END-CALL [SCP001] [0]	6:DISPLAY 7:CALL 8:CALL 9:GOBACK 12:DISPLAY 13:DISPLAY 14:GOBACK 18:DISPLAY 19:DISPLAY 20:GOBACK
+020	MF	DI|I|J [0]	DI|I|J [0]	DI|I|J|-- status 0	 [0]	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]|a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001] [0]	6:CALL 7:CALL 8:GOBACK 14:DISPLAY 15:DISPLAY 16:GOBACK 20:DISPLAY 21:GOBACK
+025	MF	9 [0]	9 [0]	-- java refuses, status 1	 [0]	 [0]	9:MOVE 10:MOVE 11:GOBACK 21:MOVE 22:MOVE 23:DISPLAY 24:STOP
+032	MF	a.cbl:6:22: not understood: ( TO|a.cbl:6:12: not supported: MOVE|a.cbl:6:17: not supported: MOVE [1]	a.cbl:6:22: not understood: ( TO|a.cbl:6:12: not supported: MOVE|a.cbl:6:17: not supported: MOVE [1]	-- java refuses, status 1	 [0]	 [0]	6:MOVE 6:MOVE 7:DISPLAY 8:STOP
+016	MF	a.cbl:10:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	a.cbl:10:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	-- java refuses, status 1	 [0]	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001] [0]	6:DISPLAY 7:CALL 8:GOBACK 16:DISPLAY 17:GOBACK
+019	MF	a.cbl:1:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE|a.cbl:19:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	a.cbl:1:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE|a.cbl:19:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	-- java refuses, status 1	 [0]	a.cbl:7:12: info: CALL is not ended by END-CALL [SCP001]|a.cbl:8:12: info: CALL is not ended by END-CALL [SCP001] [0]	7:CALL 8:CALL 9:GOBACK 15:DISPLAY 16:DISPLAY 17:GOBACK 22:DISPLAY 23:GOBACK
+022	MF	DI|DJ [0]	DI|DJ [0]	DI|DJ|-- status 0	 [0]	a.cbl:4:12: info: CALL is not ended by END-CALL [SCP001]|a.cbl:12:12: info: CALL is not ended by END-CALL [SCP001] [0]	4:CALL 5:GOBACK 11:DISPLAY 12:CALL 13:GOBACK 16:DISPLAY 17:GOBACK
+023	MF	a.cbl:12:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	a.cbl:12:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	-- java refuses, status 1	 [0]	a.cbl:9:12: info: CALL is not ended by END-CALL [SCP001] [0]	6:DISPLAY 8:DISPLAY 9:CALL 10:GOBACK 15:DISPLAY 16:GOBACK
+026	MF	a.cbl:17:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	a.cbl:17:8: not supported: debugging lines in a program which follows one WITH DEBUGGING MODE [1]	-- java refuses, status 1	 [0]	 [0]	12:DISPLAY 13:EXIT 20:DISPLAY 21:GOBACK

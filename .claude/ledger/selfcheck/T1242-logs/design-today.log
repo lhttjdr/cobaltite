@@ -1,0 +1,516 @@
+001a MF index
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a MF plain
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a MF inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+001a IBM index
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a IBM plain
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a IBM inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+001a GC index
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a GC plain
+   run 0 001002001 / 0001 / 001006001 / 0002
+   compiled 0 001002001 / 0001 / 001006001 / 0002
+   java 001002001 / 0001 / 001006001 / 0002 / -- status 0
+001a GC inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:68: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+001b MF index
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b MF plain
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b MF inner
+   run 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   compiled REFUSED 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   java -- java refuses, status 1
+001b IBM index
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b IBM plain
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b IBM inner
+   run 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   compiled REFUSED 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   java -- java refuses, status 1
+001b GC index
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b GC plain
+   run 0 0002 / 001005001
+   compiled 0 0002 / 001005001
+   java 0002 / 001005001 / -- status 0
+001b GC inner
+   run 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   compiled REFUSED 1 13:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:67: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot get the resu
+   java -- java refuses, status 1
+002 MF index
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 MF plain
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 MF inner
+   run 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+002 IBM index
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 IBM plain
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 IBM inner
+   run 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+002 GC index
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 GC plain
+   run 0 0002 / 0002 / 0002
+   compiled 0 0002 / 0002 / 0002
+   java 0002 / 0002 / 0002 / -- status 0
+002 GC inner
+   run 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   compiled REFUSED 1 16:10: C (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 16:78: F (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in a
+   java -- java refuses, status 1
+003 MF index
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 MF plain
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 MF inner
+   run 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+003 IBM index
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 IBM plain
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 IBM inner
+   run 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+003 GC index
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 GC plain
+   run 0 p / a
+   compiled 0 p / a
+   java p / a / -- status 0
+003 GC inner
+   run 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 13:9: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer / 13:92: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+004 MF index
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 MF plain
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 MF inner
+   run 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+004 IBM index
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 IBM plain
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 IBM inner
+   run 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+004 GC index
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 GC plain
+   run 0 a
+   compiled 0 a
+   java a / -- status 0
+004 GC inner
+   run 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   compiled REFUSED 1 14:13: T (FUNCTION NUMVAL (P (1:1))) is alphanumeric, but has to be an integer
+   java -- java refuses, status 1
+005a MF 
+   run 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   compiled REFUSED 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   java -- java refuses, status 1
+005a IBM 
+   run 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   compiled REFUSED 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   java -- java refuses, status 1
+005a GC 
+   run 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   compiled REFUSED 1 13:10: T (LENGTH OF P (1:2)) is alphanumeric, so it cannot be used in arithmetic / 13:42: T (FUNCTION LENGTH (P (1:3))) is alphanumeric, so it cannot be used in arithmeti
+   java -- java refuses, status 1
+005b MF index
+   run 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b MF plain
+   run 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b MF inner
+   run 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   compiled REFUSED 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   java -- java refuses, status 1
+005b IBM index
+   run 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b IBM plain
+   run 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b IBM inner
+   run 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   compiled REFUSED 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   java -- java refuses, status 1
+005b GC index
+   run 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:45: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b GC plain
+   run 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:63: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005b GC inner
+   run 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   compiled REFUSED 1 13:10: T (FUNCTION INTEGER (FUNCTION NUMVAL (P (1:1)))) is alphanumeric, so it cannot be used in arithmetic / 13:69: T (FUNCTION ORD (P (1:1)) - 48) is alphanumeric, so i
+   java -- java refuses, status 1
+005c MF 
+   run 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005c IBM 
+   run 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+005c GC 
+   run 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (I (3):1))) is alphanumeric, so it cannot be used in arithmetic
+   java -- java refuses, status 1
+006 MF index
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 MF plain
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 MF inner
+   run 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   compiled REFUSED 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   java -- java refuses, status 1
+006 IBM index
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 IBM plain
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 IBM inner
+   run 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   compiled REFUSED 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   java -- java refuses, status 1
+006 GC index
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 GC plain
+   run 0 121111 / 001002001
+   compiled 0 121111 / 001002001
+   java 121111 / 001002001 / -- status 0
+006 GC inner
+   run 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   compiled REFUSED 1 14:10: D (1 FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 14:64: T OF G (FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be us
+   java -- java refuses, status 1
+007 MF index
+   run 0 001001003
+   compiled 0 001001003
+   java 001001003 / -- status 0
+007 MF plain
+   run 0 001001003
+   compiled 0 001001003
+   java 001001003 / -- status 0
+007 MF inner
+   run 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   compiled REFUSED 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   java -- java refuses, status 1
+007 IBM index
+   run 0 001001003
+   compiled 0 001001003
+   java 001001003 / -- status 0
+007 IBM plain
+   run 1 13:13: not supported: the arithmetic expression J + FUNCTION NUMVAL (Q) as a subscript in this dialect / 13:51: not supported: the arithmetic expression I (1) + FUNCTION 
+   compiled REFUSED 1 13:13: not supported: the arithmetic expression J + FUNCTION NUMVAL (Q) as a subscript in this dialect / 13:51: not supported: the arithmetic expression I (1) + FUNCTION 
+   java -- java refuses, status 1
+007 IBM inner
+   run 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   compiled REFUSED 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   java -- java refuses, status 1
+007 GC index
+   run 0 001001003
+   compiled 0 001001003
+   java 001001003 / -- status 0
+007 GC plain
+   run 0 001001003
+   compiled 0 001001003
+   java 001001003 / -- status 0
+007 GC inner
+   run 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   compiled REFUSED 1 13:10: T (J + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot be used in arithmetic / 13:54: T (I (1) + FUNCTION NUMVAL (P (1:1))) is alphanumeric, so it cannot 
+   java -- java refuses, status 1
+008 MF index
+   run 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   compiled REFUSED 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   java -- java refuses, status 1
+008 MF plain
+   run 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   java -- java refuses, status 1
+008 MF inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   java -- java refuses, status 1
+008 IBM index
+   run 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   compiled REFUSED 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   java -- java refuses, status 1
+008 IBM plain
+   run 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   java -- java refuses, status 1
+008 IBM inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   java -- java refuses, status 1
+008 GC index
+   run 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   compiled REFUSED 1 13:10: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:35: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:60: T (2) (1:2) is al
+   java -- java refuses, status 1
+008 GC plain
+   run 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (Q)) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:53: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:78:
+   java -- java refuses, status 1
+008 GC inner
+   run 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   compiled REFUSED 1 13:10: T (FUNCTION NUMVAL (P (1:1))) (1:2) is alphanumeric, so it cannot be used in arithmetic / 13:59: T (2) (1:2) is alphanumeric, so it cannot be used in arithmetic / 
+   java -- java refuses, status 1
+020 MF index
+   run 0 abcz  abc
+   compiled 0 abcz  abc
+   java abcz  abc / -- status 0
+020 MF plain
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+020 MF inner
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+020c MF index
+   run 0 abcabcabc
+   compiled 0 abcabcabc
+   java abcabcabc / -- status 0
+020c MF plain
+   run 1 20:27: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 20:27: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+020c MF inner
+   run 1 20:27: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:27: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+020g MF index
+   run 0 abcz  abc
+   compiled 0 abcz  abc
+   java abcz  abc / -- status 0
+020g MF plain
+   run 1 20:16: not supported: GX::X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   compiled REFUSED 1 20:16: not supported: GX::X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   java -- java refuses, status 1
+020g MF inner
+   run 1 20:16: not supported: GX::X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare 
+   compiled REFUSED 1 20:16: not supported: GX::X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare 
+   java -- java refuses, status 1
+020j MF index
+   run 0 abcabcz  
+   compiled 0 abcabcz  
+   java abcabcz   / -- status 0
+020j MF plain
+   run 1 20:16: not supported: X (J + FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   compiled REFUSED 1 20:16: not supported: X (J + FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   java -- java refuses, status 1
+020j MF inner
+   run 1 20:16: not supported: X (J + FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare 
+   compiled REFUSED 1 20:16: not supported: X (J + FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare 
+   java -- java refuses, status 1
+020l MF 
+   run 1 20:16: not supported: X (LENGTH OF P (1:2)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the 
+   compiled REFUSED 1 20:16: not supported: X (LENGTH OF P (1:2)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the 
+   java -- java refuses, status 1
+021 MF index
+   run 0 001005001
+   compiled 0 001005001
+   java 001005001 / -- status 0
+021 MF plain
+   run 1 20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+021 MF inner
+   run 1 20:16: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+022 MF index
+   run 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecifie
+   compiled REFUSED 1 20:16: the CALL of S does not fit its call prototype: X (2) has 3 bytes, fewer than the 4 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unspecifie
+   java -- java refuses, status 1
+022 MF plain
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+022 MF inner
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+023 MF index
+   run 1 20:16: the CALL of S does not fit its call prototype: T (2) is not described as the parameter L of its prototype: a numeric parameter needs the same data definition (COBC
+   compiled REFUSED 1 20:16: the CALL of S does not fit its call prototype: T (2) is not described as the parameter L of its prototype: a numeric parameter needs the same data definition (COBC
+   java -- java refuses, status 1
+023 MF plain
+   run 1 20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 20:16: not supported: T (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+023 MF inner
+   run 1 20:16: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: T (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+024 MF index
+   run 1 20:16: the CALL of S does not fit its call prototype: X (2) (1:2) has 2 bytes, fewer than the 3 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unsp
+   compiled REFUSED 1 20:16: the CALL of S does not fit its call prototype: X (2) (1:2) has 2 bytes, fewer than the 3 of the parameter L of its prototype (COBCH1964, HRLHLHDPF602) (UCA030 unsp
+   java -- java refuses, status 1
+024 MF plain
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+024 MF inner
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compar
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:2) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compar
+   java -- java refuses, status 1
+024b MF index
+   run 0 abcz  abc
+   compiled 0 abcz  abc
+   java -- java refuses, status 1
+024b MF plain
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (Q)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+024b MF inner
+   run 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compar
+   compiled REFUSED 1 20:16: not supported: X (FUNCTION NUMVAL (P (1:1))) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compar
+   java -- java refuses, status 1
+025 MF 
+   run 1 20:16: not supported: FUNCTION TRIM (X (1)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the 
+   compiled REFUSED 1 20:16: not supported: FUNCTION TRIM (X (1)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with the 
+   java -- java refuses, status 1
+025b MF 
+   run 1 20:16: not supported: FUNCTION TRIM (X (1)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   compiled REFUSED 1 20:16: not supported: FUNCTION TRIM (X (1)) (1:3) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it wit
+   java -- java refuses, status 1
+026 MF index
+   run 0 001005001
+   compiled 0 001005001
+   java 001005001 / -- status 0
+026 MF plain
+   run 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   compiled REFUSED 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   java -- java refuses, status 1
+026 MF inner
+   run 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   compiled REFUSED 1 20:10: not supported: RETURNING T (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   java -- java refuses, status 1
+027 MF index
+   run 1 20:10: the CALL of S does not fit its call prototype: the item of RETURNING X (2) is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecifie
+   compiled REFUSED 1 20:10: the CALL of S does not fit its call prototype: the item of RETURNING X (2) is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 unspecifie
+   java -- java refuses, status 1
+027 MF plain
+   run 1 20:10: not supported: RETURNING X (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   compiled REFUSED 1 20:10: not supported: RETURNING X (FUNCTION NUMVAL (Q)) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   java -- java refuses, status 1
+027 MF inner
+   run 1 20:10: not supported: RETURNING X (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   compiled REFUSED 1 20:10: not supported: RETURNING X (FUNCTION NUMVAL (P (1:1))) of a CALL of S, which has a call prototype, as the description of the item is not known here
+   java -- java refuses, status 1
+028 MF index
+   run 0 +0000000007
+   compiled 0 +0000000007
+   java +0000000007 / -- status 0
+028 MF plain
+   run 1 21:16: not supported: F (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   compiled REFUSED 1 21:16: not supported: F (FUNCTION NUMVAL (Q)) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it with th
+   java -- java refuses, status 1
+028 MF inner
+   run 1 21:16: not supported: F (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   compiled REFUSED 1 21:16: not supported: F (FUNCTION NUMVAL (P (1:1))) as an argument of CALL of S, which has a call prototype, as what it is described as is not known here, to compare it w
+   java -- java refuses, status 1
+006m MF index
+   run 0 001002001
+   compiled 0 001002001
+   java 001002001 / -- status 0
+006m MF plain
+   run 0 001002001
+   compiled 0 001002001
+   java 001002001 / -- status 0
+006m MF inner
+   run 0 001002001
+   compiled 0 001002001
+   java 001002001 / -- status 0

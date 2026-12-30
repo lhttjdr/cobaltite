@@ -171,3 +171,4 @@
 | SHS | 138, 139 | B302 it |
 | GRF | 135, 136 | B302 it |
 | STR | 287 | B302 it |
+| DBL | 001 to 099 (new table debugging-lines) | T1213 |

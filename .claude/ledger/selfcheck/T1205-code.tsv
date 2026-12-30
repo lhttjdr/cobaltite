@@ -1,20 +1,21 @@
 # T1205 code, points P1 to P9; search terms: display_as, displayed_item, style(, rules.shown, follows_micro_focus, Shown::, display_sign, report_assumed in crates and apps
+claim	What ran is the tree with the control switches in it, off; the commit without them was compiled and tested here only as far as local-run.sh goes; the whole precheck has not run	selfcheck/T1205-logs/runs-before-commit.log selfcheck/T1205-logs/local.log selfcheck/T1205-logs/precheck-text-only.log
 reader	P2: can_show, the one place which refuses, for run, compiled, Java and check --for: UDT078, COMP-X with a sign, COMP-2	crates/cobaltite-ir/src/statements.rs can_show; MDN-024, 045, 050, 053 to 057, 060
 reader	P2: display_as: run, compiled, EXHIBIT and both lists of SEND MAP	crates/cobaltite-runtime/src/moves.rs display_as and its unit test; MDN-030 to 032 (compiled list of SEND MAP: read)
 reader	P2: Java: shown_as_stored has the characters for an included sign at 3.0; COMP-3 as COMPAT never comes out (UDI076 or rules.rs)	crates/cobaltite-java/src/texts.rs shown_as_stored; MDN-068, 059
 reader	P2: all other places which ask Shown or Style go by follows_micro_focus, which has the two new values: literals, functions, TRUNC"ACU" of Java, floating point	crates/cobaltite-ir/src/functions.rs:1109 crates/cobaltite-java/src/places.rs:81 crates/cobaltite-java/src/functions.rs:234 crates/cobaltite-java/src/rules.rs:51 crates/cobaltite-java/src/texts.rs
 reader	P2: `cobaltite rules` read -15 of PROBE45 as digits-and-sign, which no value of Micro Focus is: now the same as the base has	crates/cobaltite-rules/src/probe.rs; crates/cobaltite-rules/tests/probe.rs::how_programs_are_executed
 reader	P5, P9: who tells the note: run, compile, sql, test, and java at the translation; T0377 adds `unsettled`: `assumed` of run.rs gets the programs already, so its line goes in there for all ways	apps/cobaltite-cli/src/run.rs assumed; apps/cobaltite-cli/src/java.rs translated_from; MDN-063 to 066
-valid	P1: every kind of number which ran before: the same output	MDN-006, 016, 026 to 028, 052, 061; selfcheck/T1205-logs/tests.log
-valid	P9: 1, 18 and 38 digits, COMP-6, NUMERIC SIGN, LINKAGE, tables, REDEFINES, group with SIGN LEADING	MDN-003, 007, 008, 013, 014, 017 to 019
-valid	P3, P7: with the directives of the mainframe the other numbers, COMP-3 without a sign, NOVSC2 and DIALECT"MF" after VSC2	MDN-047, 058, 061
-refusal	P3, P7: UDT078: ways out tried as the message and the guide say: MOVE to USAGE DISPLAY and to an edited item, NOVSC2, unguaranteed with SIGN"EBCDIC"	MDN-048, 058, 059; display_numbers.rs::the_guide_on_display_gwe1742953112886
-refusal	UDI076 behind UDT078: SIGN"EBCDIC"	MDN-059
-refusal	COMP-X with a sign: without S, and COMP-5	directive_cases.txt mdn-024-remedy
-refusal	DISPSIGN"ROCKET" before 11.0: the message names COMPAT and SEP, which run at 4.0	MDN-041, 043
-claim	P4: + for zero and above, - below and for a zero with a minus	MDN-001, 010, 012
-claim	P8: unguaranteed is the form of COMPAT	MDN-046, 059
-claim	The guide: each example, the message and the ways out run in the three ways; the texts are the same in en, zh, ja	display_numbers.rs::the_guide_on_display_gwe1742953112886
+valid	P1: every kind of number which ran before: the same output	MDN-006, 016, 026 to 028, 052, 061 ; selfcheck/T1205-logs/runs-before-commit.log
+valid	P9: 1, 18 and 38 digits, COMP-6, NUMERIC SIGN, LINKAGE, tables, REDEFINES, group with SIGN LEADING	MDN-003, 007, 008, 013, 014, 017 to 019 ; selfcheck/T1205-logs/runs-before-commit.log
+valid	P3, P7: with the directives of the mainframe the other numbers, COMP-3 without a sign, NOVSC2 and DIALECT"MF" after VSC2	MDN-047, 058, 061 ; selfcheck/T1205-logs/runs-before-commit.log
+refusal	P3, P7: UDT078: ways out tried as the message and the guide say: MOVE to USAGE DISPLAY and to an edited item, NOVSC2, unguaranteed with SIGN"EBCDIC"	MDN-048, 058, 059; display_numbers.rs::the_guide_on_display_gwe1742953112886 ; selfcheck/T1205-logs/runs-before-commit.log
+refusal	UDI076 behind UDT078: SIGN"EBCDIC"	MDN-059 ; selfcheck/T1205-logs/runs-before-commit.log
+refusal	COMP-X with a sign: without S, and COMP-5	directive_cases.txt mdn-024-remedy ; selfcheck/T1205-logs/runs-before-commit.log
+refusal	DISPSIGN"ROCKET" before 11.0: the message names COMPAT and SEP, which run at 4.0	MDN-041, 043 ; selfcheck/T1205-logs/runs-before-commit.log
+claim	P4: + for zero and above, - below and for a zero with a minus	MDN-001, 010, 012 ; selfcheck/T1205-logs/runs-before-commit.log
+claim	P8: unguaranteed is the form of COMPAT	MDN-046, 059 ; selfcheck/T1205-logs/runs-before-commit.log
+claim	The guide: each example, the message and the ways out run in the three ways; the texts are the same in en, zh, ja	display_numbers.rs::the_guide_on_display_gwe1742953112886 ; selfcheck/T1205-logs/runs-before-commit.log
 when	P1: DISPSIGN: a dialect and its release; ROCKET 11.0; as stored: a dialect at 3.0; UDT078: a dialect before 4.0 or one of the seven	crates/cobaltite-rules/src/options.rs dispsign_guid_d16c5a95, directives_of_the_mainframe_and_signs_kb_2315_hrcdrhcdir76_hrcdrhcdir4y_hrcdrhcdir8n
 told	Old statements searched (COMP-X, SIGN LEADING, COMP-3 with DISPLAY, "Before 4.0", "not known"): semantic-rules, option-effects, execution, README of compatibility, directives, numbers, other-results, java.md, unspecified-behaviour in en, zh, ja; inventory; MF-run.toml; row MLF-004 and its test, which needed a rule file	git diff --stat docs design
 question	P6: a guide page about a changed result has a table with old and new	docs/using/numbers.md#release-30-with-a-dialect-of-the-mainframe; docs/using/other-results.md
@@ -23,3 +24,4 @@ control	One build with 14 switches (MUT), each condition dropped alone; the test
 control	Switches 1 and 5 first named a test which stayed green (mdn-010 has no directive; the list of MF has NOVSC2 but no NOMVS): named anew, and the case mdn-058-dialect-mf-mvs added	selfcheck/T1205-logs/controls.log
 control	As stored only for an included sign: with a separate one the characters are the same, so no program tells it	crates/cobaltite-runtime/src/moves.rs unit test
 question	Is each case expected by the rule and not by the output: MDN-003 had the characters q05 for -5; q is 1 with a minus (MDN-068: p05), so the input was corrected, not the result	design/cases/mf-display-numbers.tsv
+claim	No program which ran before has another result: of 48378 programs 727 changed, all of them refused before (483 run now, 141 of these end with status 3, 244 are refused for another reason)	selfcheck/T1205-logs/runs-before-commit.log
