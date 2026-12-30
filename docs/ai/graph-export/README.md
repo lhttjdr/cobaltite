@@ -629,7 +629,7 @@ How the edges are made:
     - within one statement which changes N the order is known only for the receivers of MOVE, SET, INITIALIZE and arithmetic, and for what is sent once; not with CORRESPONDING, and not for the other operands;
     - for GLOBAL and EXTERNAL items the order of the statements is not looked at: each change of N in the file counts for each write and read;
     - where ways meet, as behind an IF or in a loop, and with several such numbers in one record.
-    - a record with SYNCHRONIZED, an assumed-size or binary item, or an unknown layout: the room of a moved item is not computed and stays ANYWHERE, so a write before the table still reaches an item behind it; a REDEFINES adds no storage and starts at the item it redefines, so the room is computed.
+    - a record with SYNCHRONIZED, an assumed-size item, an item with `USAGE BIT`, or an unknown layout: a SYNCHRONIZED, assumed-size, USAGE BIT or unknown-layout item loses its least place and so does what follows in its group, so the room of a moved item behind it stays ANYWHERE and a write before the table still reaches it; items before it and a group containing it keep their computed room. A REDEFINES starts at the item it redefines, and if it is longer it extends what follows, so the room is computed.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
     others can be ones which the item does not count, and keep what they have.
   - Not for a group passed BY REFERENCE: the called program has a description of its own.
