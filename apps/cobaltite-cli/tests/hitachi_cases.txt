@@ -1556,6 +1556,323 @@ stop run.
 AB  ., 2
   12
  345
+=== HIT-047 a number without a sign (ISO/IEC FCD 1989:2001, p. 442, rule 1; 3021-3-605-60, p. 107; 3021-3-602-50, p. 674)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+display a
+stop run.
+--- out
+--- told m.cbl:8:9: 
+--- told there is no rule for run.display-numbers, and A is a number (URR070 unspecified.run.display-numbers-hi
+--- told --unspecified URR070=
+=== HIT-048a in a table (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic 9(3) occurs 2 value 3.
+procedure division.
+display 'not reached'
+display a(2)
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-048b qualified (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic 9(3) value 3.
+procedure division.
+display 'not reached'
+display a of g
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-048c UPON a device (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 3.
+procedure division.
+display 'not reached'
+display a upon sysout
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-048d COMP-3 (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value 3.
+procedure division.
+display 'not reached'
+display a
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-048e with P (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3)pp value 300.
+procedure division.
+display 'not reached'
+display a
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-048f RETURN-CODE (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9.
+procedure division.
+display 'not reached'
+display return-code
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and RETURN-CODE is a number (URR070
+=== HIT-049a accepted: the digits of a number without a sign
+--- status 0 run yes compiled yes java read
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display a
+display a
+stop run.
+--- out
+033
+033
+--- told URR070
+=== HIT-049b accepted: the sign in front, or behind with SIGN TRAILING SEPARATE (3021-3-605-60, p. 541)
+--- status 0 run yes compiled yes java no
+--- unguaranteed URR070
+--- not yet (java) by the rule run.display-numbers = "sign-in-front"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+01 b pic s9(3) value 12.
+01 t pic s9(3) sign trailing separate value -12.
+procedure division.
+display a ' ' b ' ' t
+stop run.
+--- out
+-012 +012 012-
+--- told URR070
+=== HIT-050a FUNCTION LENGTH (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(10).
+procedure division.
+display 'not reached'
+display function length(x)
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and function length(x) is a number (URR070
+=== HIT-050b LENGTH OF (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(10).
+procedure division.
+display 'not reached'
+display length of x
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and length of x is a number (URR070
+=== HIT-050c a numeric literal (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+display 5
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and 5 is a number (URR070
+=== HIT-050d the same, accepted
+--- status 0 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(10).
+procedure division.
+display function length(x)
+display length of x
+display 5
+stop run.
+--- out
+10
+10
+5
+--- told URR070
+=== HIT-051a a literal with a sign (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+display -5
+stop run.
+--- out
+--- told not supported: DISPLAY of a numeric literal with a sign or decimals, as no page tells what is shown: write it in quotation marks
+=== HIT-051b a literal with decimals, also where the display of numbers is accepted (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+display 1.5
+stop run.
+--- out
+--- told not supported: DISPLAY of a numeric literal with a sign or decimals, as no page tells what is shown: write it in quotation marks
+=== HIT-052 texts, an edited item, a group with a number in it and a function of characters (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic z9.
+01 g.
+05 t pic x(2) value 'AB'.
+05 n pic 9(3) value 7.
+procedure division.
+move 5 to e
+display '-5' display e display g display function upper-case('ab')
+stop run.
+--- out
+-5
+ 5
+AB007
+AB
+--- silent URR070
+=== HIT-053 MAX of numbers (ISO/IEC FCD 1989:2001, p. 442, rule 1)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+display function max(a 3)
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and function max(a 3) is a number (URR070
+--- silent IBM and Micro Focus
+=== HIT-053b the same, accepted: the function is not done yet
+--- status 1 run yes compiled yes java yes
+--- unguaranteed URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+display function max(a 3)
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it has a function
+=== HIT-054 the way to show a number: an edited item (ISO/IEC FCD 1989:2001, p. 330, table 9)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(2) value -7.
+01 e pic -99.
+procedure division.
+move a to e
+display e
+stop run.
+--- out
+-07
+=== HIT-055a a number without a sign in RM/COBOL (RM/COBOL Language Reference Manual, second edition, pp. 301 and 306)
+--- status 0 run yes compiled yes java read
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display a
+stop run.
+--- out
+033
+=== HIT-055b a number with a sign in RM/COBOL, as before
+--- status 1 run yes compiled yes java yes
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value 33.
+procedure division.
+display 'not reached'
+display a
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+--- silent URR070
 === HIT-056 STOP with a literal (3021-3-602-50, p. 225)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -1569,6 +1886,51 @@ display 'on'
 stop run.
 --- out
 --- told there is no rule for run.stop-with-text (3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN)
+=== HIT-057 zero with a minus sign, accepted (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java no
+--- unguaranteed URR070
+--- not yet (java) by the rule run.display-numbers = "sign-in-front"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 a pic s9(4).
+procedure division.
+move b to a
+display a
+stop run.
+--- out
+-0000
+=== HIT-058a STOP with an item: not done in this dialect
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+stop a
+stop run.
+--- out
+--- told not supported
+=== HIT-058b EXHIBIT NAMED: not done in this dialect
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+exhibit named a
+stop run.
+--- out
+--- told not supported
 === HIT-059a a negative number with SIGN LEADING (SORT manual NTSO0086)
 --- status 0 run yes compiled yes java yes
 --- source

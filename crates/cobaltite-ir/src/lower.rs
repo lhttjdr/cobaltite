@@ -55,6 +55,16 @@ impl Unknown {
         self.keys.contains(&key)
     }
 
+    /// Whether the rule `key` is a point of the registry for this dialect, whatever was decided.
+    pub(crate) fn has_point(&self, key: &str) -> bool {
+        self.scope.is_some_and(|s| cobaltite_rules::point_of(s, key).is_some())
+    }
+
+    /// Whether it is one which the resolver refused.
+    pub(crate) fn is_refused(&self, key: &str) -> bool {
+        self.refused.iter().any(|(k, _)| *k == key)
+    }
+
     /// Why what depends on the rule `key` is refused, if it is not known.
     pub(crate) fn without_rule(&self, key: &str) -> Option<String> {
         self.lacks(key).then(|| self.told(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.name)))
@@ -1387,9 +1397,9 @@ impl<'a> Lowerer<'a> {
     /// Why an expression which raises to a power needs the rule `run.arithmetic`. RM/COBOL has a point for it, as it only guarantees
     /// digits (User's Guide, second edition, p. 448).
     pub(crate) fn why_power(&self) -> &'static str {
-        match self.unknown.scope.and_then(|s| cobaltite_rules::point_of(s, "run.arithmetic")) {
-            Some(_) => "it raises to a power, of which 18 digits are guaranteed",
-            None => "it raises to a power",
+        match self.unknown.has_point("run.arithmetic") {
+            true => "it raises to a power, of which 18 digits are guaranteed",
+            false => "it raises to a power",
         }
     }
 

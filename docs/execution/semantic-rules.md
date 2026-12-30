@@ -993,6 +993,8 @@ refused with its name, the page and what to write instead.
   - In a run with programs of two dialects the rule is that of the program with the statement.
 - `string-operands = "no-parts-of-target"`: as `"no-parts"`, but `UNSTRING` can take a part of an item apart, as
   `UNSTRING S(4:)`; the target of `STRING` still has no reference modification (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+- `display-numbers` has no value: what `DISPLAY` shows of a number is the point
+  [URR070](../unspecified-behaviour.md#registered-points).
 - `files.write-without-advancing` and `files.lines-of-page`: only `ADVANCING`, `LINAGE` and `END-OF-PAGE` depend on them, so a
   rule file without them runs all other programs.
 

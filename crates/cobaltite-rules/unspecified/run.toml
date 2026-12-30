@@ -250,6 +250,18 @@ values = ["actual-length"]
 value = "actual-length"
 why = "as many occurrences as the number says before the statement, as for a sender (HRLHLHPDF40F), and as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210)"
 
+[URR070]
+name = "unspecified.run.display-numbers-hi"
+class = "unknown"
+scope = "HI"
+what = "what DISPLAY shows of a number (run.display-numbers) for Hitachi COBOL2002, also of one without a sign and of zero with a minus sign; an item with SIGN TRAILING SEPARATE shows its sign behind"
+searched = "docs/evidence/README.md#hitachi-data-in-files: ISO/IEC FCD 1989:2001, p. 442, rule 1 (the conversion is defined by the implementor); 3021-3-605-60, p. 107, and 3021-3-602-50, p. 674 (examples with a sign before items without one), and p. 837 (the display of zero with a sign can differ); no page has the rule, and no published output was found"
+values = ["sign-in-front", "readable", "digits-and-sign", "as-stored"]
+
+[URR070.unguaranteed]
+value = "sign-in-front"
+why = "as LEADING SEPARATE, 3021-3-605-60, p. 541, and the digits alone of a number without a sign"
+
 # Asked where the statement stores the number, and only where the program looks at the bytes of the item (`looked_at.rs` of
 # cobaltite-ir): as a number the zero is the same.
 [URR071]

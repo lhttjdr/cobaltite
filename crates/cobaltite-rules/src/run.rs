@@ -889,6 +889,9 @@ pub const POINTS: &[(&str, &str, &str)] = &[
     // whether the case of a name counts for CALL (UG p. 240; LRM p. 21).
     ("RM", "run.arithmetic", "URR041"),
     ("RM", "run.program-names", "URR042"),
+    // HITACHI-run.toml: no page tells what DISPLAY shows of a number, also of one without a sign (3021-3-602-50, p. 674;
+    // 3021-3-605-60, p. 107; ISO/IEC FCD 1989:2001, p. 442).
+    ("HI", "run.display-numbers", "URR070"),
 ];
 
 /// Why a rule which the rules of a dialect leave without a value has none, for the message: its manual tells the behaviour, or

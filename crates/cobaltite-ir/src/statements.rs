@@ -1677,10 +1677,19 @@ impl Lowerer<'_> {
         }
         match self.value(node)? {
             Value::Operand(o) => {
+                // The length of something.
+                if let Operand::Number(..) = &o {
+                    self.can_show_number(&text_of(node), node)?;
+                }
                 self.can_show(&o, node)?;
                 Ok(self.shown(o))
             }
             Value::Address(a) => self.displayed_address(a, node),
+            // MAX of numbers and the like, for a dialect in which no page tells what is shown of a number.
+            Value::Expression(_) if self.unknown.has_point("run.display-numbers") && !self.knows("run.arithmetic") => {
+                self.can_show_number(&text_of(node), node)?;
+                Err(self.unknown_rule("run.arithmetic", "it has a function", node))
+            }
             // Its Language Reference only has those with characters there.
             Value::Expression(_) if !self.rules.is_exact() => {
                 error(node, "not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus")
@@ -1748,7 +1757,9 @@ impl Lowerer<'_> {
         // Without the rule only a zoned number without a sign and without P is shown. Its bytes are its digits,
         // which DISPLAY of RM/COBOL shows as they are (LRM pp. 301, 306), and so does the value which the run
         // has without the rule, `micro-focus` (`SELDOM_NEEDED`); `readable` would put in a decimal point.
+        // Not where the rule is a point: no page of Hitachi tells what is shown of any number (URR070).
         if let Kind::Number(n) = &*place.kind {
+            self.can_show_number(&place.name, node)?;
             if !self.knows("run.display-numbers") && !(matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale >= 0) {
                 let why = format!("{} is a number which has a sign, is not of USAGE DISPLAY or has P in its picture", place.name);
                 return Err(self.unknown_rule("run.display-numbers", &why, node));
@@ -1814,6 +1825,15 @@ impl Lowerer<'_> {
             ),
             Kind::Number(Number { repr: Repr::Native { .. }, .. }) => self.needs("run.display-comp-5", node),
             _ => Ok(()),
+        }
+    }
+
+    /// The same for a number which is no item, or an item of any description: refused where `run.display-numbers` is a point which the
+    /// policy refuses.
+    pub(crate) fn can_show_number(&self, what: &str, node: &Tree) -> Result<()> {
+        match self.unknown.is_refused("run.display-numbers") {
+            true => Err(self.unknown_rule("run.display-numbers", &format!("{what} is a number"), node)),
+            false => Ok(()),
         }
     }
 
