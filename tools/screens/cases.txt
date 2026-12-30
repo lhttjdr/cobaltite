@@ -1761,3 +1761,15 @@
 @keys abc{Home}|{Insert}Z|{Enter}
 @data 01 A PIC X(5). 01 B PIC X(5).
 @screen 01 S. 05 LINE 1 COL 1 PIC X(5) TO A. 05 LINE 2 COL 1 PIC X(5) TO B.
+## w02a
+@code ACCEPT A AT 0101. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{CtrlHome}Z|{Enter}
+@data 01 A PIC X(5).
+## w02b
+@code ACCEPT A AT 0101. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{CtrlEnd}Z|{Enter}
+@data 01 A PIC X(5).
+## w02c
+@code ACCEPT A AT 0101. DISPLAY '[' A ']' UPON SYSERR.
+@keys ab|{CtrlT}Z|{Enter}
+@data 01 A PIC X(5).

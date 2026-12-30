@@ -395,7 +395,7 @@ fn unit_and_new_start_uiadis() {
 fn keys_passed_over_give_no_time_bkciciadiss042_uiadis() {
     let data = format!("01 A PIC X(5).\n{AF}");
     let accept = |keys: Typed| run("", &data, &format!("{} ACCEPT A AT 0101 WITH TIME-OUT AFTER 10 {ENDS}.", set(15, 1)), keys);
-    let ran = accept([text(3000, "x"), vec![(6000, PASSED_OVER), (8000, PASSED_OVER)]].concat());
+    let ran = accept([text(3000, "x"), vec![(6000, PASSED_OVER), (8000, Key::Unused)]].concat());
     assert_eq!((ran.result, ran.lines.last().map(String::as_str), ran.time, ran.clock.bells), (Ok(0), Some("EXCEPTION"), 13_000, 0));
     let limits: Vec<u128> = ran.clock.limits.iter().map(|l| l.as_millis()).collect();
     assert_eq!(limits, [10_000, 10_000, 7000, 5000]);

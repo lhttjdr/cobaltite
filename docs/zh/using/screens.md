@@ -82,6 +82,8 @@ keys = ["ab"]
 | End | 依次为行的最后一个字符、字段的最后一个字符、最后一个字段的开头 |
 | Up、Down | 上方或下方最近的、同一列位于字段中的行，也包括多行字段中的行 |
 | Left、Right | 越过小数点和插入的字符；输入最后一个位置之后，Left 移到倒数第二个字符 |
+| Clear to end、Clear field（Ctrl+Z、Ctrl+X） | 在多行字段中只清除光标所在的行，不清除其后的行；输入最后一个位置之后，Clear to end 清除最后一个字符 |
+| 被拒绝的 Enter | 带 `FULL` 时，光标在文本中停留不动，在编辑数中移到小数点；带 `REQUIRED` 时移到开头 |
 | Undo | 字段或其中的一行恢复为光标进入时的内容，而不是最初的内容 |
 
 带有 `PROMPT` 时（屏幕节的每一项都有），对按键来说文本在已输入内容的末尾结束：在那里按 Right 会移到下一个字段（HRLHLHPDF50N）。
@@ -106,14 +108,19 @@ keys = ["ab"]
 | `ZZ9` | `123{Left}9{Enter}` | `129` | `193` |
 | `X(5)` | `abcde{Left}Z{Enter}` | `abcdZ` | `abcZe` |
 | 带 `FULL` 的 `ZZ9.99` | `1{Enter}23{Enter}` | 不被接受：Enter 把光标移到了第一位数字 | `123.00` |
+| 带 `FULL` 的 `X(5)` | `ab{Enter}cde{Enter}` | 不被接受：Enter 把光标移到了开头 | `abcde` |
+| `X(5)` | `abcde{ClearToEnd}{Enter}` | `abcde` | `abcd` |
+| `9(5)` | `12345{ClearToEnd}{Enter}` | `12345` | `12340` |
 
 怎么办：检查描述中含有这些键的 `keys`，需要原来的结果时加以修改，例如从字段中间移到前一个字段时写 `{BackTab}{BackTab}`。
 
-在数中输入小数点之前的数字之后，`CURSOR` 得到小数点所在的列，而不是其后一列。在终端上，Ctrl+Home 和 Ctrl+End 不再等同于 Home 和 End，GnuCOBOL 也是如此：它们不起作用。
+在数中输入小数点之前的数字之后，`CURSOR` 得到小数点所在的列，而不是其后一列。如果 `ACCEPT` 之前 `CURSOR` 指向数的小数点，或指向被抑制的数字而小数点之前的数字全被抑制（例如值为零的 `ZZZ.99`），输入的内容落在小数点之后（BKCICIADISS018）；没有 `CURSOR` 时落在小数点之前。
+
+在终端上，Ctrl+Home 和 Ctrl+End 不再等同于 Home 和 End。在 Micro Focus 中它们不起作用。在 GnuCOBOL 中，它们和 Ctrl+T 会响铃，与 cobc 3.2 相同。
 
 ### 警告 `USC053` 和 `USC054`
 
-没有页面说明在带 `PROMPT` 且部分填写的字段中，光标是在最后一个字符上还是在其后（`USC053`），也没有页面说明 Undo 之后光标在哪里（`USC054`）。Cobaltite 把光标放在文本之后，以便继续输入；Undo 之后放在它进入字段的位置。如果从这样的位置按了键，运行会在结束时提示一次：
+没有页面说明在带 `PROMPT` 且部分填写的字段中，光标是在最后一个字符上还是在其后（`USC053`），也没有页面说明 Undo 之后光标在哪里（`USC054`）。Cobaltite 把光标放在文本之后，以便继续输入；Undo 之后放在它进入字段的位置。如果从这样的位置按了键，运行会在结束时提示一次。End 会到达这样的位置；Left、Right、Tab、Up 和 Down 停在文本之后，或越过字段中的空行时，也是如此：
 
 ```cobol
        identification division.

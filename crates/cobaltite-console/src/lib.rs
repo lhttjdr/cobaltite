@@ -168,8 +168,8 @@ fn first_key(limit: Duration, mut poll: impl FnMut(Duration) -> io::Result<bool>
 
 /// Which key of a terminal is which key, for all dialects and systems: what Insert and Ctrl+T do differs, see `key_here` of
 /// `cobaltite_description::screens`. Ctrl+Home and Ctrl+End are not Home and End: with Micro Focus they are Clear screen and Clear to end of
-/// screen (Adis keys 22 and 21, BKCICIADISS042), which are not there yet, and in cobc 3.2 they do nothing. The numbers of function keys are
-/// those of Micro Focus.
+/// screen (Adis keys 22 and 21, BKCICIADISS042), which are not there yet, and in cobc 3.2 they only ring the bell. The numbers of function keys
+/// are those of Micro Focus.
 fn key_of(k: &KeyEvent) -> Option<Key> {
     let (has_control, has_alt) = (k.modifiers.contains(KeyModifiers::CONTROL), k.modifiers.contains(KeyModifiers::ALT));
     let has_shift = k.modifiers.contains(KeyModifiers::SHIFT);
@@ -194,8 +194,9 @@ fn key_of(k: &KeyEvent) -> Option<Key> {
         KeyCode::Right => Key::Right,
         KeyCode::Up => Key::Up,
         KeyCode::Down => Key::Down,
-        KeyCode::Home if !has_control => Key::Home,
-        KeyCode::End if !has_control => Key::End,
+        KeyCode::Home | KeyCode::End if has_control => Key::Unused,
+        KeyCode::Home => Key::Home,
+        KeyCode::End => Key::End,
         KeyCode::Backspace => Key::Backspace,
         KeyCode::Delete => Key::Delete,
         KeyCode::Insert => Key::Insert,
@@ -224,8 +225,7 @@ mod tests {
         assert_eq!(of(KeyCode::Char('@'), KeyModifiers::CONTROL | KeyModifiers::ALT), Some(Key::Character('@')));
     }
 
-    /// The keys which go from field to field, bring back and clear (BKCICIADISS042), and those which are none: Ctrl+Home and Ctrl+End, which
-    /// were taken for Home and End, and the keystrokes of functions which are not there yet or are Undefined, on Windows (BKCICIADISS042)
+    /// The keys which go from field to field, bring back and clear (BKCICIADISS042), and those which are none: Ctrl+Home and Ctrl+End, and the keystrokes of functions which are not there yet or are Undefined, on Windows (BKCICIADISS042)
     /// and on UNIX (uiadis of Server Express 4.0 SP2).
     #[test]
     fn keys_of_adis_bkciciadiss042_uiadis() {
@@ -244,7 +244,7 @@ mod tests {
         for c in 'a'..='z' {
             assert_eq!(of(KeyCode::Char(c), control), with_control.iter().find(|w| w.0 == c).map(|w| w.1), "Ctrl+{c}");
         }
-        assert_eq!((of(KeyCode::Home, control), of(KeyCode::End, control)), (None, None));
+        assert_eq!((of(KeyCode::Home, control), of(KeyCode::End, control)), (Some(Key::Unused), Some(Key::Unused)));
         // Without Ctrl it is a character, and with AltGr too.
         assert_eq!((of(KeyCode::Char('t'), none), of(KeyCode::Char('t'), control | KeyModifiers::ALT)), (Some(Key::Character('t')), Some(Key::Character('t'))));
     }

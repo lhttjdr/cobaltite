@@ -118,7 +118,9 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 ## GnuCOBOL 的屏幕
 
-在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 413 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：287 个相同，117 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 400 多个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：大多数相同，少数依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
+
+- 在终端上，Ctrl+Home、Ctrl+End 和 Ctrl+T 只响铃，不做别的，与 cobc 3.2 相同（用例 `w01a` 到 `w02c`）。在每个系统上切换插入模式的键都是 Insert。
 
 支持的有：
 

@@ -3,8 +3,8 @@
 //!
 //! A program starts with `=== <id of its first row> <name>` and the dialect; `accept` tells `three_ways` that it needs keys. It is followed by its
 //! rows, `--- <id> | <keys> | <expected>`: the value for `keys` of the description of the
-//! input, and what the last screen has between `X=[` and `]` for each `X=…`, without the spaces at the end. `W=USC053` is the warning, once and no
-//! other one; without it there is none. `STOPS=USC053` is a run which ends at that point, before anything is put into an item. A fourth part is
+//! input, and what the last screen has between `X=[` and `]` for each `X=…`, without the spaces at the end. `S=1,4` is the cursor before any key.
+//! `W=USC053,USC054` are the warnings, one for each and no other one, `USC053*2` for a point reached twice; without it there is none. `STOPS=USC053` is a run which ends at that point, before anything is put into an item. A fourth part is
 //! for `--unspecified`.
 
 use std::collections::BTreeMap;
@@ -34,7 +34,7 @@ impl Case {
 
     /// The items with what they have, without the warning, the point and CURSOR.
     fn items(&self) -> Vec<(&'static str, &'static str)> {
-        self.expected.iter().filter(|(n, _)| !["W", "STOPS", "C"].contains(n)).copied().collect()
+        self.expected.iter().filter(|(n, _)| !["W", "STOPS", "C", "S"].contains(n)).copied().collect()
     }
 }
 
@@ -89,14 +89,21 @@ fn fault(case: &Case, o: &Output) -> Option<String> {
         return Some("did not end well".into());
     }
     let has: BTreeMap<&str, &str> = last.lines().filter_map(|l| l.trim_start().split_once("=[")).map(|(n, v)| (n, v.trim_end_matches(']').trim_end())).collect();
-    for (name, value) in case.expected.iter().filter(|(n, _)| *n != "W") {
+    if let Some(start) = case.of("S").filter(|s| !out.starts_with(&format!("--- screen for ACCEPT 1, cursor at {s} ---\n"))) {
+        return Some(format!("does not start with the cursor at {start}"));
+    }
+    for (name, value) in case.expected.iter().filter(|(n, _)| !["W", "S"].contains(n)) {
         if has.get(name) != Some(&value.trim_end()) {
             return Some(format!("{name} has {:?}, and has to have {value:?}", has.get(name)));
         }
     }
-    let (warnings, point) = (warnings(o), case.of("W"));
-    let is_right = warnings.len() == usize::from(point.is_some()) && point.is_none_or(|p| warnings[0].starts_with(&format!("warning: {p} unspecified.screens.")));
-    (!is_right).then(|| format!("warns {warnings:?}, and has to warn {point:?}"))
+    let (warnings, points) = (warnings(o), case.of("W").map_or(Vec::new(), |w| w.split(',').collect()));
+    let is_of = |line: &str, point: &str| {
+        let (code, times) = point.split_once('*').map_or((point, None), |(c, n)| (c, Some(n)));
+        line.starts_with(&format!("warning: {code} unspecified.screens.")) && times.is_none_or(|n| line.ends_with(&format!(" (reached {n} times)")))
+    };
+    let is_right = warnings.len() == points.len() && warnings.iter().zip(&points).all(|(line, point)| is_of(line, point));
+    (!is_right).then(|| format!("warns {warnings:?}, and has to warn {points:?}"))
 }
 
 /// All rows with a program, by their ids (BKCICIADISS043, HRLHLHPDF50N, HRLHLHPDF50D, HRLHLHPDF50O of Enterprise Developer 7.0; uiadis of Server
@@ -121,7 +128,7 @@ fn screen_cases() {
         language.extend(level.iter().flat_map(|l| ["--unspecified", *l]));
         let mut wrong = Vec::new();
         let first = &rows[0].id;
-        // Java has no screen, and the keys are known only when the program runs, so neither check nor the graph tells anything of them.
+        // Java has no screen, and the keys are known only when the program runs, so neither check, lint nor the graph tells anything of them.
         let java = cobaltite(&here, &[&["java"][..], &language, &["-o", "j", "p.cbl"]].concat());
         if java.status.success() || !text(&java.stderr).contains("not supported in Java: ACCEPT on the screen") {
             wrong.push(format!("{first}, java: {}", told(&java)));
@@ -130,7 +137,7 @@ fn screen_cases() {
         fs::create_dir_all(&graph).unwrap();
         fs::write(graph.join("p.cbl"), source).unwrap();
         fs::write(graph.join("cobaltite.toml"), "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
-        for (folder, command) in [(&here, [&["check"][..], &language, &["p.cbl"]].concat()), (&graph, vec!["analyze", "--project", ".", "-o", "out"])] {
+        for (folder, command) in [(&here, [&["check"][..], &language, &["p.cbl"]].concat()), (&graph, vec!["lint", "--project", ".", "p.cbl"]), (&graph, vec!["analyze", "--project", ".", "-o", "out"])] {
             let o = cobaltite(folder, &command);
             if !o.status.success() || told(&o).contains("unspecified.screens.") {
                 wrong.push(format!("{first}, {command:?}: {}", told(&o)));
@@ -181,7 +188,7 @@ fn the_table_has_the_cases() {
         }
         assert_eq!(row[2].contains("one warning with USC05"), case.of("W").is_some() && !row[1].starts_with("SCR-"), "{}: {}", case.id, row[2]);
     }
-    // Those of all programs together: check and the graph, Java, and the name of Insert in a description.
+    // Those of all programs together: check, lint and the graph, Java, and the name of Insert in a description.
     let of_all = ["SCR-156", "SCR-157", "SCR-184"];
     let named: Vec<&str> = rows.values().filter(|r| r[7].split("; ").any(|t| t == TEST)).map(|r| r[0]).collect();
     let without: Vec<&str> = named.into_iter().filter(|id| !cases.iter().any(|c| c.id == *id)).collect();
@@ -234,6 +241,33 @@ fn what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc() {
     fs::remove_dir_all(&here).unwrap();
 }
 
+/// `run --json` lists both points of one run with their level and how often each was reached; with `refuse` the run ends with the code of the first
+/// one as `failure.id` (docs/using/json.md; HRLHLHPDF50N of Enterprise Developer 7.0).
+#[test]
+fn points_in_the_document_of_run_hrlhlhpdf50n() {
+    let (here, cases) = (folder("json"), cases());
+    let document = |id: &str, level: &[&str]| {
+        let case = cases.iter().find(|c| c.id == id).unwrap();
+        fs::write(here.join("p.cbl"), case.source).unwrap();
+        fs::write(here.join("keys.toml"), format!("format = 1\nkeys = ['{}']\n", case.keys)).unwrap();
+        let o = cobaltite(&here, &[&["run", "--json", "--dialect", "MF", "--format", "free", "--input", "keys.toml"][..], level, &["p.cbl"]].concat());
+        serde_json::from_slice::<serde_json::Value>(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", told(&o)))
+    };
+    let listed = |d: &serde_json::Value| {
+        let of = |p: &serde_json::Value| format!("{} {} {} {}", p["id"].as_str().unwrap(), p["name"].as_str().unwrap(), p["level"].as_str().unwrap(), p["count"]);
+        d["unspecified"].as_array().unwrap().iter().map(of).collect::<Vec<_>>()
+    };
+    let (end, undo) = ("USC053 unspecified.screens.end-with-prompt unguaranteed", "USC054 unspecified.screens.cursor-after-undo unguaranteed");
+    let both = document("SCR-204", &[]);
+    assert_eq!((listed(&both), &both["failure"]), (vec![format!("{end} 1"), format!("{undo} 1")], &serde_json::Value::Null), "{both}");
+    assert_eq!(listed(&document("SCR-205", &[])), [format!("{end} 2")]);
+    for (level, code, before) in [("refuse", "USC053", vec![]), ("USC053=refuse", "USC053", vec![]), ("USC054=refuse", "USC054", vec![format!("{end} 1")])] {
+        let d = document("SCR-204", &["--unspecified", level]);
+        assert_eq!((d["failure"]["id"].as_str(), listed(&d)), (Some(code), before), "{d}");
+    }
+    fs::remove_dir_all(&here).unwrap();
+}
+
 /// The guide in each language: its program does what the text says, its message is that of the run, its setting stops it with the text quoted, and
 /// each row of its table is one which `screen_cases` runs.
 #[test]
@@ -244,7 +278,7 @@ fn the_guide_of_the_keys_hrlhlhpdf50n() {
         let page = fs::read_to_string(root.join(guide)).unwrap().replace("\r\n", "\n");
         let part = &page[page.find("| `G` | `abc{Down}xy{Enter}`").unwrap_or_else(|| panic!("{guide}: no table"))..];
         let rows: Vec<Vec<&str>> = part.lines().take_while(|l| l.starts_with('|')).map(|l| l.trim_matches('|').split(" | ").map(str::trim).collect()).collect();
-        assert_eq!(rows.len(), 14, "{guide}");
+        assert_eq!(rows.len(), 17, "{guide}");
         for row in rows {
             let keys = row[1].trim_matches('`');
             let now = |c: &Case| {
@@ -254,7 +288,7 @@ fn the_guide_of_the_keys_hrlhlhpdf50n() {
                     (_, 1) => row[3].starts_with(&format!("`{value}`")),
                     _ => row[3].contains(&format!("{name} `{value}`")),
                 });
-                values && c.of("W").map_or(!row[3].contains("USC"), |w| row[3].contains(&format!("`{w}`")))
+                values && c.level.is_none() && c.of("W").map_or(!row[3].contains("USC"), |w| row[3].contains(&format!("`{w}`")))
             };
             assert!(cases.iter().any(|c| c.keys == keys && now(c)), "{guide}: no case has {row:?}");
         }

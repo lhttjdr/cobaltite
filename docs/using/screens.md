@@ -82,6 +82,8 @@ At a terminal of UNIX the Insert key does nothing in an `ACCEPT` of Micro Focus.
 | End | the last character of the line, then of the field, then the start of the last field |
 | Up, Down | the same column on the nearest line above or below which is in a field, also in a field of several lines |
 | Left, Right | over the decimal point and the characters which are put in; after the last place was typed, Left goes to the character before the last one |
+| Clear to end, Clear field (Ctrl+Z, Ctrl+X) | only the line of the cursor is cleared in a field of several lines, not the lines behind it; after the last place was typed, Clear to end takes the last character |
+| Enter which is refused | with `FULL` the cursor stays in a text, and goes to the decimal point in an edited number; with `REQUIRED` it goes to the start |
 | Undo | the field, or its line, is again what it was when the cursor came into it, not what it was at the start |
 
 With `PROMPT`, which each item of the Screen Section has, a text ends for the keys where what was typed ends: Right from there goes to the next field (HRLHLHPDF50N).
@@ -106,14 +108,19 @@ With `PROMPT`, which each item of the Screen Section has, a text ends for the ke
 | `ZZ9` | `123{Left}9{Enter}` | `129` | `193` |
 | `X(5)` | `abcde{Left}Z{Enter}` | `abcdZ` | `abcZe` |
 | `ZZ9.99` with `FULL` | `1{Enter}23{Enter}` | not accepted: Enter had put the cursor on the first digit | `123.00` |
+| `X(5)` with `FULL` | `ab{Enter}cde{Enter}` | not accepted: Enter had put the cursor at the start | `abcde` |
+| `X(5)` | `abcde{ClearToEnd}{Enter}` | `abcde` | `abcd` |
+| `9(5)` | `12345{ClearToEnd}{Enter}` | `12345` | `12340` |
 
 What to do: read the `keys` in your descriptions with one of these keys, and change them where you want the old result, as `{BackTab}{BackTab}` for the field before from the middle of a field.
 
-`CURSOR` gets the column of the decimal point after digits before it were typed into a number, and not the column behind it. At a terminal Ctrl+Home and Ctrl+End are no longer Home and End, with GnuCOBOL either: they do nothing.
+`CURSOR` gets the column of the decimal point after digits before it were typed into a number, and not the column behind it. Where `CURSOR` has the decimal point of a number before the `ACCEPT`, or a suppressed digit and all before the point are suppressed, as in `ZZZ.99` with zero, what is typed comes behind the point (BKCICIADISS018); without `CURSOR` it comes before it.
+
+At a terminal Ctrl+Home and Ctrl+End are no longer Home and End. With Micro Focus they do nothing. With GnuCOBOL they and Ctrl+T ring the bell, as with cobc 3.2.
 
 ### The warnings `USC053` and `USC054`
 
-No page tells whether the cursor is on the last character of a partly filled field with `PROMPT` or behind it (`USC053`), nor where it is after Undo (`USC054`). It is behind the text, so that you can type on, and where it came into the field. The run tells once at its end that a key was typed from such a place:
+No page tells whether the cursor is on the last character of a partly filled field with `PROMPT` or behind it (`USC053`), nor where it is after Undo (`USC054`). It is behind the text, so that you can type on, and where it came into the field. The run tells once at its end that a key was typed from such a place. End leads there, and so do Left, Right, Tab, Up and Down where they stop behind a text, or pass over the empty lines of a field:
 
 ```cobol
        identification division.

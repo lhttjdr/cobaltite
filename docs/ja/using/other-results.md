@@ -47,7 +47,8 @@
 | Java で `GC` 以外の方言：定数による `REPLACING` を指定した `INITIALIZE G(I)` で、`I` が `G(I)` の記憶域にあり、設定する 2 つの項目の間に設定しない項目があるもの | 後の項目は別の要素のものになり、メッセージはなかった | `run` と同じく、すべて同じ要素のもの | 変換し直す |
 | すべての方言：[PICTURE の後のコンマと空白](#picture-の後のコンマ)。例：`PIC 99, VALUE 5` | コンマが文字列の一部になり、項目は 1 バイト長い編集項目になるか、プログラムが拒否された | コンマは分離符 | コンパイルと変換をやり直す。この項目を含むレコードのファイルは書き直す |
 | Java：`RD` か `GENERATE` がコピーブックにある、[`SUM` のある報告書](#java-でのコピーブックにある報告書) | 合計が 0 だった。コピーブックで `GENERATE` の前にある文が二度実行されることがあった | `run` と同じ | 変換し直し、報告書を作り直す |
-| Micro Focus：[画面の `ACCEPT` での Tab、Backtab、矢印、Home、End、Undo](screens.md#キーでカーソルがどこへ行くか)。端末でも、入力の記述の `keys` でも。UNIX の端末での Insert | 別の場所へ行くものがあった：Backtab はフィールドの途中から前のフィールドへ、Down は次のフィールドの先頭へ、Home はフィールドの先頭へ | Adis のキー機能のとおり：これらの後に打ったものは別の場所に入る。UNIX で挿入モードを切り替えるキーは Ctrl+T で、Insert は何もしない。End と Undo の後では実行が警告することがある（`USC053`、`USC054`） | 以前の結果が必要なら、これらのキーを含む `keys` を直す |
+| GnuCOBOL：画面の `ACCEPT` での[端末の Ctrl+Home、Ctrl+End、Ctrl+T](screens.md#例) | Ctrl+Home と Ctrl+End は Home と End と同じで、Ctrl+T は何もしなかった | cobc 3.2 と同じく、ベルを鳴らすだけ | Ctrl なしで Home と End を押す |
+| Micro Focus：[画面の `ACCEPT` での Tab、Backtab、矢印、Home、End、Undo](screens.md#キーでカーソルがどこへ行くか)。端末でも、入力の記述の `keys` でも。UNIX の端末での Insert | 別の場所へ行くものがあり、Clear to end と Clear field はフィールドのすべての行を消した：Backtab はフィールドの途中から前のフィールドへ、Down は次のフィールドの先頭へ、Home はフィールドの先頭へ | Adis のキー機能のとおり：これらの後に打ったものは別の場所に入る。UNIX で挿入モードを切り替えるキーは Ctrl+T で、Insert は何もしない。End と Undo の後では実行が警告することがある（`USC053`、`USC054`） | 以前の結果が必要なら、これらのキーを含む `keys` を直す |
 | Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 

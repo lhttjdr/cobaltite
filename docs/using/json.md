@@ -253,7 +253,7 @@ A point where no manual settles what a program does is a diagnostic of kind `uns
 
 - `name`: the name of the point, `unspecified.<area>.<name>`.
 - `class`: `undefined`, `unspecified` or `unknown`.
-- `level`: the level which the policy asked for: `refuse`, `measured` or `unguaranteed`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
+- `level`: the level which holds for the point: `refuse`, `measured` or `unguaranteed`. It is that of the policy, or the default of the point where the policy says nothing, as `unguaranteed` for `USC053`. A point refused at `measured` or `unguaranteed`, as it has no value for that level, has that level and severity `error`.
 - `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
 - `position`: where the point was decided. A point accepted while the sources are read or lowered has only the file, without a line.
 

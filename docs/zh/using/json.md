@@ -247,7 +247,7 @@
 
 - `name`：该点的名称，`unspecified.<area>.<name>`。
 - `class`：`undefined`、`unspecified` 或 `unknown`。
-- `level`：策略要求的级别：`refuse`、`measured` 或 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
+- `level`：对该点生效的级别：`refuse`、`measured` 或 `unguaranteed`。它是策略给出的级别；策略没有设置时是该点自己的默认级别，例如 `USC053` 为 `unguaranteed`。在 `measured` 或 `unguaranteed` 下因该级别没有值而被拒绝的点，带有该级别，严重度为 `error`。
 - `source`：实测值的来源 `{"name", "version"}`，如 `{"name": "ibm-mq", "version": "9.4"}`；否则为 `null`。
 - `position`：判定该点的位置。读取或降级源程序时接受的点只有文件，没有行号。
 

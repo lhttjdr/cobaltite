@@ -5,7 +5,7 @@ What each key does while an `ACCEPT` on the screen is executed: where the cursor
 ## Purpose and limits
 
 - Dialect MF, formats 4 and 5 of `ACCEPT` (HRLHLHPDF801, ED 7.0 en), with `run` and compiled. Java refuses the statement. Check, lint and graph say nothing about keys, as they are known only when the program runs.
-- GnuCOBOL has fields and keys of its own (`screen/gnucobol.rs`, measured) and is not part of this page. It shares the enum `Key`, the names in a description, and `key_of`, which turns what a terminal sends into a `Key` and knows no dialect. The one change there, Ctrl+Home and Ctrl+End, is right for both: in cobc 3.2 they do nothing.
+- GnuCOBOL has fields and keys of its own (`screen/gnucobol.rs`, measured) and is not part of this page. It shares the enum `Key`, the names in a description, and `key_of`, which turns what a terminal sends into a `Key` and knows no dialect. The one change there, Ctrl+Home and Ctrl+End, is right for both: they are not Home and End. `key_of` gives `Key::Unused` for them, which Micro Focus passes over and for which GnuCOBOL rings the bell, as cobc 3.2 does (`tools/screens/gnucobol.out`, `w01a` to `w02c`).
 - Not part of this page yet: where fields stand, colours, `DISPLAY`, `CRT STATUS`, the user function keys. They are off until `X"AF"` switches them on, which is right for DOS, Windows and OS/2; on UNIX they are on at first (uiadis, OC 4.1), which is not done yet. The page leaves out too what Backspace and Delete take from the buffers of Adis ([the screens in the compatibility tables](../docs/dialects/compatibility/screens.md)).
 - No program can change the function of a key (`X"AF"` function 3), and ADISCTRL is not read: the default functions count.
 
@@ -16,7 +16,7 @@ What each key does while an `ACCEPT` on the screen is executed: where the cursor
 | `crates/cobaltite-runtime/src/screen.rs` | `Field`: contents, cursor within the field, typing and erasing. `Form`: the fields of one `ACCEPT` and `Form::key`, the only place that answers what a key does |
 | `crates/cobaltite-description/src/screens.rs` | `accept_on_screen`: makes the form, gives it the keys, rings, refuses, moves the contents to the items. `run` and compiled programs both execute it |
 | `crates/cobaltite-ir/src/screens.rs` | The options of a field, from `WITH` and from the clauses of the Screen Section |
-| `crates/cobaltite-console/src/lib.rs` | `key_of`: which key of a terminal is which `Key`, for all dialects and systems. Home and End with Ctrl give no key |
+| `crates/cobaltite-console/src/lib.rs` | `key_of`: which key of a terminal is which `Key`, for all dialects and systems. Home and End with Ctrl give `Key::Unused` |
 | `crates/cobaltite-rules/unspecified/screens.toml` | The points `USC053` and `USC054` |
 | `crates/cobaltite-rules/src/unspecified.rs` | The default of a point, see "A point whose default goes on" |
 
@@ -69,11 +69,12 @@ The keystrokes differ by system, in uiadis (SE 4.0 SP2, UNIX) and BKCICIADISS042
 | Key of a terminal | Micro Focus, UNIX | Micro Focus, Windows | GnuCOBOL |
 | --- | --- | --- | --- |
 | `Insert` | passed over | as it is | as it is |
-| `InsertMode` | as it is | passed over | passed over: in cobc 3.2 Ctrl+T does nothing |
+| `InsertMode` | as it is | passed over | rings the bell, as in cobc 3.2 |
+| `Unused`: Ctrl+Home, Ctrl+End | passed over | passed over | rings the bell, as in cobc 3.2 |
 | any other | as it is | as it is | as it is |
 
 - It is asked at each of the three places where a key comes from a terminal: `terminal_key`, `waited`, and `typed_for_gnucobol` with a time. Passed over means to wait again for what is left of the time, counted from the start of the wait, also with `BEFORE TIME`.
-- For `Form::key` of Micro Focus `InsertMode` is `Insert`. It never reaches the form of GnuCOBOL. Where the time of `TIME-OUT` starts again it is a key which enters no character, `USC050`, as Insert is. A description has no name for it: `{Insert}` is there.
+- For `Form::key` of Micro Focus `InsertMode` is `Insert`. In the forms of GnuCOBOL it and `Unused` ring the bell and do nothing else, and start the time of `TIMEOUT` again as each key does there. Where the time of `TIME-OUT` starts again it is a key which enters no character, `USC050`, as Insert is. A description has no name for it: `{Insert}` is there.
 - `{Insert}` in a description is key 23 on every system, so that a description gives the same everywhere.
 
 Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 is "Start of field", and key 7 is mapped to function 7, "Move to start of screen".
@@ -84,6 +85,8 @@ Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 i
 
 - After the last place of a text or number was typed and the cursor could not go on, it is on that last character (BKCICIADCFS023, VC 11.0 ja, "End of field effects"). That it was typed is kept (`position` is behind the end), but for Backspace alone, which then does not move first (function 14). Left goes to the character before the last one, and ClearToEnd takes the last one.
 - In a numeric edited field with a decimal point the cursor is on the point while the digits before it are typed, and at the start if all of them are suppressed (uiadis, OC 4.1). The point is the character before the last decimal digit places, if it is the decimal point of the program. Without a point character, as in `9(3)V99`, it is on the first decimal digit. In `ZZ9` the place of the point is behind the last digit (HRLHLHPDF50D): the cursor is shown on the last digit, and while places are free Left goes to the last digit, as it does from a point. Once all places are filled the cursor is on the last digit, and Left goes to the one before.
+
+**A place of `CURSOR` in a number** which is on a suppressed digit, the decimal point or an inserted character is at "the first available character to the right" (BKCICIADISS018, VC 11.0 ja): the first digit there which is not suppressed, so in `ZZZ.99` with zero the first decimal digit. With no digit to the right it is the next field. So the start of an `ACCEPT` without `CURSOR` and one with `CURSOR` at the start of the field can differ: without it the cursor is on the decimal point there.
 
 **First character** of a field: that of a text, or the first digit which is not suppressed, or the decimal point if all before it are.
 
@@ -128,7 +131,7 @@ A character typed into the last place goes on to the first character of the next
 
 HRLHLHPDF50N: with `PROMPT` on "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". The field has z places, and what was typed or was there has n characters: up to its last character which is no space, or up to the last place typed into, if that is further. So a space typed at the end counts: the prompt is for places "into which you have not yet entered data" (uiadcf, SE 4.0 SP2, option 3). A key which takes characters away (Backspace, Delete, the clears) sets n back to the last character which is no space, Undo to what it was. What is shown stays as it is: prompt characters for all spaces at the end.
 
-**The last place for a key is the first prompt character, n**; in a full field its last character. Typing and an empty field put the cursor there too. A place of `CURSOR` is taken as before.
+**The last place for a key is the first prompt character, n**; in a full field its last character. Typing and an empty field put the cursor there too. A place of `CURSOR` in a text is taken as it is, also behind n.
 
 | Key | In a field which is partly filled, 0 < n < z | Empty, n = 0 |
 | --- | --- | --- |
@@ -150,10 +153,10 @@ The cursor goes to the place where it came into the field or line, as the page h
 No page tells the place n, nor that of Undo, in so many words. They are the points `USC053` and `USC054`. By default both are taken, and the run warns once for each point after what the program wrote. Only who chooses `refuse` has the run end there.
 
 1. A point can have a `default` in its file, here `default = "unguaranteed"`. `Policy::level_of` takes it where neither the command line nor the project says anything: a `default = "refuse"` of the project comes before it. It is allowed only for a point with a choice, and the reader of the file checks that. Every other point keeps `refuse`. The record area after a failed `READ` needs the same.
-2. What carries levels to run time keeps only those which are not `refuse` (`Levels::of` in `screen/program.rs`, `sql_levels` in `cobaltite-ir`). It has to keep those which are not the default of the point, or a chosen `refuse` is lost. Both points belong to `RUNNING`.
-3. `Form` has `doubt`, a point or none. It is set when End or Tab left the cursor at n, or Left, Right, Up or Down moved it there, in a partly filled field; when Up or Down passed over a line of the same field, partly filled or empty, also if the search then ends refused, but not if it is refused with the cursor at n already, as every reading has it there; and by Undo, unless the cursor was at the start of the field or line and came in there.
+2. What carries levels to run time does not lose a chosen `refuse`: `Levels::of` in `screen/program.rs` keeps the levels which are not the default of the point; `sql_levels` in `cobaltite-ir` leaves a level out only if it is `refuse` and the point has no other default, as Java reads a missing one as `refuse`. Both points belong to `RUNNING`.
+3. `Form` has `doubt`, a point or none. It is set when End or Tab left the cursor at n, or Left, Right, Up or Down moved it there, in a partly filled field; when Up or Down passed over a line of the same field, partly filled or empty, also if the search then ends refused, but not if it is refused with the cursor at n already (at the start, n = 0, in an empty field), as every reading has it there; and by Undo, unless the cursor was at the start of the field or line and came in there.
 4. The next key uses the place, but for Home, Enter and a function key. Home never does, as it goes to the first field from anywhere (function 7), so what `CURSOR` gets at the end does not depend on the place either. Enter and a function key use it if there is a `CURSOR` item. The end by the time counts as Enter. Then `accept_on_screen` asks `decide` before the key is carried out: accepted, the notice is noted (`unspecified::note`) and the key goes on; refused, the run ends with the text, and no item has been changed. Then `doubt` is empty again. A key which does not use the place and leaves the cursor there, as Home where `FULL` keeps the cursor in the field, leaves `doubt` as it is.
-5. `run` and compiled programs print the notices already. `unsettled` in `screen/program.rs` says that no point of the screen can be accepted; its comment gets these two as exceptions.
+5. `run` and compiled programs print the notices after what the program wrote, one line for each point with how often it was reached; `run --json` has them in `unspecified`. `Doubt::decided` in `screen.rs` decides these two; `unsettled` in `screen/program.rs` is for the points which nothing can accept.
 
 | | `USC053` | `USC054` |
 | --- | --- | --- |
@@ -205,19 +208,21 @@ Examples, with fields X(5) at the start of lines 1 and 2, and Enter at the end; 
 | `123{Left}9`, ZZ9 | `129` | `193` |
 | `abcde{Left}Z`, one field | `abcdZ` | `abcZe` |
 | `1{Enter}23`, ZZ9.99 with `FULL` | not accepted | `123.00` |
-
+| `ab{Enter}cde`, one field with `FULL` | not accepted | `abcde` |
+| `abcde{ClearToEnd}`, one field | `abcde` | `abcd` |
+| `{Right}{ClearToEnd}`, a field of three lines | all behind the cursor was cleared | the rest of the line |
 
 | Who | Before | Now |
 | --- | --- | --- |
 | `keys` in a description, or somebody at a terminal, with one of the keys above | the results in state `defect` | those of the table |
 | a text in a field with `PROMPT`, or Undo, and then another key | no word | one warning for each point after the run |
-| Ctrl+Home and Ctrl+End at a terminal, Micro Focus and GnuCOBOL | as Home and End | passed over |
+| Ctrl+Home and Ctrl+End at a terminal | as Home and End | Micro Focus: passed over; GnuCOBOL: the bell |
+| Ctrl+T at a terminal, GnuCOBOL | passed over | the bell |
 | Insert at a terminal of UNIX, Micro Focus | changes the mode of typing | passed over; Ctrl+T changes the mode |
-| `CURSOR` after typing into a number with a decimal point | the column behind the point | the column of the point |
+| what `CURSOR` gets after digits were typed into a number up to its decimal point | the column behind the point | the column of the point |
+| `CURSOR` which has the decimal point of a number, or a suppressed digit where all before the point are | what was typed came before the point | it comes behind it |
 
-The guide (`docs/using/screens.md`, en, zh, ja) tells it with the code: who is affected, these examples, both warnings and how to choose `refuse`; and the keys of the table above which are not there yet. First: "At a terminal of UNIX the Insert key does nothing in an `ACCEPT` of Micro Focus. Press Ctrl+T to change between typing over and inserting. On Windows it is the Insert key." The compatibility page of the screens has the lists of points and gets both under "Readings taken where the pages are silent", with the same list of keys. [docs/unspecified-behaviour.md](../docs/unspecified-behaviour.md) says that a point can have another default than `refuse`.
-
-Tests which hold the old result: BackTab in `crates/cobaltite-interp/tests/screens.rs`, `typing`, and in `apps/cobaltite-cli/tests/compile/screens-accept-mf.toml` (`x{Tab}1{BackTab}z{Enter}` needs `{BackTab}` twice for the same result). `undo_and_then_backspace_bkciciadiss043` in `crates/cobaltite-runtime/src/screen.rs` stays as it is. `what_the_items_have_hrlhlhpdf801` in `crates/cobaltite-interp/tests/screens_time_out.rs` sends `Key::Insert` from a terminal of its own; on UNIX it has to be `Key::InsertMode`. The lists of points, and of those which are accepted, in `crates/cobaltite-rules/tests/unspecified_screens.rs` get two more.
+The guide ([docs/using/screens.md](../docs/using/screens.md#where-the-keys-go)) tells who is affected, these examples, both warnings, how to choose `refuse`, and the keys which are not there yet; [other-results.md](../docs/using/other-results.md) has a row for Micro Focus and one for GnuCOBOL.
 
 ## Known limits
 

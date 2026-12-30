@@ -192,13 +192,15 @@ point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bk
 ## The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
-curses and its default configuration. Nothing of this is from a manual: 413 small programs were compiled with cobc and executed
+curses and its default configuration. Nothing of this is from a manual: more than 400 small programs were compiled with cobc and executed
 in a terminal of 25 lines and 80 columns, with keys typed into it. [tools/screens](../../../tools/screens/README.md) has them, the
 driver and what was seen: what is on the screen and in which colours, the cursor and the bells after each group of keys,
 and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
-and each one either does the same or is refused: 287 do the same, 117 are refused, and 9 depend on settings of the environment
+and each one either does the same or is refused: most do the same, and a few depend on settings of the environment
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
 `-std=ibm` and `-std=mf`. Compiled programs execute it as well.
+
+- Ctrl+Home, Ctrl+End and Ctrl+T at a terminal ring the bell and do nothing else, as in cobc 3.2 (cases `w01a` to `w02c`). Insert is the key of insert mode on every system.
 
 Supported:
 

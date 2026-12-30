@@ -21,12 +21,14 @@ type Done<T> = Result<T, Problem>;
 
 /// What a key of a terminal is for this dialect and system, or `None` if it is passed over. Insert mode is Insert on Windows and Ctrl+T on UNIX,
 /// where Insert is another key, Insert character (Adis keys 23 and 16: BKCICIADISS042, uiadis of Server Express 4.0 SP2), which is not there
-/// yet. In cobc 3.2 Insert is the key, and Ctrl+T does nothing. A description of the input has keys by their names, so it is not asked for one.
+/// yet; so are Clear screen and Clear to end of screen, [`Key::Unused`]. In cobc 3.2 Insert is the key, and what has no function rings the bell, so
+/// GnuCOBOL gets every key. A description of the input has keys by their names, so it is not asked for one.
 fn key_here(key: Key, is_gnucobol: bool, is_unix: bool) -> Option<Key> {
-    let has_control_t = is_unix && !is_gnucobol;
     match key {
-        Key::Insert if has_control_t => None,
-        Key::InsertMode if !has_control_t => None,
+        key if is_gnucobol => Some(key),
+        Key::Unused => None,
+        Key::Insert if is_unix => None,
+        Key::InsertMode if !is_unix => None,
         key => Some(key),
     }
 }
@@ -1216,10 +1218,11 @@ mod tests {
         for (is_gnucobol, is_unix, of_insert, of_control_t) in [
             (false, true, None, Some(control_t)),
             (false, false, Some(insert), None),
-            (true, true, Some(insert), None),
-            (true, false, Some(insert), None),
+            (true, true, Some(insert), Some(control_t)),
+            (true, false, Some(insert), Some(control_t)),
         ] {
             assert_eq!((key_here(insert, is_gnucobol, is_unix), key_here(control_t, is_gnucobol, is_unix)), (of_insert, of_control_t), "{is_gnucobol} {is_unix}");
+            assert_eq!(key_here(Key::Unused, is_gnucobol, is_unix), is_gnucobol.then_some(Key::Unused));
             for other in [Key::Character('t'), Key::Home, Key::Undo, Key::Function(3)] {
                 assert_eq!(key_here(other, is_gnucobol, is_unix), Some(other));
             }

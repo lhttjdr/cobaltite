@@ -47,7 +47,8 @@
 | Java，`GC` 以外的方言：`REPLACING` 后为字面量的 `INITIALIZE G(I)`，其中 `I` 位于 `G(I)` 的存储中，并且两个被设置的项之间有一个不设置的项 | 后面的项属于另一个表元素，没有任何消息 | 全部属于同一个表元素，与 `run` 相同 | 重新翻译 |
 | 所有方言：[PICTURE 后面跟着逗号和空格](#picture-后面的逗号)，例如 `PIC 99, VALUE 5` | 逗号被当成图形的一部分：该项成为编辑项并多出一个字节，或者程序被拒绝 | 逗号是分隔符 | 重新编译和翻译；记录中含有这种项的文件要重新写出 |
 | Java：[带 `SUM` 的报表](#java-中位于-copybook-的报表)，其 `RD` 或 `GENERATE` 在 copybook 中 | 合计为 0。copybook 中 `GENERATE` 前面的语句可能执行两次 | 与 `run` 相同 | 重新翻译，并重新生成报表 |
-| Micro Focus：[屏幕 `ACCEPT` 中的 Tab、Backtab、方向键、Home、End 和 Undo](screens.md#按键把光标移到哪里)，在终端上或在输入描述的 `keys` 中；UNIX 终端上的 Insert | 有些键移到别处：Backtab 从字段中间移到前一个字段，Down 移到下一个字段的开头，Home 移到字段的开头 | 与 Adis 的按键功能相同：在这些键之后输入的内容落到不同的位置。在 UNIX 上切换插入模式的键是 Ctrl+T，Insert 不起作用。在 End 和 Undo 之后，运行可能给出警告（`USC053`、`USC054`） | 需要原来的结果时，修改含有这些键的 `keys` |
+| GnuCOBOL：屏幕 `ACCEPT` 中[终端上的 Ctrl+Home、Ctrl+End 和 Ctrl+T](screens.md#例子) | Ctrl+Home 和 Ctrl+End 等同于 Home 和 End，Ctrl+T 不起作用 | 它们只响铃，不做别的，与 cobc 3.2 相同 | 不带 Ctrl 按 Home 和 End |
+| Micro Focus：[屏幕 `ACCEPT` 中的 Tab、Backtab、方向键、Home、End 和 Undo](screens.md#按键把光标移到哪里)，在终端上或在输入描述的 `keys` 中；UNIX 终端上的 Insert | 有些键移到别处，Clear to end 和 Clear field 清除字段的所有行：Backtab 从字段中间移到前一个字段，Down 移到下一个字段的开头，Home 移到字段的开头 | 与 Adis 的按键功能相同：在这些键之后输入的内容落到不同的位置。在 UNIX 上切换插入模式的键是 Ctrl+T，Insert 不起作用。在 End 和 Undo 之后，运行可能给出警告（`USC053`、`USC054`） | 需要原来的结果时，修改含有这些键的 `keys` |
 | Micro Focus：[屏幕节组项上的子句](#屏幕上组项的子句)，例如 `01 S BLANK SCREEN JUSTIFIED` | 有的只对组项本身有效，`JUSTIFIED` 完全无效 | 对组中的各项有效，与写在每一项上相同；`BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 写在组项上会被拒绝（`USC051`、`USC052`） | 把子句写在需要它的项上 |
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 

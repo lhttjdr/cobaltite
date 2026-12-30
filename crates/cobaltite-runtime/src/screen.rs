@@ -337,6 +337,8 @@ pub enum Key {
     Insert,
     /// Ctrl+T, Adis key 23 at a terminal of UNIX (uiadis of Server Express 4.0 SP2).
     InsertMode,
+    /// Ctrl+Home and Ctrl+End of a terminal, which have no function yet: passed over by Micro Focus, and cobc 3.2 rings the bell for them.
+    Unused,
     ClearField,
     ClearToEnd,
     Undo,
@@ -875,8 +877,8 @@ impl Field {
         before != self.cursor() || self.cursor() != start
     }
 
-    /// Goes to the character which is so far into the field: the first place there or behind it, else the last one. The places of a number are
-    /// its digits and the decimal point.
+    /// Goes to the character which is so far into the field, for CURSOR: the first place there or behind it, else the last one. From a suppressed
+    /// digit or an inserted character of a number, the decimal point too, it is "the first available character to the right" (BKCICIADISS018).
     pub fn go_to(&mut self, offset: usize) {
         let place = match &self.shape {
             Shape::Text => {
@@ -884,13 +886,7 @@ impl Field {
                 let place = (offset..starts.len()).find(|i| starts[*i]);
                 (false, place.unwrap_or(self.character_start(self.content.len().saturating_sub(1))))
             }
-            Shape::Number { before, after, .. } => {
-                let behind = Some((false, before.len())).filter(|_| self.has_point() && !after.is_empty());
-                let first = self.first();
-                let mut all: Vec<Place> = [first].into_iter().chain(self.digits()).chain(behind).collect();
-                all.sort();
-                all.into_iter().find(|p| self.offset(*p) >= offset).unwrap_or(self.last())
-            }
+            Shape::Number { .. } => self.place_at(offset),
         };
         self.set(place);
     }
@@ -1542,7 +1538,9 @@ impl Form {
             Key::Left | Key::Right | Key::Up | Key::Down => has_moved,
             _ => false,
         };
-        if ends_there && is_at_prompt || has_passed && (has_moved || !is_at_prompt) {
+        // Every reading has the cursor at the end of the characters where they were typed, also in a field without any.
+        let is_at_end = { let f = &self.fields[self.current]; f.ends_at_prompt() && f.cursor() == f.end_of_characters() };
+        if ends_there && is_at_prompt || has_passed && (has_moved || !is_at_end) {
             self.doubt = Some(Doubt::EndWithPrompt);
         } else if is_doubtful {
             self.doubt = Some(Doubt::AfterUndo);
@@ -1593,7 +1591,7 @@ impl Form {
                 field.leave();
                 Reaction::Ended(Ended::Function(n))
             }
-            Key::Function(_) => Reaction::Refused,
+            Key::Function(_) | Key::Unused => Reaction::Refused,
             Key::Tab if self.current < last => self.select_first(self.current + 1),
             // Function 11: "in the last field its last character", and it is unsuccessful all the same.
             Key::Tab => {
@@ -1958,24 +1956,29 @@ mod tests {
         // All digits before the point are suppressed: the first character is the point, and digits typed there come before it.
         let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
         assert_eq!((f.cursor(), after_keys(&mut f, &[c('5')])), (3, ("  5.00".into(), 3, Reaction::Done)));
-        // So also where CURSOR has the start of the field, and where Backtab, Left or Clear Field comes back from the decimals.
+        // So also where Backtab, Left or Clear Field comes back from the decimals.
         for keys in [&[BackTab][..], &[Left], &[ClearField], &[Right, BackTab], &[c('.'), c('1'), Left, Left, Undo]] {
             let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
-            assert!(f.go_to(0));
             f.key(Right);
             assert_eq!(f.cursor(), 4, "Right skips the point");
             keys.iter().for_each(|k| _ = f.key(*k));
             assert_eq!(after_keys(&mut f, &[c('5')]), ("  5.00".into(), 3, Reaction::Done), "{keys:?}");
         }
-        let mut f = form(&edited("ZZZ.99", 5, 2), "   .00");
-        assert!(f.go_to(4));
-        assert_eq!(after_keys(&mut f, &[c('5')]), ("   .50".into(), 5, Reaction::Done));
+        // CURSOR on a suppressed digit, on the point or on the first decimal digit: the first digit there or to the right (BKCICIADISS018).
+        for (picture, content, at, typed, cursor) in [
+            ("ZZZ.99", "   .00", 0, "   .50", 5), ("ZZZ.99", "   .00", 3, "   .50", 5), ("ZZZ.99", "   .00", 4, "   .50", 5),
+            ("ZZ9.99", " 12.34", 0, " 52.34", 2), ("ZZ9.99", " 12.34", 3, " 12.54", 5), ("ZZZV99", "   00", 0, "   50", 4), ("99/99/99", "00/00/00", 2, "00/50/00", 4),
+        ] {
+            let digits = picture.bytes().filter(|b| b"Z9".contains(b)).count() as u32;
+            let mut f = form(&edited(picture, digits, if picture.contains(['.', 'V']) { 2 } else { 0 }), content);
+            assert!(f.go_to(at));
+            assert_eq!(after_keys(&mut f, &[c('5')]), (typed.into(), cursor, Reaction::Done), "{picture} {at}");
+        }
         // Without a point character the place is the first decimal digit, and from there Left has no digit to go to.
         let mut f = form(&edited("ZZZV99", 5, 2), "   00");
         assert_eq!((f.cursor(), f.key(Left)), (3, Reaction::Refused));
         assert_eq!(after_keys(&mut f, &[Right]), ("   00".into(), 4, Reaction::Done));
         let mut f = form(&edited("ZZZV99", 5, 2), "   00");
-        assert!(f.go_to(0));
         assert_eq!(after_keys(&mut f, &[c('5')]), ("  500".into(), 3, Reaction::Done));
         // Zeros typed first are suppressed too.
         let mut f = form(&edited("ZZ9", 3, 0), "  0");
@@ -2042,6 +2045,18 @@ mod tests {
         let mut f = Form::new(vec![long], Vec::new(), 80);
         assert!(f.go_to(20));
         assert_eq!((f.key(Down), f.cursor(), f.uses(Character('c'), false)), (Reaction::Done, 100, end));
+        // Nothing was typed: the cursor is at the start by every reading, whichever key is refused or stays there.
+        let empty = |keys: &[Key]| {
+            let mut long = field(&Kind::Text, &" ".repeat(170), prompt);
+            long.at = 0;
+            let mut f = Form::new(vec![long], Vec::new(), 80);
+            keys.iter().for_each(|k| _ = f.key(*k));
+            (f.cursor(), f.uses(Character('c'), true))
+        };
+        for key in [Down, Up, Left, Right, Tab, BackTab, End, Home, Undo, ClearField, ClearToEnd, Backspace, Delete, Enter, Insert] {
+            assert_eq!(empty(&[key]), (0, None), "{key:?}");
+        }
+        assert_eq!(empty(&[Character('a'), Backspace, Down]), (0, None));
         // Where Home cannot leave the field it does not take the place away.
         let mut f = after(options, &[]);
         f.fields[0].options.has_to_be_full = false;

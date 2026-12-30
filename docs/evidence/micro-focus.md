@@ -2477,7 +2477,7 @@ No page tells whether the cursor is on the last character of a partly filled fie
 - **Undo** (function 25): the current field or line is again in "its state when the cursor last moved into it". It does not speak of the cursor.
 - **Searched for both:** BKCICIADISS042 to BKCICIADISS046 and HRLHLHPDF50N; uiadis, uikeyc and uiadcf of Object COBOL 4.1 and Server Express 4.0 SP2; the example of `PROMPT` in uiadis, which has no result; the System Reference of COBOL for UNIX 5.0; Visual COBOL 11.0 and 12.0; the tutorial ciadtu of Reuze Developer.
 - **Web, in English and Japanese:** docs.rocketsoftware.com and Yahoo! JAPAN, without result; Google, Bing and DuckDuckGo gave no answer which could be read.
-- **GnuCOBOL** is no evidence here. Its keys were measured for itself: Ctrl+Home, Ctrl+End and Ctrl+T do nothing in cobc 3.2 but ring the bell (cases `w01a` to `w01f` in [tools/screens](../../tools/screens/README.md)).
+- **GnuCOBOL** is no evidence here. Its keys were measured for itself: Ctrl+Home, Ctrl+End and Ctrl+T only ring the bell in cobc 3.2 (cases `w01a` to `w02c` in [tools/screens](../../tools/screens/README.md)).
 
 <a id="mf-library-text-logic"></a>
 
