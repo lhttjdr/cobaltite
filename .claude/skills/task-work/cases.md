@@ -543,3 +543,4 @@ Every line comes from a review return. Go through the common part and the part o
 - Two conditions protect the same row: dropping one leaves it green. Name a row where that condition alone decides (T1217, 2026-12-30).
 - A shared question in semantics (is it a number, is it given away): does the lowering answer the same in each dialect, and does it cover registers as well as items? (T1142, 2026-12-30)
 - Text readers: 1 MB of each repeated part (list, joined words, functions, open comment, open bracket) and nesting 30 deep, with a limit of time. Hidden values: every message with the VALUE of a host variable; by USING, descriptor and SQLDA. Rust and Java: U+0085, U+00A0, characters outside the BMP (T1192, 2026-12-30).
+- 2026-12-30 T1125, valid: a rule for "the place is not there" (marks, looks): the same program with the place there, and the statement then fills another one or nothing (K = 1 beside K = 0, ON EXCEPTION).
