@@ -687,3 +687,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 12:06	T1123	submit	design	aea00a542e7abfa23	small: b7b2be8b7, 85575c027, af91fd5eb	
 2026-12-30 12:07	T1175	return	code	a940153f5b3091374	a change behind a D line which is a comment is dropped	
 2026-12-30 12:07	T1123	return	design	ae7cd6d706f29783a	slice 3: dialects whose rules do not tell get the read, not said; one line of text	
+2026-12-30 12:18	T1123	submit	design	aea00a542e7abfa23	small: a5d9c66d8	
+2026-12-30 12:20	T1123	pass	design	ae7cd6d706f29783a	a5d9c66d8; the words of its last return written by the PM in 1859ccef5	
+2026-12-30 12:20	T1123	submit	code	aea00a542e7abfa23	small: 1859ccef5	
+2026-12-30 12:20	T1123	pass	code	a4f900b22962ef11b	a5d9c66d8	
+2026-12-30 12:20	T1123	submit	unit	aea00a542e7abfa23	a5d9c66d8	
+2026-12-30 12:20	T1123	pass	unit	a4f900b22962ef11b	rows of a5d9c66d8; af91fd5eb by af8936dc2aca1c81b	
