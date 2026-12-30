@@ -605,3 +605,6 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1195, reader: a new field in a structure: who compares the structure as a whole (==, hash, key)? Programs which share an EXTERNAL file differ in it then.
 - 2026-12-30 T1230, told: a remedy in a section for several dialects: try it in each; it can spoil a result which was right in one of them.
 - 2026-12-30 T1256, evidence: before a point is registered, search the messages of the compiler too (COBCH…): the page of the message told what the page of the clause did not.
+- 2026-12-30 T1260, told: a rule on "host variables in USING" also needs its row and its told line for a descriptor and an SQLDA, with a database and with answers.
+- 2026-12-30 T1260, told: a value which now comes back can meet every point about returned values (USQ051, USQ078, USQ096, USQ125): tell each stop.
+- 2026-12-30 T1260, claim: an error taken as the answer to a question: can another operand of the same statement cause it?

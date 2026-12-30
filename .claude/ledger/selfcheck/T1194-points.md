@@ -23,3 +23,9 @@ P18 An inner block of EXECUTE IMMEDIATE does not overwrite the answer of the out
 P19 (missed before) The question of the interpreter: which `Sql` does it get? The check of a block parses and describes its SQL (`run.rs:6276, 6489, 6535, 6612`). With `NoSql` a block `P_IN(:V:I); FOR R IN (SELECT ...)` is refused at the question, counts as returned, and V is blank again without a word (T1260/rev/loop.cbl).
 P20 (missed before) Which host variables are BindKind::Text: VAR IS STRING of no characters to a parameter IN is -1405 today with PICX=CHARF too (T1260/rev/st.cbl); VAR IS VARCHAR, LONG VARCHAR. Each has its row, old and new.
 P21 (missed before) Java: CALL with a value or an empty text for a parameter IN is refused by `calledBack`, after it ran; a block asks the parameter a second time in `keepEmpty`/`readsEmpty`. Which rows hold for a block only?
+
+Code review, round 1 (rules-reviewer, by reading, nothing run). R = returns the code, B = binding for the commit.
+
+P22 (R, claim) sql.md:425, en, zh, ja: "The interpreter of PL/SQL tells it itself. There such a VARRAW is USQ078 after the block": "There" now reads as the interpreter, where it is no longer so. Put the sentence of the interpreter after that of USQ078.
+P23 (R, told) `joined` changes more than NULL and empty texts with the interpreter: a VARRAW whose length field is less than its data, to a parameter IN (stopped with USQ078, now keeps its data, `raw_kept`), and one item of USING for a parameter IN and one OUT of a BLOCK (stopped with USQ125, now the value of OUT, as PST-271). Neither has a row of the interpreter nor a line among the changed programs of sqlca.md (its VARRAW line is of a block with a host table). P10 asked for these points.
+P24 (B) selfcheck/T1194-code.tsv, `told`: names sql.md as done; renew it with P22.
