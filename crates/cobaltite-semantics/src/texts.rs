@@ -337,7 +337,7 @@ impl<'a> Texts<'a> {
                 if first_below(&to, "subscript").is_some() {
                     return None;
                 }
-                match first_below(&to, "referenceModifier") {
+                match own_part(&to) {
                     None => given.into_iter().map(|t| fit(t, length)).collect(),
                     Some(m) => {
                         let (start, n) = part(&m, length)?;
@@ -356,7 +356,7 @@ impl<'a> Texts<'a> {
             }
             "stringStatement" => {
                 let into = build(&s)?.into;
-                if first_below(&into, "subscript").is_some() || first_below(&into, "referenceModifier").is_some() || !is_within(&u.node, &into) {
+                if first_below(&into, "subscript").is_some() || has_part(&into) || !is_within(&u.node, &into) {
                     return None;
                 }
                 // It leaves the rest as it was, which is blank in a program
@@ -456,15 +456,15 @@ impl<'a> Texts<'a> {
         if node.is_node_named("literal") {
             return vec![self.literal(&text_of(node), node, 1).unwrap_or_else(|| vec![Gap])];
         }
-        if let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(node, n)) {
+        if let Some(f) = own_below(node, &["function", "functionWithoutKeyword"]) {
             let is_trim = first_below(&f, "functionName").is_some_and(|n| name_of(&n) == "TRIM");
             let arguments = all_below(&f, "argument");
             let given = arguments.first().and_then(|a| a.child_named("identifier").or_else(|| a.child_named("literal")));
-            let (Some(a), true, None) = (given, is_trim, first_below(node, "referenceModifier")) else { return unknown() };
+            let (Some(a), true, None) = (given, is_trim, own_part(node)) else { return unknown() };
             let (first, last) = (!says(&f, "TRAILING"), !says(&f, "LEADING"));
             return self.value(&a, step).into_iter().map(|t| trim(t, first, last)).collect();
         }
-        let modifier = first_below(node, "referenceModifier");
+        let modifier = own_part(node);
         match self.target(node) {
             Some(Target { program, definition: Definition::Constant(c) }) if modifier.is_none() => {
                 {

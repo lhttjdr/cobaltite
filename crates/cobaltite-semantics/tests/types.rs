@@ -632,4 +632,77 @@ fn into_as_move() {
         assert_eq!(with("", "", "01 R PIC ZZ9.", "PIC A(4)", options()), [read("numeric-edited", "alphabetic", group)]);
         assert_eq!(with("", "", "01 R INDEX.", "PIC X(4)", options()).len(), 1);
     }
+
+/// OWP-060 to 091 (HRLHLHCLANU045F005): each statement with each kind of item, for Micro Focus, IBM and GnuCOBOL. The findings on an element
+/// whose subscript has a reference modification are those of the plain form, with the same certainty, so the status of `check` is the same
+/// too. The rows of `own_part_pairs.tsv` are those which differed before; all other pairs are compared as well.
+#[test]
+fn a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005() {
+    const PLAIN: &str = "FUNCTION NUMVAL (Q)";
+    const INNER: &str = "FUNCTION NUMVAL (P (1:1))";
+    let table = include_str!("own_part_pairs.tsv").replace('\r', "");
+    let of = |mark: &str| table.lines().filter_map(|l| l.split_once('\t')).filter(|(m, _)| *m == mark).map(|(_, l)| l.split('\t').collect::<Vec<_>>()).collect::<Vec<_>>();
+    let (statements, kinds, rows) = (of("S"), of("K"), of("P"));
+    assert_eq!((statements.len(), kinds.len()), (101, 13));
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let parser = CobolParser::new(config).unwrap();
+    // The findings of each statement: whether it is a problem, and its text.
+    let told = |kind: &str, dialect: Dialect, subscript: &str| {
+        let head = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT F ASSIGN TO \"NOFILE.DAT\".\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(5).\nWORKING-STORAGE SECTION.\n01 P PIC X(3) VALUE \"231\".\n01 Q PIC X VALUE \"2\".\n\
+             01 N PIC 9(4) VALUE 1.\n01 V PIC 9V9 VALUE 1.5.\n01 ED PIC ZZ9 VALUE \"  1\".\n01 AA PIC A(3) VALUE \"abc\".\n01 TX PIC X(9) VALUE \"aXbXc\".\n\
+             01 BIG PIC X(30) VALUE \"aXbXc\".\n01 PTR POINTER.\n01 GS VALUE \"abc\". 05 SX PIC X OCCURS 3.\n01 GI. 05 IX PIC X OCCURS 3 INDEXED BY J.\n\
+             01 GT. 05 E {kind}\nLINKAGE SECTION.\n01 LK PIC X.\nPROCEDURE DIVISION.\n"
+        );
+        let first = head.lines().count() + 1;
+        // One line for each, with a paragraph of its own where it has one.
+        let lines = statements.iter().enumerate().map(|(i, s)| s[1].replace("A1", &format!("A{i}")).replace('@', &format!(" ({subscript})")));
+        let source = format!("{head}{}\nSTOP RUN.\nEND PROGRAM M.\n", lines.collect::<Vec<_>>().join("\n"));
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(dialect));
+        let mut found = vec![Vec::new(); statements.len()];
+        let mut add = |line: usize, certainty: Certainty, text: &str| {
+            if let Some(at) = line.checked_sub(first).filter(|&at| at < statements.len()) {
+                found[at].push((certainty == Certainty::Sure, text.replace(subscript, "@")));
+            }
+        };
+        m.programs[0].issues.iter().for_each(|i| add(i.node.line() as usize, i.certainty, &i.text));
+        let units: Vec<calls::Unit<usize>> = calls::summarize(&m).iter().map(|u| u.at(&|n| n.line() as usize)).collect();
+        calls::link(&[units])[0].iter().for_each(|f| add(f.place, f.certainty, &f.text));
+        found.iter_mut().for_each(|f| f.sort());
+        found
+    };
+    let mut count = std::collections::BTreeMap::new();
+    let mut wrong = Vec::new();
+    for (name, dialect) in [("MF", Dialect::MicroFocus), ("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol)] {
+        for kind in &kinds {
+            let (plain, inner) = (told(kind[1], dialect, PLAIN), told(kind[1], dialect, INNER));
+            let place = |statement: &str| statements.iter().position(|s| s[0] == statement);
+            wrong.extend((0..statements.len()).filter(|&i| plain[i] != inner[i]).map(|i| format!("{name} {} {}: {:?} instead of {:?}", kind[0], statements[i][0], inner[i], plain[i])));
+            for row in rows.iter().filter(|r| r[2] == name && r[3].split("; ").any(|k| k == kind[0])) {
+                let at = place(row[1]).unwrap_or_else(|| panic!("no statement {}", row[1]));
+                *count.entry(row[0]).or_insert(0) += 1;
+                // Valid ones have no problem, and those which stop or are told as a problem have one.
+                let is_problem = plain[at].iter().any(|(is_sure, _)| *is_sure);
+                let is_right = match row[0] {
+                    "OWP-060" | "OWP-061" | "OWP-062" | "OWP-063" | "OWP-064" | "OWP-065" | "OWP-066" | "OWP-067" | "OWP-068" => !is_problem,
+                    "OWP-090" | "OWP-091" => true,
+                    _ => is_problem,
+                };
+                if !is_right {
+                    wrong.push(format!("{} {name} {} {}: {:?}", row[0], kind[0], row[1], plain[at]));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // A pair with a statement, a dialect or a kind which is not there would not be counted.
+    let expected = [
+        ("OWP-060", 38), ("OWP-061", 45), ("OWP-062", 15), ("OWP-063", 30), ("OWP-064", 19), ("OWP-065", 67), ("OWP-066", 7), ("OWP-067", 16), ("OWP-068", 121),
+        ("OWP-070", 33), ("OWP-071", 21), ("OWP-072", 10), ("OWP-073", 6), ("OWP-074", 1), ("OWP-080", 64), ("OWP-081", 14), ("OWP-082", 24), ("OWP-083", 28),
+        ("OWP-084", 39), ("OWP-085", 21), ("OWP-086", 30), ("OWP-087", 6), ("OWP-088", 2), ("OWP-090", 127), ("OWP-091", 546),
+    ];
+    assert_eq!(count.into_iter().collect::<Vec<_>>(), expected);
 }

@@ -6,6 +6,7 @@
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
 //! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
+//! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -216,7 +217,11 @@ fn address_cases() {
 
 /// The rows which name this test are those whose cases are in the file.
 fn each_has_its_row(file: &str, test: &str) {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/calls.tsv")).unwrap();
+    rows_are_those_of(file, "calls.tsv", test);
+}
+
+fn rows_are_those_of(file: &str, table: &str, test: &str) {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap();
     let named: Vec<&str> = table.lines().filter(|l| l.contains(test)).map(|l| l.split('\t').next().unwrap()).collect();
     let row = |c: &Case| c.title.split(' ').next().unwrap().split('-').take(2).collect::<Vec<_>>().join("-").to_uppercase();
     let rows: Vec<String> = cases(file).iter().map(row).collect();
@@ -230,6 +235,14 @@ fn each_has_its_row(file: &str, test: &str) {
 fn name_letters_cases() {
     each_has_its_row("name_letters_cases.txt", "call_cases.rs::name_letters_cases");
     all_ways("name_letters_cases.txt", 10);
+}
+
+/// A reference modification in a subscript is not one of the operand (HRLHLHCLANU045F005): the rows of design/cases/own-part.tsv which name
+/// this test, for Micro Focus, IBM and GnuCOBOL. What `check` tells of the other rows is in `lint.rs`.
+#[test]
+fn own_part_cases() {
+    rows_are_those_of("own_part_cases.txt", "own-part.tsv", "call_cases.rs::own_part_cases");
+    all_ways("own_part_cases.txt", 120);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.

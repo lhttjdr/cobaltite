@@ -502,12 +502,12 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
         Target { program, definition: Definition::Item(i), .. } => Some(&model.programs[program].items[i]),
         _ => None,
     };
-    let is_text = |node: &Rc<Tree>, i: &DataItem| first_below(node, "referenceModifier").is_some() || i.is_group() || number(i).is_none() && i.usage == Usage::Display;
+    let is_text = |node: &Rc<Tree>, i: &DataItem| has_part(node) || i.is_group() || number(i).is_none() && i.usage == Usage::Display;
     // Of ADDRESS OF, NULL and a pointer whose size is not known it is not told.
     let is_pointer = |a: &Argument| match a.place.child_named("identifier") {
         Some(node) => item(&node).and_then(|i| {
             let is_data = i.usage == Usage::Pointer || matches!(&i.usage, Usage::Other(u) if u.starts_with("POINTER-32"));
-            let is_whole = first_below(&node, "referenceModifier").is_none();
+            let is_whole = !has_part(&node);
             let is_long = i.layout.is_none_or(|l| address.is_none_or(|bytes| l.size == bytes));
             Some(is_data && is_whole && is_long)
         }),
@@ -967,7 +967,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
             if let Some(identifier) = place.child_named("identifier") {
                 let target = named(targets, &identifier);
                 if let Some((name, Target { program, definition: Definition::Item(i) })) = target {
-                    if first_below(&identifier, "referenceModifier").is_none() {
+                    if !has_part(&identifier) {
                         let owner = &model.programs[program];
                         let is_element = first_below(&identifier, "subscript").is_some();
                         let layout = owner.items[i].layout;
@@ -1457,7 +1457,7 @@ pub(crate) fn written_name(literal: &str) -> Option<String> {
 fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, place: &Rc<Tree>, text: &str) -> Found {
     let unnamed = || format!("{text} is not the name of an item");
     let identifier = place.child_named("identifier").ok_or_else(unnamed)?;
-    if first_below(&identifier, "referenceModifier").is_some() {
+    if has_part(&identifier) {
         return Err(format!("{text} is part of an item"));
     }
     let target = named(targets, &identifier).ok_or_else(unnamed)?.1;
@@ -1771,7 +1771,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
                 }
                 let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { first(&mut why, set); continue };
                 let what = text_of(&from);
-                if first_below(&from, "referenceModifier").is_some() {
+                if has_part(&from) {
                     first(&mut why, || format!("{target} is given part of {what}"));
                     continue;
                 }

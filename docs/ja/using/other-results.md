@@ -90,6 +90,7 @@
 | Micro Focus、IBM、ISO 1985、RM/COBOL：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
 | GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
+| Micro Focus、IBM、GnuCOBOL：[添字の中に部分参照がある表の要素を使う文](#添字の中の部分参照)、例えば `T(FUNCTION NUMVAL(P(1:1)))` | 算術など数を使う文を拒否し、そのような項目を受け取れない一部の文は実行した | `T(2)` と同じ：前者は実行し、後者は実行前に拒否する | 前者は何もしなくてよい。後者は項目を `PIC X` で記述するか、そのような項目を経由して移す |
 
 ## 30 桁を超える途中の結果
 
@@ -1209,3 +1210,131 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+## 添字の中の部分参照
+
+**`T(FUNCTION NUMVAL(P(1:1)))` のような要素は T の要素全体で、字類も長さも T のものです。部分参照は P のものです（HRLHLHCLANU045F005）。** どの文も `T(2)` と同じように扱います。`T(LENGTH OF P(1:2))` など、部分参照を含むほかの添字も同じです。
+
+**以前の Cobaltite が拒否し、現在は実行する文：** 算術文、`PERFORM … TIMES` と `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` と `UNSTRING` の `POINTER` と `COUNT IN`、`INSPECT`、ポインターの `SET`。Micro Focus では、呼び出しプロトタイプのある `CALL` とプログラムの見出しによる `CALL` で、引数の添字またはそれ自身の部分参照に関数や長さがあるものも実行します。
+
+**偶然に実行できていて、現在は実行前に拒否する文：**
+
+| 方言 | 文 | 以前の Cobaltite | すること |
+| --- | --- | --- | --- |
+| Micro Focus、IBM、GnuCOBOL | そのような数または編集項目から `PIC A` の項目への `MOVE`、およびその逆 | 文字を移した | 項目を `PIC X` で記述するか、`PIC X` の項目を経由して移す |
+| Micro Focus、IBM、GnuCOBOL | 数、`ZERO` または編集項目から `PIC A` のそのような要素への `MOVE`、およびその要素から数への `MOVE` | 文字を移したか、`MOVE` で停止した | 要素を `PIC X` で記述する。数にはその `FUNCTION NUMVAL(…)` を使う |
+| IBM。GnuCOBOL は `PIC A` との間だけ | `USAGE INDEX` のそのような要素の `MOVE` | 実行した | 指標名に `SET` し、そこから数に `SET` する |
+| Micro Focus、IBM | `USAGE DISPLAY` のそのような数の `UPPER-CASE`、`REVERSE`、`TRIM` | 数字の文字を返した | 数を `PIC X` の項目に移し、その関数を使う |
+| Micro Focus | そのような集団への `STRING … INTO` | 実行した | 集団の中の項目か、部分 `GR(…)(1:4)` を書く |
+
+`--dialect MF` では、このプログラムは次のメッセージを出して停止し、何も実行しません。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC A(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC A(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4).
+      10 CODE-1 PIC 9(2).
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY FUNCTION REVERSE(T(FUNCTION NUMVAL(P(1:1))))
+    STRING "ab" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(1:1)))
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:17:40: T(FUNCTION NUMVAL(P(1:1))) is numeric, so it cannot be moved to AA, which is alphabetic
+SHOW.cbl:18:15: N is numeric, so it cannot be moved to AL(FUNCTION NUMVAL(P(1:1))), which is alphabetic
+SHOW.cbl:19:30: T(FUNCTION NUMVAL(P(1:1))) is a number, but the argument of REVERSE has to be of letters or other characters (HRLHLHPDF71A)
+SHOW.cbl:20:40: GR(FUNCTION NUMVAL(P(1:1))) is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)
+```
+
+次のプログラムは IBM と GnuCOBOL でも実行でき、その下の内容を表示します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3) VALUE 7.
+01 AA PIC X(3).
+01 TX PIC X(3).
+01 G1.
+   05 T PIC 9(3) OCCURS 3 VALUE 1.
+01 G2.
+   05 AL PIC X(3) OCCURS 3.
+01 G3.
+   05 GR OCCURS 3.
+      10 NAME PIC X(4) VALUE SPACES.
+      10 CODE-1 PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO AA
+    DISPLAY AA
+    MOVE N TO AL(FUNCTION NUMVAL(P(1:1)))
+    DISPLAY AL(2)
+    MOVE FUNCTION NUMVAL(AL(FUNCTION NUMVAL(P(1:1)))) TO N
+    DISPLAY N
+    MOVE T(FUNCTION NUMVAL(P(1:1))) TO TX
+    DISPLAY FUNCTION REVERSE(TX)
+    STRING "ab" DELIMITED BY SIZE INTO NAME(FUNCTION NUMVAL(P(1:1)))
+    STRING "cd" DELIMITED BY SIZE INTO GR(FUNCTION NUMVAL(P(3:1)))(1:4)
+    DISPLAY NAME(2) NAME(1) "|"
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+001
+007
+007
+100
+ab  cd  |
+```
+
+`--dialect IBM` では、このプログラムは下のメッセージを出して停止します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 N PIC 9(3).
+01 G1.
+   05 T PIC X OCCURS 3 INDEXED BY J.
+01 G2.
+   05 IDX INDEX OCCURS 3.
+PROCEDURE DIVISION.
+    SET J TO 3
+    SET IDX(2) TO J
+    MOVE IDX(FUNCTION NUMVAL(P(1:1))) TO N
+    DISPLAY N
+    STOP RUN.
+END PROGRAM SHOW.
+```
+
+```text
+SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved to N, which is numeric
+```
+
+`MOVE` の代わりに次のように書きます。
+
+```cobol
+    SET J TO IDX(FUNCTION NUMVAL(P(1:1)))
+    SET N TO J
+```
+
+そのような要素について `check` が何を報告するかは、[リンター](lint.md#添字の中の部分参照)にあります。

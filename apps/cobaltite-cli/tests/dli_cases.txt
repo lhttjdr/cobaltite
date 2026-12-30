@@ -47,6 +47,186 @@ text = "AGAIN"
 @@ end
 DISPLAY 'IO=' IOPCB(11:2) ' ALT=' ALTPCB(11:2) ' MOD=' MODPCB(11:2) ' DB=' DBPCB(11:2) '|'.
 GOBACK.
+@@ hold-items
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24). 01 W2 PIC X(2). 01 W5 PIC X(5). 01 W6 PIC X(6).
+LINKAGE SECTION.
+01 PCB1. 05 FILLER PIC X(8). 05 LEV PIC XX. 05 ST PIC XX. 05 FILLER PIC X(8). 05 SEG PIC X(8). 05 KFBL PIC 9(9) COMP. 05 FILLER PIC X(4). 05 KFB PIC X(7).
+01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+@@ place-items
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24). 01 W2 PIC X(2). 01 W5 PIC X(5). 01 W6 PIC X(6).
+LINKAGE SECTION.
+01 PCB1. 05 FILLER PIC X(8). 05 LEV PIC XX. 05 ST PIC XX. 05 FILLER PIC X(8). 05 SEG PIC X(8). 05 KFBL PIC 9(9) COMP. 05 FILLER PIC X(4).
+01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+@@ hold-end
+GOBACK.
+SHOW. IF FN(1:1) = 'G' AND (ST = SPACES OR ST = 'GA' OR ST = 'GK') DISPLAY FN ' [' ST '] ' A(1:12) '|' ELSE DISPLAY FN ' [' ST ']' END-IF.
+SHOW-2. IF FN(1:1) = 'G' AND (ST2 = SPACES OR ST2 = 'GA' OR ST2 = 'GK') DISPLAY 'PCB2 ' FN ' [' ST2 '] ' B(1:12) '|' ELSE DISPLAY 'PCB2 ' FN ' [' ST2 ']' END-IF.
+@@ hold-position
+POSITION-1. DISPLAY 'LEVEL ' LEV ' ' SEG ' ' KFB(1:KFBL) '|'.
+@@ place-list
+LIST-ALL. MOVE 'GU' TO FN CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. MOVE 'GNP' TO FN DISPLAY 'ALL' WITH NO ADVANCING.
+PERFORM UNTIL ST2 NOT = SPACES AND ST2 NOT = 'GA' AND ST2 NOT = 'GK' CALL 'CBLTDLI' USING FN PCB2 B
+IF ST2 = SPACES OR ST2 = 'GA' OR ST2 = 'GK' DISPLAY ' ' B(1:5) WITH NO ADVANCING END-IF END-PERFORM DISPLAY '.'.
+@@ all-roots
+LIST-ROOTS. MOVE 'GU' TO FN DISPLAY 'ROOTS' WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST     '. MOVE 'GN' TO FN
+PERFORM UNTIL ST2 NOT = SPACES DISPLAY ' ' B(1:6) WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST     ' END-PERFORM DISPLAY '.'.
+@@ equal-roots
+LIST-ROOTS. MOVE 'GU' TO FN DISPLAY 'ROOTS' WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. MOVE 'GN' TO FN
+PERFORM UNTIL ST2 NOT = SPACES DISPLAY ' ' B(1:6) WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)' END-PERFORM DISPLAY '.'.
+@@ shop
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-without-paths
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "A"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "A"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-read-only
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "G"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "G"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-variable
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = [4, 12] },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", { hex = "0008" }, "NOTE-1"], ["NOTE", { hex = "0008" }, "NOTE-9"],
+  ["CUST", "002BBB"], ["NOTE", { hex = "0008" }, "NOTE-2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ place
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "TAGDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "TAGDB"
+procopt = "AP"
+[[ims.databases]]
+name = "TAGDB"
+organization = "HIDAM"
+records = [
+  ["CUST", "001AAA"], ["TAG", "10aaa"], ["TAG", "20bbb"], ["TAG", "20ccc"], ["TAG", "20ddd"], ["TAG", "30eee"],
+  ["NOTE", "note1"], ["NOTE", "note2"], ["NOTE", "note3"], ["CUST", "002BBB"],
+]
+@@ place-unique
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "TAGDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "TAGDB"
+procopt = "AP"
+[[ims.databases]]
+name = "TAGDB"
+organization = "HIDAM"
+records = [["CUST", "001AAA"], ["TAG", "10aaa"], ["TAG", "30eee"], ["CUST", "002BBB"]]
+@@ roots
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "ROOTDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "ROOTDB"
+procopt = "AP"
+[[ims.databases]]
+name = "ROOTDB"
+records = [["CUST", "001AAA"], ["CUST", "001BBB"], ["CUST", "002CCC"]]
 === dli-001-read the count in 4 known bytes (IMS 10 Application Programming Guide, SC18-9698-01, p. 47)
 --- status 0 dialect IBM compiled yes java refused
 IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.

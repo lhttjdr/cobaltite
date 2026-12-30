@@ -494,3 +494,172 @@ fn the_remarks_of_these_rows_with_check_and_lint() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// Rows of design/cases/own-part.tsv (HRLHLHCLANU045F005) with the commands, for Micro Focus, IBM and GnuCOBOL: `own_part_checks.txt` has all
+/// that `check` tells of each program, and its status. `lint` tells the same at the same lines, beside its remarks on style.
+#[test]
+fn own_part_checks() {
+    let table = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/own-part.tsv")).unwrap();
+    let named: Vec<&str> = table.lines().filter(|l| l.contains("lint.rs::own_part_checks")).map(|l| l.split('\t').next().unwrap()).collect();
+    let folder = folder("own-part");
+    std::fs::write(folder.join("unix-mf.toml"), "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n").unwrap();
+    let text = include_str!("own_part_checks.txt").replace('\r', "");
+    let mut rows = Vec::new();
+    let mut wrong = Vec::new();
+    for case in text.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let (status, dialect) = (facts[2].parse::<i32>().unwrap(), facts[4]);
+        let (source, told) = rest.split_once("--- told\n").unwrap();
+        rows.push(title[..7].to_uppercase());
+        let rules: &[&str] = if dialect == "MF" { &["--rules", "unix-mf.toml"] } else { &[] };
+        for command in ["check", "lint"] {
+            let args = [&[command, "--dialect", dialect, "--format", "free"], rules, &["SHOW.cbl"]].concat();
+            let (code, shown) = shown_of(&folder, &args, source);
+            // `<line>: <text>`; `check` has remarks where `lint` has warnings and notes.
+            let plain = |line: &str| ["remark: ", "warning: ", "info: "].iter().fold(line.to_string(), |l, level| l.replacen(&format!(": {level}"), ": ", 1));
+            let found = shown.lines().filter_map(|l| l.split_once("SHOW.cbl:")).filter_map(|(_, l)| l.split_once(':')).filter_map(|(line, l)| Some(format!("{line}: {}", l.split_once(": ")?.1)));
+            let is_style = |l: &String| command == "lint" && ["[SCP001]", "[DAT010]"].iter().any(|code| l.contains(code));
+            let mut found: Vec<String> = found.filter(|l| !is_style(l)).map(|l| if command == "lint" { plain(&l) } else { l }).collect();
+            let mut expected: Vec<String> = told.lines().map(|l| if command == "lint" { plain(l) } else { l.to_string() }).collect();
+            found.sort();
+            expected.sort();
+            if found != expected || command == "check" && code != Some(status) {
+                wrong.push(format!("{title} ({command}, {code:?} for {status}): {found:#?} instead of {expected:#?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
+    assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
+
+    // The programs which `call_cases.rs::own_part_cases` runs: `check` has nothing against those which run, and tells of the others what
+    // stops them. The lowering alone refuses an expression as a subscript of IBM (OWP-008) and a part with REPLACING (OWP-017).
+    let cases = include_str!("own_part_cases.txt").replace('\r', "");
+    for case in cases.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let (source, end) = rest.split_once("--- out\n").unwrap();
+        // The words of what Java does not do yet stand before the program.
+        let source = source.split_inclusive('\n').filter(|l| !l.starts_with("--- not yet ")).collect::<String>();
+        let told = end.split_once("--- told\n").map(|(_, told)| told.trim_end());
+        let rules: &[&str] = if facts[4] == "MF" { &["--rules", "unix-mf.toml"] } else { &[] };
+        let (_, shown) = shown_of(&folder, &[&["check", "--dialect", facts[4], "--format", "free"], rules, &["SHOW.cbl"]].concat(), &source);
+        let is_clean = !shown.contains(": problem: ") && !shown.contains(": uncertain: ");
+        let is_right = match told {
+            _ if facts.contains(&"wrong") => continue,
+            Some(told) if !title.starts_with("owp-008") && !title.starts_with("owp-017") => shown.contains(told),
+            _ => is_clean,
+        };
+        assert!(is_right, "{title}: {shown}");
+    }
+
+    // OWP-047 and 048 in the graph: whether the routine can reach the item behind its argument is `unknown` there.
+    let project = folder.join("prj");
+    let _ = std::fs::remove_dir_all(&project);
+    std::fs::create_dir_all(&project).unwrap();
+    std::fs::write(project.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    for (row, item, is_unknown) in [("owp-047 ", "QD", true), ("owp-048 ", "QE", false)] {
+        let case = text.split("=== ").find(|c| c.starts_with(row)).unwrap();
+        let source = case.split_once("--- told\n").unwrap().0.splitn(3, '\n').nth(2).unwrap();
+        std::fs::write(project.join("SHOW.cbl"), source).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", "prj", "-o", "graph", "--compress", "none"]).current_dir(&folder).output().unwrap();
+        assert!(o.status.success(), "{row}: {}", String::from_utf8_lossy(&o.stderr));
+        let graph = std::fs::read_to_string(folder.join("graph/graph.ndjson")).unwrap();
+        let nodes: Vec<&str> = graph.lines().filter(|l| l.contains("\"DataItem\"") && l.contains(&format!("\"name\":\"{item}\""))).collect();
+        assert!(!nodes.is_empty(), "{row}: no {item}");
+        assert_eq!(nodes.iter().any(|n| n.contains("\"unknown\"") && n.contains("linkage-memory")), is_unknown, "{row}: {nodes:?}");
+        std::fs::remove_dir_all(folder.join("graph")).unwrap();
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// OWP-054 to 056 with `cobaltite sql`: the text of a dynamic statement which the program puts together (HRLHLHCLANU045F005).
+#[test]
+fn own_part_in_the_text_of_dynamic_sql() {
+    let folder = folder("own-part-sql");
+    std::fs::write(folder.join("input.toml"), "format = 1\n").unwrap();
+    let (trim, element) = ("'_OLD' DELIMITED BY SIZE INTO Q.", "'DELETE FROM T1' DELIMITED BY SIZE INTO V-TEXT. MOVE V-TEXT (9:14) TO Q.");
+    for (text, expected) in [
+        (format!("STRING 'DELETE FROM S.' FUNCTION TRIM (PGM (1:2)) {trim}"), "E writes S.T7_OLD"),
+        (format!("STRING 'DELETE FROM S.' FUNCTION TRIM (PGM) (1:2) {trim}"), "E writes S.?_OLD, from part of the text"),
+        (format!("STRING TE (2) {element}"), "E writes T1"),
+        (format!("STRING TE (FUNCTION NUMVAL (X)) {element}"), "E writes T1"),
+        (format!("STRING TE (FUNCTION NUMVAL (X (1:1))) {element}"), "E writes T1"),
+    ] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X(80).\n01 PGM PIC X(8).\n01 X PIC X VALUE \"2\".\n\
+             01 V. 05 V-TEXT PIC X(80).\n01 TB. 05 TE PIC X(8) OCCURS 3.\n01 SQLCODE PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\nA. MOVE SPACES TO Q V-TEXT.\n\
+             IF X = \"9\" PERFORM E.\nSTOP RUN.\nE. MOVE 'T7X' TO PGM. {text}\nEXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.\n"
+        );
+        let (status, shown) = shown_of(&folder, &["sql", "--dialect", "MF", "--format", "FREE", "--input", "input.toml", "SHOW.cbl"], &source);
+        assert!(status == Some(0) && shown.lines().any(|l| l.trim() == expected), "{text}: {status:?} {shown}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The blocks of a section in the three languages of a page of the guide, which have to be the same.
+fn blocks_of(pages: [(&str, &str); 3]) -> Vec<String> {
+    let [english, chinese, japanese] = pages.map(|(page, title)| {
+        let page = page.replace('\r', "");
+        let section = page.split(title).nth(1).unwrap_or_else(|| panic!("no {title}")).split("\n## ").next().unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert!(english == chinese && english == japanese);
+    english
+}
+
+/// The section of docs/using/other-results.md on a reference modification within a subscript (OWP-070 to 074): the messages of the
+/// statements which are refused before the run, and what its table says to do, for each dialect named.
+#[test]
+fn the_guide_on_a_part_in_a_subscript_when_run() {
+    let blocks = blocks_of([
+        (include_str!("../../../docs/using/other-results.md"), "\n## A reference modification within a subscript\n"),
+        (include_str!("../../../docs/zh/using/other-results.md"), "\n## 下标中的部分引用\n"),
+        (include_str!("../../../docs/ja/using/other-results.md"), "\n## 添字の中の部分参照\n"),
+    ]);
+    let [stops, messages, runs, shown, index, message, instead] = &blocks[..] else { panic!("{blocks:?}") };
+    let folder = folder("guide-own-part");
+    let run = |dialect: &str, source: &str| shown_of(&folder, &["run", "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
+    let refused = |dialect: &str, source: &str, messages: &str| {
+        let (status, text) = run(dialect, source);
+        assert_eq!(status, Some(1), "{text}");
+        let told: Vec<&str> = text.lines().filter_map(|l| l.find("SHOW.cbl:").map(|at| &l[at..])).collect();
+        assert_eq!(told, messages.lines().collect::<Vec<_>>());
+    };
+    refused("MF", stops, messages);
+    for dialect in ["MF", "IBM", "GC"] {
+        let (status, text) = run(dialect, runs);
+        assert!(status == Some(0) && text.starts_with(&**shown), "{dialect}: {status:?} {text}");
+    }
+    refused("IBM", index, message);
+    let statement = index.lines().find(|l| l.contains("MOVE IDX(")).unwrap();
+    let (status, text) = run("IBM", &index.replace(&format!("{statement}\n"), instead));
+    assert!(status == Some(0) && text.starts_with("003\n"), "{status:?} {text}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The section of docs/using/lint.md on the same (OWP-043, 050): the messages of its program, and none with what it says to do.
+#[test]
+fn the_guide_on_a_part_in_a_subscript_when_checked() {
+    let blocks = blocks_of([
+        (include_str!("../../../docs/using/lint.md"), "\n## A reference modification within a subscript\n"),
+        (include_str!("../../../docs/zh/using/lint.md"), "\n## 下标中的部分引用\n"),
+        (include_str!("../../../docs/ja/using/lint.md"), "\n## 添字の中の部分参照\n"),
+    ]);
+    let [program, messages] = &blocks[..] else { panic!("{blocks:?}") };
+    let folder = folder("guide-own-part-check");
+    let (binary, long) = (program.replace("01 L PIC 9(4).", "01 L PIC S9(9) COMP-5."), "01 A PIC X(13) VALUE");
+    let right = binary.replace("01 A PIC X(5) VALUE", long);
+    assert!(binary != *program && right.contains(long));
+    for dialect in ["MF", "IBM", "GC"] {
+        for (source, expected, code) in [(program, messages.as_str(), 1), (&right, "", 0)] {
+            let (status, text) = shown_of(&folder, &["check", "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
+            let told: Vec<&str> = text.lines().filter_map(|l| l.find("SHOW.cbl:").map(|at| &l[at..])).collect();
+            assert_eq!((told, status), (expected.lines().collect(), Some(code)), "{dialect}: {text}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
