@@ -160,3 +160,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1188 review: IBM with TRUNC(BIN): `MOVE 12345 TO RETURN-CODE` gives 2345 in one program; the rule for RETURN-CODE does not ask for TRUNC. IBM dialect, wrong result: take it with T1227 or its follower.
 - 2026-12-30 T1270: GnuCOBOL: a level 66 over a COMP-5 item as receiver: cobc 12592, ours 1 (NUM-754). Dialect other than MF, a wrong number: next batch with the numbers of GC.
 - 2026-12-30 T1270: GnuCOBOL, -std=ibm: `9(2)V99 COMP-5` with two operands: cobc 2.00, ours 6.00. Same place, same batch.
+- 2026-12-30 T1268: ACUCOBOL-GT: `ACCEPT A CONTROL KEY IN B` is read as the item KEY OF B, and check says it is not defined (grammar). A false problem in another dialect: with the next grammar task of ACU.

@@ -30,3 +30,4 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 
 studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-logs/count.txt.
 - 2026-12-30 19:29: four points corrected in c3198665e: P2 (DFL-1051), P10 (answers.tsv by the real by_place, RDS-025, 028), P12 (three answers change; BEFORE TIME is none), P14 (28 for the batch); counted again: 125 with an answer, 139 without. Rows DFL-1050, RDS-025, 026 put in: my script had written them into koopa-rs-t1187-graph.
+- 2026-12-30 20:14: return 1 answered in c3255c383: P16 (NoUse, 29 places, RDS-029), P17 to P19 (CURSOR, ON EXCEPTION, STATUS of WAIT), P20 (a page or ours for each answer, RDS-030, selfcheck/T1268-logs/answers-by-page.tsv); found: SUPPRESS of JSON PARSE is write today. Submitted again.

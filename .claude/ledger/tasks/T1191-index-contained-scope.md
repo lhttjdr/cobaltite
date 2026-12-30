@@ -2,7 +2,7 @@
 id: T1191
 title: "Index: find and export follow the scope of contained programs"
 short: "索引：把够不到的内含程序记成已知调用"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2.5
@@ -10,8 +10,8 @@ depends: []
 claims: []
 batch: 304
 branch: t1191-index
-progress: 30
-updated: 2026-12-30 19:08
+progress: 60
+updated: 2026-12-30 20:15
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ studies/found-2026-12-30.md section 2, No. 5, with G7 (section 4).
 - 2026-12-30 18:12 → 2026-12-30 18:25 task-investigator (T1187 and T1191 in one session, 13 min in all)
 - 2026-12-30 18:26 → 2026-12-30 18:48 feasibility-checker and design (T1187 and T1191 in one session)
 - 2026-12-30 18:54 → 2026-12-30 19:08 design, return 1 (T1187 and T1191 in one session)
-- 2026-12-30 19:10 → (open) engineer, code
+- 2026-12-30 19:10 → 2026-12-30 20:15 engineer, code
 
 ## Log
 
@@ -32,3 +32,4 @@ studies/found-2026-12-30.md section 2, No. 5, with G7 (section 4).
 - 2026-12-30 18:56: return answered in 216a11914: P16 (two whole first rows), P17 (IDX-035 to 037), P18 (IDX-033, 034 and a limit), P19 (values; GnuCOBOL does not find a contained program in other letters: IDX-032). Submitted again.
 - 2026-12-30 19:45: code, tests, docs written, staged in koopa-rs-t1191-index (branch t1191-index from batch303-try 5c24400ea, design cherry-picked), nothing committed. calls.rs: only Call::step (public), Local::found, within. No FORMAT or FORM raised. Rows added beyond the design: IDX-038 (find copybooks A/B), 039 (class around a method), 040 to 042 (limits), 043 (separate program in the file of the CALL), 044 (find path with OUTER/INNER twice). New guide page docs/using/contained-calls.md.
 - One pool command: `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1191-index "$(cat ~/.cobaltite/scratch-moved/T1191/pool.sh)"` (tests of the rows, tsc of the desktop, time of export for IDX-030).
+- 2026-12-30 20:15: cargo check on this machine: semantics, api, backend, project and lsp showed no error or warning before the time limit; cobaltite-cli (lib and tests) not finished, second run did not get a place in 30 minutes and was stopped. Docs tests green before the last two rows of the guide table and IDX-043, 044. Handed over for the code review, state staged and not run.

@@ -25,3 +25,4 @@ Slice 3 of T1187, cut out: its rule keeps one before and one after set per count
 ## Log
 
 - 2026-12-30 19:58: design in 0adbc7ae0 (koopa-rs-t1268-places): design/dataflow.md "An item which the count moves", rows DFL-993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063. A bit for each count "changed since" in place of the pairs. Model and logs: selfcheck/T1271-logs (model.py, model.log, why.log, controls.log).
+- 2026-12-30 20:14: return 1 answered in 20c8fa5d8 (rows in c3255c383): P14 to P17; model.py reads the expected values from the table; DFL-1068 to 1072; a mark for a write by another name too. Submitted again.

@@ -2,7 +2,7 @@
 id: T1230
 title: "RETURN INTO of a short record: SORT fills each record before ordering, no length is left (73961600, status 0)"
 short: "IBM：SORT 后 RETURN INTO 短记录用了未定义字节"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 0.5
@@ -11,8 +11,8 @@ claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
-progress: 35
-updated: 2026-12-30 19:49
+progress: 75
+updated: 2026-12-30 20:14
 ---
 
 ## Brief
@@ -30,15 +30,21 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- --nocapture every_row_has_its_program as_the_guide_tells'`
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'COBALTITE_THREE_WAYS=FILES-1113,FILES-1290,FILES-1291a,FILES-1291b,FILES-1292a,FILES-1292b,FILES-1293,FILES-1294a,FILES-1294b,FILES-1295,file_cases.rs::return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- --nocapture'` (new programs in a table)
   - `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 9d0e0e75b'`
+- 2026-12-30 20:14 runtime-engineer: committed 82f399c39 and submitted. Check of cobaltite-cli without warnings, docs 11 of 11, precheck commit and text ok. Open: the pool run (progress 75: all but the unit test).
 
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
-- 2026-12-30 19:49 → (open) runtime-engineer, code of T1230
+- 2026-12-30 19:49 → 2026-12-30 20:14 runtime-engineer (25 min), code of T1230
 
 ## Binding (design review, round 1, 2026-12-30: pass)
 
 - **The guide does not tell it, and neither does the registry.** No point is needed, as a standard which Enterprise COBOL supports settles it. But the user has to be able to read it: one paragraph in the guide (en, zh, ja) beside RETURN INTO in read-into.md: a shorter record of USING is filled with spaces if the records of the SD have one length; for IBM this is the rule of X3.23-1985, as its own pages are silent; a binary or packed item in it then has the bytes of spaces; what to do (records of one length in the file, or RECORD VARYING with DEPENDING ON). With the program of FILES-1113.
 - The same paragraph says "not yet" of an SD with records of several lengths: the bytes behind a shorter record are used without a message (T1263). Today only design/files.md says it.
+
+## Result
+
+- Commit 82f399c39 (t1226-justified). No product code, so no program changes its result (Affected: none).
+- Not run: the tests; commands in the log.

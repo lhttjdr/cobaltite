@@ -2,7 +2,7 @@
 id: T1226
 title: "READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right"
 short: "READ INTO：组项目送入 JUSTIFIED 字段对齐方向错"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 1.25
@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 35
-updated: 2026-12-30 20:11
+updated: 2026-12-30 20:14
 ---
 
 ## Brief
@@ -38,6 +38,7 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 20:11 feasibility-checker, design of T1254 after return 1 and of T1226 after the return of its code, together
+- 2026-12-30 20:14 → (open) runtime-engineer, code of T1226
 
 ## Binding for the code (design review, round 1, 2026-12-30: pass)
 
