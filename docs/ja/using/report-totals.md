@@ -86,7 +86,7 @@
 
 ## 二つのレポートに同じ名前がある場合
 
-**二つのレポートに同じ名前の集団や合計があるときは、`OF` か `IN` の後にレポート名を書いて、どちらのレポートのものかを示します。** `GENERATE`、`UPON` の後、`USE BEFORE REPORTING` に書けるほか、`SUM` のある項目には、それを使うどの場所でも書けます。文では、書かないと `SALE is ambiguous: it has 2 definitions` と拒否されます。レポートの中では、`UPON sale`、`SUM sold`、`SOURCE sold` は自分のレポートのものを指します。ただし `GC` はここでも `UPON` と `SUM` を、`IBM` は `SOURCE` を拒否します。
+**二つのレポートに同じ名前の集団や合計があるときは、`OF` か `IN` の後にレポート名を書いて、どちらのレポートのものかを示します。** `GENERATE`、`UPON` の後、`USE BEFORE REPORTING` に書けるほか、`SUM` のある項目には、それを使うどの場所でも書けます。文では、書かないと `SALE is ambiguous: it has 2 definitions` と拒否されます。レポートの中では、`UPON sale`、`SUM sold`、`SOURCE sold` は自分のレポートのものを指します。ただし `GC` はここでも `UPON sale` と `SUM sold` を拒否し、`SUM` のある項目の `SOURCE` は常に拒否します。cobc 3.2 では最後に印刷した値が入っているためです。`IBM` は `SOURCE sold` を拒否します。マニュアルが自分のレポートを指すと述べているのは `SUM` と `UPON` だけだからです。
 
 ```cobol
        identification division.
@@ -161,4 +161,6 @@
 | `MF`、`ISO:1985`：`SUM` のある項目 `sold` が別のレポートにだけある場合の `SOURCE sold` | 別のレポートの合計を印刷する | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z。X3.23-1985、XIII-51） | その行を印刷する前に `move sold to kept` とし、`source kept` と書く |
 | `MF`、`ISO:1985`：別のレポートの `SUM` のある項目を書いた `CONTROL IS sold` | 動く | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N。X3.23-1985、XIII-15） | 同じようにして `control is kept` と書く |
 
-`IBM` では三つとも以前と同じように動きます（SC26-4301-03、158 と 312 ページ）。
+`IBM` では三つとも以前と同じように動きます（SC26-4301-03、158 と 312 ページ）。Java は `IBM` の三つ目を拒否します。それぞれの `GENERATE` の前に `move sold to kept` とし、`control is kept` と書いてください。
+
+**`IBM` で未対応のもの：** 別のレポートを指す `SUM` と `UPON`。たとえば `south-list` の中の `sum sold of north-list` や `upon sale of north-list` です（SC26-4301-03、175 と 282 ページ）。プログラムは実行の前に拒否され、メッセージが書き方を示します。WORKING-STORAGE の項目に `add` で加え、その項目を `source` に書きます。

@@ -60,6 +60,11 @@ impl Translator<'_> {
         self.fields.report_places.get(&key(p)).cloned()
     }
 
+    /// Whether the field of a place of a report is a number.
+    pub(crate) fn is_number_of_report(&self, p: &Place) -> bool {
+        self.ir.report_storage.places.iter().any(|s| key(s) == key(p) && matches!(&*s.kind, Kind::Number(_)))
+    }
+
     /// The fields for the places of reports, and the methods of the items of their lines.
     pub(crate) fn report_declarations(&self, out: &mut Vec<String>) -> Result<()> {
         let storage = &self.ir.report_storage;

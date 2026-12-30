@@ -86,7 +86,7 @@
 
 ## 两个报表中有相同的名字
 
-**两个报表中有同名的组或合计时，在 `OF` 或 `IN` 之后写报表名，说明指的是哪个报表。** 在 `GENERATE` 中、`UPON` 之后、`USE BEFORE REPORTING` 中都可以这样写，带 `SUM` 的数据项在任何使用它的地方也可以。语句中不写时被拒绝，消息为 `SALE is ambiguous: it has 2 definitions`。在报表内部，`UPON sale`、`SUM sold` 和 `SOURCE sold` 指本报表的名字。`GC` 在这里也拒绝 `UPON` 和 `SUM`，`IBM` 则拒绝 `SOURCE`。
+**两个报表中有同名的组或合计时，在 `OF` 或 `IN` 之后写报表名，说明指的是哪个报表。** 在 `GENERATE` 中、`UPON` 之后、`USE BEFORE REPORTING` 中都可以这样写，带 `SUM` 的数据项在任何使用它的地方也可以。语句中不写时被拒绝，消息为 `SALE is ambiguous: it has 2 definitions`。在报表内部，`UPON sale`、`SUM sold` 和 `SOURCE sold` 指本报表的名字。`GC` 在这里也拒绝 `UPON sale` 和 `SUM sold`，而且始终拒绝对带 `SUM` 的数据项使用 `SOURCE`，因为 cobc 3.2 中它的值是最后打印的内容。`IBM` 拒绝 `SOURCE sold`，因为其手册只对 `SUM` 和 `UPON` 说明指本报表。
 
 ```cobol
        identification division.
@@ -161,4 +161,6 @@
 | `MF`、`ISO:1985`：一个报表中写 `SOURCE sold`，而只有另一个报表有带 `SUM` 的数据项 `sold` | 打印另一个报表的合计 | `SOLD is an item with SUM of another report, which SOURCE cannot name`（HRLHLHRWRI0Z；X3.23-1985，XIII-51） | 在打印该行之前 `move sold to kept`，并写 `source kept` |
 | `MF`、`ISO:1985`：`CONTROL IS sold`，即另一个报表中带 `SUM` 的数据项 | 可以运行 | `SOLD is an item with SUM, which cannot be a control`（HRLHLHRWRI0N；X3.23-1985，XIII-15） | 同上，写 `control is kept` |
 
-`IBM` 仍像以前一样运行这三种程序（SC26-4301-03，第 158 和 312 页）。
+`IBM` 仍像以前一样运行这三种程序（SC26-4301-03，第 158 和 312 页）。Java 对 `IBM` 拒绝第三种：请在每个 `GENERATE` 之前 `move sold to kept`，并写 `control is kept`。
+
+**`IBM` 尚不支持：** `SUM` 或 `UPON` 指明另一个报表，例如在 `south-list` 中写 `sum sold of north-list` 或 `upon sale of north-list`（SC26-4301-03，第 175 和 282 页）。程序在运行前被拒绝，消息会说明应写什么：用 `add` 加到 WORKING-STORAGE 的数据项，再对该数据项写 `source`。

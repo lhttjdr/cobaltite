@@ -86,7 +86,7 @@ For `IBM`, take the example with a second DETAIL `other` which does not have `am
 
 ## Two reports with the same names
 
-**A report-name after `OF` or `IN` tells which report a name is of**, where two reports have a group or a total of the same name: in `GENERATE`, after `UPON`, in `USE BEFORE REPORTING`, and for an item with `SUM` wherever it is used. Without it a statement is refused with `SALE is ambiguous: it has 2 definitions`. Inside a report `UPON sale`, `SUM sold` and `SOURCE sold` mean that of the own report. `GC` refuses `UPON` and `SUM` there too, and `IBM` `SOURCE`.
+**A report-name after `OF` or `IN` tells which report a name is of**, where two reports have a group or a total of the same name: in `GENERATE`, after `UPON`, in `USE BEFORE REPORTING`, and for an item with `SUM` wherever it is used. Without it a statement is refused with `SALE is ambiguous: it has 2 definitions`. Inside a report `UPON sale`, `SUM sold` and `SOURCE sold` mean that of the own report. `GC` refuses `UPON sale` and `SUM sold` there too, and `SOURCE` of an item with `SUM` always, as with cobc 3.2 it has what was printed last. `IBM` refuses `SOURCE sold`, as its manual tells the own report only for `SUM` and `UPON`.
 
 ```cobol
        identification division.
@@ -161,4 +161,6 @@ For `GC`, give the groups different names.
 | `MF`, `ISO:1985`: `SOURCE sold` in one report, where only another report has the item `sold` with `SUM` | printed the total of the other report | `SOLD is an item with SUM of another report, which SOURCE cannot name` (HRLHLHRWRI0Z; X3.23-1985, XIII-51) | `move sold to kept` before the line is printed, and `source kept` |
 | `MF`, `ISO:1985`: `CONTROL IS sold`, an item with `SUM` of another report | ran | `SOLD is an item with SUM, which cannot be a control` (HRLHLHRWRI0N; X3.23-1985, XIII-15) | the same, with `control is kept` |
 
-`IBM` runs all three as before (SC26-4301-03, pp. 158 and 312).
+`IBM` runs all three as before (SC26-4301-03, pp. 158 and 312). Java refuses the third for `IBM`: `move sold to kept` before each `GENERATE`, and `control is kept`.
+
+**Not yet for `IBM`:** a `SUM` or an `UPON` which names another report, as `sum sold of north-list` or `upon sale of north-list` in `south-list` (SC26-4301-03, pp. 175 and 282). The program is refused before it runs, and the message tells what to write: `add` to an item of WORKING-STORAGE, and `source` with that item.

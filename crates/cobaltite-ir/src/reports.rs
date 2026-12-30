@@ -316,6 +316,13 @@ impl Lowerer<'_> {
         !self.rules.sums_by_sources() && !self.as_cobc()
     }
 
+    /// [IBM] SUM and UPON can name an item and a DETAIL of another report by its report-name (SC26-4301-03, pp. 175 and 282). Without it
+    /// the name is one of this report (p. 168).
+    fn is_of_other_report_of_ibm(&self, id: usize, other: usize, has_qualifier: bool) -> bool {
+        let is_of_other = self.program.others[other].in_report.as_ref().is_some_and(|at| at.report != self.reports[id].other);
+        self.rules.sums_by_sources() && has_qualifier && is_of_other
+    }
+
     fn begin_report(&mut self, entry: &Rc<Tree>) -> Result<()> {
         let Some(node) = entry.child_named("reportName") else { return unsupported(entry) };
         let (name, other) = (upper(&node), self.other_at(&node)?);
@@ -620,6 +627,9 @@ impl Lowerer<'_> {
                     };
                     let (sums, groups) = (&self.reports[id].sums, &self.reports[id].groups);
                     let Some(i) = sums.iter().position(|s| s.other == Some(other)) else {
+                        if self.is_of_other_report_of_ibm(id, other, below(&n, "qualifier").is_some()) {
+                            return error(&n, format!("not supported: SUM of {}, an item of another report (SC26-4301-03, p. 175): add it to an item of WORKING-STORAGE in a USE BEFORE REPORTING for its group, and name that item with SOURCE", upper(&n)));
+                        }
                         return error(&n, format!("{} is not an item with SUM in the same report", upper(&n)));
                     };
                     let is_lower = matches!(groups[sums[i].group].of, Type::ControlFooting(l) if l > level);
@@ -635,6 +645,10 @@ impl Lowerer<'_> {
                     let detail = self.other_of(&n)?;
                     let is_it = |g: &Group| detail.is_some() && g.other == detail && g.of == Type::Detail;
                     let Some(g) = self.reports[id].groups.iter().position(is_it) else {
+                        let name = written(&n);
+                        if detail.is_some_and(|d| self.is_of_other_report_of_ibm(id, d, name != upper(&n))) {
+                            return error(&n, format!("not supported: UPON {name}, a group of another report (SC26-4301-03, p. 282): add the items to an item of WORKING-STORAGE at each GENERATE {name}, and name that item with SOURCE"));
+                        }
                         return error(&n, format!("{} is not a DETAIL of this report", written(&n)));
                     };
                     if items.len() == start {

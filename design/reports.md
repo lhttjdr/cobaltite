@@ -41,20 +41,21 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 - The report-name qualifies a report group (GENERATE: HRLHLHRWRI17; UPON: HRLHLHRWRI10; USE BEFORE REPORTING: identifier-1 of HRLHLHRWRI1C, HRLHLHCLANU045F001; X3.23-1985, XIII-52 and 66) and a sum counter. A sum counter is also qualified by the named entries around it (HRLHLHRWRI0Q; X3.23-1985, XIII-22). All this is in one place, so the statements and clauses only take the name to which the resolver came.
 - By `reports`: IBM has only the report-name (SC26-4301-03, p. 312, RW-128-S), cobc 3.2 only the groups (measured). The rule and not the dialect decides, so `--rules` changes both together with the printing.
 - The name of an item without `SUM` below level 01 only qualifies ("Data-name-1 can be referenced only if the entry defines a sum counter", HRLHLHRWRI0Q). So `V OF D1` never means a printed item, and an item V in a group D1 of WORKING-STORAGE is found (REPORT-048).
-- What a clause or statement can name, and what an unqualified name means which two reports have. "Own": of the report in which the clause is.
+- What a clause or statement can name of a report, for each dialect. "Own" is the report in which the clause is, "both" a name which two reports have, without a report-name. A number is a row of the table, `REPORT-nnn`; "refused, not yet" is something which the manual or cobc 3.2 has. Pages: Micro Focus by their id, COBOL 85 is X3.23-1985, IBM is SC26-4301-03, and GnuCOBOL is measured with cobc 3.2.
 
-| Where | A group | A sum counter | A control, or another item | Two reports have the name | Page |
-| --- | --- | --- | --- | --- | --- |
-| `CONTROL` | none | none: refused, IBM as the item of a `MOVE` | any item outside of the REPORT SECTION | n/a | HRLHLHRWRI0N; X3.23-1985, XIII-15 |
-| `TYPE CH`, `TYPE CF`, `RESET` | none | none: it is not among the controls | own controls | n/a | HRLHLHRWRI11, HRLHLHRWRI10 |
-| `SOURCE` | none | own; of another report refused, IBM takes any | any item | own; IBM ambiguous | HRLHLHRWRI0Z; X3.23-1985, XIII-51; SC26-4301-03, p. 158 |
-| `SUM` | none | own | any item | own; cobc 3.2 ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 168 |
-| `UPON` | own DETAIL | none | none | own; cobc 3.2 ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 168 |
-| `GENERATE` | a DETAIL of any report | none | none | ambiguous | HRLHLHRWRI17 |
-| `USE BEFORE REPORTING` | of any report | none | none | ambiguous | HRLHLHRWRI1C |
-| `INITIATE`, `TERMINATE`, `FD ... REPORT` | none: the report-name, which has no qualifier | none | none | n/a | HRLHLHRWRI18, HRLHLHRWRI1B |
-| `PAGE-COUNTER`, `LINE-COUNTER` | n/a | n/a | the report-name qualifies; without it in a report the own one | ambiguous in a statement | HRLHLHRWRI0K, HRLHLHRWRI0L |
-| `MOVE`, conditions and every other statement, and a subscript anywhere | none | of any report | any item | ambiguous | HRLHLHRWRI10; SC26-4301-03, p. 181 |
+| Clause or statement | `MF` | `ISO:1985` | `IBM` | `GC` |
+| --- | --- | --- | --- | --- |
+| `SOURCE`, a sum counter | own (102), also with both (103); of another report refused (104 to 106): HRLHLHRWRI0Z | own, also with both (130); of another report refused (107): XIII-51 | any (108): p. 158; both ambiguous (119), as no page tells which | refused, not yet: any, own (132) and of another report (133), as cobc has what was printed last |
+| `SUM`, a sum counter | own (052), also with both (112); of another report refused (053): HRLHLHRWRI10 | own, also with both (129); of another report refused (148): XIII-52 | own, also with both: p. 168; of another report with its name refused, not yet (125): p. 175; without its name refused (150): p. 168 | own (061); both ambiguous (116); of another report refused, not yet (134) |
+| `SUM`, a printed item without `SUM` | refused (147): HRLHLHRWRI10 | refused (167): XIII-52 | refused, not yet (146): p. 168 | refused, not yet: own (168), of another report (169) |
+| `UPON`, a DETAIL | own (034), also with both (109); of another report refused (035): HRLHLHRWRI10 | own, also with both (131); of another report refused (149): XIII-52 | own, also with both (110): p. 168; of another report with its name refused, not yet (126): p. 282; without its name refused (151), and a group which is no DETAIL (170): p. 168 | own (011); both ambiguous (111); of another report refused, not yet (135) |
+| `RESET` and `TYPE CH`, `TYPE CF` | a control, no name of a report (142): HRLHLHRWRI10, HRLHLHRWRI11 | the same (143): XIII-52 | the same (144): p. 168 | the same (145): cobc ends itself with an error |
+| `CONTROL` | no name of a report (113): HRLHLHRWRI0N | the same (141): XIII-15 | an unedited data item: p. 56; so a sum counter runs (120), in Java refused, not yet | refused, not yet (136): cobc takes a sum counter |
+| `GENERATE`, a DETAIL | of any report (029); both ambiguous (032): HRLHLHRWRI17 | the same (043, 140): XIII-66 | the same (038, 139): pp. 213 and 312 | without a report-name only (039); both ambiguous (137) |
+| `USE BEFORE REPORTING`, a group | of any report (036, 054); both ambiguous (152): HRLHLHRWRI1C | the same (043, 153): XIII-78 | the same (038, 154): p. 312 | without a report-name only (045); both ambiguous (138) |
+| `INITIATE`, `TERMINATE` | a report-name, which has no qualifier: HRLHLHRWRI18, HRLHLHRWRI1B | the same: XIII-69, XIII-75 | the same: p. 219 | the same (012) |
+| `MOVE`, conditions and every other statement, a subscript anywhere; a sum counter | of any report (037, 114); both ambiguous (155): HRLHLHRWRI10, HRLHLHCLANU045F001 | the same (043, 156): XIII-52, IV-20 | the same (038, 157): pp. 51 and 181 | refused, not yet (067); both ambiguous (158) |
+| `PAGE-COUNTER`, `LINE-COUNTER` | in a clause own, with the report-name of any report (159); in a statement with the report-name, where there are two (163): HRLHLHRWRI0K, HRLHLHRWRI0L | the same (160, 164): IV-20 | the same (161, 165): pp. 113 and 127 | the same (162); in a statement without it refused, not yet (166) |
 
 - With `QUALIFY(EXTEND)` of IBM a group and a sum counter need no qualifier, whatever items of groups have the name: the compiler does not see the REPORT SECTION (REPORT-117, 118).
 - `S OF FT` which can be an item and a sum counter is ambiguous (HRLHLHCLANU045F001: the complete set of qualifiers of a name must not be a partial set of another). cobc 3.2 says the same.
@@ -70,12 +71,16 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 | a name with a qualifier which it does not have, or without one which it needs | the resolver: `... is not defined`, `... is ambiguous` | none |
 | `UPON` with a DETAIL of another report, `GENERATE` with a group which is no DETAIL, `USE BEFORE REPORTING` with a sum counter | `describe_sum`, `generate`, `describe_reporting` there, with the qualified name | none |
 | `SOURCE` of a sum counter of another report, `CONTROL` of any, for Micro Focus and COBOL 85 | `field` and `describe_report` there | none |
-| GnuCOBOL: a sum counter in a statement, also with the name of its group | `sum_counter` there | none |
+| IBM: `SUM` and `UPON` of another report, not yet | `describe_sum` there | none |
+| Java, IBM: a sum counter as a control, not yet | `path` in `crates/cobaltite-java/src/places.rs` | none |
+| GnuCOBOL: a sum counter in a statement or `SOURCE`, also with the name of its group | `sum_counter` there | none |
 
 ## Known limits
 
 - `GENERATE R1::D1` and `UPON R1::D1` do not parse, as the pages of these names show no `::`. In `USE BEFORE REPORTING` and for a sum counter, which are identifiers, `::` is taken (HRLHLHCLANU045F001).
-- Java, for IBM: a program with a sum counter as a control does not compile (REPORT-120): `CONTROL` has it as text, and its field is a number.
+- Java, for IBM: a sum counter as a control is refused (REPORT-120): `CONTROL` compares it as text, and its field is a number.
+- IBM: `SUM` and `UPON` cannot name another report (SC26-4301-03, pp. 175 and 282), nor `SUM` a printed item without `SUM` (p. 168): the first would add at the time of the other report, the second when the item is printed. REPORT-127 and 128 are the programs to write instead.
+- GnuCOBOL: what cobc takes of other reports is refused, as the table above tells.
 - A contained program cannot use a report of the program around it: `GLOBAL` is not yet supported.
 - IBM: the clause `ALLOW [NO] SOURCE SUM CORR` and a `SOURCE` in a group without `LINE`, as in the dummy DETAIL of SC26-4301-03 (p. 183), are refused.
 - The same syntax rule wants a `CONTROL` clause and a body group for `GENERATE` with the name of a report. That is not checked: such a program runs.
