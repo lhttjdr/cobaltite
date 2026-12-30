@@ -810,3 +810,4 @@ batch	task	first review	cause of each return
 302	T1197	return	code round 1: empty field in a branch; changed results of GnuCOBOL and lines not told; claims without a test
 302	T1205	return	code round 1: COMP-5 (n); order of two refusals; a directive switched off by another; told
 302	T1192	return	design round 3, small: dynamic texts by names of functions instead of one rule
+303	T1221	return	design round 3: conclusions on edges and sections not proved; dropped
