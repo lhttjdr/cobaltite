@@ -362,7 +362,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - DISPLAY 读 FROM 和 USING 的项（HRLHLHPDF50C、HRLHLHPDF50W）；
   - ACCEPT 写 TO 和 USING 的项（HRLHLHPDF50T），也可能不改变它们。有指令 ACCEPTREFRESH 时先读 USING 的项（HRCDRHCDIR10）；
   - 两者都读其他子句的项，如 LINE 和 COLUMN。
-- CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。
+- 从屏幕接收而没有 UPDATE 的 ACCEPT 写它的项；在 Micro Focus 程序中还有一条带 `implicit` 的 `read`：在输入任何内容之前，字段先显示项中的内容（HRLHLHPDF801；这是默认设置，见 Server Express 4.0 SP2 的 uiadcf）。有 UPDATE 时为 `update`。有指令 MS 时没有这条 `read`，因为字段从空格开始（HRLHLHDMSO01U909）。ADISCTRL 中不先显示字段的设置不被读取，所以那时也有这条 `read`。
+- CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。`F1 AT P1`（P1 是指针）中的 AT 不是位置（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
   - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
@@ -654,6 +655,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | --- | --- | --- |
 | Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
 | 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
+| 没有 UPDATE 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
+| 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |

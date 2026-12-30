@@ -880,6 +880,44 @@ fn time_out_of_accept_hrlhlhpdf801() {
     check("MOVE 5 TO B. ACCEPT A AT 0101 WITH TIME-OUT AFTER B. DISPLAY A.", &[]);
 }
 
+/// The remarks for Micro Focus, with directives.
+fn of_micro_focus(directives: &str, procedure: &str) -> Vec<String> {
+    let source = format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{ITEMS}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(cobaltite_parser::Dialect::from_name("MF").unwrap()), ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus)).programs[0].issues.iter().map(|i| i.text.clone()).collect()
+}
+
+/// DFL-921, 922. An ACCEPT from the screen shows the item first ("Predisplay of all fields before any data entry is allowed. This is the
+/// default", uiadcf of Server Express 4.0 SP2; HRLHLHPDF801), so what was there is used. It needs no value there, but with UPDATE.
+#[test]
+fn old_contents_of_accept_hrlhlhpdf801_uiadcf() {
+    let forms = ["ACCEPT A AT 0101.", "ACCEPT A AT LINE 1 COLUMN 1.", "ACCEPT A WITH HIGHLIGHT.", "ACCEPT A FROM CRT.", "ACCEPT A MODE IS BLOCK.", "ACCEPT A ON EXCEPTION CONTINUE END-ACCEPT."];
+    for form in forms {
+        assert_eq!(of_micro_focus("", &format!("MOVE 1 TO A. {form} STOP RUN.")), NOTHING, "{form}");
+        // What is typed and not used is no remark either: the statement itself used the item.
+        assert_eq!(of_micro_focus("", &format!("{form} STOP RUN.")), NOTHING, "{form}");
+        assert_eq!(of_micro_focus("", &format!("{form} DISPLAY A. STOP RUN.")), NOTHING, "{form}");
+    }
+    assert_eq!(of_micro_focus("", "ACCEPT A AT 0101 WITH UPDATE. STOP RUN."), [NEVER]);
+    // ADD uses A where nothing has given it a value.
+    assert_eq!(of_micro_focus("", "ADD 1 TO A. ACCEPT A AT 0101. STOP RUN."), [EARLY]);
+    // Another item stays without a use.
+    assert_eq!(of_micro_focus("", "MOVE 1 TO A B. ACCEPT A AT 0101. STOP RUN."), ["B is given a value, but it is never used"]);
+}
+
+/// DFL-923. Not from the screen (HRLHLHPDF801), or with MS, whose field starts as spaces (HRLHLHDMSO01U909): the old contents are not used.
+#[test]
+fn old_contents_which_accept_does_not_show_hrlhlhpdf801_hrlhlhdmso01u909() {
+    for form in ["ACCEPT A.", "ACCEPT A FROM CONSOLE.", "ACCEPT A FROM DATE.", "ACCEPT A FROM COMMAND-LINE."] {
+        assert_eq!(of_micro_focus("", &format!("MOVE 1 TO A. {form} STOP RUN.")), [UNUSED], "{form}");
+    }
+    assert_eq!(of_micro_focus("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101. STOP RUN."), [UNUSED]);
+    assert_eq!(of_micro_focus("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101 WITH UPDATE. STOP RUN."), NOTHING);
+    assert_eq!(of_micro_focus("$SET MS\n$SET NOMS\n", "MOVE 1 TO A. ACCEPT A AT 0101. STOP RUN."), NOTHING);
+}
+
 /// The remarks of the first program about its items, without those of the test's own.
 fn remarks_of(data: &str, procedure: &str, options: Options) -> Vec<String> {
     analyzed(data, procedure, options).programs[0].issues.iter().map(|i| i.text.clone()).collect()

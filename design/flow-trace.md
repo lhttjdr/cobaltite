@@ -152,5 +152,6 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
-| `screens`, `accept-old-contents` | The items of a screen, the old contents which ACCEPT shows |
+| `screens` | The items of a screen |
+| `accept-old-contents` | The old contents which ACCEPT shows, for GnuCOBOL |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

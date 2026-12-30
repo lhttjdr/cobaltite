@@ -8,7 +8,7 @@ after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	dli-dependi
 sort-status	reaches	ended	DISPLAY	CLOSE	working-storage	sort	sort
 debugging	read	write	WRITE	-	file	DB202A	DB202A
 screens	read	-	ACCEPT|DISPLAY	-	working-storage	screens-section-gc|screens-section-mf	screens-section-gc
-accept-old-contents	read	write	ACCEPT	-	working-storage	*	screens-accept-mf
+accept-old-contents	read	write	ACCEPT	-	working-storage	screens-section-gc	screens-section-gc
 address-of	write	-	*	-	address|below:address	*	pointers-ibm
 address-of	read	-	CALL	-	address	returning-address-header-mf|returning-address-header-none-mf	returning-address-header-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc
