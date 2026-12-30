@@ -18,10 +18,14 @@ B=$HOME/.cobaltite/local-targets; mkdir -p "$B"; T=$B/$(basename "$PWD")
 if [ ! -d "$T" ]; then
     find "$B" -mindepth 1 -maxdepth 1 -mtime +2 -not -name base -exec rm -rf {} +
     if [ -d "$B/base" ]; then cp -a --reflink=auto "$B/base" "$T.$$"; else mkdir -p "$T.$$"; fi
-    rm -rf "$T.$$"/debug/.fingerprint/cobaltite* "$T.$$"/debug/incremental; mv -T "$T.$$" "$T"
+    mv -T "$T.$$" "$T"
 fi
 export CARGO_TARGET_DIR=$T
 exec 8>"/tmp/cobaltite-local-run-$(basename "$PWD").lock"; flock 8
+# What another worktree built of our own crates goes, once: cargo would take it for this one's (it compares times only).
+if [ ! -e "$T/of-this-worktree" ]; then
+    rm -rf "$T"/debug/.fingerprint/cobaltite* "$T"/debug/build/cobaltite* "$T"/debug/deps/*cobaltite* "$T"/debug/incremental; touch "$T/of-this-worktree"
+fi
 # `docs` is light and has a place of its own, so that it never waits for a build.
 case $what in docs) places="3 1 2" ;; *) places="1 2" ;; esac
 told=
