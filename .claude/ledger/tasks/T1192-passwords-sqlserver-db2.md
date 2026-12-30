@@ -2,18 +2,18 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
 commits: [e01cda0fa, b3038e6fc]
-actual_min: 145
+actual_min: 175
 progress: 90
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-30 16:04
+updated: 2026-12-30 16:39
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 
 - 2026-12-30 14:11 → 2026-12-30 15:01 author of T1192, return 1
 - 2026-12-30 15:04 → 15:24 and 15:57 → 2026-12-30 16:04 author of T1192, return 2
+- 2026-12-30 16:11 → 2026-12-30 16:39 author of T1192, round 3
 
 ## Log
 
@@ -33,6 +34,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 14:04 e01cda0fa handed over; precheck ok (890 s). Found by trying and corrected: the COPY INTO warning, lint SQL008 (columns 73 to 80), comments of the program in the Java class.
 - 2026-12-30 15:01 b3038e6fc handed over, review 1 answered: selfcheck/T1192-reply-1.md. The commit was amended twice before the hand-over (153c56cdc had a red row in design_cases, 71d51b281 a red test program).
 - 2026-12-30 16:04 Return 2: "in doubt hidden" written, not committed, waits for a pool machine (progress 90: the precheck is left). State, commands and message: selfcheck/T1192-reply-2.md; patch: tasks/T1192-wip.patch.
+- 2026-12-30 16:39 Round 3 written, not committed, waits for a pool machine: selfcheck/T1192-reply-3.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 
 ## Result
 
