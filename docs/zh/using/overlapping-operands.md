@@ -180,9 +180,9 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
            GOBACK.
 ```
 
-以下情况尚未做到，程序以该项的消息停止：
+以下情况尚未做到，程序停止并说明缺少什么；Java 的消息是 `a record is used, but it has no address`，不含该项的名称：
 
 - Java 中，`STRING` 发送的项和 `UNSTRING` 放入内容的项：语句开始时就查找所有这些项；
-- 编译后的程序中，`COMPUTE` 或其他算术语句的值里、除以零之后的没有地址的项。
+- 编译后的程序中，`COMPUTE` 的值里、除以零之后的没有地址的项。
 
 这时请在语句之前先判断：地址用 `IF ADDRESS OF L NOT = NULL`，下标用 `IF K > 0`。

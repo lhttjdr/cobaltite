@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::shared::{is_certain, Pair};
-use cobaltite_ir::{Expression, Operand, Operation, Place};
+use cobaltite_ir::{Area, Expression, Operand, Operation, Place};
 use cobaltite_runtime::shared::{self, Allows};
 use cobaltite_runtime::Kind;
 
@@ -511,6 +511,7 @@ impl<'a> Translator<'a> {
     /// The first operand of a pair which is asked later, in local variables. If it is not there, the statement ends before the pair is asked: it
     /// uses that operand before it changes a receiver.
     fn place_if_there(&mut self, p: &Place) -> Result<Place> {
+        self.prove_fields(p)?;
         let from = self.method.lines.len();
         let place = self.place_now(p)?;
         for (line, _) in self.method.lines.drain(from..) {
@@ -545,6 +546,8 @@ impl<'a> Translator<'a> {
             }
             return Ok(());
         }
+        self.prove_fields(&p.a)?;
+        self.prove_fields(&p.b)?;
         let from = self.method.lines.len();
         let test = if is_certain(p) { Some("true".to_string()) } else { self.shares_now(p)? };
         let Some(test) = test else {
@@ -553,6 +556,13 @@ impl<'a> Translator<'a> {
         };
         let reached = [self.reached(&p.a)?, self.reached(&p.b)?];
         let mut all = Vec::new();
+        // Two parts of one record share a byte wherever it is, but not if it has no address, which only their areas tell.
+        for q in [&p.a, &p.b] {
+            if test == "true" && matches!(q.area, Area::Based(_) | Area::OuterBased(..)) && q.item.is_some_and(|i| self.is_viewed(i)) {
+                areas.push(self.area_at(&Place { subscripts: Vec::new(), slides: None, part: None, ..q.clone() })?);
+            }
+        }
+        areas.dedup();
         if !areas.is_empty() {
             all.push(Self::have_bytes(&areas));
         }

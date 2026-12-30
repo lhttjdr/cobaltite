@@ -10,6 +10,7 @@
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
 //! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
+//! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
 //! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
@@ -132,8 +133,8 @@ fn table_and_cases() {
 /// What is wrong with what a program did, by the mark of its case.
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
-        ("wrong", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
-        ("wrong", false) | (_, true) => None,
+        ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong" | "stops", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
     }
 }
@@ -157,6 +158,9 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     let errors = String::from_utf8_lossy(&o.stderr);
     // Java does not name the record (`three_ways/messages.tsv`).
     let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    // Nor which of the items of a line with several subscripts it is.
+    let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
+    let is_told = |t: &String| is_told(t) || is_one_of(t);
     is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
@@ -293,6 +297,8 @@ fn all_ways(file: &str, least: usize) {
         let mut wrong = Vec::new();
         // A refusal which is what the case has is `yes`.
         let holds = |way: &str, o: &Output| fits(case, way, o, true).then(|| format!("{way}, which is no in the case, holds"));
+        // A known defect whose words the case has.
+        let stops = |way: &str, mark: &str, o: &Output| if mark == "stops" { not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), way, o) } else { None };
         // By default a way which refuses the program anyway can tell the point first.
         let refused = |way: &str, o: &Output, accepts: bool| {
             let is_point = !accepts && fits(case, way, o, false);
@@ -316,6 +322,7 @@ fn all_ways(file: &str, least: usize) {
                     wrong.extend(refused("compiled", &ran, accepts));
                 } else {
                     wrong.extend(compared(case, "compiled", &case.compiled, &ran, accepts));
+                    wrong.extend(stops("compiled", &case.compiled, &ran));
                 }
             }
             let made = cobaltite("java", case, &java, accepts).args(["-o", "."]).output().unwrap();
@@ -334,6 +341,7 @@ fn all_ways(file: &str, least: usize) {
                     made
                 };
                 wrong.extend(compared(case, "java", &case.java, &ran, accepts));
+                wrong.extend(stops("java", &case.java, &ran));
             }
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))

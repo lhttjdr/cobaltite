@@ -1,5 +1,6 @@
 === shs-058-mf STRING does not come to an item without an address (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -23,7 +24,8 @@ end program M.
 OVER
 [ABCD]
 === shs-058-ibm STRING does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -95,7 +97,8 @@ end program M.
 --- told
 L is used, but it has no address
 === shs-059-mf the same, OWN was passed to a CALL (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -128,7 +131,8 @@ end program SUBX.
 OVER
 [ABCD]
 === shs-059-ibm the same, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -227,7 +231,8 @@ end program SUBX.
 --- told
 L is used, but it has no address
 === shs-060-mf UNSTRING with one piece does not come to an item without an address (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -248,7 +253,8 @@ end program M.
 --- out
 [    ]
 === shs-060-ibm UNSTRING with one piece does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) a record is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -315,7 +321,8 @@ end program M.
 --- told
 L is used, but it has no address
 === shs-061-mf COMPUTE after a division by zero does not come to an item without an address (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) M is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -337,7 +344,8 @@ end program M.
 SIZE
 [0007]
 === shs-061-ibm COMPUTE after a division by zero does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled wrong java yes
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) M is used, but it has no address
 identification division.
 program-id. M.
 data division.
@@ -641,7 +649,8 @@ end program RDG.
 --- out
 END
 === shs-065-mf STRING does not come to an item whose subscript is out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a subscript of TE is 0, and has to be from 1 to 4
 identification division.
 program-id. M.
 data division.
@@ -664,7 +673,8 @@ end program M.
 OVER
 [ABCD]
 === shs-065-ibm STRING does not come to an item whose subscript is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) a subscript of TE is 0, and has to be from 1 to 4
 identification division.
 program-id. M.
 data division.
@@ -733,7 +743,8 @@ end program M.
 --- told
 a subscript of TE is 0, and has to be from 1 to 4
 === shs-112-mf the same with a part which is out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) T(6:1) is not
 identification division.
 program-id. M.
 data division.
@@ -756,7 +767,8 @@ end program M.
 OVER
 [ABCD]
 === shs-112-ibm the same with a part which is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) T(6:1) is not
 identification division.
 program-id. M.
 data division.
@@ -1149,7 +1161,7 @@ procedure division.
 end program M.
 --- out
 --- told
- is 0, and has to be from 1 to 3
+a subscript of LE is 0, and has to be from 1 to 3
 === shs-123-reached-ibm a sender which is not there, and a receiver which an earlier one numbers: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
 --- status stops dialect IBM compiled yes java yes
 identification division.
@@ -1175,9 +1187,10 @@ procedure division.
 end program M.
 --- out
 --- told
- is 0, and has to be from 1 to 3
+a subscript of LE is 0, and has to be from 1 to 3
 === shs-113-mf a parameter which the program was called without (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) Q is used, but the program was called without it
 identification division.
 program-id. M.
 data division.
@@ -1208,7 +1221,8 @@ end program S.
 OVER
 [ABCD]
 === shs-113-ibm a parameter which the program was called without (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) Q is used, but the program was called without it
 identification division.
 program-id. M.
 data division.
@@ -1303,7 +1317,8 @@ end program S.
 --- told
 Q is used, but the program was called without it
 === shs-114-mf a parameter which is longer than its argument (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) Q goes up to byte 8, but the program was called with something of 4 bytes
 identification division.
 program-id. M.
 data division.
@@ -1334,7 +1349,8 @@ end program S.
 OVER
 [ABCD]
 === shs-114-ibm a parameter which is longer than its argument (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) Q goes up to byte 8, but the program was called with something of 4 bytes
 identification division.
 program-id. M.
 data division.
@@ -1429,7 +1445,8 @@ end program S.
 --- told
 Q goes up to byte 8, but the program was called with something of 4 bytes
 === shs-115-mf a group whose OCCURS DEPENDING ON has a number out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) the number of occurrences in Q is 9
 identification division.
 program-id. M.
 data division.
@@ -1462,7 +1479,8 @@ end program S.
 OVER
 [ABCD]
 === shs-115-ibm a group whose OCCURS DEPENDING ON has a number out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) the number of occurrences in Q is 9
 identification division.
 program-id. M.
 data division.
@@ -1625,7 +1643,8 @@ end program S.
 --- told
 K is used, but the program was called without it
 === shs-120-mf an item at an address which has fewer bytes than it (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a record is used up to byte 99
 identification division.
 program-id. M.
 data division.
@@ -1650,7 +1669,8 @@ end program M.
 OVER
 [ABCD]
 === shs-120-ibm an item at an address which has fewer bytes than it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) a record is used up to byte 99
 identification division.
 program-id. M.
 data division.
@@ -1725,7 +1745,8 @@ end program M.
 --- told
 up to byte 99
 === shs-121-mf NOBOUND: a subscript which leads out of the record (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) a subscript of TE is 9
 $set nobound
 identification division.
 program-id. M.
@@ -1975,7 +1996,8 @@ end program M.
 --- told
 a subscript of TE is 0, and has to be from 1 to 4
 === shs-119-mf an operand whose subscript has a number of other storage which is no number (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java stops
+--- not yet (java) is not a number
 identification division.
 program-id. M.
 data division.
@@ -2000,7 +2022,8 @@ end program M.
 OVER
 [ABCD]
 === shs-119-ibm an operand whose subscript has a number of other storage which is no number (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) is not a number
 identification division.
 program-id. M.
 data division.
@@ -2024,3 +2047,373 @@ end program M.
 --- out
 OVER
 [ABCD]
+=== shs-124-mf the variable of a loop is a subscript of an operand (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 3
+      compute a(i) = x(10) + i
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0203040001
+=== shs-124-ibm the variable of a loop is a subscript of an operand (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 3
+      compute a(i) = x(10) + i
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0203040001
+=== shs-124-index-mf the same with an index-name (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying ix from 1 by 1 until ix > 3
+      add x(10) to a(ix)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101010001
+=== shs-124-index-ibm the same with an index-name (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying ix from 1 by 1 until ix > 3
+      add x(10) to a(ix)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101010001
+=== shs-124-after-mf the same with AFTER, in both operands (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2 after j from 9 by 1 until j > 10
+      add x(j) to a(i)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101000001
+=== shs-124-after-ibm the same with AFTER, in both operands (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2 after j from 9 by 1 until j > 10
+      add x(j) to a(i)
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0101000001
+=== shs-124-late-mf the same, and a receiver which an earlier one numbers (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2
+      compute n a(n) = x(i + 8) + 1
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0102000001
+=== shs-124-late-ibm the same, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(10) value 1.
+01 aa redefines t.
+  05 a pic 99 occurs 5 indexed by ix.
+01 xx redefines t.
+  05 x pic 9 occurs 10.
+01 i pic 99.
+01 j pic 99.
+01 n pic 99 value 0.
+procedure division.
+    perform varying i from 1 by 1 until i > 2
+      compute n a(n) = x(i + 8) + 1
+    end-perform
+    display t
+    goback.
+end program M.
+--- out
+0102000001
+=== shs-125-mf two items with a common byte in a record without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) L is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+SIZE
+=== shs-125-ibm two items with a common byte in a record without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) L is used, but it has no address
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+SIZE
+=== shs-125-reached-mf two items with a common byte in a record without an address: control comes to it (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    move 1 to z
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-125-reached-ibm two items with a common byte in a record without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to null
+    move 1 to z
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    goback.
+end program M.
+--- out
+--- told
+L is used, but it has no address
+=== shs-126-mf the same record with an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to address of w
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    display w
+    goback.
+end program M.
+--- out
+SIZE
+0007
+=== shs-126-ibm the same record with an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic 9 value 0.
+01 w pic 9(4) value 7.
+linkage section.
+01 l.
+  05 l1 pic 9(4).
+  05 l2 redefines l1 pic 9(4).
+procedure division.
+    set address of l to address of w
+    compute l1 = 1 / z + l2
+      on size error display "SIZE" end-compute
+    display w
+    goback.
+end program M.
+--- out
+SIZE
+0007
+=== shs-127-mf a function in a subscript fails, and control does not come to it (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled stops java yes
+--- not yet (compiled) is not a valid argument of the function
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic s9 value -1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute own = 1 / z + le(function factorial(k))
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]
+=== shs-127-ibm a function in a subscript fails, and control does not come to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled stops java yes
+--- not yet (compiled) is not a valid argument of the function
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 own pic 9(4) value 7.
+01 i pic 9 value 0.
+01 z pic 9 value 0.
+01 t.
+  05 te pic 9(4) occurs 3 value 1.
+01 k pic s9 value -1.
+01 pt usage pointer.
+linkage section.
+01 lt.
+  05 le pic 9(4) occurs 3.
+procedure division.
+    set address of lt to address of t
+    set pt to address of own
+    compute own = 1 / z + le(function factorial(k))
+      on size error display "SIZE" end-compute
+    display "[" own "]"
+    goback.
+end program M.
+--- out
+SIZE
+[0007]

@@ -329,7 +329,7 @@ impl Translator<'_> {
 
     /// That a lambda with this place reads no variable of a loop, which `javac` would refuse. No program gets the error:
     /// [`Self::read_by_looks`] has made fields of them.
-    fn prove_fields(&self, p: &Place) -> Result<()> {
+    pub(crate) fn prove_fields(&self, p: &Place) -> Result<()> {
         // The method of a condition name reads only its item; the subscripts are where it is called.
         if self.relative {
             return Ok(());
@@ -344,11 +344,13 @@ impl Translator<'_> {
         Err(crate::Error { position: self.position.clone(), text })
     }
 
-    /// The items and index-names which a look at bytes can read in a lambda: those which tell where the places are that the writers look
-    /// at. By the finished operations, as the variables of the loops are declared before any statement is written.
+    /// The items and index-names which a look at bytes, or the question about a pair, can read in a lambda: those which tell where the places are
+    /// that the writers look at. By the finished operations, as the variables of the loops are declared before any statement is written.
     pub(crate) fn read_by_looks(&self) -> HashSet<Definition> {
         let (is_unknown, is_undefined, has_sql) = (self.tracks_unknown(), self.tracks_undefined(), self.has_sql());
-        let mut out = HashSet::new();
+        // The question about a pair of operands stands in a lambda too (`check_pair`).
+        let pairs = self.operations.values().flatten().filter_map(|o| if let Operation::Shares { pairs, .. } = o { Some(pairs) } else { None });
+        let mut out: HashSet<Definition> = pairs.flatten().flat_map(|p| [&p.a, &p.b]).flat_map(|p| self.read_for(p)).collect();
         if !is_unknown && !is_undefined && !has_sql {
             return out;
         }

@@ -870,7 +870,8 @@ pub unsafe extern "C" fn cbl_arithmetic(ctx: *mut Ctx, checked: bool) {
     ctx.fault = None;
 }
 
-/// The places of a pair of operands are looked for, until `cbl_asked`.
+/// The places of a pair of operands are looked for, until `cbl_asked`. No fault of the statement is pending then, which this would forget: a
+/// pair is asked before the statement computes, and one which is asked at the turn of a receiver behind `cbl_computed`, which took the fault.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_ask(ctx: *mut Ctx) {
     let ctx = &mut *ctx;

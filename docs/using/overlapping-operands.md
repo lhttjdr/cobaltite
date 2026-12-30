@@ -178,9 +178,9 @@ This program shows `NO PIECES` and `0007`, as the `DIVIDE` does not come to the 
            GOBACK.
 ```
 
-Not yet so, and the program stops with the message for the item:
+Not yet so, and the program stops with the message for what is missing, in Java `a record is used, but it has no address` without the name of the item:
 
 - in Java for the items which `STRING` sends and into which `UNSTRING` puts something: all of them are looked for when the statement begins;
-- in compiled programs for an item without an address in the value of a `COMPUTE` or another arithmetic statement, behind a division by zero.
+- in compiled programs for an item without an address in the value of a `COMPUTE`, behind a division by zero.
 
 There, ask before the statement: `IF ADDRESS OF L NOT = NULL` for an address, `IF K > 0` for a subscript.

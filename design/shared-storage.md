@@ -179,6 +179,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 - A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
+- **When a number is taken is another question than whether there is such a place.** STRING evaluates subscripts and parts once at the beginning, so that none of its results changes them (Enterprise COBOL 6.4, PDF p. 487). A number is taken then where the STRING could change it (`held.rs`), and one in an item which is not there ends the run (SHS-116). Elsewhere nobody can see when it is taken. Whether the table has that occurrence, or the item that part, is asked where the operand is used (SHS-065, 112, 115, 119).
 - An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for STRING and UNSTRING in Java and for COMPUTE in compiled programs, see below).
 
 How it is done:
@@ -191,7 +192,8 @@ How it is done:
   - The interpreter: `Operation::Shares` and `shares_late` take the error of `range` for "not there" (`range_if_there`). An error of the output is no such error.
   - Compiled programs: while a pair is asked, between `cbl_ask` and `cbl_asked`, the runtime notes a place which is not there as it notes a fault of arithmetic, and skips the rest (`Ctx::not_there`, `Ctx::skips`). `cbl_asked` gives whether both are there. The stops in the code itself (`parameter`, the end of the storage in `within_with`) go to a label instead (`Gen::not_there`, `absent`), and no number is looked for in the code. A place which is always there (`is_always_there`: own storage, no subscript and no part) has none of this, and its code stays as it is.
     - `COMPUTE OWN = 1 / Z + M` stops in compiled programs after 1a too, with a pair or without one: after a division by zero `cbl_occurrence` and the numbers are skipped (`Ctx::skips`), but `cbl_based` is not. It stays `defect` in that column (SHS-061); the DIVIDE runs.
-  - Java: `check_pair` puts the question into `Cobol.ifThere(() -> …)`, which gives false for the exceptions with which Java finds that there is no such place. Before it stands `Cobol.hasBytes` for a parameter of the first program, and the number of arguments for one which some CALL leaves out, as a distance within one record needs no area. A place which is always there (`can_be_nowhere`, `areas_in_place`) has its question as it is.
+  - Java: `check_pair` puts the question into `Cobol.ifThere(() -> …)`, which gives false for the exceptions with which Java finds that there is no such place. Before it stands `Cobol.hasBytes` for a parameter of the first program, and the number of arguments for one which some CALL leaves out, as a distance within one record needs no area. For two parts of one record at an address, which share a byte in any case, it is `Cobol.hasBytes` alone (SHS-125, 126).
+    - A lambda of Java cannot read a variable which the head of a `for` changes: `read_by_looks` makes a field of each subscript of a pair (SHS-124). A place which is always there (`can_be_nowhere`, `areas_in_place`) has its question as it is.
     - A first operand which is asked later is in local variables; finding them does not end the run (`place_if_there`, SHS-123). If it is not there, the question does not come: the statement uses that operand before it changes a receiver.
     - A pair of a MOVE from a copy (`Allows::Copy`, `Fill`) is asked as it is: a MOVE uses both operands in any case, so it ends with the same words (SHS-118).
     - **STRING and UNSTRING of Java read each sender and find each receiver before the statement begins**, with a pair or without one. So SHS-058 to 060 and 065 stop in Java after 1a too, by that read and not by the pair. They stay `defect` in the column of Java; reading each operand when the statement comes to it is a rule of its own and not part of the slices here. SHS-061, 064, 092 and 093 run in Java.
@@ -330,7 +332,7 @@ Each can be coded and tested alone. Wrong results come first.
 
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
-| 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 123 | programs which stopped run |
+| 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
 | 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
@@ -356,12 +358,12 @@ Each can be coded and tested alone. Wrong results come first.
 
 ## 13. Known limits
 
-- Compiled programs: a function in a subscript of an operand of a pair which fails itself ends the run when the pair is asked, also where the statement does not come to that operand.
+- Compiled programs: a function in a subscript of an operand of a pair which fails itself ends the run when the pair is asked, also where the statement does not come to that operand (SHS-127).
 - GnuCOBOL without shared storage: a phrase of INSPECT TALLYING behind LEADING can count otherwise than cobc 3.2 (`lead2.cbl`, `lea3.cbl`). This page changes only what LEADING itself counts.
 - A receiver of `SET` whose subscript the statement changes by a pointer which shares storage with that number is asked at its turn, and has no row.
 - A pair whose place is not there is dropped without a word. The use of the operand tells the place; that two operands *would* share storage is not told then.
 - `check` tells an overlap with an operand which may not be there when the statement comes to it, as `uncertain`.
-- The table has no row for compiled programs which was run: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.
+- Rows with `read` in the column of compiled programs were not run there yet: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.
 - URR061 is asked for the operands of one statement. Two receivers which share storage and only get something are not told (NUM-426, 427).
 - `check` compares whole items. Parts with literals could be compared by level 0; not yet, as the run tells them.
 - A program which is not in the run (a library, another language) can do anything with what it gets. The graph says `unknown`.
