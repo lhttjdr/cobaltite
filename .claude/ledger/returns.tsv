@@ -689,3 +689,6 @@ batch	task	first review	cause of each return
 300	T1175	return	unit: words of the guide without a program each; graph yes without a graph; a row ok which hides a defect
 300	T1175	return	design: the statement itself (REPLACE) can come from the copybook
 300	T1175	return	code: text which REPLACE takes away: the tag asked by the word it lands on
+300	T1123	pass	unit: first review (slice 1)
+300	T1123	pass	code: first review (slice 1)
+300	T1123	return	design: options beside the one of the rule (SECURE, NO-ECHO), their page not opened (slice 1)

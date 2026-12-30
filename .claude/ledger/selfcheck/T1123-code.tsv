@@ -23,3 +23,4 @@ control	access == Write dropped: DFL-927. Name of the format: DFL-906. pointers.
 control	is_of_old_contents, the name of the format: read, not dropped. Other implicit uses have their name in a clause or are the whole statement, for which part() gives nothing	crates/cobaltite-graph/src/shared.rs:186
 question	an exemption by `implicit`: which other statements fall under it? Only the target of an ACCEPT of the format for screens; just outside: FROM DATE, format 1 (DFL-906)	design/cases/dataflow.tsv
 question	a rule on USING, UPDATE: WITH UPDATE is one use, not two (DFL-927)	design/cases/dataflow.tsv
+claim	the code of each remark: used before it is given a value is DAT002, never given one DAT003; the guide had it wrong for ADD, found by the test with check and lint, corrected	apps/cobaltite-cli/tests/check_for.rs docs/using/unused-values.md

@@ -120,3 +120,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | compiled programs, COMPUTE (SHS-061) | the same cause as STRING/UNSTRING in Java: operands read at the start | design/shared-storage.md | T1127 | 1 | with the line on STRING and UNSTRING |
 | C | 2026-12-30 | Pro*COBOL, COMP5=YES with a REPLACE which takes a binary USAGE away | not told (known limit in the design) | - | T1175 | 1 | rare |
 | C | 2026-12-30 | PREPROCESS(CP) behind COBSQL | told EXEC_IN_COPYBOOK, whose reason does not hold there | study T1175 | T1175 | 1 | by reading |
+| C | 2026-12-30 | graph, MF ACCEPT ... WITH UPDATE of T(1) or X(1:2) | the read counts for the whole item: one REACHES edge too much | - | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | IBM Report Writer: SUM and UPON of another report, SUM of a printed item | refused as "not supported" with a remedy | SC26-4301-03 pp. 167, 175, 282 | T1172 | 1 | a task to carry them out |
+| C | 2026-12-30 | IBM and GC, SUM of a group or of a name outside the REPORT SECTION | refused rightly, but with the remedy "write its SOURCE", which does not fit | - | T1172 | 1 | words |

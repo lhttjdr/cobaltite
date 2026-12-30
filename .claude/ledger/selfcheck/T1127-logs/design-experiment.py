@@ -7,13 +7,15 @@ open(p,'w').write(s.replace(a,"    let is_reached = |p: &Place| p.area != Area::
 p=W+'crates/cobaltite-java/src/sent.rs'; s=open(p).read()
 a="        self.can_overlap(a, b) || self.world.can_overlap_by_pointer(self.id, a, b)\n    }\n"
 assert s.count(a)==1
-s=s.replace(a,'''        self.can_overlap(a, b) || self.world.can_overlap_by_pointer(self.id, a, b) || self.can_be_given_by_perform(a, b)
+s=s.replace(a,'''        let (x, y) = (self.places_given(a), self.places_given(b));
+        let record = |p: &Place| p.item.map(|i| crate::areas::first_of(self.program, self.record_of(i)));
+        let is_one = |p: &Place, q: &Place| (x.len() > 1 || y.len() > 1) && p.item.is_some() && record(p) == record(q);
+        x.iter().any(|p| y.iter().any(|q| is_one(p, q) || self.can_overlap(p, q) || self.world.can_overlap_by_pointer(self.id, p, q)))
     }
 
-    /// The records which a place can be: that of its item, and for a parameter BY REFERENCE of a section those of each argument.
-    fn records_of(&self, p: &Place) -> Vec<cobaltite_semantics::ItemId> {
-        let Some(item) = p.item else { return Vec::new() };
-        let mut found = vec![crate::areas::first_of(self.program, self.record_of(item))];
+    /// What a place can be by its name in this program: itself, and for a parameter BY REFERENCE of a section each argument.
+    fn places_given(&self, p: &Place) -> Vec<Place> {
+        let mut found = vec![p.clone()];
         let mut i = 0;
         while i < found.len() {
             for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
@@ -21,21 +23,17 @@ s=s.replace(a,'''        self.can_overlap(a, b) || self.world.can_overlap_by_poi
                 let [pointer] = &to[..] else { continue };
                 let based = self.ir.based.iter().find(|b| b.pointer.area == pointer.area && b.pointer.address == pointer.address);
                 let Some(based) = based.filter(|b| self.is_section_parameter(b.records[0])) else { continue };
-                if let (true, Some(item)) = (crate::areas::first_of(self.program, based.records[0]) == found[i], argument.item) {
-                    let r = crate::areas::first_of(self.program, self.record_of(item));
-                    if !found.contains(&r) {
-                        found.push(r);
-                    }
+                let Some(item) = argument.item.filter(|_| found[i].item.is_some_and(|own| based.records.contains(&self.record_of(own)))) else { continue };
+                let place = argument.clone();
+                let _ = item;
+                if !found.iter().any(|q| q.item == place.item && q.area == place.area) {
+                    found.push(place);
                 }
             }
             i += 1;
         }
         found
     }
-
-    fn can_be_given_by_perform(&self, a: &Place, b: &Place) -> bool {
-        let (x, y) = (self.records_of(a), self.records_of(b));
-        (x.len() > 1 || y.len() > 1) && x.iter().any(|r| y.contains(r))
-    }
 ''')
+
 open(p,'w').write(s)
