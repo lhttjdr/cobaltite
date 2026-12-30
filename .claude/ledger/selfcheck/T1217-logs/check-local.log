@@ -1,26 +1,14 @@
-local-run: all places are taken; waiting
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Checking cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-core)
-    Checking cobaltite-plsql-base v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-plsql-base)
-    Checking cobaltite-copybooks v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-copybooks)
-    Checking cobaltite-terminal v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-terminal)
-    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-plsql)
     Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-rules)
-    Checking cobaltite-kg v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-kg)
-    Checking cobaltite-cobol v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-cobol)
-    Checking cobaltite-api v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-api)
     Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-runtime)
     Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-semantics)
-   Compiling cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-grammars)
-    Checking cobaltite-xpath v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-xpath)
-    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-parser)
+    Checking cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-grammars)
     Checking cobaltite-project v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-project)
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-parser)
     Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-graph)
     Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-backend)
     Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-mcs)
     Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-console)
-    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-backend)
     Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-description)
     Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-ir)
     Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-native)
@@ -28,4 +16,4 @@ local-run: all places are taken; waiting
     Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-java)
     Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/crates/cobaltite-llvm)
     Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1217-plain-write/apps/cobaltite-cli)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 2m 40s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 46.89s
