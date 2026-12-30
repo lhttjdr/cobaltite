@@ -1,6 +1,6 @@
 # ADDRESS OF PROGRAM of Micro Focus
 
-Cases: [cases/mf-program-address.tsv](cases/mf-program-address.tsv). `SET … TO ENTRY`, which is another statement with another result, and `CALL` are in [calls.md](calls.md).
+Cases: [cases/mf-program-address.tsv](cases/mf-program-address.tsv). `SET … TO ENTRY`, which is another statement with another result, and `CALL` are in [calls.md](calls.md); only what it does with a routine of the run-time system is here, as the list of these routines serves both.
 
 ## Purpose and limits
 
@@ -171,9 +171,26 @@ The warnings for a program which was not given:
 - a literal: `ADDRESS OF PROGRAM <S>: no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)`;
 - an item: `ADDRESS OF PROGRAM <S>: no separate program "<name>" was given, so its value is NULL (HRLHLHCLANU045F012)`, with the name without the spaces at its end.
 
+## SET … TO ENTRY of a routine of the run-time system
+
+**The `SET` goes on, and the `CALL` of the pointer ends the run with the cause**: the routine is there, and is executed only for a `CALL` of its name. The value is not wrong until then: it is not `NULL`, as for each name which is not available (HRLHLHPDFC03). For Micro Focus alone (`Pointers::MicroFocus`): IBM ends at the `SET`, and GnuCOBOL gives `NULL`.
+
+| Part | What | Used by |
+| --- | --- | --- |
+| `cobaltite-description`, `services.rs`: `no_call(name)`, `warned_of_entry(name)` | The end of the message of the `CALL`, and the warning; `None` for a name which is none of `routines`. The words after the name are `ONLY_CALLED`, also those of `no_address` | run, compiled, Java |
+| `cobaltite-runtime`, `pointer.rs`: `Callable::Unavailable(why)`, with the text of `no_call` | What the address has. `entry` gives it last, after a program, an entry point and an answer of `[[calls]]`; a routine of the library ended the run before | run, compiled |
+| `Cobol.Addresses.ofOnlyCalled`, `CobolLibrary.addressOfEntry` | The same in Java, for a literal and for an item | Java |
+| `cobaltite-ir`, `programs.rs`: `addresses_of_routines` | The literals of such routines which nothing in the run has, by the search of `missing_programs`: found by either reading of the letters is there | run, compile, test, java, `check --for` |
+
+- **The message**: `P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name`. It does not begin with `not supported`: that ends all of a run of `cobaltite test`, and here only the test case which gets to the `CALL` is in error.
+- **The warning** before the first statement, for a literal: `SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run`. ID `run.program.routine-address`, kind `not-executable`, as `run.program.shared-name`. A name in an item is known only in the run, and there the `CALL` tells it.
+- **Ruled out**: to end at the `SET`, as `ADDRESS OF PROGRAM` does. Programs which only set or compare the pointer run to their end.
+
+Rows: PGA-138 to 163.
+
 ## Effect on programs
 
-No program which runs changes or stops, as each form is refused before the run without this design. What changes for sources which do not run: below level 12 and for a receiver the refusal has other words, and `check --strict` warns below level 12. `check` without `--strict` and `analyze` say the same as before there.
+No program which runs changes or stops by `ADDRESS OF PROGRAM`, as each form is refused before the run without this design. What changes for sources which do not run: below level 12 and for a receiver the refusal has other words, and `check --strict` warns below level 12. `check` without `--strict` and `analyze` say the same as before there.
 
 ## Tests
 

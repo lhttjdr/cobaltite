@@ -317,7 +317,7 @@ In Java, `StopRun` carries the status through the programs which are still activ
 | An argument shorter than its parameter is accepted until a byte after it is used | The page wants the same number of character positions (HRLHLHPDF804); programs which pass less and use less are common |
 | A parameter outside the linkage section without an argument stops the run before the first statement | The implied MOVE refers to it (HRLHLHDPF602) |
 | More arguments than parameters are ignored | HRLHLHPDF804 |
-| A `CALL` of the address of a missing program stops the run, also with `ON EXCEPTION` | The address is that of a procedure which is there, the system error procedure (HRLHLHPDFC03) |
+| A `CALL` of the address of a missing program stops the run, also with `ON EXCEPTION` | The address is that of a procedure which is there, the system error procedure (HRLHLHPDFC03). For a routine of the run-time system: [mf-program-address.md](mf-program-address.md#set--to-entry-of-a-routine-of-the-run-time-system) |
 | `RETURN-CODE` of a program is zero when it is first entered | HRLHLHCLANU020 |
 | The item after `GIVING` must have the size, type and usage of what is given back; else the run stops | HRLHLHPDF804, HRLHLHPDF907 |
 | Micro Focus has a value `BY VALUE` only for a parameter `BY VALUE`, and the reverse | HRLHLHPDF804 |

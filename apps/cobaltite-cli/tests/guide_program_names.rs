@@ -197,7 +197,7 @@ fn a_contained_program_which_calls_its_own_name_hrlhlhclanu008() {
 #[test]
 fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
     let f = Folder::new("missing");
-    let (entry, run, shown) = (example("SET P TO ENTRY"), example("MF ENTRY.cbl"), example("after SET\nP is called"));
+    let (entry, run, shown) = (example("SET P TO ENTRY \"NOPE\""), example("MF ENTRY.cbl"), example("after SET\nP is called"));
     let (out, message) = shown.split_once('\n').unwrap();
     f.tells(&run, &entry, &format!("{out}\n"), message);
     f.shows(&run, &changed(&entry, "CALL P", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "after SET\nno NULL\n");
@@ -223,6 +223,24 @@ fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
         assert!(class.contains("MAIN is cancelled before it came back"), "{class}");
     }
     f.shows("cobaltite run --dialect IBM CANCEL.cbl", &cancel("\"MAIN\""), "");
+}
+
+/// SET TO ENTRY of a routine of the run-time system: the CALL of the pointer tells the cause (HRLHLHPDFC03), and each remedy of the guide.
+#[test]
+fn a_routine_of_the_run_time_system_hrlhlhpdfc03() {
+    let f = Folder::new("routine");
+    let (source, run, shown) = (example("SET P TO ENTRY \"MQCONN\""), example("MF ROUTINE.cbl"), example("address set\nP is called"));
+    let (out, message) = shown.split_once('\n').unwrap();
+    let (out, warning) = (format!("{out}\n"), example("warning: SET ... TO ENTRY \"MQCONN\""));
+    f.tells(&run, &source, &out, message);
+    f.tells(&run, &source, &out, &warning);
+    f.tells(&run, &changed(&source, "CALL P", "CALL P ON EXCEPTION DISPLAY \"none\" END-CALL"), &out, message);
+    f.shows(&run, &changed(&source, "CALL P", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "address set\nno NULL\n");
+    let given = "\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MQCONN.\n       PROCEDURE DIVISION.\n           DISPLAY \"called\"\n           GOBACK.\n       END PROGRAM MQCONN.\n";
+    f.shows(&run, &format!("{source}{given}"), "address set\ncalled\n");
+    f.write("in.toml", "format = 1\n\n[[calls]]\nprogram = \"MQCONN\"\nreturn-code = 0\n");
+    f.shows("cobaltite run --dialect MF --input in.toml ROUTINE.cbl", &source, "address set\n");
+    // The CALL of the name is executed: PGA-161 and PGA-163.
 }
 
 /// Rules without that on names: a contained program is refused, other ones run, and the rule of the guide is enough.

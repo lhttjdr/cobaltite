@@ -16,6 +16,7 @@
 | 两个同名的程序，或两个同名的 `ENTRY` | 全部，在 Java 中 | 翻译被拒绝 | 与 `cobaltite run` 一样，只在使用该名字的语句处停止运行 | [更改其中一个名字](#without-as) |
 | 嵌套程序调用自己的名字 | 全部 | 见[该节](#a-contained-program-which-calls-its-own-name) | | |
 | 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
+| 对运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`，并 `CALL` 该指针 | Micro Focus | `CALL` 使运行停止，消息是 `there was no program "MQCONN"` | 运行前给出警告；`CALL` 使运行停止，并说明是哪个例程 | [在 `CALL` 中写名字](#set-to-entry-of-a-routine) |
 | 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
@@ -206,6 +207,45 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 较早的 Cobaltite 在 `SET` 处停止，消息是 `there is no program "NOPE"`，不会显示 `after SET`。
 
 - **办法：** 把具有该名字的程序也交给命令，或改正名字。
+
+<a id="set-to-entry-of-a-routine"></a>
+## 对运行时系统的例程执行 SET TO ENTRY
+
+**在 Micro Focus 中，指针不能调用运行时系统的例程**，例如 `MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC` 或 `MFU_ASSERT_FAIL`：Cobaltite 只在用名字 `CALL` 时执行它。`SET` 得到一个不是 `NULL` 的地址，其后的语句会执行。`CALL` 该指针时运行停止，带 `ON EXCEPTION` 时也一样。`ROUTINE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "MQCONN"
+           DISPLAY "address set"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name
+```
+
+名字是文字时，`run`、`test`、`compile`、`java` 和 `check --json --for run` 在第一条语句之前给出警告，ID 是 `run.program.routine-address`。名字在数据项中时，只有 `CALL` 会说明。
+
+```
+warning: SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run
+```
+
+- **办法：** 在 `CALL` 中写名字：用 `CALL "MQCONN"` 代替 `CALL P`。该例程需要[输入描述](input/README.md)提供的内容，与每次 `CALL` 它时相同。
+- 或者把具有该名字的程序也交给命令：指针会得到它的地址。
+- 或者，对 `run` 和编译后的程序，在输入描述中用 [`[[calls]]`](input/README.md#调用) 回答该名字。
+- 只设置或比较该指针的程序会运行到结束。
 
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM

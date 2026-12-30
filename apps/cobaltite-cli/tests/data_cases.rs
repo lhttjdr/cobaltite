@@ -45,7 +45,7 @@ struct Case {
     out: String,
     told: Option<String>,
     items: Vec<(String, Option<i64>)>,
-    /// The beginning of each warning of ADDRESS OF PROGRAM, in their order.
+    /// The beginning of each warning of ADDRESS OF PROGRAM and SET ... TO ENTRY, in their order.
     warned: Vec<String>,
 }
 
@@ -1142,7 +1142,7 @@ fn each_in_every_way(file: &str) {
                 return None;
             }
             let errors: String = all.iter().map(|o| String::from_utf8_lossy(&o.stderr).to_string()).collect();
-            let found: Vec<String> = errors.lines().filter_map(|l| l.split_once("warning: ")).map(|(_, text)| text.to_string()).filter(|t| t.starts_with("ADDRESS OF PROGRAM")).collect();
+            let found: Vec<String> = errors.lines().filter_map(|l| l.split_once("warning: ")).map(|(_, text)| text.to_string()).filter(|t| t.starts_with("ADDRESS OF PROGRAM") || t.starts_with("SET ... TO ENTRY")).collect();
             let is_told = found.len() == case.warned.len() && found.iter().zip(&case.warned).all(|(is, wanted)| is.starts_with(wanted.as_str()));
             (!is_told).then(|| format!("{} has the warnings {found:#?}, and the case {:#?}", WAYS[way], case.warned))
         };

@@ -72,7 +72,7 @@
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
-| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`） |
+| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`、`run.program.routine-address`）。最後のものは `run` と `test` も示す |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題、または別の意図かもしれないもの：ソースにプログラムがない、またはプログラムが何もしない |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
@@ -233,6 +233,7 @@
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
 | `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`（[ライブラリのルーチン](library-routines.md)） |
 | `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test`、`compile`、`java`、`check --for` が示す |
+| `run.program.routine-address` | `MQCONN` のような実行時システムのルーチンの `SET ... TO ENTRY`。ルーチンは名前による `CALL` でだけ実行されるので、ポインターの `CALL` は実行を終わらせる（[program-names.md](program-names.md#set-to-entry-of-a-routine)）。`run`、`test`、`compile`、`java`、`check --for` が示す |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 

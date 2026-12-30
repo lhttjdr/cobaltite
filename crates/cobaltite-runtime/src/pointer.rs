@@ -370,7 +370,8 @@ pub enum Callable {
     /// [MF] An entry point of an ENTRY statement: of which program, and which of its entry points.
     Entry(usize, usize),
     /// [MF] The error procedure of the COBOL system, which the address is of where the entry point was not available at the
-    /// SET, or there was no program of the name (HRLHLHPDFC03): why a CALL ends the run.
+    /// SET, or there was no program of the name (HRLHLHPDFC03), or it is that of a routine of the run-time system, which is executed only for a
+    /// CALL of its name: why a CALL ends the run.
     Unavailable(String),
 }
 
@@ -398,15 +399,16 @@ pub fn missing(program: &str) -> String {
 /// SET … TO ENTRY of the program `name`: what it has the address of, or `None` for NULL.
 /// `found` is the program which the name stands for, if there is one, with whether it is in
 /// another one; `is_described`: whether the description of the input tells of a program by that
-/// name; `point`: [MF] the entry point which has the name, by [`entry_point`], if no program has it.
-pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, is_described: bool, pointers: cobaltite_rules::Pointers) -> Result<Option<Callable>, String> {
+/// name; `point`: [MF] the entry point which has the name, by [`entry_point`], if no program has it; `only_called`: [MF] what a CALL says if the
+/// name is that of a routine of the run-time system, by `no_call` of `cobaltite_description::services`.
+pub fn entry(name: &str, found: Option<(usize, bool)>, point: Option<Callable>, is_described: bool, only_called: Option<String>, pointers: cobaltite_rules::Pointers) -> Result<Option<Callable>, String> {
     match found {
         Some((_, true)) => Err(format!("not supported: the address of {name}, which is in another program")),
         Some((id, false)) => Ok(Some(Callable::Program(id))),
         None if point.is_some() => Ok(point),
         None if is_described => Ok(Some(Callable::Described(name.to_string()))),
         None if pointers == cobaltite_rules::Pointers::GnuCobol => Ok(None),
-        None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(missing(name)))),
+        None if pointers == cobaltite_rules::Pointers::MicroFocus => Ok(Some(Callable::Unavailable(only_called.unwrap_or_else(|| missing(name))))),
         None => Err(format!("there is no program {name:?}")),
     }
 }

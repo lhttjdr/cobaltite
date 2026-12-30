@@ -76,7 +76,7 @@ How the kinds map to severities:
 | `preprocessing` | `warning` | no | the preprocessor's problems, such as a missing copybook; without `--preprocess`, one for a file with statements which were not read ([copybooks](copybooks.md#a-copy-which-is-not-done-stops-the-program)) |
 | `problem` | `error` | yes | a certain problem |
 | `not-executable` | `error` | yes | what cannot be executed, compiled or translated: from `run`, and from `check` with `--for` |
-| `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`, `run.program.letters`) |
+| `not-executable` | `warning` | no | what ends a run only if it gets there: from `check` with `--for run` or `compile` (`run.program.shared-name`, `run.program.letters`, `run.program.routine-address`); the last also from `run` and `test` |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax, or what may be meant otherwise: no program in the source, or one which does nothing |
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
@@ -239,6 +239,7 @@ not by the text.
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
 | `run.call.library-routine` | a `CALL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` of a routine of the compiler's library which Cobaltite does not have ([library routines](library-routines.md)) |
 | `run.program.not-given` | `ADDRESS OF PROGRAM` of a program which was not given, so that its value is `NULL` ([program-names.md](program-names.md#address-of-program)); from `run`, `test`, `compile`, `java` and `check --for` |
+| `run.program.routine-address` | `SET ... TO ENTRY` of a routine of the run-time system, such as `MQCONN`, which is executed only for a `CALL` of its name, so that a `CALL` of the pointer ends the run ([program-names.md](program-names.md#set-to-entry-of-a-routine)); from `run`, `test`, `compile`, `java` and `check --for` |
 | `run.input.unused` | what the description of the input has, and the program did not need |
 | `run.sql.not-done` | what an SQL statement asked for beside its result, and was not done, as a trace |
 

@@ -16,6 +16,7 @@
 | 同じ名前の二つのプログラム、または同じ名前の二つの `ENTRY` | すべて、Java で | 翻訳を拒否した | `cobaltite run` と同じく、その名前を使う文に来たときにだけ実行が止まる | [どちらかの名前を変える](#without-as) |
 | 自分の名前を呼び出す内側のプログラム | すべて | [その節](#a-contained-program-which-calls-its-own-name)を参照 | | |
 | 存在しないプログラムの `SET … TO ENTRY` | Micro Focus | `SET` で実行が止まった | 実行が続き、そのアドレスの `CALL` で止まる | [プログラムを加える](#set-to-entry-of-a-missing-program) |
+| `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` と、そのポインターの `CALL` | Micro Focus | `CALL` が `there was no program "MQCONN"` で実行を止めた | 実行前に警告し、`CALL` はルーチンの名前を示して実行を止める | [`CALL` に名前を書く](#set-to-entry-of-a-routine) |
 | まだ戻っていないプログラムの `CANCEL` | すべて、Java で | `CANCEL` は何もしなかった | `cobaltite run` と同じく、そこで実行が止まる：`MAIN is cancelled before it came back`。IBM では、主プログラムのように動的な `CALL` で呼び出されていないプログラムはそのまま | その `CANCEL` を取り除く |
 | `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"` か `CALL "SUB"`、またはそのプログラムの `CANCEL` か `SET … TO ENTRY` がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA082` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がこの種のプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
@@ -206,6 +207,45 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 以前の Cobaltite は `there is no program "NOPE"` で `SET` のところで止まり、`after SET` を表示しませんでした。
 
 - **直し方：** その名前のプログラムもコマンドに渡すか、名前を直します。
+
+<a id="set-to-entry-of-a-routine"></a>
+## 実行時システムのルーチンの SET TO ENTRY
+
+**Micro Focus では、ポインターで実行時システムのルーチンを呼び出せません**。`MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC`、`MFU_ASSERT_FAIL` などです。Cobaltite は名前による `CALL` でだけ実行します。`SET` は `NULL` ではないアドレスを与え、その後の文は実行されます。ポインターの `CALL` で実行が止まり、`ON EXCEPTION` があっても同じです。`ROUTINE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "MQCONN"
+           DISPLAY "address set"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name
+```
+
+名前が定数なら、`run`、`test`、`compile`、`java`、`check --json --for run` が最初の文の前に警告します。ID は `run.program.routine-address` です。名前が項目にあれば、`CALL` だけが知らせます。
+
+```
+warning: SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run
+```
+
+- **直し方：** `CALL` に名前を書きます。`CALL P` の代わりに `CALL "MQCONN"` とします。ルーチンが[入力の記述](input/README.md)から必要とするものは、そのルーチンのどの `CALL` とも同じです。
+- または、その名前のプログラムもコマンドに渡します。ポインターはそのアドレスを受け取ります。
+- または、`run` とコンパイルしたプログラムでは、入力の記述の [`[[calls]]`](input/README.md#呼び出し) でその名前に答えます。
+- ポインターを設定するか比較するだけのプログラムは、最後まで実行されます。
 
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM

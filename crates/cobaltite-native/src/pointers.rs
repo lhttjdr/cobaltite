@@ -290,7 +290,7 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
         ctx.fail(&text);
     }
     let pointers = ctx.rules(caller).pointers;
-    match addresses::entry(&name, found, point, is_described, pointers) {
+    match addresses::entry(&name, found, point, is_described, cobaltite_description::services::no_call(&name), pointers) {
         Ok(None) => 0,
         Ok(Some(callable)) => {
             if let Callable::Program(id) = callable {

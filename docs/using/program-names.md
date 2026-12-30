@@ -16,6 +16,7 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | Two programs or two `ENTRY` statements with the same name | all, in Java | the translation was refused | as with `cobaltite run`, the run stops at a statement which names them, and only there | [Give one of them another name](#without-as) |
 | A contained program which calls its own name | all | see [the section](#a-contained-program-which-calls-its-own-name) | | |
 | `SET … TO ENTRY` of a missing program | Micro Focus | the run stopped at the `SET` | the run goes on and stops at the `CALL` of the address | [Add the program](#set-to-entry-of-a-missing-program) |
+| `SET … TO ENTRY` of a routine of the run-time system, such as `MQCONN`, and a `CALL` of the pointer | Micro Focus | the `CALL` stopped the run with `there was no program "MQCONN"` | a warning before the run; the `CALL` stops the run and names the routine | [Write the name in the `CALL`](#set-to-entry-of-a-routine) |
 | `CANCEL` of a program that has not come back | all, in Java | the `CANCEL` did nothing | as with `cobaltite run`, the run stops there: `MAIN is cancelled before it came back`. For IBM a program which no `CALL` found dynamically, such as the main program, is left as it is | Remove the `CANCEL` |
 | An `INITIAL` program that an `entryCallback` calls | Micro Focus, in Java | each call found the values of the call before | as with `cobaltite run`, each call starts with the first values (HRLHLHPDFX02) | Nothing. To keep the values, remove `INITIAL` |
 | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
@@ -206,6 +207,45 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 An earlier Cobaltite stopped at the `SET`, with `there is no program "NOPE"`, and did not show `after SET`.
 
 - **Remedy:** give the program which has the name to the command, or correct the name.
+
+<a id="set-to-entry-of-a-routine"></a>
+## SET TO ENTRY of a routine of the run-time system
+
+**For Micro Focus a pointer cannot call a routine of the run-time system**, such as `MQCONN`, `CBLTDLI`, `SQLADR`, `CBLDCRPC` or `MFU_ASSERT_FAIL`: Cobaltite executes it only for a `CALL` of its name. The `SET` gives an address which is not `NULL`, and the statements after it are executed. The `CALL` of the pointer stops the run, also with `ON EXCEPTION`. `ROUTINE.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "MQCONN"
+           DISPLAY "address set"
+           CALL P
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name
+```
+
+A name in a literal is told before the first statement, by `run`, `test`, `compile`, `java` and `check --json --for run`, with the ID `run.program.routine-address`. A name in an item is told only by the `CALL`.
+
+```
+warning: SET ... TO ENTRY "MQCONN", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. A CALL of the pointer ends the run
+```
+
+- **Remedy:** write the name in the `CALL`: `CALL "MQCONN"` in place of `CALL P`. What the routine needs from the [description of the input](input/README.md) is the same as for every `CALL` of it.
+- Or give the command a program with that name: the pointer gets its address.
+- Or, for `run` and compiled programs, answer the name with [`[[calls]]`](input/README.md#calls) in the description of the input.
+- A program which only sets or compares the pointer runs to its end.
 
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM

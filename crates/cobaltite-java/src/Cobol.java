@@ -7034,6 +7034,11 @@ final class Cobol {
             return ofProgram("! is called, but there was no program " + debug(name) + " when SET gave it the address (HRLHLHPDFC03)");
         }
 
+        /** [MF] The same of a routine of the run-time system, which only a CALL of its name has; `why` is what a CALL of the pointer says after its name. */
+        static long ofOnlyCalled(String why) {
+            return ofProgram("!" + why);
+        }
+
         /** The program, or its entry point, which CALL through the pointer `name` calls. */
         static String called(long address, String name) {
             String program = programs.get(address);

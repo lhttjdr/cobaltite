@@ -41,6 +41,15 @@ impl Folder {
         java_command.output().unwrap()
     }
 
+    /// The compiled program, made with the rules of Micro Focus and run with the description `in.toml`: what it told when it was made and when it ran.
+    fn compiled_with_input(&self) -> Option<(String, Output)> {
+        let options = native::options().inspect_err(|why| eprintln!("Skipped: compiled programs: {why}.")).ok()?;
+        let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--format", "FREE", "--dialect", "MF"]).args(options).args(["-o", "program", "M.cbl"]).current_dir(&self.0).output().unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let o = Command::new(self.0.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&self.0).output().unwrap();
+        Some((String::from_utf8_lossy(&made.stderr).to_string(), o))
+    }
+
     /// `run`, the compiled program and Java: what each shows, and its warnings of this form. What is told when the program is made comes first.
     fn all(&self) -> Vec<(&'static str, String, Vec<String>)> {
         self.all_in("MF")
@@ -359,5 +368,81 @@ fn addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101(
             let checked = f.json(&[&["check", "--json"], &given[..]].concat());
             assert!(!checked["diagnostics"].as_array().unwrap().iter().any(|d| d["id"] == "check.program.does-nothing" && d["position"]["file"] == "M.cbl"), "{checked}");
         }
+    }
+}
+
+const OF_ROUTINE: &str = "a routine of the run-time system, which Cobaltite executes only for a CALL of its name";
+
+/// PGA-160: what `[[calls]]` of the description answers has an address which CALL can use, also for a routine of the run-time system (as LIB-051).
+#[test]
+fn a_routine_which_the_description_answers_lib_051() {
+    let f = Folder::with("routine-described", &program("SET P TO ENTRY \"MQCONN\"\nCALL P USING N\nDISPLAY N(1:1)", ""));
+    std::fs::write(f.0.join("in.toml"), "format = 1\n[[calls]]\nprogram = \"MQCONN\"\n[calls.sets]\nN = \"k\"\n").unwrap();
+    let o = f.cobaltite(&["run", "--format", "FREE", "--dialect", "MF", "--input", "in.toml", "M.cbl"]);
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(String::from_utf8_lossy(&o.stdout) == "k\n" && !errors.contains(OF_ROUTINE), "{errors}");
+    if let Some((made, o)) = f.compiled_with_input() {
+        assert_eq!(made.matches(OF_ROUTINE).count(), 1, "{made}");
+        assert_eq!(String::from_utf8_lossy(&o.stdout), "k\n", "{}", String::from_utf8_lossy(&o.stderr));
+    }
+}
+
+/// PGA-161: with `[opentp1]` too a pointer does not call CBLDCRPC, and a CALL of its name in the place of the pointer does (OPEN gives 00000, PCBL0124
+/// of OpenTP1 3000-3-D55-A0).
+#[test]
+fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
+    let area = "01 A.\n02 C PIC X(8) VALUE \"OPEN\".\n02 R PIC X(5).\n02 FILLER PIC X(3).\n02 D PIC S9(9) COMP VALUE 0.\n02 E PIC S9(9) COMP VALUE 0.\n02 G PIC X(64).\n";
+    let by_pointer = program("SET P TO ENTRY \"CBLDCRPC\"\nCALL P USING A\nDISPLAY R", "").replace("PROCEDURE DIVISION", &format!("{area}PROCEDURE DIVISION"));
+    for (name, source, is_called) in [("routine-pointer", by_pointer.clone(), false), ("routine-name", by_pointer.replace("CALL P", "CALL \"CBLDCRPC\""), true)] {
+        let f = Folder::with(name, &source);
+        std::fs::write(f.0.join("in.toml"), "format = 1\n[opentp1]\natomic-update = true\n").unwrap();
+        let o = f.cobaltite(&["run", "--format", "FREE", "--dialect", "MF", "--input", "in.toml", "M.cbl"]);
+        let (shown, errors) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert_eq!((o.status.success(), shown.as_ref()), (is_called, if is_called { "00000\n" } else { "" }), "{name}: {errors}");
+        assert_eq!(errors.contains(&format!("P is called, but it has the address that SET ... TO ENTRY gave for \"CBLDCRPC\", {OF_ROUTINE}")), !is_called, "{name}: {errors}");
+    }
+}
+
+/// PGA-162: the address of an error procedure is a rule of Micro Focus alone (HRLHLHPDFC03).
+#[test]
+fn a_routine_in_ibm_and_gnucobol() {
+    let source = format!("IDENTIFICATION DIVISION.\n{}", program("SET P TO ENTRY \"MQCONN\"\nDISPLAY \"a\"\nCALL P", ""));
+    let f = Folder::with("routine-others", &source);
+    for (dialect, shown, told) in [("IBM", "", "there is no program \"MQCONN\""), ("GC", "a\n", "the program in P is called, but it is NULL")] {
+        let o = f.cobaltite(&["run", "--format", "FREE", "--dialect", dialect, "M.cbl"]);
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && String::from_utf8_lossy(&o.stdout) == shown && errors.contains(told) && !errors.contains(OF_ROUTINE), "{dialect}: {errors}");
+    }
+}
+
+/// PGA-163: the warning before the run has an ID of its own in the documents and refuses nothing; `check` without `--for` and `lint` do not tell it.
+#[test]
+fn a_routine_in_the_documents() {
+    let source = program("SET P TO ENTRY \"MQCONN\"\nMOVE \"SQLADR\" TO N\nSET P TO ENTRY N", "");
+    let f = Folder::with("routine-document", &source);
+    let line = source.lines().position(|l| l.starts_with("SET P")).unwrap() + 1;
+    let of = |command: &[&str]| f.json(&[command, &["--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]].concat());
+    let told = |document: &serde_json::Value| document["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains(OF_ROUTINE)).cloned().collect::<Vec<_>>();
+    for command in [&["run"][..], &["check", "--for", "run,compile"]] {
+        let document = of(command);
+        let all = told(&document);
+        let [d] = &all[..] else { panic!("{command:?}: {document:#}") };
+        assert!(d["id"] == "run.program.routine-address" && d["severity"] == "warning" && d["kind"] == "not-executable" && d["refused_by"].is_null() && d["position"]["line"] == line, "{d}");
+        assert_eq!(d["text"], format!("SET ... TO ENTRY \"MQCONN\", {OF_ROUTINE}. A CALL of the pointer ends the run"), "{command:?}");
+    }
+    assert_eq!(of(&["run"])["exit"], 0);
+    for command in ["check", "lint"] {
+        assert_eq!(told(&of(&[command])).len(), 0, "{command}");
+    }
+    // In a suite, before its cases (GUID-E6B7EBE0): the routines for unit tests are such ones too, and a CALL of the name is executed.
+    let suite = |call: &str| format!("$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\n01 p procedure-pointer.\n01 x pic x(9) value z\"by name\".\nprocedure division.\ngoback.\nentry MFU-TC-PREFIX & \"One\".\ngoback returning MFU-PASS-RETURN-CODE.\nentry MFU-TC-PREFIX & \"Two\".\nset p to entry \"MFU_ASSERT_FAIL_Z\"\ncall {call} using x\ngoback returning MFU-PASS-RETURN-CODE.\nend program TestCases.\n");
+    for (call, message) in [("p", "P is called, but it has the address that SET ... TO ENTRY gave for"), ("\"MFU_ASSERT_FAIL_Z\"", "by name")] {
+        let fixed: String = suite(call).lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect();
+        let f = Folder::with("routine-suite", &fixed);
+        let document = f.json(&["test", "--json", "-report:noprintfile", "M.cbl"]);
+        assert_eq!(told(&document).iter().filter(|d| d["id"] == "run.program.routine-address").count(), 1, "{document:#}");
+        assert!(document.to_string().to_lowercase().contains(&message.to_lowercase()), "{document:#}");
+        // The other test case goes on.
+        assert!(document.to_string().contains("MFUT_One"), "{document:#}");
     }
 }

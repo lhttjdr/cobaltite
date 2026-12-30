@@ -7,7 +7,7 @@
 //! sharing the storage, they do share it: see `sharing.rs`. No program can be
 //! called again before it came back.
 
-use cobaltite_description::services::no_address;
+use cobaltite_description::services::{no_address, no_call};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
@@ -1793,7 +1793,7 @@ impl<'a> Translator<'a> {
                 }
                 match gnucobol {
                     true => self.method.line(format!("{address} = 0L;")),
-                    false if is_micro_focus => self.method.line(format!("{address} = Cobol.Addresses.ofMissing({called});")),
+                    false if is_micro_focus => self.method.line(format!("{address} = CobolLibrary.addressOfEntry({called});")),
                     false => self.method.line(format!("throw new IllegalStateException(\"there is no program \" + {called});")),
                 }
                 self.method.close("");
@@ -1926,7 +1926,10 @@ impl<'a> Translator<'a> {
             Finding::Nothing => match self.lacks_routine(shown, "SET ... TO ENTRY") {
                 Some(text) => ends(self, &text),
                 None if self.ir.rules.has_gnucobol_pointers() => Ok("0L".into()),
-                None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown))),
+                None if self.ir.rules.pointers == cobaltite_rules::Pointers::MicroFocus => Ok(match no_call(shown) {
+                    Some(why) => format!("Cobol.Addresses.ofOnlyCalled({})", crate::encoded::quoted_text(&why)),
+                    None => format!("Cobol.Addresses.ofMissing({})", crate::encoded::quoted_text(shown)),
+                }),
                 None => self.no(format!("the address of {shown}, which is not among the given programs")),
             },
         }

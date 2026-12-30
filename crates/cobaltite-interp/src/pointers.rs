@@ -298,7 +298,7 @@ impl<'a> Machine<'a> {
         if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none() && point.is_none()) {
             return Err(Problem::Text(text));
         }
-        let callable = addresses::entry(&name, found, point, is_described, self.rules().pointers).map_err(Problem::Text)?;
+        let callable = addresses::entry(&name, found, point, is_described, crate::description::services::no_call(&name), self.rules().pointers).map_err(Problem::Text)?;
         let Some(callable) = callable else { return Ok(0) };
         if let Callable::Program(id) = callable {
             self.called_as(id, name_operand)?;
