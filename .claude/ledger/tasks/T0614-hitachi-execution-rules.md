@@ -6,8 +6,8 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7.5
-actual_min: 89
-progress: 50
+actual_min: 118
+progress: 85
 batch: 302
 state: blocked
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
@@ -22,6 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 16:01 → 16:30 runtime-engineer (commits 1 to 6 on main of batch 301, 29 min)
 - 2026-12-30 15:59 → 16:00 runtime-engineer (1 min)
 - 2026-12-30 14:21 → 15:28 runtime-engineer (code, commits 1 to 6, 67 min; then the usage limit)
 - 2026-12-30 14:07 → 14:15 internal-designer (design after return 1)
@@ -34,6 +35,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Log
 
+- 2026-12-30 16:30 runtime-engineer: on this machine green on the merged branch: all of cobaltite-rules, cargo check --tests of seven crates without a warning, docs (selfcheck/T0614-logs/code-local-*.log). Design committed. Waits for the pool: tomorrow.sh.
 - 2026-12-30 16:15 runtime-engineer: main with batch 301 merged, commits 3 to 6 on the branch: bbc573d5a, c24ee6342, 4cd2dd571, 9ccf618a7, proved line by line the same as the tested ones; the only conflict was a table row of other-results.md, both kept. Worktree koopa-rs-t0614-snap removed. Design says what is built (lines 1 to 6), line 8 before 7, the reason for probe.rs, GC `open`. Matrix (206 cells) and self-check are whole. The matrix showed that nobody tested check and lint of HIT-042; the controls showed three conditions without a program at their edge: a test and three programs are written, UNCOMMITTED in the worktree until they ran.
 - 2026-12-30 16:00 runtime-engineer: stopped at line 7 as ordered, it cannot be built as written (question of 14:23 below). Commits 1 and 2 are on the branch (7ee360899, 0f930104f). Commits 3 to 6 are written with docs in en, zh, ja and each passed its rows and the registry tests alone in the pool (selfcheck/T0614-logs/code-each-commit-3-to-6.log); they stand as 6e68f5c7f, 545fce8ec, b3320af84, 9112c67d9 at the detached head of the worktree koopa-rs-t0614-snap, which must not be removed, and not on the branch, as the pages of batch 301 are not on main. The task worktree has the same files uncommitted. Progress: 6 of 13 lines.
 - 2026-12-30 14:22 runtime-engineer: code begun from e641b9a5d; main merged first, commits 1 and 2, then the rest when batch 301 is on main.

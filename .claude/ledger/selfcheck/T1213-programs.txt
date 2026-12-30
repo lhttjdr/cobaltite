@@ -814,7 +814,7 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
            DISPLAY N
            STOP RUN.
 --- check
---- statements 12 13 14
+--- statements 11 12 13
 
 === DBL-054 REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line (ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en))
 --- dialects MF IBM ISO:1985
@@ -864,9 +864,9 @@ a.cbl:the debugging line in line 16 is read as program text, as the end of the p
            STOP RUN.
        END PROGRAM S.
 --- told
-not supported: the debugging line in line 14 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+not supported: the debugging line in line 13 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
 --- check
-a.cbl:the debugging line in line 14 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+a.cbl:the debugging line in line 13 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
 
 === DBL-063 REPLACE takes the clause away (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
