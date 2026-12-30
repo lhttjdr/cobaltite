@@ -473,7 +473,7 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 
 以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
 
-以 `CALL` 开头的文本以同样方式传回值：[预编译的 CALL](databases.md#procobol-prepared-call)。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在必须知道参数的地方在执行之前拒绝：把这个函数写成 PL/SQL，`DECODE` 写成 `CASE`。
+以 `CALL` 开头的文本以同样方式传回值：[预编译的 CALL](databases.md#procobol-prepared-call)。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在数据库必须告知参数的地方在执行之前拒绝：把这个函数写成 PL/SQL，`DECODE` 写成 `CASE`。
 
 <a id="procobol-groups-and-for"></a>
 

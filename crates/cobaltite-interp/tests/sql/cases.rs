@@ -22038,6 +22038,7 @@ SQL{CREATE OR REPLACE PROCEDURE P_LONG(A OUT VARCHAR2) IS BEGIN A := 'abcdefg'; 
 SQL{CREATE OR REPLACE PROCEDURE P_N(A IN NUMBER, B OUT NUMBER) IS BEGIN B := A + 1; END;}.
 SQL{CREATE OR REPLACE PROCEDURE P_TWO(A OUT NUMBER, B OUT NUMBER) IS BEGIN A := 1; B := 2; END;}.
 SQL{CREATE OR REPLACE PROCEDURE P_LIT(A OUT NUMBER, B VARCHAR2) IS BEGIN A := 1; END;}.
+SQL{CREATE OR REPLACE PROCEDURE P_DEC(A NUMBER, B VARCHAR2) IS BEGIN NULL; END;}.
 SQL{CREATE OR REPLACE PROCEDURE P_RIN(A RAW) IS BEGIN NULL; END;}.
 SQL{CREATE OR REPLACE PROCEDURE P_D(A OUT NUMBER) IS BEGIN A := 1.555; END;}.
 SQL{CREATE OR REPLACE PROCEDURE P_DATE(A OUT DATE) IS BEGIN A := DATE '2024-01-31'; END;}.
@@ -22173,6 +22174,11 @@ fn a_prepared_call_by_the_interpreter_6_16_9_22() {
         ("PCN-037", &[], format!("{} DISPLAY DT(1:9).", executed_using("CALL P_DATE(:A)", ":DT")), "31-JAN-24\n"),
         ("PCN-037", &[], format!("{} DISPLAY B2.", executed_using("CALL P_RAW(:A)", ":B2")), "AB\n"),
         ("PCN-037", &[], format!("{} IF NAT = N'new' DISPLAY 'national'.", executed_using("CALL P_SET(:A)", ":NAT")), "national\n"),
+        // PCN-072, PCN-073: a function which only SQL has in a CALL, with the interpreter: PLS-00204, SQLCODE -6550 (the question of
+        // PLS-00204 is only the database's; the CALL runs and its block gives ORA-06550).
+        ("PCN-072", &[], format!("{} DISPLAY SQLCODE.", executed_using("CALL P_DEC(DECODE(1, 1, 2), :A)", ":NAME")), "-0000006550\n"),
+        ("PCN-072", ANSI, format!("{} DISPLAY SQLCODE.", by_descriptor("CALL P_DEC(DECODE(1, 1, 2), :A)", "EXECUTE S1")), "-0000006550\n"),
+        ("PCN-073", VARCHAR2, format!("MOVE -1 TO I. {} DISPLAY SQLCODE.", executed_using("CALL P_DEC(DECODE(1, 1, 2), :A)", ":NAME:I")), "-0000006550\n"),
     ];
     for (id, options, procedure, expected) in more {
         let got = call_row(BY_INTERPRETER, options, ROUTINES, procedure);

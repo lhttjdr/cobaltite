@@ -1860,39 +1860,47 @@ fn stored_statement(text: &str) -> Option<Stored> {
 /// statement, or a function call whose value goes into the target of INTO.
 fn call_block(text: &str) -> Result<String, Failed> {
     let t = text.trim();
-    if t.len() < 4 || !t[..4].eq_ignore_ascii_case("CALL") {
+    let Some(rest) = t.get(..4).filter(|w| w.eq_ignore_ascii_case("CALL")).map(|_| &t[4..]) else {
         return Err(Failed::Refused(format!("not supported yet in PL/SQL: this statement: {t}")));
-    }
-    let rest = t[4..].trim();
-    let (name, args, tail) = match rest.find('(') {
+    };
+    let rest = rest.trim();
+    let chars: Vec<char> = rest.chars().collect();
+    let (name, args, tail) = match chars.iter().position(|c| *c == '(') {
         Some(open) => {
             let mut depth = 0usize;
-            let mut quote = false;
             let mut close = None;
-            for (i, c) in rest[open..].char_indices() {
-                if c == '\'' {
-                    quote = !quote;
-                } else if !quote && c == '(' {
-                    depth += 1;
-                } else if !quote && c == ')' {
-                    depth -= 1;
-                    if depth == 0 {
-                        close = Some(open + i);
-                        break;
+            let mut i = open;
+            while i < chars.len() {
+                match chars[i] {
+                    '(' => {
+                        depth += 1;
+                        i += 1;
                     }
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            close = Some(i);
+                            break;
+                        }
+                        i += 1;
+                    }
+                    // A text literal, also q'[...]' with a quote in it (SQL Language Reference 19, "Text Literals").
+                    '\'' | '"' => i = database::literal_end(&chars, i),
+                    _ => i += 1,
                 }
             }
             let Some(close) = close else {
                 return Err(Failed::Refused(format!("not supported yet in PL/SQL: this CALL without a closing parenthesis: {t}")));
             };
-            (rest[..open].trim(), &rest[open + 1..close], rest[close + 1..].trim())
+            let part = |range: std::ops::Range<usize>| chars[range].iter().collect::<String>();
+            (part(0..open).trim().to_string(), part(open + 1..close), part(close + 1..chars.len()).trim().to_string())
         }
-        None => (rest.trim_end_matches(';').trim(), "", ""),
+        None => (rest.trim_end_matches(';').trim().to_string(), String::new(), String::new()),
     };
     let tail = tail.trim_end_matches(';').trim();
     if tail.is_empty() {
         Ok(format!("BEGIN {name}({args}); END;"))
-    } else if tail.len() >= 4 && tail[..4].eq_ignore_ascii_case("INTO") {
+    } else if tail.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("INTO")) {
         let target = tail[4..].trim();
         Ok(format!("BEGIN {target} := {name}({args}); END;"))
     } else {
@@ -1912,27 +1920,27 @@ fn by_call(order: &[usize], reads: &[bool], count: usize) -> Vec<bool> {
 /// Which bind variable of `binds` (from 0) each `:n` of the block is, in the order of their first
 /// places, as [`cobaltite_plsql::run`] takes them.
 fn bind_order(block: &str, count: usize) -> Vec<usize> {
+    let chars: Vec<char> = block.chars().collect();
     let mut out = Vec::new();
-    let mut quote = false;
-    let mut chars = block.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\'' {
-            quote = !quote;
-        } else if !quote && c == ':' {
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '\'' || chars[i] == '"' {
+            i = database::literal_end(&chars, i);
+        } else if chars[i] == ':' {
+            let mut j = i + 1;
             let mut digits = String::new();
-            while let Some(&d) = chars.peek() {
-                if d.is_ascii_digit() {
-                    digits.push(d);
-                    chars.next();
-                } else {
-                    break;
-                }
+            while j < chars.len() && chars[j].is_ascii_digit() {
+                digits.push(chars[j]);
+                j += 1;
             }
             if let Ok(n) = digits.parse::<usize>() {
                 if (1..=count).contains(&n) && !out.contains(&(n - 1)) {
                     out.push(n - 1);
                 }
             }
+            i = j;
+        } else {
+            i += 1;
         }
     }
     out
@@ -2348,5 +2356,19 @@ mod tests {
         }
         assert!(count > 0, "no cases in {}", folder.display());
         assert!(wrong.is_empty(), "{} of {count} cases are wrong:\n{}", wrong.len(), wrong.join("\n\n"));
+    }
+
+    /// `call_block` and `bind_order` read q'[...]' literals with a quote in them as one literal (SQL Language Reference 19,
+    /// "Text Literals"), and a non-ASCII text after CALL or INTO is no panic.
+    #[test]
+    fn call_block_skips_q_quotes_and_non_ascii() {
+        assert_eq!(call_block("CALL P(q'[it's :1]', :2)").unwrap(), "BEGIN P(q'[it's :1]', :2); END;");
+        assert_eq!(call_block("call F(NQ'!it''s :1!', :2) into :3").unwrap(), "BEGIN :3 := F(NQ'!it''s :1!', :2); END;");
+        assert_eq!(bind_order("BEGIN P(q'[it's :1]', :2); :1 := :3; END;", 3), [1, 0, 2]);
+        assert_eq!(bind_order("BEGIN P('it''s :1', :2); END;", 3), [1]);
+        assert_eq!(call_block("CALL P('é', 'ü')").unwrap(), "BEGIN P('é', 'ü'); END;");
+        assert_eq!(call_block("CALL P(\"é\") INTO é").unwrap(), "BEGIN é := P(\"é\"); END;");
+        assert!(call_block("CALL P() aéé").is_err());
+        assert!(call_block("CÄLL P(:1)").is_err());
     }
 }

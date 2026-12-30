@@ -35,7 +35,7 @@ plsql = "interpreter"
 - 解释器只有程序自己创建的单元。使用或 DROP 只在数据库中存在的单元时拒绝，消息给出名称：`…, which the database has and the interpreter of PL/SQL does not`。对这样的单元执行 CREATE OR REPLACE 也拒绝；不带 OR REPLACE 的 CREATE，或种类不同的 CREATE，是 ORA-00955，与模式中的表或其他对象同名时也一样。这样的块可以用 `plsql = "database"` 执行。
 - 过程、函数和包各占一个名称：CREATE OR REPLACE 即使参数不同也会替换原来的单元，同名的其他种类是 ORA-00955。
 - CREATE 和 DROP 会提交 `connect` 的数据库中此前的更改，失败时也一样；但没有名称时（ORA-04050）不提交。
-- 不能编译的单元仍然存在，与 Oracle 相同：CREATE 以警告结束（[SQLWARN5](sql.md)），CALL 它是 ORA-06575，在块中使用它是 PLS-00905。数据库中没有这个单元，所以 USER_ERRORS 中没有它的错误。包体缺失或不能编译的包，使用时拒绝。用 EXECUTE IMMEDIATE 执行 CALL 来调用程序所创建的单元会被拒绝；请在块中直接调用。
+- 不能编译的单元仍然存在，与 Oracle 相同：CREATE 以警告结束（[SQLWARN5](sql.md)），CALL 它是 ORA-06575，在块中使用它是 PLS-00905。数据库中没有这个单元，所以 USER_ERRORS 中没有它的错误。包体缺失或不能编译的包，使用时拒绝。程序本身用 EXECUTE IMMEDIATE 执行 CALL 来调用程序所创建的单元会运行它；在块中，这样的 EXECUTE IMMEDIATE 会被拒绝，请直接在块中调用该单元。
 - 块以错误结束或被拒绝时，它在 `connect` 的数据库中自最后一次 COMMIT 或 ROLLBACK 以来的更改都不保留，与 Oracle 相同。CALL 和 EXECUTE IMMEDIATE 的块也一样，但子程序以没有处理程序接收的 NO_DATA_FOUND 结束时，没有手册说明 CALL 的结果。这是 `UPL003` 点，予以拒绝；`--unspecified UPL003=measured` 与 Oracle Database Free 23.26.4 相同：不是错误，更改保留，宿主变量得不到值。为此解释器设置名为 `COBALTITE$BLOCK1` 等的保存点（[evidence.md](../../../evidence/plsql.md#plsql-transactions)）。如果 EXECUTE IMMEDIATE 调用的数据库过程中有 COMMIT，此后失败的块会被拒绝，并给出两个错误（ORA-01086）；COMMIT 之后的更改会留下，直到程序执行 ROLLBACK。
 - 不带格式的转换以会话为准（[evidence.md](../../../evidence/plsql.md#plsql-territories)）：
   - 有 `connect` 时，日期和时间戳格式、小数点字符、货币符号、一周的第一天和时区取自 NLS_LANG 和 ALTER SESSION，后者可以由程序执行，也可以在块中用 EXECUTE IMMEDIATE 执行。

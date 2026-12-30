@@ -363,33 +363,33 @@ sets = { RATE = 1.08 }
 | 場合 | メッセージ | 書き方 |
 | --- | --- | --- |
 | データベースかインタプリタで、`USING` にホスト表がある | `and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
-| データベースかインタプリタで記述子か SQLDA を使い、パラメータが OUT か IN OUT、またはデータベースがそれを示さない。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
-| `CALL` のテキストに SQL だけが持つ関数（`DECODE` など）があり、記述子を使う。すべてのパラメータが IN でも同じ。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` と `USING :V:I` |
-| 同じで、`USING` に NULL テキストか短い `VARRAW` がある。静的でも PREPARE でも同じ。`CALL` の実行前に拒否 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| データベースかインタプリタで記述子か SQLDA を使い、パラメータが OUT か IN OUT、またはデータベースを使うときはデータベースがそれを示さない。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
+| データベースを使うとき、`CALL` のテキストに SQL だけが持つ関数（`DECODE` など）があり、記述子を使う。すべてのパラメータが IN でも同じ。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` と `USING :V:I` |
+| データベースを使うとき、同じで、`USING` に NULL テキストか短い `VARRAW` がある。静的でも PREPARE でも同じ。`CALL` の実行前に拒否 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
 | 回答：`USING` にホスト変数、記述子または SQLDA があり、`other-sql` しかない。すべてのパラメータが IN でも同じ | `the description of the input has no answer for` | 上のような回答。記述子か SQLDA では `sets` を書かない |
-| Java：PICX=CHARF の `PIC X` を OUT か IN OUT のパラメータに渡す。静的な CALL も同じ | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
-| Java：データベースが向きを示さないパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同じ |
-| Java：そのような `CALL` のパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
-| Java：そのような `CALL` のパラメータに PICX=CHARF の `PIC X` を渡す。静的な CALL も同じ | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
+| データベースを使う Java：PICX=CHARF の `PIC X` を OUT か IN OUT のパラメータに渡す。静的な CALL も同じ | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| データベースを使う Java：データベースが向きを示さないパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同じ |
+| データベースを使う Java：そのような `CALL` のパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| データベースを使う Java：そのような `CALL` のパラメータに PICX=CHARF の `PIC X` を渡す。静的な CALL も同じ | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
 | 問い合わせのときはコンパイルできなかった `CALL` が、実行では成功した | `as the database compiled it when it ran, but not when it was asked` | 同じ。記述子なら `USING :V:I` |
 
 - データベースには `DBMS_SQL.PARSE` で問い合わせます。これは `CALL` をコンパイルするだけで、実行しません。記述子のある `CALL` の前と、Java では引数に値がある `CALL` の前に毎回問い合わせます。DBMS_SQL を呼び出せないユーザーでは、上のように拒否します。
-- テキストに SQL だけが持つ関数（`DECODE`、`DUMP`、`VSIZE` など）がある `CALL` は PL/SQL ブロックではありません。問い合わせは PLS-00204 になり、どのパラメータも示しません。`CALL` 自体を解析しても示しません。そのため、パラメータを知る必要があるところでは `CALL` の実行前に拒否します：記述子、Java で値があるか PICX=CHARF の `PIC X`、および `USING` に NULL テキストか短い `VARRAW` がある場合です。関数を PL/SQL で書き、`DECODE` は `CASE` にします。そうすれば問い合わせがコンパイルでき、`CALL` が実行されます。
+- データベースを使うとき、テキストに SQL だけが持つ関数（`DECODE`、`DUMP`、`VSIZE` など）がある `CALL` は PL/SQL ブロックではありません。問い合わせは PLS-00204 になり、どのパラメータも示しません。`CALL` 自体を解析しても示しません。そのため、パラメータを知る必要があるところでは `CALL` の実行前に拒否します：記述子、Java で値があるか PICX=CHARF の `PIC X`、および `USING` に NULL テキストか短い `VARRAW` がある場合です。関数を PL/SQL で書き、`DECODE` は `CASE` にします。そうすれば問い合わせがコンパイルでき、`CALL` が実行されます。`plsql = "interpreter"` では、そのような `CALL` は実行され、ORA-06550 PLS-00204（SQLCODE -6550）になります。PLS-00204 の問い合わせはデータベースのものだけです。
 - 回答を使い、`USING` にホスト表があって `other-sql` しかないとき、表は元のままで、SQLCODE は `other-sql` の値です。
 
 結果が変わるプログラム：
 
 | プログラム | 以前の結果 | 新しい結果 | 対処 |
 | --- | --- | --- | --- |
-| PREPARE した `CALL` を実行し、プロシージャが値を与える | 項目は元の値のまま、SQLCODE 0 | 項目に値が入る。標識変数なしの NULL は SQLCODE -1405 | NULL になりうるときは標識変数を付ける |
+| データベースを使うとき、PREPARE した `CALL` を実行し、プロシージャが値を与える | 項目は元の値のまま、SQLCODE 0 | 項目に値が入る。標識変数なしの NULL は SQLCODE -1405 | NULL になりうるときは標識変数を付ける |
 | 同じこと、または `EXECUTE IMMEDIATE 'CALL ...'` を、`plsql = "interpreter"` で `connect` なしに行う | 回答か `other-sql` が代わりになった | プロシージャを実行し、そのエラーも出る。プログラムが作成していないものは -6576 | プログラムでプロシージャを作成するか、回答を使うために `plsql = "mock"` にする |
 | `USING` にホスト変数（ホスト表ではない）、記述子または SQLDA がある PREPARE した `CALL` を実行し、`other-sql` しかない | `other-sql` の SQLCODE | 実行が止まる：回答がない | 回答を加える。ホスト変数なら `sets` を書き、記述子か SQLDA なら書かない |
 | PREPARE した `CALL` が、VARYING か `VAR ... IS VARCHAR` に、長さフィールドの値より多い文字を与える | 値は失われた | 実行が止まる、`USQ096` | その前に宣言の長さを長さフィールドに `MOVE` する |
 | PREPARE した `CALL` の 2 つの OUT パラメータに 1 つの項目を渡し、違う値を受け取る | 値は失われた | 実行が止まる、`USQ125` | それぞれに別の項目を渡す |
 | データベースかインタプリタで、記述子か SQLDA を使う PREPARE した `CALL` を `EXECUTE` か `OPEN` で実行し、プロシージャが値を与える | 何も戻らなかった | `CALL` の前に止まる | `USING` にホスト変数を書く |
 | ホスト表を使う PREPARE した `CALL` を、`connect` のないインタプリタにより行う | プロシージャは動かなかった | 止まる | `BEGIN P(:A); END;` |
-| テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` を実行する：記述子（すべてのパラメータが IN でも同じ）、または Java で値があるか PICX=CHARF の `PIC X` | 実行した | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にし、`USING` にホスト変数を書く。Java では `CASE` を書き、PICX=CHARF の `PIC X` ではブロックにする |
-| NULL テキストか短い `VARRAW` を、テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` のパラメータに渡す | 実行した。NULL テキストは空白になり、静的な `CALL` の短い `VARRAW` は `USQ078` で止まった | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にする |
+| データベースを使うとき、テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` を実行する：記述子（すべてのパラメータが IN でも同じ）、または Java で値があるか PICX=CHARF の `PIC X` | 実行した | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にし、`USING` にホスト変数を書く。Java では `CASE` を書き、PICX=CHARF の `PIC X` ではブロックにする |
+| データベースを使うとき、NULL テキストか短い `VARRAW` を、テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` のパラメータに渡す | 実行した。NULL テキストは空白になり、静的な `CALL` の短い `VARRAW` は `USQ078` で止まった | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にする |
 | Java に翻訳し、`CALL` の IN パラメータに値を渡す、または値のある項目に OUT パラメータから NULL を受け取る。静的な CALL も同じ | `CALL` の実行後に止まった | 続行する | 翻訳し直す |
 | Java に翻訳し、`CALL` の OUT パラメータの項目に値があり、ユーザーが DBMS_SQL を呼び出せない | 実行した | `CALL` の前に止まる | `BEGIN P(:A); END;` にするか、ユーザーに権限を与える |
 | そのようなユーザーが、記述子で PREPARE した `CALL` を実行する | 実行したが、戻る値は失われた | すべてのパラメータが IN でも、`CALL` の前に止まる | `USING` にホスト変数を書くか、権限を与える |

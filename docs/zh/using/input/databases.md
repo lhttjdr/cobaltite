@@ -363,33 +363,33 @@ sets = { RATE = 1.08 }
 | 情况 | 消息 | 写法 |
 | --- | --- | --- |
 | 使用数据库或解释器，`USING` 中有宿主表 | `and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
-| 使用数据库或解释器，带描述符或 SQLDA，且参数是 OUT 或 IN OUT，或数据库没有告知；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
-| `CALL` 的文本含有只属于 SQL 的函数（如 `DECODE`），使用描述符，所有参数都是 IN 时也一样；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` 和 `USING :V:I` |
-| 同上，`USING` 中有 NULL 文本或短的 `VARRAW`，静态或预编译；在 `CALL` 执行之前拒绝 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| 使用数据库或解释器，带描述符或 SQLDA，且参数是 OUT 或 IN OUT，或使用数据库时数据库没有告知；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
+| 使用数据库时，`CALL` 的文本含有只属于 SQL 的函数（如 `DECODE`），使用描述符，所有参数都是 IN 时也一样；在 `CALL` 执行之前拒绝 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` 和 `USING :V:I` |
+| 使用数据库时，同上，`USING` 中有 NULL 文本或短的 `VARRAW`，静态或预编译；在 `CALL` 执行之前拒绝 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
 | 使用回答：`USING` 中有宿主变量、描述符或 SQLDA，而只有 `other-sql`；所有参数都是 IN 时也一样 | `the description of the input has no answer for` | 加上如上的回答；使用描述符或 SQLDA 时不写 `sets` |
-| Java：PICX=CHARF 的 `PIC X` 用于 OUT 或 IN OUT 参数；静态 CALL 也一样 | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
-| Java：参数带有值，而数据库没有告知参数的方向；静态 CALL 也一样 | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同上 |
-| Java：这种 `CALL` 的参数带有值；静态 CALL 也一样 | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
-| Java：这种 `CALL` 的参数使用 PICX=CHARF 的 `PIC X`；静态 CALL 也一样 | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
+| Java，使用数据库：PICX=CHARF 的 `PIC X` 用于 OUT 或 IN OUT 参数；静态 CALL 也一样 | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| Java，使用数据库：参数带有值，而数据库没有告知参数的方向；静态 CALL 也一样 | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同上 |
+| Java，使用数据库：这种 `CALL` 的参数带有值；静态 CALL 也一样 | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| Java，使用数据库：这种 `CALL` 的参数使用 PICX=CHARF 的 `PIC X`；静态 CALL 也一样 | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
 | 询问时数据库不能编译这个 `CALL`，执行时却成功 | `as the database compiled it when it ran, but not when it was asked` | 同上；使用描述符时写 `USING :V:I` |
 
 - 询问数据库时使用 `DBMS_SQL.PARSE`，它只编译 `CALL` 而不执行：在带描述符的 `CALL` 之前询问，Java 则在每个参数带有值的 `CALL` 之前询问。用户不能调用 DBMS_SQL 时，得到上面的拒绝。
-- 文本含有只属于 SQL 的函数（如 `DECODE`、`DUMP` 或 `VSIZE`）的 `CALL` 不是 PL/SQL 块：询问得到 PLS-00204，不能告知任何参数；解析 `CALL` 本身也不能告知。因此在必须知道参数的地方，在 `CALL` 执行之前拒绝：使用描述符、Java 中参数带有值或使用 PICX=CHARF 的 `PIC X`，以及 `USING` 中有 NULL 文本或短的 `VARRAW`。把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`；这样询问就能编译，`CALL` 也能执行。
+- 使用数据库时，文本含有只属于 SQL 的函数（如 `DECODE`、`DUMP` 或 `VSIZE`）的 `CALL` 不是 PL/SQL 块：询问得到 PLS-00204，不能告知任何参数；解析 `CALL` 本身也不能告知。因此在必须知道参数的地方，在 `CALL` 执行之前拒绝：使用描述符、Java 中参数带有值或使用 PICX=CHARF 的 `PIC X`，以及 `USING` 中有 NULL 文本或短的 `VARRAW`。把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`；这样询问就能编译，`CALL` 也能执行。使用 `plsql = "interpreter"` 时，这样的 `CALL` 会运行并给出 ORA-06550 PLS-00204（SQLCODE -6550）：PLS-00204 的询问只属于数据库。
 - 使用回答、`USING` 中有宿主表而只有 `other-sql` 时，表保持原样，SQLCODE 是 `other-sql` 的值。
 
 结果会改变的程序：
 
 | 程序 | 旧结果 | 新结果 | 怎么做 |
 | --- | --- | --- | --- |
-| 执行预编译的 `CALL`，过程给出值 | 数据项保持原值，SQLCODE 0 | 数据项得到该值；NULL 而没有指示变量时 SQLCODE 为 -1405 | 可能为 NULL 时加上指示变量 |
+| 使用数据库时，执行预编译的 `CALL`，过程给出值 | 数据项保持原值，SQLCODE 0 | 数据项得到该值；NULL 而没有指示变量时 SQLCODE 为 -1405 | 可能为 NULL 时加上指示变量 |
 | 同上，或 `EXECUTE IMMEDIATE 'CALL ...'`，使用 `plsql = "interpreter"` 而没有 `connect` | 由回答或 `other-sql` 代替 | 过程真正执行，错误也会出现；程序没有创建的过程是 -6576 | 在程序中创建过程，或用 `plsql = "mock"` 使用回答 |
 | 执行预编译的 `CALL`，`USING` 中有宿主变量（不是宿主表）、描述符或 SQLDA，而只有 `other-sql` | `other-sql` 的 SQLCODE | 运行停止：没有回答 | 加上回答：宿主变量用 `sets`，描述符或 SQLDA 不写 `sets` |
 | 执行预编译的 `CALL`，它给 VARYING 或 `VAR ... IS VARCHAR` 的字符数多于长度字段原来的值 | 值丢失 | 运行停止，`USQ096` | 在此之前把声明长度 `MOVE` 到长度字段 |
 | 预编译 `CALL` 的两个 OUT 参数用同一个数据项，而得到不同的值 | 值丢失 | 运行停止，`USQ125` | 每个参数使用自己的数据项 |
 | 使用数据库或解释器，用描述符或 SQLDA 通过 `EXECUTE` 或 `OPEN` 执行预编译的 `CALL`，过程给出值 | 什么也没有返回 | 在 `CALL` 之前停止 | 在 `USING` 中写出宿主变量 |
 | 用宿主表执行预编译的 `CALL`，由没有 `connect` 的解释器执行 | 过程没有执行 | 停止 | `BEGIN P(:A); END;` |
-| 执行文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`：使用描述符（所有参数都是 IN 时也一样），或 Java 中参数带有值或使用 PICX=CHARF 的 `PIC X` | 可以运行 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`，并在 `USING` 中写出宿主变量；Java 中写 `CASE`，使用 PICX=CHARF 的 `PIC X` 时改写为块 |
-| 把 NULL 文本或短的 `VARRAW` 传给文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL` 的参数 | 可以运行；NULL 文本得到空格，静态 `CALL` 中短的 `VARRAW` 以 `USQ078` 停止 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE` |
+| 使用数据库时，执行文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`：使用描述符（所有参数都是 IN 时也一样），或 Java 中参数带有值或使用 PICX=CHARF 的 `PIC X` | 可以运行 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE`，并在 `USING` 中写出宿主变量；Java 中写 `CASE`，使用 PICX=CHARF 的 `PIC X` 时改写为块 |
+| 使用数据库时，把 NULL 文本或短的 `VARRAW` 传给文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL` 的参数 | 可以运行；NULL 文本得到空格，静态 `CALL` 中短的 `VARRAW` 以 `USQ078` 停止 | 在 `CALL` 之前停止 | 把这些函数写成 PL/SQL，`DECODE` 写成 `CASE` |
 | 翻译成 Java，并给 `CALL` 的 IN 参数传值，或 OUT 参数把 NULL 交给已有值的数据项；静态 CALL 也一样 | `CALL` 执行之后停止 | 继续运行 | 重新翻译 |
 | 翻译成 Java，`CALL` 的 OUT 参数的数据项中有值，而用户不能调用 DBMS_SQL | 可以运行 | 在 `CALL` 之前停止 | `BEGIN P(:A); END;`，或授予用户该权限 |
 | 由这样的用户用描述符执行预编译的 `CALL` | 可以运行，返回的值丢失 | 在 `CALL` 之前停止，所有参数都是 IN 时也一样 | 在 `USING` 中写出宿主变量，或授予该权限 |
