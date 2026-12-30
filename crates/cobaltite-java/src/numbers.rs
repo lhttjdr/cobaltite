@@ -556,7 +556,7 @@ impl Translator<'_> {
         self.ir.rules.sign_of_zero != SignOfZero::Dropped
             && match number_of(to) {
                 Some(n) => n.has_sign_of_zero() && self.is_filled(to),
-                None => self.ir.rules.sign_of_zero == SignOfZero::Kept && to.kind.numeric_editing().is_some_and(|e| e.has_sign()),
+                None => self.ir.rules.sign_of_zero == SignOfZero::Kept && to.kind.zero_sign() == cobaltite_runtime::ZeroSign::Shown,
             }
     }
 

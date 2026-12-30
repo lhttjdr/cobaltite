@@ -480,26 +480,9 @@ display e(i)
 stop run.
 --- out
 C
-=== HIT-017a the other dialects have the highest byte first in BINARY (Language Reference of Enterprise COBOL 6.4, USAGE, BINARY; measured with cobc 3.2)
+=== HIT-017 the other dialects have the highest byte first in BINARY (Language Reference of Enterprise COBOL 6.4, USAGE, BINARY; measured with cobc 3.2)
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF GC ISO:1985
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 g.
-05 n pic 9(8) binary.
-01 h redefines g pic x(4).
-procedure division.
-move 10 to n
-if h = x'0000000A' display 'highest first' end-if
-stop run.
---- out
-highest first
-=== HIT-017b the same with RM/COBOL and cobc -std=ibm and -std=mf, whose programs Java refuses for other rules
---- status 0 run yes compiled yes java read
---- dialects RM GC+IBM GC+MF
 --- source
 identification division.
 program-id. M.
@@ -531,23 +514,6 @@ display y '.'
 stop run.
 --- out
 abc  .
-=== HIT-019a a rule file without the keys: COMP
---- status 1 run yes compiled yes java yes
---- dialects IBM
---- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 n pic s9(4) comp.
-procedure division.
-display 'not reached'
-move 1 to n
-stop run.
---- out
---- told it is not known how user executes this: there is no rule for run.binary-byte-order
---- silent 3021-3-602-50
 === HIT-019b a rule file without the keys: ADVANCING
 --- status 1 run yes compiled yes java yes
 --- dialects IBM
@@ -598,22 +564,7 @@ stop run.
 --- told executes LINAGE: there are no rules for run.files.write-without-advancing and run.files.lines-of-page
 --- silent 3021-3-602-50
 --- missing f.dat
-=== HIT-019d a rule file without the keys: STOP with a literal
---- status 1 run yes compiled yes java yes
---- dialects IBM
---- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
---- source
-identification division.
-program-id. M.
-data division.
-procedure division.
-display 'not reached'
-stop 'A'
-stop run.
---- out
---- told there is no rule for run.stop-with-text
---- silent 3021-3-602-50
-=== HIT-020a MOVE keeps the minus sign of a number cut to zero, seen by REDEFINES and the group (3021-3-602-50, p. 838, example 2)
+=== HIT-020 MOVE keeps the minus sign of a number cut to zero, seen by REDEFINES and the group (3021-3-602-50, p. 838, example 2)
 --- status 0 run yes compiled yes java yes
 --- source
 identification division.
@@ -633,23 +584,6 @@ stop run.
 redefined
 000p
 --- silent URR071
-=== HIT-020b the same seen by reference modification, which Java does not take of a number
---- status 0 run yes compiled yes java read
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 b pic s9(5) value -10000.
-01 g.
-05 a pic s9(4).
-01 r redefines g pic x(4).
-procedure division.
-move b to a
-if a(4:1) = 'p' display 'part' end-if
-stop run.
---- out
-part
 === HIT-021 the same to COMP-3 (3021-3-602-50, p. 838, note (c))
 --- status 0 run yes compiled yes java yes
 --- source
@@ -814,11 +748,13 @@ working-storage section.
 procedure division.
 compute a = b - 0.1
 if a = 0 display 'zero' end-if
+if a is numeric display 'numeric' end-if
 add 2 to a
 move a to e display e
 stop run.
 --- out
 zero
+numeric
     2
 --- silent URR071
 === HIT-030a ADD (3021-3-602-50, p. 838)
@@ -955,6 +891,30 @@ stop run.
 --- out
 too large
 0007
+--- silent URR071
+=== HIT-031c a result above zero, or zero itself, has no sign to ask for, though the bytes are looked at (3021-3-602-50, p. 837)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+procedure division.
+compute a = b + 0.1
+display g
+move 7 to a
+compute a = b * -1
+display g
+compute a = b - 3
+display g
+stop run.
+--- out
+0000
+0000
+000s
 --- silent URR071
 === HIT-032 two receivers: only the bytes of one are looked at, and the other becomes zero
 --- status 0 run yes compiled yes java yes
@@ -1151,62 +1111,6 @@ stop run.
 move 0000
 packed plus
 compute 0000
-=== HIT-035c RM/COBOL drops it; Java refuses its signs
---- status 0 run yes compiled yes java read
---- dialects RM
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 b pic s9(5) value -10000.
-01 z pic s9(4) value 0.
-01 g.
-05 a pic s9(4).
-01 h.
-05 c pic s9(3) comp-3.
-01 hx redefines h pic x(2).
-procedure division.
-move b to a
-display 'move ' g
-move b to c
-if hx = x'000D' display 'packed minus' end-if
-if hx = x'000C' display 'packed plus' end-if
-compute a = z - 0.1
-display 'compute ' g
-stop run.
---- out
-move 000{
-packed plus
-compute 000{
-=== HIT-035d GnuCOBOL keeps it where an item of USAGE DISPLAY is moved to another one; Java does not, as before
---- status 0 run yes compiled yes java read
---- dialects GC
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 b pic s9(5) value -10000.
-01 z pic s9(4) value 0.
-01 g.
-05 a pic s9(4).
-01 h.
-05 c pic s9(3) comp-3.
-01 hx redefines h pic x(2).
-procedure division.
-move b to a
-display 'move ' g
-move b to c
-if hx = x'000D' display 'packed minus' end-if
-if hx = x'000C' display 'packed plus' end-if
-compute a = z - 0.1
-display 'compute ' g
-stop run.
---- out
-move 000p
-packed plus
-compute 0000
 === HIT-037 USAGE INDEX whose bytes are compared (3021-3-602-50, p. 824)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -1244,8 +1148,8 @@ set i to k display e(i)
 stop run.
 --- out
 --- told not supported: J has USAGE INDEX, and the program looks at its bytes
-=== HIT-039a a rule file without the key: MOVE to fewer digits, and the group is displayed
---- status 1 run yes compiled yes java yes
+=== HIT-039a a rule file without the key and with the environment of IBM: zero has no minus sign, as with the rules of IBM
+--- status 0 run yes compiled yes java yes
 --- dialects IBM
 --- without run.sign-of-zero
 --- source
@@ -1257,13 +1161,11 @@ working-storage section.
 01 g.
 05 a pic s9(4).
 procedure division.
-display 'not reached'
-move b to a
-display g
+move b to a display g
 stop run.
 --- out
---- told m.cbl:10:1: it is not known how user executes this: there is no rule for run.sign-of-zero
-=== HIT-039b the same without a look at the bytes
+0000
+=== HIT-039b the same, to an edited item
 --- status 0 run yes compiled yes java yes
 --- dialects IBM
 --- without run.sign-of-zero
@@ -1273,13 +1175,31 @@ program-id. M.
 data division.
 working-storage section.
 01 b pic s9(5) value -10000.
-01 a pic s9(4).
+01 e pic -(4)9.
 procedure division.
-move b to a
-if a = 0 display 'zero' end-if
+move b to e display e
 stop run.
 --- out
-zero
+    0
+=== HIT-039c the same, an item with such a zero from its group
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(4).
+procedure division.
+move '000p' to g
+move a to c display h
+stop run.
+--- out
+0000
 === HIT-040a MOVE to an item with SIGN LEADING (3021-3-602-50, p. 837; SORT manual NTSO0086)
 --- status 0 run yes compiled yes java yes
 --- source
@@ -1675,8 +1595,8 @@ display return-code
 stop run.
 --- out
 --- told there is no rule for run.display-numbers, and RETURN-CODE is a number (URR070
-=== HIT-049a accepted: the digits of a number without a sign
---- status 0 run yes compiled yes java read
+=== HIT-049 accepted: the digits of a number without a sign
+--- status 0 run yes compiled yes java yes
 --- unguaranteed URR070
 --- source
 identification division.
@@ -1691,24 +1611,6 @@ stop run.
 --- out
 033
 033
---- told URR070
-=== HIT-049b accepted: the sign in front, or behind with SIGN TRAILING SEPARATE (3021-3-605-60, p. 541)
---- status 0 run yes compiled yes java no
---- unguaranteed URR070
---- not yet (java) by the rule run.display-numbers = "sign-in-front"
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 a pic s9(3) value -12.
-01 b pic s9(3) value 12.
-01 t pic s9(3) sign trailing separate value -12.
-procedure division.
-display a ' ' b ' ' t
-stop run.
---- out
--012 +012 012-
 --- told URR070
 === HIT-050a FUNCTION LENGTH (ISO/IEC FCD 1989:2001, p. 442, rule 1)
 --- status 1 run yes compiled yes java yes
@@ -1860,21 +1762,7 @@ display e
 stop run.
 --- out
 -07
-=== HIT-055a a number without a sign in RM/COBOL (RM/COBOL Language Reference Manual, second edition, pp. 301 and 306)
---- status 0 run yes compiled yes java read
---- dialects RM
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 a pic 9(3) value 33.
-procedure division.
-display a
-stop run.
---- out
-033
-=== HIT-055b a number with a sign in RM/COBOL, as before
+=== HIT-055 a number with a sign in RM/COBOL, as before
 --- status 1 run yes compiled yes java yes
 --- dialects RM
 --- source
@@ -2012,7 +1900,7 @@ display g
 stop run.
 --- out
 001r001r
-=== HIT-060 NOT before >= where both readings are the same (ISO/IEC FCD 1989:2001, p. 139)
+=== HIT-060a NOT before >= where both readings are the same (ISO/IEC FCD 1989:2001, p. 139)
 --- status 0 run yes compiled yes java yes
 --- source
 identification division.
@@ -2034,6 +1922,26 @@ not less
 below
 not or
 or
+=== HIT-060b NOT before >=, and then the subject or the operator written again (ISO/IEC FCD 1989:2001, p. 139)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and a > d display 'subject' end-if
+if a not >= c and > d display 'operator' end-if
+if a not >= c and > d or b display 'taken over' end-if
+stop run.
+--- out
+subject
+operator
+taken over
 === HIT-061 NOT before >, < and = belongs to the operator (3021-3-605-60, p. 456)
 --- status 0 run yes compiled yes java yes
 --- source
@@ -2073,7 +1981,7 @@ if a not >= c and d display 'yes' end-if
 stop run.
 --- out
 --- told m.cbl:11:19: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-062b the operator is written after an abbreviation (3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2091,7 +1999,7 @@ if a > b and not >= c or d display 'yes' end-if
 stop run.
 --- out
 --- told m.cbl:11:26: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-063a the operator in words (3021-3-605-60, p. 455)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2108,7 +2016,7 @@ display 'not reached'
 if a not greater than or equal to c and d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-063b <= (3021-3-605-60, p. 455)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2125,7 +2033,7 @@ display 'not reached'
 if a not <= c and d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-064 before a parenthesis (ISO/IEC FCD 1989:2001, p. 139)
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2143,7 +2051,7 @@ if a not >= (b or c) display 'yes' end-if
 stop run.
 --- out
 --- told m.cbl:11:10: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-065a in PERFORM UNTIL
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2160,7 +2068,7 @@ display 'not reached'
 perform until a not >= c and d add 1 to a end-perform
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-065b in SEARCH WHEN
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2180,7 +2088,7 @@ set i to 1
 search e when e(i) not >= c and d display 'yes' end-search
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-065c in EVALUATE
 --- status 1 run yes compiled yes java yes
 --- source
@@ -2197,7 +2105,7 @@ display 'not reached'
 evaluate true when a not >= c and d display 'yes' end-evaluate
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again)
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
 === HIT-066 the way to write it (ISO/IEC FCD 1989:2001, p. 139)
 --- status 0 run yes compiled yes java yes
 --- source
@@ -2212,10 +2120,12 @@ working-storage section.
 procedure division.
 if not a >= c or not a >= d display 'one' end-if
 if not a >= c and not a >= d display 'both' else display 'not both' end-if
+if a not >= c and a not >= b display 'below both' else display 'not below both' end-if
 stop run.
 --- out
 one
 not both
+not below both
 === HIT-067a the dialects in which NOT before >= is a logical operator, as before
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF
@@ -2258,44 +2168,9 @@ stop run.
 and no
 le no
 par yes
-=== HIT-067c the same in RM/COBOL, whose signs Java refuses
---- status 0 run yes compiled yes java read
---- dialects RM
---- source
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 a pic 9 value 5.
-01 b pic 9 value 4.
-01 c pic 9 value 7.
-01 d pic 9 value 3.
-procedure division.
-if a not >= c and d display 'and yes' else display 'and no' end-if
-if a not <= d and c display 'le yes' else display 'le no' end-if
-if a not >= (c or d) display 'par yes' else display 'par no' end-if
-stop run.
---- out
-and no
-le no
-par yes
-=== HIT-068a STOP with a literal of the other dialects: shown, and the program goes on at the end of the standard input
+=== HIT-068 STOP with a literal of the other dialects: shown, and the program goes on at the end of the standard input
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF GC
---- source
-identification division.
-program-id. M.
-data division.
-procedure division.
-stop 'HALT'
-display 'on'
-stop run.
---- out
-HALT
-on
-=== HIT-068b the same with RM/COBOL, whose signs Java refuses
---- status 0 run yes compiled yes java read
---- dialects RM
 --- source
 identification division.
 program-id. M.
@@ -2350,3 +2225,868 @@ stop run.
 move
 compute
 --- silent URR071
+=== HIT-172 RM/COBOL has the highest byte first in BINARY (Language Reference Manual, second edition, p. 144); Java refuses its signs
+--- status 0 run yes compiled yes java no
+--- dialects RM
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic 9(8) binary.
+01 h redefines g pic x(4).
+procedure division.
+move 10 to n
+if h = x'0000000A' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-173 cobc -std=ibm and -std=mf have the highest byte first in BINARY (measured with cobc 3.2); Java refuses binary = "bytes"
+--- status 0 run yes compiled yes java no
+--- dialects GC+IBM GC+MF
+--- not yet (java) by the rule run.binary = "bytes"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic 9(8) binary.
+01 h redefines g pic x(4).
+procedure division.
+move 10 to n
+if h = x'0000000A' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-174 the same seen by reference modification, which Java does not take of a number
+--- status 0 run yes compiled yes java no
+--- not yet (java) not supported in Java: the characters of the number A
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+01 r redefines g pic x(4).
+procedure division.
+move b to a
+if a(4:1) = 'p' display 'part' end-if
+stop run.
+--- out
+part
+=== HIT-175 RM/COBOL drops the minus sign of a zero; Java refuses its signs
+--- status 0 run yes compiled yes java no
+--- dialects RM
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to a
+display 'move ' g
+move b to c
+if hx = x'000D' display 'packed minus' end-if
+if hx = x'000C' display 'packed plus' end-if
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 000{
+packed plus
+compute 000{
+=== HIT-176 GnuCOBOL: the minus sign stays in a MOVE between items of USAGE DISPLAY and goes where decimals are cut (measured with cobc 3.2); Java drops it in the MOVE
+--- status 0 run yes compiled yes java wrong
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 z pic s9(4) value 0.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a
+display 'move ' g
+compute a = z - 0.1
+display 'compute ' g
+stop run.
+--- out
+move 000p
+compute 0000
+=== HIT-177 GnuCOBOL: the minus sign stays where digits in front are cut, to and from COMP-3 and by COMPUTE (measured with cobc 3.2)
+--- status 0 run wrong compiled wrong java wrong
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 p pic s9(5) comp-3 value -10000.
+01 g.
+05 a pic s9(4).
+01 h.
+05 k pic s9(3) comp-3.
+01 hx redefines h pic x(2).
+procedure division.
+move b to k
+if hx = x'000D' display 'packed minus' end-if
+move p to a display 'from packed ' g
+compute a = b display 'compute ' g
+stop run.
+--- out
+packed minus
+from packed 000p
+compute 000p
+=== HIT-178 a number without a sign in RM/COBOL (RM/COBOL Language Reference Manual, second edition, pp. 301 and 306)
+--- status 0 run yes compiled yes java no
+--- dialects RM
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display a
+stop run.
+--- out
+033
+=== HIT-179 RM/COBOL has NOT before >= in the operator, as before; Java refuses its signs
+--- status 0 run yes compiled yes java no
+--- dialects RM
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and d display 'and yes' else display 'and no' end-if
+if a not <= d and c display 'le yes' else display 'le no' end-if
+if a not >= (c or d) display 'par yes' else display 'par no' end-if
+stop run.
+--- out
+and no
+le no
+par yes
+=== HIT-180 STOP with a literal in RM/COBOL, as before; Java refuses its signs
+--- status 0 run yes compiled yes java no
+--- dialects RM
+--- not yet (java) not supported in Java: signs in digits other than those of SIGN"ASCII"
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+stop 'HALT'
+display 'on'
+stop run.
+--- out
+HALT
+on
+=== HIT-181 accepted: the sign in front, or behind with SIGN TRAILING SEPARATE (3021-3-605-60, p. 541)
+--- status 0 run yes compiled yes java no
+--- unguaranteed URR070
+--- not yet (java) by the rule run.display-numbers = "sign-in-front"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -12.
+01 b pic s9(3) value 12.
+01 t pic s9(3) sign trailing separate value -12.
+procedure division.
+display a ' ' b ' ' t
+stop run.
+--- out
+-012 +012 012-
+--- told URR070
+=== HIT-182a REVERSE of a number (ISO/IEC FCD 1989:2001, p. 641)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 12.
+01 x pic x(3).
+procedure division.
+display 'not reached'
+move function reverse(n) to x
+stop run.
+--- out
+--- told n is a number, but the argument of REVERSE has to be of letters or other characters (ISO/IEC FCD 1989:2001, p. 641)
+=== HIT-182b UPPER-CASE of a number (ISO/IEC FCD 1989:2001, p. 654)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 12.
+01 x pic x(3).
+procedure division.
+display 'not reached'
+move function upper-case(n) to x
+stop run.
+--- out
+--- told n is a number, but the argument of UPPER-CASE has to be of letters or other characters (ISO/IEC FCD 1989:2001, p. 654)
+=== HIT-182c LOWER-CASE of a number (ISO/IEC FCD 1989:2001, p. 619)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 12.
+01 x pic x(3).
+procedure division.
+display 'not reached'
+move function lower-case(n) to x
+stop run.
+--- out
+--- told n is a number, but the argument of LOWER-CASE has to be of letters or other characters (ISO/IEC FCD 1989:2001, p. 619)
+=== HIT-183a URR070 at measured: no source may be measured
+--- status 1 run yes compiled yes java yes
+--- measured URR070
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) value 33.
+procedure division.
+display 'not reached'
+display a
+stop run.
+--- out
+--- told there is no rule for run.display-numbers, and A is a number (URR070
+=== HIT-183b URR071 at measured: no source may be measured
+--- status stops run yes compiled yes java yes
+--- measured URR071
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 g.
+05 a pic s9(4) value 7.
+procedure division.
+display 'before'
+compute a = b - 0.1
+display g
+stop run.
+--- out
+before
+--- told not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item (3021-3-602-50, pp. 837 and 838) (URR071
+=== HIT-185a a rule file without the key and with the environment of Micro Focus: a number which is cut, to an edited item (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 e pic -(4)9.
+procedure division.
+move b to e display e
+stop run.
+--- out
+   -0
+=== HIT-185b an item which gets its bytes by its group, to an edited item (HRLHLHPDF40G)
+--- status stops run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4).
+01 e pic -(4)9.
+procedure division.
+display 'before'
+move '000p' to g
+move a to e display e
+stop run.
+--- out
+before
+--- told not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022
+=== HIT-185c an edited item which shows a sign, to a number (HRLHLHPDF40G)
+--- status stops run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic -(4)9 value '   -0'.
+01 n pic s9(4).
+procedure division.
+display 'before'
+move e to n display n
+stop run.
+--- out
+before
+--- told not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022
+=== HIT-185d an item with such a zero, to another one with a sign (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4).
+01 h.
+05 c pic s9(4).
+procedure division.
+move '000p' to g
+move a to c display h
+stop run.
+--- out
+000p
+=== HIT-185e the same with COMP-3 (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(3) comp-3.
+01 r redefines g pic x(2).
+01 h.
+05 c pic s9(5) comp-3.
+01 s redefines h pic x(3).
+procedure division.
+move x'000D' to r
+move a to c
+if s = x'00000D' display 'minus' end-if
+stop run.
+--- out
+minus
+=== HIT-185f DISPLAY of such an item (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic s9(4).
+procedure division.
+move '000p' to g
+display a
+stop run.
+--- out
+0000-
+=== HIT-186a the environment of the file counts, not its dialect: Micro Focus with environment = none
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero run.environment
+--- rule environment = 'none'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+0000
+=== HIT-186b the same: IBM with environment = micro-focus
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.sign-of-zero run.environment
+--- rule environment = 'micro-focus'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+000p
+=== HIT-187a a rule file without run.binary-byte-order: COMP has the highest byte first
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic s9(4) comp.
+01 r redefines g pic x(2).
+procedure division.
+move 7 to n
+if r = x'0007' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-187b a rule file without run.stop-with-text: STOP shows the literal
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.stop-with-text
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+stop 'HALT'
+display 'on'
+stop run.
+--- out
+HALT
+on
+=== HIT-187c a value in the file counts before the environment: dropped with that of Micro Focus
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- without run.sign-of-zero
+--- rule sign-of-zero = 'dropped'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+0000
+=== HIT-187d the same: kept with that of IBM
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- without run.sign-of-zero
+--- rule sign-of-zero = 'kept'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+000p
+=== HIT-188a USAGE INDEX with the rules for -MinusZero and -BigEndian,Bin (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- rule sign-of-zero = 'dropped'
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 j usage index.
+01 r redefines g pic x(4).
+procedure division.
+display 'not reached'
+if r = low-values display 'low' end-if
+stop run.
+--- out
+--- told m.cbl:6:1: not supported: J has USAGE INDEX, and the program looks at its bytes, whose form no page tells
+=== HIT-188b BINARY-LONG with the rule for -BigEndian,Bin (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n usage binary-long.
+procedure division.
+display 'not reached'
+move 1 to n
+display g
+stop run.
+--- out
+--- told m.cbl:6:1: not supported: N has USAGE BINARY-LONG, and the program looks at its bytes, whose form no page tells
+=== HIT-188c BINARY-SHORT with the rule for -BigEndian,Bin (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n usage binary-short.
+procedure division.
+display 'not reached'
+move 1 to n
+display g
+stop run.
+--- out
+--- told m.cbl:6:1: not supported: N has USAGE BINARY-SHORT, and the program looks at its bytes, whose form no page tells
+=== HIT-188d BINARY-DOUBLE with the rule for -BigEndian,Bin (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n usage binary-double.
+procedure division.
+display 'not reached'
+move 1 to n
+display g
+stop run.
+--- out
+--- told m.cbl:6:1: not supported: N has USAGE BINARY-DOUBLE, and the program looks at its bytes, whose form no page tells
+=== HIT-189 the same usages as numbers: every order gives the same
+--- status 0 run yes compiled yes java yes
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+01 j usage index.
+01 n usage binary-long.
+01 k usage binary-short.
+01 m usage binary-double.
+01 s pic -(4)9.
+procedure division.
+set i to 3 set j to i set i to 1 set i to j display e(i)
+move -5 to n move 6 to k move 7 to m
+add 1 to n move n to s display s
+add 1 to k move k to s display s
+add 1 to m move m to s display s
+stop run.
+--- out
+C
+   -4
+    7
+    8
+=== HIT-190 MOVE to RETURN-CODE takes the number alone, as to each binary item, so nothing is asked (3021-3-602-50, pp. 341 and 837)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(4) value 0.
+01 a pic s9(4) value 7.
+procedure division.
+compute a = b - 0.1
+move a to return-code
+display 'runs'
+stop run.
+--- out
+runs
+--- silent URR071
+=== HIT-191a NOT before <> which a later operand takes over (ISO/IEC FCD 1989:2001, p. 139)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a > b and not <> c or d display 'yes' end-if
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before <> or UNEQUAL TO counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+=== HIT-191b NOT before UNEQUAL TO (ISO/IEC FCD 1989:2001, p. 139)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+display 'not reached'
+if a > b and not unequal to c or d display 'yes' end-if
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before <> or UNEQUAL TO counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+=== HIT-192a the other dialects as before: NOT before <> is a logical operator
+--- status 0 run yes compiled yes java yes
+--- dialects IBM MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a > b and not <> c or d display 'yes' else display 'no' end-if
+stop run.
+--- out
+yes
+=== HIT-192b it belongs to the operator
+--- status 0 run yes compiled yes java yes
+--- dialects GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a > b and not <> c or d display 'yes' else display 'no' end-if
+stop run.
+--- out
+no
+=== HIT-194a the bytes of USAGE INDEX in the other dialects, as before: IBM
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+01 g.
+05 j usage index.
+01 r redefines g pic x(4).
+procedure division.
+set i to 3 set j to i
+if r = x'00000003' display 'highest first' end-if
+if r = x'03000000' display 'lowest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-194b Micro Focus and GnuCOBOL on Intel
+--- status 0 run yes compiled yes java yes
+--- dialects MF GC
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+01 g.
+05 j usage index.
+01 r redefines g pic x(4).
+procedure division.
+set i to 3 set j to i
+if r = x'00000003' display 'highest first' end-if
+if r = x'03000000' display 'lowest first' end-if
+stop run.
+--- out
+lowest first
+=== HIT-195 the number of BINARY-LONG goes to items with a sign, and is the same in every order
+--- status 0 run yes compiled yes java yes
+--- rule binary-byte-order = 'big-endian'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n usage binary-long.
+01 g.
+05 d pic s9(9).
+01 h.
+05 k pic s9(9) comp-3.
+01 r redefines h pic x(5).
+procedure division.
+move -5 to n
+move n to d display g
+move n to k if r = x'000000005D' display 'packed' end-if
+stop run.
+--- out
+00000000u
+packed
+=== HIT-196a a rule file which calls run.sign-of-zero unknown
+--- status 1 run yes compiled yes java yes
+--- dialects IBM MF
+--- rule sign-of-zero = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+stop run.
+--- out
+--- told there is no rule for run.sign-of-zero
+=== HIT-196b the same for Hitachi COBOL2002 (3021-3-602-50, p. 837)
+--- status 1 run yes compiled yes java yes
+--- rule sign-of-zero = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+stop run.
+--- out
+--- told there is no rule for run.sign-of-zero
+=== HIT-196c a rule file which calls run.binary-byte-order unknown
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- rule binary-byte-order = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told it is not known how case executes this: there is no rule for run.binary-byte-order
+--- silent 3021-3-602-50
+=== HIT-196d a rule file which calls run.stop-with-text unknown
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- rule stop-with-text = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+stop 'A'
+stop run.
+--- out
+--- told there is no rule for run.stop-with-text
+--- silent 3021-3-602-50
+=== HIT-196e the same in a file which extends no other
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order
+--- rule binary-byte-order = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told there is no rule for run.binary-byte-order
+=== HIT-197a a rule file which extends IBM has its value, whatever its environment is
+--- status 0 run yes compiled yes java yes
+--- dialects IBM
+--- rule environment = 'micro-focus'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+0000
+=== HIT-197b the same with Micro Focus (HRLHLHDPF60RS005)
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- rule environment = 'none'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic s9(5) value -10000.
+01 g.
+05 a pic s9(4).
+procedure division.
+move b to a display g
+stop run.
+--- out
+000p
+=== HIT-199 an item with such a zero from the VALUE of its group, to an edited item; Java shows it without the sign (HRLHLHPDF40G)
+--- status stops run yes compiled yes java wrong
+--- dialects MF
+--- without run.sign-of-zero
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'.
+05 a pic s9(4).
+01 e pic -(4)9.
+procedure division.
+display 'before'
+move a to e display e
+stop run.
+--- out
+before
+--- told not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022

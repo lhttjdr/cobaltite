@@ -78,6 +78,16 @@ rules = ["our.toml"]
 - **`since` の外の値はすべてのリリースで成り立ちます。** Cobaltite の最後のリリースの値と同じ値でもそうです。リリースによって違う規則で、古いリリースに使うつもりがなければ、`since` に書いてください。
 - **ファイルの `syntax = "MF:NE-3.0"` は、ファイルに書かれていない規則をそのリリースの値にします。** ここにリリースを書いていて、最後のリリースの値を当てにしていたファイルでは、この点を確かめてください。
 - **どのファイルも方言を継承しなければ、ファイルに書いた規則しかありません。** ほかの規則を必要とするプログラムは実行前に拒否され、メッセージが規則の名前を示します。[`SUPPRESS` のある `JSON GENERATE`](json-null.md#json-all-suppressed-のない規則ファイル)では `there is no rule for run.json-all-suppressed`、[`AS` のある `EXTERNAL` のレコード](calls.md#external-record-names-のない規則ファイル)では `run.external-record-names` です。
+  - `[run]` の下の三つの規則は省略できます。省略すると次のようになります：
+
+    | 規則 | ないとき |
+    | --- | --- |
+    | `binary-byte-order` | `"big-endian"`：`BINARY`、`COMP`、`COMP-4` は最上位のバイトが先 |
+    | `stop-with-text` | `"shown"`：定数を持つ `STOP` はその定数を表示する |
+    | `sign-of-zero` | ファイルに `environment = "micro-focus"` があれば `"kept"`、なければ `"dropped"`：負の数の桁が切り捨てられてゼロになるとき、負号を保つかどうか |
+
+  - `syntax = "HITACHI"` のファイルには三つとも書く必要があります。Hitachi COBOL2002 ではどれも動作が異なるためです。`"unknown"` と書いた規則は、ほかの規則と同じく不明になります。
+  - **方言を継承するファイルは、別の `environment` を書いても、その方言の `sign-of-zero` を使います。** ファイルが `IBM` を継承し、`environment = "micro-focus"` を持つ場合、ゼロの負号を保つには `sign-of-zero = "kept"` を加えてください。`FUJITSU` と `common` はこの三つの規則を持たないので、これらを継承するファイルには上の表が当てはまります。
 - ソースの指令などのオプションは、すべてのファイルより優先されます。
   - Micro Focus の `P64` と `INTLEVEL` は、2 進項目の最大桁数だけを決めます。組込みの値と異なる COMP、COMP-5、COMP-X のサイズがファイルにあれば、桁数も含めてそのまま使います。`IBMCOMP` と `NOIBMCOMP` はバイト数を決めるので、それらを置き換えます。
 

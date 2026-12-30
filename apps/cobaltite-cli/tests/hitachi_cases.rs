@@ -4,11 +4,11 @@
 //! tells and the files, which have to be the same in the three ways and with both.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program which ended
-//! well), and for `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `read` (not run
-//! that way: another program of the row is).
+//! well), and for `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known
+//! defect: it runs, and one which holds fails the test, so who corrects it writes `yes`).
 //! Before the source: `--- dialects <names>` for others than the two (`GC+IBM` are the rules of cobc with `-std=ibm`), `--- rule <key> =
 //! <value>` a line of `[run]` in a rule file of the case, `--- without <keys>` a rule file of a user without `extends`, with all rules of the
-//! dialect but these, `--- unguaranteed <code>` a point of behaviour no manual settles which is accepted so, `--- in <name> <text>` a file which is
+//! dialect but these, `--- unguaranteed <code>` or `--- measured <code>` a point of behaviour no manual settles with this level, `--- in <name> <text>` a file which is
 //! there before, `--- folder <name>`, `--- env <name> <text>`. After the output: `--- told <text>` what the error output has, `--- silent
 //! <text>` what it does not have, `--- file <name> <text>` a file which has to be there, `--- missing <name>` one which must not be.
 //! In the texts of files `\n`, `\0` and `\x` with two hexadecimal digits are written so.
@@ -80,7 +80,7 @@ fn cases() -> Vec<Case> {
         let before: Vec<_> = before.lines().map(word).collect();
         let (after, out): (Vec<&str>, Vec<&str>) = rest.lines().partition(|l| l.starts_with("--- "));
         let after: Vec<_> = after.into_iter().map(word).collect();
-        known(&before, &["dialects", "rule", "without", "unguaranteed", "in", "folder", "env"], title);
+        known(&before, &["dialects", "rule", "without", "unguaranteed", "measured", "in", "folder", "env"], title);
         known(&after, &["told", "silent", "file", "missing"], title);
         let dialects = facts(&before, "dialects").next().unwrap_or("HITACHI HITACHI64").split(' ').map(str::to_string).collect();
         all.push(Case {
@@ -176,7 +176,9 @@ fn options(case: &Case, dialect: &str, here: &Path) -> Vec<String> {
     if let Some(rules) = last {
         args.extend(["--rules".into(), here.join(rules).to_str().unwrap().into()]);
     }
-    args.extend(facts(&case.before, "unguaranteed").flat_map(|code| ["--unspecified".to_string(), format!("{code}=unguaranteed")]));
+    for level in ["unguaranteed", "measured"] {
+        args.extend(facts(&case.before, level).flat_map(|code| ["--unspecified".to_string(), format!("{code}={level}")]));
+    }
     args
 }
 
@@ -248,7 +250,12 @@ fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: 
     let mut wrong = Vec::new();
     let mut judge = |way: usize, o: &Output, ran: Option<&Output>| {
         let name = ["run", "compiled", "java"][way];
-        if case.ways[way] == "read" {
+        if case.ways[way] == "wrong" {
+            if differs(case, o, &folders[way]).is_none() {
+                wrong.push(format!("{name} is marked wrong and holds"));
+            } else if !o.status.success() {
+                wrong.push(format!("{name} is marked wrong and does not run: {}", shown(o)));
+            }
             return;
         }
         if case.ways[way] == "no" {
@@ -285,30 +292,36 @@ fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: 
     wrong
 }
 
-/// The rows which name `hitachi_cases` are those which have a program, and the table tells what the programs are marked with.
+/// The rows which name `hitachi_cases` are those which have a program, and the table tells what the programs are marked with: all programs
+/// of a row go the same ways, so that a `yes` is one of each of them. A row with a way that is `wrong` is a `defect`.
 #[test]
 fn every_row_has_its_programs() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/hitachi.tsv")).unwrap().replace("\r\n", "\n");
     let selection = selection::Selection::given();
     let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("hitachi_cases.rs::hitachi_cases"));
-    let told: BTreeMap<String, Vec<String>> = rows.filter(|r| selection.has(r[0])).map(|r| (r[0].to_string(), r[4..7].iter().map(|w| w.to_string()).collect())).collect();
-    let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let told: BTreeMap<String, (Vec<String>, bool)> =
+        rows.filter(|r| selection.has(r[0])).map(|r| (r[0].to_string(), (r[4..7].iter().map(|w| w.to_string()).collect(), r[8] == "defect"))).collect();
+    let mut marked: BTreeMap<String, (Vec<String>, bool)> = BTreeMap::new();
     for case in cases().into_iter().filter(|c| selection.has(&c.id)) {
         let row = case.id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
-        let marks = marked.entry(row).or_insert(case.ways.to_vec());
-        for (mark, way) in marks.iter_mut().zip(&case.ways) {
-            assert!(mark == way || mark == "read" || way == "read", "{}: {way}, and {mark} before", case.id);
-            if mark == "read" {
-                mark.clone_from(way);
-            }
-        }
+        let ways = case.ways.iter().map(|w| if w == "wrong" { "yes" } else { w }.to_string()).collect();
+        let is = (ways, case.ways.iter().any(|w| w == "wrong"));
+        assert_eq!(*marked.entry(row).or_insert(is.clone()), is, "{}", case.id);
     }
     assert_eq!(told, marked);
 }
 
-/// A run with a program of IBM and one of Micro Focus: whether zero keeps the minus sign goes by the program with the statement
-/// (HRLHLHDPF60RS005), also when the other one has come back. A program of Micro Focus cannot call one of another dialect, as the size of
-/// its system area is not known. The programs are those of docs/using/other-results.md, the same in the three languages.
+/// The blocks of a page of the guide, which are the same in the three languages, and the pages.
+fn blocks_of_guide(pages: [&str; 3]) -> Vec<String> {
+    let [english, others @ ..] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert!(others.iter().all(|o| *o == english));
+    english
+}
+
+/// A run with programs of IBM and of Micro Focus: whether zero keeps the minus sign, and what a MOVE of such a zero to an edited item
+/// does, go by the program with the statement (HRLHLHDPF60RS005, HRLHLHPDF40G: UAR022), also when the other one has come back. A program
+/// of Micro Focus cannot call one of another dialect, as the size of its system area is not known. The programs are those of
+/// docs/using/other-results.md.
 #[test]
 fn the_sign_of_zero_in_a_run_of_two_dialects() {
     let pages = [
@@ -316,31 +329,38 @@ fn the_sign_of_zero_in_a_run_of_two_dialects() {
         include_str!("../../../docs/zh/using/other-results.md"),
         include_str!("../../../docs/ja/using/other-results.md"),
     ];
-    let [english, others @ ..] = pages.map(|p| {
-        let blocks = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string());
-        let ours: Vec<String> = blocks.filter(|b| b.contains("CUTMF")).collect();
-        <[String; 4]>::try_from(ours).unwrap()
-    });
-    assert!(others.iter().all(|o| *o == english));
-    let [settings, ibm, micro_focus, shown_by_run] = &english;
     const NOT_TOGETHER: &str = "not supported when compiling: programs which are compiled with different rules for CALL";
-    assert!(pages.iter().all(|p| p.contains(NOT_TOGETHER)));
+    assert!(pages.iter().all(|p| p.contains(NOT_TOGETHER) && p.contains("UAR022=unguaranteed") && p.contains("ADD 0 TO A")));
+    let blocks: Vec<String> = blocks_of_guide(pages).into_iter().filter(|b| ["CUTMF", "MF.cbl", "SHOWMF", "[   -0]", "a numeric-edited item"].iter().any(|w| b.contains(w))).collect();
+    let [settings, cut_ibm, cut_mf, signs, show_ibm, show_mf, first_shown, stops] = &blocks[..] else { panic!("{blocks:#?}") };
     // The same MOVE of the program of IBM once more, after the CALL.
-    let statements = &ibm[ibm.find("           MOVE B TO A").unwrap()..ibm.find("           CALL").unwrap()];
-    let twice = ibm.replace("           CALL 'CUTMF'\n", &format!("           CALL 'CUTMF'\n{statements}"));
-    assert_ne!(twice, *ibm);
+    let statements = &cut_ibm[cut_ibm.find("           MOVE B TO A").unwrap()..cut_ibm.find("           CALL").unwrap()];
+    let twice = cut_ibm.replace("           CALL 'CUTMF'\n", &format!("           CALL 'CUTMF'\n{statements}"));
+    assert_ne!(twice, *cut_ibm);
+    let computed = show_mf.replace("           MOVE A TO E", "           ADD 0 TO A\n           MOVE A TO E");
+    assert_ne!(computed, *show_mf);
+    let both = format!("{first_shown}[    0]\n");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-dialects-{}", std::process::id()));
     let of = |command: &str, folder: &Path, sources: [&str; 2]| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.args([command, "--project", "."]).args(sources).current_dir(folder).stdin(Stdio::null());
         c
     };
-    let sources = ["CUTIBM.cbl", "CUTMF.cbl"];
-    for (name, first, expected) in [("guide", ibm, shown_by_run.clone()), ("again", &twice, format!("{shown_by_run}CUTIBM: PLUS\n"))] {
+    let (cut, show) = (["CUTIBM.cbl", "CUTMF.cbl"], ["SHOWIBM.cbl", "SHOWMF.cbl"]);
+    let accepted = "\n[unspecified]\nrules = { UAR022 = \"unguaranteed\" }\n";
+    // The sources, their settings beside those of the page, what they show, and the message with which the run stops.
+    let all: [(&str, [&str; 2], [&str; 2], &str, String, Option<&str>); 5] = [
+        ("signs", cut, [cut_ibm, cut_mf], "", signs.clone(), None),
+        ("again", cut, [&twice, cut_mf], "", format!("{signs}CUTIBM: PLUS\n"), None),
+        ("edited", show, [show_ibm, show_mf], "", first_shown.clone(), Some(stops.trim())),
+        ("computed", show, [show_ibm, &computed], "", both.clone(), None),
+        ("accepted", show, [show_ibm, show_mf], accepted, both, None),
+    ];
+    for (name, sources, texts, more, expected, stops) in all {
         let folder = work.join(name);
         fs::create_dir_all(folder.join("j")).unwrap();
-        fs::write(folder.join("cobaltite.toml"), settings).unwrap();
-        sources.iter().zip([first, micro_focus]).for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+        fs::write(folder.join("cobaltite.toml"), format!("{settings}{more}")).unwrap();
+        sources.iter().zip(texts).for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
         let mut all = vec![of("run", &folder, sources).output().unwrap()];
         match native::options() {
             Err(why) => eprintln!("Skipped: compiled programs: {why}."),
@@ -352,11 +372,96 @@ fn the_sign_of_zero_in_a_run_of_two_dialects() {
         }
         let made = of("java", &folder, sources).args(["-o", "j"]).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));
-        let made = javac(&folder.join("j"), None, &java_files(&folder.join("j")));
-        assert!(made.status.success(), "{}", shown(&made));
-        all.push(Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "Cutibm"]).current_dir(folder.join("j")).stdin(Stdio::null()).output().unwrap());
+        let compiled = javac(&folder.join("j"), None, &java_files(&folder.join("j")));
+        assert!(compiled.status.success(), "{}", shown(&compiled));
+        let class = sources[0].strip_suffix(".cbl").unwrap().to_lowercase();
+        let class = class[..1].to_uppercase() + &class[1..];
+        all.push(Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", &class]).current_dir(folder.join("j")).stdin(Stdio::null()).output().unwrap());
         for o in all {
-            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout) == expected, "{name}: {}", shown(&o));
+            let is_end = match stops {
+                Some(text) => !o.status.success() && String::from_utf8_lossy(&o.stderr).contains(text),
+                None => o.status.success(),
+            };
+            assert!(is_end && String::from_utf8_lossy(&o.stdout) == expected, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// docs/using/hitachi.md: the message with which programs of Hitachi are refused, in each way and for both dialects, before anything
+/// runs, and the commands which read them. The pages of the rules say that they are not executed yet.
+#[test]
+fn the_guide_on_hitachi() {
+    let pages = [include_str!("../../../docs/using/hitachi.md"), include_str!("../../../docs/zh/using/hitachi.md"), include_str!("../../../docs/ja/using/hitachi.md")];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-hitachi-{}", std::process::id()));
+    fs::create_dir_all(work.join("w")).unwrap();
+    fs::write(work.join("m.cbl"), "identification division.\nprogram-id. M.\nprocedure division.\ndisplay 'not reached'\nstop run.\n").unwrap();
+    for dialect in ["HITACHI", "HITACHI64"] {
+        let args = ["--format", "FREE", "--dialect", dialect].map(String::from);
+        let message = format!("it is not known how {dialect} executes programs");
+        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
+        for (command, more) in [("run", &[][..]), ("compile", &["-o", "program"][..]), ("java", &["-o", "j"][..])] {
+            let o = cobaltite(command, &args, &work.join("w")).args(more).output().unwrap();
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&message), "{command}: {}", shown(&o));
+        }
+        for command in ["check", "lint", "format", "layout"] {
+            assert!(pages.iter().all(|p| p.contains(&format!("`{command}`"))), "{command}");
+            let o = cobaltite(command, &args, &work.join("w")).output().unwrap();
+            assert!(o.status.success(), "{command}: {}", shown(&o));
+        }
+    }
+    // The graph is of a project.
+    assert!(pages.iter().all(|p| p.contains("`analyze`") && !p.contains("`graph`")));
+    fs::write(work.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"hitachi\"\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "-o", "g"]).current_dir(&work).output().unwrap();
+    assert!(o.status.success() && fs::read_dir(work.join("g")).unwrap().count() > 0, "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The table of docs/using/rule-files.md for a rule file which extends no other: each rule which it can leave out, with the value which
+/// holds then and the program of HIT-039, 185 and 187 which runs without the key; and the line for one which extends IBM (HIT-197).
+#[test]
+fn the_guide_on_rule_files_which_leave_rules_out() {
+    let text = not_yet::cases_of(CASES);
+    let case = |id: &str| text.split("=== ").find(|c| c.starts_with(id)).unwrap_or_else(|| panic!("{id}"));
+    for page in [include_str!("../../../docs/using/rule-files.md"), include_str!("../../../docs/zh/using/rule-files.md"), include_str!("../../../docs/ja/using/rule-files.md")] {
+        for (key, values, ids) in [
+            ("binary-byte-order", &["\"big-endian\""][..], &["HIT-187a"][..]),
+            ("stop-with-text", &["\"shown\""], &["HIT-187b"]),
+            ("sign-of-zero", &["\"kept\"", "\"dropped\"", "environment = \"micro-focus\""], &["HIT-185a", "HIT-039a", "HIT-186a", "HIT-186b"]),
+        ] {
+            let line = page.lines().find(|l| l.trim_start().starts_with(&format!("| `{key}` |"))).unwrap_or_else(|| panic!("{key}"));
+            assert!(values.iter().all(|v| line.contains(&format!("`{v}`"))), "{line}");
+            for id in ids {
+                let case = case(id);
+                assert!(case.lines().any(|l| l.starts_with(&format!("--- without run.{key}"))) && !case.contains(&format!("--- rule {key}")), "{id}");
+            }
+        }
+        assert!(["syntax = \"HITACHI\"", "environment = \"micro-focus\"", "sign-of-zero = \"kept\""].iter().all(|w| page.contains(&format!("`{w}`"))));
+    }
+    assert!(case("HIT-197a").contains("--- dialects IBM\n--- rule environment = 'micro-focus'\n"));
+}
+
+/// `check` and `lint` tell what `run` refuses of the operands of STRING and UNSTRING, in the same words, and nothing of a part which
+/// UNSTRING takes apart (ISO/IEC FCD 1989:2001, pp. 542 and 551; 619, 641 and 654 for the functions): the programs of HIT-042 to 044 and HIT-182.
+#[test]
+fn check_and_lint_tell_the_operands_of_string() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("hitachi-check-{}", std::process::id()));
+    let cases = cases();
+    for id in ["HIT-042", "HIT-043", "HIT-044a", "HIT-044b", "HIT-044c", "HIT-182a", "HIT-182b", "HIT-182c"] {
+        let case = cases.iter().find(|c| c.id == id).unwrap();
+        for dialect in &case.dialects {
+            let here = work.join(format!("{id}-{dialect}"));
+            fs::create_dir_all(here.join("w")).unwrap();
+            fs::write(here.join("m.cbl"), &case.source).unwrap();
+            for command in ["check", "lint"] {
+                let o = cobaltite(command, &options(case, dialect, &here), &here.join("w")).output().unwrap();
+                let told = shown(&o);
+                match facts(&case.after, "told").next() {
+                    Some(words) => assert!(!o.status.success() && told.contains(words), "{id} {dialect} {command}: {told}"),
+                    None => assert!(!told.contains("reference modification"), "{id} {dialect} {command}: {told}"),
+                }
+            }
         }
     }
     fs::remove_dir_all(&work).unwrap();

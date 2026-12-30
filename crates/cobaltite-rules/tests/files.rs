@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -367,12 +367,57 @@ fn rules_for_executing() {
     assert_eq!(Rules::of(Dialect::MicroFocus).run.recursion, Some(cobaltite_rules::Recursion::MicroFocus));
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
-    // Programs which do not depend on these can be executed.
+    // Programs which do not depend on these can be executed. Three of those of Fujitsu have a value where no file says one.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 88);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 88 - 3);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
+}
+
+/// Three rules which files of users that extend no other, or one without them, can leave out (docs/using/rule-files.md). For the sign of a zero the environment
+/// of the file counts (HRLHLHDPF60RS005 for Micro Focus). Not with the syntax of Hitachi COBOL2002, whose manual tells something else for
+/// each (3021-3-602-50, pp. 225, 824, 837 and 838), not for a rule which the file calls unknown, and not where a dialect is extended.
+#[test]
+fn rules_which_a_file_of_a_user_leaves_out() {
+    const THREE: [&str; 3] = ["run.binary-byte-order", "run.stop-with-text", "run.sign-of-zero"];
+    let f = Folder::new("left-out");
+    let file = |dialect: Dialect, syntax: &str, more: &str| {
+        let rules = Rules::of(dialect);
+        let is_told = |key: &str| THREE.contains(&key) || more.lines().any(|l| l.starts_with(&format!("{key} = ")));
+        let lines = rules.known.iter().filter(|(key, _)| !is_told(key)).map(|(key, k)| format!("{key} = {}\n", k.value));
+        f.write("user.toml", &format!("format = 1\nname = 'user'\nsyntax = '{syntax}'\n{more}{}", lines.collect::<String>()));
+        f.load(&["user.toml"]).unwrap()
+    };
+    for (dialect, syntax, more, sign) in [
+        (Dialect::MicroFocus, "MF", "", SignOfZero::Kept),
+        (Dialect::MicroFocus, "MF", "run.environment = 'none'\n", SignOfZero::Dropped),
+        (Dialect::Ibm, "IBM", "", SignOfZero::Dropped),
+        (Dialect::Ibm, "IBM", "run.environment = 'micro-focus'\n", SignOfZero::Kept),
+        (Dialect::Ibm, "IBM", "run.sign-of-zero = 'kept'\n", SignOfZero::Kept),
+        (Dialect::MicroFocus, "MF", "run.sign-of-zero = 'dropped'\n", SignOfZero::Dropped),
+    ] {
+        let decided = file(dialect, syntax, more).for_programs().unwrap();
+        assert!(!decided.unknown.iter().any(|k| THREE.contains(k)), "{syntax} {more}{:?}", decided.unknown);
+        assert_eq!((decided.rules.sign_of_zero, decided.rules.has_big_endian_binaries, decided.rules.shows_stop_text), (sign, true, true), "{syntax} {more}");
+    }
+    // `common` and FUJITSU have none of the three, so a file which extends one of them is as one which extends no other.
+    for (extends, syntax) in [("common", "IBM"), ("FUJITSU", "FUJITSU")] {
+        let decided = file(Dialect::Ibm, syntax, &format!("extends = ['{extends}']\n")).for_programs().unwrap();
+        assert!(!decided.unknown.iter().any(|k| THREE.contains(k)), "{extends}: {:?}", decided.unknown);
+        assert_eq!((decided.rules.sign_of_zero, decided.rules.has_big_endian_binaries, decided.rules.shows_stop_text), (SignOfZero::Dropped, true, true), "{extends}");
+    }
+    // Every program can come to the sign of a zero, so none runs without that rule.
+    assert_eq!(file(Dialect::Ibm, "IBM", "run.sign-of-zero = 'unknown'\n").for_programs().unwrap_err(), ["run.sign-of-zero"]);
+    assert!(file(Dialect::Ibm, "HITACHI", "").for_programs().unwrap_err().contains(&"run.sign-of-zero"));
+    let of_hitachi = file(Dialect::Ibm, "HITACHI", "run.sign-of-zero = 'kept-by-move'\n").for_programs().unwrap().unknown;
+    let unknown = file(Dialect::Ibm, "IBM", "run.binary-byte-order = 'unknown'\nrun.stop-with-text = 'unknown'\n").for_programs().unwrap().unknown;
+    assert!(THREE[..2].iter().all(|k| of_hitachi.contains(k) && unknown.contains(k)), "{of_hitachi:?} {unknown:?}");
+    // One which extends a dialect has the value of that, whatever its environment is.
+    f.write("child.toml", "format = 1\nname = 'child'\nextends = ['IBM']\n[run]\nenvironment = 'micro-focus'\n");
+    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap().rules.sign_of_zero, SignOfZero::Dropped);
+    f.write("child.toml", "format = 1\nname = 'child'\nextends = ['MF']\n[run]\nsign-of-zero = 'unknown'\n");
+    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap_err(), ["run.sign-of-zero", "run.sort.sort-return"]);
 }
 
 /// What becomes of a PERFORM which is left (`run.performs-left`), measured with cobc 3.2 for each layer: only with -std=ibm

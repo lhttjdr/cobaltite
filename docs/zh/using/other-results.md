@@ -55,7 +55,8 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
-| 同一次运行中既有 Micro Focus 又有其他方言的程序：[负数的数字被截成零](#两种方言同时运行时零的负号)，如把 -10000 `MOVE` 到 `PIC S9(3) COMP-3` | 零是否保留负号取决于运行的第一个程序 | 取决于语句所在的程序：Micro Focus 的程序保留，其他方言的程序不保留 | 如果数据项的字节有影响（如在组项或文件中），检查两种方言的程序 |
+| 同一次运行中既有 Micro Focus 又有其他方言的程序：[负数的数字被截成零](#两种方言同时运行时零的负号)，如把 -10000 `MOVE` 到 `PIC S9(3) COMP-3` | 零是否保留负号取决于运行的第一个程序 | 取决于语句所在的程序：Micro Focus 的程序保留，其他方言的程序不保留。所以被其他方言调用的 Micro Focus 程序可能显示 `-0`，并在把这样的零 `MOVE` 到显示符号的编辑项时以 `UAR022` 停止 | 在该 `MOVE` 之前对数据项写 `ADD 0 TO`，或用 `--unspecified UAR022=unguaranteed` 接受；并检查两种方言共用的组项和文件 |
+| [自己的规则文件](rule-files.md#哪个值有效)继承某方言，但给出另一个 `environment`：负数的数字被截成零 | `environment` 为 `"micro-focus"` 时零保留负号 | 取决于方言：写有 `extends = ["IBM"]` 时零没有负号，写有 `extends = ["MF"]` 时有 | 若要得到以前的结果，在 `[run]` 下加上 `sign-of-zero = "kept"` 或 `"dropped"` |
 
 ## 中间结果超过 30 位
 
@@ -698,7 +699,7 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 
 ## 两种方言同时运行时零的负号
 
-**负数的数字被截成零时是否保留负号，取决于语句所在的程序。** Micro Focus 保留（HRLHLHDPF60RS005），IBM 大型机方言不保留。作为数字两者都是零，只有字节不同。
+**负数的数字被截成零时是否保留负号，取决于语句所在的程序。** Micro Focus 保留（HRLHLHDPF60RS005），IBM 大型机方言不保留。作为数字两者都是零。它们的字节不同，编辑项会显示符号；把这样的零 `MOVE` 到显示符号的编辑项时，Micro Focus 的程序会停止，与它单独运行时相同。
 
 ```toml
 [source]
@@ -706,7 +707,7 @@ format = "fixed"
 dialect = "ibm"
 
 [[override]]
-files = "CUTMF.cbl"
+files = "*MF.cbl"
 dialect = "mf"
 ```
 
@@ -747,6 +748,47 @@ dialect = "mf"
 CUTIBM: PLUS
 CUTMF: MINUS
 ```
+
+由 IBM 程序调用、并编辑这样的数字的 Micro Focus 程序：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWIBM.
+       PROCEDURE DIVISION.
+           CALL 'SHOWMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 A PIC S9(3) COMP-3.
+       01 E PIC -(4)9.
+       PROCEDURE DIVISION.
+           MOVE B TO E
+           DISPLAY '[' E ']'
+           MOVE B TO A
+           MOVE A TO E
+           DISPLAY '[' E ']'
+           GOBACK.
+```
+
+早期的 `run` 两次都显示 `[    0]`。现在 `cobaltite run --project . SHOWIBM.cbl SHOWMF.cbl` 和翻译成 Java 的程序显示：
+
+```text
+[   -0]
+```
+
+然后在第二条向 `E` 的 `MOVE` 处停止，因为没有页面说明这个零在那里是否算作负数（[UAR022](../unspecified-behaviour.md#已登记的点)）：
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+应该怎么做：在该 `MOVE` 之前写 `ADD 0 TO A`，因为它的结果是零，而零不是负数；或用 `--unspecified UAR022=unguaranteed` 接受。两种做法都会接着显示 `[    0]`（[带负号的零](numbers.md#带负号的零)）。
 
 ## Java 的类名
 

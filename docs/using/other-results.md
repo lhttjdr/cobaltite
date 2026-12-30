@@ -53,7 +53,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
 | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
 | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
-| A run with programs of Micro Focus and of another dialect: [a number below zero whose digits are cut to zero](#the-minus-sign-of-a-zero-in-a-run-of-two-dialects), such as `MOVE` of -10000 to `PIC S9(3) COMP-3` | Whether the zero keeps its minus sign went by the first program of the run | By the program with the statement: one of Micro Focus keeps it, one of another dialect does not | Where the bytes of the item count, as in a group or a file, look at the programs of both dialects |
+| A run with programs of Micro Focus and of another dialect: [a number below zero whose digits are cut to zero](#the-minus-sign-of-a-zero-in-a-run-of-two-dialects), such as `MOVE` of -10000 to `PIC S9(3) COMP-3` | Whether the zero keeps its minus sign went by the first program of the run | By the program with the statement: one of Micro Focus keeps it, one of another dialect does not. So a program of Micro Focus which another one calls can show `-0`, and stops with `UAR022` at a `MOVE` of such a zero to an edited item which shows signs | Write `ADD 0 TO` the item before that `MOVE`, or accept it with `--unspecified UAR022=unguaranteed`; look at groups and files which both dialects use |
+| [A rule file of your own](rule-files.md#which-value-counts) which extends a dialect and gives another `environment`: a number below zero whose digits are cut to zero | The zero kept its minus sign if the `environment` was `"micro-focus"` | It goes by the dialect: with `extends = ["IBM"]` zero has no minus sign, with `extends = ["MF"]` it has it | Add `sign-of-zero = "kept"` or `"dropped"` under `[run]` for the result of before |
 
 ## More than 30 digits on the way
 
@@ -696,7 +697,7 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 
 ## The minus sign of a zero in a run of two dialects
 
-**Whether a number below zero keeps its minus sign when its digits are cut to zero goes by the program with the statement.** Micro Focus keeps it (HRLHLHDPF60RS005), the dialects of the IBM mainframe do not. As a number the item is zero in both; only its bytes differ.
+**Whether a number below zero keeps its minus sign when its digits are cut to zero goes by the program with the statement.** Micro Focus keeps it (HRLHLHDPF60RS005), the dialects of the IBM mainframe do not. As a number the item is zero in both. Its bytes differ, an edited item shows the sign, and a `MOVE` of such a zero to an edited item which shows signs stops the program of Micro Focus, as it does when that program runs alone.
 
 ```toml
 [source]
@@ -704,7 +705,7 @@ format = "fixed"
 dialect = "ibm"
 
 [[override]]
-files = "CUTMF.cbl"
+files = "*MF.cbl"
 dialect = "mf"
 ```
 
@@ -745,6 +746,47 @@ dialect = "mf"
 CUTIBM: PLUS
 CUTMF: MINUS
 ```
+
+A program of Micro Focus which is called by one of IBM and edits such a number:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWIBM.
+       PROCEDURE DIVISION.
+           CALL 'SHOWMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 A PIC S9(3) COMP-3.
+       01 E PIC -(4)9.
+       PROCEDURE DIVISION.
+           MOVE B TO E
+           DISPLAY '[' E ']'
+           MOVE B TO A
+           MOVE A TO E
+           DISPLAY '[' E ']'
+           GOBACK.
+```
+
+An earlier `run` showed `[    0]` twice. Now `cobaltite run --project . SHOWIBM.cbl SHOWMF.cbl`, and the programs translated to Java, show this:
+
+```text
+[   -0]
+```
+
+and stop at the second `MOVE` to `E`, as no page tells whether that zero counts as negative there ([UAR022](../unspecified-behaviour.md#registered-points)):
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+What to do: write `ADD 0 TO A` before that `MOVE`, as its result is zero, which is not negative, or accept it with `--unspecified UAR022=unguaranteed`. Both show `[    0]` then ([zero with a minus sign](numbers.md#zero-with-a-minus-sign)).
 
 ## Names of classes of Java
 

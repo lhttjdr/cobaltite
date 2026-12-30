@@ -65,6 +65,12 @@ impl Unknown {
         self.refused.iter().any(|(k, _)| *k == key)
     }
 
+    /// Whether the manuals of the dialect tell the order of the bytes of BINARY, COMP and COMP-4 alone, and not that of USAGE INDEX,
+    /// BINARY-LONG and the like: Hitachi COBOL2002 (3021-3-602-50, p. 824).
+    pub(crate) fn tells_no_native_form(&self) -> bool {
+        self.scope == Some("HI")
+    }
+
     /// Why what depends on the rule `key` is refused, if it is not known.
     pub(crate) fn without_rule(&self, key: &str) -> Option<String> {
         self.lacks(key).then(|| self.told(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.name)))
@@ -3492,14 +3498,20 @@ impl<'a> Lowerer<'a> {
         })
     }
 
-    /// The items of USAGE INDEX, each with its name and the bytes which all its occurrences have.
-    pub(crate) fn index_items(&self) -> Vec<(ItemId, String, (Area, std::ops::Range<usize>))> {
+    /// The items of USAGE INDEX, BINARY-LONG and the like, each with its name, its usage and the bytes which all its occurrences have.
+    pub(crate) fn native_items(&self) -> Vec<(ItemId, String, String, (Area, std::ops::Range<usize>))> {
         let of = |i: ItemId| {
             let item = &self.program.items[i];
-            let (layout, &(area, record)) = (item.layout.filter(|_| item.usage == Usage::Index && !item.is_group())?, self.records.get(&self.program.record_of(i))?);
+            let layout = item.layout.filter(|_| !item.is_group())?;
+            let usage = match &item.usage {
+                Usage::Index => "INDEX".to_string(),
+                Usage::Other(text) if item.usage.as_native(layout.size).is_some() => text.clone(),
+                _ => return None,
+            };
+            let &(area, record) = (self.records.get(&self.program.record_of(i)))?;
             let others: usize = self.tables(i).ok()?.iter().map(|(_, stride, occurrences)| stride * (*occurrences as usize - 1)).sum();
             let start = record + layout.offset as usize;
-            Some((i, item.name.clone().unwrap_or_else(|| "FILLER".into()), (area, start..start + layout.size as usize + others)))
+            Some((i, item.name.clone().unwrap_or_else(|| "FILLER".into()), usage, (area, start..start + layout.size as usize + others)))
         };
         (0..self.program.items.len()).filter_map(of).collect()
     }

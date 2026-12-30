@@ -168,7 +168,27 @@ pub enum Kind {
     Object,
 }
 
+/// What an item makes of the minus sign of a number below zero which is cut to zero, by the rule `run.sign-of-zero`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ZeroSign {
+    /// It has none: no sign in the picture, a binary number, floating point, or characters.
+    None,
+    /// Its bytes can have it: a number of USAGE DISPLAY, COMP-3 and the like with a sign.
+    Stored,
+    /// It is numeric-edited and shows a sign.
+    Shown,
+}
+
 impl Kind {
+    /// The one place which tells it for each kind of receiver.
+    pub fn zero_sign(&self) -> ZeroSign {
+        match self {
+            Kind::Number(n) if n.has_sign_of_zero() => ZeroSign::Stored,
+            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric && e.has_sign() => ZeroSign::Shown,
+            _ => ZeroSign::None,
+        }
+    }
+
     /// Whether STRING, UNSTRING and INSPECT take its characters two bytes at a time: national ones,
     /// and those of class DBCS, whose counts and pointers are in DBCS characters (HRLHLHDBCS15,
     /// HRLHLHDBCS19, HRLHLHDBCS1A).

@@ -137,7 +137,7 @@ impl Translator<'_> {
             Operand::Item(p) => p,
             _ => return false,
         };
-        let Some(n) = number_of(p) else { return p.is_float() || p.kind.numeric_editing().is_some_and(|e| e.has_sign()) };
+        let Some(n) = number_of(p) else { return p.is_float() || p.kind.zero_sign() == cobaltite_runtime::ZeroSign::Shown };
         let is_cut = n.scale > to.scale || n.digits as i32 - n.scale > to.digits as i32 - to.scale || !n.has_sign_of_zero();
         // An item of a program around this one is not looked at.
         let has_it = || self.own_description(p).is_none_or(|i| found.contains(&i));

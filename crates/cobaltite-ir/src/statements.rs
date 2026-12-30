@@ -2427,7 +2427,7 @@ impl Lowerer<'_> {
     /// [HI] Whether an arithmetic statement which stores into the item can leave zero with a minus sign there. Once all programs of the
     /// source are lowered, only the targets whose bytes the program looks at still ask ([`crate::looked_at::settle`]).
     fn may_ask_sign_of_zero(&self, to: &Place) -> bool {
-        self.rules.sign_of_zero == cobaltite_rules::SignOfZero::KeptByMove && matches!(&*to.kind, Kind::Number(n) if n.has_sign_of_zero())
+        self.rules.sign_of_zero == cobaltite_rules::SignOfZero::KeptByMove && to.kind.zero_sign() == cobaltite_runtime::ZeroSign::Stored
     }
 
     /// For the program's own assignments, and those without other phrases.

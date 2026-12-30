@@ -55,7 +55,8 @@
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
-| 1 回の実行に Micro Focus と別の方言のプログラムがある場合：[負の数の桁が切り捨てられてゼロになる](#二つの方言の実行でのゼロの負号)とき、たとえば -10000 を `PIC S9(3) COMP-3` へ `MOVE` | ゼロが負号を保つかどうかは実行の最初のプログラムで決まった | 文のあるプログラムで決まる：Micro Focus のプログラムは保ち、別の方言のプログラムは保たない | 集団項目やファイルの中など、項目のバイトが意味を持つところでは、両方の方言のプログラムを調べる |
+| 1 回の実行に Micro Focus と別の方言のプログラムがある場合：[負の数の桁が切り捨てられてゼロになる](#二つの方言の実行でのゼロの負号)とき、たとえば -10000 を `PIC S9(3) COMP-3` へ `MOVE` | ゼロが負号を保つかどうかは実行の最初のプログラムで決まった | 文のあるプログラムで決まる：Micro Focus のプログラムは保ち、別の方言のプログラムは保たない。そのため、別の方言から呼ばれた Micro Focus のプログラムは `-0` を表示することがあり、このようなゼロを符号を表示する編集項目へ `MOVE` すると `UAR022` で止まる | その `MOVE` の前に項目に対して `ADD 0 TO` と書くか、`--unspecified UAR022=unguaranteed` で受け入れる。両方の方言が使う集団項目とファイルも調べる |
+| 方言を継承し、別の `environment` を書いた[自分の規則ファイル](rule-files.md#どの値が使われるか)：負の数の桁が切り捨てられてゼロになるとき | `environment` が `"micro-focus"` ならゼロは負号を保った | 方言で決まる：`extends = ["IBM"]` ではゼロに負号がなく、`extends = ["MF"]` では負号がある | 以前の結果にするには、`[run]` の下に `sign-of-zero = "kept"` または `"dropped"` を加える |
 
 ## 30 桁を超える途中の結果
 
@@ -698,7 +699,7 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 
 ## 二つの方言の実行でのゼロの負号
 
-**負の数の桁が切り捨てられてゼロになるとき、負号を保つかどうかは文のあるプログラムで決まります。** Micro Focus は保ち（HRLHLHDPF60RS005）、IBM メインフレームの方言は保ちません。数としてはどちらもゼロで、違うのはバイトだけです。
+**負の数の桁が切り捨てられてゼロになるとき、負号を保つかどうかは文のあるプログラムで決まります。** Micro Focus は保ち（HRLHLHDPF60RS005）、IBM メインフレームの方言は保ちません。数としてはどちらもゼロです。バイトが異なり、編集項目は符号を表示します。このようなゼロを符号を表示する編集項目へ `MOVE` すると、Micro Focus のプログラムは単独で実行したときと同じく止まります。
 
 ```toml
 [source]
@@ -706,7 +707,7 @@ format = "fixed"
 dialect = "ibm"
 
 [[override]]
-files = "CUTMF.cbl"
+files = "*MF.cbl"
 dialect = "mf"
 ```
 
@@ -747,6 +748,47 @@ dialect = "mf"
 CUTIBM: PLUS
 CUTMF: MINUS
 ```
+
+IBM のプログラムから呼ばれ、このような数を編集する Micro Focus のプログラム：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWIBM.
+       PROCEDURE DIVISION.
+           CALL 'SHOWMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 A PIC S9(3) COMP-3.
+       01 E PIC -(4)9.
+       PROCEDURE DIVISION.
+           MOVE B TO E
+           DISPLAY '[' E ']'
+           MOVE B TO A
+           MOVE A TO E
+           DISPLAY '[' E ']'
+           GOBACK.
+```
+
+以前の `run` は 2 回とも `[    0]` と表示しました。今は `cobaltite run --project . SHOWIBM.cbl SHOWMF.cbl` も、Java に変換したプログラムも、次のように表示します：
+
+```text
+[   -0]
+```
+
+そして `E` への 2 番目の `MOVE` で止まります。このゼロがそこで負と見なされるかどうかを述べるページがないためです（[UAR022](../unspecified-behaviour.md#登録済みの点)）：
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+すること：その `MOVE` の前に `ADD 0 TO A` と書きます。その結果はゼロで、負ではないためです。または `--unspecified UAR022=unguaranteed` で受け入れます。どちらでも、続けて `[    0]` と表示します（[負の符号を持つゼロ](numbers.md#負の符号を持つゼロ)）。
 
 ## Java のクラスの名前
 

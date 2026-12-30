@@ -70,7 +70,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 ### 原则
 
 1. **内置方言也是这样的文件**。如果这种格式连我们自己需要的内容都无法表达，那它就不够好。
-2. **未知的仍是未知**。文件及其所扩展的文件都没有说明的内容，会报告为未知，绝不猜测。`"unknown"` 撤销继承来的值。
+2. **未知的仍是未知**。文件及其所扩展的文件都没有说明的内容，会报告为未知，绝不猜测。`"unknown"` 撤销继承来的值。`run` 下有三条规则，在不继承其他文件、或只继承没有这些规则的 `FUJITSU` 或 `common` 的文件中[不写也有值](../using/rule-files.md#哪个值有效)。
 3. **错误就是错误**。未知的键或值会连同其行号一起报告，与 `cobaltite.toml` 中相同。
 4. **值整体替换**。像上面的 `signed` 这样的表格是一个值。如果将它们合并，父文件的大小就会残留在新的大小之间。[`move` 和 `compare`](#移动和比较) 中的行不是值：每一对都是一条规则。
 
@@ -116,7 +116,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - 为没有值的内容提供证据是错误。
 - 没有提到的内容由 `cobaltite rules` 显示为 `-`，并被当作已知来使用。内置文件中有些规则我们没有记下来源，它们也是如此。
 - `"standard"` 用于取自标准的值：厂商的手册说明编译器遵循该标准，而手册本身没有写到这一点。它在各处都与 `manual` 相同，只有 `cobaltite rules` 显示出区别。
-- `"open"` 用于标准把某事留给编译器决定的情况，或者手册说明结果无法预知的情况：其值是一种可能的值。对 `layout` 和 `check` 而言，它与 `assumed` 相同。`run` 不会列出这些规则。
+- `"open"` 用于标准把某事留给编译器决定的情况，或者手册说明结果无法预知的情况：其值是一种可能的值。对 `layout` 和 `check` 而言，它与 `assumed` 相同。`run` 不会列出这些规则。GnuCOBOL 的某个值，如果实测 cobc 在某些情况下有所不同，也用它，并在文件中写明这些情况（`run.sign-of-zero`）。
 
 由 `assumed` 规则得出的结论并不确定：
 
@@ -706,9 +706,9 @@ display-comp-5 = "as-described"
 
 ### Hitachi COBOL2002
 
-以下规则在 Hitachi COBOL2002 中与其他方言不同，或者还没有值。依赖没有值的规则的内容会被拒绝，消息给出规则的名称、页码和可以改写成什么。
+**Hitachi COBOL2002 的程序目前还不能执行**：`HITACHI-run.toml` 只有少数规则的值，所以 `run`、`compile` 和 `java` 整体拒绝它们（[使用说明](../using/hitachi.md)）。以下是将来与其他方言不同的规则，或者没有合适的值的规则。依赖没有值的规则的内容到时会被拒绝，消息给出规则的名称、页码和可以改写成什么。
 
-- `binary-byte-order = "big-endian"`：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前，用于 IBM、Micro Focus、RM/COBOL 和 GnuCOBOL。`byte-order` 是 `COMP-5` 的字节顺序。Hitachi COBOL2002 在 Linux 和 Windows 上最低字节在前（3021-3-602-50，第 824 页），没有哪个值表示它；用 `-BigEndian,Bin` 编译的程序，配上给出 `"big-endian"` 的规则文件即可运行。
+- `binary-byte-order = "big-endian"`：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前，用于 IBM、Micro Focus、RM/COBOL 和 GnuCOBOL。`byte-order` 是 `COMP-5` 的字节顺序。Hitachi COBOL2002 在 Linux 和 Windows 上最低字节在前（3021-3-602-50，第 824 页），没有哪个值表示它。规则文件中的 `"big-endian"` 用于以 `-BigEndian,Bin` 编译的程序。
 - `stop-with-text = "shown"`：带字面量的 `STOP` 把它显示在标准输出上，并等待标准输入的一行。Hitachi COBOL2002 把字面量连同一条消息写到标准错误输出（3021-3-602-50，第 225 页），没有哪个值表示它。
 - `sign-of-zero`：负数的数字被截成零时，`USAGE DISPLAY` 或 `COMP-3` 的有符号数据项是否保留负号。作为数字它总是零。
   - `"kept"`：每种语句都保留，用于 Micro Focus（HRLHLHDPF60RS005）。
@@ -716,7 +716,7 @@ display-comp-5 = "as-described"
   - `"kept-by-move"`：`MOVE` 保留符号，编辑项把零当作正数，算术语句是 [URR071](../unspecified-behaviour.md#已登记的点) 这一点；用于 Hitachi COBOL2002（3021-3-602-50，第 837 和 838 页）。它的选项 `-MinusZero` 相当于 `"dropped"`。
   - 同一次运行中有两种方言的程序时，以语句所在程序的规则为准。
 - `string-operands = "no-parts-of-target"`：与 `"no-parts"` 相同，但 `UNSTRING` 可以拆分数据项的一部分，如 `UNSTRING S(4:)`；`STRING` 的目标仍不能有引用修改（ISO/IEC FCD 1989:2001，第 542 和 551 页）。
-- `abbreviated-not` 没有值：`>=` 和 `<=` 前面的 `NOT` 是否属于后面操作数沿用的运算符，资料有两种说法。`A NOT >= C AND D` 和 `A NOT >= (B OR C)` 会被拒绝；`A NOT >= D` 和 `NOT A >= C OR D` 按两种说法都相同。
+- `abbreviated-not` 没有值：`>=` 和 `<=` 前面的 `NOT` 是否属于后面操作数沿用的运算符，资料有两种说法；对 `<>`，Hitachi 没有页面说明。`A NOT >= C AND D` 和 `A NOT >= (B OR C)` 会被拒绝；`A NOT >= D` 和 `NOT A >= C OR D` 按两种说法都相同。
 - `display-numbers` 没有值：`DISPLAY` 如何显示数字是 [URR070](../unspecified-behaviour.md#已登记的点) 这一点。
 - `files.write-without-advancing` 和 `files.lines-of-page`：只有 `ADVANCING`、`LINAGE` 和 `END-OF-PAGE` 依赖它们，所以缺少它们的规则文件可以运行其他所有程序。
 

@@ -78,6 +78,16 @@ rules = ["our.toml"]
 - **不在 `since` 中的值对所有发行版都成立**，即使它与 Cobaltite 中最后一个发行版的值相同。对随发行版而不同的规则，如果这个值不是给较早的发行版用的，请写在 `since` 中。
 - **文件中的 `syntax = "MF:NE-3.0"` 使文件没有写到的规则取该发行版的值。** 如果您的文件在那里写了发行版，却依赖最后一个发行版的值，请检查这一点。
 - **如果没有文件继承方言，就只有文件中写明的规则。** 需要其他规则的程序在运行前被拒绝，消息给出规则的名字：[带 `SUPPRESS` 的 `JSON GENERATE`](json-null.md#缺少-json-all-suppressed-的规则文件)为 `there is no rule for run.json-all-suppressed`，[带 `AS` 的 `EXTERNAL` 记录](calls.md#缺少-external-record-names-的规则文件)为 `run.external-record-names`。
+  - `[run]` 下有三条规则可以省略。省略时按下表处理：
+
+    | 规则 | 没有它时 |
+    | --- | --- |
+    | `binary-byte-order` | `"big-endian"`：`BINARY`、`COMP` 和 `COMP-4` 的最高字节在前 |
+    | `stop-with-text` | `"shown"`：带字面量的 `STOP` 显示该字面量 |
+    | `sign-of-zero` | 文件有 `environment = "micro-focus"` 时为 `"kept"`，否则为 `"dropped"`：负数的数字被截成零时是否保留负号 |
+
+  - 带 `syntax = "HITACHI"` 的文件必须写明它们，因为 Hitachi COBOL2002 对每一条都有不同的做法。写成 `"unknown"` 的规则与其他规则一样视为未知。
+  - **继承方言的文件使用该方言的 `sign-of-zero`，即使它给出另一个 `environment`。** 如果您的文件继承 `IBM` 并写有 `environment = "micro-focus"`，而零需要保留负号，请加上 `sign-of-zero = "kept"`。`FUJITSU` 和 `common` 没有这三条规则，所以继承它们的文件按上表处理。
 - 选项（例如源程序中的指令）优先于所有文件。
   - Micro Focus 的 `P64` 和 `INTLEVEL` 只说明二进制项最多有多少位。文件中与内置值不同的 COMP、COMP-5 或 COMP-X 的大小保持不变，位数也以文件为准。`IBMCOMP` 和 `NOIBMCOMP` 说明字节数，因此会替换它们。
 

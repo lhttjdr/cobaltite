@@ -838,8 +838,6 @@ const SELDOM_NEEDED: Run = Run {
     // COMP-5 items, and BINARY, COMP and COMP-4.
     wraps_binaries: Some(false),
     has_big_endian_binaries: Some(true),
-    // A number below zero which is cut to zero, where the program looks at the bytes.
-    sign_of_zero: Some(SignOfZero::Dropped),
     // STOP with a literal.
     shows_stop_text: Some(true),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
@@ -903,7 +901,7 @@ pub const NOT_YET: &[(&str, &str, &str)] = &[
     ("HI", "run.arithmetic", "3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are"),
     ("HI", "run.binary-byte-order", "on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = \"big-endian\" in a rule file"),
     ("HI", "run.comp-5", "COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet"),
-    ("HI", "run.abbreviated-not", "whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again"),
+    ("HI", "run.abbreviated-not", "whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again"),
     ("HI", "run.program-names", CALLS_OF_HITACHI),
     ("HI", "run.finding-programs", CALLS_OF_HITACHI),
     ("HI", "run.by-value", CALLS_OF_HITACHI),
@@ -1067,7 +1065,26 @@ impl crate::Rules {
 
     /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
     pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
-        self.run.for_programs(self.scope(), &self.unspecified)
+        self.run.or(&self.without_words()).for_programs(self.scope(), &self.unspecified)
+    }
+
+    /// The values of three rules of which no file says anything (docs/using/rule-files.md), as where a file of a user extends no dialect,
+    /// or FUJITSU, which has none of them; IBM, Micro Focus, RM/COBOL, GnuCOBOL and the standard say all three. They are the only
+    /// value of two of them, and for the sign of a zero what goes with the environment of the file. Not for Hitachi COBOL2002, which has
+    /// none of these, nor for a rule which a file calls `"unknown"`.
+    fn without_words(&self) -> Run {
+        if self.scope() == Some("HI") {
+            return Run::NONE;
+        }
+        let is_micro_focus = self.run.surroundings == Some(Surroundings::MicroFocus);
+        let sign_of_zero = if is_micro_focus { SignOfZero::Kept } else { SignOfZero::Dropped };
+        let leaves_out = |key: &str| !self.layers.has_said(key);
+        Run {
+            has_big_endian_binaries: leaves_out("run.binary-byte-order").then_some(true),
+            shows_stop_text: leaves_out("run.stop-with-text").then_some(true),
+            sign_of_zero: leaves_out("run.sign-of-zero").then_some(sign_of_zero),
+            ..Run::NONE
+        }
     }
 }
 

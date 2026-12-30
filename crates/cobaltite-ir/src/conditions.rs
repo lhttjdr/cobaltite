@@ -106,7 +106,7 @@ impl Lowerer<'_> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
         let evaluated = subject.is_some();
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None, unsettled_not: false };
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None, unsettled_not: None };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
@@ -1049,8 +1049,8 @@ struct Reader<'a, 'b> {
     /// insertion of an omitted subject and operator ends there (HRLHLHPDF60Q; T0427).
     ended: Option<Rc<Tree>>,
     /// The operator which an abbreviation takes over had NOT before `>=`, `<=` or `<>`, and whether the NOT belongs to it is not known
-    /// for the dialect (`run.abbreviated-not`).
-    unsettled_not: bool,
+    /// for the dialect (`run.abbreviated-not`). `Some(true)`: it is `<>`.
+    unsettled_not: Option<bool>,
 }
 
 impl Reader<'_, '_> {
@@ -1093,7 +1093,7 @@ impl Reader<'_, '_> {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
             self.ended = None;
-            self.unsettled_not = false;
+            self.unsettled_not = None;
             written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
@@ -1102,10 +1102,11 @@ impl Reader<'_, '_> {
             negated ^= o.has_not;
             stated = true;
             let inverse = if negated { o.relation.inverse() } else { o.relation };
-            self.unsettled_not = negated && !o.is_simple && !self.lowerer.knows("run.abbreviated-not");
+            let is_unsettled = negated && !o.is_simple && !self.lowerer.knows("run.abbreviated-not");
+            self.unsettled_not = is_unsettled.then_some(o.relation == Relation::NotEqual);
             // What is in the parenthesis takes the operator over.
-            if self.unsettled_not && matches!(self.items.peek(), Some(Item::Open(_))) {
-                return Err(self.unsettled(&o.node));
+            if let (Some(is_unequal), Some(Item::Open(_))) = (self.unsettled_not, self.items.peek()) {
+                return Err(self.unsettled(is_unequal, &o.node));
             }
             // The NOT is a logical one: what comes after an AND or OR takes over the operator without it, and before a
             // parenthesis it negates all in there (run.abbreviated-not).
@@ -1121,10 +1122,11 @@ impl Reader<'_, '_> {
         self.object(written, stated, opened, abbreviated)
     }
 
-    /// NOT before `>=` or `<=` where an operand leaves the operator out: with the NOT in the operator it is another condition than with
-    /// a logical one. The subject and operator written again are the same by both.
-    fn unsettled(&self, node: &Tree) -> crate::Error {
-        self.lowerer.unknown_rule("run.abbreviated-not", "NOT before >= or <= counts for an operand which leaves the operator out", node)
+    /// NOT before `>=`, `<=` or `<>` where an operand leaves the operator out: with the NOT in the operator it is another condition than
+    /// with a logical one. The subject and operator written again are the same by both.
+    fn unsettled(&self, is_unequal: bool, node: &Tree) -> crate::Error {
+        let operators = if is_unequal { "<> or UNEQUAL TO" } else { ">= or <=" };
+        self.lowerer.unknown_rule("run.abbreviated-not", &format!("NOT before {operators} counts for an operand which leaves the operator out"), node)
     }
 
     /// The rest of a simple condition, after its subject and operator, if it has them. `written`: its subject;
@@ -1161,7 +1163,7 @@ impl Reader<'_, '_> {
                     _ => internal(&within, "a condition in parentheses without its closing parenthesis"),
                 }
             }
-            Some(Item::Object(_, _, at)) if !stated && self.unsettled_not => Err(self.unsettled(&at)),
+            Some(Item::Object(_, _, at)) if !stated && self.unsettled_not.is_some() => Err(self.unsettled(self.unsettled_not == Some(true), &at)),
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
                 (Some((s, a_dbcs)), Some(r)) => {
                     let whole = crate::syntax::position(self.node);

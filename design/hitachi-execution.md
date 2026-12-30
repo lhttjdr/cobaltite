@@ -118,7 +118,7 @@ Pages of S for `integer-dates`: the function gives the days since 31 December 16
 | `run.arithmetic` | `3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are` |
 | `run.binary-byte-order` | `on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file` |
 | `run.comp-5` | `COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet` |
-| `run.abbreviated-not` | `whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again` |
+| `run.abbreviated-not` | `whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again` |
 | `run.program-names`, `run.finding-programs`, `run.by-value` | `calls of Hitachi programs are not done yet` |
 | `run.accept` | `3021-3-602-50, pp. 219 and 220, which is not done yet` |
 | `run.floating-point` | `3021-3-605-60, chapter 6, which is not done yet` |
@@ -153,10 +153,12 @@ All other keys without a value, and why none of them passes in silence:
 | Key | Change | Other dialects |
 | --- | --- | --- |
 | `run.binary-byte-order` | New, `has_big_endian_binaries: bool`, one value `"big-endian"` | IBM, MF, RM and GC get it in their `-run` files; ISO1985 and the GC layers have it from GC. Nothing changes, as `Repr::Binary` and `WholeBinary` are big-endian already |
-| `run.sign-of-zero` | New, enum `SignOfZero`: `"dropped"`, `"kept"`, `"kept-by-move"` | MF `kept` (HRLHLHDPF60RS005); IBM, RM, GC `dropped`, what they do today. In a run with programs of two dialects the rule is that of the program with the statement, no longer that of the first program: one of Micro Focus that an IBM program calls keeps the sign, and the IBM program drops it again when the other has come back. The guide tells it (`docs/using/other-results.md`, three languages). A program of Micro Focus cannot call one of another dialect (`system_area` in `calls.rs`), and `compile` refuses programs with different rules for `CALL`. GnuCOBOL keeps the sign of a zoned item in a `MOVE` by `run.zoned-moves = "by-characters"`, which is asked first and stays so |
+| `run.sign-of-zero` | New, enum `SignOfZero`: `"dropped"`, `"kept"`, `"kept-by-move"` | MF `kept` (HRLHLHDPF60RS005); IBM, RM, GC `dropped`, what they do today. In a run with programs of two dialects the rule is that of the program with the statement, no longer that of the first program: one of Micro Focus that an IBM program calls keeps the sign, and the IBM program drops it again when the other has come back. The guide tells it (`docs/using/other-results.md`, three languages). A program of Micro Focus which IBM calls also stops at `UAR022`, as when it runs alone (HIT-184). A program of Micro Focus cannot call one of another dialect (`system_area` in `calls.rs`), and `compile` refuses programs with different rules for `CALL`. GnuCOBOL keeps the sign of a zoned item in a `MOVE` by `run.zoned-moves = "by-characters"`, which is asked first and stays so |
 | `run.abbreviated-not`, `run.files.write-without-advancing`, `run.files.lines-of-page` | Enter `SELDOM_NEEDED` with `false` | All have a value: nothing changes |
 | `run.stop-with-text` | New, `shows_stop_text: bool`, one value `"shown"`: the literal on the standard output, and the run goes on. Asked by `needs` in the branch for a literal at `statements.rs:672` | IBM, MF, RM and GC get it: nothing changes |
-| `run.binary-byte-order`, `run.sign-of-zero`, `run.stop-with-text` | In `SELDOM_NEEDED` with `true`, `Dropped`, `true` | A user's file without `extends` which lacks them runs what does not need them |
+| `run.binary-byte-order`, `run.stop-with-text` | In `SELDOM_NEEDED` with `true` | Where one is not known, only what needs it is refused |
+| `run.sign-of-zero` | Not in `SELDOM_NEEDED`: any number can come to it, also from a record or a group | Where it is not known, every program is refused with the name of the key |
+| the three keys, where no file says anything of them: a user's file which extends no other, or `common` or FUJITSU, which have none | `Rules::without_words`: `"big-endian"`, `"shown"`, and `"kept"` with `environment = "micro-focus"`, otherwise `"dropped"` | Such a file does what it did without the keys. Not with the scope `HI`, whose manual tells something else for each, and not for a key which the file calls `"unknown"` |
 | `run.files.length-of-record` | Leaves `FILE_RULES`, and is asked with `needs` in `describe_file`, where `record_header` is read | RM/COBOL lacks four rules for files instead of five, so its message for a file is shorter by one name |
 | `run.string-operands`, `run.files.variable-contents`, `run.files.record-contains`, `run.files.status` | One more value each | None has it |
 
@@ -171,7 +173,7 @@ A new key also enters the list of `src/options/dump.rs`, and [semantic-rules.md]
 1. `Run::for_programs` finds the keys without a value. All of them are in `SELDOM_NEEDED` or `POINTS`, so the program is not refused as a whole.
 2. The semantics tells its findings: `STRING ... INTO` a part of an item stops here.
 3. The lowering asks for each rule where the program depends on it (section 6). A key that has no value is never read without that question.
-4. After all programs are lowered, `looked_at` marks stores and finds index items (4.4).
+4. After all programs are lowered, `looked_at` marks stores and finds the items whose form no page tells (4.4).
 5. Any error of 2 to 4 ends the command. Nothing was displayed, opened or written.
 
 ### 4.2 Binary items
@@ -218,7 +220,7 @@ An item is looked at if one of these holds. Its range is that of the whole item,
 
    - in arithmetic, or as a subscript or a number of times;
    - in a comparison with a number, a sign condition or the condition `NUMERIC`;
-   - as the sender of a `MOVE` to an item without a sign, an edited one, or an elementary alphanumeric one, which get no sign (S 484);
+   - as the sender of a `MOVE` to an item which has no such sign: one without a sign, a binary one as `RETURN-CODE`, an edited one, or an elementary alphanumeric one (S 484);
    - as a receiver.
 
 So a `MOVE` of the item to a group is a look, as it copies the bytes; a `MOVE` to another signed item is one, as the sign goes with it; `STRING`, `INSPECT`, `DISPLAY`, a comparison with characters and an argument of `CALL` are looks. With `SIGN LEADING` and `SIGN SEPARATE` it is the same: the sign stands in the first byte, or in a byte of its own.
@@ -226,9 +228,9 @@ So a `MOVE` of the item to a group is a look, as it copies the bytes; a `MOVE` t
 Used for two things:
 
 - **`asks_sign_of_zero`**: true where a `Store` of 4.3, last row, is built for an item that can have such a sign, and taken back by `looked_at::settle`, once the program is lowered, where the item is not looked at. These are the stores of the arithmetic statements and of the step of `PERFORM VARYING`; its `FROM`, `SET` and what the lowering assigns by itself do not ask. A `MOVE` of a function keeps the sign, and a division is refused. Where the store does not ask, every reading of H 838 gives the same result, and the program runs without a word.
-- **Index items**: an item of `USAGE INDEX` whose bytes are looked at is refused at its description: `not supported: <name> has USAGE INDEX, and the program looks at its bytes, whose form no page tells (3021-3-602-50, p. 824, names only BINARY, COMP and COMP-4)`. Only for rule files with `sign-of-zero = "kept-by-move"` or without `run.binary-byte-order`; the other dialects do not ask. A `MOVE` of a group with such an item to another group is a look too, so a program that only saves and restores it is refused, though its result is the same by every reading (section 7).
+- **`USAGE INDEX`, `BINARY-LONG`, `-SHORT`, `-DOUBLE` and the like**: H 824 names only `BINARY`, `COMP` and `COMP-4`, with `-BigEndian,Bin` and without, so an item of these usages whose bytes are looked at is refused at its description, whatever the rule file gives: `not supported: <name> has USAGE <usage>, and the program looks at its bytes, whose form no page tells (3021-3-602-50, p. 824, names only BINARY, COMP and COMP-4)`. As a number it is the same in each order, and runs. Only for the scope `HI` (`Unknown::tells_no_native_form`). A `MOVE` of a group with such an item to another group is a look too, so a program that only saves and restores it is refused, though its result is the same by every reading (section 7).
 
-For a rule file without `run.sign-of-zero` the lowering asks `needs("run.sign-of-zero")` at a `MOVE` or a store that can leave a negative number as zero in an item that is looked at: the sender or an operand is signed (`can_be_negative`), and it has more decimals or more digits before the point than the receiver.
+What a receiver makes of the sign is told by one function for every kind, `Kind::zero_sign` (`cobaltite-runtime`): `Stored` in a number of USAGE DISPLAY, COMP-3 and the like with a sign, `Shown` in a numeric-edited or national-edited item with one, `None` in all others: without a sign, binary, floating point, characters. So a `MOVE` of a number is a look only where sender and receiver are both `Stored`: of any other sender the receiver gets the number, and any other receiver has no such sign to take. A group gets the sender as characters, which is a look. An item which has such a zero is asked in `Number::is_negative_zero`, for a `MOVE` to a number with a sign, for one to a `Shown` item (UAR022) and for `DISPLAY`.
 
 ### 4.5 DISPLAY of numbers
 
@@ -247,14 +249,14 @@ No page tells what `DISPLAY` shows of a number: S 442 leaves the conversion to t
 
 It is the same `UPON` any device, and for an item inside a group named by itself. `DISPLAY` of the group shows its bytes. `STOP` with an item is refused as today. `DISPLAY` of a zero with a sign shows the sign with `unguaranteed`: H 837 says only that the result can differ.
 
-### 4.6 NOT before `>=` and `<=`
+### 4.6 NOT before `>=`, `<=` and `<>`
 
 `A NOT >= C` and `NOT A >= C OR D` are the same by both readings. They differ only where a later operand takes over the operator, or a parenthesis follows it. In `Reader::simple` (`conditions.rs:1102`), with `negated && !o.is_simple` and no value for the rule:
 
 - a parenthesis follows: `unknown_rule` at the operator;
 - else `Reader::unsettled_not` is set. It is cleared where a subject or an operator is read. `object`, for an object with neither (`!stated`), gives `unknown_rule` at that object.
 
-The words behind the key: `NOT before >= or <= counts for an operand which leaves the operator out`. All conditions go through `Reader`: `IF`, `PERFORM UNTIL`, `SEARCH WHEN`, `EVALUATE`.
+The words behind the key: `NOT before >= or <= counts for an operand which leaves the operator out`; for `<>` and `UNEQUAL TO`: `NOT before <> or UNEQUAL TO counts for an operand which leaves the operator out`. The list of operators at 3021-3-605-60, p. 455, does not have `<>`. All conditions go through `Reader`: `IF`, `PERFORM UNTIL`, `SEARCH WHEN`, `EVALUATE`.
 
 ### 4.7 STRING and UNSTRING
 
@@ -370,8 +372,8 @@ A file of `USING` or `GIVING` that fails, without `FILE STATUS` and `USE`, ends 
 | Binary items that are used | `Lowerer::kind` | `run.binary-byte-order`, `run.comp-5` | USAGE DISPLAY or COMP-3; the key, for `-BigEndian,Bin` |
 | `DISPLAY` of a number | `can_show` and the places of 4.5 | `URR070` | the point at `unguaranteed`; an edited item |
 | A negative result that becomes zero | `check_sign_of_zero`, while the program runs | `URR071` | the point at `unguaranteed`; `sign-of-zero = "dropped"`, for `-MinusZero` |
-| `NOT >=` and `NOT <=` taken over | `conditions.rs` | 4.6 | subject and operator written again |
-| Index item looked at | `looked_at` | 4.4 | |
+| `NOT >=`, `NOT <=` and `NOT <>` taken over | `conditions.rs` | 4.6 | subject and operator written again |
+| Item of USAGE INDEX, BINARY-LONG and the like looked at | `looked_at` | 4.4 | its number moved to USAGE DISPLAY |
 | Part as the target of `STRING` | semantics | 4.7 | an item for the part, with `REDEFINES` |
 | `CALL`, `CANCEL`, contained programs | `calls.rs`, `lower.rs:950` | `run.program-names`, `run.finding-programs` | |
 | `ACCEPT` from the console, floating point, `RECURSIVE` | where they are asked today | their reason | |
@@ -393,16 +395,16 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 - A `RECORD CONTAINS 5 TO 8` over records of 5 bytes makes a fixed file by X 495, and is refused: no page tells the length of its records.
 - The record area after a `READ` at the end or with an error is undefined, and a program that uses it gets the last record without a word (4.11).
 - A file that another run has open is not refused with the status 93.
-- A group with an item of `USAGE INDEX` cannot be moved, compared or shown.
+- A group with an item of `USAGE INDEX`, `BINARY-LONG` or the like cannot be moved, compared or shown.
 - `INITIALIZE` of a group in which something stands behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `CBLD_<file>` with `SAMENDIO` or `SAMAADV` (H 183, 199) is not read, so a run with it behaves as without.
 - The rules of `run.external-records`, `run.collating-sequence` for a contained program and `run.files.external-after-cancel` need `CALL`. So does that of `run.files.first-declarative`. Their cases run with a rule file which gives `program-names` and `finding-programs` too. From the line that ships the other values on it has nothing else: line 7 of section 8 for HIT-077 and 091, line 13 for HIT-165 and 166.
 - In Java an item behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `check`, `lint` and the graph read no rule for executing but those below, so they tell none of these refusals. `check` and `lint` tell the operands of `STRING` and `UNSTRING`. The graph follows `QUOTE` as an apostrophe in the names a program builds, and no longer keeps the old value of a receiver after a division, as a division by zero ends the program (`may_keep_target`).
 
-- `BINARY-LONG` and its like have the order of `run.byte-order`. H 824 names only `BINARY`, `COMP` and `COMP-4` for `-BigEndian,Bin`, so with `binary-byte-order = "big-endian"` in a rule file their order is not told, and nothing says so yet.
-- Java refuses `DISPLAY` of an item with a sign where `URR070` is accepted, as it has no `sign-in-front` yet (HIT-049, 057), and the characters of a number by reference modification (HIT-020).
-- For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-035).
+- Java refuses `DISPLAY` of an item with a sign where `URR070` is accepted, as it has no `sign-in-front` yet (HIT-057, 181), and the characters of a number by reference modification (HIT-174).
+- For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-176), and all three drop it where cobc 3.2 keeps it (HIT-177).
+- For Micro Focus Java loses the minus sign of a zero which an item has from the `VALUE` of its group, so it shows `    0` where `run` and compiled programs stop at `UAR022` (HIT-199): `find_filled` does not count that `VALUE`.
 
 ## 8. Order of building
 
@@ -410,12 +412,12 @@ Each line is one commit with its rows, tests and docs. Lines 1 to 6 are built. L
 
 | Line | Rule | Rows |
 | --- | --- | --- |
-| 1 | Evidence `standard`; `NOT_YET`; the words for `**` and `DIVIDE` | HIT-002 to 009 |
-| 2 | `run.binary-byte-order`, `run.stop-with-text`; the two keys for lines enter `SELDOM_NEEDED` and are asked (4.10, item 6) | HIT-010 to 017, 019, 056, 068 |
-| 3 | `looked_at`; `run.sign-of-zero`, `URR071`; index items | HIT-020, 021, 023 to 041, 059, 171 |
-| 4 | `string-operands` | HIT-042 to 046 |
-| 5 | `URR070` | HIT-047 to 055, 057, 058 |
-| 6 | `run.abbreviated-not` enters `SELDOM_NEEDED` and is asked | HIT-018, 060 to 067, 069 |
+| 1 | Evidence `standard`; `NOT_YET`; the words for `**` and `DIVIDE` | HIT-002 to 009, 193 |
+| 2 | `run.binary-byte-order`, `run.stop-with-text`; the two keys for lines enter `SELDOM_NEEDED` and are asked (4.10, item 6) | HIT-010 to 017, 019, 056, 068, 172, 173, 180, 187, 196, 198 |
+| 3 | `looked_at`; `run.sign-of-zero`, `URR071`; items whose form no page tells | HIT-020, 021, 023 to 041, 059, 171, 174 to 177, 183 to 190, 194, 195, 197, 199 |
+| 4 | `string-operands` | HIT-042 to 046, 182 |
+| 5 | `URR070` | HIT-047 to 055, 057, 058, 178, 181 |
+| 6 | `run.abbreviated-not` enters `SELDOM_NEEDED` and is asked | HIT-018, 060 to 067, 069, 179, 191, 192 |
 | 8 | Names of files | HIT-100 to 112 |
 | 7 | The values of section 3 but those for files, with the four of files which every program needs: `variable-contents`, `missing-for-update`, `too-large-length`, `external-after-cancel`; the tests and texts which say that HITACHI is refused as a whole | HIT-001, 070 to 099 |
 | 9 | Refused files; `length-of-record` leaves `FILE_RULES` | HIT-113 to 129 |
@@ -431,7 +433,7 @@ The rows run by `apps/cobaltite-cli/tests/hitachi_cases.rs` and `hitachi_cases.t
 - Line 7 moves all but these to `HITACHI-run.toml`. The rows of lines 1 to 6 then run with what the dialect has, with the same results.
 - Line 10 changes the status to `"hitachi"`; line 13 moves the content and removes the file.
 
-So each row is `yes` in the commit that has it, and stays so. A row about a key without a value takes the value back in its own file (`"unknown"`), so no later line turns it red: HIT-018, 019, 039, 069, 125.
+So each row is `yes` in the commit that has it, and stays so. A row about a key without a value takes the value back in its own file (`"unknown"`), so no later line turns it red: HIT-018, 019, 069, 125, 196. HIT-039 and 185 to 187 leave a key out.
 
 Line 7 and `three_ways`: every program of the tests that is lowered with `Dialect::Hitachi` or `Hitachi64` itself runs in the three ways from then on.
 

@@ -113,7 +113,7 @@ pub fn check_result(kind: &Kind, size: usize, number: &impl Arithmetic, rounded:
 pub fn check_sign_of_zero(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<(), Fault> {
     use cobaltite_rules::unspecified::Policy;
     let Kind::Number(n) = kind else { return Ok(()) };
-    if !unchecked.asks_sign_of_zero() || !n.has_sign_of_zero() || !crate::number::is_below_zero(number) {
+    if !unchecked.asks_sign_of_zero() || kind.zero_sign() != crate::ZeroSign::Stored || !crate::number::is_below_zero(number) {
         return Ok(());
     }
     if keeps_value(kind, checked, unchecked) && n.cuts(size, number.clone(), rounded) {
