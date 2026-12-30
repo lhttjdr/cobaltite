@@ -1,4 +1,4 @@
-# T1123 slice 1, points P1 to P10 of T1123-points.md
+# T1123: slice 1 with points P1 to P10 of T1123-points.md, its design return, then slices 2 and 3
 reader	P1: one question, Finder::is_on_screen, for CRT STATUS, CURSOR and the new read; no second list. Compared branch by branch with Lowerer::is_for_screen: only AT of Pointer Dereferencing was missing, corrected (DFL-917)	crates/cobaltite-semantics/src/uses.rs ; crates/cobaltite-ir/src/screens.rs:139
 reader	all readers of Program::uses (grep `.uses`, `implicit` over crates and apps): graph data.rs, shared.rs, calls.rs, address.rs; lint rules data, file, sql, mod; semantic.rs; given, overlaps, forbidden, calls, sqlca, one_storage: each skips implicit, takes writes only, or gets a flag which the write at the same name gives already	crates/cobaltite-graph/src/data.rs crates/cobaltite-semantics/src/calls.rs:1716 crates/cobaltite-lint/src/rules/data.rs:19
 reader	the bytes of an implicit use were those of the whole item (pieces.rs named); this one has the name in the statement, so its part (DFL-910)	crates/cobaltite-graph/src/pieces.rs:22
@@ -6,7 +6,7 @@ reader	Java: an item with an implicit use is not made a variable of a `for`; onl
 reader	the graph, the flow trace, check, lint, --base ask the same uses; no lint rule ORD exists (grep ORD, lint.order in docs/using/lint.md and crates/cobaltite-lint: none)	docs/using/lint.md ; selfcheck/T1123-logs/tests.log
 reader	counts.rs skips implicit uses, so a group with DEPENDING ON gets its count from the write alone, once (DFL-916)	crates/cobaltite-semantics/src/counts.rs
 valid	P5: MOVE, ACCEPT X AT 0101, STOP RUN: no DAT001; field without VALUE: no DAT003 and no DAT002; an item only accepted: no remark; the same in a called program, in check and lint (DFL-921, 922, 924)	selfcheck/T1123-logs/tests.log
-valid	P6: group with FILLER and table, T(I), T(2), X(1:2), numeric-edited, REDEFINES, LINKAGE, EXTERNAL, FILE, SECURE, NO-ECHO, SIZE, TIME-OUT (DFL-910 to 916, 926)	selfcheck/T1123-logs/tests.log
+valid	P6: group with FILLER and table, T(I), T(2), X(1:2), numeric-edited, REDEFINES, LINKAGE, EXTERNAL, FILE, SIZE, TIME-OUT (DFL-910 to 914, 916, 926, 928); SECURE and NO-ECHO have no read (DFL-915)	selfcheck/T1123-logs/tests.log
 valid	P4: two ACCEPTs in a row, a loop, and what the ACCEPT may leave (DFL-903, 904, 909)	selfcheck/T1123-logs/tests.log
 refusal	none: nothing is refused by this change	none
 claim	P2: HRLHLHPDF801: "configuration option"; uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1: "Predisplay of all fields before any data entry is allowed. This is the default"; read again, both	../../reference/micro-focus/server-express-4.0-sp2/uiadcf.htm
@@ -24,3 +24,20 @@ control	is_of_old_contents, the name of the format: read, not dropped. Other imp
 question	an exemption by `implicit`: which other statements fall under it? Only the target of an ACCEPT of the format for screens; just outside: FROM DATE, format 1 (DFL-906)	design/cases/dataflow.tsv
 question	a rule on USING, UPDATE: WITH UPDATE is one use, not two (DFL-927)	design/cases/dataflow.tsv
 claim	the code of each remark: used before it is given a value is DAT002, never given one DAT003; the guide had it wrong for ADD, found by the test with check and lint, corrected	apps/cobaltite-cli/tests/check_for.rs docs/using/unused-values.md
+cause	design return of slice 1: I read the page of ACCEPT and not the pages to which it points for its options. Now each option of the grammar was read on its page (BLANK, CONTROL, ERASE, FULL, PROMPT, SECURE, SIZE, ZERO-FILL, JUSTIFIED, BACKGROUND-COLOR): only SECURE hides the contents, CONTROL can switch it	design/cases/dataflow.tsv DFL-915, 928, 931
+reader	the options were searched in the whole text of the statement, so UPDATE in ON EXCEPTION counted for the ACCEPT around it; now its own options (DFL-932)	crates/cobaltite-semantics/src/uses.rs
+when	a source of another dialect with the rules of Micro Focus: Rules::source_is_of_micro_focus, not stand_in(), which is false with --rules MF; tried for ACU by check, lint and graph (DFL-929)	crates/cobaltite-rules/src/lib.rs ; selfcheck/T1123-logs/mutants-3.log
+control	source_is_of_micro_focus, CONTROL, own options, SECURE dropped: DFL-929, 931, 932, 915 red	selfcheck/T1123-logs/mutants-3.log
+told	FILLER of a group and UPDATE of a part are in Known limits of design/dataflow.md (DFL-912 as ours, DFL-930 defect)	design/dataflow.md
+claim	SECURE: the run takes the bytes to keep what is not typed over, and shows spaces: line accept-hidden of known.tsv	apps/cobaltite-cli/tests/flow/known.tsv crates/cobaltite-runtime/src/screen.rs:629
+reader	slices 2 and 3: every count is added in one place, add_counts; the graph, check, lint and the flow trace take it from there. Where items move is asked by one function for layout and counts	crates/cobaltite-semantics/src/layout.rs crates/cobaltite-semantics/src/counts.rs
+reader	the run: Lowerer::every_of (ALL) and Lowerer::slides (before, strides, size), compared part by part; 51 lines were red before the code	crates/cobaltite-ir/src/operands.rs crates/cobaltite-ir/src/lower.rs:2694 selfcheck/T1123-logs/before-2-3.log
+valid	ALL: one and two dimensions, count at the inner and the outer one, item in the element, reference modifier, count in the group, JSON, a table without DEPENDING ON, LENGTH OF T without a subscript (DFL-933 to 940)	selfcheck/T1123-logs/tests.log
+valid	behind, in and before the table; group, element, part, condition-name, subscript, REDEFINES, two tables, address given, GLOBAL, files (DFL-941 to 947, 949, file-places-ibm)	selfcheck/T1123-logs/tests.log
+when	slice 2: each dialect which has ALL; cobc 3.2 refuses ALL as a subscript (tried), so no row for GC. Slice 3: not NOODOSLIDE (DFL-943); GC+IBM moves too (DFL-948)	design/cases/dataflow.tsv
+claim	no new remark of check or lint: the clause has an explicit read of the count already, and the new ones are implicit (DFL-948)	crates/cobaltite-semantics/tests/uses.rs ; selfcheck/T1123-logs/tests.log
+told	lines 5 and 6 of known.tsv gone, line 17 names only EXEC DLI: a group with its count in it and an item behind it (IBM, p. 206), a rule of its own, in Known limits	design/dataflow.md design/flow-trace.md
+told	graph README, "Data flow" and the table of older versions, in en, zh, ja; the known limit "item behind a table" replaced by what is left of it	docs/ai/graph-export/README.md docs/zh/ai/graph-export/README.md docs/ja/ai/graph-export/README.md
+control	slice 2: ALL at its place (DFL-933, 936 to 938), JSON only (940), last subscript (939), inner table (940)	selfcheck/T1123-logs/mutants-4.log
+control	slice 3: where items stay (943), but for the length (947), the table itself (941, 946), elements with a table (945), what a clause names (file-places-ibm)	selfcheck/T1123-logs/mutants-5.log
+question	one operation with several receivers, CORRESPONDING, INITIALIZE: the read goes by the item of each use, so each is asked; a test of its own only for MOVE and SET	crates/cobaltite-semantics/src/counts.rs

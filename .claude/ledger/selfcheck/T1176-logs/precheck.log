@@ -1,0 +1,33 @@
+commit 3475e645825c4c2f7b26892f917302851df05f05
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+commit   ok        0 s
+text     ok       10 s
+check    ok       19 s
+clippy   ok       48 s
+rules    ok       15 s
+results  FAILED  184 s
+  apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363#63618ed3 (IBM) and 2 more of it: messages changed: refused - 91c0d9 - -> refused - 54609f -
+  run gives another result for 3 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+tests    ok      159 s
+
+precheck of 3475e6458 against 94d4e6e42: FAILED: results (437 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 47771 programs, 47743 of them in the list, 3 changed, 1 vary by the list, in 163 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 35 GC, 3 HITACHI, 1 HITACHI64, 3734 IBM, 1029 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 671 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 93 MF:NE-3.1, 37 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 200 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 259 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 9 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 9 new, 102 programs before and 102 now: other texts
+  run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 3 new, 21 programs before and 21 now: other texts
+  run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+  run results: 3 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  cargo test -p cobaltite-cli --test guide_replace --test oracle --test source_cases: 28 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-cobol --lib: 19 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-core --lib: 71 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-parser --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib: 177 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 990 Cache hits 463 Cache misses 9 Non-cacheable calls 506 

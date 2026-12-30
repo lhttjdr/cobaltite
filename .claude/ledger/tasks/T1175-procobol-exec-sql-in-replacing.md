@@ -11,9 +11,9 @@ worktree: ../koopa-rs-t1175-sql-replacing
 branch: t1175-sql-replacing
 depends: [T1165]
 claims: []
-commits: [613d7d388, 8f30ae505]
+commits: [613d7d388, 8f30ae505, fb8fe7ee0, 1863081aa]
 actual_min: 65
-updated: 2026-12-30 11:00
+updated: 2026-12-30 11:49
 progress: 100
 batch: 301
 ---
@@ -28,15 +28,17 @@ Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a c
 - 2026-12-30 11:00 design, rows PHC-070 to 089, code, docs in three languages. Red before: 58 programs (selfcheck/T1175-logs/red-before.log), all valid look-alikes green
 - 2026-12-30 11:00 a machine of the pool went away twice; the runs were started again
 
+- 2026-12-30 11:49 return of 11:05: changes of REPLACE are noted at its statement with the text taken; REPLACE of a copybook; COMP to COMP-3; rows with text taken away; main merged
+
 ## Time
 - 2026-12-30 09:55 → 11:00 procobol-engineer (65 min)
 
 ## Result
+- 1863081aa (after the return): text taken away is asked by its place among the words, not by a tag.
 - Commits 613d7d388 (code, tests, docs), 8f30ae505 (cases table only) in t1175-sql-replacing, from 167a4fc4f.
 - One place for blocks and entries: crates/cobaltite-rules/src/pro_cobol_text.rs. The parser refuses blocks; the analysis refuses entries. Design: design/procobol-copybooks.md.
-- Tests: selfcheck/T1175-logs/tests.log 3688 passed, 0 failed (163 binaries); suites.log golden full, 971 files, 0 differ; the three controls bite (controlA to C).
+- Tests on 1863081aa: tests.log 3768 passed, 0 failed (171 binaries); suites.log golden full, 971 files, 0 differ; precheck with tests ok; controls A to G.
 - Not run: suites with a real Oracle database (the change only refuses, before anything is sent).
-- Limit, in the design: COMP5=YES and REPLACE which takes a binary USAGE away is not told.
 
 ## Notes for others
 - `EXEC SQL LOB COPY :A TO :B END-EXEC` gives "preprocessing: Could not parse COPY :A TO :B END-EXEC." in check, lint and run, on main too: COPY inside a block is taken for a COPY statement.

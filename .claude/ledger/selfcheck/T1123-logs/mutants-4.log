@@ -1,0 +1,32 @@
+== ALL at the place: 936 937, 933 elements
+thread 'cases_of_the_table' (1650804) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL606 reach 6:OC<: {"1"}
+DFL933 reach 3:N<: {"1"}
+DFL936 reach 4:M<: {"1"}
+DFL937 reach 4:M<: {"1"}
+DFL939 reach 5:N<: {"1"}
+DFL938 reach 3:M<: {"1"}
+DFL940 uses 3=w:I l:T ir:M: {"ir:M", "ir:N", "l:T", "w:I"}
+DFL940 reach 3:N<: {"2"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.40s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+== JSON only: tables named without a subscript elsewhere, as SEARCH, which goes_through has; read
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 1.81s
+== last subscript: 939 line 5; inner table: 940; is_length: a write
+thread 'cases_of_the_table' (1715089) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL939 reach 5:N<: {"1"}
+DFL940 uses 3=w:I l:T ir:M: {"l:T", "w:I"}
+DFL940 reach 3:M<1: {}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 1.45s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 62 Cache hits 0 Cache misses 28 Non-cacheable calls 34 
+== JSON only: tables named without a subscript elsewhere, as SEARCH, which goes_through has; read
+thread 'cases_of_the_table' (1319320) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL940 uses 4=w:I l:T ir:M: {"ir:M", "ir:N", "l:T", "w:I"}
+DFL940 reach 4:N<: {"2"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 3.08s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 227 Cache hits 125 Cache misses 19 Non-cacheable calls 75 
