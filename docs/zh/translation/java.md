@@ -132,7 +132,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 块赋的值比数据项长时属于 `USQ051`，与 `run` 相同（`a_longer_value_for_a_charf_table_in_a_block_usq051`）；
     - NLS_LANG 与数据库的字符集不同时，块只读取的变量是其值在数据库字符集中的字节数的 CHAR。块可能赋值的变量在块执行前被拒绝，`USQ051=measured` 时也一样，因为 PL/SQL 不告诉那里绑定的大小；元素在该字符集中字节数不同的表也被拒绝；
     - 值以数据库字符集的不完整字符结尾时（例如 JA16SJIS 的 X'82'、AL32UTF8 的 X'E3'），`run` 完整送入，但 Oracle 会从 CHAR 变量中去掉该字符（`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`）。此时块只读取的宿主变量作为块的 `IN CHAR` 参数，保留该字符，比较时补空格。块可能赋值的宿主变量，以及送入块的宿主表元素，在块执行前被拒绝；
-    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 CHARZ 或 LONG 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。NLS_LANG 和数据库都是 JA16SJIS 时，整体使用的 STRING、VARCHAR 或 LONG VARCHAR 宿主表也拒绝（`host_tables_of_string_varchar_and_charz_in_a_block_6_11`）。CALL 之前拒绝：CALL 可能赋值的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
+    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 CHARZ 或 LONG 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。NLS_LANG 和数据库都是 JA16SJIS 时，整体使用的 STRING、VARCHAR 或 LONG VARCHAR 宿主表也拒绝（`host_tables_of_string_varchar_and_charz_in_a_block_6_11`）。CALL 之前拒绝：CALL 赋值的，或数据库没有告知参数方向的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
   - 驱动能够绑定的文本或数字的宿主表，在块读取其元素或在多处使用其元素时，也是局部表，驱动按原样送入和取回其元素（`host_tables_of_limit_and_bulk_collect_t0686`，`a_host_table_which_a_block_only_gives_values_t0656`）。只被读取的表驱动无法取回：会失败，或返回与表中不同的字符；而且一个占位符它只能绑定一次（ORA-17041）。
     - 块只读取的表完全不返回：宿主变量保持原样。
     - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
@@ -235,7 +235,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 |---|---|---|
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
-| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
+| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同。因此 Java 在 `CALL` 之前用 `DBMS_SQL.PARSE` 询问数据库，带有值的绑定变量的参数是不是 IN，只把其他的注册为 OUT 参数；数据库没有告知时，在执行之前拒绝这个 `CALL`。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在执行之前拒绝，可用 `CASE` 解决；使用 PICX=CHARF 的 `PIC X` 时同时改写为块（[预编译的 CALL](../using/input/databases.md#procobol-prepared-call)；`a_prepared_call_with_the_database_6_16_9_22`、`parameters_of_a_call_which_the_database_does_not_tell_9_23`） |
 | 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样。块只读取它时 Java 保持其为空，调用的参数则按形参的模式（见上文）判断。宿主表的元素作为 OUT 或 IN OUT 参数时，在 `run` 为 NULL 之处也为 NULL。模式不可知时，空文本在块之后被拒绝；这种局部表的空元素也一样，除非编译该块表明形参不是 IN，且该元素或其后的某个元素肯定被调用使用（`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |

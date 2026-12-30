@@ -44,6 +44,9 @@ const NOT_YET: &[(&str, &str)] = &[
     ("a_host_variable_in_using_in_out_upl005", "the interpreter of PL/SQL is not in the Java runtime"),
     ("host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11", "the interpreter of PL/SQL is not in the Java runtime"),
     ("the_formats_of_nls_lang_by_the_interpreter", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_prepared_call_by_the_interpreter_6_16_9_22", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_prepared_call_with_an_sqlda_by_the_interpreter_11_25", "the interpreter of PL/SQL is not in the Java runtime"),
+    ("a_host_variable_which_a_block_only_reads_by_the_interpreter_4_8_6_2", "the interpreter of PL/SQL is not in the Java runtime"),
     ("open_esql_through_odbc_without_a_driver_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("connect_through_odbc_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("sqlcode_of_the_driver_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
@@ -2524,10 +2527,10 @@ public class GivenValues {
         for (String t : texts) {
             System.out.println(java.util.Arrays.toString(CobolDatabase.givenValues(t)));
         }
-        CobolDatabase.refuseCharfGiven("BEGIN IF :1 = 'A' THEN SELECT B INTO :2 FROM T; END IF; END;", List.of("Char", "Number"));
+        CobolDatabase.refuseCharfGiven(List.of("Char", "Number"), new CobolDatabase.ParameterMode[] {CobolDatabase.ParameterMode.IN, CobolDatabase.ParameterMode.GIVES});
         System.out.println("read only: not refused");
         try {
-            CobolDatabase.refuseCharfGiven("BEGIN :1 := 'Q'; END;", List.of("Char"));
+            CobolDatabase.refuseCharfGiven(List.of("Char"), new CobolDatabase.ParameterMode[] {CobolDatabase.ParameterMode.UNKNOWN});
         } catch (CobolDatabase.Failed f) {
             System.out.println(f.getMessage());
         }
@@ -2710,6 +2713,163 @@ public class GivenValues {
     }
 }
 "#;
+
+/// The probe of `the_parameters_of_a_call_in_java_9_23_table_8_2`: a stand-in for the database, which answers the questions as `answered` of the
+/// Rust test says.
+const CALL_PROBE: &str = r#"import java.util.ArrayList;
+import java.util.List;
+
+public class CallParameters {
+    static final List<String> ASKED = new ArrayList<>();
+    static Boolean kept;
+
+    /** ORA-06550 with `pls`. */
+    static CobolDatabase.Failed not(String pls) {
+        return CobolDatabase.Failed.database(6550, "ORA-06550: line 1, column 7:\n" + pls);
+    }
+
+    static CobolDatabase.Database database(String how) {
+        return (CobolDatabase.Database) java.lang.reflect.Proxy.newProxyInstance(CallParameters.class.getClassLoader(), new Class<?>[] {CobolDatabase.Database.class}, (proxy, method, given) -> {
+            if (method.getName().equals("canAsk")) {
+                if (given == null) {
+                    return kept;
+                }
+                kept = (Boolean) given[0];
+                return null;
+            }
+            String text = (String) given[0];
+            ASKED.add(text);
+            if (how.equals("no right") || how.equals("lost")) {
+                throw how.equals("lost") ? CobolDatabase.Failed.database(3113, "ORA-03113") : not("PLS-00201: identifier 'DBMS_SQL' must be declared");
+            }
+            boolean probe = text.contains("'BEGIN NULL; END;'");
+            if (!probe && how.equals("not there") || how.equals("doubt") && text.contains("TO_CHAR(0)")) {
+                throw not("PLS-00201: identifier 'P' must be declared");
+            }
+            if (!probe && how.equals("literal")) {
+                throw not("PLS-00363: expression '1' cannot be used as an assignment target");
+            }
+            if (!probe && how.equals("decode")) {
+                throw not("PLS-00204: function or pseudo-column 'DECODE' may be used inside a SQL statement only");
+            }
+            if (how.equals("out") && text.contains("TO_CHAR(0)")) {
+                throw not("PLS-00363: expression 'TO_CHAR' cannot be used as an assignment target");
+            }
+            return 0L;
+        });
+    }
+
+    static String of(String how, String call, int binds) {
+        ASKED.clear();
+        kept = null;
+        List<CobolDatabase.Bind> given = new ArrayList<>();
+        for (int i = 0; i < binds; i++) {
+            given.add(new CobolDatabase.Bind("zz", "Text"));
+        }
+        CobolDatabase.Database db = database(how);
+        String all = "";
+        for (int time = 0; time < 2; time++) {
+            int asked = ASKED.size();
+            try {
+                all += (all.isEmpty() ? "" : ", ") + CobolDatabase.onlyReadByCall(db, call, given) + " by " + (ASKED.size() - asked);
+            } catch (CobolDatabase.Failed f) {
+                all += (all.isEmpty() ? "" : ", ") + "error " + f.code + " by " + (ASKED.size() - asked);
+            }
+        }
+        return all;
+    }
+
+    public static void main(String[] a) throws Exception {
+        for (String how : new String[] {"in", "out", "no right", "not there", "doubt", "decode", "lost"}) {
+            System.out.println(how + ": " + of(how, "CALL P(:1)", 1));
+        }
+        System.out.println("literal: " + of("literal", "CALL P(1, :1)", 1));
+        // The answer is kept for each connection, and CONNECT takes away that of its own, also one which fails, as here without a driver.
+        CobolDatabase.Jdbc jdbc = new CobolDatabase.Jdbc("//nowhere/X", null, false, null, null);
+        jdbc.at("@A");
+        String kept = "kept " + jdbc.canAsk();
+        jdbc.canAsk(true);
+        jdbc.at("@B");
+        kept += " " + jdbc.canAsk();
+        jdbc.canAsk(false);
+        jdbc.at("@A");
+        kept += " " + jdbc.canAsk();
+        try {
+            jdbc.connect("A", "B", null);
+            kept += " connected";
+        } catch (CobolDatabase.Failed f) {
+            kept += " " + jdbc.canAsk();
+        }
+        jdbc.at("@B");
+        System.out.println(kept + " " + jdbc.canAsk());
+        System.out.println(of("no right", "CALL F(:1) INTO :2", 2) + "; " + of("no right", "CALL P(UPPER(:1))", 1) + "; " + of("in", "CALL P(:1, :2)", 2) + "; " + of("no right", "CALL P(:1, '" + "x".repeat(32767) + "')", 1));
+        for (String t : new String[] {"/* a */ call f(:1) into\n :2 -- b", "CALL F(:1)INTO :2", "CALL P(:1, 'INTO :2') ;", "CALL P(q'[-- it's]', :1, :2)", "BEGIN P(:1); END; "}) {
+            System.out.println(CobolDatabase.asBlock(t, 2));
+        }
+        for (String t : new String[] {"CALL F(:A) INTO :B", "SELECT A INTO :B FROM T WHERE C = :C"}) {
+            CobolDescription.Pair<String, List<String>> bound = CobolDatabase.boundDynamic(t);
+            System.out.println(bound.first + " " + bound.second);
+        }
+        System.out.println(CobolDatabase.ranAllTheSame(CobolDatabase.NAME_IN_USING));
+        // A CALL whose text has a function which only SQL has, as DECODE: the question has PLS-00204, so a NULL text or a short VARRAW is
+        // refused before the CALL runs, with CASE as the remedy; a block is no CALL.
+        CobolDatabase.Database dec = database("decode");
+        CobolDatabase.Bind nul = new CobolDatabase.Bind(null, "Text");
+        try {
+            CobolDatabase.rawReads(dec, "CALL P(DECODE(1, 1, 2), :1)", List.of(nul), List.of());
+            System.out.println("raw call: no refusal");
+        } catch (CobolDatabase.Failed f) {
+            System.out.println("raw call: " + f.getMessage());
+        }
+        System.out.println("raw block: " + java.util.Arrays.toString(CobolDatabase.rawReads(dec, "BEGIN P(DECODE(1, 1, 2), :1); END;", List.of(nul), List.of())));
+        System.exit(0);
+    }
+}
+"#;
+
+/// What Java tells of the parameters of a CALL before it runs, with a stand-in for the database, as Rust does
+/// (`the_parameters_of_a_call_9_23_table_8_2` of cobaltite-description, the same cases): PCN-015, PCN-031, PCN-032, PCN-060, PCN-063 to
+/// PCN-066, PCN-070.
+#[test]
+fn the_parameters_of_a_call_in_java_9_23_table_8_2() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("call-parameters-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("CallParameters.java"), CALL_PROBE).unwrap();
+    javac(&folder, &["CallParameters.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("CallParameters").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    // -1: each is only read; from 0 the one which gets a value or may; -2: the CALL does not compile. And how many questions it took, the first
+    // time and the second: whether the user can ask is asked once.
+    assert_eq!(
+        shown.lines().collect::<Vec<_>>(),
+        [
+            "in: -1 by 1, -1 by 1",
+            "out: 0 by 2, 0 by 2",
+            "no right: 0 by 2, 0 by 1",
+            "not there: -2 by 3, -2 by 2",
+            "doubt: 0 by 3, 0 by 2",
+            "decode: -3 by 1, -3 by 1",
+            "lost: error 3113 by 1, error 3113 by 1",
+            "literal: -2 by 2, -2 by 2",
+            "kept null null true null false",
+            "1 by 0, 1 by 0; -1 by 0, -1 by 0; -1 by 2, -1 by 2; 0 by 0, 0 by 0",
+            ":2 := f(:1);",
+            ":2 := F(:1);",
+            "P(:1, 'INTO :2');",
+            "P(q'[-- it's]', :1, :2);",
+            "BEGIN P(:1); END;",
+            "CALL F(:1) INTO :2 [A, B]",
+            "SELECT A  FROM T WHERE C = :1 [C]",
+            "not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: name the host variables in USING; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT",
+            "raw call: not supported with a database yet: whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE",
+            "raw block: [false]",
+        ],
+        "{shown}"
+    );
+    let _ = std::fs::remove_dir_all(&folder);
+}
 
 /// The bind variables to which a block of PL/SQL may give a value, in Java as in Rust (`given_values` of
 /// cobaltite-description, its test `binds_a_block_may_give_values_guid_edb24807`, the same cases): Java

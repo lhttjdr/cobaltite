@@ -38,6 +38,7 @@ the file, and with `repeat = true` for all from then on.
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| a prepared `CALL` of Pro*COBOL with host variables, a descriptor or an SQLDA in `USING` | the same as `CALL`: `statement = "CALL P(:A)"`, the text of `PREPARE`; for a descriptor or an SQLDA without `sets`. With a host table and no answer of its own it gets what `other-sql` says, and the table stays as it was: [a prepared CALL](databases.md#procobol-prepared-call) |
 | `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."`; and `opens` with the rows of the cursor variables which it opens, see below |
 | `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
 | `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
@@ -421,8 +422,8 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
     - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). In a block with a host table or a cursor variable it asks with the block in a branch which is not taken.
-    - Not told so: `OUT` and `IN OUT` parameters, a block with a cursor variable of a strong type, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument for such a parameter with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
-    - Java refuses an `IN` argument of `CALL` after the call, as for every kind of host variable, because the driver gives `NULL` for it.
+    - Not told so: `OUT` and `IN OUT` parameters. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. The interpreter of PL/SQL tells the parameter itself. In a block with a host table Java refuses one of length 0 which is an argument for such a parameter with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
+    - In Java an `IN` argument of `CALL` keeps its value too. The driver gives `NULL` for it, so Java asks the database before the `CALL`; where that does not tell, the `CALL` is refused before it runs: [a prepared CALL](databases.md#procobol-prepared-call).
   - Within the block, a value which is longer than the host variable is read back whole, without ORA-06502, and a shorter one which the block gives it later is what the host variable gets. Cobaltite binds a RAW with 32767 bytes and a text with at least 8191 characters, not with the size of the item ([evidence](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)).
   - A `LONG RAW` of more than 32767 bytes goes there as a LONG RAW, which PL/SQL does not take as a RAW (ORA-06502, measured on Oracle Database Free 23.26.4). Java refuses it before the block is sent.
   - A host table of `RAW`, `VARRAW` or `LONG VARRAW` in a block is a PL/SQL table of RAW, as Table 6-1 (10.2, 6-11) has it, with `ARRAYLEN` too. Each element gets its bytes, and is refused or kept as above.
@@ -505,6 +506,8 @@ Without a `message`, a statement which ends with "no data found", SQLCODE +1403 
 - The text is that of Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE` and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones back with `sets`, named by the host variable of USING or by the placeholder of the block; the tables in the block are found from its statements (G 9-22).
+
+A text which begins with `CALL` gives its values back in the same way: [a prepared CALL](databases.md#procobol-prepared-call). A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs where the database must tell its parameters: write the function in PL/SQL, as `CASE` for `DECODE`.
 
 <a id="procobol-groups-and-for"></a>
 

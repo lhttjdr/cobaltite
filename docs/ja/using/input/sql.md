@@ -34,6 +34,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
+| `USING` にホスト変数、記述子または SQLDA がある、Pro*COBOL の PREPARE した `CALL` | `CALL` と同じ：`statement = "CALL P(:A)"`、つまり `PREPARE` のテキスト。記述子か SQLDA では `sets` を書かない。`USING` にホスト表があり専用の回答がないときは `other-sql` の結果になり、表は元のまま：[PREPARE した CALL](databases.md#procobol-prepared-call) |
 | Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."`。さらに `opens` で、開くカーソル変数の行を示します。後述を参照 |
 | Pro*COBOL の `CALL ... INTO` | `CALL` と同じで、さらに戻り値を 1 行の `rows` で与えます。行なしでもかまいません |
 | Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
@@ -389,8 +390,8 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - ブロックが読むだけのホスト変数は何も受け取らないので、`VARRAW` の長さより後のデータは元のままです。
     - これはブロックのテキストから分かります。SQL の関数と `UTL_RAW` の関数の引数でも同じです。
     - ほかのプロシージャやファンクションの引数では、長さフィールドがデータより小さいとき、Cobaltite はブロックの実行前にデータベースに尋ねます。`DBMS_SQL.PARSE` が、ホスト変数の位置を式に置き換えたブロックを、実行せずにコンパイルします。式を受け取るのは `IN` パラメータだけです（PL/SQL Packages and Types Reference 19、GUID-9723D6EA）。ホスト表やカーソル変数のあるブロックは、実行されない分岐に入れて問い合わせます。
-    - この方法で分からないもの：`OUT` と `IN OUT` のパラメータ、強い型のカーソル変数のあるブロック、PL/SQL のインタプリタ。このときそのような `VARRAW` は、ブロックがデータと同じ数のバイトを与えない限り、ブロックの後で `USQ078` になります。ホスト表のあるブロックでこのようなパラメータに渡す長さ 0 の `VARRAW` は、ドライバが `NULL` を返すため、Java が `USQ078` ではなく別のメッセージで拒否します。
-    - Java は `CALL` の `IN` 引数を呼び出しの後で拒否します。ドライバが `NULL` を返すためで、どの種類のホスト変数でも同じです。
+    - この方法で分からないもの：`OUT` と `IN OUT` のパラメータ。このときそのような `VARRAW` は、ブロックがデータと同じ数のバイトを与えない限り、ブロックの後で `USQ078` になります。PL/SQL のインタプリタは、パラメータの向きを自分で判断します。ホスト表のあるブロックでこのようなパラメータに渡す長さ 0 の `VARRAW` は、ドライバが `NULL` を返すため、Java が `USQ078` ではなく別のメッセージで拒否します。
+    - Java でも `CALL` の `IN` 引数は値を保ちます。ドライバは `NULL` を返すため、Java は `CALL` の前にデータベースに問い合わせます。データベースが示さないときは、`CALL` を実行前に拒否します：[PREPARE した CALL](databases.md#procobol-prepared-call)。
   - ブロックの中では、ホスト変数より長い値も ORA-06502 にならず、そのまま読み返せます。そのあとブロックが短い値を与えれば、ホスト変数にはその短い値が入ります。Cobaltite は項目の大きさではなく、RAW を 32767 バイト、テキストを 8191 文字以上でバインドします（[証拠](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - ブロックの中の 32767 バイトを超える `LONG RAW` は LONG RAW として送られ、PL/SQL はそれを RAW として受け取りません（ORA-06502、Oracle Database Free 23.26.4 で実測）。Java はブロックを送る前に拒否します。
   - ブロックの中の `RAW`、`VARRAW`、`LONG VARRAW` のホスト表は、表 6-1（10.2、6-11）のとおり RAW の PL/SQL 表です。`ARRAYLEN` も使えます。各要素はそのバイトを受け取り、拒否するものと元のまま残すものは上と同じです。
@@ -471,6 +472,8 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
 
 `BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
+
+`CALL` で始まるテキストも同じように値を返します：[PREPARE した CALL](databases.md#procobol-prepared-call)。テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` は、パラメータを知る必要があるところでは実行前に拒否します：関数を PL/SQL で書き、`DECODE` は `CASE` にします。
 
 <a id="procobol-groups-and-for"></a>
 

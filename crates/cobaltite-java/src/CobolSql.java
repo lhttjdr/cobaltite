@@ -3279,6 +3279,17 @@ final class CobolSql {
         return false;
     }
 
+    /** `is_call`: whether a text of SQL is a CALL of a routine. */
+    static boolean isCall(String text) {
+        List<String> words = CobolDescription.words(text);
+        return !words.isEmpty() && words.get(0).equals("CALL");
+    }
+
+    /** `gives_back`: whether a text gives its host variables values back: a block, or a CALL (Pro*COBOL Programmer's Guide 10.2, 6-16). */
+    static boolean givesBack(String text) {
+        return isPlsqlBlock(text) || isCall(text);
+    }
+
     /** `is_stored_ddl`: whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the interpreter of PL/SQL keeps of its session. */
     static boolean isStoredDdl(String text) {
         List<String> w = CobolDescription.words(text);
@@ -8653,7 +8664,7 @@ final class CobolSql {
             if (d.plsql().equals("database")) {
                 return true;
             }
-            boolean call = !d.mock() && CobolDescription.words(text).stream().findFirst().map("CALL"::equals).orElse(false);
+            boolean call = !d.mock() && isCall(text);
             return !isPlsqlBlock(text) && !isStoredDdl(text) && !call;
         }
 
@@ -9772,7 +9783,9 @@ final class CobolSql {
                             + "Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): " + shortly(s.text));
                 }
             }
-            boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isPlsqlBlock(other);
+            // A CALL of Pro*COBOL gives values back as a block does (10.2, 6-16, 9-22); that of OpenESQL is `callsDynamically`.
+            boolean dynamicCall = s.oracle != null && other != null && isCall(other);
+            boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && (dynamicCall || isPlsqlBlock(other));
             // A call of a stored procedure in dynamic SQL gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0). One
             // which gives something back needs an answer, which tells what.
             boolean callsDynamically = s.openEsql != null && (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isDynamicCall(other)
@@ -10179,9 +10192,14 @@ final class CobolSql {
                 return only(a.ending);
             }
             if ((s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && dynamicBlock) {
+                // `other-sql` is for a CALL which gives nothing back, as it has no place-holders. One with a host table no database takes.
+                boolean hasPlaceHolders = !s.uses.isEmpty() || s.usingAnsi != null || s.usingOracle != null;
+                if (answer == null && dynamicCall && description.otherSql != null && (!hasPlaceHolders || s.uses.stream().anyMatch(h -> h.occurs != null))) {
+                    return forOthers();
+                }
                 CobolDescription.Answer a = required(answer, error);
                 if (a.rows != null) {
-                    throw wrong("the answer in line " + a.line + " of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: " + shortly(s.text));
+                    throw wrong("the answer in line " + a.line + " of the description of the input has rows, but " + (dynamicCall ? "CALL" : "a block of PL/SQL") + " gives its values back with `sets`: " + shortly(s.text));
                 }
                 if (!a.sets.isEmpty() && !setByDynamicCall(s, other == null ? "" : other, a)) {
                     return nullWithoutIndicator(s);
@@ -10438,7 +10456,7 @@ final class CobolSql {
         /**
          * `Executing::to_the_database`: whether the database of `[database]` executes a statement, and not the answers of the
          * description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the blocks of PL/SQL of
-         * `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+         * `plsql = "mock"`; without it only the blocks, and CALL, of `plsql = "interpreter"`.
          */
         boolean toTheDatabase(Sql s, String other) {
             CobolDescription.Database d = description.database;
@@ -10448,8 +10466,9 @@ final class CobolSql {
             // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the interpreter's when it has the
             // blocks: with plsql = "interpreter" it keeps them (Executing::to_the_database of cobaltite-description).
             boolean block = switch (s.action.kind) {
-                case "Call" -> isPlsqlBlock(s.text) || CobolDescription.words(s.text).stream().findFirst().map("CALL"::equals).orElse(false);
-                case "ExecutePrepared", "ExecuteImmediate" -> other != null && (isPlsqlBlock(other) || isStoredDdl(other));
+                case "Call" -> givesBack(s.text);
+                // A CALL in dynamic SQL too, but with plsql = "mock" it stays with the database of `connect`.
+                case "ExecutePrepared", "ExecuteImmediate" -> other != null && (isPlsqlBlock(other) || isStoredDdl(other) || d.plsql().equals("interpreter") && isCall(other));
                 case "Execute" -> isStoredDdl(s.text);
                 default -> false;
             };
@@ -10619,7 +10638,9 @@ final class CobolSql {
             boolean repeated = block && hasTables && dynamicBlock && s.uses.stream().anyMatch(h -> h.occurs != null && !(h.arraylen != null && h.arraylen.execute));
             boolean blockTables = block && hasTables && !repeated;
             if (hasTables && !fetchesTables && !selectsTables && !changesTables && !blockTables && !repeated) {
-                throw refuseWithDatabase("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL", text);
+                boolean call = dynamicBlock && other != null && isCall(other);
+                throw refuseWithDatabase("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL"
+                        + (call ? "; for a CALL " + CobolDatabase.WRITE_BLOCK : ""), text);
             }
             // With FOR n of a descriptor, n rows, from the n elements of each value (10-7, 11-33).
             Integer tableRows = changesTables && hasTables ? (Integer) (int) rowCount(s, null) : changesTables && descriptorN != null && descriptorN > 1 ? descriptorN : null;
@@ -11144,7 +11165,11 @@ final class CobolSql {
                     case "ExecuteImmediate", "ExecutePrepared" -> {
                         CobolDescription.Pair<String, List<Integer>> b = toBind(other == null ? "" : other, isDynamic, binds, hosts);
                         String t = b.first;
-                        if (isPlsqlBlock(t)) {
+                        // The values of a descriptor or an SQLDA are no host variables: a block with one is refused above, and a CALL below where
+                        // it gives a value.
+                        boolean givesBack = givesBack(t);
+                        boolean described = kindsGiven != null;
+                        if (givesBack && !described) {
                             refuseTwoPlaces(t, ofUsing(b.second, hosts), text);
                         }
                         if (isReturning) {
@@ -11228,7 +11253,17 @@ final class CobolSql {
                             return ofDatabase(null, tableSets(t, reads, places, columns, given, hosts, text), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
-                        boolean[] reads = isPlsqlBlock(t) ? CobolDatabase.rawReads(db, t, given, ofUsing(b.second, hosts)) : new boolean[0];
+                        // What a CALL gives back into a descriptor is not done yet (9-23): only one whose parameters are all IN runs.
+                        int gets = givesBack && described ? CobolDatabase.onlyReadByCall(db, t, given) : -1;
+                        if (gets == CobolDatabase.CALL_SQL_ONLY) {
+                            throw refuseWithDatabase("a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE,"
+                                    + " so that the database does not tell its parameters: " + CobolDatabase.WRITE_CASE + ", and " + CobolDatabase.NAME_IN_USING, text);
+                        }
+                        if (gets >= 0) {
+                            throw refuseWithDatabase("a CALL with a descriptor or an SQLDA which gives the place-holder :" + CobolDatabase.boundDynamic(other).second.get(gets)
+                                    + " a value, or may give it one: " + CobolDatabase.NAME_IN_USING, text);
+                        }
+                        boolean[] reads = givesBack && !described ? CobolDatabase.rawReads(db, t, given, ofUsing(b.second, hosts)) : new boolean[0];
                         boolean charf = charfGivenOnes(t, given);
                         usq051Before(db, charf, text);
                         long n;
@@ -11242,12 +11277,22 @@ final class CobolSql {
                                 n = db.execute(t, given);
                             }
                         } catch (CobolDatabase.Failed f) {
+                            if (described && f.code == null && f.getMessage().startsWith(CobolDatabase.RAN_ALL_THE_SAME)) {
+                                throw wrong(CobolDatabase.ranAllTheSame(CobolDatabase.NAME_IN_USING) + ": " + text);
+                            }
                             usq051After(f, charf, text);
                             throw f;
                         }
+                        if (gets == CobolDatabase.CALL_NOT_COMPILED) {
+                            throw wrong(CobolDatabase.ranAllTheSame(CobolDatabase.NAME_IN_USING) + ": " + text);
+                        }
                         usq056After(db, text);
                         usq068After(db, text);
-                        if (!isPlsqlBlock(t)) {
+                        if (givesBack && described) {
+                            // Nothing comes back: each parameter is IN.
+                            return done(null);
+                        }
+                        if (!givesBack) {
                             List<String> tw = CobolDescription.words(t);
                             String f = tw.isEmpty() ? "" : tw.get(0);
                             return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : compiled(db, false, text);
@@ -11734,8 +11779,7 @@ final class CobolSql {
             if (again.isEmpty() || distinct.size() != hosts.size()) {
                 return "not supported: bind variables which are not one for one with the host variables of USING, for which the manual does not tell what happens (Pro*COBOL Programmer's Guide 10.2, 9-11): " + text;
             }
-            List<String> words = CobolDescription.words(prepared);
-            boolean isBlock = isPlsqlBlock(prepared) || !words.isEmpty() && words.get(0).equals("CALL");
+            boolean isBlock = givesBack(prepared);
             String t = isBlock ? CobolDatabase.boundDynamic(prepared).first : "";
             List<String> several = again.stream().filter(n -> isBlock && CobolDatabase.mayBeGiven(t, names, n) > 1).map(n -> ":" + n).toList();
             String write = several.isEmpty()
@@ -17169,8 +17213,7 @@ final class CobolSql {
         }
 
         private static boolean setsItsHosts(String text) {
-            List<String> w = CobolDescription.words(text);
-            return isPlsqlBlock(text) || !w.isEmpty() && w.get(0).equals("CALL");
+            return givesBack(text);
         }
 
         /** `Executing::session_of_lob`: of a table that in which the LOB was got, else that of the statement. */

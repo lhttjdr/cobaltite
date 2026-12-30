@@ -28,7 +28,7 @@ plsql = "interpreter"
 - 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。支持 19、21、23 和 26：19 和 21 的文本取自各自版本的 Error Help 页面和 Database Error Messages，23 和 26 的文本在 Oracle AI Database 26ai Free（23.26.4）上实测（[evidence.md](../../evidence/plsql.md#plsql-versions)）。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。对 19，随 21c 出现的 `FOR` 扩展迭代器和限定表达式的 `OTHERS` 都拒绝。
 - 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 存储过程、函数和包（Pro\*COBOL 6-16 的 CREATE [OR REPLACE] PROCEDURE、FUNCTION、PACKAGE 和
-  PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，其中的 SQL
+  PACKAGE BODY 以及 DROP）保存在连接的会话中：块调用它们，SQL 的 CALL 也运行它们，动态 SQL 中的也一样（[预编译的 CALL](databases.md#procobol-prepared-call)），其中的 SQL
   语句与块一样执行；块和包中的重载按实参类型选择（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID 以及 OR REPLACE 和 EDITIONABLE
   以外的 CREATE 子句予以拒绝。

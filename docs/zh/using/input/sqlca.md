@@ -192,7 +192,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 | `VAR ... IS CHAR` | 按 PICX，同 CHARF 或 VARCHAR2（4-4） | 后面补空格 |
 | `VAR ... IS STRING`、`CHARZ` | 保持原值 | 紧接其后为 X'00'，该项的其余部分不变（用 Oracle Database Free 23.26.4 实测） |
 
-- 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
+- 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。PL/SQL 当作 NULL 的空文本也一样：没有指示变量时 SQLCODE 为 0，为 0 的指示变量保持 0。使用数据库、PL/SQL 解释器和 Java 时都如此，预编译的 `CALL` 也是（tests/oracle/precall）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
 - FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
 - 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
 - 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
@@ -314,6 +314,11 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 | 在 PICX=VARCHAR2 时发送 `VAR ... IS CHAR` | 带末尾的空格 | 不带末尾的空格 | 需要保留空格时声明为 `VAR ... IS CHARF` |
 | 发送只有空格的 `PIC N` | 空文本，即 NULL | 一个空格 | 用指示变量 -1 发送 NULL |
 | 使用 `FETCH LAST`，而数据库有错误，例如 FOR UPDATE 游标在 `COMMIT` 之后 | 没有行时的 SQLCODE | 数据库的错误，例如 -1002 | 同时判断 `SQLCODE < 0` |
+| 使用 PL/SQL 解释器，把指示变量为 -1 的 NULL VARCHAR2 传给块或 `CALL` 的 IN 参数 | 空格 | 数据项保持原文本 | 不用改；判断指示变量 |
+| 使用解释器，把没有指示变量的空文本传给 IN 参数：PICX=VARCHAR2 时的空格，或没有字符的 VARYING、`VAR ... IS STRING`、CHARZ、VARCHAR 或 LONG VARCHAR | 块执行之后 SQLCODE -1405 | 0，与数据库相同 | 不用改；在那里判断 -1405 不会成立 |
+| 同上，但指示变量为 0 | 指示变量变成 -1 | 保持 0，与数据库相同 | 判断数据项，而不是指示变量 |
+| 使用解释器，把长度字段小于其数据部分的 `VARRAW` 传给 IN 参数 | 使用其余数据时停止，`USQ078`；编译后的程序在该语句停止 | 数据保持不变 | 不用改 |
+| 使用解释器，预编译块的一个 IN 参数和一个 OUT 参数在 `USING` 中用同一个数据项 | 块执行之后停止，`USQ125` | OUT 参数的值，与数据库相同 | 不用改 |
 | 在同时含有宿主表的块中，把长度字段小于其数据的 `VAR ... IS VARRAW` 传给过程的 IN 形参 | 在块之后以 `USQ078` 停止；在 Java 中长度为 0 时是另一条消息 | 继续运行，该项保持原来的数据（[块中的 RAW](sql.md#procobol-的-exec-sql-var-与-arraylen)） | 无需处理 |
 | 用 `--dialect ibm` 运行，并且只有 SQL 语句把数值放入 COMP-1 和 COMP-2 项 | 错误输出中有消息 "What the program does may depend on rules which are only assumed: run.moved-floats" | 没有这条消息，因为这些数值就是 Oracle 客户端的数值；如果 `MOVE` 或 `VALUE` 把 0 以外的数值放入这样的项，消息仍然出现 | 无需处理；若有脚本期待这条消息，请修改脚本 |
 

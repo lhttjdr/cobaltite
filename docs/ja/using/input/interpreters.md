@@ -29,7 +29,7 @@ plsql = "interpreter"
 - ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
 - ストアド プロシージャ、関数、パッケージ（Pro\*COBOL 6-16 の CREATE [OR REPLACE] PROCEDURE、
   FUNCTION、PACKAGE、PACKAGE BODY と DROP）は接続のセッションに保存し、ブロックがそれらを呼び、
-  SQL の CALL も実行します。それらの中の SQL 文はブロックと同じように実行し、ブロックとパッケージのオーバーロードは
+  SQL の CALL も、動的 SQL のものを含めて実行します（[PREPARE した CALL](databases.md#procobol-prepared-call)）。それらの中の SQL 文はブロックと同じように実行し、ブロックとパッケージのオーバーロードは
   引数の型で選びます（[evidence.md](../../evidence/plsql.md#plsql-stored)、
   [evidence.md](../../evidence/plsql.md#plsql-overloads)）。NOCOPY、AUTHID、OR REPLACE と EDITIONABLE 以外の
   CREATE の句は拒否します。

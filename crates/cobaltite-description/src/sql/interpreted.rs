@@ -1213,6 +1213,7 @@ impl Interpreted {
                     }
                 }
                 Stored::Call => {
+                    let text = &super::to_database::without_comments(text);
                     let block = call_block(text)?;
                     let name = text.trim()[4..].split('(').next().unwrap_or_default().trim().trim_end_matches(';').trim();
                     if session.is_invalid(name) {
@@ -1224,6 +1225,7 @@ impl Interpreted {
                     let sizes = &self.options.bind_sizes;
                     self.options.bind_sizes = order.iter().map(|&i| sizes.get(i).copied().unwrap_or_default()).collect();
                     self.options.call = true;
+                    session.undefined_binds.clear();
                     let result = match self.inner.as_mut() {
                         Some(inner) => cobaltite_plsql::run(&block, &mut local, &mut Inner::new(&mut **inner), session, &self.options),
                         None => cobaltite_plsql::run(&block, &mut local, answers, session, &self.options),
@@ -1232,6 +1234,12 @@ impl Interpreted {
                     for (k, &i) in order.iter().enumerate() {
                         binds[i] = local[k].clone();
                     }
+                    // By the bind variables of the CALL: the block has them in another order where it is a function with INTO.
+                    let reads = std::mem::take(&mut session.read_binds);
+                    if !reads.is_empty() {
+                        session.read_binds = by_call(&order, &reads, binds.len());
+                    }
+                    session.undefined_binds.iter_mut().for_each(|k| *k = order[*k]);
                     match result {
                         Err(Failed::Database { code: 6550, message }) if message.contains("PLS-00201: identifier '") => {
                             // CALL of a subprogram which is not there: ORA-06576, as SQL CALL
@@ -1778,6 +1786,28 @@ impl Database for Interpreted {
         self.sessions.get_mut(&self.connection).map(|s| std::mem::take(&mut s.undefined_binds)).unwrap_or_default()
     }
 
+    fn read_binds(&mut self) -> Vec<bool> {
+        self.sessions.get_mut(&self.connection).map(|s| std::mem::take(&mut s.read_binds)).unwrap_or_default()
+    }
+
+    /// The block which `call_block` writes is compiled. A CALL has no SQL of its own, so no answer of the description is asked for. What does
+    /// not compile here has its error, or is refused, when it is executed.
+    fn parameters_of_call(&mut self, text: &Chars, binds: &[database::Bind]) -> database::Answered<database::Parameters> {
+        let p = self.client;
+        let text = super::to_database::without_comments(&p.text(text)?);
+        self.database_charset()?;
+        let Ok(block) = call_block(&text) else { return Ok(database::Parameters::NotCompiled) };
+        let order = bind_order(&block, binds.len());
+        let local: Vec<Bind> = order.iter().map(|&i| p.bind_in(&binds[i])).collect::<database::Answered<_>>()?;
+        let session = self.sessions.entry(self.connection.clone()).or_default();
+        self.options.bind_sizes = Vec::new();
+        let told = match self.inner.as_mut() {
+            Some(inner) => cobaltite_plsql::parameters_read(&block, &local, &mut Inner::new(&mut **inner), session, &self.options),
+            None => cobaltite_plsql::parameters_read(&block, &local, &mut NoSql, session, &self.options),
+        };
+        Ok(told.map_or(database::Parameters::NotCompiled, |reads| database::Parameters::Read(by_call(&order, &reads, binds.len()))))
+    }
+
     /// A CLOB is written and read through the connection in UTF-8.
     fn lob(&mut self, op: LobOp) -> database::Answered<LobDone> {
         let p = self.client;
@@ -1868,6 +1898,15 @@ fn call_block(text: &str) -> Result<String, Failed> {
     } else {
         Err(Failed::Refused(format!("not supported yet in PL/SQL: this CALL: {t}")))
     }
+}
+
+/// `reads` of the bind variables of a block in the order `order` ([`bind_order`]), for the `count` ones of its CALL.
+fn by_call(order: &[usize], reads: &[bool], count: usize) -> Vec<bool> {
+    let mut all = vec![false; count];
+    for (&i, &read) in order.iter().zip(reads) {
+        all[i] = read;
+    }
+    all
 }
 
 /// Which bind variable of `binds` (from 0) each `:n` of the block is, in the order of their first

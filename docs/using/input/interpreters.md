@@ -36,7 +36,7 @@ plsql = "interpreter"
 - Static SQL in a block goes the same way, to the database or to the answers (below).
 - Stored procedures, functions and packages (CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE and
   PACKAGE BODY, and DROP, of Pro\*COBOL 6-16) are kept in the session of the connection: the blocks
-  call them, and CALL of SQL runs one; their statements of SQL go as a block's do. Overloads of a block or a package are
+  call them, and CALL of SQL runs one, also in dynamic SQL ([a prepared CALL](databases.md#procobol-prepared-call)); their statements of SQL go as a block's do. Overloads of a block or a package are
   resolved by the types of the arguments ([evidence.md](../../evidence/plsql.md#plsql-stored),
   [evidence.md](../../evidence/plsql.md#plsql-overloads)). NOCOPY, AUTHID and clauses of CREATE other than OR
   REPLACE and EDITIONABLE are refused.

@@ -192,7 +192,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 | `VAR ... IS CHAR` | PICX により CHARF か VARCHAR2 と同じ（4-4） | 後ろに空白 |
 | `VAR ... IS STRING`、`CHARZ` | 元の値のまま | 直後に X'00'、項目の残りはそのまま（Oracle Database Free 23.26.4 で測定） |
 
-- 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
+- 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。PL/SQL が NULL として扱う空のテキストも同じです。標識変数がなければ SQLCODE は 0 で、0 の標識変数は 0 のままです。データベース、PL/SQL のインタプリタ、Java のどれでも同じで、PREPARE した `CALL` でもそうです（tests/oracle/precall）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
 - FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
 - STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
 - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
@@ -314,6 +314,11 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 | PICX=VARCHAR2 で `VAR ... IS CHAR` を送る | 末尾の空白を付けて送る | 末尾の空白を付けない | 空白を残すには `VAR ... IS CHARF` で宣言する |
 | 空白だけの `PIC N` を送る | 空のテキスト、つまり NULL | 空白 1 つ | NULL は標識変数 -1 で送る |
 | データベースにエラーがあるときに `FETCH LAST` を使う。たとえば FOR UPDATE カーソルの `COMMIT` の後 | 行がないときの SQLCODE | データベースのエラー。たとえば -1002 | `SQLCODE < 0` も調べる |
+| PL/SQL のインタプリタで、標識変数を -1 にした NULL の VARCHAR2 を、ブロックか `CALL` の IN パラメータに渡す | 空白 | 項目は元のテキストのまま | 不要。標識変数を調べる |
+| インタプリタで、標識変数のない空のテキストを IN パラメータに渡す。PICX=VARCHAR2 の空白、または文字のない VARYING、`VAR ... IS STRING`、CHARZ、VARCHAR、LONG VARCHAR | ブロックの実行後に SQLCODE -1405 | 0。データベースと同じ | 不要。そこで -1405 を調べても成立しない |
+| 同じことを標識変数 0 で行う | 標識変数が -1 になった | 0 のまま。データベースと同じ | 標識変数ではなく項目を調べる |
+| インタプリタで、長さフィールドがデータより小さい `VARRAW` を IN パラメータに渡す | 残りのデータを使うところで止まった、`USQ078`。コンパイル済みプログラムではその文で止まった | データは元のまま | 不要 |
+| インタプリタで、PREPARE したブロックの IN パラメータと OUT パラメータに、`USING` で 1 つの項目を渡す | ブロックの後で止まった、`USQ125` | OUT パラメータの値。データベースと同じ | 不要 |
 | ホスト表もあるブロックで、長さフィールドがデータより小さい `VAR ... IS VARRAW` をプロシージャの IN パラメータに渡す | ブロックの後に `USQ078` で止まった。Java で長さが 0 のときは別のメッセージだった | 続行し、項目のデータは元のまま（[ブロックの RAW](sql.md#procobol-の-exec-sql-var-と-arraylen)） | 何もしなくてよい |
 | `--dialect ibm` で実行し、COMP-1 と COMP-2 の項目に数値を入れるのが SQL 文だけ | エラー出力に "What the program does may depend on rules which are only assumed: run.moved-floats" というメッセージが出た | 出ない。その数値は Oracle のクライアントの数値だから。`MOVE` や `VALUE` で 0 以外の数値を入れる場合は今も出る | 何もしなくてよい。このメッセージを前提にしたスクリプトは直す |
 

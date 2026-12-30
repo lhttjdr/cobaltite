@@ -29,6 +29,9 @@ pub struct Session {
     pub undefined_taken: bool,
     /// The bind variables of the last block, from 0, which are undefined at its end; the caller takes them.
     pub undefined_binds: Vec<usize>,
+    /// For each bind variable of the last block, in the order of `binds`, whether the block only reads it (`BindUse`), by its text: also of a
+    /// block which ended with an error. Empty where the block did not compile; the caller takes it.
+    pub read_binds: Vec<bool>,
     /// The formats of the session and its time zones, once a block has read them; none after ALTER SESSION ([`Session::altered`]).
     formats: Option<crate::convert::SessionFormats>,
     zones: Option<crate::zones::Zones>,

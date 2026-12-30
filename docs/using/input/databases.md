@@ -165,6 +165,7 @@ bytes of UTF-8.
   variables; in the block a host variable is one bind variable wherever it is. `CALL` is the CALL of SQL,
   as it is (G E-9), so that a name which is not there is ORA-06576; with `INTO` the value which the
   function returns goes into its host variable as a row of a query does, NULL as well (6-16).
+  A `CALL` in dynamic SQL does the same: [a prepared CALL](#procobol-prepared-call).
 - `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. `COMMIT COMMENT 'text'`, also
   with `RELEASE`, `ROLLBACK TO SAVEPOINT`, and `COMMIT` and `ROLLBACK FORCE`, which end an in-doubt
   distributed transaction and leave the current one (G E-11, E-56), are given to the database as they are. Oracle
@@ -451,6 +452,7 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
 - `FETCH` and `WHERE CURRENT OF` of an open cursor are refused after its statement was prepared again, until an `OPEN` is good: the program has to open the cursor again (C-6). That holds for a `PREPARE` of the same text too.
 - After an `OPEN` which ended with an error the cursor is not open, also where it was open before: `FETCH` and `CLOSE` are the point `USQ077`, and `CURRENT OF` is SQL-02118 (5-12).
 - In Java, `PREPARE` uses the packages DBMS_SQL and DBMS_UTILITY, as JDBC cannot parse alone. It is refused where the user of the connection cannot call them.
+- A `CALL` with a descriptor, and in Java each `CALL` with a value for an argument, asks the database by DBMS_SQL too: [a prepared CALL](#procobol-prepared-call).
 
 **Programs this changes.** In earlier versions `PREPARE` only kept the text and gave 0. The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result.
 
@@ -536,6 +538,79 @@ With the `PREPARE` before the loop the program stops at the second `EXECUTE` (`P
 - After `PREPARE` of a data definition statement, which executes it, the first `OPEN` does nothing more, and a second one is refused as a second `EXECUTE` is.
 - `FETCH` of such a cursor is refused, as no page says what it gives.
 - With the answers of a description it takes the answer for the statement, with `row-count`, not one with `rows`.
+
+<a id="procobol-prepared-call"></a>
+
+### A prepared CALL
+
+A `CALL` in the text of `PREPARE` or `EXECUTE IMMEDIATE` is the `CALL` of `EXEC SQL` (Pro\*COBOL Programmer's Guide 10.2, 6-16). What the routine gives a parameter OUT or IN OUT, and the value of a function with `INTO`, goes to the host variable of `USING` (9-22). `OPEN` of its cursor does the same (11-22).
+
+```cobol
+01 RATE-NO PIC S9(4) COMP VALUE 7.
+01 RATE PIC S9(3)V99 COMP-3 VALUE 0.
+01 RATE-I PIC S9(4) COMP.
+01 SHOWN PIC Z9.99.
+01 STMT PIC X(40).
+PROCEDURE DIVISION.
+    MOVE "CALL SET_RATE(:NO, :NEW)" TO STMT.
+    EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+    EXEC SQL EXECUTE S1 USING :RATE-NO, :RATE:RATE-I END-EXEC.
+    IF SQLCODE = 0 AND RATE-I = 0
+        MOVE RATE TO SHOWN
+        DISPLAY SHOWN.
+    STOP RUN.
+```
+
+- With a database the program shows ` 1.08` when `SET_RATE` gives its second parameter 1.08.
+- With `plsql = "interpreter"` the procedure is one which the program created.
+- With the answers of a description, `sets` has what comes back, by the name of the host variable or of the place-holder:
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL SET_RATE(:NO, :NEW)"
+sqlcode = 0
+sets = { RATE = 1.08 }
+```
+
+What is refused, and what to write in its place:
+
+| Case | Message | Write |
+| --- | --- | --- |
+| a host table in `USING`, with a database or the interpreter | `and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| a descriptor or an SQLDA, with a database or the interpreter, where a parameter is OUT or IN OUT, or the database does not tell it; before the `CALL` runs | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
+| a `CALL` whose text has a function which only SQL has, as `DECODE`, with a descriptor, also where all parameters are IN; before the `CALL` runs | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` and `USING :V:I` |
+| the same, with a NULL text or a short `VARRAW` in `USING`, static or prepared; before the `CALL` runs | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| answers: host variables, a descriptor or an SQLDA in `USING`, and only `other-sql`; also where all parameters are IN | `the description of the input has no answer for` | an answer, as above; for a descriptor or an SQLDA without `sets` |
+| Java: a `PIC X` with PICX=CHARF for a parameter OUT or IN OUT; static too | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| Java: a value for a parameter which the database does not tell; static too | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | the same |
+| Java: a value for a parameter of a `CALL` whose text has a function which only SQL has, as `DECODE`; static too | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| Java: a `PIC X` with PICX=CHARF for a parameter of such a `CALL`; static too | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
+| the database did not compile the `CALL` when it was asked, but executed it | `as the database compiled it when it ran, but not when it was asked` | the same; with a descriptor `USING :V:I` |
+
+- The database is asked with `DBMS_SQL.PARSE`, which compiles the `CALL` and does not execute it: before a `CALL` with a descriptor, and in Java before each `CALL` with a value for an argument. A user who may not call DBMS_SQL gets the refusals above.
+- A `CALL` whose text has a function which only SQL has, as `DECODE`, `DUMP` or `VSIZE`, is no block of PL/SQL: the question has PLS-00204 and tells no parameter. Parsing the `CALL` itself does not tell them either. It is therefore refused before the `CALL` runs where its parameters must be known: with a descriptor, in Java with a value or a `PIC X` with PICX=CHARF, and with a NULL text or a short `VARRAW` in `USING`. Write the function in PL/SQL, as `CASE` for `DECODE`; then the question compiles and the `CALL` runs.
+- With a host table in `USING`, answers and only `other-sql`, the table stays as it was, and SQLCODE is that of `other-sql`.
+
+Programs whose result changes:
+
+| A program which | Old result | New result | What to do |
+| --- | --- | --- | --- |
+| executes a prepared `CALL` whose procedure gives a value | the item kept its value, SQLCODE 0 | the item has the value; NULL without an indicator is SQLCODE -1405 | Give an indicator where it can be NULL |
+| does so, or `EXECUTE IMMEDIATE 'CALL ...'`, with `plsql = "interpreter"` and without `connect` | an answer or `other-sql` stood for it | the procedure runs, and its errors come; one which the program did not create is -6576 | Create the procedure in the program, or take `plsql = "mock"` for the answers |
+| executes a prepared `CALL` with host variables, a descriptor or an SQLDA in `USING`, not host tables, and has only `other-sql` | SQLCODE of `other-sql` | the run stops: no answer | Add an answer: with `sets` for host variables, without it for a descriptor or an SQLDA |
+| executes a prepared `CALL` which gives a VARYING, or a `VAR ... IS VARCHAR`, more characters than its length field had | the value was lost | the run stops, `USQ096` | `MOVE` the declared length to the length field before it |
+| gives one item for two parameters OUT of a prepared `CALL`, which give it different values | the values were lost | the run stops, `USQ125` | Give each an item of its own |
+| executes a prepared `CALL` with a descriptor or an SQLDA, by `EXECUTE` or `OPEN`, with a database or the interpreter, and the procedure gives a value | nothing came back | it stops before the `CALL` | Name the host variables in `USING` |
+| executes a prepared `CALL` with a host table, by the interpreter without `connect` | the procedure did not run | it stops | `BEGIN P(:A); END;` |
+| executes a `CALL` whose text has a function which only SQL has, as `DECODE`, with a descriptor (also where all parameters are IN), or in Java with a value or a `PIC X` with PICX=CHARF | it ran | it stops before the `CALL` | Write the function in PL/SQL, as `CASE` for `DECODE`, and name the host variables in `USING`; in Java write `CASE`, and the block for a `PIC X` with PICX=CHARF |
+| gives a NULL text or a short `VARRAW` to a parameter of a `CALL` whose text has a function which only SQL has, as `DECODE` | it ran; a NULL text got blanks, or a short `VARRAW` stopped with `USQ078` in a static `CALL` | it stops before the `CALL` | Write the function in PL/SQL, as `CASE` for `DECODE` |
+| is translated to Java, and gives a value to a parameter IN of a `CALL`, or gets NULL from one OUT into an item which has a value; static too | it stopped after the `CALL` had run | it goes on | Translate it again |
+| is translated to Java, has a value in the item of a parameter OUT of a `CALL`, and its user may not call DBMS_SQL | it ran | it stops before the `CALL` | `BEGIN P(:A); END;`, or give the user the right |
+| executes a prepared `CALL` with a descriptor, with such a user | it ran, and what came back was lost | it stops before the `CALL`, also where all parameters are IN | Name the host variables in `USING`, or give the right |
+
+Tests: `the_guide_of_a_prepared_call`, `a_prepared_call_with_answers_6_16_9_22`, `a_prepared_call_by_the_interpreter_6_16_9_22`, `a_prepared_call_with_the_database_6_16_9_22`, `parameters_of_a_call_which_the_database_does_not_tell_9_23`.
 
 ### The tests with a database
 

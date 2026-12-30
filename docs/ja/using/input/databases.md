@@ -86,7 +86,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
   - `CONTEXT USE` の実行時コンテキストはそれぞれ自分のカーソルを持ち（12-6、12-7）、現在の行も別々です。カーソルの名前が同じでも変わりません（`PST327` から `PST329`）。**影響を受けるプログラム：** 以前のバージョンでは、`CURRENT OF` はどのコンテキストかを問わず最後の `FETCH` の行を使い、その行を変更することがありました。プログラムの変更は不要です。そのようなプログラムが変更したデータを確認してください。
   - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
-- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
+- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。動的 SQL の `CALL` も同じ動作です：[PREPARE した CALL](#procobol-prepared-call)。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。テキストは [`PREPARE`](#prepare) でデータベースが解析します。
 
 - `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。カーソルの問合せのホスト変数も同じです。
@@ -236,6 +236,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - 開いているカーソルの文をもう一度 `PREPARE` した後は、そのカーソルの `FETCH` と `WHERE CURRENT OF` を、`OPEN` が成功するまで拒否します。プログラムはカーソルを開き直す必要があります（C-6）。同じテキストの `PREPARE` でも同じです。
 - `OPEN` がエラーになった後、カーソルは開いていません。前に開いていた場合も同じです。`FETCH` と `CLOSE` は `USQ077`、`CURRENT OF` は SQL-02118 です（5-12）。
 - Java の `PREPARE` は、パッケージ DBMS_SQL と DBMS_UTILITY を使います。JDBC では解析だけを行えないためです。接続のユーザーがこれらを呼び出せないときは拒否します。
+- 記述子のある `CALL` と、Java では引数に値がある `CALL` も、DBMS_SQL でデータベースに問い合わせます：[PREPARE した CALL](#procobol-prepared-call)。
 
 **影響を受けるプログラム。** 以前のバージョンの `PREPARE` は、テキストを保持して 0 を返すだけでした。例は `apps/cobaltite-cli/tests/oracle-statements/` のプログラムで、新しい結果を示します。
 
@@ -321,6 +322,79 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - データ定義文は `PREPARE` で実行済みなので、その後の最初の `OPEN` は何もしません。2 回目は、2 回目の `EXECUTE` と同じように拒否します。
 - このようなカーソルの `FETCH` は拒否します。結果を述べたページがないためです。
 - 記述ファイルの応答を使うときは、`rows` のある応答ではなく、その文の応答（`row-count` 付き）を使います。
+
+<a id="procobol-prepared-call"></a>
+
+### PREPARE した CALL
+
+`PREPARE` や `EXECUTE IMMEDIATE` のテキストにある `CALL` は、`EXEC SQL` の `CALL` と同じです（Pro\*COBOL Programmer's Guide 10.2、6-16）。ルーチンが OUT や IN OUT のパラメータに与える値と、`INTO` のある関数の値は、`USING` のホスト変数に入ります（9-22）。そのカーソルの `OPEN` も同じです（11-22）。
+
+```cobol
+01 RATE-NO PIC S9(4) COMP VALUE 7.
+01 RATE PIC S9(3)V99 COMP-3 VALUE 0.
+01 RATE-I PIC S9(4) COMP.
+01 SHOWN PIC Z9.99.
+01 STMT PIC X(40).
+PROCEDURE DIVISION.
+    MOVE "CALL SET_RATE(:NO, :NEW)" TO STMT.
+    EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+    EXEC SQL EXECUTE S1 USING :RATE-NO, :RATE:RATE-I END-EXEC.
+    IF SQLCODE = 0 AND RATE-I = 0
+        MOVE RATE TO SHOWN
+        DISPLAY SHOWN.
+    STOP RUN.
+```
+
+- データベースでは、`SET_RATE` が 2 番目のパラメータに 1.08 を与えると、プログラムは ` 1.08` を表示します。
+- `plsql = "interpreter"` では、プロシージャはプログラムが作成したものです。
+- 記述の回答では、戻る値を `sets` に書きます。名前はホスト変数名かプレースホルダ名です。
+
+```toml
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL SET_RATE(:NO, :NEW)"
+sqlcode = 0
+sets = { RATE = 1.08 }
+```
+
+拒否するものと、代わりの書き方：
+
+| 場合 | メッセージ | 書き方 |
+| --- | --- | --- |
+| データベースかインタプリタで、`USING` にホスト表がある | `and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| データベースかインタプリタで記述子か SQLDA を使い、パラメータが OUT か IN OUT、またはデータベースがそれを示さない。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING` | `USING :V:I` |
+| `CALL` のテキストに SQL だけが持つ関数（`DECODE` など）があり、記述子を使う。すべてのパラメータが IN でも同じ。`CALL` の実行前に拒否 | `a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` と `USING :V:I` |
+| 同じで、`USING` に NULL テキストか短い `VARRAW` がある。静的でも PREPARE でも同じ。`CALL` の実行前に拒否 | `whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| 回答：`USING` にホスト変数、記述子または SQLDA があり、`other-sql` しかない。すべてのパラメータが IN でも同じ | `the description of the input has no answer for` | 上のような回答。記述子か SQLDA では `sets` を書かない |
+| Java：PICX=CHARF の `PIC X` を OUT か IN OUT のパラメータに渡す。静的な CALL も同じ | `for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place` | `BEGIN P(:A); END;` |
+| Java：データベースが向きを示さないパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place` | 同じ |
+| Java：そのような `CALL` のパラメータに値を渡す。静的な CALL も同じ | `which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE` | `CALL P(CASE WHEN 1 = 1 THEN 2 END, :A)` |
+| Java：そのような `CALL` のパラメータに PICX=CHARF の `PIC X` を渡す。静的な CALL も同じ | `write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place` | `EXECUTE BEGIN P(CASE WHEN 1 = 1 THEN 2 END, :A); END; END-EXEC.` |
+| 問い合わせのときはコンパイルできなかった `CALL` が、実行では成功した | `as the database compiled it when it ran, but not when it was asked` | 同じ。記述子なら `USING :V:I` |
+
+- データベースには `DBMS_SQL.PARSE` で問い合わせます。これは `CALL` をコンパイルするだけで、実行しません。記述子のある `CALL` の前と、Java では引数に値がある `CALL` の前に毎回問い合わせます。DBMS_SQL を呼び出せないユーザーでは、上のように拒否します。
+- テキストに SQL だけが持つ関数（`DECODE`、`DUMP`、`VSIZE` など）がある `CALL` は PL/SQL ブロックではありません。問い合わせは PLS-00204 になり、どのパラメータも示しません。`CALL` 自体を解析しても示しません。そのため、パラメータを知る必要があるところでは `CALL` の実行前に拒否します：記述子、Java で値があるか PICX=CHARF の `PIC X`、および `USING` に NULL テキストか短い `VARRAW` がある場合です。関数を PL/SQL で書き、`DECODE` は `CASE` にします。そうすれば問い合わせがコンパイルでき、`CALL` が実行されます。
+- 回答を使い、`USING` にホスト表があって `other-sql` しかないとき、表は元のままで、SQLCODE は `other-sql` の値です。
+
+結果が変わるプログラム：
+
+| プログラム | 以前の結果 | 新しい結果 | 対処 |
+| --- | --- | --- | --- |
+| PREPARE した `CALL` を実行し、プロシージャが値を与える | 項目は元の値のまま、SQLCODE 0 | 項目に値が入る。標識変数なしの NULL は SQLCODE -1405 | NULL になりうるときは標識変数を付ける |
+| 同じこと、または `EXECUTE IMMEDIATE 'CALL ...'` を、`plsql = "interpreter"` で `connect` なしに行う | 回答か `other-sql` が代わりになった | プロシージャを実行し、そのエラーも出る。プログラムが作成していないものは -6576 | プログラムでプロシージャを作成するか、回答を使うために `plsql = "mock"` にする |
+| `USING` にホスト変数（ホスト表ではない）、記述子または SQLDA がある PREPARE した `CALL` を実行し、`other-sql` しかない | `other-sql` の SQLCODE | 実行が止まる：回答がない | 回答を加える。ホスト変数なら `sets` を書き、記述子か SQLDA なら書かない |
+| PREPARE した `CALL` が、VARYING か `VAR ... IS VARCHAR` に、長さフィールドの値より多い文字を与える | 値は失われた | 実行が止まる、`USQ096` | その前に宣言の長さを長さフィールドに `MOVE` する |
+| PREPARE した `CALL` の 2 つの OUT パラメータに 1 つの項目を渡し、違う値を受け取る | 値は失われた | 実行が止まる、`USQ125` | それぞれに別の項目を渡す |
+| データベースかインタプリタで、記述子か SQLDA を使う PREPARE した `CALL` を `EXECUTE` か `OPEN` で実行し、プロシージャが値を与える | 何も戻らなかった | `CALL` の前に止まる | `USING` にホスト変数を書く |
+| ホスト表を使う PREPARE した `CALL` を、`connect` のないインタプリタにより行う | プロシージャは動かなかった | 止まる | `BEGIN P(:A); END;` |
+| テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` を実行する：記述子（すべてのパラメータが IN でも同じ）、または Java で値があるか PICX=CHARF の `PIC X` | 実行した | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にし、`USING` にホスト変数を書く。Java では `CASE` を書き、PICX=CHARF の `PIC X` ではブロックにする |
+| NULL テキストか短い `VARRAW` を、テキストに SQL だけが持つ関数（`DECODE` など）がある `CALL` のパラメータに渡す | 実行した。NULL テキストは空白になり、静的な `CALL` の短い `VARRAW` は `USQ078` で止まった | `CALL` の前に止まる | 関数を PL/SQL で書き、`DECODE` は `CASE` にする |
+| Java に翻訳し、`CALL` の IN パラメータに値を渡す、または値のある項目に OUT パラメータから NULL を受け取る。静的な CALL も同じ | `CALL` の実行後に止まった | 続行する | 翻訳し直す |
+| Java に翻訳し、`CALL` の OUT パラメータの項目に値があり、ユーザーが DBMS_SQL を呼び出せない | 実行した | `CALL` の前に止まる | `BEGIN P(:A); END;` にするか、ユーザーに権限を与える |
+| そのようなユーザーが、記述子で PREPARE した `CALL` を実行する | 実行したが、戻る値は失われた | すべてのパラメータが IN でも、`CALL` の前に止まる | `USING` にホスト変数を書くか、権限を与える |
+
+テスト：`the_guide_of_a_prepared_call`、`a_prepared_call_with_answers_6_16_9_22`、`a_prepared_call_by_the_interpreter_6_16_9_22`、`a_prepared_call_with_the_database_6_16_9_22`、`parameters_of_a_call_which_the_database_does_not_tell_9_23`。
 
 ### データベースを使うテスト
 

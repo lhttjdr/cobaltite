@@ -442,6 +442,18 @@ final class CobolDatabase {
 
         void disconnect() throws Failed;
 
+        /**
+         * `InText::can_ask`: whether the user of the connection in use can have the database compile a block (`compiledOnly`), for which it needs
+         * the right to execute DBMS_SQL; null where that was not asked yet (`CobolDatabase.canAsk`), and always for a database which keeps no answer.
+         */
+        default Boolean canAsk() {
+            return null;
+        }
+
+        /** Keeps the answer of `CobolDatabase.canAsk` for the connection in use. */
+        default void canAsk(boolean can) {
+        }
+
         /** The ROWID of the last row which the last statement inserted, updated or deleted: `Database::last_rowid`. */
         String lastRowid();
 
@@ -650,13 +662,14 @@ final class CobolDatabase {
      * `bound_dynamic`: as `bound` for the text of dynamic SQL, which goes as the program has it: that of a stored unit keeps its end, and
      * the names after the colons of a trigger, `:NEW.A` or `:OLD.A`, are no bind variables but its rows (PL/SQL Language Reference 19,
      * ch. 10, "Correlation Names and Pseudorecords"). Also in a block each appearance of a place-holder is a bind variable of its own
-     * (Pro*COBOL Programmer's Guide 10.2, 9-22).
+     * (Pro*COBOL Programmer's Guide 10.2, 9-22). INTO of a CALL is part of the statement, and its host variable one of USING (6-16, 9-22);
+     * that of a query is left out.
      */
     static CobolDescription.Pair<String, List<String>> boundDynamic(String text) {
         if (makesTrigger(text)) {
             return new CobolDescription.Pair<>(text, new ArrayList<>());
         }
-        return boundText(text, CobolSql.isPlsqlBlock(text), false, true);
+        return boundText(text, CobolSql.isPlsqlBlock(text), CobolSql.isCall(text), true);
     }
 
     /** {@link #boundDynamic} for PREPARE, which only parses the text: the INTO of RETURNING stays, without which it is ORA-00925. */
@@ -1368,6 +1381,8 @@ final class CobolDatabase {
         private final Integer version;
         private final Map<String, Connection> connections = new HashMap<>();
         private String current = "";
+        /** The answers of `CobolDatabase.canAsk`, by the names of the connections. */
+        private final Map<String, Boolean> canAsk = new HashMap<>();
         private final Map<String, Open> cursors = new HashMap<>();
         /** Whether the program calls SQLROWIDGET: only then are the ROWIDs of INSERT ... VALUES and UPDATE asked for. */
         private final boolean rowidUsed;
@@ -1397,6 +1412,16 @@ final class CobolDatabase {
         @Override
         public String lastRowid() {
             return rowid;
+        }
+
+        @Override
+        public Boolean canAsk() {
+            return canAsk.get(current);
+        }
+
+        @Override
+        public void canAsk(boolean can) {
+            canAsk.put(current, can);
         }
 
         @Override
@@ -2203,6 +2228,8 @@ final class CobolDatabase {
             // USING of the program before connect of [database].
             String at = using != null ? using : connect;
             forgetCursors();
+            // Another user may have other rights.
+            canAsk.remove(current);
             Connection c;
             try {
                 c = DriverManager.getConnection("jdbc:oracle:thin:@" + at, user, password);
@@ -2408,10 +2435,8 @@ final class CobolDatabase {
                     }
                 }
             }
-            // After the refusals of the RAW route, which come first as before.
-            if (plsql) {
-                refuseCharfGiven(text, binds.stream().map(b -> b.kind).toList());
-            }
+            // After the refusals of the RAW route, which come first.
+            ParameterMode[] modes = plsql ? parametersOfCall(text, binds, binds.stream().map(b -> b.kind).toList()) : new ParameterMode[0];
             if (!plsql && binds.isEmpty() && storedUnit(CobolDescription.words(text)) != null) {
                 // As a statement which is not prepared, in which the driver looks for no bind variables, such as `:NEW` of a trigger, nor for
                 // its escapes in braces.
@@ -2438,8 +2463,8 @@ final class CobolDatabase {
                 }
                 for (int i = 0; plsql && i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i), heldLobs, true);
-                    // A locator of a LOB is IN only and keeps its handle, as `oracle::given_back` has it.
-                    if (!isLocator(binds.get(i).kind)) {
+                    // A locator of a LOB is IN only and keeps its handle, as `oracle::given_back` has it; a parameter IN keeps its value.
+                    if (!isLocator(binds.get(i).kind) && modes[i] != ParameterMode.IN) {
                         ((CallableStatement) statement).registerOutParameter(i + 1, sqlType(binds.get(i).kind));
                     }
                 }
@@ -2447,9 +2472,14 @@ final class CobolDatabase {
                 // For INSERT, UPDATE, DELETE, MERGE and CREATE TABLE ... AS SELECT the driver tells of ORA-24347, which the client of Oracle does
                 // not (design/probes/procobol-sqlca): the point USQ115 of CobolSql.
                 if (plsql) {
+                    refuseRanAllTheSame(modes);
                     CallableStatement call = (CallableStatement) statement;
                     for (int i = 0; i < binds.size(); i++) {
-                        binds.get(i).value = calledBack(binds.get(i), call, i + 1);
+                        if (modes[i] == ParameterMode.IN) {
+                            asSent(binds.get(i));
+                            continue;
+                        }
+                        binds.get(i).value = givenBack(call, i + 1, binds.get(i));
                         binds.get(i).got = gotBytes(call, i + 1, binds.get(i));
                     }
                     cutGiven(text, binds);
@@ -2813,16 +2843,80 @@ final class CobolDatabase {
          */
         private Boolean readsEmpty(String text, List<Bound> binds, int k) throws Failed {
             List<String> kinds = compiledKinds(binds);
-            String asked = compiledOnly(text, kinds, k, kinds.get(k).equals("Raw") ? "HEXTORAW('00')" : "''");
-            if (asked == null) {
+            try {
+                return switch (toldOfExpression(this::compile, compiledOnly(text, kinds, k, kinds.get(k).equals("Raw") ? "HEXTORAW('00')" : "''"))) {
+                    case FITS -> Boolean.TRUE;
+                    case IS_ASSIGNED -> Boolean.FALSE;
+                    case SQL_ONLY, NOT_COMPILED, NOT_ASKED -> null;
+                };
+            } catch (Failed f) {
+                // The block has run: what else the database tells is no error of the program.
                 return null;
             }
-            try (CallableStatement statement = connection().prepareCall(asked)) {
+        }
+
+        /** Executes a question of `compiledOnly`; not in the log of the database, as run asks nothing. */
+        private void compile(String question) throws Failed {
+            try (CallableStatement statement = connection().prepareCall(question)) {
                 statement.execute();
-                return Boolean.TRUE;
             } catch (SQLException e) {
-                return e.getMessage() != null && e.getMessage().contains("PLS-00363") ? Boolean.FALSE : null;
+                throw failed(e);
             }
+        }
+
+        /**
+         * What the parameters of the CALL `text` are, before it runs: of each of `binds` which has a value or is a CHARF ("Char"), and by the text
+         * alone of the others, null where that does not tell. Through OCI a bind variable which the routine does not set keeps what was sent;
+         * the driver gives NULL for it, as for one which the routine sets to NULL. So one of a parameter IN is not registered as an OUT parameter,
+         * and one of which the database does not tell the parameter is refused, as is a CHARF which gets a value (`refuseCharfGiven`). First one question for all of them, which is enough where each is IN. `binds`: null for a cursor variable;
+         * `kinds`: those of `compiledKinds`.
+         */
+        private ParameterMode[] parametersOfCall(String text, List<Bind> binds, List<String> kinds) throws Failed {
+            Gives[] gives = gives(text);
+            ParameterMode[] modes = new ParameterMode[binds.size()];
+            java.util.Set<Integer> asked = new java.util.LinkedHashSet<>();
+            for (int k = 0; k < modes.length; k++) {
+                Bind b = binds.get(k);
+                Gives of = k < gives.length ? gives[k] : Gives.PERHAPS;
+                modes[k] = of == Gives.NOT ? ParameterMode.IN : of == Gives.SURELY ? ParameterMode.GIVES : null;
+                if (modes[k] == null && b != null && !isLocator(b.kind) && (b.value != null || b.kind.equals("Char"))) {
+                    asked.add(k);
+                }
+            }
+            boolean all = asked.size() > 1
+                    && toldOfExpression(this::compile, compiledOnly(text, kinds, k -> asked.contains(k) ? expressionOf(kinds.get(k)) : null)) == Expression.FITS;
+            for (int k : asked) {
+                modes[k] = all ? ParameterMode.IN : modeOf(this, this::compile, text, gives, kinds, k);
+                if (modes[k] == ParameterMode.NOT_COMPILED) {
+                    // Nor for the others.
+                    asked.forEach(j -> modes[j] = ParameterMode.NOT_COMPILED);
+                    break;
+                }
+            }
+            refuseCharfGiven(kinds, modes);
+            for (int k : asked) {
+                if (modes[k] == ParameterMode.UNKNOWN) {
+                    throw Failed.refused("not supported in Java: whether CALL gives the bind variable " + (k + 1) + " a value, which the database does not tell,"
+                            + " as where the user may not call DBMS_SQL: " + WRITE_BLOCK);
+                }
+                if (modes[k] == ParameterMode.UNKNOWN_SQL_ONLY) {
+                    throw Failed.refused("not supported in Java: whether CALL gives the bind variable " + (k + 1) + " a value, which the database does not tell,"
+                            + " as its text has a function which only SQL has, as DECODE: " + WRITE_CASE);
+                }
+            }
+            return modes;
+        }
+
+        /** A CALL which has run although the database told that it does not compile (`ParameterMode.NOT_COMPILED`): what it gave cannot be told. */
+        private static void refuseRanAllTheSame(ParameterMode[] modes) throws Failed {
+            if (java.util.Arrays.asList(modes).contains(ParameterMode.NOT_COMPILED)) {
+                throw Failed.refused(ranAllTheSame(WRITE_BLOCK));
+            }
+        }
+
+        /** What a bind variable of a parameter IN has after the CALL: its value, and at a connection which keeps bytes those which were sent (`Bind.got`). */
+        private void asSent(Bind b) {
+            b.got = b.value == null || !isText(b.kind) || !carriesBytes() ? null : b.sent != null ? b.sent : b.value.getBytes(StandardCharsets.US_ASCII);
         }
 
         /**
@@ -2999,6 +3093,8 @@ final class CobolDatabase {
                     plan.add(new Slot(i + 1, binds.get(i).is.equals("One") ? "InOut" : "Kept"));
                 }
             }
+            // Of a CALL, which has its cursor variables here (`execute` has the others).
+            ParameterMode[] modes = new ParameterMode[binds.size()];
             boolean raw = rawRoute();
             if (raw) {
                 for (int i = 0; i < binds.size(); i++) {
@@ -3017,11 +3113,7 @@ final class CobolDatabase {
             // The hexadecimal characters of the bytes of the elements of each host table of the kind "TextTable", "CharTable" or "RawTable" (`wrapped`).
             // After the refusals of `wrapped` and of the RAW route, which come first as before; before anything runs.
             if (!isBlock(text)) {
-                List<String> charf = new ArrayList<>();
-                for (Bound b : binds) {
-                    charf.add(b.is.equals("One") ? b.one.kind : b.is);
-                }
-                refuseCharfGiven(text, charf);
+                modes = parametersOfCall(text, binds.stream().map(b -> b.is.equals("One") ? b.one : null).toList(), compiledKinds(binds));
             }
             Map<Integer, String[][]> hexIn = new java.util.HashMap<>();
             for (Slot slot : plan) {
@@ -3080,7 +3172,7 @@ final class CobolDatabase {
                         }
                         case "InOut" -> {
                             bind(statement, at, b.one, heldLobs, true);
-                            if (!isLocator(b.one.kind)) {
+                            if (!isLocator(b.one.kind) && modes[slot.k() - 1] != ParameterMode.IN) {
                                 statement.registerOutParameter(at, sqlType(b.one.kind));
                             }
                         }
@@ -3129,6 +3221,7 @@ final class CobolDatabase {
                     rowid = null;
                     return Math.max(statement.getUpdateCount(), 0);
                 }
+                refuseRanAllTheSame(modes);
                 List<CobolDescription.Pair<String, ResultSet>> opened = new ArrayList<>();
                 BigDecimal dbmsNumber = null;
                 String dbmsTypes = null;
@@ -3198,8 +3291,12 @@ final class CobolDatabase {
                             }
                         }
                         case "InOut" -> {
-                            b.one.value = calledBack(b.one, statement, at);
-                            b.one.got = gotBytes(statement, at, b.one);
+                            if (modes[slot.k() - 1] == ParameterMode.IN) {
+                                asSent(b.one);
+                            } else {
+                                b.one.value = givenBack(statement, at, b.one);
+                                b.one.got = gotBytes(statement, at, b.one);
+                            }
                         }
                         default -> {
                             if (b.is.equals("Cursor")) {
@@ -3229,7 +3326,10 @@ final class CobolDatabase {
                         asSent(binds.get(i));
                     }
                 }
-                keepEmpty(text, binds, before, uses, gives, in, local);
+                // For a CALL `parametersOfCall` has told it.
+                if (isBlock(text)) {
+                    keepEmpty(text, binds, before, uses, gives, in, local);
+                }
                 refuseTableArguments(text, binds, local, hexIn, before, uses, gives);
                 cutGiven(text, ones);
                 cutGivenElements(text, binds);
@@ -5920,20 +6020,6 @@ final class CobolDatabase {
         return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE"));
     }
 
-    /**
-     * What a CALL leaves in a bind variable, which is bound in and out. Through OCI one which the routine does not set, as for an
-     * IN parameter, keeps what was sent; the JDBC driver gives NULL for it, as for one which the routine sets to NULL. When what was
-     * sent is not NULL, the two cannot be told apart, and that is refused.
-     */
-    private static String calledBack(Bind b, CallableStatement statement, int at) throws SQLException, Failed {
-        String got = givenBack(statement, at, b);
-        if (got == null && b.value != null) {
-            throw Failed.refused("not supported in Java: what CALL leaves in the bind variable " + at + ", which the JDBC driver gives"
-                    + " as NULL both when the routine does not set it, as for an IN parameter, whose value stays, and when it sets NULL");
-        }
-        return got;
-    }
-
     /** Whether the database takes a text as PL/SQL, whose bind variables give values back: a block, or CALL. */
     static boolean isPlsql(String text) {
         List<String> w = CobolDescription.words(text);
@@ -5941,22 +6027,143 @@ final class CobolDatabase {
     }
 
     /**
-     * Refuses a CHARF host variable ("Char") of the block or CALL `text` to which it may give a value (`givenValues`). `run` binds it
+     * Refuses a CHARF host variable ("Char" of `kinds`) of a CALL to which it gives a value, or may give one (`modes`). `run` binds it
      * as a CHAR of its bytes, as Pro*COBOL does (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387),
      * which pads a shorter value to them and makes a longer one the point USQ051; the JDBC driver has no CHAR bind of a size in bytes,
      * so Java would give back another value. A block has it in a variable of its own, a CHAR of these bytes (`wrapped`), CALL binds it as it
      * is. Not yet; before anything is executed.
      */
-    static void refuseCharfGiven(String text, List<String> kinds) throws Failed {
-        boolean[] given = givenValues(text);
+    static void refuseCharfGiven(List<String> kinds, ParameterMode[] modes) throws Failed {
         for (int i = 0; i < kinds.size(); i++) {
-            if (kinds.get(i).equals("Char") && (i >= given.length || given[i])) {
+            if (kinds.get(i).equals("Char") && (modes[i] == ParameterMode.GIVES || modes[i] == ParameterMode.UNKNOWN || modes[i] == ParameterMode.UNKNOWN_SQL_ONLY)) {
                 throw Failed.refused("not supported in Java yet: the CHARF host variable of the bind variable " + (i + 1) + ", to which"
                         + " CALL may give a value, which Pro*COBOL binds as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c,"
-                        + " 4.1.2.2 GUID-C6E97CC3), as run does (T0387), but for which the JDBC driver has no CHAR bind of a size in bytes");
+                        + " 4.1.2.2 GUID-C6E97CC3), as run does (T0387), but for which the JDBC driver has no CHAR bind of a size in bytes; "
+                        + (modes[i] == ParameterMode.UNKNOWN_SQL_ONLY ? WRITE_CASE + ", and " + WRITE_BLOCK : WRITE_BLOCK));
             }
         }
     }
+
+    /** What to write in the place of a CALL which Java refuses. */
+    static final String WRITE_BLOCK = "write the block BEGIN ...; END; in its place";
+    /** What to write where the CALL has a function which only SQL has, as DECODE. */
+    static final String WRITE_CASE = "write the function in PL/SQL, as CASE for DECODE";
+    /** What to write in the place of a CALL with a descriptor which gives a value. */
+    static final String NAME_IN_USING = "name the host variables in USING";
+    /** The refusal of `rawReads` for a CALL with a function which only SQL has, before it runs. */
+    static final String SQL_ONLY_READ = "not supported with a database yet: whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: " + WRITE_CASE;
+    /** The refusal of `ranAllTheSame`, up to what to write. */
+    static final String RAN_ALL_THE_SAME = "not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: ";
+
+    /**
+     * `ran_all_the_same`: the refusal of a CALL which succeeded although the database told that it does not compile, as where its routine was
+     * created between the two. "Oracle9i rolls back changes automatically if your program terminates abnormally" (Pro*COBOL Programmer's Guide 10.2, 3-14).
+     */
+    static String ranAllTheSame(String remedy) {
+        return RAN_ALL_THE_SAME + remedy + "; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT";
+    }
+
+    /** `ParameterMode`: what the parameter of a bind variable of a CALL is (`modeOf`): GIVES for OUT, IN OUT and the value of a function. */
+    enum ParameterMode {
+        IN, GIVES, UNKNOWN, UNKNOWN_SQL_ONLY, NOT_COMPILED
+    }
+
+    /** `Expression`: what the database tells of a block with an expression in the place of a bind variable (`compiledOnly`). */
+    enum Expression {
+        FITS, IS_ASSIGNED, SQL_ONLY, NOT_COMPILED, NOT_ASKED
+    }
+
+    /** Has the database execute a question, a block which only compiles another one (`compiledOnly`). */
+    interface Question {
+        void ask(String text) throws Failed;
+    }
+
+    /**
+     * `told_of_expression`: PLS-00363 is "expression cannot be used as an assignment target", so that the bind variable gets a value; PLS-00204 is
+     * "function or pseudo-column ... may be used inside a SQL statement only", so that the text has a function which only SQL has, as DECODE,
+     * which a CALL of SQL takes, and the question, a block of PL/SQL, tells nothing of a parameter; another ORA-06550 is another error of the
+     * compilation. Any other error is the program's. `question`: null where there is none.
+     */
+    static Expression toldOfExpression(Question asks, String question) throws Failed {
+        if (question == null) {
+            return Expression.NOT_ASKED;
+        }
+        try {
+            asks.ask(question);
+            return Expression.FITS;
+        } catch (Failed f) {
+            // `compiledSo` throws what is the program's.
+            compiledSo(f);
+            return f.code == null ? Expression.NOT_ASKED
+                    : f.getMessage().contains("PLS-00363") ? Expression.IS_ASSIGNED
+                    : f.getMessage().contains("PLS-00204") ? Expression.SQL_ONLY : Expression.NOT_COMPILED;
+        }
+    }
+
+    /**
+     * `mode_of`: what the parameter of the bind variable `k` (from 0) of the CALL `t` is: by its text (`gives`), and for an argument of a routine
+     * by questions which have the database compile, and not execute, the block of the CALL. Where the first one does not compile for
+     * another reason than an assignment target or a function which only SQL has, `canAsk` tells whether this user can ask at all. Then the
+     * same question with a variable for each bind variable tells whether the CALL compiles: PLS-00363 can be of another argument too, as of the
+     * literal in `CALL P(1, :A)`.
+     */
+    static ParameterMode modeOf(Database db, Question asks, String t, Gives[] gives, List<String> kinds, int k) throws Failed {
+        if (k < gives.length && gives[k] != Gives.PERHAPS) {
+            return gives[k] == Gives.NOT ? ParameterMode.IN : ParameterMode.GIVES;
+        }
+        Expression told = toldOfExpression(asks, compiledOnly(t, kinds, k));
+        if (told == Expression.FITS) {
+            return ParameterMode.IN;
+        }
+        if (told == Expression.SQL_ONLY) {
+            return ParameterMode.UNKNOWN_SQL_ONLY;
+        }
+        if (told == Expression.NOT_ASKED || told == Expression.NOT_COMPILED && !canAsk(db, asks)) {
+            return ParameterMode.UNKNOWN;
+        }
+        return switch (toldOfExpression(asks, compiledOnly(t, kinds, i -> null))) {
+            case FITS, NOT_ASKED -> told == Expression.IS_ASSIGNED ? ParameterMode.GIVES : ParameterMode.UNKNOWN;
+            case SQL_ONLY -> ParameterMode.UNKNOWN_SQL_ONLY;
+            case IS_ASSIGNED, NOT_COMPILED -> ParameterMode.NOT_COMPILED;
+        };
+    }
+
+    /** `InText::can_ask`: whether the user of the connection can have the database compile a block, asked with one which compiles, once for each connection. */
+    private static boolean canAsk(Database db, Question asks) throws Failed {
+        Boolean can = db.canAsk();
+        if (can == null) {
+            can = toldOfExpression(asks, compiling("BEGIN NULL; END;")) == Expression.FITS;
+            db.canAsk(can);
+        }
+        return can;
+    }
+
+    /**
+     * `only_read_by_call`: whether the CALL `t` with the bind variables `given` of a descriptor only reads them, before it runs: -1; else the
+     * first one (from 0) which gets a value, or may get one; `CALL_NOT_COMPILED`; or `CALL_SQL_ONLY` where the question has PLS-00204. First by
+     * its text, which needs no question.
+     */
+    static int onlyReadByCall(Database db, String t, List<Bind> given) throws Failed {
+        Gives[] gives = gives(t);
+        for (int k = 0; k < gives.length; k++) {
+            if (gives[k] == Gives.SURELY) {
+                return k;
+            }
+        }
+        List<String> kinds = given.stream().map(b -> b.kind).toList();
+        for (int k = 0; k < kinds.size(); k++) {
+            ParameterMode mode = modeOf(db, question -> db.execute(question, new ArrayList<>()), t, gives, kinds, k);
+            if (mode != ParameterMode.IN) {
+                return mode == ParameterMode.NOT_COMPILED ? CALL_NOT_COMPILED : mode == ParameterMode.UNKNOWN_SQL_ONLY ? CALL_SQL_ONLY : k;
+            }
+        }
+        return -1;
+    }
+
+    /** That of `onlyReadByCall` for a CALL which does not compile. */
+    static final int CALL_NOT_COMPILED = -2;
+    /** That of `onlyReadByCall` for a CALL whose question has PLS-00204: a function which only SQL has. */
+    static final int CALL_SQL_ONLY = -3;
 
     private static final java.util.Set<String> READ_ONLY = java.util.Set.of(
             "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
@@ -6056,15 +6263,13 @@ final class CobolDatabase {
             if (gives[k] == Gives.NOT) {
                 reads[k] = true;
             } else if (given.get(k) != null && (asksParameter(given.get(k)) || givenAgain(gives, hosts, k)) && !kinds.contains(null)) {
-                String asked = compiledOnly(t, kinds, k);
-                if (asked != null) {
-                    try {
-                        db.execute(asked, new ArrayList<>());
-                        reads[k] = true;
-                    } catch (Failed f) {
-                        reads[k] = compiledSo(f);
-                    }
+                Expression told = toldOfExpression(question -> db.execute(question, new ArrayList<>()), compiledOnly(t, kinds, k));
+                if (told == Expression.SQL_ONLY && CobolSql.isCall(t)) {
+                    // The CALL of SQL takes a function which only SQL has, so that it runs; the question, a block of PL/SQL, tells nothing of
+                    // the parameter. Refused before the CALL runs, as a NULL text or a short VARRAW may not be only read.
+                    throw Failed.refused(SQL_ONLY_READ);
                 }
+                reads[k] = told == Expression.FITS;
             }
         }
         return reads;
@@ -6136,13 +6341,45 @@ final class CobolDatabase {
 
     /** `as_block`: the CALL `t` with `n` bind variables as a statement of PL/SQL, `CALL f(...) INTO :n` as `executing` writes it; a block as it is. */
     static String asBlock(String t, int n) {
-        List<String> words = CobolDescription.words(t);
-        if (words.isEmpty() || !words.get(0).equals("CALL")) {
+        if (!CobolSql.isCall(t)) {
             return t.stripTrailing();
         }
-        String routine = t.strip().substring(4).strip();
-        String into = " INTO :" + n;
-        return routine.endsWith(into) ? ":" + n + " := " + routine.substring(0, routine.length() - into.length()) + ";" : routine + ";";
+        String routine = uncommented(t).strip().substring(4).strip();
+        while (routine.endsWith(";")) {
+            routine = routine.substring(0, routine.length() - 1).stripTrailing();
+        }
+        // INTO as the program has it in dynamic SQL: in any case, and with any blanks.
+        String target = ":" + n;
+        String before = routine.endsWith(target) ? routine.substring(0, routine.length() - target.length()).stripTrailing() : "";
+        int at = before.length() - 4;
+        boolean into = at > 0 && before.regionMatches(true, at, "INTO", 0, 4) && (Character.isWhitespace(before.charAt(at - 1)) || before.charAt(at - 1) == ')');
+        return into ? target + " := " + before.substring(0, at).stripTrailing() + ";" : routine + ";";
+    }
+
+    /** `without_comments`: `text` with one blank for each of its comments; not in quotes, those of q'[...]' too. */
+    static String uncommented(String text) {
+        int[] chars = text.chars().toArray();
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < chars.length) {
+            int end = i + 1;
+            if (text.startsWith("--", i)) {
+                end = text.indexOf('\n', i);
+                end = end < 0 ? chars.length : end;
+                out.append(' ');
+            } else if (text.startsWith("/*", i)) {
+                end = text.indexOf("*/", i + 2);
+                end = end < 0 ? chars.length : end + 2;
+                out.append(' ');
+            } else {
+                if (chars[i] == '\'' || chars[i] == '"') {
+                    end = quoteEnd(chars, i);
+                }
+                out.append(text, i, end);
+            }
+            i = end;
+        }
+        return out.toString();
     }
 
     /** `in_parentheses`: `text` with each place of the bind variable `:n` as an expression: in parentheses, and in a CASE with its subscript if it has one, but not before a method. */
@@ -6228,8 +6465,13 @@ final class CobolDatabase {
      * for a text longer than a literal of PL/SQL, 32767 bytes.
      */
     static String compiledOnly(String t, List<String> kinds, int k) {
+        return compiledOnly(t, kinds, k, expressionOf(kinds.get(k)));
+    }
+
+    /** An expression of the type of a bind variable of `kind` for `compiledOnly`. */
+    private static String expressionOf(String kind) {
         // No literal where another overloaded subprogram could take it (PL/SQL Language Reference 19, "Overloaded Subprograms").
-        return compiledOnly(t, kinds, k, switch (kinds.get(k)) {
+        return switch (kind) {
             case "Number" -> "TO_NUMBER('0')";
             case "Text" -> "TO_CHAR(0)";
             case "Char" -> "'0'";
@@ -6241,16 +6483,21 @@ final class CobolDatabase {
             case "Nclob" -> "TO_NCLOB('0')";
             case "Bfile" -> "BFILENAME('0', '0')";
             default -> "HEXTORAW('00')";
-        });
+        };
     }
 
     /** `compiledOnly` with `expression` in the place of the bind variable `k`; `kinds` can have "Cursor", a cursor variable (T0662). */
     static String compiledOnly(String block, List<String> kinds, int k, String expression) {
+        return compiledOnly(block, kinds, i -> i == k ? expression : null);
+    }
+
+    /** `compiledOnly` with an expression of `expressions` in the place of each bind variable (from 0) for which it has one, the others as local variables. */
+    static String compiledOnly(String block, List<String> kinds, java.util.function.IntFunction<String> expressions) {
         // Nested in a block with the local variables, so without its autonomy.
         String t = notAutonomous(block);
         StringBuilder declared = new StringBuilder();
         for (int i = 0; i < kinds.size(); i++) {
-            if (i == k) {
+            if (expressions.apply(i) != null) {
                 continue;
             }
             String type = switch (kinds.get(i)) {
@@ -6275,11 +6522,16 @@ final class CobolDatabase {
             };
             declared.append("COBALTITE_B").append(i + 1).append(' ').append(type).append("; ");
         }
-        String body = withBinds(asBlock(t, kinds.size()), i -> i == k + 1 ? expression : "COBALTITE_B" + i);
+        String body = withBinds(asBlock(t, kinds.size()), i -> i > 0 && i <= kinds.size() && expressions.apply(i - 1) != null ? expressions.apply(i - 1) : "COBALTITE_B" + i);
         String quoted = ((declared.length() == 0 ? "" : "DECLARE ") + declared + "BEGIN " + body + "\nEND;").replace("'", "''");
         if (quoted.getBytes(StandardCharsets.UTF_8).length > 32767) {
             return null;
         }
+        return compiling(quoted);
+    }
+
+    /** `compiling`: the block which has the database compile the block `quoted`, a text of PL/SQL as a literal has it, and not execute it. */
+    static String compiling(String quoted) {
         return "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '" + quoted + "', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C);"
                 + " EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;";
     }
@@ -8516,6 +8768,16 @@ final class CobolDatabase {
         public void connect(String user, String password, String using) throws Failed {
             log("connect", user, using == null ? NULL : using);
             inner.connect(user, password, using);
+        }
+
+        @Override
+        public Boolean canAsk() {
+            return inner.canAsk();
+        }
+
+        @Override
+        public void canAsk(boolean can) {
+            inner.canAsk(can);
         }
 
         @Override

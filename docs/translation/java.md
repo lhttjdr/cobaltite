@@ -305,7 +305,7 @@ with why; nothing is made up in its place.
     - refused before the block runs: a host table of CHARF as a whole, and one of `EXEC SQL VAR` CHARZ or LONG
       (`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`). One of STRING, VARCHAR or LONG VARCHAR as a whole is refused with
       NLS_LANG and the database in JA16SJIS (`host_tables_of_string_varchar_and_charz_in_a_block_6_11`). Refused before a CALL: a
-      CHARF host variable to which it may give a value, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
+      CHARF host variable to which it gives a value, or of which the database does not tell, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
       (`a_longer_value_by_call_usq051`, `binds_a_block_may_give_values_in_java_guid_edb24807`).
   - A host table of texts or numbers which the driver can bind is a local table too, whose elements the driver gives and gets as they are, where
     the block reads its elements or has them at more than one place (`host_tables_of_limit_and_bulk_collect_t0686`,
@@ -562,7 +562,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 |---|---|---|
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
-| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL. So Java asks the database before the `CALL` whether the parameter of a bind variable with a value is IN, by `DBMS_SQL.PARSE`, and registers only the others as OUT parameters; where the database does not tell, the `CALL` is refused before it runs. A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs with `CASE` as the remedy; for a `PIC X` with PICX=CHARF, with the block too ([a prepared CALL](../using/input/databases.md#procobol-prepared-call); `a_prepared_call_with_the_database_6_16_9_22`, `parameters_of_a_call_which_the_database_does_not_tell_9_23`) |
 | An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL. Java keeps it empty where the block only reads it, for an argument of a call by the mode of the parameter (above). An element of a host table as an OUT or IN OUT argument is NULL where it is in `run`. Where the mode is not known, an empty text is refused after the block; so is an empty element of such a local table, unless compiling the block tells that the parameter is not IN and a call surely had this element or one after it (`an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |

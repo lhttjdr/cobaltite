@@ -34,6 +34,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | 游标已打开时无需任何内容；但也可以有自己的条目 |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
+| Pro*COBOL 中 `USING` 带宿主变量、描述符或 SQLDA 的预编译 `CALL` | 与 `CALL` 相同：`statement = "CALL P(:A)"`，即 `PREPARE` 的文本；使用描述符或 SQLDA 时不写 `sets`。`USING` 中有宿主表而没有自己的回答时，得到 `other-sql` 的结果，表保持原样：[预编译的 CALL](databases.md#procobol-prepared-call) |
 | Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."`；另有 `opens`，给出它打开的游标变量的行，见下文 |
 | Pro*COBOL 的 `CALL ... INTO` | 与 `CALL` 相同，另加含一行的 `rows`，给出返回的值，或不含行 |
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
@@ -389,8 +390,8 @@ PROCEDURE DIVISION.
   - 块只读取的宿主变量不取得任何值，所以 `VARRAW` 在其长度之后的数据保持不变。
     - 这由块的文本判断，SQL 函数和 `UTL_RAW` 函数的参数也一样。
     - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。带有宿主表或游标变量的块则放在不会执行的分支中询问。
-    - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有强类型游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，传给这类参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
-    - Java 在调用之后拒绝 `CALL` 的 `IN` 参数，每种宿主变量都如此，因为驱动对它给出 `NULL`。
+    - 这样判断不了的：`OUT` 和 `IN OUT` 参数。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。PL/SQL 解释器自己能够判断参数的方向。在带有宿主表的块中，传给这类参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`。
+    - 在 Java 中，`CALL` 的 `IN` 参数也保持原值。驱动对它给出 `NULL`，所以 Java 在 `CALL` 之前询问数据库；数据库没有告知时，在执行之前拒绝这个 `CALL`：[预编译的 CALL](databases.md#procobol-prepared-call)。
   - 在块内部，比宿主变量长的值会完整读回，不会出现 ORA-06502；块之后再给它较短的值时，宿主变量得到那个较短的值。Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - 块中超过 32767 字节的 `LONG RAW` 作为 LONG RAW 发送，PL/SQL 不把它当作 RAW（ORA-06502，在 Oracle Database Free 23.26.4 上实测）。Java 在发送块之前拒绝它。
   - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`。每个元素取得其字节，拒绝和保留的规则同上。
@@ -471,6 +472,8 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 - 文本出自 Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）和 21（72-59），各版相同。
 
 以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
+
+以 `CALL` 开头的文本以同样方式传回值：[预编译的 CALL](databases.md#procobol-prepared-call)。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在必须知道参数的地方在执行之前拒绝：把这个函数写成 PL/SQL，`DECODE` 写成 `CASE`。
 
 <a id="procobol-groups-and-for"></a>
 

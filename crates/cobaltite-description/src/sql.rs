@@ -313,6 +313,9 @@ pub struct Session<P = ()> {
     ahead_doubt: HashMap<(usize, String), String>,
     /// With a database: how the OPEN of a cursor (`to_database::cursor_name`) ended which fetched rows ahead and is not open for it.
     ahead_failed: HashMap<String, String>,
+    /// With a database: for each connection whether its user can have the database compile a block, once that was asked
+    /// (`to_database::InText::can_ask`).
+    can_ask: HashMap<String, bool>,
     /// OpenESQL: what SET AUTOCOMMIT set last, by the database (`None` for the default one), instead of what
     /// the directives AUTOCOMMIT and TRANSACTION say (HRDBRHSQLO06).
     autocommit: HashMap<Option<String>, bool>,
@@ -410,6 +413,7 @@ impl<P> Default for Session<P> {
             current_rows: HashMap::new(),
             ahead_doubt: HashMap::new(),
             ahead_failed: HashMap::new(),
+            can_ask: HashMap::new(),
             autocommit: HashMap::new(),
             begun: std::collections::HashSet::new(),
             connection: Some(None),
@@ -865,6 +869,17 @@ fn is_plsql_block(text: &str) -> bool {
         Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
         _ => false,
     }
+}
+
+/// Whether a text of SQL is a CALL of a routine.
+fn is_call(text: &str) -> bool {
+    words(text).first().is_some_and(|w| w == "CALL")
+}
+
+/// Whether a text gives its host variables values back as a statement of PL/SQL does: a block, or a CALL, for which the same holds
+/// (Pro*COBOL Programmer's Guide 10.2, 6-16).
+fn gives_back(text: &str) -> bool {
+    is_plsql_block(text) || is_call(text)
 }
 
 /// Whether two names of AT are the same connection; `None` is the default one.
@@ -4117,7 +4132,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let own = match d.plsql {
             crate::Plsql::Database => false,
             crate::Plsql::Mock => is_plsql_block(text) || is_stored_ddl(text),
-            crate::Plsql::Interpreter => is_plsql_block(text) || is_stored_ddl(text) || words(text).first().is_some_and(|w| w == "CALL"),
+            crate::Plsql::Interpreter => gives_back(text) || is_stored_ddl(text),
         };
         !own && !text.contains(PART)
     }
@@ -4732,7 +4747,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
-        let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && other.is_some_and(is_plsql_block);
+        // A CALL of Pro*COBOL gives values back as a block does (10.2, 6-16, 9-22); that of OpenESQL is `calls_dynamically`.
+        let dynamic_call = s.oracle.is_some() && other.is_some_and(is_call);
+        let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && (dynamic_call || other.is_some_and(is_plsql_block));
         // CLOSE of the cursor of a stored procedure of OpenESQL gives the parameters which come back and the result: OPEN
         // (HRDBRHESQL0L of Visual COBOL 11.0) and BKDBDBESQLS017 tell of "the output host variables" that they are updated
         // "when the cursor of a call of a stored procedure is closed".
@@ -5146,9 +5163,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // A PL/SQL block of dynamic SQL Method 2 takes its host variables all in USING, and
             // assigns the output ones there too (Pro*COBOL Programmer's Guide 10.2, 9-22).
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if dynamic_block => {
-                let a = answer?;
+                // `other-sql` is for a CALL which gives nothing back, as it has no place-holders. One with a host table no database takes.
+                let has_place_holders = !s.uses.is_empty() || s.using_ansi.is_some() || s.using_oracle.is_some();
+                let by_others = dynamic_call && description.other_sql.is_some() && (!has_place_holders || s.uses.iter().any(|h| h.occurs.is_some()));
+                let a = match answer {
+                    Err(_) if by_others => return Ok(for_others()),
+                    answer => answer?,
+                };
                 if a.rows.is_some() {
-                    return wrong(format!("the answer in line {} of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
+                    let what = if dynamic_call { "CALL" } else { "a block of PL/SQL" };
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but {what} gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
                 if !a.sets.is_empty() && !self.set_by_dynamic_call(s, other.unwrap_or_default(), a)? {
                     return self.null_without_indicator(s);
@@ -5309,7 +5333,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Whether the database of `[database]` executes a statement, and not the answers of the
     /// description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the
-    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks, and CALL, of `plsql = "interpreter"`.
     fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
         let Some(d) = &self.description.database else {
             return false;
@@ -5322,8 +5346,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let block = match s.action {
             // CALL of SQL, and CREATE or DROP of stored subprograms and packages, are the
             // interpreter's when it has the blocks: with plsql = "interpreter" it keeps them.
-            SqlAction::Call => is_plsql_block(&s.text) || words(&s.text).first().is_some_and(|w| w == "CALL"),
-            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(|t| is_plsql_block(t) || is_stored_ddl(t)),
+            SqlAction::Call => gives_back(&s.text),
+            // A CALL in dynamic SQL too, but with plsql = "mock" it stays with the database of `connect`.
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => {
+                other.is_some_and(|t| is_plsql_block(t) || is_stored_ddl(t) || d.plsql == crate::Plsql::Interpreter && is_call(t))
+            }
             SqlAction::Execute => is_stored_ddl(&s.text),
             _ => false,
         };
@@ -7928,7 +7955,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// and is cut, and CALL is no block: it cuts as a query does. All measured with the client of Oracle Database Free 23.26.4
     /// (design/probes/procobol-sqlca/oci-11.txt).
     fn rounded_by_block(&self, text: &str, given: &mut [(Host<M::Place>, Option<Value>)]) {
-        if !self.oracle || words(text).first().is_some_and(|w| w == "CALL") {
+        if !self.oracle || is_call(text) {
             return;
         }
         for (h, value) in given {
