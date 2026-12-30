@@ -17,3 +17,6 @@ P12 `BINARY-LONG SIGNED` as argument for `BINARY-LONG`, and the reverse: the sam
 P13 Slice 2: `MOVE F (X)` of a group result to S9(7) COMP-3, PIC 9(6), XX/XX, PIC X and a group gives the bytes, as the same MOVE from a group item; a PIC X result still converts. The hidden item has no item to ask (`move_to`, `is_plain_group`).
 P14 Slice 2: a result with OCCURS DEPENDING ON of which only the occurrences there are were filled: refused at the MOVE (UCA081), told in the guide with a remedy which was run. A level 88 in the group: refused by name.
 - P15 `cobaltite uses` does not list BINARY-LONG items in ADD CORRESPONDING (is_number, semantics/src/uses.rs:1129; trial corr.cbl in scratch-moved/feas-1143): the same question "is this item a number"; one answer, corrected here with slice 1.
+P16 (review 1) Each caller of is_plain_group with a PIC X result, before and after: DBCS comparison, DBSPACE"MIXED" (`IF F (X) = SPACES`, result X"8140"), ZEROLENGTHFALSE, MOVE. What stops or changes is told in design and guide, each with a row.
+P17 (review 1) A group result passed to a CALL in F (slice 1b with 1d): behind INITIALIZE with a FILLER, and behind MOVE SPACES. A row each.
+P18 (review 1) The pairs of ADD CORRESPONDING in `uses` and the graph have a row, not only run, compiled and Java.

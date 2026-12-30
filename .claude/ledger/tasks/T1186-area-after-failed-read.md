@@ -6,7 +6,7 @@ state: open
 priority: high
 size: M
 estimate_h: 3.5
-depends: [T1184]
+depends: [T1184, T1197]
 claims: []
 progress: 0
 updated: 2026-12-30 13:03

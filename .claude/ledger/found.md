@@ -123,3 +123,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | MF, DISPLAY of a numeric DISPLAY item that holds spaces | we show the characters; Server Express 4.x stopped with error 163 (published run of 2008) | comp.lang.cobol 2008-05-27 | T1205 | 1 | page on error 163 first |
 | C | 2026-12-30 | GnuCOBOL, REWRITE of a record too short by OCCURS DEPENDING ON | 44 here, 00 in cobc 3.2 | measured, studies/T1070.md section 2 | T1070 | 1 | cobc leaves a mixed record |
 | C | 2026-12-30 | GnuCOBOL, two SELECTs with the alternate keys in another order | READ by the alternate key: cobc 23, ours 00 | measured (ORD.cbl, scratch-moved/T0702/rev/t) | T0702 | 1 | no row |
+| B | 2026-12-30 | run, GnuCOBOL: after `MOVE W((K ** K) + 1:1)` with K = 0 | the next ADD does ON SIZE ERROR; compiled and cobc 3.2 do not | measured | T1125 | 1 | GnuCOBOL |
+| B | 2026-12-30 | Java (MF), `COMPUTE C = E(K) + 1 / K` with a bad subscript | does ON SIZE ERROR, run and compiled stop (CHK-059) | - | T1125 | 1 | defect row |
+| C | 2026-12-30 | Java, `CALL "MB2" USING E(K)`, K = 0 | "Index -1 out of bounds" | - | T1125 | 1 | message |
