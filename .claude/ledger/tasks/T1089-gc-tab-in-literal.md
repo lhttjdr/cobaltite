@@ -33,3 +33,4 @@ VALUE "A<TAB>B" gives X"41202042" in cobc 3.2 (tab stops of 8, --tab-length); we
 A tab in a source of GC is spaces up to its stop, in literals too, by --tab-length or --tab-stops, with and without Pro*COBOL; the formatter tells the lines of the literals in which it writes spaces, for GC and MF (it changed MF literals without a word). Rows SRL-010 to 021, FML-017; guide, formatter, compatibility (en, zh, ja).
 
 ## Notes for others
+- 2026-12-30 14:14 pm: the five crates whole on 632f64092 (crates.log): green, as the unit review asked; so unit passed (ae371b27aaa2fec2b), to be recorded after the code.

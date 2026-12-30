@@ -40,4 +40,62 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/scope.rs (/home/ubuntu/t/debug/build/cobaltite-core/d9598c47cfaa30a9/out/scope-d9598c47cfaa30a9)
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
      Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/a531454e789a7e40/out/cobaltite_grammars-a531454e789a7e40)
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measur
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+     Running tests/directives.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/399e4f2ccd96625f/out/directives-399e4f2ccd96625f)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/ff7de5b55ede3e85/out/files-ff7de5b55ede3e85)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/licence.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/ea44d50990c36bb1/out/licence-ea44d50990c36bb1)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/stages.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/ce1f8b2269bd107f/out/stages-ce1f8b2269bd107f)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+     Running tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-grammars/fdc402faf17ed176/out/start-fdc402faf17ed176)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-parser/5976a6fe763a6477/out/cobaltite_parser-5976a6fe763a6477)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/bad_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-parser/815bc29ddcd8f585/out/bad_bytes-815bc29ddcd8f585)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/basis.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ee22d23cf9d91352/out/basis-ee22d23cf9d91352)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-parser/86dee9f43d6f9d7a/out/changes-86dee9f43d6f9d7a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s
+     Running tests/detect.rs (/home/ubuntu/t/debug/build/cobaltite-parser/361b050c4aa96467/out/detect-361b050c4aa96467)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/19e24e055bdb1916/out/diagrams-19e24e055bdb1916)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.62s
+     Running tests/dialects.rs (/home/ubuntu/t/debug/build/cobaltite-parser/48176d2594206d06/out/dialects-48176d2594206d06)
+test result: ok. 203 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.32s
+     Running tests/gnucobol_words.rs (/home/ubuntu/t/debug/build/cobaltite-parser/a4c959899b00474e/out/gnucobol_words-a4c959899b00474e)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/issues.rs (/home/ubuntu/t/debug/build/cobaltite-parser/3ba03fc0db583329/out/issues-3ba03fc0db583329)
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.75s
+     Running tests/messages.rs (/home/ubuntu/t/debug/build/cobaltite-parser/a0170d4484d438ac/out/messages-a0170d4484d438ac)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ddfad11770a549cc/out/micro_focus-ddfad11770a549cc)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.44s
+     Running tests/openesql.rs (/home/ubuntu/t/debug/build/cobaltite-parser/1bcea8cb8a3d666b/out/openesql-1bcea8cb8a3d666b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/plsql.rs (/home/ubuntu/t/debug/build/cobaltite-parser/eea2a37aaddfed83/out/plsql-eea2a37aaddfed83)
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+     Running tests/preprocessing.rs (/home/ubuntu/t/debug/build/cobaltite-parser/ebd7fe1a3b54770f/out/preprocessing-ebd7fe1a3b54770f)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+     Running tests/reserved.rs (/home/ubuntu/t/debug/build/cobaltite-parser/8cef097396aa6c03/out/reserved-8cef097396aa6c03)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/source_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-parser/db571eac2d502e02/out/source_bytes-db571eac2d502e02)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+     Running tests/speed.rs (/home/ubuntu/t/debug/build/cobaltite-parser/be1a17be9271344a/out/speed-be1a17be9271344a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+     Running tests/sql_insert.rs (/home/ubuntu/t/debug/build/cobaltite-parser/b108d64ba57516af/out/sql_insert-b108d64ba57516af)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/sql_syntax.rs (/home/ubuntu/t/debug/build/cobaltite-parser/3041bae842189dff/out/sql_syntax-3041bae842189dff)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+     Running tests/sql_update.rs (/home/ubuntu/t/debug/build/cobaltite-parser/8822a15695ce23a3/out/sql_update-8822a15695ce23a3)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests/two_codes.rs (/home/ubuntu/t/debug/build/cobaltite-parser/05a36938fbf9ff94/out/two_codes-05a36938fbf9ff94)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+pool-run: sccache: Compile requests 135 Cache hits 59 Cache misses 2 Non-cacheable calls 70 

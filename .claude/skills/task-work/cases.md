@@ -484,3 +484,6 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1197, reader: the table of keystrokes of the terminal has no dialect: a key changed for one dialect changes for all.
 - 2026-12-30 T1205, claim: a point is corrected at every row of its kind, not at the row the review names: list them all in the reply.
 - 2026-12-30 T1182, refusal: a point stops only where the readings differ: for each point the programs whose result every reading gives go on, with a row.
+- 2026-12-30 T0048, reader: a place taken out of a list of `undefined.rs` (`call_forgotten`, `end_uses`): Java also takes from that list which loop variables are fields (`looks.rs`, `read_by_looks`). Try the place with a subscript which PERFORM VARYING counts.
+- 2026-12-30 T0048, valid: a rule ruled out for run ("worked out through all programs") and kept for Java: run the program which was the reason against it in Java too, and a chain which passes another item.
+- 2026-12-30 T1145, reader: a copy BY CONTENT of a part has the size of the whole item, not only where an item tells the length: `A (2:3)`, `A (4:)`, `A (N:)`, `A (2:N)`, `E (2) (1:2)`, each a row where the length of an argument counts; and try the remedy of a refusal in the same phrase (BY CONTENT) as the refused program.

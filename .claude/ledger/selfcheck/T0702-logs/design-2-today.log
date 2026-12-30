@@ -50,3 +50,4 @@ A.cbl:17:35: not supported when compiling: programs which are compiled with diff
 mixi A=ibm compiled: /bin/bash: line 7: ./prog: No such file or directory|
 mixi A=ibm java: A 00|B 9A|A 00|001aaa|002old|
 mixi A=iso:1985 compiled: A 00|B 00|B 00|A 00|001aaa|002old|
+mixi A=iso:1985 java: A 00|B 9A|A 00|001aaa|002old|

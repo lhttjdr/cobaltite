@@ -752,3 +752,5 @@ batch	task	first review	cause of each return
 303	T0702	return	design: a page`s neighbour sentence; an order of two OPENs not tried
 302	T0948	return	design round 2: receivers of the new step not all named
 301	T1177	pass	fourth review
+302	T0048	return	design: Java`s own readers of a list not tried
+302	T1145	return	design: a length taken from the copy, not from the sender
