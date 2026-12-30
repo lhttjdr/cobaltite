@@ -2,17 +2,17 @@
 id: T1190
 title: "Pro*COBOL: what the precompiler reads of a host variable's entry"
 short: "Pro*COBOL：宿主变量条目里 REPLACE、JUSTIFIED 误收"
-state: running
+state: blocked
 priority: medium
 size: S
 estimate_h: 1.5
 depends: [T1176]
-claims: []
+claims: [crates/cobaltite-semantics/src/pro_cobol.rs]
 branch: t1190-host
-worktree: ../koopa-rs-t1193-forms
+worktree: ../koopa-rs-t1190-host
 batch: 304
 progress: 30
-updated: 2026-12-30 20:21
+updated: 2026-12-30 20:25
 ---
 
 ## Brief
@@ -25,6 +25,22 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 19:26 feasibility-checker: design handed in, t1193-forms 8ad963b91; self-check whole, local docs tests green. Not run: golden full, any build of the rule.
 - 2026-12-30 20:06 feasibility-checker: review 1 answered, 4ff2227fe: a remedy for each direction and value, run in MF, IBM, GC and Java; matrix from the log.
 - 2026-12-30 20:21 feasibility-checker: R10 and B1 to B3 answered, 1881e2ee3: the indicator of the program stays and none is added; what is only read takes PIC X; each remedy run beside the item itself.
+- 2026-12-30 20:22 procobol engineer: code begun in t1190-host.
+- 2026-12-30 20:25 procobol engineer: stopped before any product code, nothing changed in t1190-host. Two rules of the design are wrong or open in the code: "Design gaps" below. Evidence: selfcheck/T1190-logs/code-stop.log.
+
+## Design gaps (found on coding, back to the design)
+
+- **G1, wrong rule: a cursor escapes.** The page (line 121) leaves out each name in a statement of `is_declaration`. `DECLARATIONS` (pro_cobol.rs:453) has `declareCursorStatement`, whose query holds host variables. With 11.2, `DECLARE C CURSOR FOR SELECT ... WHERE ENAME = :A` with A JUSTIFIED would go on: OPEN sends A and does not name it. PCB-00214 says "used in a SQL statement", and PHV-434 and the guide ("for a cursor before its OPEN") take it as refused. No row has A itself in the query of a cursor; the matrix has only the remedy (258 to 260).
+  - Proposal: leave out only a name below `varStatement` or `arraylenStatement`, not `is_declaration`. PHV-432 also gets ARRAYLEN alone. PHV-424 gets the query of a cursor.
+- **G2, open: a group of a type.** `01 T TYPEDEF. 05 A PIC X(5) JUST.`, `01 G USAGE T.`, `:G` and `:G.A`. The items in G are copies with the same node as those of T (`DataItem::copy_of`, semantics lib.rs:532; build.rs `copy`), so their "own entry" has the clause and the rule refuses them. The page says that an item of a type is not refused. PHV-426 has only an elementary type. SAME AS goes the same way and is not named.
+  - Proposal: the clause counts only with `copy_of` empty; a group of a type and SAME AS go into PHV-426.
+- **To settle in the same pass:** the whole message for an item in a group (the page has only its beginning and "the group is what gets the other item"); `:G` with N from a copybook and A with JUST: one message or two, as line 131 speaks of the entry of A only.
+- B4 and B5 are not in the page or the guide yet: they stay with the code.
+- No pool commands are written: there are no tests yet to name.
+
+## Notes for others
+
+Files which T1190 will change and koopa-rs-t1194-sql changes too: design/procobol-host-variables.md, docs/evidence/sql.md, and in en, zh and ja docs/using/input/sqlca.md and docs/dialects/compatibility/README.md. No product source is shared: T1190 is in semantics/src/pro_cobol.rs and lib.rs, which that worktree does not change.
 
 ## Affected
 
@@ -35,3 +51,5 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 20:12 → 2026-12-30 20:21 feasibility-checker
+- 2026-12-30 20:22 → 2026-12-30 20:25 procobol engineer (code, stopped at the design)
+- 2026-12-30 20:26 PM, decided: G1 as proposed (only varStatement and arraylenStatement are exempt; rows PHV-424, 432). G2 as proposed (the clause counts only where copy_of is empty; typed groups and SAME AS in PHV-426). The message names the item as its entry has it, with the group behind OF, and the statement; one message for each entry, so two for a group with one item from a copybook and one with JUST. The code goes on meanwhile.
