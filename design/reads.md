@@ -21,7 +21,8 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 | `apps/cobaltite-cli/tests/reads.rs` | The programs, and the checks of the lists |
 | `apps/cobaltite-cli/tests/flow/mod.rs` | The comparison, the same as for a run |
 | `apps/cobaltite-cli/tests/flow/known.tsv` | The known defects, one list for this test and for the runs |
-| `apps/cobaltite-cli/tests/reads/any.tsv` | The parts of statements for which `access` has no answer |
+| `apps/cobaltite-cli/tests/reads/any.tsv` | The parts of statements for which `access` has no answer, in the programs of this test |
+| `forms.rs` and the folder `forms` in `crates/cobaltite-semantics/tests` | Each place of a name in the grammar, with a statement or as open ([below](#each-place-of-a-name-in-the-grammar)) |
 | `apps/cobaltite-cli/tests/reads/not-lowered.tsv` | The programs which are refused before they are lowered, with a part of the message |
 
 ## Data
@@ -49,7 +50,7 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 ## Decisions
 
 - **One list of defects.** A line of `known.tsv` with `reads` in a ninth column is only seen here, and its program has to show it here. The others have to be shown by a run and cover what is found here too, as it is the same defect.
-- **A line which is not needed fails**, in each of the three lists.
+- **A line which is not needed fails**, in each of the three lists. `known.tsv` has no line for what is behind a table with DEPENDING ON. That of SORT and MERGE for the item of RECORD VARYING has `write` as what the graph has, as the lowered program looks at the item and the page disregards it. That of RETURNING stays: the read at GOBACK is told by `PASSES`, which the graph of one source does not have.
 - **A finding has the edge `use`** where the graph has nothing and the lowered program does not tell the direction. A line for a read or a write covers it.
 - **`any` is a finding** where the lowered program knows the direction: `any` says that the graph does not.
 - **A kind of statement without an answer is found by its name in the grammar**, not by a list of kinds which someone keeps: a new statement falls to `undecided` with the first program which has it.
@@ -60,6 +61,56 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 - **A special register** is asked for as in [flow-trace.md](flow-trace.md#decisions).
 - **What is right although the edge is missing**: only the rule `index-name` of [flow-trace.md](flow-trace.md#what-is-right-although-the-edge-is-missing). The others need a fact of a run, so reports and arguments of FUNCTION LENGTH stay lines of `known.tsv`. An argument of a CALL which the graph lost is found here also where the called program does not touch it.
 - **Options from the command, not from the test**: the programs are lowered as `run` does it, with their directives, rules and copybooks.
+
+## Each place of a name in the grammar
+
+**The test above sees a statement only if a program of the tests has it and is lowered.** A second test closes the kind: it goes through the grammar. `forms.rs` in `crates/cobaltite-semantics/tests` does it on the model, without lowering, for every dialect.
+
+| File in the folder `forms` | Columns |
+| --- | --- |
+| `forms.tsv` | dialect with options, items of its own, statement, uses expected (as in `expected.tsv` of the graph cases), reason of each `any`, page |
+| `open-places.tsv` | place, dialects, why it has no line yet |
+| `names.tsv` | each rule whose body is `justAName`: `item` or why it is none (a file, an index of a class, a word) |
+
+**A place** is a key of three parts: the innermost named rule or tag around the name, the last word before the name in it, and the kind of the name: `identifier`, `identifier_format2`, `qualifiedDataName`, `dataName`, `integer`, `operand`, `arithmeticExpression`, `condition`, or a rule which `names.tsv` has as an item. `waitStatement RETURNING identifier` is one, `retryPhrase FOR identifier` another.
+
+- *From the grammar*: `cobaltite_kg::parse_grammar` reads `Cobol.kg` to a `GrammarDef`. The walk starts at the alternatives of `statement`, goes through `Expr`, and into each rule which a `Ref` names. A private or hiding rule and a `Helper` are part of the rule around them; a public rule, `Tagged`, `As` and `Tree` begin a new one. The last word is a set, as alternatives and optional parts leave several, and a repetition is walked a second time with the words which its end leaves (`COMPUTE A ROUNDED B`). A tag reaches to the end of its alternative. `Not`, `At` and `SkipTo` are not walked. It ends at `statement`, at the kinds of names and at literals. The match over `Expr` has no `_`.
+- *From a tree*: the same key, from the parents of a name and the tokens before it. What is inside of a condition, an expression or an operand belongs to that one name.
+- Left out: the statements of `compiler...`, `selectStatement`, `specialNameStatement`, and the grammars SQL and CICS, whose names `embedded.rs` and `cics_options.tsv` have.
+
+**The checks** (RDS-012 to 019):
+
+1. Each line of `forms.tsv` is parsed in a program with the items which it needs, without an error of the parser. Its uses are those of the line, exactly.
+2. A use `any` has a reason in the line. There is none otherwise.
+3. Each place of the grammar is in a tree of a line, or in `open-places.tsv`. Else the test prints the key and the line of the grammar.
+4. A place in `open-places.tsv` which a line shows, or which the grammar no longer has, fails.
+5. Each key of a tree is in the list from the grammar. So the two ways to make a key cannot drift apart.
+
+There are about 740 places. The first `forms.tsv` has 311 statements of all dialects, which show about 180 of the places. The others stand in `open-places.tsv`, by the test, with "not looked at". **None of these is open**: the statements of Micro Focus and IBM which `cobaltite run` executes, SORT and MERGE of any dialect. A place which leaves the list needs its line; `tools/dev/precheck.sh` refuses a list which grew, as for `design/open-forms`.
+
+`any.tsv` stays the list for the programs of `reads.rs` (RDS-005); its four parts have a line with the same reason in `forms.tsv`.
+
+### The arms of `decided`
+
+| Statement | Place | Access | Row |
+| --- | --- | --- | --- |
+| OPEN, READ, WRITE, REWRITE, DELETE | `retryPhrase` | `Read` | DFL-1012 |
+| CHAIN | USING, by reference and by content: "moves the value" | `Read` | DFL-1013 |
+| ON | the three numbers | `Read` | DFL-1013 |
+| WAIT | the pointer | `Read` | DFL-1014 |
+| WAIT | RETURNING, STATUS | `Write`, which may keep | DFL-1014 |
+| OPEN of a synchronization item | the item | `Write` | DFL-1016 |
+| TRY | CATCH | `Write`, which may keep | DFL-1017 |
+| RAISE, SYNC | the object | `Read` | DFL-1017 |
+| CREATE; RESET | the collection | `Write`; `Update` | DFL-1018 |
+| WRITE | KEY IS | `Read` | DFL-1019 |
+| SET LENGTH OF, SET SIZE OF | the item; what is after TO and BY | `Update`; `Read` | DFL-1020 |
+| XML GENERATE, XML PARSE | ENCODING | `Read` | DFL-1024 |
+| SERVICE RELOAD, DISPLAY MESSAGE BOX, SORT of a table with USING | | `Any`, with the reason of DFL-1025 | DFL-1025 |
+
+- `Finder::may_keep` gets WAIT and CATCH: only a success, or an exception, gives the value.
+- SET LENGTH stands before `measures`, which has `Length` for every name after LENGTH OF. The item is the one directly in `setTarget`.
+- The arms `acceptStatement _`, `addStatement ... _` and `startStatement _` stay: `forms.tsv` has a line for each place which falls into them.
 
 ## Known limits
 

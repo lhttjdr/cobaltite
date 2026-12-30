@@ -6,7 +6,8 @@ Cases: [cases/returning-item-flow.tsv](cases/returning-item-flow.tsv). What a us
 
 It tells what a CALL and the program which it calls do with the item after RETURNING or GIVING of the CALL: whether a value given before the CALL is used, whether the CALL gives one, and which item of the called program it is.
 
-- Micro Focus only (`Settings::passes_returning`). In every other dialect the item is only given a value.
+- What `check` and `lint` say of it is for Micro Focus only (`Settings::passes_returning`). In every other dialect the item is only given a value; in RM/COBOL it is one more argument.
+- Which items `PASSES` joins is told for every dialect ([below](#passes-by-dialect)).
 - It executes nothing. How the item is passed at run time is in `cobaltite-ir`.
 - The rule for one storage at several places of a CALL holds for every dialect and for USING too.
 
@@ -39,7 +40,50 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 3. The linker finds the programs of each CALL, by the rules of nested programs first, and repeats the effects until none changes.
 4. For each CALL and each entry `agrees` decides whether it is known what the two do with their items. If not, the arguments are not compared and the effect is unknown.
 5. A `Pending` remark is told if all its conditions hold. Of one item the first one that holds is told.
-6. The graph joins the two items, each way, if both have RETURNING and one convention.
+6. The graph joins the two items by the way of the dialect ([below](#passes-by-dialect)), or tells `parameter`.
+
+## PASSES by dialect
+
+**One question, `Rules::result_of_call()` in `cobaltite-rules/src/lib.rs`, says how the item comes back.** It goes by the dialect of the source, as `source_is_of_micro_focus`: `stands_in_for`, else `read_as`, else `syntax`, up to the colon. The rules do not tell it: a source of ACUCOBOL-GT or ILE COBOL can have those of Micro Focus, and `passes_returning` is true for it. It is matched without `_`, so that a new dialect has to be decided.
+
+| `ResultOfCall` | Dialect | `PASSES` with `order` 0 and `passing` `returning` | The header has no such item | Page |
+| --- | --- | --- | --- | --- |
+| `Storage` | MF | both ways, if both have one call convention | nothing told: the item gets the system area | HRLHLHDPF602, HRLHLHPDF804 (VC 11.0 ja) |
+| `Argument` | RM | both ways | nothing told: the phrase "is ignored" | RM/COBOL Language Reference 12, pp. 189, 190, 283 |
+| `Back` | IBM, ILE, FUJITSU, HITACHI, ISO from 2002 on | from the item of the header to that of the CALL, with `back` | `parameter`: the header "must specify" it | Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323; ILE COBOL Reference 6.1, pp. 241, 242, 322, 323; B1WD-3304-05ENZ0, p. 64; 3021-3-605-50, pp. 324, 326 of the PDF; ISO/IEC FCD 1989:20xx (2010), p. 419 |
+| `Unknown` | GC, ACU, TANDEM, ISO:1985 and what else there is | none | `parameter` | none tells what comes back between two programs. ACUCOBOL-GT moves RETURN-CODE to the item (Reference Manual 8.1.3, p. 6-116) |
+
+**What the two sides give.**
+
+- `Header::gives` and `Entry::gives`: the name after RETURNING or GIVING of the header, or of the ENTRY, in every dialect. `returned` stays what it is, for Micro Focus. `result_name` of `headers` has the name already.
+- The summary of a program has `results` (`storage`, `argument`, `back`, `unknown`), and each entry `result`, the id of that item, if it is a record of level 01 or 77 of the LINKAGE SECTION of this program. `returning` (with `first`) stays for Micro Focus.
+- The CALL has `returning` or `result` as before. A CALL without the phrase, with ADDRESS OF there, or of CICS has neither, and nothing of this is asked.
+
+**The links**, for a CALL which has the item and each entry which it can go to, in this order:
+
+1. `returns_elsewhere` of the entry: `parameter`, as before.
+2. The ways of the two programs differ: `parameter`.
+3. `storage`: both have `returning` with one `first`: both ways. The header has no item and both have the standard convention: nothing. Else `parameter`: two conventions, 1024 with the phrase on one side only, an ENTRY with it, a convention which cannot be executed.
+4. `argument`: the entry has `result`: both ways; else nothing.
+5. `back`: the entry is no ENTRY statement and has `result`: one edge; else `parameter`.
+6. `unknown`: `parameter`.
+
+The format of the graph is 28: the summaries have new fields, and a base without them would lose these edges. `parameter` is told once for a statement, also if only one of several programs asks for it. `PASSES` is made anew from all summaries in each run, so a layer above a base has what a new base has.
+
+**`GIVING Q` alone in a header is never a list of parameters.** The grammar reads it as `using`. `is_giving` in `headers` asks for the word alone, in each dialect, and no longer for `is_passed`; `returns_unknown` is true for it too outside of Micro Focus, as for RETURNING. So `check` counts no parameter, and does not compare Q with the first argument.
+
+**Who read these before, and what changes for each:**
+
+| Reader | Change |
+| --- | --- |
+| `check`, `lint`, language server: `calls.rs` (`compare`), `agrees` | RIF-066, 067: the false "uses 4 bytes of Q" goes, CAL002 comes, for GIVING alone outside of Micro Focus. Nothing for RETURNING |
+| `calls::parameters`, asked by `again.rs` | takes the item of `gives` in every dialect: its storage is new in each call |
+| `is_called` in `again.rs` | asks `gives` instead of `returned` (RIF-075) |
+| `gives_item` in `return_code.rs` | not with the way `argument`: the register of RM/COBOL is given back as always (RIF-076) |
+| `declared` in `uses.rs` | takes the name of `gives` too, so the name in the header is no use of its own |
+| `prototypes.rs`, `dataflow.rs`, `cobaltite-ir`, run, compiled programs, Java | none: they ask the tree or have code of their own |
+
+`USES` of the CALL stays: `update` for Micro Focus and RM/COBOL, else `write`. With the rules of Micro Focus standing in for another dialect it is `update` too, which is one read too much.
 
 ## Decisions
 
@@ -58,6 +102,7 @@ None: this area reports. A convention which cannot be executed is refused where 
 
 ## Known limits
 
-- The item after RETURNING of INVOKE is taken as only written: not yet, as methods are not linked to their INVOKE.
+- The item after RETURNING of INVOKE is taken as only written: not yet, as methods are not linked to their INVOKE. No `PASSES` joins it (RIF-078).
+- GOBACK has no `USES` of the item of the header: `PASSES` starts at that item (RIF-074).
 - One item at several places of a CALL, of which the program gives any a value: no remark, also where the item is read first (RIF-039). Places which share only a record (`T(1)` and `T(2)`, a group and one of its fields) count as one storage too, so a remark on the other bytes is not given.
 - Two programs of one name: it is not known which is called, so no remark is given.
