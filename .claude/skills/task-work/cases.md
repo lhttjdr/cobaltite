@@ -510,3 +510,5 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T0739, reader: places by order: read where the list is built, for the statement and for the cursor.
 - 2026-12-30 T1215, valid: a new look at run time in Java can itself be refused in the translation: try each kind of item where the called program never uses it, as nothing was translated there before.
 - 2026-12-30 T1196, size: a correction after a return which needs a rewrite of its own is cut off as a task; the correct rest passes.
+- 2026-12-30 T1125, reader: a table "what an earlier operand moves" has a column for WHICH operand moves it, each one the statement stores (POINTER, COUNT IN, the status), in the order in which the code stores them; and measure that order with cobc.
+- 2026-12-30 T1125, claim: "keeps the check of today, so never a wrong result": also try the program where today's check finds the place and the statement moves it afterwards.
