@@ -5,11 +5,3 @@ CALLS-1740d ibm iso:1985 compiled (255, '   1792\x00\x00cdefgh\n  -1025ÿÿcdefg
 CALLS-1741a ibm gc compiled (17, '  30481\x01\x00cdefgh\n', '')
 CALLS-1741b ibm iso:1985 compiled (17, '  30481\x01\x00cdefgh\n', '')
 CALLS-1741c ibm mf compiled yes
-CALLS-1742a gc ibm compiled yes
-CALLS-1742b ibm gc compiled yes
-CALLS-1746a mf gc compiled yes
-CALLS-1746b mf ibm compiled yes
-CALLS-1749a gc mf compiled (0, 'in A\n      0abcdefgh\n', '')
-CALLS-1749b gc ibm compiled (0, 'in A\n      0abcdefgh\n', '')
-CALLS-1749c gc mf compiled (0, 'in A\n      0abcdefgh\n', '')
-CALLS-1749d gc ibm compiled (0, 'in A\n      0abcdefgh\n', '')

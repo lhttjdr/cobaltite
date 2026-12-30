@@ -892,3 +892,5 @@ batch	task	first review	cause of each return
 304	T1188	pass	design round 1
 304	T1227	return	design round 1: decision of the PM stops programs which run right; Affected missing
 304	T1190	return	design round 1: the remedy not run with NULL and empty text; cells claimed without a log
+304	T1193	pass	design round 1
+304	T1195	return	design round 1: a default taken from one page where three others say otherwise; forms which stop not in the guide

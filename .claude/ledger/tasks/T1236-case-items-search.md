@@ -61,3 +61,4 @@ Page `design/names-in-items.md`, rows CALLS-1600 to 1645, GRF-137 to 141. Produc
 
 - 2026-12-30 19:28 FORMAT of the graph (crates/cobaltite-graph/src/lib.rs:36) goes from 27 to 28 with slice 1, the one number of batch 304 (T1187, T1191, T1268 write the same).
 - 2026-12-30 19:28 T1191 (koopa-rs-t1191-index) and slice 1 both change `Local` and `within` in crates/cobaltite-semantics/src/calls.rs. T1191 adds `Local::found`, one entry for each name; with "sub" and "SUB" in one item a name (key) can have two targets (CALLS-1635). Who merges: `found` must not lose the second one. Slice 0 touches none of T1191's lines.
+- 2026-12-30 19:32 Row ids twice in batch 304: CALLS-1650 to 1653 are given to T1236 (row-ids.md:199, in the passed design) and to T1193 (row-ids.md:207, commit 8ad963b91 of t1193-forms). design_cases will refuse the merged table. The PM decides who gets new ids; until then T1236 keeps them.

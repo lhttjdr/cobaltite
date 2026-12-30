@@ -578,3 +578,5 @@ Every line comes from a review return. Go through the common part and the part o
 - A condition by a value of a rule (`ByValue::Integers`): which rule files take it by `extends`? Each such dialect is a row. (T1227, T1188, 2026-12-30)
 - 2026-12-30 T1190, refusal: a remedy which moves the text of a VARYING item by its length: try it with NULL, an empty text, no row, and a NULL after a row with text; and is it also the remedy of an item which is SENT?
 - 2026-12-30 T1187, question: each row of the table is run against the rule as a model before the hand-over: the own row DFL-997 refuted the rule after three rounds of review.
+- The default of a directive on its page: does the list of the default DIALECT set it to another value, and what does the page of the statement in the same product say? A default taken from one page alone is no reason to change results. (T1195, 2026-12-30)
+- A list "these programs stop now" is made by running every form of every entry, with and without NO, at two releases, not from the trials at hand. (T1195, 2026-12-30)
