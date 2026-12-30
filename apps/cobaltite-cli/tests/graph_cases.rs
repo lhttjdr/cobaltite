@@ -1418,3 +1418,127 @@ fn reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlh
         assert!(writes_a_file(&graph, &generates[n]), "{n}");
     }
 }
+
+/// The graph of one source `src/m.cbl` in fixed or free format with these settings of `[source]`, and the copybooks in `copy`.
+fn graph_with(name: &str, settings: &str, source: &str, copybooks: &[(&str, &str)]) -> Vec<serde_json::Value> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-with-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\n{settings}\n[copybooks]\npaths = [\"copy\"]\n")).unwrap();
+    std::fs::write(root.join("src/m.cbl"), source).unwrap();
+    copybooks.iter().for_each(|(file, text)| std::fs::write(root.join("copy").join(file), text).unwrap());
+    let graph = graph_of(&root, name);
+    let _ = std::fs::remove_dir_all(&root);
+    graph
+}
+
+/// How a statement uses an item: the accesses of the edges with `implicit`, and those without.
+fn implicit_and_told(graph: &[serde_json::Value], statement: &str, item: &str) -> (Vec<String>, Vec<String>) {
+    let of = |is: bool| graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == statement && v["end"]["id"] == item && (v["properties"]["implicit"] == true) == is).map(|v| id_of(&v["properties"]["access"])).collect();
+    (of(true), of(false))
+}
+
+/// DFL-960, DFL-961: a host variable behind a table with DEPENDING ON. With ODOSLIDE its place depends on the number of occurrences (HRLHLHPDF40F), so
+/// the SELECT reads that, and so does LOB COPY, which reads its amount (Pro*COBOL Programmer's Guide 26, 13.4.4); without it nothing is read.
+#[test]
+fn host_variables_behind_a_variable_table_hrlhlhpdf40f_13_4_4() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    let files = |id: &str| {
+        let case = rows.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap();
+        let text = |name: &str| case["files"][name].as_array().map(|l| l.iter().map(|l| format!("{}\n", l.as_str().unwrap())).collect::<String>());
+        (text("a.cbl").unwrap(), text("TPART.cpy").unwrap_or_default())
+    };
+    let sql = "sql = \"oracle\"\n";
+    let read = vec!["read".to_string()];
+    for (id, slides) in [("PHC-123a", true), ("PHC-123b", true), ("PHC-123c", true), ("PHC-124a", false), ("PHC-124b", false), ("PHC-124c", false)] {
+        let (source, part) = files(id);
+        let graph = graph_with(id, sql, &source, &[("TPART.cpy", &part)]);
+        let [moves, selects] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+        assert_eq!((moves.len(), selects.len()), (3, 1), "{id}: {moves:?} {selects:?}");
+        assert_eq!(uses_of(&graph, &selects[0], "data:A/G.TAIL"), ["write"], "{id}");
+        let expected = if slides { (read.clone(), vec![]) } else { (vec![], vec![]) };
+        assert_eq!(implicit_and_told(&graph, &selects[0], "data:A/G.N"), expected, "{id}");
+        let writers = writers_of(&graph, &selects[0], "data:A/G.N");
+        assert!(writers.contains(&moves[1]) == slides && !writers.contains(&moves[2]), "{id}: {writers:?}");
+    }
+    let source = "$SET ODOSLIDE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. LO.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 A-CLOB SQL-CLOB.\n01 B-CLOB SQL-CLOB.\n01 G.\n05 N PIC 9.\n05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.\n05 AMT PIC S9(9) COMP.\nPROCEDURE DIVISION.\nMOVE 2 TO N\nMOVE 3 TO AMT\nEXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB END-EXEC\nGOBACK.\n";
+    let graph = graph_with("lob-copy-slides", &format!("format = \"free\"\n{sql}"), source, &[]);
+    let [moves, copies] = ["MOVE", "EXEC SQL"].map(|v| with_verb(&graph, v));
+    assert_eq!((moves.len(), copies.len()), (2, 1));
+    assert_eq!(implicit_and_told(&graph, &copies[0], "data:LO/G.AMT"), (vec![], read.clone()));
+    assert_eq!(implicit_and_told(&graph, &copies[0], "data:LO/G.N"), (read, vec![]));
+    assert!(writers_of(&graph, &copies[0], "data:LO/G.N").contains(&moves[0]));
+    assert!(!graph.iter().any(|v| v["id"].as_str().is_some_and(|id| id.starts_with("copybook:?"))), "LOB COPY is no COPY statement");
+}
+
+/// DFL-962: a copybook with a table and an item behind it is copied twice: with ODOSLIDE the MOVE from one TAIL to the other reads the number of each
+/// record, and each comes from the MOVE to that one alone (HRLHLHPDF40F); without ODOSLIDE none is read.
+#[test]
+fn two_copies_of_a_variable_table_hrlhlhpdf40f() {
+    let table = include_str!("data_cases.txt");
+    for (case, slides) in [("DAT-900", true), ("DAT-901", false)] {
+        let graph = graph_of_case(table, case);
+        let moves = with_verb(&graph, "MOVE");
+        assert_eq!(moves.len(), 4, "{case}: {moves:?}");
+        for (item, from) in [("data:M/A-REC.A-N", &moves[0]), ("data:M/B-REC.B-N", &moves[1])] {
+            let expected = if slides { vec!["read".to_string()] } else { vec![] };
+            assert_eq!(implicit_and_told(&graph, &moves[3], item), (expected, vec![]), "{case} {item}");
+            assert_eq!(writers_of(&graph, &moves[3], item), if slides { set_of(from) } else { BTreeSet::new() }, "{case} {item}");
+        }
+    }
+}
+
+/// A program M which calls the recursive program AGAIN with the item F, whose first run has the statements `first` and whose second one `second`.
+/// AGAIN has a LOCAL-STORAGE item, as Micro Focus refuses its second call else.
+fn again(items: &str, length: usize, first: &str, second: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 F PIC X({length}).\nPROCEDURE DIVISION.\nCALL \"AGAIN\" USING F\nGOBACK.\nEND PROGRAM M.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. AGAIN RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 D PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 LO PIC X.\nLINKAGE SECTION.\n01 GIVEN PIC X({length}).\n\
+         PROCEDURE DIVISION USING GIVEN.\nADD 1 TO D\nIF D = 1\n{first}ELSE\n{second}END-IF\nGOBACK.\nEND PROGRAM AGAIN.\n"
+    )
+}
+
+/// DFL-965: a program gives itself its own item, and the second run accepts the parameter from the screen: the value of the item is shown
+/// (HRLHLHPDF801), but not with SECURE (HRLHLHPDF50Q). That the two names are one storage is for the run alone: the CALL keeps `alias`.
+#[test]
+fn an_own_item_which_the_second_run_accepts_hrlhlhpdf801_hrlhlhpdf50q() {
+    for (options, is_shown) in [("", true), ("WITH SECURE", false), ("WITH UPDATE", true)] {
+        let source = again("01 KEPT PIC X(8).\n", 8, "MOVE \"Tokyo\" TO KEPT\nCALL \"AGAIN\" USING KEPT\n", &format!("ACCEPT GIVEN AT 0101 {options}\n"));
+        let folder = std::env::temp_dir().join(format!("cobaltite-accept-again-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("m.cbl"), &source).unwrap();
+        for command in ["check", "lint"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "free", "--dialect", "MF", "m.cbl"]).current_dir(&folder).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert_eq!(text.contains("KEPT is given a value, but it is never used [DAT001]"), !is_shown, "{command} {options}: {text}");
+        }
+        let _ = std::fs::remove_dir_all(&folder);
+        let graph = graph_with("accept-again", "format = \"free\"\n", &source, &[]);
+        let of_again = |verb: &str| with_verb(&graph, verb).into_iter().filter(|s| s.starts_with("statement:AGAIN/")).collect::<Vec<_>>();
+        let ([accept], [call]) = (&of_again("ACCEPT")[..], &of_again("CALL")[..]) else { panic!("{options}: {graph:?}") };
+        let (implicit, told) = implicit_and_told(&graph, accept, "data:AGAIN/GIVEN");
+        // `update` is both.
+        let all: BTreeSet<&str> = implicit.iter().chain(&told).flat_map(|a| if a == "update" { vec!["read", "write"] } else { vec![a.as_str()] }).collect();
+        assert_eq!(all, if is_shown { BTreeSet::from(["read", "write"]) } else { BTreeSet::from(["write"]) }, "{options}");
+        assert!(!options.is_empty() || implicit == ["read"] && told == ["write"], "{implicit:?} {told:?}");
+        let call = graph.iter().find(|v| v["id"] == *call).unwrap();
+        assert!(call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "alias")), "{options}: {call}");
+    }
+}
+
+/// DFL-966: an item behind a table with DEPENDING ON, which shares storage with the parameter. With ODOSLIDE the second MOVE to it reads the number of
+/// occurrences, which the MOVE before it gives (HRLHLHPDF40F); without it none.
+#[test]
+fn a_shared_item_behind_a_variable_table_hrlhlhpdf40f() {
+    let items = "01 KEPT.\n05 N PIC 9.\n05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.\n05 TAIL PIC X(3).\n";
+    let source = again(items, 12, "MOVE \"8abcdefghXYZ\" TO KEPT\nCALL \"AGAIN\" USING KEPT\nDISPLAY KEPT\nMOVE 0 TO D\n", "MOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\nMOVE 1 TO N\nMOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\n");
+    for (directive, slides) in [("$SET ODOSLIDE\n", true), ("", false)] {
+        let graph = graph_with("shared-behind-table", "format = \"free\"\n", &format!("{directive}{source}"), &[]);
+        let moves: Vec<String> = with_verb(&graph, "MOVE").into_iter().filter(|s| s.starts_with("statement:AGAIN/")).collect();
+        let [_, _, _, number, last] = &moves[..] else { panic!("{moves:?}") };
+        assert_eq!(uses_of(&graph, last, "data:AGAIN/KEPT.TAIL"), ["write"], "{directive}");
+        assert_eq!(implicit_and_told(&graph, last, "data:AGAIN/KEPT.N"), (if slides { vec!["read".to_string()] } else { vec![] }, vec![]), "{directive}");
+        assert_eq!(writers_of(&graph, last, "data:AGAIN/KEPT.N").contains(number), slides, "{directive}");
+    }
+}

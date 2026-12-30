@@ -25339,5 +25339,865 @@
   "shows": [
    "world"
   ]
+ },
+ {
+  "id": "PHC-120a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           IF AMT = 0",
+    "           COPY STEP REPLACING ==ACTION== BY",
+    "           ==EXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC==.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "STEP.cpy": [
+    "           ACTION.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ]
+  },
+  "told": "EXEC SQL written by the COPY at ",
+  "also": [
+   "a.cbl: line 11, which Pro*COBOL does not read"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-120b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           IF AMT = 0",
+    "           COPY LOBS REPLACING ==:T:== BY ==A==.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "LOBS.cpy": [
+    "           EXEC SQL LOB COPY :AMT FROM ::T:-CLOB TO :B-CLOB",
+    "           END-EXEC.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ]
+  },
+  "told": "EXEC SQL in a copybook of COPY, which Pro*COBOL does not read",
+  "also": [
+   "LOBS.cpy: line 1"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-121a",
+  "page": "Pro*COBOL Programmer's Guide 26, 13.4.4; GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           IF AMT = 0",
+    "           EXEC SQL INCLUDE LOBM.cpy END-EXEC.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "LOBM.cpy": [
+    "           EXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    ""
+   ]
+  },
+  "shows": [
+   "SHOWN",
+   "END"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period",
+   "does not read",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-121b",
+  "page": "Pro*COBOL Programmer's Guide 26, 13.4.4; GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AMOUNT-X== BY ==AMT==.",
+    "           IF AMT = 0",
+    "           EXEC SQL LOB COPY :AMOUNT-X FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC",
+    "           END-IF",
+    "           REPLACE OFF.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    ""
+   ]
+  },
+  "shows": [
+   "SHOWN",
+   "END"
+  ],
+  "told": "USR013",
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-121c",
+  "page": "Pro*COBOL Programmer's Guide 26, 13.4.4; GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==DUPL== BY ==COPY==.",
+    "           IF AMT = 0",
+    "           EXEC SQL LOB DUPL :AMT FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC",
+    "           END-IF",
+    "           REPLACE OFF.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    ""
+   ]
+  },
+  "shows": [
+   "SHOWN",
+   "END"
+  ],
+  "told": "USR013",
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-122a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==AMOUNT-X== BY ==AMT==.",
+    "           IF AMT = 0",
+    "           EXEC SQL LOB COPY :AMOUNT-X FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC",
+    "           END-IF",
+    "           REPLACE OFF.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ]
+  },
+  "told": "REPLACE of text in EXEC SQL, at ",
+  "also": [
+   "USR013"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-122b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP VALUE 3.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==DUPL== BY ==COPY==.",
+    "           IF AMT = 0",
+    "           EXEC SQL LOB DUPL :AMT FROM :A-CLOB TO :B-CLOB",
+    "           END-EXEC",
+    "           END-IF",
+    "           REPLACE OFF.",
+    "           COPY SHOW.",
+    "           DISPLAY \"END\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ]
+  },
+  "told": "REPLACE of text in EXEC SQL, at ",
+  "also": [
+   "USR013"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "has no period"
+  ]
+ },
+ {
+  "id": "PHC-123a",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET ODOSLIDE",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.",
+    "          05 TAIL PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abnew",
+   "8abnewfghXYZ"
+  ],
+  "java": "not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end",
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-123b",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET ODOSLIDE",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           REPLACE ==CNT== BY ==N==.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON CNT.",
+    "          05 TAIL PIC X(3).",
+    "           REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abnew",
+   "8abnewfghXYZ"
+  ],
+  "java": "not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end",
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-123c",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET ODOSLIDE",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "           COPY TPART.",
+    "          05 TAIL PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "TPART.cpy": [
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abnew",
+   "8abnewfghXYZ"
+  ],
+  "java": "not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end",
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-124a",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.",
+    "          05 TAIL PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abcdefghnew",
+   "8abcdefghnew"
+  ],
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-124b",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           REPLACE ==CNT== BY ==N==.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON CNT.",
+    "          05 TAIL PIC X(3).",
+    "           REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abcdefghnew",
+   "8abcdefghnew"
+  ],
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-124c",
+  "page": "HRLHLHPDF40F (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G.",
+    "          05 N PIC 9.",
+    "           COPY TPART.",
+    "          05 TAIL PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE \"8abcdefghXYZ\" TO G",
+    "           MOVE 2 TO N",
+    "           EXEC SQL SELECT C INTO :TAIL FROM PLACES END-EXEC",
+    "           DISPLAY G",
+    "           MOVE 8 TO N",
+    "           DISPLAY G",
+    "           GOBACK.",
+    ""
+   ],
+   "TPART.cpy": [
+    "          05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"new\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "2abcdefghnew",
+   "8abcdefghnew"
+  ],
+  "not": [
+   "USR013",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-125a",
+  "page": "HRLHLHCOMP02 (ED 2.1 en)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 AMOUNT PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT A INTO :AMOUNT FROM",
+    "           COPY TAB.",
+    "           END-EXEC.",
+    "           DISPLAY AMOUNT.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           ORDERS WHERE A = 1",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT A INTO :AMOUNT FROM ORDERS WHERE A = 1\"",
+    "rows = [[\"12345\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "12345"
+  ],
+  "not": [
+   "Could not parse COPY",
+   "Missing copybook",
+   "does not read"
+  ]
+ },
+ {
+  "id": "PHC-125b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 AMOUNT PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT A INTO :AMOUNT FROM",
+    "           COPY TAB.",
+    "           END-EXEC.",
+    "           DISPLAY AMOUNT.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           ORDERS WHERE A = 1",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT A INTO :AMOUNT FROM ORDERS WHERE A = 1\"",
+    "rows = [[\"12345\"]]",
+    ""
+   ]
+  },
+  "told": ", which is partly in the COPY at ",
+  "also": [
+   "EXEC SQL at ",
+   "which Pro*COBOL does not read"
+  ]
+ },
+ {
+  "id": "PHC-125c",
+  "page": "SC27-8845-02, p. 289",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "db2"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 AMOUNT PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT A INTO :AMOUNT FROM",
+    "           COPY TAB.",
+    "           END-EXEC.",
+    "           DISPLAY AMOUNT.",
+    "           GOBACK.",
+    ""
+   ],
+   "TAB.cpy": [
+    "           ORDERS WHERE A = 1",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT A INTO :AMOUNT FROM ORDERS WHERE A = 1\"",
+    "rows = [[\"12345\"]]",
+    ""
+   ]
+  },
+  "told": "SC27-8845-02, p. 289"
+ },
+ {
+  "id": "PHC-126a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 CUSTNAME",
+    "           COPY NAMEPIC.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT C INTO :CUSTNAME FROM PLACES END-EXEC",
+    "           DISPLAY CUSTNAME",
+    "           GOBACK.",
+    ""
+   ],
+   "NAMEPIC.cpy": [
+    "           PIC X(20).",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"Smith\"]]",
+    ""
+   ]
+  },
+  "told": "the host variable CUSTNAME, whose entry is partly in the COPY at ",
+  "also": [
+   "which Pro*COBOL does not read"
+  ]
+ },
+ {
+  "id": "PHC-126b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 CUSTNAME PIC X(20).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT C INTO :CUSTNAME FROM PLACES END-EXEC",
+    "           DISPLAY CUSTNAME",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT C ...\"",
+    "rows = [[\"Smith\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "Smith"
+  ],
+  "not": [
+   "does not read"
+  ]
  }
 ]
