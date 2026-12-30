@@ -747,12 +747,13 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
   - Micro Focus 屏幕节的组项可以有该子句：它对组中的数字项有效（HRLHLHPDF501；[屏幕](screens.md#micro-focus-的屏幕)）。
   - 尚未拒绝：Micro Focus 以外的方言中与 `*` 同用的该子句，如 `PIC **9`。程序能运行，该项为零时显示为空白。
   - 尚未支持：RM/COBOL 的编译选项 S；GnuCOBOL 中显示数字而没有 `PICTURE` 的屏幕项上的该子句。
-- Micro Focus 的 `CONSTANT`、`REDEFINES`、`VALUE` 和级别 78，凡页面禁止之处，所有版本都在运行之前拒绝，`check` 也会报告。应该怎么做：[用户指南](../../using/data-descriptions.md)。
+- Micro Focus 的 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 和级别 78，凡页面禁止之处，所有版本都在运行之前拒绝，`check` 也会报告。应该怎么做：[用户指南](../../using/data-descriptions.md)。
   - `CONSTANT` 用于 `WORKING-STORAGE` 和 `LINKAGE SECTION` 中级别 01 的项，不能与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名或 `THREAD-LOCAL` 同用，并且要有 `VALUE`（GUID-7F6B6B3B）。任何语句都不能把它作为可能改变的操作数（bfc1742953038379）；基本 `TYPEDEF` 带有该子句时，使用该类型的项也是这样的常量（HRLHLHPDF40Q）。
   - `REDEFINES` 与其对象之间不能有自带存储的描述项（HRLHLHPDF40K）。
   - 重定义另一个项的项及其中的项都不能有 `VALUE`，条件名可以有（HRLHLHPDF40K、HRLHLHPDF40R）。
   - 带 `VALUE` 的组项中，任何项都不能再有 `VALUE`，条件名可以有（HRLHLHPDF40R）。以下情况页面也禁止，但不拒绝：组项带 `VALUE`，而其中的项不是 `DISPLAY`，或带 `JUSTIFIED` 或 `SYNCHRONIZED`。如该页所述，这个值的字节填满整个组项。
   - `EXTERNAL` 记录和 `EXTERNAL` 文件的记录都不能有 `VALUE`，条件名可以有（HRLHLHPDF409、HRLHLHPDF40D）。
+  - `EXTERNAL` 只用于文件，以及 `WORKING-STORAGE SECTION` 中级别 01、有名字、不带 `REDEFINES` 和 `THREAD-LOCAL` 的项（HRLHLHPDF402、HRLHLHPDF409、HRLHLHPDF306、HRLHLHPDF304）。尚未拒绝：带 `EXTERNAL` 或 `GLOBAL` 的文件的无名记录。
   - 级别 78 中的 `LENGTH OF` 和 `SIZE OF` 只能取已由后面的项结束的组项，以及在前面描述过的项（HRLHLHPDF40R）。常量必须先描述后使用（HRLHLHCLANU014F005）。
   - 没有页面能够决定，因此默认拒绝：[UDT073、UDT074、UDT075 和 UDT077](../../unspecified-behaviour.md#已登记的点)。
   - 尚未拒绝：带 `REENTRANT"2"` 的 `CONSTANT`。尚未实现而拒绝：对含有类型带 `CONSTANT` 的项的组使用 `INITIALIZE`，该项保持其值（HRLHLHPDF90B）；使用名为 `CONSTANT` 的项的语句。

@@ -152,6 +152,7 @@ not by the text.
 | `check.data.level-78` | a level 78 which is used before its entry, or measures an item which comes later or is not complete |
 | `check.data.constant-item` | CONSTANT of an item which cannot have it, or an item with it which could be changed |
 | `check.data.value-place` | VALUE of an item which redefines another, or is in one which does, in a group with a VALUE, or in an EXTERNAL record |
+| `check.data.external-place` | EXTERNAL of an item which is not of level 01 of the Working-Storage Section, has no name, or has REDEFINES or THREAD-LOCAL |
 | `check.data.renames-record` | RENAMES of a whole record |
 | `check.data.renames` | RENAMES of what is not in the record |
 | `check.data.varying` | VARYING of Pro*COBOL with a picture which is not alphanumeric |

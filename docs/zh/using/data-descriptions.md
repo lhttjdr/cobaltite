@@ -1,8 +1,8 @@
-# CONSTANT、REDEFINES、VALUE 或级别 78 被拒绝时
+# CONSTANT、REDEFINES、VALUE、EXTERNAL 或级别 78 被拒绝时
 
 本文是英文版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) 的翻译，以英文版为准。
 
-Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE` 或级别 78 的常量被拒绝，而用旧版 Cobaltite 能运行时，应该修改或设置什么。
+Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级别 78 的常量被拒绝，而用旧版 Cobaltite 能运行时，应该修改或设置什么。
 
 相关：[规则及其页面](../dialects/compatibility/README.md#micro-focus-的-perform缩写条件和-set-to-true) · [没有手册能决定的点](../unspecified-behaviour.md#已登记的点) · [有两个数的 VALUE](value.md) · [文档目录](../README.md#文档目录)
 
@@ -23,6 +23,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE` 或级别 78 的常�
 | 带 `REDEFINES` 的项或其中的项带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 它覆盖了被重定义项的初值 | `C cannot have VALUE, as B, which it is in, redefines A` | [把它写在被重定义的项上](#重定义中的-value) |
 | 组项带有 `VALUE`，其中的项也带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 存储先有组项的值，再被该项的值覆盖 | `A cannot have VALUE, as G, which it is in, has one` | [只保留其中一个](#组项及其中的项的-value) |
 | `EXTERNAL` 记录中，或 `EXTERNAL` 文件的记录中带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 在 `WORKING-STORAGE SECTION` 的记录中它不起作用：该项以空格开始 | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [用 `MOVE` 赋值](#external-记录中的-value) |
+| `EXTERNAL` 用在级别 77 或级别 01 以下、`LINKAGE SECTION` 中、文件的记录上、没有名字的项上，或与 `REDEFINES`、`THREAD-LOCAL` 同用 | 在级别 01 以下、`LINKAGE SECTION` 中以及与 `REDEFINES` 同用时它被忽略：其他程序看不到该项。在级别 77 以及与 `THREAD-LOCAL` 同用时它起作用。其余写法以 `EXTERNAL here` 被拒绝 | `E cannot be EXTERNAL, as it is of level 77 and not 01`，或其他原因 | [在级别 01 描述它](#级别-01-以下的-external)，或按消息所说 |
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
@@ -180,3 +181,24 @@ rules = { UDT074 = "unguaranteed" }
 
 - 去掉 `VALUE`，在最先运行的程序开始处写 `MOVE 1 TO RUN-NO`。程序显示 0001；旧版显示四个空格。
 - 不要在使用该记录的其他程序中也这样写，否则它们会把该项改回去。
+
+## 级别 01 以下的 EXTERNAL
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERN1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHARED-ITEMS.
+           05 STATE-CODE EXTERNAL PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "OPEN" TO STATE-CODE
+           DISPLAY STATE-CODE
+           STOP RUN.
+```
+
+消息是 `STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out`。
+
+- 如果其他程序需要看到该项，就在组项之外描述为 `01 STATE-CODE EXTERNAL PIC X(4).`。这样它就不再是组项的一部分。旧版让每个程序各有自己的项，所以这些程序会第一次看到彼此的值。
+- 如果程序在旧版中运行正确，那么它用的是自己的项：去掉 `EXTERNAL`。
+- 级别 77 的项改为级别 01，仍是同一个项。

@@ -3653,7 +3653,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: EXTERNAL here
+A cannot be EXTERNAL, as it is in the LOCAL-STORAGE SECTION (HRLHLHPDF306, HRLHLHPDF402): describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out
 === STR-197 EXEC of a text-name: a program gets the statement, spaces compressed (HRLHLHPDF905 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: EXEC S ONE A TWO END-EXEC

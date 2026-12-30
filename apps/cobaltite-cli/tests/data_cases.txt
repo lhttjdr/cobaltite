@@ -5045,7 +5045,7 @@ T
 --- items
 E
 === DAT-240 EXTERNAL at level 02 is refused (HRLHLHPDF402 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5057,8 +5057,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+E cannot be EXTERNAL, as it is of level 02 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out
 === DAT-241 EXTERNAL with REDEFINES is refused (HRLHLHPDF402 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5070,6 +5072,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external
 === DAT-242 two EXTERNAL records of one outside name are refused (HRLHLHPDF409 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5342,7 +5346,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: EXTERNAL here
+V cannot be EXTERNAL, as it is in the LOCAL-STORAGE SECTION (HRLHLHPDF306, HRLHLHPDF402): describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out
 === DAT-255 GLOBAL in the Local-Storage Section is refused (HRLHLHPDF306 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -6789,7 +6793,7 @@ END PROGRAM M.
 --- told
 EXTERNAL cannot be given in the THREAD-LOCAL-STORAGE SECTION (HRLHLHPDF304)
 === DAT-330 EXTERNAL with THREAD-LOCAL is refused (HRLHLHPDF402 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6800,6 +6804,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+V cannot be EXTERNAL, as it has THREAD-LOCAL (HRLHLHPDF402): leave out one of the two clauses
 === DAT-331 JUSTIFIED of a COMP item is refused (HRLHLHPDF40Q (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -15108,3 +15114,186 @@ END PROGRAM M.
 --- out
 --- told
 A cannot have VALUE, as E, which it is in, is EXTERNAL
+=== DAT-851 EXTERNAL at level 77 is refused (HRLHLHPDF402 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 E EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+MOVE "MAIN" TO E
+CALL "S"
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY E
+MOVE "SUBS" TO E
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+E cannot be EXTERNAL, as it is of level 77 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out
+=== DAT-852 EXTERNAL in the Linkage Section is refused (HRLHLHPDF402 (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 E EXTERNAL PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+E cannot be EXTERNAL, as it is not in the WORKING-STORAGE SECTION (HRLHLHPDF402, HRLHLHPDF409): describe it there, or leave EXTERNAL out
+=== DAT-853 EXTERNAL of a record of a file is refused (HRLHLHPDF402 (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R EXTERNAL PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): give EXTERNAL to the FD, or leave it out
+=== DAT-854 EXTERNAL of an item without a name is refused (HRLHLHPDF402 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 FILLER EXTERNAL.
+ 02 A PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): give it one, or leave EXTERNAL out
+=== DAT-855 EXTERNAL at level 01: both programs have the item (ours: the remedy of DAT-240 and DAT-851; HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+MOVE "MAIN" TO E
+CALL "S"
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY E
+MOVE "SUBS" TO E
+GOBACK.
+END PROGRAM S.
+--- out
+MAIN
+SUBS
+--- items
+E=4
+=== DAT-856 a redefinition without EXTERNAL of a record which has it: both are external (ours: the remedy of DAT-241; HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A EXTERNAL PIC X(4).
+01 E REDEFINES A PIC X(4).
+PROCEDURE DIVISION.
+MOVE "MAIN" TO E
+CALL "S"
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY A
+MOVE "SUBS" TO A
+GOBACK.
+END PROGRAM S.
+--- out
+MAIN
+SUBS
+--- items
+A=4
+E=4
+=== DAT-857 EXTERNAL of the FD in place of its record (ours: the remedy of DAT-853; HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 R PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+R=1
+=== DAT-858 EXTERNAL in the Local-Storage Section with GnuCOBOL: refused as before (ours: the message of the other dialects)
+--- options --dialect GC
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 V EXTERNAL PIC 9.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: EXTERNAL here
+=== DAT-859 EXTERNAL at level 02, refused in Visual COBOL 2.1 too (HRLHLHPDF402 (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 E EXTERNAL PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+E cannot be EXTERNAL, as it is of level 02 and not 01

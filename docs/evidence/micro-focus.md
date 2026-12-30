@@ -3414,3 +3414,13 @@ Searched without an answer:
 - Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
 - The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
 - X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).
+
+<a id="mf-value-external-places-01"></a>
+## Micro Focus: examples with VALUE or EXTERNAL where the rules forbid them
+
+Do the manuals show a program with `VALUE` in a redefinition, in a group with a `VALUE` or in an `EXTERNAL` record, or with `EXTERNAL` elsewhere than at level 01 of the Working-Storage Section, against the rules of HRLHLHPDF40K, HRLHLHPDF40R, HRLHLHPDF409 and HRLHLHPDF402? No.
+
+- Searched: the examples in the HTML pages, the copybooks and the text files of all editions in `reference/micro-focus`, with a script which reads the levels and the clauses of the entries. PDF files were not read.
+- Level 77 with `EXTERNAL`: no example, unlike `TYPEDEF` ([level 77](README.md#mf-typedef-level-77)).
+- `01 name IS MFU-DD-VALUE EXTERNAL` of MFUnit (`GUID-66F1776E` of Enterprise Developer 10.0) is at level 01, and `MFU-DD-VALUE` is a type.
+- `VALUE` in a record of an `EXTERNAL` file: the rule speaks of entries "subordinate to an entry that includes" the clause, and HRLHLHPDF40D calls records "data description entries subordinate to an FD or SD entry".

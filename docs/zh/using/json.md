@@ -146,6 +146,7 @@
 | `check.data.level-78` | 级别 78 在其描述项之前被使用，或测量了后面才描述的或尚不完整的项 |
 | `check.data.constant-item` | 不能有 CONSTANT 的项带有 CONSTANT，或带有它的项可能被改变 |
 | `check.data.value-place` | 重定义另一个项的项或其中的项带有 VALUE，或带 VALUE 的组项或 EXTERNAL 记录中的项带有 VALUE |
+| `check.data.external-place` | 不在 Working-Storage Section 级别 01、没有名字，或带有 REDEFINES 或 THREAD-LOCAL 的项的 EXTERNAL |
 | `check.data.renames-record` | RENAMES 整个记录 |
 | `check.data.renames` | RENAMES 的对象不在该记录里 |
 | `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |

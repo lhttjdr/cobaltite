@@ -1,8 +1,8 @@
-# CONSTANT、REDEFINES、VALUE、レベル 78 が拒否されるとき
+# CONSTANT、REDEFINES、VALUE、EXTERNAL、レベル 78 が拒否されるとき
 
 この文書は英語版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) の翻訳です。正式なのは英語版です。
 
-Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
+Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
 
 関連：[規則とそのページ](../dialects/compatibility/README.md#micro-focus-の-perform略記した条件set-to-true) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
 
@@ -23,6 +23,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、または
 | `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした | `C cannot have VALUE, as B, which it is in, redefines A` | [再定義される項目に書く](#再定義の中の-value) |
 | 集団項目の `VALUE` と、その中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 記憶域は集団項目の値を持ち、その上に項目の値が入った | `A cannot have VALUE, as G, which it is in, has one` | [どちらか一方を残す](#集団項目とその中の項目の-value) |
 | `EXTERNAL` のレコードの中、または `EXTERNAL` のファイルのレコードの中の `VALUE`。条件名（レベル 88）の `VALUE` は除く | `WORKING-STORAGE SECTION` のレコードでは働かず、項目は空白で始まった | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [`MOVE` で値を入れる](#external-のレコードの中の-value) |
+| レベル 77 かレベル 01 より下、`LINKAGE SECTION`、ファイルのレコード、名前のない項目の `EXTERNAL`、または `REDEFINES` や `THREAD-LOCAL` と一緒の `EXTERNAL` | レベル 01 より下、`LINKAGE SECTION`、`REDEFINES` と一緒のときは無視され、ほかのプログラムから項目が見えなかった。レベル 77 と、`THREAD-LOCAL` と一緒のときは働いた。そのほかは `EXTERNAL here` で拒否された | `E cannot be EXTERNAL, as it is of level 77 and not 01`、またはほかの理由 | [レベル 01 で記述する](#レベル-01-より下の-external)、またはメッセージのとおり |
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
@@ -180,3 +181,24 @@ rules = { UDT074 = "unguaranteed" }
 
 - `VALUE` を取り、最初に動くプログラムの初めに `MOVE 1 TO RUN-NO` と書きます。プログラムは 0001 を表示します。古い版は空白 4 つを表示しました。
 - このレコードを持つほかのプログラムには書かないでください。項目が元の値に戻ってしまいます。
+
+## レベル 01 より下の EXTERNAL
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERN1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHARED-ITEMS.
+           05 STATE-CODE EXTERNAL PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "OPEN" TO STATE-CODE
+           DISPLAY STATE-CODE
+           STOP RUN.
+```
+
+メッセージは `STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out` です。
+
+- ほかのプログラムからも項目が見える必要があるなら、集団項目の外に `01 STATE-CODE EXTERNAL PIC X(4).` と記述します。すると集団項目の一部ではなくなります。古い版ではプログラムごとに別の項目だったので、プログラムどうしの値が初めて互いに見えるようになります。
+- 古い版で正しく動いていたなら、自分だけの項目で動いていたということです。`EXTERNAL` を取ります。
+- レベル 77 の項目はレベル 01 にします。同じ項目のままです。

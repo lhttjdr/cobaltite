@@ -1,4 +1,4 @@
-//! [MF] CONSTANT, REDEFINES, VALUE and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES
+//! [MF] CONSTANT, REDEFINES, VALUE, EXTERNAL and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES
 //! and names of level 78 which the pages forbid"). What is told here is an error of the program, so nothing of it runs.
 
 use std::collections::{HashMap, HashSet};
@@ -44,7 +44,7 @@ fn is_for(p: &Program) -> bool {
 /// Tells one thing at a node: a second one there is dropped. Beside a gap nothing is sure, as the missing text can have what is
 /// asked for, and no point is asked. Gives whether the registry has a value for the point, so that nothing is told.
 fn tell(p: &mut Program, has_gap: bool, found: Found) -> bool {
-    const OURS: [&str; 4] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE];
+    const OURS: [&str; 5] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE, ids::DATA_EXTERNAL_PLACE];
     if p.issues.iter().any(|i| OURS.contains(&i.id) && Rc::ptr_eq(&i.node, &found.node)) {
         return false;
     }
@@ -111,7 +111,7 @@ fn with_groups(p: &Program, id: ItemId) -> impl Iterator<Item = ItemId> + '_ {
 
 // -- the descriptions alone --------------------------------------------------
 
-/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, VALUE where it cannot be, and what a level 78
+/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, VALUE and EXTERNAL where they cannot be, and what a level 78
 /// measures.
 pub(crate) fn check(p: &mut Program) {
     if !is_for(p) {
@@ -122,6 +122,7 @@ pub(crate) fn check(p: &mut Program) {
         found.extend(constant_entry(p, id));
         found.extend(redefinition(p, id));
         found.extend(value(p, id));
+        found.extend(external_clause(p, id));
     }
     measured_too_early(p, &mut found);
     for f in found {
@@ -321,6 +322,50 @@ fn value_of_first(p: &Program, first: ItemId) -> String {
     }
     let or_in_it = if item.is_group() { " or to items in it" } else { "" };
     format!(", and give it to {name}{or_in_it}")
+}
+
+/// EXTERNAL in an entry which cannot have it. Beside TYPEDEF, in an XD and in the Thread-Local-Storage Section it is told where the item is built.
+fn external_clause(p: &Program, id: ItemId) -> Option<Found> {
+    let item = &p.items[id];
+    let clause = item.node.child_named("externalClause")?;
+    let is_told = p.issues.iter().any(|i| [ids::DATA_XD, ids::TYPES_BESIDE_TYPEDEF].contains(&i.id) && Rc::ptr_eq(&i.node, &clause));
+    if is_told || clause.ancestor("threadLocalStorageSection").is_some() {
+        return None;
+    }
+    let (why, page, what) = unfit_external(p, id)?;
+    Some(Found::new(ids::DATA_EXTERNAL_PLACE, &clause, format!("{} cannot be EXTERNAL, as {why} ({page}): {what}", name_of_item(item))))
+}
+
+/// Why the item `id` cannot have EXTERNAL, the pages, and what to do: "only in data description entries in the Working-Storage Section whose
+/// level-number is 01", with a name, and not with REDEFINES or THREAD-LOCAL (HRLHLHPDF402).
+fn unfit_external(p: &Program, id: ItemId) -> Option<(String, &'static str, String)> {
+    const OR_NOT: &str = "or leave EXTERNAL out";
+    let item = &p.items[id];
+    if let Some(file) = p.items[p.record_of(id)].file.map(|f| &p.files[f]) {
+        let why = if item.parent.is_none() { format!("it is a record of the file {}", file.name) } else { format!("it is in a record of the file {}", file.name) };
+        // An SD has no such clause.
+        let what = if file.is_sort_file { "leave EXTERNAL out" } else { "give EXTERNAL to the FD, or leave it out" };
+        return Some((why, "HRLHLHPDF402, HRLHLHPDF409", what.to_string()));
+    }
+    match item.section {
+        Section::WorkingStorage => {}
+        Section::LocalStorage => return Some(("it is in the LOCAL-STORAGE SECTION".into(), "HRLHLHPDF306, HRLHLHPDF402", format!("describe it in the WORKING-STORAGE SECTION, {OR_NOT}"))),
+        _ => return Some(("it is not in the WORKING-STORAGE SECTION".into(), "HRLHLHPDF402, HRLHLHPDF409", format!("describe it there, {OR_NOT}"))),
+    }
+    let (why, what) = if item.level != 1 {
+        (format!("it is of level {:02} and not 01", item.level), format!("describe it at level 01, {OR_NOT}"))
+    } else if item.name.is_none() {
+        ("it has no name".into(), format!("give it one, {OR_NOT}"))
+    } else if let Some(of) = redefined(p, id) {
+        let name = name_of_item(&p.items[of]);
+        let what = if external(p, of).is_some() { format!("leave EXTERNAL out, as {name} has it for the same storage") } else { format!("leave EXTERNAL out, and give it to {name} if the storage has to be external") };
+        (format!("it redefines {name}"), what)
+    } else if item.node.has_child("threadLocalClause") {
+        ("it has THREAD-LOCAL".into(), "leave out one of the two clauses".into())
+    } else {
+        return None;
+    };
+    Some((why, "HRLHLHPDF402", what))
 }
 
 /// LENGTH, SIZE and START in a level 78 of an item which is described later, or of a group which is not complete (HRLHLHPDF40R).

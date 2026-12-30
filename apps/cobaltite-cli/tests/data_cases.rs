@@ -642,7 +642,7 @@ fn points_of_constants_and_redefines_udt073() {
 #[test]
 fn forbidden_forms_are_told_once_guid_7f6b6b3b() {
     let all = cases("data_cases");
-    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570", "DAT-122", "DAT-814", "DAT-138", "DAT-238"] {
+    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570", "DAT-122", "DAT-814", "DAT-138", "DAT-238", "DAT-240"] {
         let case = all.iter().find(|c| c.id == id).unwrap();
         let words = case.told.as_ref().unwrap();
         for o in made(&format!("once-{id}"), &case.source, &["--dialect", "MF"]) {
@@ -673,8 +673,8 @@ fn guide_on_data_descriptions() {
     ];
     let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
     let [english, chinese, japanese] = pages.map(of);
-    assert!(english == chinese && english == japanese && english.len() == 7);
-    let (settings, constant, length, redefines, value, group, external) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6]);
+    assert!(english == chinese && english == japanese && english.len() == 8);
+    let (settings, constant, length, redefines, value, group, external, place) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5], &english[6], &english[7]);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
     let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
     // What each way makes of a program in fixed format, and does when it is made.
@@ -736,6 +736,11 @@ fn guide_on_data_descriptions() {
     shows(&group.replace("9(3) VALUE ZERO", "9(3)").replace("VALUE SPACES", "VALUE \"TITLE042\""), "TITLE042");
     tells(external, "RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE");
     shows(&external.replace(" VALUE 1", "").replace("           DISPLAY", "           MOVE 1 TO RUN-NO\n           DISPLAY"), "0001");
+    tells(place, "STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out");
+    let entry = "01 STATE-CODE EXTERNAL PIC X(4).";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    shows(&place.replace("       01 SHARED-ITEMS.\n           05 STATE-CODE EXTERNAL PIC X(4).", &format!("       {entry}")), "OPEN");
+    shows(&place.replace(" EXTERNAL PIC", " PIC"), "OPEN");
     // The short messages of the table, each with the row whose program tells it.
     let all = cases("data_cases");
     for (id, message) in [
@@ -752,6 +757,7 @@ fn guide_on_data_descriptions() {
         ("DAT-122", "C cannot have VALUE, as B, which it is in, redefines A"),
         ("DAT-138", "A cannot have VALUE, as G, which it is in, has one"),
         ("DAT-238", "A cannot have VALUE, as E, which it is in, is EXTERNAL"),
+        ("DAT-851", "E cannot be EXTERNAL, as it is of level 77 and not 01"),
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
         let case = all.iter().find(|c| c.id == id).unwrap();

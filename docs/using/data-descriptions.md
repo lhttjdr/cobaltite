@@ -1,6 +1,6 @@
-# When CONSTANT, REDEFINES, VALUE or a level 78 is refused
+# When CONSTANT, REDEFINES, VALUE, EXTERNAL or a level 78 is refused
 
-What to change or set when a program of Micro Focus is refused because of `CONSTANT`, `REDEFINES`, `VALUE` or a constant of level 78, and ran with an older build of Cobaltite.
+What to change or set when a program of Micro Focus is refused because of `CONSTANT`, `REDEFINES`, `VALUE`, `EXTERNAL` or a constant of level 78, and ran with an older build of Cobaltite.
 
 Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [points no manual settles](../unspecified-behaviour.md#registered-points) · [VALUE with two numbers](value.md) · [all docs](../README.md)
 
@@ -21,6 +21,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item | `C cannot have VALUE, as B, which it is in, redefines A` | [Give it to the redefined item](#value-in-a-redefinition) |
 | `VALUE` at a group, and at an item in it. Not the `VALUE` of a condition-name (level 88) | The storage had the value of the group, and over it that of the item | `A cannot have VALUE, as G, which it is in, has one` | [Keep one of the two](#value-of-a-group-and-of-an-item-in-it) |
 | `VALUE` in an `EXTERNAL` record, or in a record of an `EXTERNAL` file. Not the `VALUE` of a condition-name (level 88) | In a record of the `WORKING-STORAGE SECTION` it had no effect: the item started with spaces | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [Give the value with `MOVE`](#value-in-an-external-record) |
+| `EXTERNAL` at level 77 or below level 01, in the `LINKAGE SECTION`, at a record of a file, at an item without a name, or beside `REDEFINES` or `THREAD-LOCAL` | Below level 01, in the `LINKAGE SECTION` and beside `REDEFINES` it was dropped: other programs did not see the item. At level 77 and beside `THREAD-LOCAL` it worked. The others were refused with `EXTERNAL here` | `E cannot be EXTERNAL, as it is of level 77 and not 01`, or another reason | [Describe it at level 01](#external-below-level-01), or what the message says |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
@@ -178,3 +179,24 @@ The message is `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERN
 
 - Leave the `VALUE` out, and write `MOVE 1 TO RUN-NO` where the program which runs first starts. The program shows 0001; older builds showed four spaces.
 - Do not write it in the other programs with the record, as they would set the item back.
+
+## EXTERNAL below level 01
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXTERN1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHARED-ITEMS.
+           05 STATE-CODE EXTERNAL PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE "OPEN" TO STATE-CODE
+           DISPLAY STATE-CODE
+           STOP RUN.
+```
+
+The message is `STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out`.
+
+- If other programs are to see the item, describe it as `01 STATE-CODE EXTERNAL PIC X(4).`, outside of the group. It is no part of the group then. Older builds gave each program its own item, so the programs see each other's values for the first time.
+- If the program ran right with older builds, it did so with an item of its own: leave `EXTERNAL` out.
+- An item of level 77 gets level 01, and stays the same item.
