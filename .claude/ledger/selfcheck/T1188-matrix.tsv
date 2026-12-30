@@ -88,7 +88,7 @@ uns-nodel	num	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: rig
 uns-nodel	odo	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	ok	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	part	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
-uns-nodel	partlen	MF	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	as today	none: right today
+uns-nodel	partlen	MF	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
 uns-nodel	sub	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	subexp	MF	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-ptr0	addr	MF	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
@@ -255,7 +255,7 @@ uns-nodel	num	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: ri
 uns-nodel	odo	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	ok	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	part	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
-uns-nodel	partlen	IBM	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	as today	none: right today
+uns-nodel	partlen	IBM	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
 uns-nodel	sub	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	subexp	IBM	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-ptr0	addr	IBM	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728, SHS-058, 060
@@ -392,7 +392,7 @@ uns-count	num	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: rig
 uns-delin	addr	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
 uns-delin	addrg	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
 uns-delin	num	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
-uns-delin	odo	GC	[abc][zz      ][01]	21:1: not supported in Java: UNSTRING with O1, whose place it changes	Java refuses with a message; run goes on	as today	none: right today
+uns-delin	odo	GC	[abc][zz      ][01]	21:1: not supported in Java: UNSTRING with O1, whose place it changes	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
 uns-delin	ok	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
 uns-delin	part	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
 uns-delin	partlen	GC	[abc][zz      ][01]	[abc][zz      ][01]	same	as today	none: right today
@@ -419,10 +419,10 @@ uns-more	subexp	GC	[abc][zz      ][01]	21:1: a subscript of E is 5, and has to b
 uns-nodel	addr	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	addrg	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	num	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
-uns-nodel	odo	GC	[---][---     ][01]	21:1: not supported in Java: a part of O1 here, as its length is not known	Java refuses with a message; run goes on	as today	none: right today
+uns-nodel	odo	GC	[---][---     ][01]	21:1: not supported in Java: a part of O1 here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
 uns-nodel	ok	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	part	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
-uns-nodel	partlen	GC	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	as today	none: right today
+uns-nodel	partlen	GC	[---][---     ][01]	21:1: not supported in Java: a part of OWN here, as its length is not known	Java refuses with a message; run goes on	refused before the run, stays	none: Java refuses before the run what run executes, with the message of the column Java; stays (not of this task)
 uns-nodel	sub	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-nodel	subexp	GC	[---][---     ][01]	[---][---     ][01]	same	as today	none: right today
 uns-ptr0	addr	GC	[---][zz      ][00]	a record is used, but it has no address	DEFECT Java stops	as run	CALLS-1728
@@ -526,3 +526,14 @@ str and uns in PERFORM VARYING of the subscript	sub	GC	goes on	stops	DEFECT Java
 str, uns: the statement changes the subscript	sub	GC	number of before (GC: of now)	the same (GC: refused)	same	as today	none: SSC-001 to 037, CHK-131 have it
 str-over	function with a wrong argument	GC	goes on	0 is not a valid argument	DEFECT Java stops	as run	CALLS-1731
 str-over, bytes not known in the program	sub	GC	stops	stops	both stop	Java goes on; run and compiled: not yet	CALLS-1730
+str-send	subscript, part, ODO, number	ISO:1985	[abc] ov	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1720
+uns-recv	subscript, number, DELIMITER IN and COUNT IN	ISO:1985	abcd all	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1723
+str-target, POINTER 0	part of the target out of range	MF, IBM, GC	A(9:1) is not within its 3 characters	the same; with the operands at their turn it went on	would be a wrong result after the change	as run	CALLS-1727 l
+str-target, POINTER 0	target without an address	MF, IBM, GC	L is used, but it has no address	a record is used, but it has no address	both stop	as today	CALLS-1727 m
+uns-tally	sender is a function with fewer characters than its argument, POINTER behind them	MF, IBM, GC	[---][0000][04] ov	a subscript of TC is 0	DEFECT Java stops	as run	CALLS-1724
+uns-tally	the same, a full counter	MF, GC	same, ov	there is no room for 200 (MF)	DEFECT Java stops	as run	CALLS-1724
+str-send	behind figurative constants, national target	IBM	ov eq	a subscript of NE is 0	DEFECT Java stops	as run	CALLS-1720
+str-send	behind a part of an item in LINKAGE longer than the item	MF	[abc] ov	a subscript of E is 0	DEFECT Java stops	as run	CALLS-1720
+str-send, POINTER 0	function with a group whose OCCURS DEPENDING ON is out of range	MF, IBM, GC	[---] ov	number of occurrences	DEFECT Java stops	as run	CALLS-1722
+str, operand is there	target: part with a variable start; group; national	MF, IBM, GC; IBM, GC; IBM	text, POINTER, phrases	the same	same	as run, by another way in Java	CALLS-1729
+str-send	characters not known, item there: TRIM (B) with POINTER 0; B DELIMITED BY "," behind an overflow	MF	goes on	B is used, but what is in it is not known	Java stops: open, see the task file	for the design	none: found while coding, no rule of the design

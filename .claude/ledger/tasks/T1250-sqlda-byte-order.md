@@ -10,8 +10,8 @@ depends: [T1212]
 claims: []
 branch: t1250-sqlda
 batch: 304
-progress: 25
-updated: 2026-12-30 19:16
+progress: 70
+updated: 2026-12-30 19:54
 ---
 
 ## Brief
@@ -33,3 +33,17 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 19:08 feasibility-checker: Design again (d8a1c1d5a), P18 to P21. Db2 by Table 33 of its guide, kept in reference/ibm; USQ142 is only for HiRDB and no precompiler. Est. 5 h: the list of items by address in three ways is new.
 - 2026-12-30 19:14 feasibility-checker: Design after the second return, 24a158179: the sign of an indicator which is sent: OSD-039 to 046; a length never goes into one (USQ081).
 - 2026-12-30 19:20 review, binding for the code: the row "without a warning" of "Who is affected" (address taken by a program without an SQLDA) speaks only of the number; add the indicator (OSD-046 sends NULL there), en, zh, ja.
+- 2026-12-30 19:54 procobol engineer: code, tests, docs and design written, not run (no pool). The Java runtime compiles with javac; for the crates see the next line. 70 % by: code, rows and docs done, unit run open.
+
+## Pool
+
+After the code review, on one machine (after midnight, UTC+9). R = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-t1250-sqlda. In this order; each output into a file.
+
+1. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-runtime pointer && cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified --test unspecified_sql --test docs_contents --test manual_pages --test design_cases && cargo test --locked --no-fail-fast -p cobaltite-semantics ids'`
+2. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test openesql_sqlda -- --nocapture'` (249 programs, three ways; grep `kipped`; one: `COBALTITE_CASES=OSD-029`)
+3. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql -- descri sqlda method_4'`
+4. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified --test sql'`
+5. ODBC, once (OSD-006, OSD-014): `$R any $W 'bash tools/odbc-test.sh'`; grep `order_of_bytes_behind_an_sqlda_through_odbc` and `kipped`
+6. Committed, once: `$R any $W 'tools/dev/precheck.sh 24a158179'`
+
+If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made by a script from those of USQ128 and USQ135; `COBALTITE_WRITE_UNSPECIFIED=1` writes them.

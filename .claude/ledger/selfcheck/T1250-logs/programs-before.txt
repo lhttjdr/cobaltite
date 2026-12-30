@@ -1,0 +1,187 @@
+osd-001 rc 3 out 0 | exp 101/101/102/102/103/103/104/104/105/105 | m.cbl:51:1: the description of the input has no answer with SQLVAR(1) = 256, SQLVAR(2) = 16777216, SQLVAR(3) = 72057594037927936 for open C2 using descriptor :SQLDA, which is SELECT A FROM T WHERE A = ? AND B = ? AND C = ?
+osd-002 rc 0 out 256/16777216/72057594037927936/0/0/0/1/65536/281474976710656/0/0/0/-257/-16777217/-72057594037927937/0/0/0/-129/-129/-12 | exp 1/1/1/0/0/0/256/256/256/0/0/0/-2/-2/-2/0/0/0/32767/2147483647/922337203685477580 | 
+osd-003-send rc 3 out  | exp 101/101/102/102/103/103/104/104/105/105 | m.cbl:49:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-003-fetch rc 3 out  | exp 1/1/1/0/0/0/256/256/256/0/0/0/-2/-2/-2/0/0/0/32767/2147483647/922337203685477580 | m.cbl:41:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-004-text rc 3 out  | exp sent 66/sent 33/abc/+0000/-0001 | m.cbl:34:1: not supported: SQLTYPE 4548 in SQLVAR(1)
+osd-004-packed rc 3 out  | exp sent 77/sent 33/1.50/+0000/-0001 | m.cbl:36:1: not supported: SQLTYPE 4580 in SQLVAR(1)
+osd-004-double rc 3 out  | exp sent 77/sent 33/1.5/+0000/-0001 | m.cbl:34:1: not supported: SQLTYPE 4576 in SQLVAR(1)
+osd-004-zoned rc 3 out  | exp sent 77/sent 33/1.50/+0000/-0001 | m.cbl:36:1: not supported: SQLTYPE 4600 in SQLVAR(1)
+osd-004-integer rc 3 out  | exp sent 11/sent 33/7/+0000/-0001 | m.cbl:34:1: not supported: SQLTYPE 4596 in SQLVAR(1)
+osd-005-both rc 3 out  | exp sent 11/sent 33/7/-1 | m.cbl:32:1: not supported: SQLTYPE 12788 in SQLVAR(1)
+osd-005-indicator rc 3 out  | exp sent 11/sent 33/7/-1 | m.cbl:32:1: not supported: SQLTYPE 4596 in SQLVAR(1)
+osd-005-item rc 3 out  | exp sent 11/sent 33/7/-1 | m.cbl:32:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-008-comp-send rc 0 out sent 11 | exp sent 22 | 
+osd-008-comp-fetch rc 0 out 7 | exp 1792 | 
+osd-008-comp-4-send rc 0 out sent 11 | exp sent 44 | 
+osd-008-comp-4-fetch rc 0 out 7 | exp 117440512 | 
+osd-008-binary-send rc 0 out sent 11 | exp sent 55 | 
+osd-008-binary-fetch rc 0 out 7 | exp 504403158265495552 | 
+osd-008-comp-x-send rc 0 out sent 11 | exp sent 22 | 
+osd-009-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-009-add rc 3 out  | exp sent 11/7 | m.cbl:32:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-009-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-010 rc 3 out  | exp sent 22 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-011-element rc 0 out sent 11 | exp sent 22 | 
+osd-011-in-table rc 0 out sent 11 | exp sent 22 | 
+osd-011-usage-of-group rc 0 out sent 11 | exp sent 22 | 
+osd-011-group rc 0 out sent 11 | exp sent 22 | 
+osd-011-linkage rc 0 out sent 11 | exp sent 22 | 
+osd-012-text rc 0 out sent 22 | exp sent 11 | 
+osd-012-redefined rc 0 out sent 22 | exp sent 11 | 
+osd-012-redefined-in-group rc 0 out sent 22 | exp sent 11 | 
+osd-012-flag rc 3 out  | exp sent 11 | m.cbl:28:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-012-behind-odo rc 0 out sent 11 | exp sent 22 | 
+osd-012-elsewhere rc 0 out sent 11 | exp sent 22 | 
+osd-046 rc 0 out sent 22 | exp sent 33 | 
+osd-013-smallint rc 3 out 500/1792 | exp 500/7/11 | m.cbl:38:1: the description of the input has no answer with SQLVAR(1) = 1792 for open C2 using descriptor :SQLDA, which is SELECT A FROM T WHERE A = ?
+osd-013-integer rc 3 out 496/117440512 | exp 496/7/11 | m.cbl:38:1: the description of the input has no answer with SQLVAR(1) = 117440512 for open C2 using descriptor :SQLDA, which is SELECT A FROM T WHERE A = ?
+osd-013-bigint rc 3 out 492/504403158265495552 | exp 492/7/11 | m.cbl:38:1: the description of the input has no answer with SQLVAR(1) = 504403158265495552 for open C2 using descriptor :SQLDA, which is SELECT A FROM T WHERE A = ?
+osd-015-send-flag rc 3 out  | exp 101/101/102/102/103/103/104/104/105/105 | m.cbl:49:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-015-fetch-flag rc 3 out  | exp 1/1/1/0/0/0/256/256/256/0/0/0/-2/-2/-2/0/0/0/32767/2147483647/922337203685477580 | m.cbl:41:1: not supported: SQLTYPE 12788 in SQLVAR(1)
+osd-015-send-flag-comp5 rc 3 out  | exp 101/101/102/102/103/103/104/104/105/105 | m.cbl:49:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-015-fetch-flag-comp5 rc 3 out  | exp 1/1/1/0/0/0/256/256/256/0/0/0/-2/-2/-2/0/0/0/32767/2147483647/922337203685477580 | m.cbl:41:1: not supported: SQLTYPE 12788 in SQLVAR(1)
+osd-017-448-comp-5-0 rc 0 out 768/abc | exp  | 
+osd-017-448-comp-0 rc 0 out 3/abc | exp  | 
+osd-018-448-comp-0 rc 0 out sent 66 | exp  | 
+osd-017-456-comp-5-0 rc 0 out 768/abc | exp  | 
+osd-017-456-comp-0 rc 0 out 3/abc | exp  | 
+osd-018-456-comp-0 rc 0 out sent 66 | exp  | 
+osd-017-accepted-448-0 rc 0 out 768/abc | exp 3/abc | 
+osd-018-accepted-448-0 rc 3 out  | exp sent 66 | m.cbl:34:1: the length of SQLVAR(1) is not from 0 to 20
+osd-017-accepted-448-8192 rc 3 out  | exp 3/abc | m.cbl:33:1: not supported: SQLTYPE 8640 in SQLVAR(1)
+osd-018-accepted-448-8192 rc 3 out  | exp sent 66 | m.cbl:34:1: not supported: SQLTYPE 8640 in SQLVAR(1)
+osd-017-accepted-456-0 rc 0 out 768/abc | exp 3/abc | 
+osd-018-accepted-456-0 rc 3 out  | exp sent 66 | m.cbl:34:1: the length of SQLVAR(1) is not from 0 to 300
+osd-017-accepted-456-8192 rc 3 out  | exp 3/abc | m.cbl:33:1: not supported: SQLTYPE 8648 in SQLVAR(1)
+osd-018-accepted-456-8192 rc 3 out  | exp sent 66 | m.cbl:34:1: not supported: SQLTYPE 8648 in SQLVAR(1)
+osd-020-send rc 3 out 0 | exp 101/101/102/102/103/103/104/104/105/105 | m.cbl:51:1: the description of the input has no answer with SQLVAR(1) = 256, SQLVAR(2) = 16777216, SQLVAR(3) = 72057594037927936 for open C2 using descriptor :SQLDA, which is SELECT A FROM T WHERE A = ? AND B = ? AND C = ?
+osd-020-fetch rc 0 out 256/16777216/72057594037927936/0/0/0/1/65536/281474976710656/0/0/0/-257/-16777217/-72057594037927937/0/0/0/-129/-129/-12 | exp 1/1/1/0/0/0/256/256/256/0/0/0/-2/-2/-2/0/0/0/32767/2147483647/922337203685477580 | 
+osd-021-fetch rc 0 out 768/abc | exp 3/abc | 
+osd-021-send rc 3 out  | exp sent 66 | m.cbl:34:1: the length of SQLVAR(1) is not from 0 to 20
+osd-021-fetch-456 rc 0 out 768/abc | exp 3/abc | 
+osd-021-send-456 rc 3 out  | exp sent 66 | m.cbl:34:1: the length of SQLVAR(1) is not from 0 to 300
+osd-022-comp-send rc 0 out sent 11 | exp sent 22 | 
+osd-022-comp-fetch rc 0 out 7 | exp 1792 | 
+osd-022-comp-4-send rc 0 out sent 11 | exp sent 44 | 
+osd-022-comp-4-fetch rc 0 out 7 | exp 117440512 | 
+osd-022-binary-send rc 0 out sent 11 | exp sent 55 | 
+osd-022-binary-fetch rc 0 out 7 | exp 504403158265495552 | 
+osd-022-length-fetch rc 0 out 3/abc | exp 768/abc | 
+osd-022-length-send rc 0 out sent 66 | exp  | 
+osd-023 rc 0 out sent 22 | exp sent 11 | 
+osd-025-fetch rc 0 out 256/1/+00000-00001+00000 | exp 1/256/+00000-00001+00000 | 
+osd-025-fetch-flags rc 3 out  | exp 1/256/+0000-0001+0000 | m.cbl:31:1: not supported: SQLTYPE 12788 in SQLVAR(1)
+osd-025-send rc 0 out 99 | exp 11 | 
+osd-025-send-flags rc 3 out  | exp 11 | m.cbl:32:1: not supported: SQLTYPE 12788 in SQLVAR(1)
+osd-045 rc 0 out 99 | exp 11 | 
+osd-045-row-not-used rc 0 out 99 | exp 11 | 
+osd-028 rc 0 out 7 | exp 1792 | 
+osd-029-caller-openesql rc 0 out sent 11 | exp sent 22 | 
+osd-029-called-openesql rc 0 out sent 11 | exp sent 22 | 
+osd-029-parameter-openesql rc 0 out sent 11 | exp sent 22 | 
+osd-029-caller-db2 rc 0 out sent 11 | exp sent 22 | 
+osd-029-called-db2 rc 0 out sent 11 | exp sent 22 | 
+osd-029-parameter-db2 rc 0 out sent 11 | exp sent 22 | 
+osd-030 rc 0 out sent 11 | exp sent 22 | 
+osd-031-again rc 0 out sent 11 | exp sent 22 | 
+osd-029-pointer-caller rc 0 out sent 11 | exp sent 22 | 
+osd-029-pointer-called rc 0 out sent 11 | exp sent 22 | 
+osd-031-pointer-again rc 0 out sent 11 | exp sent 22 | 
+osd-031-free rc 0 out sent 11/sent 11 | exp sent 22/sent 22 | 
+osd-032-gc-openesql-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-openesql-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-db2-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-db2-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-032-gc-ibm-openesql-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-ibm-openesql-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-ibm-db2-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-ibm-db2-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-ibm-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-032-gc-mvs-openesql-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-mvs-openesql-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-mvs-db2-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-mvs-db2-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-mvs-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-032-gc-mf-openesql-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-mf-openesql-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-mf-db2-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-mf-db2-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-mf-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-032-gc-rm-openesql-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-rm-openesql-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-rm-db2-comp5 rc 0 out sent 22 | exp sent 11 | 
+osd-032-gc-rm-db2-comp rc 0 out sent 11 | exp sent 22 | 
+osd-032-gc-rm-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 8692 in SQLVAR(1)
+osd-034 rc 3 out 448/768/abc | exp 448 | m.cbl:40:1: the length of SQLVAR(1) is not from 0 to 20
+osd-035 rc 3 out 448/abc | exp 448/abc/11 | m.cbl:39:1: the answer in line 9 of the description of the input needs `rows`, as a cursor is opened
+osd-036 rc 3 out 448/768/abc | exp 448/3/abc/11 | m.cbl:40:1: the length of SQLVAR(1) is not from 0 to 20
+osd-037-hirdb-500-comp-send rc 0 out sent 11 | exp  | 
+osd-037-hirdb-500-comp-fetch rc 0 out 7 | exp  | 
+osd-037-hirdb-500-comp-5-send rc 0 out sent 22 | exp  | 
+osd-037-hirdb-500-comp-5-fetch rc 0 out 1792 | exp  | 
+osd-037-hirdb-500-accepted rc 0 out sent 22 | exp sent 11 | 
+osd-037-hirdb-500-accepted-fetch rc 0 out 1792 | exp 7 | 
+osd-037-hirdb-496-comp-send rc 0 out sent 11 | exp  | 
+osd-037-hirdb-496-comp-fetch rc 0 out 7 | exp  | 
+osd-037-hirdb-496-comp-5-send rc 0 out sent 44 | exp  | 
+osd-037-hirdb-496-comp-5-fetch rc 0 out 117440512 | exp  | 
+osd-037-hirdb-496-accepted rc 0 out sent 44 | exp sent 11 | 
+osd-037-hirdb-496-accepted-fetch rc 0 out 117440512 | exp 7 | 
+osd-037-hirdb-492-comp-send rc 0 out sent 11 | exp  | 
+osd-037-hirdb-492-comp-fetch rc 0 out 7 | exp  | 
+osd-037-hirdb-492-comp-5-send rc 0 out sent 55 | exp  | 
+osd-037-hirdb-492-comp-5-fetch rc 0 out 504403158265495552 | exp  | 
+osd-037-hirdb-492-accepted rc 0 out sent 55 | exp sent 11 | 
+osd-037-hirdb-492-accepted-fetch rc 0 out 504403158265495552 | exp 7 | 
+osd-037-hirdb-448-fetch rc 0 out 3/abc | exp  | 
+osd-037-hirdb-448-send rc 0 out sent 66 | exp  | 
+osd-037-hirdb-448-accepted rc 0 out 768/abc | exp 3/abc | 
+osd-037-hirdb-456-fetch rc 0 out 3/abc | exp  | 
+osd-037-hirdb-456-send rc 0 out sent 66 | exp  | 
+osd-037-hirdb-456-accepted rc 0 out 768/abc | exp 3/abc | 
+osd-037-none-500-comp-send rc 0 out sent 11 | exp  | 
+osd-037-none-500-comp-fetch rc 0 out 7 | exp  | 
+osd-037-none-500-comp-5-send rc 0 out sent 22 | exp  | 
+osd-037-none-500-comp-5-fetch rc 0 out 1792 | exp  | 
+osd-037-none-500-accepted rc 0 out sent 22 | exp sent 11 | 
+osd-037-none-500-accepted-fetch rc 0 out 1792 | exp 7 | 
+osd-037-none-496-comp-send rc 0 out sent 11 | exp  | 
+osd-037-none-496-comp-fetch rc 0 out 7 | exp  | 
+osd-037-none-496-comp-5-send rc 0 out sent 44 | exp  | 
+osd-037-none-496-comp-5-fetch rc 0 out 117440512 | exp  | 
+osd-037-none-496-accepted rc 0 out sent 44 | exp sent 11 | 
+osd-037-none-496-accepted-fetch rc 0 out 117440512 | exp 7 | 
+osd-037-none-492-comp-send rc 0 out sent 11 | exp  | 
+osd-037-none-492-comp-fetch rc 0 out 7 | exp  | 
+osd-037-none-492-comp-5-send rc 0 out sent 55 | exp  | 
+osd-037-none-492-comp-5-fetch rc 0 out 504403158265495552 | exp  | 
+osd-037-none-492-accepted rc 0 out sent 55 | exp sent 11 | 
+osd-037-none-492-accepted-fetch rc 0 out 504403158265495552 | exp 7 | 
+osd-037-none-448-fetch rc 0 out 3/abc | exp  | 
+osd-037-none-448-send rc 0 out sent 66 | exp  | 
+osd-037-none-448-accepted rc 0 out 768/abc | exp 3/abc | 
+osd-037-none-456-fetch rc 0 out 3/abc | exp  | 
+osd-037-none-456-send rc 0 out sent 66 | exp  | 
+osd-037-none-456-accepted rc 0 out 768/abc | exp 3/abc | 
+osd-039-integer rc 0 out sent 22 | exp sent 33 | 
+osd-039-text rc 0 out sent 66 | exp sent 33 | 
+osd-039-negative rc 0 out sent 33 | exp sent 11 | 
+osd-040-flag rc 3 out  | exp sent 11 | m.cbl:31:1: not supported: SQLTYPE 4596 in SQLVAR(1)
+osd-040-comp5 rc 0 out sent 33 | exp sent 11 | 
+osd-040-zero rc 0 out sent 22 | exp sent 11 | 
+osd-041 rc 0 out sent 22 | exp sent 33 | 
+osd-041-comp5 rc 0 out sent 33 | exp sent 11 | 
+osd-042-hirdb-comp-integer rc 0 out sent 22 | exp  | 
+osd-042-hirdb-comp-text rc 0 out sent 66 | exp  | 
+osd-042-hirdb-comp-5-integer rc 0 out sent 33 | exp  | 
+osd-042-hirdb-comp-5-text rc 0 out sent 33 | exp  | 
+osd-042-hirdb-accepted rc 0 out sent 33 | exp sent 66 | 
+osd-042-hirdb-accepted-comp rc 0 out sent 66 | exp sent 33 | 
+osd-042-none-comp-integer rc 0 out sent 22 | exp  | 
+osd-042-none-comp-text rc 0 out sent 66 | exp  | 
+osd-042-none-comp-5-integer rc 0 out sent 33 | exp  | 
+osd-042-none-comp-5-text rc 0 out sent 33 | exp  | 
+osd-042-none-accepted rc 0 out sent 33 | exp sent 66 | 
+osd-042-none-accepted-comp rc 0 out sent 66 | exp sent 33 | 
+osd-044 rc 3 out  | exp sent 33 | m.cbl:31:1: not supported: SQLTYPE 4596 in SQLVAR(1)
