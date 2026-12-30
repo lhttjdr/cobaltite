@@ -126,3 +126,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | run, GnuCOBOL: after `MOVE W((K ** K) + 1:1)` with K = 0 | the next ADD does ON SIZE ERROR; compiled and cobc 3.2 do not | measured | T1125 | 1 | GnuCOBOL |
 | B | 2026-12-30 | Java (MF), `COMPUTE C = E(K) + 1 / K` with a bad subscript | does ON SIZE ERROR, run and compiled stop (CHK-059) | - | T1125 | 1 | defect row |
 | C | 2026-12-30 | Java, `CALL "MB2" USING E(K)`, K = 0 | "Index -1 out of bounds" | - | T1125 | 1 | message |
+| B | 2026-12-30 | MF, UCA082 at unguaranteed: `readings_of` knows only library and SQLLIB routines | a program `mqopen` without quotation marks would still be joined with CALL "MQOPEN" where MQ answers (DL/I, OpenTP1 too); by reading | - | T1149 | 1 | goes away with T1223 |

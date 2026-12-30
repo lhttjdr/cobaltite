@@ -6,7 +6,7 @@ priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 32
+actual_min: 41
 progress: 30
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
@@ -21,6 +21,7 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-30 14:02 → 2026-12-30 14:11 internal-designer (design, return 1) 9 min
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
@@ -74,6 +75,7 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | A program of MF copies or deletes a file which a GC or IBM program of its run has open | done | UCA060, UCA056, UFI069 | CLOSE first |
 
 ## Result
+- 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".
 - 2026-12-30 13:56 design handed over: b049c0aee in t0702-locks; FBR-140 to 180; selfcheck/T0702-design.tsv whole. For the PM: one store and never 93 inside a run (IBM); 39 for a second SELECT with other keys; the retry of 0.2 s on Windows.
 - 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.
 - 2026-12-30 14:15 pm: choices confirmed: IBM never 93 inside one run; Windows retries OPEN for 0.2 s. NOT confirmed without the review: 39 for a second SELECT with other keys (would stop programs that run right today): the review looks for the page; without one it goes on as today and is told.

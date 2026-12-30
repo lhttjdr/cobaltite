@@ -758,3 +758,8 @@ batch	task	first review	cause of each return
 302	T1205	return	design round 3: rows marked read not gone through
 302	T1070	return	code: a changed result without the phrase not told
 302	T1089	return	code: the formatter settles a point; "no page" without a search
+302	T1192	return	design: position and notation of the text not crossed with the forms
+302	T1142	return	design: registers as operands forgotten
+302	T1143	return	design: a caller of the changed function forgotten
+302	T1149	pass	design, code round 2
+302	T0948	pass	design round 3
