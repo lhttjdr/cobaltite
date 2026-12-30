@@ -16,7 +16,8 @@ Counts which statements, procedures and branches a run executed, and what the si
 | `crates/cobaltite-semantics/src/flow.rs` | `Flow::statements_in_text` numbers the statements of each section and paragraph, for the graph and for coverage |
 | `apps/cobaltite-cli/src/ids.rs` | Makes the ids of coverage of these numbers and the names of the graph |
 | `crates/cobaltite-java/src/Cobol.java`, `Left` | In a run with `-Dcobaltite.record=<file>`: records the lines of Java which an exception leaves |
-| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: from the lines of JaCoCo and the record to the probes of the program |
+| `apps/cobaltite-cli/src/jacoco_lines.rs` | From the lines of JaCoCo and the record to the state of each place, statement, edge, section and paragraph |
+| `apps/cobaltite-cli/src/coverage_java.rs` | `coverage jacoco`: reads the report, writes the file of coverage and says what is not known |
 
 Check, lint and graph do not lower with coverage.
 
@@ -51,9 +52,9 @@ In a translated program these leave a line by an exception:
 
 With the property, and only then, the runtime
 
-1. at its start notes whether the `main` at the bottom of the stack is that of a translated class (it has `COBOL_LINES`) or the driver of a test suite, and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
-2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
-3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `<file>:<line>` for each line.
+1. when it is loaded notes whether a translated class (it has `COBOL_LINES`) or the driver of a test suite (`CobaltiteUnitTest`) started it: its `main` is at the bottom of the stack; or the static block of a translated class which has a `main` is, as `Cobol.loaded` in such a block loads the runtime before `main`, and the command line of the JVM (`sun.java.command`) begins with the name of that class. Without the name it is `other-main`: the JVM makes a class also before the `main` of a class of the user which extends it. It also adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
+2. notes the class and the line of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
+3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `at <class> <line>` for each line.
    - `<session>` is the id which the agent of JaCoCo has in the same JVM (`org.jacoco.agent.rt.RT.getAgent().getSessionId()`), which is in the report too as `sessioninfo id`. The times are when the runtime was loaded and when the JVM ended, in milliseconds, as in `sessioninfo`.
    - Loaded are the class whose `main` it is and those which call `Cobol.loaded`. `<hash>` is the SHA-256 of the class file as the class loader has it, before the agent changes it. Measured is a class with the method `$jacocoInit`, which the agent adds.
 
@@ -67,7 +68,7 @@ With the property, and only then, the runtime
 | `running` | the JVM is ended from outside, as by SIGTERM, while a translated program runs. The hook looks for this first |
 | `cut` | the stack trace of a run-time error has as many frames as `MaxJavaStackTraceDepth` |
 | `no-trace` | it has none |
-| `full` | the stack of the JVM was full |
+| `full` | the stack or the memory of the JVM was full (`VirtualMachineError`): such an error has 32 frames at most, or none, whatever is set |
 | `dumped` | the options of the agent are not `output=file` without `jmx=true`, or cannot be read |
 
 STOP RUN and GOBACK are not cut, however deep: `StackWalker` gives every frame. The options are read from the arguments of the JVM (`RuntimeMXBean.getInputArguments`, which has those of `JAVA_TOOL_OPTIONS` too), the depth from `HotSpotDiagnosticMXBean`. Without a `-javaagent` of JaCoCo there, as with classes instrumented before the run, it is `dumped`.
@@ -114,21 +115,27 @@ What `run` counts, and when the lines tell the same:
 - A loop with AFTER has an edge `loop` for each condition. A body which was executed tells all of them; one which was not tells none.
 - All else is not known; so is a statement without Java code, as CONTINUE, or an IF whose phrases are empty, which Java does not have.
 
-What is not known is left out of the file, and the command says so on the standard error, with the reason and what to do:
+What is not known is left out of the file, and the command says so on the standard error, a line for each program and reason, with what to do:
 
 ```
-<program>: not known: 7 statements, 4 branches, 2 procedures. <reason>
+<program>: not known: 7 statements, 4 edges, 2 sections and paragraphs. <reason>
 ```
 
-| Reason | Text |
+`Why::text` of `jacoco_lines.rs` has the words. The reasons:
+
+| Reason | When |
 | --- | --- |
-| no `--record` | `The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.` |
-| a session without a whole run | `Run <session> of the report <has no record \| was started by another main \| was still running \| has a stack longer than its trace: add -XX:MaxJavaStackTraceDepth=1000000 \| has an error without a trace: add -XX:-OmitStackTraceInFastThrow \| ended with a full stack of the JVM: give it a larger one with -Xss \| was dumped before its end \| has the id of another run: give each its own sessionid, or none>.` |
-| class not known | `Run <session> <did not measure <class>, which the options of the agent leave out \| ran another text of <class>>.` |
-| no text | `<class>.java is not in <classes>.` |
-| in a method which an exception left | `An exception left their paragraph.` |
-| copies | `They are in a copybook which is copied several times.` |
-| no Java code | `They have no Java code.` |
+| no record | `--record` is not given |
+| `Run <session> of the report …` | the session has no run in the record, one of another time, the id of another one, or one which is not `whole`: each `<how>` has a text of its own. A report without `sessioninfo`, and a `<how>` which this version does not know, too |
+| `Run <session> did not measure <class>`, `ran another text of <class>` | see "known" above |
+| `It is not known whether <class> was loaded.` | its text has no `main` and does not call `Cobol.loaded` |
+| `<class>.java … is not beside <class>.class` | also where it is the text of another translation |
+| `<class> is not in the report of JaCoCo` | the report was made of other classes than `<classes>` |
+| their class is not in `<classes>`, or they have no Java code | no place of the program is in a class of the folder |
+| an exception left their paragraph | rule 3 |
+| copies | a place of several programs, or of several copies in one |
+| no Java code | a statement without a place in the classes |
+| no line tells whether these edges were taken, or whether control came to the start of these sections and paragraphs | the table above |
 
 ### The proof
 
@@ -154,6 +161,8 @@ None of its own. The WHEN which SEARCH ALL refuses is refused in the same words.
 ## Known limits
 
 - What `coverage jacoco` does not know is in its message only, not in the file and the reports.
+- The record of a run ended by SIGTERM is made as the JVM ends, while the program goes on for a moment. It is `running`, so nothing is told of it but what is covered.
+- A report made of the classes of another build than `<classes>` has all of them as not covered, and nothing shows it.
 - With the record each GOBACK of a called program walks the stack, so a run with many CALLs is slower.
 - A copybook which several programs or paragraphs copy has one place for all in the classes, so it is not known (COV-100, COV-130).
 - Two runs at the same time with one `sessionid`, of which one has a record and the other is in the report, are taken for one.

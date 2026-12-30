@@ -81,12 +81,12 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
 6. 对全部程序 `cobaltite compile --project . --coverage`，再带 `COBALTITE_INPUT=input/ORD001.toml` 和
    `COBALTITE_COVERAGE` 运行该程序，把计数与 `run` 的比较
 7. 每个套带 JaCoCo agent 运行 `cobaltite test --java --json`
-   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`），
+   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`），
    对实际运行的类执行 `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`，再执行
-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
+   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <其调用的程序>`，把 JaCoCo 的报告映回 COBOL 行
 8. 批处理在 Java 中运行：`cobaltite java --project . --classes -o <dir>` 翻译不是测试套的 21 个程序；程序带 JaCoCo agent、
    去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
-   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
+   运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
@@ -221,11 +221,11 @@ MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`�
 （agent `4325ec32eef129534b61041814d25ec88e3023ce`，命令行 `00718402b9bf534b3c8dceb66408b3c568907e64`），
 许可为 Eclipse Public License 2.0：
 
-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
       --sourcefiles . --xml out/TESTMATH.xml
-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
+    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
 - 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 3.5 到 4.0 秒（javac，加上每个用例一个 JVM）。

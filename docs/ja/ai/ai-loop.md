@@ -90,14 +90,14 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
 6. 全プログラムを `cobaltite compile --project . --coverage` し、`COBALTITE_INPUT=input/ORD001.toml` と
    `COBALTITE_COVERAGE` を付けて実行。その数を `run` の数と比べる
 7. 各スイートを JaCoCo のエージェント付きで `cobaltite test --java --json`
-   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`）、
+   （`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=... -Dcobaltite.record=...`）、
    実行したクラスに `java -jar org.jacoco.cli-0.8.16-nodeps.jar report`、続いて
-   `cobaltite coverage jacoco <report.xml> <classes> -o <file> --project . <suite> <呼ぶプログラム>` で
+   `cobaltite coverage jacoco <report.xml> <classes> --record <file> -o <file> --project . <suite> <呼ぶプログラム>` で
    JaCoCo のレポートを COBOL の行に戻す
 8. バッチを Java で動かす：テスト スイートでない 21 プログラムを `cobaltite java --project . --classes -o <dir>` で
    翻訳し、プログラムを JaCoCo のエージェント、`[files]` を除いた入力記述（`COBALTITE_INPUT`）、Micro Focus が
    ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
-   `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <その 21 プログラム>` を行い、写した数を
+   `cobaltite coverage jacoco <report.xml> <dir> --record <file> -o <file> --project . <その 21 プログラム>` を行い、写した数を
    同じプログラム、同じ入力の `run --coverage` の数と比べる
 9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`、ユニット ファイル
    `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
@@ -245,11 +245,11 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
 リポジトリーの SHA-1 を確かめた（エージェント `4325ec32eef129534b61041814d25ec88e3023ce`、コマンド ライン
 `00718402b9bf534b3c8dceb66408b3c568907e64`）。ライセンスは Eclipse Public License 2.0。
 
-    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes -Dcobaltite.record=out/TESTMATH.record" \
       cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
     java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
       --sourcefiles . --xml out/TESTMATH.xml
-    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
+    cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes --record out/TESTMATH.record -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
 - 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 3.5 から 4.0 秒（javac と、
