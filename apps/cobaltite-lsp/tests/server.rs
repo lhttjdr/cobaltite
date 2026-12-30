@@ -1121,3 +1121,34 @@ fn what_is_no_program_is_told() {
     }
     editor.stop();
 }
+
+/// STR-284 (GUID-0499C071 of the Pro*COBOL Programmer's Guide 26; HRLHLHCOMP02): a program whose block or entry is partly in a copybook has the message of `check` at
+/// its place, and no error of syntax; the copybook has one information.
+#[test]
+fn copybooks_and_refusals_of_sql_programs_guid_0499c071() {
+    let head = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n");
+    let total = format!("{}01 AMOUNT PIC X(5).\nPROCEDURE DIVISION.\nEXEC SQL SELECT A INTO :AMOUNT FROM\nCOPY TAB.\nEND-EXEC.\nDISPLAY AMOUNT.\nGOBACK.\n", head("TOTAL"));
+    let cust = format!("{}01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nEXEC SQL SELECT C INTO :CUSTNAME FROM PLACES END-EXEC\nDISPLAY CUSTNAME\nGOBACK.\n", head("CUST"));
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"oracle\"\n";
+    // The words, and the line at which `check` tells them: for a block it has only the file, so the message is at its beginning.
+    for (program, source, copybook, part, words, line) in [
+        ("src/TOTAL.cbl", &total, "src/TAB.cpy", "ORDERS WHERE A = 1\n", "TOTAL.cbl: line 8, which is partly in the COPY at ", 1),
+        ("src/CUST.cbl", &cust, "src/NAMEPIC.cpy", "PIC X(20).\n", "CUSTNAME, whose entry is partly in the COPY at ", 9),
+    ] {
+        let folder = Folder::new(&format!("sql-parts-{}", copybook.len()), &[("cobaltite.toml", toml), (program, source), (copybook, part)]);
+        let editor = Editor::new(Some(&folder), json!({}));
+        let uri = folder.uri(copybook);
+        editor.open(&uri, part);
+        let (_, found) = editor.diagnostics(&uri);
+        let [one] = &found[..] else { panic!("{copybook}: {found:?}") };
+        assert!(one["severity"] == 3 && one["message"].as_str().unwrap().starts_with("this copybook cannot be read alone: "), "{copybook}: {one}");
+        let uri = folder.uri(program);
+        editor.open(&uri, source);
+        let (_, found) = editor.diagnostics(&uri);
+        let of_copy: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains(words)).collect();
+        let [one] = of_copy[..] else { panic!("{program}: {found:?}") };
+        assert_eq!(one["range"]["start"]["line"], line - 1, "{program}: {one}");
+        assert!(found.iter().all(|d| !d["message"].as_str().unwrap().contains("parse")), "{program}: {found:?}");
+        editor.stop();
+    }
+}

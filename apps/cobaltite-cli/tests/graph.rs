@@ -4648,3 +4648,43 @@ fn incremental_table_in_a_copybook_of_a_block_hrlhlhcomp02() {
         let _ = std::fs::remove_dir_all(folder);
     }
 }
+
+/// STR-285 (STR-278; docs/ai/graph-export/units.md): a folder of sources which is one of copybooks too. A copybook with the PICTURE of an item is no unit; a
+/// part which nobody copies and which is named like a source is one, incomplete with one information, until it is a whole entry.
+#[test]
+fn incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02() {
+    let cust = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nMOVE \"Smith\" TO CUSTNAME\nDISPLAY CUSTNAME\nGOBACK.\n";
+    let (long, short, entry) = ("PIC X(20).\n", "PIC X(10).\n", "01 REC PIC X(4).\n");
+    let root = project_with_copybooks("parts-of-cobcpy", "", &[("src/CUST.cbl", cust), ("src/NAMEPIC.cpy", long), ("src/PART.cbl", long)]);
+    let toml = std::fs::read_to_string(root.join("cobaltite.toml")).unwrap().replace("paths = [\"copy\"]", "cobcpy = [\"src\"]");
+    std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+    let length = |folder: &Path| whole_graph(folder).iter().find(|v| v["id"] == "data:CUST/CUSTNAME").expect("CUSTNAME")["properties"]["length"].clone();
+    // Whether PART.cbl is a part: one information and `incomplete`, or neither.
+    let is_part = |manifest: &serde_json::Value| {
+        let unit = &manifest["units"]["src/PART.cbl"];
+        assert_eq!(unit["errors"], serde_json::json!([]), "{unit}");
+        let told: Vec<_> = unit["warnings"].as_array().unwrap().iter().map(|w| (w["severity"].as_str().unwrap(), w["id"].as_str().unwrap())).collect();
+        assert!(told.is_empty() || told == [("info", "check.syntax.copybook-part")], "{unit}");
+        assert_eq!(unit["incomplete"] == true, !told.is_empty(), "{unit}");
+        !told.is_empty()
+    };
+    let units = |manifest: &serde_json::Value| manifest["units"].as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+    let folders = ["first", "short", "entry", "part"].map(|n| outside(&root, &format!("whole-{n}")));
+    analyze(&root, &folders[0]);
+    let first = manifest_in(&folders[0]);
+    assert_eq!((units(&first), is_part(&first), length(&folders[0])), (vec!["src/CUST.cbl".to_string(), "src/PART.cbl".to_string()], true, serde_json::json!(20)));
+    for (n, (file, text, changed, bytes, part)) in [("src/NAMEPIC.cpy", short, "src/CUST.cbl", 10, true), ("src/PART.cbl", entry, "src/PART.cbl", 10, false), ("src/PART.cbl", long, "src/PART.cbl", 10, true)].into_iter().enumerate() {
+        std::fs::write(root.join(file), text).unwrap();
+        let changes = changes_on(&root, &folders[n], &format!("changes-{n}"));
+        let [one] = &changes["changed"].as_array().unwrap()[..] else { panic!("{n}: {changes}") };
+        assert_eq!((&one["unit"], one["incomplete"] == true), (&serde_json::json!(changed), changed == "src/PART.cbl" && part), "{n}: {changes}");
+        assert_eq!((&changes["added"], &changes["removed"]), (&serde_json::json!([]), &serde_json::json!([])), "{n}: {changes}");
+        let manifest = layer_is_as_whole(&root, &folders[n], &folders[n + 1], &format!("layer-{n}"));
+        assert_eq!(manifest["analyzed"], serde_json::json!([changed]), "{n}");
+        let whole = manifest_in(&folders[n + 1]);
+        assert_eq!((units(&whole), is_part(&whole), length(&folders[n + 1])), (units(&first), part, serde_json::json!(bytes)), "{n}");
+    }
+    for folder in folders.iter().chain([&root]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}

@@ -1136,6 +1136,105 @@ fn a_link_to_itself_has_new_storage() {
     }
 }
 
+/// A program M which calls the recursive program AGAIN with the item F, whose first run has the statements `first` and whose second one `second`.
+/// AGAIN has a LOCAL-STORAGE item, as Micro Focus refuses its second call else.
+fn again(items: &str, length: usize, first: &str, second: &str, behind: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 F PIC X({length}).\nPROCEDURE DIVISION.\nCALL \"AGAIN\" USING F\nGOBACK.\nEND PROGRAM M.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. AGAIN RECURSIVE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 D PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 LO PIC X.\nLINKAGE SECTION.\n01 GIVEN PIC X({length}).\n\
+         PROCEDURE DIVISION USING GIVEN.\nADD 1 TO D\nIF D = 1\n{first}ELSE\n{second}END-IF\nGOBACK.\n{behind}END PROGRAM AGAIN.\n"
+    )
+}
+
+/// CALLS-1441 (HRLHLHPDF40F; HRLHLHDPF60RU031; Enterprise COBOL 6.4 Language Reference, SC27-8713-03, p. 206 and PDF p. 487): the item behind a table with
+/// DEPENDING ON moves with ODOSLIDE and for IBM, so that it shares bytes with a part of the parameter only while there is one occurrence.
+#[test]
+fn a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031() {
+    let items = "01 KEPT.\n05 N PIC 9.\n05 T PIC X OCCURS 1 TO 8 DEPENDING ON N.\n05 TAIL PIC X(3).\n";
+    let (first, second) = ("MOVE \"8abcdefghXYZ\" TO KEPT\nCALL \"AGAIN\" USING KEPT\nDISPLAY KEPT\nMOVE 0 TO D\n", "MOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\nMOVE 1 TO N\nMOVE GIVEN(4:3) TO TAIL\nDISPLAY \"[\" GIVEN \"]\"\n");
+    let source = again(items, 12, first, second, "");
+    let slides = format!("$SET ODOSLIDE\n{source}");
+    for (name, source, dialect, moves) in [("odoslide", &slides, "MF", true), ("ibm", &source, "IBM", true), ("mf", &source, "MF", false)] {
+        let files = [("M.cbl", source.as_str())];
+        for way in in_each_way(&format!("shared-moves-{name}"), &files, &["--dialect", dialect]) {
+            let holds = match (moves, way.name) {
+                (true, "java") => !way.is_made && way.told.contains("not supported in Java: TAIL, as its place or length depends on an OCCURS DEPENDING ON which is not at the end"),
+                (true, _) => way.status != Some(0) && way.out == "[8abcdefghcde]\n" && way.told.contains("MOVE with GIVEN and TAIL, which share storage") && way.told.contains("URR061"),
+                (false, _) => way.status == Some(0) && way.out == "[8abcdefghcde]\n[1abcdefghcde]\n1abcdefghcde\n",
+            };
+            assert!(holds, "{name} {}: {:?}\n{}{}", way.name, way.status, way.out, way.told);
+        }
+        // What only the run knows is no error of the check.
+        let found = checked(&format!("shared-moves-{name}"), &files, &["--dialect", dialect]);
+        assert!(found.iter().all(|d| d["severity"] != "error"), "{name}: {found:?}");
+    }
+}
+
+/// CALLS-1442 (HRLHLHDPF60RU031, HRLHLHPDF804, HRLHLHPDF902): the MOVE of docs/using/overlapping-operands.md comes from a copybook, and the program is called
+/// again by a literal, by an item, by its ENTRY, and with the group around the item. Java does not do the second and the third one yet.
+#[test]
+fn a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrlhlhpdf902() {
+    let kept = "01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n01 N PIC X(8) VALUE \"AGAIN\".\n";
+    let group = "01 G.\n05 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n05 REST PIC X(4).\n";
+    let shift = "COPY SHIFT REPLACING ==:F:== BY ==GIVEN==.\n";
+    let entry = format!("ENTRY \"AG2\" USING GIVEN.\n{shift}GOBACK.\n");
+    let message = "MOVE with GIVEN and KEPT, which share storage, as the manual calls the result undefined";
+    for (name, items, call, behind) in [("literal", kept, "\"AGAIN\" USING KEPT", ""), ("item", kept, "N USING KEPT", ""), ("entry", kept, "\"AG2\" USING KEPT", &entry), ("group", group, "\"AGAIN\" USING G", "")] {
+        let source = again(items, 8, &format!("CALL {call}\nDISPLAY KEPT\n"), shift, behind);
+        let files = [("M.cbl", source.as_str()), ("SHIFT.cpy", "MOVE :F:(3:6) TO KEPT(1:6)\n")];
+        for level in [None, Some("URR061=unguaranteed")] {
+            let options = [&["--dialect", "MF", "--preprocess"][..], &level.map_or(vec![], |l| vec!["--unspecified", l])].concat();
+            for way in in_each_way(&format!("shared-copied-{name}-{}", level.is_some()), &files, &options) {
+                let holds = match (way.name, name) {
+                    ("java", "item") => way.is_made && way.status != Some(0) && way.told.contains("AGAIN cannot be called here"),
+                    ("java", "entry") => !way.is_made,
+                    _ if level.is_some() => way.status == Some(0) && way.out == "CDEFGHGH\n" && way.told.contains("URR061"),
+                    _ => way.status != Some(0) && way.out.is_empty() && way.told.lines().any(|l| l.contains(message) && l.contains("SHIFT.cpy:1:")),
+                };
+                assert!(holds, "{name} {level:?} {}: {:?}\n{}{}", way.name, way.status, way.out, way.told);
+            }
+        }
+    }
+}
+
+/// CALLS-1443 (Pro*COBOL Programmer's Guide 10.2, 8-13; HRLHLHDPF60RU031): WHENEVER ... DO CALL gives KEPT away, whose entry is in a copybook, in each way;
+/// a parameter of DO CALL is no host variable, so nothing is told of the copybook.
+#[test]
+fn storage_of_a_copybook_given_by_do_call_8_13_hrlhlhdpf60ru031() {
+    let first = "EXEC SQL WHENEVER SQLERROR DO CALL \"AGAIN\" USING KEPT\nEND-EXEC\nEXEC SQL COMMIT END-EXEC\nEXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC\nDISPLAY KEPT\n";
+    let source = again("EXEC SQL INCLUDE SQLCA END-EXEC.\nCOPY KEPT.\n", 8, first, "MOVE GIVEN(3:6) TO KEPT(1:6)\n", "");
+    let files = [("M.cbl", source.as_str()), ("KEPT.cpy", "01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n"), ("in.toml", "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n")];
+    for level in [None, Some("URR061=unguaranteed")] {
+        let options = [&["--dialect", "MF", "--sql", "oracle", "--preprocess"][..], &level.map_or(vec![], |l| vec!["--unspecified", l])].concat();
+        for way in in_each_way(&format!("do-call-copied-{}", level.is_some()), &files, &options) {
+            let holds = match level {
+                None => way.status != Some(0) && way.out.is_empty() && way.told.contains("MOVE with GIVEN and KEPT, which share storage") && way.told.contains("URR061"),
+                Some(_) => way.status == Some(0) && way.out == "CDEFGHGH\n" && way.told.contains("URR061"),
+            };
+            assert!(holds && !way.told.contains("does not read"), "{level:?} {}: {:?}\n{}{}", way.name, way.status, way.out, way.told);
+        }
+        let found = checked(&format!("do-call-copied-{}", level.is_some()), &files, &options);
+        assert!(found.iter().all(|d| !d.to_string().contains("KEPT.cpy") && !d.to_string().contains("does not read")), "{found:?}");
+    }
+}
+
+/// CALLS-1444 (ours: docs/using/input/README.md, a use of bytes which the description does not tell stops the run; CALLS-1225): `ADD TN(2) TO U`, TN(2) is
+/// not told and U was not given. The operand comes first; compiled programs refuse such a description.
+#[test]
+fn bytes_not_told_before_a_missing_parameter() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 T.\n05 TN PIC 9 OCCURS 3.\n01 U PIC 9.\nPROCEDURE DIVISION USING T U.\nADD TN(2) TO U\nDISPLAY \"after\"\nGOBACK.\n";
+    let input = "format = 1\n[[parameters]]\nname = 'T'\nrest = 'unknown'\n[parameters.values]\n'TN(1)' = 1\n";
+    for dialect in ["MF", "IBM"] {
+        for way in in_each_way(&format!("not-told-before-missing-{dialect}"), &[("M.cbl", source), ("in.toml", input)], &["--dialect", dialect]) {
+            let words = match way.name {
+                "compiled" => "not supported in compiled programs: `rest = \"unknown\"` for the parameter T",
+                _ => "TN is used, but what is in it is not known",
+            };
+            assert!(way.status != Some(0) && way.out.is_empty() && way.told.contains(words), "{dialect} {}: {:?}\n{}{}", way.name, way.status, way.out, way.told);
+        }
+    }
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

@@ -1189,3 +1189,177 @@ fn format_keeps_a_block_with_the_word_copy_13_4_4() {
         assert_eq!(before.status == Some(0), case["shows"].is_array(), "{id}: {before:?}");
     }
 }
+
+/// The lines about this file, by its path at their beginning.
+fn lines_about<'a>(done: &'a Done, file: &str) -> Vec<&'a str> {
+    done.out.lines().chain(done.err.lines()).filter(|l| l.strip_prefix("./").unwrap_or(l).starts_with(file)).collect()
+}
+
+/// `check --json` or `lint --json` with these arguments: its document, whose `exit` is the status.
+fn document(f: &Folder, args: &[&str]) -> Value {
+    let done = f.command(args);
+    let document: Value = serde_json::from_str(&done.out).unwrap_or_else(|e| panic!("{e}: {args:?} {done:?}"));
+    assert_eq!(document["exit"].as_i64(), done.status.map(i64::from), "{args:?}");
+    document
+}
+
+/// The diagnostics at a file: severity and ID.
+fn told_at(document: &Value, file: &str) -> Vec<(String, String)> {
+    let at = |d: &&Value| d["position"]["file"].as_str().is_some_and(|f| f.ends_with(file));
+    document["diagnostics"].as_array().unwrap().iter().filter(at).map(|d| (d["severity"].as_str().unwrap().to_string(), d["id"].as_str().unwrap_or_default().to_string())).collect()
+}
+
+/// The one diagnostic of a copybook which cannot be read alone.
+fn part() -> Vec<(String, String)> {
+    vec![("info".to_string(), "check.syntax.copybook-part".to_string())]
+}
+
+const TOTAL: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TOTAL.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 AMOUNT PIC X(5).\nPROCEDURE DIVISION.\nEXEC SQL SELECT A INTO :AMOUNT FROM\nCOPY TAB.\nEND-EXEC.\nDISPLAY AMOUNT.\nGOBACK.\n";
+/// The same with the member which Pro*COBOL and Db2 need.
+fn total_with_sqlca() -> String {
+    TOTAL.replace("01 AMOUNT", "EXEC SQL INCLUDE SQLCA END-EXEC.\n01 AMOUNT")
+}
+const TAB: &str = "ORDERS WHERE A = 1\n";
+/// The example of docs/using/source-units.md with SQL in place of the MOVE.
+const CUST_SQL: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nEXEC SQL SELECT C INTO :CUSTNAME FROM PLACES END-EXEC\nDISPLAY CUSTNAME\nGOBACK.\n";
+
+/// STR-280 (HRLHLHCOMP02): copybooks which only their programs make whole say nothing beside them: a MOVE with `:F:`, a record with `:P:`, the option of an
+/// ACCEPT, and the COMMAREA of a LINK, which alone is one information.
+#[test]
+fn copybooks_of_other_statements_say_nothing_hrlhlhcomp02() {
+    let enters = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ENTERS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CITY PIC X(10).\nPROCEDURE DIVISION.\nMOVE \"Tokyo\" TO CITY\nACCEPT CITY AT 0101\nCOPY OPTS.\nGOBACK.\n";
+    let shift = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SH.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n01 GIVEN PIC X(8) VALUE \"12345678\".\nPROCEDURE DIVISION.\nCOPY SHIFT REPLACING ==:F:== BY ==GIVEN==.\nDISPLAY KEPT\nGOBACK.\n";
+    let twice = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TW.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY CNT REPLACING ==:P:== BY ==A==.\nCOPY CNT REPLACING ==:P:== BY ==B==.\nPROCEDURE DIVISION.\nMOVE 2 TO A-N\nMOVE 4 TO B-N\nMOVE \"xyz\" TO A-TAIL\nMOVE A-TAIL TO B-TAIL\nDISPLAY A-TAIL B-TAIL\nGOBACK.\n";
+    let slides = format!("$SET ODOSLIDE\n{twice}");
+    let record = "01 :P:-REC.\n05 :P:-N PIC 9.\n05 :P:-T PIC X OCCURS 1 TO 5 DEPENDING ON :P:-N.\n05 :P:-TAIL PIC X(3).\n";
+    let link = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(8) VALUE \"ABCDEFGH\".\nPROCEDURE DIVISION.\nEXEC CICS LINK PROGRAM(\"CD\")\nCOPY CA.\nEND-EXEC\nDISPLAY W\nEXEC CICS RETURN END-EXEC.\n";
+    let remark = "CITY is given a value, but it is never used [DAT001]";
+    for (name, program, copybook, text, is_silent) in [
+        ("shift", shift, "SHIFT.cpy", "MOVE :F:(3:6) TO KEPT(1:6)\n", true),
+        ("slides", &slides, "CNT.cpy", record, true),
+        ("twice", twice, "CNT.cpy", record, true),
+        ("secure", enters, "OPTS.cpy", "WITH SECURE.\n", false),
+        ("highlight", enters, "OPTS.cpy", "WITH HIGHLIGHT.\n", true),
+        ("link", link, "CA.cpy", "COMMAREA(W)\n", true),
+    ] {
+        let f = Folder::new(&format!("silent-{name}"), &[("src/P.cbl", program), (&format!("src/{copybook}"), text)]);
+        let done = f.free(&["check", "--preprocess"], "MF", &["src"]);
+        assert_eq!(done.status, Some(0), "{name}: {done:?}");
+        let all = format!("{}{}", done.out, done.err);
+        assert!(!all.contains(copybook) && all.contains(remark) != is_silent, "{name}: {all}");
+        assert!(name == "link" || all.is_empty() == is_silent, "{name}: {all}");
+    }
+    for dialect in ["MF", "IBM"] {
+        let f = Folder::new(&format!("silent-commarea-{dialect}"), &[("CA.cpy", "COMMAREA(W)\n")]);
+        let done = f.free(&["check", "--preprocess"], dialect, &["CA.cpy"]);
+        assert_eq!((done.status, &*done.out, &*done.err), (Some(0), "", ""), "{dialect}");
+        let (all, status) = f.json("check", dialect, &["--preprocess", "CA.cpy"]);
+        assert_eq!((told_at(&serde_json::json!({ "diagnostics": all }), "CA.cpy"), status), (part(), Some(0)), "{dialect}");
+    }
+}
+
+/// STR-281 (HRLHLHCOMP02; GUID-0499C071; SC27-8845-02, p. 289): a copybook with only the end of an SQL statement, beside the program with the COPY in its
+/// block: check and lint of the folder say of the program what they say of it alone, with its status, and nothing of the copybook.
+#[test]
+fn the_text_of_a_block_in_a_copybook_hrlhlhcomp02_guid_0499c071() {
+    for (sql, words) in [("openesql", None), ("oracle", Some(", which is partly in the COPY at ")), ("db2", Some("SC27-8845-02, p. 289"))] {
+        let source = total_with_sqlca();
+        let f = Folder::new(&format!("block-part-{sql}"), &[("src/TOTAL.cbl", &source), ("src/TAB.cpy", TAB)]);
+        let options = ["--format", "free", "--dialect", "MF", "--sql", sql, "--preprocess"];
+        let mut texts = Vec::new();
+        for command in ["check", "lint"] {
+            let (folder, alone) = (f.command(&[&[command], &options[..], &["src"]].concat()), f.command(&[&[command], &options[..], &["src/TOTAL.cbl"]].concat()));
+            assert_eq!((folder.status, &folder.out, &folder.err), (alone.status, &alone.out, &alone.err), "{sql} {command}");
+            assert_eq!(lines_about(&folder, "src/TAB.cpy"), Vec::<&str>::new(), "{sql} {command}: {folder:?}");
+            let all = format!("{}{}", folder.out, folder.err);
+            assert!(!all.contains("Could not parse"), "{sql} {command}: {all}");
+            match words {
+                Some(words) => assert_eq!(all.matches(words).count(), 1, "{sql} {command}: {all}"),
+                None => assert!(!all.contains("not supported") && !all.contains("was not read"), "{sql} {command}: {all}"),
+            }
+            texts.extend(words.and_then(|w| all.lines().find(|l| l.contains(w)).and_then(|l| l.split_once("not supported: ")).map(|(_, text)| text.split(" [").next().unwrap().to_string())));
+            let json = document(&f, &[&[command, "--json"], &options[..], &["src"]].concat());
+            assert_eq!(told_at(&json, "TAB.cpy"), part(), "{sql} {command}: {json}");
+        }
+        // Both commands tell it in the same words.
+        assert!(texts.windows(2).all(|t| t[0] == t[1]) && texts.len() == if words.is_some() { 2 } else { 0 }, "{sql}: {texts:?}");
+    }
+}
+
+/// STR-282 (GUID-0499C071; HRLHLHCOMP02): the copybook of the guide with the PICTURE alone, whose item is a host variable. Of the folder the entry is told as
+/// uncertain, and nothing of the copybook; for the ways which run it both are refused, with the words of `run` of the folder.
+#[test]
+fn a_host_variable_beside_the_part_of_its_entry_guid_0499c071() {
+    let f = Folder::new("host-part", &[("src/CUST.cbl", CUST_SQL), ("src/NAMEPIC.cpy", "PIC X(20).\n")]);
+    let options = ["--format", "free", "--dialect", "MF", "--sql", "oracle", "--preprocess"];
+    let done = f.command(&[&["check"], &options[..], &["src"]].concat());
+    let all = format!("{}{}", done.out, done.err);
+    assert_eq!(lines_about(&done, "src/NAMEPIC.cpy"), Vec::<&str>::new(), "{all}");
+    assert!(all.lines().any(|l| l.contains(": uncertain: ") && l.contains("CUSTNAME, whose entry is partly in the COPY")), "{all}");
+    let json = document(&f, &[&["check", "--json", "--for", "run,compile,java"], &options[..], &["src"]].concat());
+    assert_eq!(json["exit"], 1);
+    let ran = f.command(&[&["run"], &options[..], &["src"]].concat());
+    assert!(ran.status == Some(1) && ran.out.is_empty(), "{ran:?}");
+    let of_part: Vec<&Value> = json["diagnostics"].as_array().unwrap().iter().filter(|d| d["position"]["file"].as_str().is_some_and(|p| p.ends_with("NAMEPIC.cpy"))).collect();
+    assert!(!of_part.is_empty() && of_part.iter().all(|d| d["severity"] == "error" && ran.err.contains(d["text"].as_str().unwrap())), "{of_part:?} {ran:?}");
+    assert!(of_part.iter().any(|d| d["refused_by"] == json!(["run", "compile", "java"])), "{of_part:?}");
+}
+
+/// STR-283 (docs/using/source-units.md, "Without --preprocess"; docs/using/json.md; STR-277, PHC-108): two projects with `expand = false`, whose COPY is in a
+/// block and in an entry.
+#[test]
+fn a_project_which_does_not_read_its_parts() {
+    let toml = |sql: &str| format!("[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{sql}\n[copybooks]\nexpand = false\n");
+    let cust = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nMOVE \"Smith\" TO CUSTNAME\nDISPLAY CUSTNAME\nGOBACK.\n";
+    for (name, sql, program, source, part_name, text, line) in [("sql", "sql = \"openesql\"\n", "TOTAL.cbl", TOTAL, "TAB", TAB, 8), ("cust", "", "CUST.cbl", cust, "NAMEPIC", "PIC X(20).\n", 6)] {
+        let (source_file, part_file) = (format!("src/{program}"), format!("src/{part_name}.cpy"));
+        let f = Folder::new(&format!("not-read-{name}"), &[("cobaltite.toml", &toml(sql)), (&source_file, source), (&part_file, text)]);
+        let not_read = format!("COPY {part_name}. in line {line} was not read");
+        for command in ["check", "lint"] {
+            let done = f.command(&[command, "--project", ".", "src"]);
+            let all = format!("{}{}", done.out, done.err);
+            assert!(done.status == Some(0) && all.matches(&not_read).count() == 1 && lines_about(&done, &part_file).is_empty(), "{name} {command}: {done:?}");
+            assert_eq!(all.contains("[SQL005]"), command == "lint" && name == "sql", "{name} {command}: {all}");
+        }
+        let json = document(&f, &["check", "--json", "--project", ".", "src"]);
+        assert_eq!((&json["exit"], told_at(&json, &part_file)), (&json!(0), part()), "{name}: {json}");
+        let warned = |d: &&Value| d["severity"] == "warning" && d["text"].as_str().unwrap().contains(&not_read) && d["position"]["file"].as_str().is_some_and(|p| p.ends_with(program));
+        assert_eq!(json["diagnostics"].as_array().unwrap().iter().filter(warned).count(), 1, "{name}: {json}");
+        let json = document(&f, &["check", "--json", "--for", "run,compile,java", "--project", ".", "src"]);
+        assert_eq!(json["exit"], 1, "{name}: {json}");
+        let of_part = told_at(&json, &part_file);
+        assert!(of_part.contains(&("error".to_string(), "check.syntax.unparsable".to_string())) && of_part.iter().all(|(severity, _)| severity != "info"), "{name}: {of_part:?}");
+        let refused = |d: &&Value| d["severity"] == "error" && d["refused_by"] == json!(["run", "compile", "java"]) && d["position"]["file"].as_str().is_some_and(|p| p.ends_with(program));
+        assert!(json["diagnostics"].as_array().unwrap().iter().any(|d| refused(&d)), "{name}: {json}");
+        for (way, made) in ways() {
+            let done = f.command(&[&way[..], &["--project", ".", &source_file]].concat());
+            assert!(done.status == Some(1) && done.out.is_empty() && done.err.contains(&format!("something is missing here: COPY {part_name}.")), "{name} {way:?}: {done:?}");
+            assert!(!f.0.join(made).exists() || std::fs::read_dir(f.0.join(made)).is_ok_and(|mut d| d.next().is_none()), "{name} {way:?}: something was written");
+        }
+    }
+}
+
+/// STR-284 (docs/using/source-units.md, "`format`, `unknown` and `detect`"): the other readers of the folders of STR-281 and STR-282 name the copybook and end
+/// with 0, and a second `format` changes nothing.
+#[test]
+fn other_readers_name_the_parts_of_sql_programs() {
+    let total = total_with_sqlca();
+    for (name, program, source, part_name, text) in [("total", "TOTAL.cbl", total.as_str(), "TAB.cpy", TAB), ("cust", "CUST.cbl", CUST_SQL, "NAMEPIC.cpy", "PIC X(20).\n")] {
+        let f = Folder::new(&format!("sql-readers-{name}"), &[(&format!("all/{program}"), source), (&format!("all/{part_name}"), text)]);
+        let options = ["--format", "free", "--dialect", "MF", "--sql", "oracle", "all"];
+        let read = |file: &str| std::fs::read_to_string(f.0.join("all").join(file)).unwrap();
+        let mut texts = Vec::new();
+        // The first one lays the program out.
+        for way in [&["format"][..], &["format"], &["format", "--check"], &["unknown"]] {
+            let done = f.command(&[way, &options[..]].concat());
+            assert!(done.status == Some(0) && format!("{}{}", done.out, done.err).contains(part_name), "{name} {way:?}: {done:?}");
+            assert_eq!(read(part_name), text, "{name} {way:?}");
+            texts.push(read(program));
+        }
+        assert!(texts.windows(2).all(|t| t[0] == t[1]), "{name}: {texts:?}");
+        let copy = if name == "total" { "COPY TAB." } else { "COPY NAMEPIC." };
+        assert!(texts[0].contains(copy), "{name}: {}", texts[0]);
+        let done = f.command(&["detect", "all"]);
+        assert!(done.status == Some(0) && format!("{}{}", done.out, done.err).contains(part_name), "{name}: {done:?}");
+    }
+}
