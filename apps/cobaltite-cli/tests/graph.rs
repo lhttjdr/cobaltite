@@ -5697,16 +5697,23 @@ fn rules_standing_in_rif_104_105_106_107() {
     let caller_a = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" GIVING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n";
     let caller_r = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n";
     // RIF-104 Back sources with rules of Micro Focus: GIVING alone CAL002; CALL GIVING R Q to R; GOBACK no read; no next-call.
-    check_case("standing-104-ibm", "dialect = \"mf\"\nsyntax = \"IBM\"\nrules = [\"MF\"]", caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
-    check_case("standing-104-back", "dialect = \"mf\"\nsyntax = \"IBM\"\nrules = [\"MF\"]", caller_a, sub_giving(" GIVING Q"), false, vec!["Q>R 0 back"], 0, false, false);
-    // RIF-105 ACU/TANDEM with rules of IBM: CALL GIVING R parameter, check status 0; GOBACK reads.
-    for syntax in ["ACU", "TANDEM"] {
-        let sub = if syntax == "TANDEM" { sub_giving_exit(" GIVING Q") } else { sub_giving(" GIVING Q") };
-        check_case(&format!("standing-105-{syntax}"), &format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]"), caller_a, sub, false, vec![], 1, true, false);
+    for syntax in ["IBM", "ILE", "FUJITSU", "HITACHI", "ISO:2002", "ISO:2014", "ISO:2023"] {
+        let st = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]");
+        check_case(&format!("standing-104-give-{syntax}"), &st, caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
+        check_case(&format!("standing-104-back-{syntax}"), &st, caller_a, sub_giving(" GIVING Q"), false, vec!["Q>R 0 back"], 0, false, false);
     }
-    // RIF-107 Micro Focus with rules of IBM: CALL GIVING R parameter; header RETURNING no next-call; GOBACK no read.
+    // RIF-105 ACU/TANDEM with rules of IBM: CALL GIVING R parameter, check status 0; GIVING alone CAL002; GOBACK reads.
+    for syntax in ["ACU", "TANDEM"] {
+        let st = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"IBM\"]");
+        let sub = if syntax == "TANDEM" { sub_giving_exit(" GIVING Q") } else { sub_giving(" GIVING Q") };
+        check_case(&format!("standing-105-{syntax}"), &st, caller_a, sub, false, vec![], 1, true, false);
+        let sub2 = if syntax == "TANDEM" { sub_giving_exit(" GIVING Q") } else { sub_giving(" GIVING Q") };
+        check_case(&format!("standing-105-give-{syntax}"), &st, caller_r, sub2, true, vec![], 0, true, false);
+    }
+    // RIF-107 Micro Focus with rules of IBM: CALL GIVING R parameter; GIVING alone CAL002; header RETURNING no next-call; GOBACK no read.
     for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
         check_case(&format!("standing-107-{}", settings.len()), settings, caller_a, sub_giving(" GIVING Q"), false, vec![], 1, false, false);
+        check_case(&format!("standing-107-give-{}", settings.len()), settings, caller_r, sub_giving(" GIVING Q"), true, vec![], 0, false, false);
     }
     for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
         let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
@@ -5715,6 +5722,115 @@ fn rules_standing_in_rif_104_105_106_107() {
         let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
         if read || next {
             wrong.push(format!("standing-107-ret {}: read {read}, next {next}", settings.len()));
+        }
+    }
+    // RIF-104: header RETURNING alone has no next-call and GOBACK reads no RETURN-CODE in each Back source with rules MF.
+    for syntax in ["IBM", "ILE", "FUJITSU", "HITACHI", "ISO:2002", "ISO:2014", "ISO:2023"] {
+        let settings = format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]");
+        let only = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION RETURNING Q.\nMOVE 3 TO RETURN-CODE.\nMOVE \"q\" TO Q.\nGOBACK.\nEND PROGRAM SUB.\n".to_string();
+        let graph = graph_of_results(&format!("standing-104-ret-{syntax}"), &settings, &[only]);
+        let read = graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+        let next = graph.iter().any(|v| v["id"] == "program:SUB" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "next-call")));
+        if read || next {
+            wrong.push(format!("standing-104-ret {syntax}: read {read}, next {next}"));
+        }
+    }
+    // RIF-107: CALL with the phrase and header without it gives parameter.
+    for settings in ["dialect = \"ibm\"\nsyntax = \"MF\"", "dialect = \"mf\"\nrules = [\"IBM\"]\nsyntax = \"MF\""] {
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A RETURNING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nPROCEDURE DIVISION.\nGOBACK.\n".to_string();
+        let found = passes_and_told(&graph_of_results(&format!("standing-107-phrase-{}", settings.len()), settings, &[caller, sub]));
+        if found != (Vec::new(), 1) {
+            wrong.push(format!("standing-107 phrase {}: {found:?}", settings.len()));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// RIF-079 to 095, 086, 088, 089, 090: the rows try ISO:2002/2014/2023 with the rules of IBM, and RM/GC/ISO:1985 with the
+/// rules of Micro Focus or IBM: missing header, STOP RUN, GOBACK/EXIT read, CALL GIVING R and no phrase, and hands_on_return_code.
+#[test]
+fn rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090() {
+    let mut wrong = Vec::new();
+    let mut settings: Vec<(String, &str, bool)> = Vec::new();
+    for iso in ["ISO:2002", "ISO:2014", "ISO:2023"] {
+        settings.push((format!("dialect = \"ibm\"\nsyntax = \"{iso}\""), "iso", false));
+    }
+    for syntax in ["RM", "GC", "ISO:1985"] {
+        for rules in ["MF", "IBM"] {
+            settings.push((format!("dialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"{rules}\"]"), "old", true));
+        }
+    }
+    let false_message = |text: &str| ["has only", "is not given", "uses its parameter", "uses 4 bytes"].iter().any(|w| text.contains(w));
+    let read_of = |graph: &[serde_json::Value]| graph.iter().any(|v| v["label"] == "USES" && v["end"]["id"].as_str().is_some_and(|i| i.ends_with("/RETURN-CODE")) && v["properties"]["access"] == "read");
+    for (si, (st, kind, reads_old)) in settings.iter().enumerate() {
+        // RIF-079: missing header, item passed and result: parameter once; check tells the copybook alone.
+        let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE \"a\".\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" USING A RETURNING R.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = with_result("SUB", " COPY NOPE", "MOVE \"q\" TO Q.\nGOBACK.");
+        let root = project_with_copy(&format!("standing-iso-079-{si}"), st, &[caller, sub], &[]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        if passes_and_told(&graph) != (Vec::new(), 1) {
+            wrong.push(format!("079 {si}: {:?}", passes_and_told(&graph)));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if !text.contains("NOPE") || false_message(&text) {
+            wrong.push(format!("079 check {si}: {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        // RIF-088: STOP RUN reads RETURN-CODE with RETURNING Q and GIVING Q alone.
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let sub = with_result("SUB", header, "MOVE 3 TO RETURN-CODE.\nSTOP RUN.");
+            let graph = graph_of_results(&format!("standing-iso-088-{si}"), st, &[sub]);
+            if !read_of(&graph) {
+                wrong.push(format!("088 {si} {header}: no read"));
+            }
+        }
+        // RIF-086/089: GOBACK (EXIT PROGRAM for ISO:1985) read.
+        let end = if *kind == "iso" || st.contains("ISO:1985") { "EXIT PROGRAM" } else { "GOBACK" };
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let expect = if *kind == "iso" { false } else { *reads_old };
+            let sub = with_result("SUB", header, &format!("MOVE 3 TO RETURN-CODE.\n{end}."));
+            let graph = graph_of_results(&format!("standing-iso-read-{si}"), st, &[sub]);
+            if read_of(&graph) != expect {
+                wrong.push(format!("086/089 {si} {header}: read {}, not {expect}", read_of(&graph)));
+            }
+        }
+        // RIF-093/094: CALL GIVING R and CALL without a phrase, header GIVING Q.
+        let caller_r = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(4).\nPROCEDURE DIVISION.\nCALL \"SUB\" GIVING R END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let caller_none = "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nPROCEDURE DIVISION.\nCALL \"SUB\" END-CALL.\nSTOP RUN.\nEND PROGRAM W.\n".to_string();
+        let sub = with_result("SUB", " GIVING Q", "MOVE \"q\" TO Q.\nGOBACK.");
+        let root = project_of_results(&format!("standing-iso-093-{si}"), st, &[caller_r, sub.clone()]);
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let (passes, told) = if *kind == "iso" { (vec!["Q>R 0 back".to_string()], 0) } else if st.contains("syntax = \"RM\"") { (vec!["Q>R 0 back".to_string(), "R>Q 0".to_string()], 0) } else { (Vec::new(), 1) };
+        let found = passes_and_told(&graph);
+        if found != (passes, told) {
+            wrong.push(format!("093 {si}: {found:?}"));
+        }
+        let run = cobaltite().args(["check", "--project", "."]).args(["src/s0.cbl", "src/s1.cbl"]).current_dir(&root).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        if run.status.code() != Some(0) || false_message(&text) {
+            wrong.push(format!("093 check {si}: {text}"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        let found = passes_and_told(&graph_of_results(&format!("standing-iso-094-{si}"), st, &[caller_none, sub]));
+        if found != (Vec::new(), 0) {
+            wrong.push(format!("094 {si}: {found:?}"));
+        }
+        // RIF-090: hands_on_return_code, W calls SET which sets RETURN-CODE and ends without reading it.
+        let setter = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SET.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE.\nEXIT PROGRAM.\nEND PROGRAM SET.\n".to_string();
+        for header in [" RETURNING Q", " GIVING Q"] {
+            let w = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X(4).\nPROCEDURE DIVISION{header}.\nCALL \"SET\".\nGOBACK.\nEND PROGRAM W.\n");
+            let graph = graph_of_results(&format!("standing-iso-090-{si}"), st, &[w, setter.clone()]);
+            let hands = graph.iter().any(|v| v["id"] == "program:W" && v["properties"]["hands_on_return_code"] == true);
+            let expect = if *kind == "iso" { false } else { true };
+            if hands != expect {
+                wrong.push(format!("090 {si} {header}: hands_on {hands}, not {expect}"));
+            }
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
