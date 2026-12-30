@@ -5225,7 +5225,7 @@ end program S.
 C
 4
 --- items
-program:M data:M/R=6 program:S data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-191 occ-unbounded-address: the same with SET ADDRESS OF (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -5243,7 +5243,7 @@ goback.
 --- out
 C
 --- items
-program:M data:M/R=6 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=6 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-192 occ-keys: OCCURS with a KEY phrase of three names and INDEXED BY of three (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: sort e
@@ -6035,7 +6035,7 @@ BS2000
 --- items
 program:M data:M/T=6 data:M/T.E=2 data:M/T.E.K=1 data:M/T.E.V=1 data:M/U=6 data:M/U.H=2
 === table-217 any-one: OCCURS ANY, an array of .NET is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph read
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6048,8 +6048,10 @@ goback.
 
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
+--- items
+program:M data:M/X=?
 === table-218 any-two: OCCURS ANY ANY is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph read
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6062,8 +6064,10 @@ goback.
 
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
+--- items
+program:M data:M/X=?
 === table-219 any-jagged: OCCURS ANY twice is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph read
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6076,8 +6080,10 @@ goback.
 
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
+--- items
+program:M data:M/X=?
 === table-220 any-integer: OCCURS ANY OCCURS 3 is refused (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph read
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -6090,6 +6096,8 @@ goback.
 
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
+--- items
+program:M data:M/X=?
 === table-221 occurs-integer-two: OCCURS 2 3, an array of .NET is refused (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -6105,7 +6113,7 @@ goback.
 --- told
 an array of managed COBOL (HRLHLHPDF40F)
 --- items
-program:M data:M/X
+program:M data:M/X=?
 === table-222 occ-count-in: OCCURS n COUNT IN: the size is the maximum (qXl6i9qju6AuDKKfUST0Kw, GyHFf_dA_o7BdlHw5wlU5w)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -6123,7 +6131,7 @@ goback.
 --- items
 program:M data:M/G=6 data:M/G.N=1 data:M/G.E=1
 === table-223 occ-count-in-qualified: OCCURS n COUNT IN a qualified item (qXl6i9qju6AuDKKfUST0Kw, GyHFf_dA_o7BdlHw5wlU5w)
---- status stops dialect MF run yes compiled yes java yes check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -6140,7 +6148,7 @@ goback.
 --- told
 not understood: of h
 --- items
-program:M data:M/H=1 data:M/H.N=1 data:M/G data:M/G.E
+program:M data:M/H=1 data:M/H.N=1 data:M/G=5 data:M/G.E=1
 === table-224 odo-initialize-7: VC 7.0: INITIALIZE of the group uses the greatest number (HRLHLHPDF90B)
 --- status 0 dialect MF:VC-7.0 run yes compiled yes java yes check yes graph yes
 identification division.
@@ -8186,7 +8194,7 @@ A
 --- told
 the number of occurrences in T is 0, and has to be from 1 to 5
 --- items
-program:M data:M/N data:M/T=5 data:M/T.E=1 data:M/R=5 data:M/W=5
+program:M data:M/N=5 data:M/T=5 data:M/T.E=1 data:M/R=5 data:M/W=5
 === table-311 count-below-gc: GnuCOBOL: a count below the least number is used as it is (cobc 3.2, measured)
 --- status 0 dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
@@ -8555,7 +8563,7 @@ A
 --- told
 the number of occurrences in T is 0, and has to be from 1 to 5
 --- items
-program:M data:M/N data:M/T=5 data:M/T.E=1 data:M/R=5 data:M/W=5
+program:M data:M/N=5 data:M/T=5 data:M/T.E=1 data:M/R=5 data:M/W=5
 === table-329 count-call: CALL BY REFERENCE of the group with a count below the least number, which the program sets (HRLHLHPDF804)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12037,9 +12045,9 @@ goback.
 --- out
 C
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-455 unb-2.3: a release before it: 2.3 Update 2 (HRLHLHPDF40F of ED 2.3 U2 has no UNBOUNDED)
---- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes check yes graph yes
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -12061,7 +12069,7 @@ goback.
 --- told
 E has OCCURS UNBOUNDED, which this dialect or release does not have
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
 === table-456 unb-default-least: OCCURS UNBOUNDED without integer-1, the number of occurrences outside the group (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12085,7 +12093,7 @@ goback.
 4
 3A
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-457 unb-zero: the number 0 for 1 TO UNBOUNDED (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12109,7 +12117,7 @@ goback.
 1
 0
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-458 unb-sender: a group with OCCURS UNBOUNDED as a sender, the number in it (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12133,7 +12141,7 @@ goback.
 3ABC  .
 EQ
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-459 unb-receiver-outside: such a group as a receiver, the number outside it: up to the number (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12155,7 +12163,7 @@ goback.
 --- out
 xy  DE
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-460 unb-receiver-inside: such a group as a receiver, the number in it (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12179,7 +12187,7 @@ goback.
 --- told
 changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069 unspecified.run.unbounded-receiver-mf
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-461 unb-search: SEARCH ends at the number of occurrences (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12204,7 +12212,7 @@ goback.
 NONE
 C
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-462 unb-sort: SORT of a table with OCCURS UNBOUNDED (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: sort e descending
@@ -12229,7 +12237,7 @@ goback.
 3CBA
 3CBADE
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-463 unb-all: the subscript ALL as the argument of a function (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: the subscript ALL in a function of characters
@@ -12254,7 +12262,7 @@ goback.
 4
 3
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-464 unb-length: FUNCTION LENGTH of such a group (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12277,7 +12285,7 @@ goback.
 --- out
 4
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-465 unb-function: such a group as the argument of another function (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12301,7 +12309,7 @@ goback.
 --- told
 L cannot be an argument of FUNCTION UPPER-CASE
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-466 unb-byte-length: such a group as the argument of BYTE-LENGTH (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12325,7 +12333,7 @@ goback.
 --- told
 L cannot be an argument of FUNCTION BYTE-LENGTH
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-467 unb-content: such a group BY CONTENT in CALL (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12354,7 +12362,7 @@ end program S.
 --- told
 L cannot be passed BY CONTENT
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-468 unb-returning: such a group after RETURNING in the header (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12377,7 +12385,7 @@ goback.
 --- told
 L, which has OCCURS UNBOUNDED, cannot be after RETURNING in the header
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-469 unb-passed-on: such a group passed on BY REFERENCE: all of its storage, whatever the number (HRLHLHPDF40F; HRLHLHPDF804)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12414,7 +12422,7 @@ end program T.
 --- out
 5vwxyz
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1 program:T data:T/A=6
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1 program:T data:T/A=6
 === table-470 unb-beyond: an occurrence beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12444,7 +12452,7 @@ C
 --- told
 E goes up to byte 7, but the program was called with something of 6 bytes
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-471 unb-group-beyond: a number with which the group is longer than the argument (HRLHLHPDF40F; the storage is that of the argument)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12474,9 +12482,9 @@ C
 --- told
 L goes up to byte 10, but the program was called with something of 6 bytes
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-472 unb-working: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -12496,9 +12504,9 @@ goback.
 --- told
 E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
 === table-473 unb-local: OCCURS UNBOUNDED in the LOCAL-STORAGE SECTION (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -12519,7 +12527,7 @@ goback.
 --- told
 E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
 === table-474 unb-allocate: such a group in ALLOCATE (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12542,7 +12550,7 @@ goback.
 --- told
 L cannot be in ALLOCATE, as it has OCCURS UNBOUNDED
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-475 unb-json-parse: such a group in JSON PARSE (GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12565,7 +12573,7 @@ goback.
 --- told
 G cannot be in JSON PARSE, as it has OCCURS UNBOUNDED
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-476 unb-initialize: INITIALIZE of such a group: the maximum number of occurrences (HRLHLHPDF90B; HRLHLHPDF40F: there is no maximum)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12588,7 +12596,7 @@ goback.
 --- told
 INITIALIZE of G, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-477 unb-initialize-one: INITIALIZE of one occurrence (HRLHLHPDF90B)
 --- status 0 dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12611,7 +12619,7 @@ goback.
 --- out
 3A C
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-478 unb-two: two tables with OCCURS UNBOUNDED under NOODOSLIDE, the default (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12635,7 +12643,7 @@ goback.
 --- told
 something follows a table with OCCURS UNBOUNDED
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.B=1 data:M/G.C=2
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.B=1 data:M/G.C=2
 === table-479 unb-two-odoslide: the same with ODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
@@ -12662,9 +12670,9 @@ AB12345678
 56
 10
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.B=1 data:M/G.C=2
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.B=1 data:M/G.C=2
 === table-480 unb-nested: a table with OCCURS UNBOUNDED in another table: not yet (HRLHLHPDF40F)
---- status stops dialect MF run yes compiled yes java yes check yes graph wrong
+--- status stops dialect MF run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -12686,7 +12694,7 @@ goback.
 --- told
 E, a table with OCCURS UNBOUNDED which is in another table
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.T=? data:M/L.T.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.T=unbounded data:M/L.T.E=1
 === table-481 unb-xml: such a group in XML PARSE: not yet (HRLHLHPDF40F)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12711,7 +12719,7 @@ display xml-event.
 --- told
 XML PARSE of G, which has OCCURS UNBOUNDED
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-482 unb-ibm: IBM: a parameter with OCCURS UNBOUNDED (p. 209 (Enterprise COBOL 6.5 Language Reference))
 --- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12741,7 +12749,7 @@ C
 4
 3ABCDE
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-483 unb-ibm-4.2: IBM: a release before 5.1 (Enterprise COBOL 4.2 Language Reference has no UNBOUNDED)
 --- status stops dialect IBM:4.2 run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12786,7 +12794,7 @@ goback.
 --- out
 2zzzDE
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-485 unb-ibm-two: IBM: two tables with OCCURS UNBOUNDED, the second behind the first (p. 96 (Enterprise COBOL 6.5 Programming Guide))
 --- status 0 dialect IBM run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
@@ -12812,7 +12820,7 @@ AB12345678
 56
 10
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/G=? data:M/G.B=1 data:M/G.C=2
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/G=unbounded data:M/G.B=1 data:M/G.C=2
 === table-486 unb-ibm-example: IBM: a table which grows and shrinks with ALLOCATE and FREE (p. 324 (Enterprise COBOL 6.5 Language Reference))
 --- status 0 dialect IBM run yes compiled yes java yes check yes graph unknown
 identification division.
@@ -12880,7 +12888,7 @@ goback.
 --- out
 4
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-488 unb-ibm-content: IBM: such a group BY CONTENT in CALL (p. 330 (Enterprise COBOL 6.5 Language Reference))
 --- status stops dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12909,7 +12917,7 @@ end program S.
 --- told
 L cannot be passed BY CONTENT
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-489 unb-ibm-initialize: IBM: INITIALIZE of such a group (p. 360 (Enterprise COBOL 6.5 Language Reference))
 --- status stops dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12932,7 +12940,7 @@ goback.
 --- told
 INITIALIZE cannot be used for G
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/G=? data:M/G.H=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=4 data:M/G=unbounded data:M/G.H=1
 === table-490 unb-gc: GnuCOBOL: a parameter with OCCURS UNBOUNDED (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12963,7 +12971,7 @@ C
 3ABC  .
 3ABCDE
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-491 unb-gc-receiver: GnuCOBOL: such a group as a receiver, the number in it (cobc 3.2 writes behind the last occurrence, as far as the sender goes)
 --- status stops dialect GC run yes compiled yes java yes check yes graph yes
 identification division.
@@ -12987,9 +12995,9 @@ goback.
 --- told
 the number of its occurrences in it: cobc 3.2 writes behind its storage
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-492 unb-gc-working: GnuCOBOL: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (cobc 3.2)
---- status stops dialect GC run yes compiled yes java yes check yes graph yes
+--- status stops dialect GC run yes compiled yes java yes check yes graph no
 identification division.
 program-id. M.
 data division.
@@ -13009,7 +13017,7 @@ goback.
 --- told
 E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
 === table-493 unb-oldindex: an index of 2 bytes for a table with OCCURS UNBOUNDED, which can have more than 65535 occurrences (HRCDRHCDIR4P)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET OLDINDEX SOURCEFORMAT"FREE"
@@ -13034,7 +13042,7 @@ goback.
 --- told
 the index I of a table of more than 65535, with OLDINDEX
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-494 unb-oldindex-long: the same with occurrences so long that no more than 65535 fit into the greatest storage (HRCDRHCDIR4P)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 $SET OLDINDEX SOURCEFORMAT"FREE"
@@ -13057,7 +13065,7 @@ goback.
 --- out
 C
 --- items
-program:M data:M/R=40001 data:M/R.A=1 data:M/R.B=20000 data:M/R.C=20000 data:M/L=? data:M/L.N=1 data:M/L.E=20000
+program:M data:M/R=40001 data:M/R.A=1 data:M/R.B=20000 data:M/R.C=20000 data:M/L=unbounded data:M/L.N=1 data:M/L.E=20000
 === table-495 unb-call-returning: such a group after RETURNING of CALL (HRLHLHPDF620S007)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13086,7 +13094,7 @@ end program S.
 --- told
 L after RETURNING, as it has OCCURS UNBOUNDED
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-496 unb-address-beyond: an occurrence beyond the storage at the address of SET ADDRESS OF (HRLHLHPDF40F; the storage is that of the address)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13111,7 +13119,7 @@ C
 --- told
 E goes up to byte 13, but there are only
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-497 unb-allocate-beyond: an occurrence beyond the storage which ALLOCATE gave (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
 --- status stops dialect MF run yes compiled yes java yes check yes graph unknown
 identification division.
@@ -13158,7 +13166,7 @@ goback.
 AB
 10
 --- items
-program:M data:M/R=10 data:M/R.A=2 data:M/R.B=8 data:M/L.N=2 data:M/L.E.F=2 data:M/L.E.G=1 data:M/L=? data:M/L.E=4
+program:M data:M/R=10 data:M/R.A=2 data:M/R.B=8 data:M/L.N=2 data:M/L.E.F=2 data:M/L.E.G=1 data:M/L=unbounded data:M/L.E=4
 === table-499 length-element-alone: IBM: LENGTH OF an element of a table without subscripts: one occurrence (p. 23 (Enterprise COBOL 6.5 Language Reference))
 --- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13204,7 +13212,7 @@ end program S.
 C
 3ABCDE
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-501 unb-and: AND leaves out an occurrence beyond the storage (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13233,7 +13241,7 @@ end program S.
 C
 3ABCDE
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-502 unb-until: a condition of PERFORM gets to an occurrence beyond the storage (HRLHLHPDF40F; the storage is that of the argument)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13267,7 +13275,7 @@ E
 --- told
 E goes up to byte 7, but the program was called with something of 6 bytes
 --- items
-program:M data:M/R=6 program:S data:S/K=1 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/K=1 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-503 unb-zero-least: OCCURS 0 TO UNBOUNDED with no occurrence: the group has no character (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13290,7 +13298,7 @@ goback.
 <>
 3ABCDE
 --- items
-program:M data:M/R=6 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=? data:M/G.H=1
+program:M data:M/R=6 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/G=unbounded data:M/G.H=1
 === table-504 unb-part-beyond: a part of the group beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13320,7 +13328,7 @@ ABC
 --- told
 L goes up to byte 8, but the program was called with something of 6 bytes
 --- items
-program:M data:M/R=6 program:S data:S/X=6 data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/X=6 data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-505 unb-receiver-level: URR069 accepted: such a group as a receiver with the number in it has the actual length (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR069=unguaranteed
 identification division.
@@ -13345,7 +13353,7 @@ goback.
 --- told
 URR069
 --- items
-program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=12 data:M/X=6 data:M/CNT=1 data:M/K=1 data:M/P=8 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-506 unb-address-passed: a group in the storage of SET ADDRESS OF for a parameter with OCCURS UNBOUNDED: the storage from the address on (HRLHLHPDF40F; the storage is that of the address)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13381,7 +13389,7 @@ end program S.
 --- told
 E goes up to byte 8, but the program was called with something of 6 bytes
 --- items
-program:M data:M/R=8 data:M/R.A=2 data:M/R.B=6 data:M/L=? data:M/L.N=1 data:M/L.E=1 program:S data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=8 data:M/R.A=2 data:M/R.B=6 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1 program:S data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-507 unb-address-ordinary: a group in the storage of SET ADDRESS OF for a parameter without OCCURS UNBOUNDED (HRLHLHPDF40F; the storage is that of the address)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13415,7 +13423,7 @@ end program S.
 3ABC
 xx3zz DE
 --- items
-program:M data:M/R=8 data:M/R.A=2 data:M/R.B=6 data:M/L=? data:M/L.N=1 data:M/L.E=1 program:S data:S/L=4 data:S/L.N=1 data:S/L.E=3
+program:M data:M/R=8 data:M/R.A=2 data:M/R.B=6 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1 program:S data:S/L=4 data:S/L.N=1 data:S/L.E=3
 === table-508 odo-address-short: a group with a greatest number of occurrences for which the storage of SET ADDRESS OF has no room: only those in use are read and changed (HRLHLHPDF40F; the storage is that of the address)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13461,7 +13469,7 @@ goback.
 []
 [AB]
 --- items
-program:M data:M/R=6 data:M/CNT=1 data:M/L=? data:M/L.N=1 data:M/L.E=2
+program:M data:M/R=6 data:M/CNT=1 data:M/L=unbounded data:M/L.N=1 data:M/L.E=2
 === table-517 unb-json-generate: JSON GENERATE from such a group and from its table (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13482,7 +13490,7 @@ goback.
 {"l":{"n":3,"e":["a","B","c"]}}                             .
 {"e":["a","B","c"]}                                         .
 --- items
-program:M data:M/R=8 data:M/D=60 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=8 data:M/D=60 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-518 unb-xml-generate: XML GENERATE from such a group (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13502,7 +13510,7 @@ goback.
 --- out
 <l><n>3</n><e>a</e><e>B</e><e>c</e></l>                     .
 --- items
-program:M data:M/R=8 data:M/D=60 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=8 data:M/D=60 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-519 unb-json-generate-beyond: JSON GENERATE with a number for which the storage has no room stops the run (HRLHLHPDF40F: such a group can be named wherever a group can, but for the places which it lists)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -13522,7 +13530,7 @@ goback.
 --- out
 A
 --- items
-program:M data:M/R=8 data:M/D=60 data:M/L=? data:M/L.N=1 data:M/L.E=1
+program:M data:M/R=8 data:M/D=60 data:M/L=unbounded data:M/L.N=1 data:M/L.E=1
 === table-520 message-two-tables: a subscript outside its table where the statement has two tables of this size, by different subscripts (HRCDRHCDIR1H)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -15233,7 +15241,7 @@ goback.
 --- told
 changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069
 --- items
-program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=? data:M/L.G=? data:M/L.G.N=1 data:M/L.G.E=1
+program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=unbounded data:M/L.G=unbounded data:M/L.G.N=1 data:M/L.G.E=1
 === table-636 unb-set: a group with OCCURS UNBOUNDED and the number in it as the receiver of SET of its condition-name is refused (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
 --- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
@@ -15257,7 +15265,7 @@ goback.
 --- told
 changing FULL, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069
 --- items
-program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=? data:M/L.G=? data:M/L.G.N=1 data:M/L.G.E=1
+program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=unbounded data:M/L.G=unbounded data:M/L.G.N=1 data:M/L.G.E=1
 === table-637 unb-corr-set-level: URR069 accepted: CORRESPONDING and SET give such a group its actual length (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR069=unguaranteed
 identification division.
@@ -15284,7 +15292,7 @@ goback.
 --- told
 URR069
 --- items
-program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=? data:M/L.G=? data:M/L.G.N=1 data:M/L.G.E=1
+program:M data:M/R=12 data:M/A=6 data:M/A.G=6 data:M/L=unbounded data:M/L.G=unbounded data:M/L.G.N=1 data:M/L.G.E=1
 === table-593 odo-invoke-returning: INVOKE RETURNING a group with the count in it sets its greatest length (HRLHLHPDF620S007)
 --- status 0 dialect MF run yes compiled yes java no check yes graph yes
 --- not yet not supported in Java: G, whose length depends on an item
@@ -15889,7 +15897,7 @@ end program S.
 --- out
 2zzzDE
 --- items
-program:M data:M/R=6 program:S data:S/L=? data:S/L.N=1 data:S/L.E=1
+program:M data:M/R=6 program:S data:S/L=unbounded data:S/L.N=1 data:S/L.E=1
 === table-646 odo-sort-using: SORT USING and GIVING keep the length of records with OCCURS DEPENDING ON (HRLHLHPDF40F)
 --- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
