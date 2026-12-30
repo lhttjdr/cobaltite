@@ -57,6 +57,8 @@
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
+| すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
+| Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -813,3 +815,50 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+## 外側のプログラムの項目であるパラメーター
+
+**パラメーターは、見出しにその名前を書くプログラムの `LINKAGE SECTION` で記述する必要があります。** 名前が外側のプログラムの `GLOBAL` の項目を指す場合は、実行前に拒否します。IBM は項目がそこにあることを求め（Enterprise COBOL 6.4 Language Reference、PDF p. 288）、Micro Focus のページはそのようなパラメーターが何であるかを述べていません。GnuCOBOL は外側の `LINKAGE SECTION` の項目を受け付けますが、Cobaltite はまだ実行できません。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` は次のメッセージを出して終わり、何も実行しません。
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` は状態 0 で終わり、次のように報告します。
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+項目を INNER に書けば、実行の規則があるどの方言でもプログラムは実行でき、`042` を表示します。次の行を INNER の `PROCEDURE DIVISION` の前に書きます。外側の項目は残してもかまいません。
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**Micro Focus では、内側のプログラムの見出しに `RETURNING` を書けます**。独立したプログラムと同じです（HRLHLHDPF602、HRLHLHPDF403）。IBM はそこでの使用を禁じており（Enterprise COBOL 6.4 Language Reference、p. 264）、メッセージがすることを示します。項目を `USING` の後のパラメーターとして返します。

@@ -3270,7 +3270,7 @@ No page tells whether `USING` or `RETURNING` in the header of a contained progra
   - ANSI X3.23-1985 (FIPS 21-2, PDF p. 107): the parameters of the header "must be described in the Linkage Section of that program's Data Division".
   - Enterprise COBOL 6.4 (PDF p. 288): "in the LINKAGE SECTION of the called subprogram". Fujitsu (B1WD-3304-05, PDF p. 162): "in the called program's LINKAGE SECTION".
   - cobc 3.2, with `-std=default`, `ibm` and `mf`, takes an item of the `LINKAGE SECTION` of the container: it is the parameter, with the storage of the argument. It refuses one of the `WORKING-STORAGE SECTION`.
-- Not searched: the web.
+- The web, searched in English, Japanese and Chinese for whose Linkage Section the `USING` of a contained program means, and for a GLOBAL item of the container there: HRLHLHPDF40A of Visual COBOL 2.3, 6.0, 8.0 and 9.0, "Nested Programs" (GUID-54AC5D7A), and pages of IBM and HP. None tells it, so the refusal is ours.
 
 <a id="mf-parameter-which-redefines"></a>
 ## Micro Focus: a parameter that REDEFINES another item

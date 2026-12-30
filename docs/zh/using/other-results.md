@@ -57,6 +57,8 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+| 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
+| Micro Focus：[内含程序首部的 `RETURNING`](#属于外层程序的形参) | 运行前被拒绝 | 能运行，与独立的程序相同（HRLHLHDPF602） | 无需处理 |
 
 ## 中间结果超过 30 位
 
@@ -813,3 +815,50 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+## 属于外层程序的形参
+
+**形参必须在首部写出它的那个程序的 `LINKAGE SECTION` 中描述。** 如果名字找到的是外层程序的 `GLOBAL` 数据项，运行前就被拒绝。IBM 要求数据项在那里（Enterprise COBOL 6.4 Language Reference，PDF p. 288），Micro Focus 的页面没有说明这样的形参是什么。GnuCOBOL 接受外层程序 `LINKAGE SECTION` 中的数据项，Cobaltite 尚不能执行。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` 给出下面的消息后结束，什么都不执行：
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` 以状态 0 结束，并给出
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+在 INNER 中描述该数据项后，程序在每种具有运行规则的方言中都能运行，显示 `042`。下面几行写在 INNER 的 `PROCEDURE DIVISION` 之前；外层程序的数据项可以保留：
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**使用 Micro Focus 时，内含程序的首部可以有 `RETURNING`**，与独立的程序相同（HRLHLHDPF602、HRLHLHPDF403）。IBM 禁止在那里使用（Enterprise COBOL 6.4 Language Reference，p. 264），消息会说明怎么做：把数据项作为 `USING` 之后的形参返回。

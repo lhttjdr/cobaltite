@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 26)
+# Graph export: control flow and data flow as JSON lines (format 27)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 26. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 27. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -1016,6 +1016,9 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
+  - `parameter`: a CALL that passes an item to a parameter, or has one after RETURNING or GIVING for that of the header, which is no item
+    of the program called: an item of a program around it, or a name which is not defined. What is done with the item is not known, and there is
+    no `PASSES`;
   - `user-function`: a statement that refers to a function of the user (`FUNCTION-ID`, Micro Focus): it has no edge to the function, and
     what the function does with its arguments is not told;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
@@ -1067,17 +1070,18 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-The last row is new with format 26, the others with format 25.
+The row on `parameter` is new with format 27, the one on `CASE` with format 26, the others with format 25.
 
-| In the source | Older graph | Graph of format 26 |
+| In the source | Older graph | Graph of format 27 |
 | --- | --- | --- |
 | `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
 | an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
 | `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
+| a parameter, or an item after RETURNING or GIVING of a header, which is no item of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 26 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 27 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |

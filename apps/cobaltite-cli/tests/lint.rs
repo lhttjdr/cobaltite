@@ -477,3 +477,140 @@ fn the_remarks_of_these_rows_with_check_and_lint() {
     }
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// CALLS-1501 to 1507 and 1512 to 1516: what `check` and `lint` tell of a parameter which is an item of a program around the one called:
+/// once that it is not known what is done with the argument, and no problem by the number of the item. For every dialect, as the scope of
+/// names is that of all; `check --for run` has the refusal too, and where the dialect has no rules to run nothing panics.
+#[test]
+fn parameters_which_are_items_of_another_program() {
+    let folder = folder("outer-parameters");
+    // The container M with `linkage`, and S in it with `storage`, `own` in its LINKAGE SECTION and `header`.
+    let program = |storage: &str, linkage: &str, call: &str, own_storage: &str, own: &str, header: &str, body: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\n{storage}\nLINKAGE SECTION.\n{linkage}\n\
+             PROCEDURE DIVISION.\n{call}\nDISPLAY A.\nSTOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{own_storage}\n\
+             LINKAGE SECTION.\n{own}\nPROCEDURE DIVISION{header}.\n{body}\nGOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n"
+        )
+    };
+    let (outer, using) = ("01 R PIC 9(3) GLOBAL.", "CALL \"S\" USING A.");
+    let three = "01 V1 PIC X(9).\n01 V2 PIC X(9).\n01 V3 PIC X(9).";
+    let line = |name: &str, after: &str| format!("uncertain: {name} after {after} is an item of M, a program around S: what S does with its argument is not known");
+    // Only what is certain or not known; remarks on values are not looked at.
+    let told = |command: &[&str], dialect: &str, source: &str| {
+        let (status, shown) = shown_of(&folder, &[command, &["--dialect", dialect, "--format", "free", "SHOW.cbl"]].concat(), source);
+        assert!(!shown.contains("panicked"), "{dialect}: {shown}");
+        let mut lines: Vec<String> = shown.lines().filter_map(|l| l.split_once("SHOW.cbl:").and_then(|(_, l)| Some(l.split_once(": ")?.1.to_string()))).filter(|l| l.starts_with("problem: ") || l.starts_with("uncertain: ")).collect();
+        lines.sort();
+        (status, lines)
+    };
+    let both = |dialect: &str, source: &str, expected: &[String]| {
+        for command in ["check", "lint"] {
+            let (status, lines) = told(&[command], dialect, source);
+            assert_eq!(lines, expected, "{command} {dialect}\n{source}");
+            // `lint` ends with 1 for its own remarks too.
+            if command == "check" {
+                assert_eq!(status, Some(i32::from(expected.iter().any(|l| l.starts_with("problem: ")))), "{dialect}\n{source}");
+            }
+        }
+    };
+    let plain = program("", outer, using, "", "", " USING R", "MOVE 42 TO R.");
+    const ALL: [&str; 12] = ["MF", "IBM", "GC", "ISO:1985", "ISO:2002", "RM", "ACU", "FUJITSU:13", "FUJITSU:10.2", "HITACHI", "TANDEM", "ILE"];
+    for dialect in ALL {
+        both(dialect, &plain, &[line("R", "USING")]);
+        both(dialect, &program("", outer, "DISPLAY \"M\".", "", "", " USING R", "MOVE 42 TO R."), &[line("R", "USING")]);
+        // CALLS-1502: the number of R is that of an item of S too.
+        both(dialect, &program("", outer, using, three, "", " USING R", "MOVE 42 TO R."), &[line("R", "USING")]);
+        // CALLS-1516
+        both(dialect, &program("", "", using, "", "", " USING NIX", "CONTINUE."), &["problem: NIX is not defined".to_string()]);
+    }
+    // CALLS-1503: the other parameter is compared as before.
+    let second = program("", outer, "CALL \"S\" USING A A.", "", "01 Z PIC 9(5).", " USING Z R", "MOVE 1 TO Z. MOVE 42 TO R.");
+    both("MF", &second, &["problem: S uses 5 bytes of Z, but A has only 3 bytes".to_string(), line("R", "USING")]);
+    // CALLS-1504
+    both("MF", &program("01 K PIC 9(3) GLOBAL.", "", using, "", "", " USING K", "MOVE 42 TO K."), &[line("K", "USING")]);
+    let record = program("", "", using, "", "", " USING FR", "MOVE 42 TO FR.")
+        .replacen("DATA DIVISION.\n", "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"x.dat\".\nDATA DIVISION.\nFILE SECTION.\nFD F GLOBAL.\n01 FR PIC 9(3).\n", 1);
+    both("MF", &record, &[line("FR", "USING")]);
+    // CALLS-1505, 1514 and 1515
+    for storage in ["", three] {
+        both("MF", &program("", outer, "CALL \"S\" RETURNING A.", storage, "", " RETURNING R", "MOVE 42 TO R."), &[line("R", "RETURNING")]);
+    }
+    both("RM", &program("", outer, "CALL \"S\" GIVING A.", "", "", " GIVING R", "MOVE 42 TO R."), &[line("R", "GIVING")]);
+    both("RM", &program("", outer, "CALL \"S\" USING A GIVING A.", "", "01 Q PIC 9(3).", " USING Q GIVING R", "MOVE Q TO R."), &[line("R", "GIVING")]);
+    for dialect in ["MF", "IBM", "GC", "RM"] {
+        both(dialect, &program("", outer, "DISPLAY \"M\".", "", "", " CHAINING R", "MOVE 42 TO R."), &[line("R", "CHAINING")]);
+    }
+    // CALLS-1506: S is in O, which is in M.
+    let deep = plain.replacen(using, "CALL \"O\".", 1).replacen("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.", &format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. O.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\n{using}\nDISPLAY A.\nGOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S."), 1).replacen("END PROGRAM S.\n", "END PROGRAM S.\nEND PROGRAM O.\n", 1);
+    both("MF", &deep, &[line("R", "USING")]);
+    // CALLS-1507
+    for dialect in ["MF", "IBM", "GC"] {
+        both(dialect, &program("", outer, "CALL \"S\".", "", "", "", "GOBACK.\nENTRY \"E\" USING R.\nMOVE 42 TO R."), &[line("R", "USING of ENTRY")]);
+    }
+    // CALLS-1501: with the program which is to be run the refusal is told too.
+    let (status, lines) = told(&["check", "--for", "run"], "MF", &plain);
+    let refused = "not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of S";
+    assert!(status == Some(1) && lines.contains(&line("R", "USING")) && lines.iter().any(|l| l.contains(refused)), "{status:?} {lines:?}");
+    // CALLS-1508: what the message says.
+    both("MF", &program("", outer, using, "", "01 R PIC 9(3).", " USING R", "MOVE 42 TO R."), &[]);
+    // CALLS-1513: dialects without rules to run are refused by that, without a panic.
+    std::fs::write(folder.join("SHOW.cbl"), &plain).unwrap();
+    for dialect in ["RM", "ACU", "FUJITSU:13", "FUJITSU:10.2", "HITACHI", "TANDEM", "ILE", "ISO:2002"] {
+        for command in ["run", "compile", "java"] {
+            let (status, shown) = shown_of(&folder, &[command, "--dialect", dialect, "--format", "free", "SHOW.cbl", "-o", "out"][..if command == "run" { 6 } else { 8 }], &plain);
+            assert!(matches!(status, Some(1..=3)) && !shown.contains("panicked"), "{command} {dialect}: {status:?} {shown}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// CALLS-1545: `check` and `lint` tell nothing of RETURNING in the header of a contained program of Micro Focus (HRLHLHDPF602), and the
+/// coverage of a run counts both programs. The graph is in `graph.rs`.
+#[test]
+fn returning_of_a_contained_program_with_check_lint_and_coverage_hrlhlhdpf602() {
+    let folder = folder("contained-returning");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\n    CALL \"S\" RETURNING A END-CALL\n    DISPLAY A\n    STOP RUN.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 R PIC 9(3).\nPROCEDURE DIVISION RETURNING R.\n    MOVE 42 TO R\n    GOBACK.\nEND PROGRAM S.\nEND PROGRAM M.\n";
+    for command in ["check", "lint"] {
+        let (status, shown) = shown_of(&folder, &[command, "--dialect", "MF", "--format", "free", "SHOW.cbl"], source);
+        assert!(status == Some(0) && !shown.contains("SHOW.cbl:"), "{command}: {status:?} {shown}");
+    }
+    let (status, shown) = shown_of(&folder, &["run", "--dialect", "MF", "--format", "free", "--coverage", "SHOW.cbl"], source);
+    assert!(status == Some(0) && shown.contains("042\n"), "{status:?} {shown}");
+    let (status, shown) = shown_of(&folder, &["coverage", "report", "cobaltite-coverage.json"], source);
+    assert!(status == Some(0) && shown.contains("lines 100.0% (5/5)"), "{status:?} {shown}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The section of docs/using/other-results.md on a parameter which is an item of the program around it, the same in the three languages: its
+/// program with `run` and `check`, and with the lines which it says to add (CALLS-1500, 1501, 1508; Enterprise COBOL 6.4 Language Reference,
+/// PDF p. 288; HRLHLHDPF602).
+#[test]
+fn the_guide_on_a_parameter_of_the_container() {
+    let pages = [
+        (include_str!("../../../docs/using/other-results.md"), "\n## A parameter which is an item of the program around it\n"),
+        (include_str!("../../../docs/zh/using/other-results.md"), "\n## 属于外层程序的形参\n"),
+        (include_str!("../../../docs/ja/using/other-results.md"), "\n## 外側のプログラムの項目であるパラメーター\n"),
+    ];
+    let [blocks, chinese, japanese] = pages.map(|(page, title)| {
+        let page = page.replace('\r', "");
+        let section = page.split(title).nth(1).unwrap().split("\n## ").next().unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert_eq!((&blocks, &blocks), (&chinese, &japanese));
+    let [program, refused, told, lines] = &blocks[..] else { panic!("{blocks:?}") };
+    let folder = folder("guide-outer-parameter");
+    let args = |command: &'static str, dialect: &'static str| [command, "--dialect", dialect, "--format", "free", "SHOW.cbl"];
+    let inner = "PROGRAM-ID. INNER.\n";
+    let right = program.replacen(inner, &format!("{inner}{lines}"), 1);
+    assert_ne!(&right, program);
+    for dialect in ["MF", "IBM", "GC", "ISO:1985"] {
+        let (status, text) = shown_of(&folder, &args("run", dialect), program);
+        assert!(status == Some(1) && text.contains(&**refused) && !text.contains("042"), "{dialect}: {status:?} {text}");
+        let (status, text) = shown_of(&folder, &args("check", dialect), program);
+        assert!(status == Some(0) && text.contains(&**told), "{dialect}: {status:?} {text}");
+        let (status, text) = shown_of(&folder, &args("run", dialect), &right);
+        assert!(status == Some(0) && text.starts_with("042\n"), "{dialect}: {status:?} {text}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
