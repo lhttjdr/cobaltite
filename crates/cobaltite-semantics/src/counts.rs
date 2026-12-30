@@ -248,21 +248,24 @@ fn outermost(p: &Program, item: ItemId) -> Option<ItemId> {
 }
 
 /// The least total length of an item, with every table around it and in it at its least number of occurrences. `None` where
-/// the layout is not known, or the group has REDEFINES or SYNCHRONIZED, whose least is not computed here.
+/// the layout is not known, or an item in it is SYNCHRONIZED, whose padding depends on the place.
 fn least_total(p: &Program, item: ItemId) -> Option<u64> {
     let l = p.items[item].layout?;
     if l.assumed || l.bits.is_some() {
         return None;
     }
     let x = &p.items[item];
+    if x.synchronized || x.synchronized_itself {
+        return None;
+    }
     let size = if x.children.is_empty() {
         l.size
     } else {
-        if x.children.iter().any(|&c| p.items[c].redefines.is_some()) || x.synchronized || x.synchronized_itself {
-            return None;
-        }
         let mut total = 0u64;
         for &c in &x.children {
+            if p.items[c].redefines.is_some() {
+                continue; // a redefinition adds no storage
+            }
             total = total.checked_add(least_total(p, c)?)?;
         }
         total
@@ -276,19 +279,25 @@ fn least_total(p: &Program, item: ItemId) -> Option<u64> {
 }
 
 /// The least place of each item, with every table before it at its least number of occurrences: the least place of its group
-/// and the least totals of the items before it there. `None` where the group has REDEFINES or SYNCHRONIZED, or the layout is
-/// not known, so that the room stays what it was.
+/// and the least totals of the items before it there. A redefinition starts at the place of the item it redefines and adds
+/// nothing; a SYNCHRONIZED item and its group have no least place (`None`, so the room stays what it was).
 fn least_offsets(p: &Program) -> Vec<Option<u64>> {
     fn walk(p: &Program, item: ItemId, out: &mut [Option<u64>]) {
         let x = &p.items[item];
+        if x.synchronized || x.synchronized_itself {
+            out[item] = None;
+            return;
+        }
         if x.children.is_empty() {
             return;
         }
-        if x.synchronized || x.synchronized_itself || x.children.iter().any(|&c| p.items[c].redefines.is_some()) {
-            return; // the children stay without a least place
-        }
         let mut at = out[item];
         for &c in &x.children {
+            if let Some(target) = p.items[c].redefines {
+                out[c] = out[target];
+                walk(p, c, out);
+                continue;
+            }
             out[c] = at;
             walk(p, c, out);
             at = match (at, least_total(p, c)) {

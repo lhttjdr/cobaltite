@@ -1858,6 +1858,8 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
     let counted = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(20).\n01 G.\n05 N PIC 9.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC XX.\n".to_string();
     let renamed = format!("{}66 R1 RENAMES A THRU T.\n66 R2 RENAMES TAIL.\n", x("XX"));
     let nested_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 M PIC 9 VALUE 2.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 TAIL PIC X.\n".to_string();
+    let redef_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 B PIC X(4).\n05 R REDEFINES B PIC X(4).\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 TAIL PIC X.\n".to_string();
+    let sync_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X(3).\n05 S PIC X SYNCHRONIZED.\n05 TAIL PIC X.\n".to_string();
     let group = "MOVE 4 TO N. MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE X TO G. DISPLAY TAIL. STOP RUN.";
     let of_m = "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.";
     let wrong = wrong_of(vec![
@@ -1895,6 +1897,9 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
         // Nested tables which depend on a count: the room is computed recursively, the least totals of the tables' elements times their counts.
         Moving("DFL-1073", "ibm", "", "", nested_odo.clone(), "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
         Moving("DFL-1074", "ibm", "", "", nested_odo, "MOVE \"z\" TO T(1 1). MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        // A REDEFINES adds no storage and starts at the item it redefines; a SYNCHRONIZED item has no computed least place.
+        Moving("DFL-1075", "ibm", "", "", redef_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1076", "ibm", "", "", sync_odo, "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<1"]),
     ]);
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
