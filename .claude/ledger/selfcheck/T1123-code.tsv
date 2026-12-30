@@ -11,7 +11,7 @@ valid	P4: two ACCEPTs in a row, a loop, and what the ACCEPT may leave (DFL-903, 
 refusal	none: nothing is refused by this change	none
 claim	P2: HRLHLHPDF801: "configuration option"; uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1: "Predisplay of all fields before any data entry is allowed. This is the default"; read again, both	../../reference/micro-focus/server-express-4.0-sp2/uiadcf.htm
 claim	a parameter only accepted into needs no value of the caller: the write at the same step takes it off in Judge::effect, tried with the caller without a MOVE	crates/cobaltite-semantics/src/uses.rs ; selfcheck/T1123-logs/tests.log
-claim	P9: the MF programs of tests/compile are green without the line, in the run and in the lowered program; the line names only screens-section-gc	apps/cobaltite-cli/tests/flow/known.tsv ; selfcheck/T1123-logs/flow-trace.log
+claim	P9: the MF programs of tests/compile are green without the line, in the run and in the lowered program; the line names only screens-section-gc	apps/cobaltite-cli/tests/flow/known.tsv ; selfcheck/T1123-logs/tests.log
 claim	the rows were red before the code, 45 lines; 906, 907, 919, 920 held before and hold now	selfcheck/T1123-logs/before.log
 when	P3: MS of the program with the statement, as Lowerer (screens.rs:634, 661); NOMS after MS (DFL-907, 908). MS for one program of a file: check says that it is not before the first line of COBOL code (HRCDRHCDIR4H, Initial), so there is no such valid file	tried with check: two programs, MS and NOMS between them
 when	P8: only where run.screens is micro-focus; GC and RM as before (DFL-919, 920), nothing measured and nothing claimed for them	crates/cobaltite-rules/rules/MF-run.toml
