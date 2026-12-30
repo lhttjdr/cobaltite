@@ -1,0 +1,61 @@
+pool-run: took i-0bab1282ce7ac648f (3 other runs there)
+commit 25806fba9
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+137 of 749 cases (COBALTITE_CASES)
+test table_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 25.16s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+test report_copy_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.66s
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 28.06s
+
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+
+--
+test use_reporting_at_another_report_tells_nothing ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.13s
+
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+--
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.34s
+
+test without_pages ... ok
+test totals_of_some_details ... ok
+test last_page_of_micro_focus ... ok
+test hard_pages_of_micro_focus ... ok
+test declaratives ... ok
+test places_of_lines ... ok
+test pages_of_micro_focus ... ok
+test statements_in_the_wrong_order ... ok
+test pages ... ok
+test controls_and_totals ... ok
+test refused_reports ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test hard_pages_of_micro_focus_hrcdrhcdir5t ... ok
+test pages ... ok
+test controls_and_totals ... ok
+test before_reporting ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.74s
+commit   ok        0 s
+text     ok        6 s
+check    ok       32 s
+clippy   ok       27 s
+rules    ok       13 s
+results  ok      177 s
+Connection to 172.31.4.84 closed by remote host.
+pool-run: error: the machine i-0bab1282ce7ac648f went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.

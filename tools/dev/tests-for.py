@@ -350,6 +350,11 @@ class Needed:
                 self.page(path)
             elif re.match(r"(crates|apps)/[^/]+/tests/", path):
                 self.rust_test(path) if path.endswith(".rs") else self.data(path)
+                # Tests which look at all tests: every start of a JVM, and the record of each program which can be compiled.
+                if path.endswith(".rs") and re.search(r'\bjavac?"', self.tree.read(path)):
+                    self.others.setdefault(f"{CARGO} -p cobaltite-cli --test unit_test every_jvm", []).append(path)
+                if path.startswith("apps/cobaltite-cli/tests/compile/"):
+                    self.whole["cobaltite-cli", "flow_trace"].append(path)
             elif re.search(r"(^|/)Cargo\.(toml|lock)$", path):
                 self.others.setdefault("cargo check --locked --workspace --tests", []).append(path)
             elif SOURCE.fullmatch(path):

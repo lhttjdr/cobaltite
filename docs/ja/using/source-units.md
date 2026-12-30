@@ -1,0 +1,69 @@
+# 何も実行しないソース
+
+Micro Focus のプログラムが状態 0 で終わって何も表示せず、今は拒否されるとき、または `check` がプログラムがないと言うときに、何をするかを示します。
+
+関連：[CALL が見つけるプログラム](program-names.md) · [JSON 出力](json.md) · [グラフの出力](../ai/graph-export/units.md) · [文書の目次](../README.md#文書の目次)
+
+**新しく拒否されるのは、プログラムの前のテキストだけです。つまり、実行を始めるプログラムやクラスの見出しより前にある部、またはその一部です。** Micro Focus では以前、それが独立したプログラムとして実行されて何もせず、後ろのプログラムは始まりませんでした。**ほかのソースの結果は以前と同じです。ただし、ファイルの名前の `CALL` はそのようなテキストを見つけなくなりました。一部には新しい警告が出ます。**
+
+| ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
+| --- | --- | --- | --- | --- |
+| プログラムの前のテキスト：実行を始めるソースで、プログラムの見出し `IDENTIFICATION DIVISION` より前にある環境部またはデータ部の内容、またはその見出しの重複 | Micro Focus | 状態 0 で、何も実行しない。`SELECT` と `FD` の一方だけがあるときは拒否された | `run`、`compile`、`java`、`check`、`lint` が状態 1 で拒否する | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| 同じテキストが `PROGRAM-ID` のすぐ前にあり、その見出しがないもの：`CLASS-CONTROL. … PROGRAM-ID. SHOW.` | Micro Focus | 拒否されたが、メッセージは原因を示さなかった。`FILE SECTION` と `SCREEN SECTION` では `check` は何も言わなかった。見出し `ENVIRONMENT DIVISION` だけの場合と、データ部のほかの節の場合は、最初の行、またはほかのソースの行と同じ | 拒否される。メッセージが原因を示す | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| 一つのソースの二つのプログラムの間のテキスト。それを必要とするクラスの前の `CLASS-CONTROL` | Micro Focus | 拒否されたが、メッセージは原因を示さなかった | 拒否される。メッセージが原因を示す | [そのテキストをメッセージが示す場所に置く](#text-before-the-program) |
+| プログラムの前のテキストが実行のほかのソース（`run MAIN.cbl LIB.cbl` の `LIB.cbl`）にあり、以前に拒否されたものではない場合 | Micro Focus | 実行は続いた。ファイルの名前 `LIB` の `CALL` はそのテキストを見つけ、何もしなかった | 実行は続き、警告が出る。`CALL` にとってプログラム `LIB` はない：`ON EXCEPTION` を実行するか、実行がそこで止まる。`check` と `lint` は問題として知らせ、状態は 1 | 同じ。以前と同じく、ほかのソースの `CALL` がテキストの後ろのプログラムを見つけるのは、それに見出し `IDENTIFICATION DIVISION` がないときだけ。見出しがあると、テキストの中に含まれる |
+| 同じものを `--rules MF` で実行する場合 | ほかの方言。`--dialect IBM` など | Micro Focus と同じ | Micro Focus と同じ。メッセージにページはない | 同じ |
+| `END PROGRAM` のないプログラム `SHOW` が、環境部の節や段落、`FILE SECTION`、`SCREEN SECTION` のどれかで終わり、すぐ後ろに次のプログラムの `PROGRAM-ID` があるもの | Micro Focus | 拒否されたが、メッセージは原因を示さなかった。`FILE SECTION` と `SCREEN SECTION` では `check` は何も言わなかった | 拒否される。メッセージが原因を示す | その `PROGRAM-ID` の前に `END PROGRAM SHOW.` を書く |
+| そのほかの、手続き部も `END PROGRAM` もないプログラム `SHOW` と、その後ろの別のプログラム | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 何もしないプログラムなら `END PROGRAM SHOW.` を書く。そうでなければその `PROCEDURE DIVISION` を書く |
+| 手続き部がないのに別のプログラムを含むプログラム `SHOW` | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 内側のプログラムの前に `PROCEDURE DIVISION` を書く |
+| 環境部またはデータ部だけのソース、またはそれに自分の `END PROGRAM` があるもの | Micro Focus | 状態 0 で、何も実行しない | 同じで、警告が出る：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | copybook なら直すものはない。そうでなければ `PROGRAM-ID` と `PROCEDURE DIVISION` を書く |
+| 最後の `END PROGRAM` の後ろの文、または `PROGRAM-ID` のない別のプログラムのテキスト | すべて | `run` は拒否し、`check` と `lint` は何も言わなかった | `check`、`lint`、`analyze` も知らせる | プログラムに `PROGRAM-ID` を書くか、テキストを消す |
+| プログラムがない：空のファイル、注記だけ、データ記述項だけ | すべて | `run` は拒否し、`check`、`lint`、`analyze` は何も言わなかった | `check`、`lint`、`analyze` が警告する：`there is no program; if this is a copybook, …`。状態は 0 のまま | copybook なら直すものはない。copybook の拡張子（`.cpy`）を付けるか、そのフォルダーを `-I` か `[copybooks]` の `paths` で指定すれば、何も出ない。`.cob` という名前の `EXEC SQL INCLUDE` のメンバーも同じ |
+
+最初の行のソースを実行するスクリプトは、以前は状態 0 を、今は 1 を受け取ります。プログラムの前にテキストがあるソースを `check` や `lint` で調べるスクリプトも同じです。ほかのソースにそのようなテキストがあると、以前は何もしなかった `CALL` で実行が止まることがあります。そのほかに状態が変わるものはありません。
+
+<a id="text-before-the-program"></a>
+## プログラムの前のテキスト
+
+**プログラムの部の順序は一つだけです：見出し部、環境部、データ部、手続き部**（HRLHLHPDF101）。`CLASS-CONTROL` は環境部の段落です（HRLHLHOOXT04）。実行は `SHOW.cbl` で始まるので、拒否されます：
+
+```cobol
+       CLASS-CONTROL.
+           Account IS CLASS "account".
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+```sh
+cobaltite run --dialect MF SHOW.cbl
+```
+
+```text
+SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID SHOW, each part in the division it belongs to, which is there once
+```
+
+- **対処：** メッセージのとおり、そのテキストを `PROGRAM-ID` の後ろに書きます。すると `SHOW.cbl` は `shown` を表示します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       CLASS-CONTROL.
+           Account IS CLASS "account".
+       PROCEDURE DIVISION.
+           DISPLAY "shown"
+           GOBACK.
+```
+
+- **部も、その中の見出しも、それぞれ一度だけです。** プログラム自身にその部があるときは、テキストの見出しを除き、残りをプログラムの見出しの下に書きます。`DATA DIVISION` は環境部の後ろに置きます。
+- 二つ目の見出し `IDENTIFICATION DIVISION` は消します。
+- 見出し部の後ろでも、見出し `ENVIRONMENT DIVISION` は省けます。ベンダーの例もそうしています。
+- 注記、指令（`$SET`、`$IF`）、`REPLACE` はプログラムの前に書けます。
+- テキストが copybook にあるときは、メッセージは copybook の行を示します。
+
+## 今もプログラムであるもの
+
+- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
+- **手続き部がない**プログラムは何もしません（HRLHLHPDF601）。名前と `END PROGRAM` があるとき、またはファイルにそれだけがあるときは、警告は出ません。

@@ -1,0 +1,315 @@
+pool-run: took i-0bab1282ce7ac648f (3 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+82 of 679 cases (COBALTITE_CASES)
+
+thread 'source_cases' (696280) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+58 rows:
+PHC-070a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:9:14: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+MEM.cpy:2:14: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl: error: /home/ubuntu/t/tmp/source-cases-696278/PHC-070c/OUTER.cpy: line 2: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain ... embedded SQL statements. Instead, use the INCLUDE precompiler statement" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10; "only INCLUDEd files are precompiled", 8.0.5, 2-12); include the member with EXEC SQL INCLUDE
+Could not parse a.cbl
+
+
+PHC-070d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070f (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+hello
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-070g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:9:14: the description of the input has no answer for COMMIT
+
+
+PHC-070i (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:14: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-071a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:46: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-071b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:46: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-071c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-072a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-072b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for EXECUTE BEGIN :P := 'x'; END
+
+
+PHC-072c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-072d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-073 (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:7:35: not understood: cpy
+a.cbl:7:14: something is missing here: EXEC SQL INCLUDE MEM.cpy END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+/home/ubuntu/.cache/cobaltite-builtin/oracle/SQLCA.cpy:4:8: the length of SQLCA is not known
+a.cbl:9:20: P is not defined
+
+
+PHC-074a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl: error: not supported: REPLACE of text in EXEC SQL, at TOK.cpy:1:12 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text in EXEC SQL with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+Could not parse a.cbl
+
+
+PHC-074b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at TOK.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text in EXEC SQL with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:9:14: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-074d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for COMMIT WORK
+
+
+PHC-074e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+a.cbl: warning: 9:43: REPLACE of text in EXEC SQL, at a.cbl:9:43: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text in EXEC SQL with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-075a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-075b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076f (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077f (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076i (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077i (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076j (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077j (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076l (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077l (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-078a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/source-cases-696278/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/source-cases-696278/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/source-cases-696278/PHC-078b/a.cbl: line 7 (/home/ubuntu/t/tmp/source-cases-696278/PHC-078b/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+a.cbl: warning: USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it: whole-entry is used, which no manual guarantees (the item is the host variable which its whole entry describes, as the compiler sees it; what is in the COPY tells nothing of its type or size)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079a (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080a (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079b (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080b (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079c (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080c (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079d (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080d (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test source_cases ... FAILED
+
+failures:
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.82s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

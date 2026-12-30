@@ -573,3 +573,95 @@ time	task	verb	gate	who	what	back to
 2026-12-30 08:40	T1170	return	design	ab57f13bca72b1082	BLANK LINE and NO BLANK LINE in CONTROL not said; the log cited is red (three_ways)	
 2026-12-30 08:47	T1169	submit	design	a436cbbf8ccdae318	small: 832f63a26, PROGRAM-ID taken in by the text before it: one refusal	
 2026-12-30 08:48	T1169	return	design	a684355f46be0cd11	COPY left over hidden by taken_in; a named program takes in the next PROGRAM-ID	
+2026-12-30 08:50	B299	submit	itdesign	a4c388e5200c0d562	it/B299.md, 23 cases	
+2026-12-30 08:52	B299	return	itdesign	ae7cd6d706f29783a	5 points; one join defect found (T0997 x T1161)	
+2026-12-30 08:52	B299	submit	itdesign	a4c388e5200c0d562	25 cases, six corrections	
+2026-12-30 08:53	B299	pass	itdesign	ae7cd6d706f29783a	25 cases at 20d7b87db	
+2026-12-30 08:55	T0816	submit	design	af2f71f4b6c4f86fb	small: 6cebff899	
+2026-12-30 08:56	T0651	submit	design	af2f71f4b6c4f86fb	small: 9514ea08c	
+2026-12-30 08:58	T0651	pass	design	a684355f46be0cd11	9514ea08c	
+2026-12-30 08:58	T0651	submit	code	af2f71f4b6c4f86fb	small: 9514ea08c	
+2026-12-30 08:58	T0651	pass	code	a6ff34113a0f5e2c6	9514ea08c	
+2026-12-30 08:58	T0651	submit	unit	af2f71f4b6c4f86fb	9514ea08c	
+2026-12-30 08:58	T0651	return	unit	a9f61cc449423208f	FBR-133, 128, 130 compiled and Java not run; FBR-131 open question marked ok	code
+2026-12-30 08:58	T0816	return	design	a684355f46be0cd11	VSC2/COBOL370/DBCS set DBSPACE at level 9+ too; source spaces at level 8 without a page	
+2026-12-30 09:11	T1172	submit	design	a1fda7843983aa127	small: afa560d4f	
+2026-12-30 09:13	T1172	return	design	ab57f13bca72b1082	SUM counter in SOURCE (own report only) missing; one self-check line for two dialects	
+2026-12-30 09:13	T1170	submit	design	a795d6ec0a97f972c	small: 65f1d3df8, table of the four BLANK words	
+2026-12-30 09:13	T1170	pass	design	ab57f13bca72b1082	65f1d3df8	
+2026-12-30 09:14	T1170	submit	code	a795d6ec0a97f972c	small: 65f1d3df8	
+2026-12-30 09:14	T1170	return	code	a6ff34113a0f5e2c6	NO takes away only its own word for BLANK only: HIGHLIGHT/LOWLIGHT, UPPER/LOWER, ERASE the same	
+2026-12-30 09:19	T0651	submit	code	af2f71f4b6c4f86fb	small: 17061d480, tests and rows only	
+2026-12-30 09:19	T0816	submit	design	af2f71f4b6c4f86fb	small: ef29c73c1	
+2026-12-30 09:20	T0816	pass	design	a684355f46be0cd11	ef29c73c1	
+2026-12-30 09:20	T0816	submit	code	af2f71f4b6c4f86fb	small: ef29c73c1	
+2026-12-30 09:20	T0651	pass	code	a9f61cc449423208f	17061d480	
+2026-12-30 09:20	T0651	submit	unit	af2f71f4b6c4f86fb	17061d480	
+2026-12-30 09:20	T0651	pass	unit	a9f61cc449423208f	17061d480	
+2026-12-30 09:20	T0816	pass	code	a6ff34113a0f5e2c6	ef29c73c1	
+2026-12-30 09:20	T0816	submit	unit	af2f71f4b6c4f86fb	ef29c73c1	
+2026-12-30 09:20	T0816	pass	unit	a9f61cc449423208f	ef29c73c1	
+2026-12-30 09:31	T1108	submit	code	aaa8f7169513172cf	10cb6c4fb	
+2026-12-30 09:33	T1108	return	code	a4f900b22962ef11b	national literal of the page has no row; PGA-005 page	
+2026-12-30 09:48	T1174	submit	design	af2f71f4b6c4f86fb	small: 8be354700	
+2026-12-30 09:49	T0374	submit	design	a265e45747284ddfa	small: c594d2891	
+2026-12-30 09:49	T1151	submit	design	a265e45747284ddfa	small: df5548ace	
+2026-12-30 09:50	T1169	submit	design	a436cbbf8ccdae318	small: 4b495bd54, taken_in by place, one remedy, named program too	
+2026-12-30 09:51	T0374	pass	design	ab57f13bca72b1082	c594d2891	
+2026-12-30 09:51	T1151	return	design	ab57f13bca72b1082	mix of dialects: refuses certain programs, run guesses for the rest; older releases	
+2026-12-30 09:52	T1174	return	design	a684355f46be0cd11	a directive the product lacks answered two ways; source of level 8 cells	
+2026-12-30 09:52	T1169	return	design	a684355f46be0cd11	two sentences: json.md:120 and the table of units, taken-in ones are refused	
+2026-12-30 09:56	T1170	submit	code	a795d6ec0a97f972c	small: 54f1f0a2a	
+2026-12-30 09:56	T1170	pass	code	a6ff34113a0f5e2c6	54f1f0a2a	
+2026-12-30 09:56	T1170	submit	unit	a795d6ec0a97f972c	54f1f0a2a	
+2026-12-30 09:57	T1173	submit	design	a795d6ec0a97f972c	small: 34e44faf0	
+2026-12-30 09:58	T1170	return	unit	af8936dc2aca1c81b	edition of the page for UPPER, LOWER, ERASE; a claim of the guide on groups without a test	code
+2026-12-30 09:58	T1173	return	design	ab57f13bca72b1082	REPORT-077: Java stops where it went on, not told; EXEC in copybooks not run	
+2026-12-30 10:08	T1173	submit	design	a795d6ec0a97f972c	small: a0193e60b	
+2026-12-30 10:09	T1173	pass	design	ab57f13bca72b1082	a0193e60b	
+2026-12-30 10:09	T1173	submit	code	a795d6ec0a97f972c	small: a0193e60b	
+2026-12-30 10:09	T1173	pass	code	a940153f5b3091374	34e44faf0; a0193e60b by ab57f13bca72b1082	
+2026-12-30 10:09	T1173	submit	unit	a795d6ec0a97f972c	a0193e60b	
+2026-12-30 10:09	T1173	pass	unit	af8936dc2aca1c81b	34e44faf0; a0193e60b by ab57f13bca72b1082	
+2026-12-30 10:09	T1170	submit	code	a795d6ec0a97f972c	small: 71b02bb6d	
+2026-12-30 10:09	T1170	pass	code	af8936dc2aca1c81b	71b02bb6d	
+2026-12-30 10:09	T1170	submit	unit	a795d6ec0a97f972c	71b02bb6d	
+2026-12-30 10:09	T1170	pass	unit	af8936dc2aca1c81b	71b02bb6d	
+2026-12-30 10:09	T1174	submit	design	af2f71f4b6c4f86fb	small: e6e02954c	
+2026-12-30 10:10	T1174	pass	design	a684355f46be0cd11	e6e02954c	
+2026-12-30 10:10	T1174	submit	code	af2f71f4b6c4f86fb	small: e6e02954c	
+2026-12-30 10:10	T1174	pass	code	a6ff34113a0f5e2c6	e6e02954c	
+2026-12-30 10:10	T1174	submit	unit	af2f71f4b6c4f86fb	e6e02954c	
+2026-12-30 10:10	T1174	pass	unit	a9f61cc449423208f	e6e02954c	
+2026-12-30 10:17	T1172	submit	design	a1fda7843983aa127	small: 68328731d	
+2026-12-30 10:18	T1172	return	design	ab57f13bca72b1082	IBM: SUM and UPON may name another report (SC26-4301-03 p. 175, 282)	
+2026-12-30 10:20	T1169	submit	design	a436cbbf8ccdae318	small: 15d32687e	
+2026-12-30 10:20	T1169	pass	design	a684355f46be0cd11	15d32687e	
+2026-12-30 10:20	T1169	submit	code	a436cbbf8ccdae318	small: 15d32687e	
+2026-12-30 10:20	T1169	pass	code	a4f900b22962ef11b	15d32687e	
+2026-12-30 10:20	T1169	submit	unit	a436cbbf8ccdae318	15d32687e	
+2026-12-30 10:20	T1169	pass	unit	a4c3cbe01dfbf4793	4b495bd54; STR-263 by a4f900b22962ef11b	
+2026-12-30 10:46	T1108	submit	code	aaa8f7169513172cf	b9c881a04	
+2026-12-30 10:46	T1108	pass	code	a4f900b22962ef11b	b9c881a04	
+2026-12-30 10:46	T1108	submit	unit	aaa8f7169513172cf	b9c881a04	
+2026-12-30 10:47	T1108	return	unit	a9f61cc449423208f	guide says in all dialects; IBM did it before, GnuCOBOL without a test	code
+2026-12-30 10:53	T1151	submit	design	a265e45747284ddfa	small: 3d02cc784	
+2026-12-30 10:53	T0374	submit	code	a265e45747284ddfa	small: 428a86811	
+2026-12-30 10:54	T1151	pass	design	ab57f13bca72b1082	3d02cc784	
+2026-12-30 10:54	T1151	submit	code	a265e45747284ddfa	small: 3d02cc784	
+2026-12-30 10:54	T0374	pass	code	a4f900b22962ef11b	428a86811	
+2026-12-30 10:54	T0374	submit	unit	a265e45747284ddfa	428a86811	
+2026-12-30 10:54	T1151	pass	code	a4f900b22962ef11b	3d02cc784	
+2026-12-30 10:54	T1151	submit	unit	a265e45747284ddfa	3d02cc784	
+2026-12-30 10:54	T0374	pass	unit	af8936dc2aca1c81b	428a86811	
+2026-12-30 10:54	T1151	pass	unit	af8936dc2aca1c81b	3d02cc784	
+2026-12-30 10:55	B299	submit	it	a613d4e80b6b391ce	full test pm-20261230-102951 on f1ae94e39; three red in tests, corrected ed788f285 (b299-r1, r2.log)	
+2026-12-30 11:00	T1172	submit	design	a1fda7843983aa127	small: 25806fba9	
+2026-12-30 11:01	T1172	return	design	ab57f13bca72b1082	message of IBM SUM V and GC cells; both IBM remedies only for a total printed once	
+2026-12-30 11:02	T1108	submit	code	aaa8f7169513172cf	small: f81ac0f39	
+2026-12-30 11:02	T1108	pass	code	a9f61cc449423208f	f81ac0f39; code b9c881a04 by a4f900b22962ef11b	
+2026-12-30 11:02	T1108	submit	unit	aaa8f7169513172cf	f81ac0f39	
+2026-12-30 11:02	T1108	pass	unit	a9f61cc449423208f	f81ac0f39	
+2026-12-30 11:03	T1175	submit	design	a42ac28c5fd6962fb	small: 8f30ae505	
+2026-12-30 11:05	T1175	return	design	af7242a2a37f9db9a	REPLACE which stands in a copybook: words, remedy, word taken away; COMP5 with COMP to COMP-3; PHC-088	
+2026-12-30 11:05	B299	pass	it	af8936dc2aca1c81b	99b4d4d78; flow_trace on the tip before the push	

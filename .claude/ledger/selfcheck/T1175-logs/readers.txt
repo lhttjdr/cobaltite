@@ -1,0 +1,37 @@
+crates/cobaltite-core/src/parse.rs:1158:                self.unread(d);
+crates/cobaltite-core/src/parse.rs:1197:            self.unread(d);
+crates/cobaltite-description/src/opentp1/data.rs:1260:            (now, now.max(n).max(all.saturating_sub(had.rewritten)), "01648")
+crates/cobaltite-description/src/opentp1/data.rs:1396:            files.counts.entry(owner).or_default().rewritten += b.blocks.len() as u64;
+crates/cobaltite-parser/src/parser.rs:23:use cobaltite_rules::pro_cobol_text::{blocks_not_read, said_of_block};
+crates/cobaltite-parser/src/parser.rs:700:            let replaced = parse.source_mut().find_source::<Replacing>().map(|r| r.replaced_in_sql().to_vec()).unwrap_or_default
+crates/cobaltite-parser/src/parser.rs:703:            let not_read = tree.and_then(|t| blocks_not_read(&t, &lines));
+crates/cobaltite-cobol/src/sources/replacing.rs:144:    pub fn replaced_in_sql(&self) -> &[(TokenRef, bool)] {
+crates/cobaltite-rules/src/oracle.rs:413:    /// starts, which Pro*COBOL does not read: see [`EXEC_IN_COPYBOOK`].
+crates/cobaltite-rules/src/oracle.rs:428:pub const EXEC_IN_COPYBOOK: &str = "not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: \"Copy statemen
+crates/cobaltite-rules/src/oracle.rs:465:        return (vec![("copybook", EXEC_IN_COPYBOOK.to_string(), true)], false);
+crates/cobaltite-rules/src/oracle.rs:1677:        assert_eq!(found, [("copybook", EXEC_IN_COPYBOOK.to_string(), true)]);
+crates/cobaltite-rules/src/oracle.rs:1678:        assert!(EXEC_IN_COPYBOOK.contains("GUID-0499C071") && EXEC_IN_COPYBOOK.contains("8.0.5, 2-12"));
+crates/cobaltite-rules/src/pro_cobol_text.rs:47:pub struct SourceStatements {
+crates/cobaltite-rules/src/pro_cobol_text.rs:52:impl SourceStatements {
+crates/cobaltite-rules/src/pro_cobol_text.rs:53:    pub fn of(tree: &Rc<Tree>) -> SourceStatements {
+crates/cobaltite-rules/src/pro_cobol_text.rs:63:        SourceStatements { copies: places("copyStatement"), replaces: places("replaceStatement") }
+crates/cobaltite-rules/src/pro_cobol_text.rs:108:        self.rewritten_where(entry, &|_| true)
+crates/cobaltite-rules/src/pro_cobol_text.rs:114:        self.rewritten_where(entry, &|t| !values.iter().any(|v| Rc::ptr_eq(v, t)))
+crates/cobaltite-rules/src/pro_cobol_text.rs:133:/// What Pro*COBOL does not read of an entry or a block ([`SourceStatements::unread`]), or perhaps reads otherwise.
+crates/cobaltite-rules/src/pro_cobol_text.rs:187:/// refused already ([`crate::oracle::EXEC_IN_COPYBOOK`]).
+crates/cobaltite-rules/src/pro_cobol_text.rs:191:pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<String> {
+crates/cobaltite-rules/src/pro_cobol_text.rs:192:    let statements = SourceStatements::of(tree);
+crates/cobaltite-rules/src/pro_cobol_text.rs:196:        let Some(unread) = statements.unread(&block) else { continue };
+crates/cobaltite-semantics/src/pro_cobol.rs:9:pub(crate) use cobaltite_rules::pro_cobol_text::{How, SourceStatements, Unread};
+crates/cobaltite-semantics/src/pro_cobol.rs:119:            let unread = unread_of(model, t.program, item);
+crates/cobaltite-semantics/src/pro_cobol.rs:149:pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Option<String>, Unread)> {
+crates/cobaltite-semantics/src/pro_cobol.rs:173:        found.extend(model.copies.unread(entry).into_iter().chain(model.copies.rewritten(entry)).map(|u| (name.clone(), u)
+crates/cobaltite-semantics/src/pro_cobol.rs:219:        let unread: Vec<Unread> = model.copies.unread(&constant.node).into_iter().chain(model.copies.rewritten(&constant.n
+crates/cobaltite-semantics/src/pro_cobol.rs:243:                let unread = model.copies.unread(entry).filter(|u| u.how != How::Goes).into_iter().chain(model.copies.rewr
+crates/cobaltite-semantics/src/pro_cobol.rs:575:                    let of_entry = |i: ItemId| model.copies.unread(&p.items[i].node).map(|u| (i, u));
+crates/cobaltite-semantics/src/pro_cobol.rs:590:                    let changed = |i: ItemId| model.copies.rewritten_but_value(&p.items[i].node).map(|u| (i, u));
+crates/cobaltite-runtime/src/moves.rs:357:    let (at, new) = from.rewritten_sign(bytes)?;
+crates/cobaltite-semantics/src/resolve.rs:1474:            self.model.copies.unread(entry).filter(|u| matches!(u.how, crate::pro_cobol::How::Partly | crate::pro_cobol::Ho
+crates/cobaltite-semantics/src/resolve.rs:1477:        let whole = all.iter().find_map(|t| Some((t.program, self.item_of(*t)?)).filter(|&(p, i)| crate::pro_cobol::unread_
+crates/cobaltite-semantics/src/lib.rs:182:    pub(crate) copies: pro_cobol::SourceStatements,
+crates/cobaltite-semantics/src/lib.rs:1171:        model.copies = pro_cobol::SourceStatements::of(tree);

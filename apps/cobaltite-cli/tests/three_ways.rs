@@ -791,6 +791,48 @@ fn differences_need_a_line() {
     assert_eq!(unused.iter().filter(|w| w.starts_with("differences.tsv")).collect::<Vec<_>>(), ["differences.tsv: this does not differ any more: java\ta\ta defect"]);
 }
 
+/// STR-245 (HRLHLHPDF101): no program of the tests has text before its header which Micro Focus takes for a program of its own, so
+/// that nothing of it would be executed: neither those in the text of tests nor those in the files of cases. Only the rows for that, and the tests of
+/// the same rows and of their page of the guide.
+#[test]
+fn no_other_program_of_the_tests_has_text_before_it() {
+    // The words of a source, without comments and directives; numbers of lines in columns 1 to 6 are no words.
+    let words = |source: &str| -> Vec<String> {
+        let lines = source.lines().map(str::trim).filter(|l| !l.starts_with(['*', '$', '/']) && !l.starts_with(">>"));
+        lines.flat_map(|l| l.split("*>").next().unwrap_or_default().split_whitespace()).map(|w| w.trim_end_matches('.').to_uppercase()).skip_while(|w| w.chars().all(|c| c.is_ascii_digit())).collect()
+    };
+    let has_text_before = |source: &str| {
+        let words = words(source);
+        let is_of_division = |w: &str| ["CLASS-CONTROL", "ENVIRONMENT", "CONFIGURATION", "SOURCE-COMPUTER", "OBJECT-COMPUTER", "SPECIAL-NAMES", "REPOSITORY", "INPUT-OUTPUT", "FILE-CONTROL", "I-O-CONTROL", "OBJECT", "DATA", "FILE", "WORKING-STORAGE", "LOCAL-STORAGE", "LINKAGE"].contains(&w);
+        let is_header = |at: usize| matches!(words.get(at).map(String::as_str), Some("IDENTIFICATION" | "ID")) && words.get(at + 1).is_some_and(|w| w == "DIVISION");
+        let start = if is_header(0) { 2 } else { 0 };
+        let next = (start..words.len()).find(|&i| is_header(i) || ["PROCEDURE", "PROGRAM-ID", "CLASS-ID", "FUNCTION-ID", "INTERFACE-ID"].contains(&&*words[i]) || words[i] == "END" && words.get(i + 1).is_some_and(|w| w == "PROGRAM"));
+        let is_first = words.get(start).is_some_and(|w| is_of_division(w)) || start > 0 && is_header(start);
+        is_first && next.is_some_and(|i| is_header(i) || words[i].ends_with("-ID"))
+    };
+    assert!(has_text_before("ENVIRONMENT DIVISION.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.") && has_text_before("ID DIVISION.\nID DIVISION.\nPROGRAM-ID. M."));
+    assert!(!has_text_before("*> A\n$SET X\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.") && !has_text_before("DATA DIVISION.\nPROCEDURE DIVISION.\nEND PROGRAM.\nPROGRAM-ID. M."));
+    let (all, _, _) = cases();
+    let micro_focus = all.iter().filter(|c| c.dialect.to_uppercase().starts_with("MF"));
+    let in_tests = micro_focus.filter(|c| c.sources.iter().any(|s| has_text_before(s))).map(|c| c.id.split('#').next().unwrap().to_string());
+    let in_files = fs::read_dir(root().join("apps/cobaltite-cli/tests")).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "txt"));
+    let mut seen = 0;
+    let of_files: Vec<String> = in_files.flat_map(|p| {
+        let text = fs::read_to_string(&p).unwrap();
+        let cases: Vec<(String, String)> = text.split("=== ").skip(1).filter_map(|c| {
+            let (title, rest) = c.split_once('\n')?;
+            let source = rest.lines().skip_while(|l| l.starts_with("--- ")).take_while(|l| !l.starts_with("--- ")).map(|l| format!("{l}\n")).collect();
+            Some((title.split(' ').next().unwrap_or_default().to_string(), source))
+        }).collect();
+        seen += cases.len();
+        cases.into_iter().filter(|(_, s)| has_text_before(s)).map(|(id, _)| id).collect::<Vec<_>>()
+    }).collect();
+    assert!(seen > 1000, "{seen} programs in the files of cases");
+    let found: BTreeSet<String> = in_tests.chain(of_files).filter(|id| !["source_units.rs", "guide_source_units.rs"].iter().any(|f| id.starts_with(&format!("apps/cobaltite-cli/tests/{f}::")))).collect();
+    let rows: BTreeSet<String> = (206..=216).map(|n| format!("STR-{n}")).collect();
+    assert_eq!(found, rows);
+}
+
 /// A program of a test whose text is one line of more than 256 bytes (HRLHLHINTR01U008) runs, with the name of that text; one of a test about
 /// the length is refused.
 #[test]

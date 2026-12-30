@@ -73,7 +73,7 @@
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
 | `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`） |
-| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
+| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題、または別の意図かもしれないもの：ソースにプログラムがない、またはプログラムが何もしない |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
 | `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記）。IR への変換（lowering）での拒否は `not-executable` ではなくこの種類 |
@@ -110,6 +110,10 @@
 | `check.dialect.patch-unlisted` | 一覧にない方言のパッチ。その前のリリースとして扱われる（[規則ファイル](rule-files.md#一覧にないパッチ)）。どのファイルのものでもない |
 | `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` が、`cobaltite.toml` がファイルに指定するエンコーディングと違う。ファイルは `cobaltite.toml` のエンコーディングで読まれる。該当するファイルごとに 1 件で、ファイル名はテキストにある |
+| `check.program.none` | プログラムもクラスもほかのソース単位も見つからないソース（[何も実行しないソース](source-units.md)） |
+| `check.program.lost-text` | Micro Focus で、属するプログラムやクラスの見出しより前にある部。何もしない独立したプログラムになるか、その PROGRAM-ID を取り込む。次のプログラムの PROGRAM-ID を取り込むプログラムも含む。`run`、`compile`、`java` は実行を始めるソースでは拒否する。ほかのソースでは、PROGRAM-ID が取り込まれたものは同じく拒否し、そのほかはこの ID で警告するだけである（種類は `uncertain`） |
+| `check.program.not-executed` | PROGRAM-ID がなくプログラムではないテキスト、または文だけのプログラム。実行されない |
+| `check.program.does-nothing` | 手続き部のない Micro Focus のプログラムで、名前がないもの、別のプログラムを含むもの、または別のプログラムの前にあるもの |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |

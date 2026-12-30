@@ -1818,6 +1818,96 @@ fn incremental_accept_from_the_screen_hrlhlhpdf801() {
     }
 }
 
+/// The warnings of each unit in a manifest.
+fn warnings_of(manifest: &serde_json::Value) -> std::collections::BTreeMap<String, serde_json::Value> {
+    manifest["units"].as_object().unwrap().iter().map(|(unit, of)| (unit.clone(), of["warnings"].clone())).collect()
+}
+
+fn manifest_in(folder: &Path) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(folder.join("manifest.json")).unwrap()).unwrap()
+}
+
+/// GRF-113 (HRLHLHPDF101; ours: the graph says what `run` calls, STR-265): a program behind text is contained in it, so no other source calls it, nor the
+/// text by the name of the file. With the text where its message puts it the CALL is joined, though the caller did not change, and back again.
+#[test]
+fn calls_of_a_program_behind_text_hrlhlhpdf101() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-behind-text-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL \"S2\" ON EXCEPTION DISPLAY \"none S2\" END-CALL\nCALL \"TEXT\" ON EXCEPTION DISPLAY \"none TEXT\" END-CALL\nGOBACK.\n").unwrap();
+    let rest = "PROCEDURE DIVISION.\nDISPLAY \"S2\"\nGOBACK.\n";
+    let wrong = format!("ENVIRONMENT DIVISION.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\n{rest}");
+    let right = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S2.\nENVIRONMENT DIVISION.\n{rest}");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+    let of_first = |graph: &[serde_json::Value]| {
+        let node = |id: &str| graph.iter().find(|v| v["id"] == id).unwrap_or_else(|| panic!("no {id}")).clone();
+        assert!(!graph.iter().any(|v| v["label"] == "CALLS" && v["start"]["id"].as_str().unwrap().starts_with("statement:M/")));
+        assert!(["program:S2", "missing:TEXT"].iter().all(|id| node(id)["properties"]["found"] == false));
+        assert!(graph.iter().any(|v| v["id"] == "program:TEXT/S2"));
+        for n in [1, 3] {
+            let unknown = &node(&format!("statement:M//#{n}"))["properties"]["unknown"];
+            assert!(unknown.as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")), "{n}: {unknown}");
+        }
+    };
+    let told = |manifest: &serde_json::Value| warnings_of(manifest)["src/text.cbl"].as_array().into_iter().flatten().filter(|w| w["text"].as_str().unwrap().starts_with("the text before ")).count();
+    std::fs::write(root.join("src/text.cbl"), &wrong).unwrap();
+    analyze(&root, &base);
+    of_first(&json_lines(&base.join("graph.ndjson")));
+    let manifest = manifest_in(&base);
+    assert!(manifest["units"]["src/m.cbl"].is_object() && told(&manifest) == 1, "{manifest}");
+    std::fs::write(root.join("src/text.cbl"), &right).unwrap();
+    let (_, manifest) = upper_run(&root, &base, &whole, "right");
+    assert_eq!((told(&manifest), warnings_of(&manifest)), (0, warnings_of(&manifest_in(&whole))));
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/text.cbl"]));
+    assert!(json_lines(&whole.join("graph.ndjson")).iter().any(|v| v["label"] == "CALLS" && v["start"]["id"] == "statement:M//#1" && v["end"]["id"] == "program:S2"));
+    std::fs::write(root.join("src/text.cbl"), &wrong).unwrap();
+    let (_, manifest) = upper_run(&root, &whole, &last, "wrong-again");
+    assert_eq!((told(&manifest), warnings_of(&manifest)), (1, warnings_of(&manifest_in(&last))));
+    of_first(&json_lines(&last.join("graph.ndjson")));
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// DFL-895: sources with a warning come into the project of DFL-812 and go again: text before a program (STR-208, HRLHLHPDF101), a source without a
+/// program, and one of Pro*COBOL whose host variable is partly in a copybook (GUID-0499C071), of which then only the copybook changes. Each run with
+/// `--base` has the graph and the warnings of one without, also of the sources which did not change.
+#[test]
+fn incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071() {
+    let head = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TU.\n";
+    let text = format!("ENVIRONMENT DIVISION.\n{head}PROCEDURE DIVISION.\nDISPLAY 'x'.\nSTOP RUN.\n");
+    let sql = format!("{head}DATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n01 P COPY PICM.\nPROCEDURE DIVISION.\nEXEC SQL SELECT V INTO :P FROM T END-EXEC.\nDISPLAY P.\nSTOP RUN.\n");
+    for (name, source, words) in [("text", text.as_str(), "the text before "), ("none", "*> nothing\n", "there is no program"), ("sql", sql.as_str(), "")] {
+        let root = project_of_given_storage(&format!("warned-{name}"), "");
+        std::fs::create_dir_all(root.join("copy")).unwrap();
+        std::fs::write(root.join("copy/PICM.cpy"), "PIC X(5).\n").unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsql = \"oracle\"\n\n[copybooks]\npaths = [\"copy\"]\n").unwrap();
+        let folders = ["base", "comes", "changes", "goes"].map(|n| outside(&root, &format!("whole-{n}")));
+        analyze(&root, &folders[0]);
+        std::fs::write(root.join("src/tu.cbl"), source).unwrap();
+        let (_, manifest) = upper_run(&root, &folders[0], &folders[1], "comes");
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/tu.cbl"]), "{name}");
+        assert_eq!(warnings_of(&manifest), warnings_of(&manifest_in(&folders[1])), "{name}");
+        assert!(manifest["units"]["src/tu.cbl"]["warnings"].to_string().contains(words), "{name}: {manifest}");
+        let mut before = &folders[1];
+        if name == "sql" {
+            std::fs::write(root.join("copy/PICM.cpy"), "PIC X(7).\n").unwrap();
+            let (_, manifest) = upper_run(&root, before, &folders[2], "changes");
+            assert_eq!(manifest["analyzed"], serde_json::json!(["src/tu.cbl"]), "{name}");
+            assert_eq!(warnings_of(&manifest), warnings_of(&manifest_in(&folders[2])), "{name}");
+            before = &folders[2];
+        }
+        std::fs::remove_file(root.join("src/tu.cbl")).unwrap();
+        let (_, manifest) = upper_run(&root, before, &folders[3], "goes");
+        assert_eq!(manifest["analyzed"], serde_json::json!([]), "{name}");
+        assert_eq!(warnings_of(&manifest), warnings_of(&manifest_in(&folders[3])), "{name}");
+        for folder in folders.iter().chain([&root]) {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {

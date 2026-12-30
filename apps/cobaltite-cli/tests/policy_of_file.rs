@@ -992,3 +992,76 @@ fn redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k() {
     let java = f.java(&["M.cbl"], "M");
     assert_eq!((java.status.code(), text(&java.stdout).as_str()), (Some(0), shows), "{}", shown(&java));
 }
+
+/// PRT-052: `unguaranteed` as the default of a project with `refuse` for the letters of a name (UCA082, HRCDRHCDIR1R against HRLHLHCLANU005): UDT074 of
+/// the called program (HRLHLHPDF40K) is a warning before the run, and the CALL by a level 78 ends it. With both accepted the program runs, but for Java.
+#[test]
+fn letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074() {
+    let source = r#"$set case
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 pn value "sub".
+01 x1 pic x value "q".
+01 x2 pic x(4) value "1234".
+procedure division.
+call pn using x1 x2 on exception display "none" end-call
+display x2
+stop run.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 w pic 9(4) value 5678.
+linkage section.
+01 a pic x(4).
+01 m1 pic x.
+01 b redefines a pic 9(4).
+procedure division using m1 a.
+display b
+set address of a to address of w
+display b
+exit program.
+end program sub.
+"#;
+    let f = with_policy("letters-refused", source, "default = \"unguaranteed\"\nrules = { UCA082 = \"refuse\" }");
+    let warned = |o: &Output| ["UDT074", "UCA082"].map(|code| text(&o.stderr).matches(&format!("warning: {code} ")).count());
+    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert!(!ran.status.success() && ran.stdout.is_empty() && warned(&ran) == [1, 0] && text(&ran.stderr).contains("(UCA082 "), "{}", shown(&ran));
+    let o = f.cobaltite(&["check", "--project", ".", "--json", "--for", "run,compile", "M.cbl"]);
+    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    let of = |has: &dyn Fn(&serde_json::Value) -> bool| all["diagnostics"].as_array().unwrap().iter().filter(|d| has(d)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(of(&|d| d["text"].as_str().unwrap().contains("UDT074")), ["warning"], "{all}");
+    assert_eq!(of(&|d| d["id"] == "run.program.letters"), ["warning"], "{all}");
+    let f = with_policy("letters-accepted", source, "default = \"unguaranteed\"");
+    let shows = "1234\n5678\n1234\n";
+    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [1, 1]), "{}", shown(&ran));
+    match compile_options() {
+        Ok(options) => {
+            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "M.cbl"], &options[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            let ran = f.output(&mut Command::new(f.0.join("program")));
+            assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), shows), "{}", shown(&ran));
+            assert_eq!([0, 1].map(|i| warned(&made)[i] + warned(&ran)[i]), [1, 1], "{}\n{}", shown(&made), shown(&ran));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    let java = f.cobaltite(&["java", "--project", ".", "-o", "java", "M.cbl"]);
+    assert!(!java.status.success() && text(&java.stderr).contains("UCA082 is accepted, which Java does not follow"), "{}", shown(&java));
+    assert!(std::fs::read_dir(f.0.join("java")).map_or(true, |mut d| d.next().is_none()));
+}
+
+/// PRT-053: a policy can name each new point at `refuse` and `unguaranteed` (docs/unspecified-behaviour.md, "Configuration").
+#[test]
+fn points_which_a_project_can_name() {
+    let source = "identification division.\nprogram-id. M.\nprocedure division.\ndisplay \"ran\"\nstop run.\n";
+    for code in ["UCA082", "USQ140", "USQ141", "USC051", "USC052"] {
+        for level in ["refuse", "unguaranteed"] {
+            let ran = with_policy(&format!("names-{code}-{level}"), source, &format!("rules = {{ {code} = \"{level}\" }}")).cobaltite(&["run", "--project", ".", "M.cbl"]);
+            assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), "ran\n"), "{code} {level}: {}", shown(&ran));
+        }
+    }
+}

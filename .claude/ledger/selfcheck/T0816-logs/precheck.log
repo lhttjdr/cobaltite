@@ -1,0 +1,30 @@
+pool-run: took i-0381f257f85a7946d (1 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok       41 s
+clippy   ok       29 s
+rules    ok       10 s
+results  ok      131 s
+tests    ok       59 s
+
+precheck of 6cebff899 against 9514ea08c: ok (271 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 46690 programs, 45124 of them in the list, 12 changed, 1 vary by the list, in 107 s
+  run results: 610 programs of the list are in no test any more
+  run gives another result, as told: 12 programs of MF (bc5e0c5ef, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-121 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-211 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-212 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-273 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-274 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-356 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-357 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-358 (MF)
+    crates/cobaltite-interp/tests/mf_one_path.rs::external_file_exclusive_in_one_program_hrlhlhpdf409_hrlhlhpdf209 (MF), 2 programs
+    crates/cobaltite-interp/tests/mf_one_path.rs::external_file_exclusive_in_one_program_hrlhlhpdf409_hrlhlhpdf209 (MF:VC-2.3-U2), 2 programs
+  cargo test -p cobaltite-cli --test directive_cases: 3 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-grammars --lib: 11 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test micro_focus: 240 passed, 0 failed, 5 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib: 173 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1083 Cache hits 539 Cache misses 20 Non-cacheable calls 511 

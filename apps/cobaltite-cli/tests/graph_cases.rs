@@ -1198,3 +1198,39 @@ fn handle_abend_reset_in_a_declarative_sc34_7401_p372() {
     let f = graph_of_statements("reset-declarative", "ibm", data, procedure);
     assert!(f.unknown.iter().any(|u| u.starts_with("D2.1:") && u.contains("abend-program")), "{:?}", f.unknown);
 }
+
+/// GRF-112 (HRLHLHPDFX02, HRLHLHCLANU008): [MF] with CASE a contained program is that of a CALL of its container in any letters, and not of a separate
+/// file; it comes before a separate program of the name. As `run`.
+#[test]
+fn letters_of_a_contained_program_hrlhlhpdfx02_hrlhlhclanu008() {
+    let case = |source: String, id: &str, name: &str| format!("$set case\n{}", source.replace(&format!("PROGRAM {id}."), &format!("PROGRAM {name}.")).replace(&format!("PROGRAM-ID. {id}."), &format!("PROGRAM-ID. {name}.")));
+    let main = case(named("MAIN", "", &(call("\"in1\"") + &call("\"outer\"")), ""), "MAIN", "\"MAIN\"");
+    let inner = named("OUTER/IN1", "", "", "").replace("PROGRAM IN1.", "PROGRAM In1.").replace("PROGRAM-ID. IN1.", "PROGRAM-ID. In1.");
+    let outer = case(named("OUTER", "", &call("\"in1\""), &inner), "OUTER", "\"outer\"");
+    let (graph, run, all) = who_calls("letters-contained", "mf", &[main, outer]);
+    let expected = set_of("MAIN>none MAIN>OUTER OUTER>OUTER/IN1");
+    assert_eq!((&graph, &run), (&expected, &expected));
+    assert!(!all.iter().any(|v| v["label"] == "CALLS" && v["properties"]["ambiguous"] == true));
+    let main = case(named("MAIN", "", &call("\"sub\""), &named("MAIN/SUB", "", "", "")), "MAIN", "\"MAIN\"");
+    let separate = case(named("SUB", "", "", ""), "SUB", "sub");
+    let (graph, run, _) = who_calls("letters-contained-first", "mf", &[main, separate]);
+    let expected = set_of("MAIN>MAIN/SUB");
+    assert_eq!((&graph, &run), (&expected, &expected));
+}
+
+/// DFL-894 (HRCDRHCDIR1R, HRLHLHPDF601): [MF] with CASE a CALL changes its argument by the program whose name is written so: the CALL has the item with
+/// `update`, and what is read behind it comes from the CALL.
+#[test]
+fn argument_of_a_program_with_small_letters_hrcdrhcdir1r() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-small-letters-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::copy(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/flow/programs/small-letters.cbl"), root.join("src/m.cbl")).unwrap();
+    let graph = graph_of(&root, "small-letters");
+    let _ = std::fs::remove_dir_all(&root);
+    let uses: Vec<&str> = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:LETTERS//#2" && v["end"]["id"] == "data:LETTERS/X").map(|v| v["properties"]["access"].as_str().unwrap()).collect();
+    assert_eq!(uses, ["update"]);
+    let writer = graph.iter().find(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:LETTERS//#2" && v["end"]["id"].as_str().unwrap().contains("X")).expect("the CALL gives X a value");
+    assert!(graph.iter().any(|v| v["label"] == "REACHES" && v["start"]["id"] == writer["end"]["id"] && v["end"]["id"] == "statement:LETTERS//#3"));
+}

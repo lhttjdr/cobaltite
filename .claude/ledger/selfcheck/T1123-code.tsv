@@ -1,0 +1,25 @@
+# T1123 slice 1, points P1 to P10 of T1123-points.md
+reader	P1: one question, Finder::is_on_screen, for CRT STATUS, CURSOR and the new read; no second list. Compared branch by branch with Lowerer::is_for_screen: only AT of Pointer Dereferencing was missing, corrected (DFL-917)	crates/cobaltite-semantics/src/uses.rs ; crates/cobaltite-ir/src/screens.rs:139
+reader	all readers of Program::uses (grep `.uses`, `implicit` over crates and apps): graph data.rs, shared.rs, calls.rs, address.rs; lint rules data, file, sql, mod; semantic.rs; given, overlaps, forbidden, calls, sqlca, one_storage: each skips implicit, takes writes only, or gets a flag which the write at the same name gives already	crates/cobaltite-graph/src/data.rs crates/cobaltite-semantics/src/calls.rs:1716 crates/cobaltite-lint/src/rules/data.rs:19
+reader	the bytes of an implicit use were those of the whole item (pieces.rs named); this one has the name in the statement, so its part (DFL-910)	crates/cobaltite-graph/src/pieces.rs:22
+reader	Java: an item with an implicit use is not made a variable of a `for`; only for a PERFORM VARYING whose item is accepted inside of the loop, and a field gives the same result	crates/cobaltite-java/src/data.rs:849
+reader	the graph, the flow trace, check, lint, --base ask the same uses; no lint rule ORD exists (grep ORD, lint.order in docs/using/lint.md and crates/cobaltite-lint: none)	docs/using/lint.md ; selfcheck/T1123-logs/tests.log
+reader	counts.rs skips implicit uses, so a group with DEPENDING ON gets its count from the write alone, once (DFL-916)	crates/cobaltite-semantics/src/counts.rs
+valid	P5: MOVE, ACCEPT X AT 0101, STOP RUN: no DAT001; field without VALUE: no DAT003 and no DAT002; an item only accepted: no remark; the same in a called program, in check and lint (DFL-921, 922, 924)	selfcheck/T1123-logs/tests.log
+valid	P6: group with FILLER and table, T(I), T(2), X(1:2), numeric-edited, REDEFINES, LINKAGE, EXTERNAL, FILE, SECURE, NO-ECHO, SIZE, TIME-OUT (DFL-910 to 916, 926)	selfcheck/T1123-logs/tests.log
+valid	P4: two ACCEPTs in a row, a loop, and what the ACCEPT may leave (DFL-903, 904, 909)	selfcheck/T1123-logs/tests.log
+refusal	none: nothing is refused by this change	none
+claim	P2: HRLHLHPDF801: "configuration option"; uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1: "Predisplay of all fields before any data entry is allowed. This is the default"; read again, both	../../reference/micro-focus/server-express-4.0-sp2/uiadcf.htm
+claim	a parameter only accepted into needs no value of the caller: the write at the same step takes it off in Judge::effect, tried with the caller without a MOVE	crates/cobaltite-semantics/src/uses.rs ; selfcheck/T1123-logs/tests.log
+claim	P9: the MF programs of tests/compile are green without the line, in the run and in the lowered program; the line names only screens-section-gc	apps/cobaltite-cli/tests/flow/known.tsv ; selfcheck/T1123-logs/flow-trace.log
+claim	the rows were red before the code, 45 lines; 906, 907, 919, 920 held before and hold now	selfcheck/T1123-logs/before.log
+when	P3: MS of the program with the statement, as Lowerer (screens.rs:634, 661); NOMS after MS (DFL-907, 908). MS for one program of a file: check says that it is not before the first line of COBOL code (HRCDRHCDIR4H, Initial), so there is no such valid file	tried with check: two programs, MS and NOMS between them
+when	P8: only where run.screens is micro-focus; GC and RM as before (DFL-919, 920), nothing measured and nothing claimed for them	crates/cobaltite-rules/rules/MF-run.toml
+told	P10: graph README (Data flow, table of older versions), unused-values, in en, zh, ja; design/dataflow.md, design/flow-trace.md; library-routines.md:347 says it already and stays true; FORMAT stays 25, no new value; --base (DFL-925); next-call (DFL-918)	docs/ai/graph-export/README.md docs/using/unused-values.md docs/using/library-routines.md
+told	DFL-135 and 292 had only the write: corrected. The row of CURSOR IS and time_out_of_accept stay true: the latter has no dialect	design/cases/dataflow.tsv
+control	P7: screens (DFL-035, 630), positions and TIME-OUT read (DFL-911, 915), CURSOR IS update (item_of_cursor_as_the_guide_tells) stay green; the item of a screen is no DataItem, so the new arm does not see it	apps/cobaltite-cli/tests/check_for.rs
+control	is_micro_focus dropped: DFL-919, 920 red. !ms: DFL-907. !is_of_pointer: DFL-917. !is_of_old_contents: DFL-910	selfcheck/T1123-logs/mutants.log
+control	access == Write dropped: DFL-927. Name of the format: DFL-906. pointers.contains: DFL-135, 911. is_on_screen: DFL-906	selfcheck/T1123-logs/mutants-2.log
+control	is_of_old_contents, the name of the format: read, not dropped. Other implicit uses have their name in a clause or are the whole statement, for which part() gives nothing	crates/cobaltite-graph/src/shared.rs:186
+question	an exemption by `implicit`: which other statements fall under it? Only the target of an ACCEPT of the format for screens; just outside: FROM DATE, format 1 (DFL-906)	design/cases/dataflow.tsv
+question	a rule on USING, UPDATE: WITH UPDATE is one use, not two (DFL-927)	design/cases/dataflow.tsv

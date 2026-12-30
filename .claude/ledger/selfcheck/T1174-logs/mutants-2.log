@@ -1,0 +1,26 @@
+pool-run: took i-0bab1282ce7ac648f (2 other runs there)
+MUTANT ENTCOBOL from level 11
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.59s
+MUTANT OS390 from level 11
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.65s
+MUTANT MVS from level 11
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.34s
+MUTANT COBOL370 2 from level 9
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.33s
+MUTANT VSC2 4 from level 7
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.33s
+MUTANT SAA with a value from level 7
+1
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... FAILED
+test result: FAILED. 49 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.32s
+pool-run: sccache: Compile requests 6 Cache hits 0 Cache misses 0 Non-cacheable calls 6 

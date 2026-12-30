@@ -1,0 +1,10 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0c199d6cc5ac8de00 (0 other runs there)
+kex_exchange_identification: read: Connection reset by peer
+Connection reset by 172.31.28.1 port 22
+kex_exchange_identification: read: Connection reset by peer
+Connection reset by 172.31.28.1 port 22
+tar: -: Cannot write: Broken pipe
+tar: Error is not recoverable: exiting now
+pool-run: error: the machine i-0c199d6cc5ac8de00 went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.

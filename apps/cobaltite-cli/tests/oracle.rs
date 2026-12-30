@@ -10752,3 +10752,88 @@ fn records_at_addresses_with_the_database_4_17_hrclrhcall1b_hrlhlhpdfc03() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// PHC-090 and PHC-091 at the database: a CONSTANT which is only read is a host variable as any other (Pro*COBOL Programmer's Guide 26, GUID-0499C071), and
+/// WHENEVER SQLERROR DO CALL "sub" with CASE settles the name of PROGRAM-ID sub for the CALL "SUB" behind it (10.2, 8-12, 8-13; HRCDRHCDIR1R).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn constants_and_letters_with_the_database_guid_0499c071_8_12() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-it48-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    fs::write(work.join("PICM.cpy"), "           PIC X(5) VALUE \"hello\".\n").unwrap();
+    let database = with_database(&work, "it48", false);
+    // Java takes no answer of [[calls]]: without it the run ends where SUB is not found (CALLS-1358).
+    let of_java = work.join("java.toml");
+    fs::copy(&database, &of_java).unwrap();
+    let told = fs::read_to_string(&database).unwrap();
+    fs::write(&database, format!("{told}\n[[calls]]\nprogram = \"SUB\"\nmissing = true\n")).unwrap();
+    let more: Vec<String> = ["--dialect", "mf", "--sql", "oracle", "--preprocess", "-I"].map(String::from).into_iter().chain([work.display().to_string()]).collect();
+    let mut wrong = Vec::new();
+    for (name, source, expected) in [("const48", r##"       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST48.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 N PIC X(5).
+       01 K PIC X(5) VALUE "hello" CONSTANT.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL CREATE TABLE IT48 (V VARCHAR2(5)) END-EXEC.
+           EXEC SQL INSERT INTO IT48 VALUES ('other') END-EXEC.
+           EXEC SQL INSERT INTO IT48 VALUES ('hello') END-EXEC.
+           EXEC SQL SELECT V INTO :N FROM IT48 WHERE V = :K
+           END-EXEC.
+           DISPLAY N.
+           EXEC SQL DROP TABLE IT48 END-EXEC.
+           IF SQLCODE = 0 DISPLAY "DROPPED" END-IF.
+           GOBACK.
+"##, "hello\nDROPPED\n"), ("call49", r##"      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CALL49.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 P COPY PICM.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL WHENEVER SQLERROR DO CALL "sub" USING P
+           END-EXEC.
+           EXEC SQL DELETE FROM NO_SUCH_IT49 END-EXEC.
+           EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+           CALL "SUB" USING P ON EXCEPTION DISPLAY "none" END-CALL.
+           GOBACK.
+       END PROGRAM CALL49.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. sub.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L.
+           EXIT PROGRAM.
+       END PROGRAM sub.
+"##, "hello\nnone\n")] {
+        let file = work.join(format!("{name}.cbl"));
+        fs::write(&file, source).unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(&more).arg(&file).current_dir(&work).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(&more).arg(&file).arg("-o").arg(work.join(name)).output().unwrap();
+        let compiled = if made.status.success() { Command::new(work.join(name)).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap() } else { made };
+        let java = java_one_logged(name, &file, &more, &of_java, &work, None);
+        for (way, o) in [("run", Ok(ran)), ("compiled", Ok(compiled)), ("java", java)] {
+            match o {
+                Ok(o) if o.status.success() && String::from_utf8_lossy(&o.stdout) == expected => {}
+                Ok(o) if way == "java" && name == "call49" && String::from_utf8_lossy(&o.stdout) == "hello\n" && String::from_utf8_lossy(&o.stderr).contains("there is no program \"SUB\"") => {}
+                Ok(o) => wrong.push(format!("{name} {way}: {}", shown(&o))),
+                Err(why) => wrong.push(format!("{name} {way}: {why}")),
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}

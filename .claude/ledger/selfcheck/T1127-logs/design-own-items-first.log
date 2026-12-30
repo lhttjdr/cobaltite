@@ -1,0 +1,128 @@
+pool-run: took i-0bab1282ce7ac648f (3 other runs there)
+pool-run: t1127-shared-storage starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 19s
+MF rec2 same |  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: [w0]
+      compiled  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:
+      java      # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one
+grep: p/p/rec2.cbl.cbl: No such file or directory
+IBM p/rec2.cbl same |  # No such file or folder: p/p/rec2.cbl.cbl [w0]
+MF rec same |  # p/rec.cbl:2:8: not supported: REC is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/rec.cbl.cbl: No such file or directory
+IBM p/rec.cbl same |  # No such file or folder: p/p/rec.cbl.cbl [w0]
+MF adb same |  # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+grep: p/p/adb.cbl.cbl: No such file or directory
+IBM p/adb.cbl same |  # No such file or folder: p/p/adb.cbl.cbl [w0]
+MF adc same |  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+grep: p/p/adc.cbl.cbl: No such file or directory
+IBM p/adc.cbl same |  # No such file or folder: p/p/adc.cbl.cbl [w0]
+MF ade same |  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined [w0]
+      compiled  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined
+      java      # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another on
+grep: p/p/ade.cbl.cbl: No such file or directory
+IBM p/ade.cbl same |  # No such file or folder: p/p/ade.cbl.cbl [w0]
+MF ls1 same | (CDEFGHGH)|[ABCDEFGH]| #  [w0]
+grep: p/p/ls1.cbl.cbl: No such file or directory
+IBM p/ls1.cbl same |  # No such file or folder: p/p/ls1.cbl.cbl [w0]
+MF ord same | [12345678][5678ghGH]| #  [w0]
+grep: p/p/ord.cbl.cbl: No such file or directory
+IBM p/ord.cbl same |  # No such file or folder: p/p/ord.cbl.cbl [w0]
+MF con same | [CDEFGHGH]| #  [w0]
+grep: p/p/con.cbl.cbl: No such file or directory
+IBM p/con.cbl same |  # No such file or folder: p/p/con.cbl.cbl [w0]
+MF glo same |  # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+grep: p/p/glo.cbl.cbl: No such file or directory
+IBM p/glo.cbl same |  # No such file or folder: p/p/glo.cbl.cbl [w0]
+MF ext same |  # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+grep: p/p/ext.cbl.cbl: No such file or directory
+IBM p/ext.cbl same |  # No such file or folder: p/p/ext.cbl.cbl [w0]
+MF adr same | [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java     [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+grep: p/p/adr.cbl.cbl: No such file or directory
+IBM p/adr.cbl same |  # No such file or folder: p/p/adr.cbl.cbl [w0]
+MF sec DIFF |  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java     [CDEFGHGH]| # 
+grep: p/p/sec.cbl.cbl: No such file or directory
+IBM p/sec.cbl same |  # No such file or folder: p/p/sec.cbl.cbl [w0]
+MF ari same |  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+grep: p/p/ari.cbl.cbl: No such file or directory
+IBM p/ari.cbl same |  # No such file or folder: p/p/ari.cbl.cbl [w0]
+MF stn1 same |  # p/stn1.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn1.cbl:13:12: L is used, but it has no address
+      java      # p/stn1.cbl:13:12: a record is used, but it has no address
+grep: p/p/stn1.cbl.cbl: No such file or directory
+IBM p/stn1.cbl same |  # No such file or folder: p/p/stn1.cbl.cbl [w0]
+MF stn2 same |  # p/stn2.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn2.cbl:13:12: L is used, but it has no address
+      java      # a record is used, but it has no address
+grep: p/p/stn2.cbl.cbl: No such file or directory
+IBM p/stn2.cbl same |  # No such file or folder: p/p/stn2.cbl.cbl [w0]
+MF nuf same |  # p/nuf.cbl:16:12: L is used, but it has no address [w0]
+      compiled  # p/nuf.cbl:16:12: L is used, but it has no address
+      java      # p/nuf.cbl:16:12: a record is used, but it has no address
+grep: p/p/nuf.cbl.cbl: No such file or directory
+IBM p/nuf.cbl same |  # No such file or folder: p/p/nuf.cbl.cbl [w0]
+MF nco same |  # p/nco.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/nco.cbl:15:12: M is used, but it has no address
+      java      # p/nco.cbl:15:12: a record is used, but it has no address
+grep: p/p/nco.cbl.cbl: No such file or directory
+IBM p/nco.cbl same |  # No such file or folder: p/p/nco.cbl.cbl [w0]
+MF ndi same |  # p/ndi.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/ndi.cbl:15:12: M is used, but it has no address
+      java      # p/ndi.cbl:15:12: a record is used, but it has no address
+grep: p/p/ndi.cbl.cbl: No such file or directory
+IBM p/ndi.cbl same |  # No such file or folder: p/p/ndi.cbl.cbl [w0]
+MF nsr same |  # p/nsr.cbl:9:15: OR2 cannot redefine OWN, as Z, which is between the two, has storage of its own (HRLHLHPDF40K): put OR2 right behind OWN [w0]
+grep: p/p/nsr.cbl.cbl: No such file or directory
+IBM p/nsr.cbl same |  # No such file or folder: p/p/nsr.cbl.cbl [w0]
+MF nur same |  # p/nur.cbl:9:15: OR2 cannot redefine OWN, as Z, which is between the two, has storage of its own (HRLHLHPDF40K): put OR2 right behind OWN [w0]
+grep: p/p/nur.cbl.cbl: No such file or directory
+IBM p/nur.cbl same |  # No such file or folder: p/p/nur.cbl.cbl [w0]
+MF rde DIFF |  # p/rde.cbl:21:12: L is used, but it has no address [w0]
+      compiled  # p/rde.cbl:21:12: L is used, but it has no address
+      java     END| # 
+grep: p/p/rde.cbl.cbl: No such file or directory
+IBM p/rde.cbl same |  # No such file or folder: p/p/rde.cbl.cbl [w0]
+MF stk same |  # p/stk.cbl:11:12: a subscript of TE is 0, and has to be from 1 to 4 [w0]
+grep: p/p/stk.cbl.cbl: No such file or directory
+IBM p/stk.cbl same |  # No such file or folder: p/p/stk.cbl.cbl [w0]
+MF lim DIFF |  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+      compiled  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3
+      java     SIZE|[0007]| # 
+IBM p/lim.cbl same |  # No such file or folder: p/p/lim.cbl.cbl [w0]
+grep: p/p/lim.cbl.cbl: No such file or directory
+MF lim2 same |  # p/lim2.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+grep: p/p/lim2.cbl.cbl: No such file or directory
+IBM p/lim2.cbl same |  # No such file or folder: p/p/lim2.cbl.cbl [w0]
+MF num same |  # p/num.cbl:11:8: not supported: R is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/num.cbl.cbl: No such file or directory
+IBM p/num.cbl same |  # No such file or folder: p/p/num.cbl.cbl [w0]
+MF packed same |  # p/packed.cbl:11:8: not supported: R is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/packed.cbl.cbl: No such file or directory
+IBM p/packed.cbl same |  # No such file or folder: p/p/packed.cbl.cbl [w0]
+MF table same |  # p/table.cbl:11:8: not supported: R is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/table.cbl.cbl: No such file or directory
+IBM p/table.cbl same |  # No such file or folder: p/p/table.cbl.cbl [w0]
+MF group same |  # p/group.cbl:11:8: not supported: R is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/group.cbl.cbl: No such file or directory
+IBM p/group.cbl same |  # No such file or folder: p/p/group.cbl.cbl [w0]
+MF other same |  # p/other.cbl: error: 23:12: Incomplete parse. Last successful match: managedStart < identifier < arg < byReference < using < callStatement < statement < nestedStatements < [w0]
+      compiled  # p/other.cbl: error: 23:12: Incomplete parse. Last successful match: managedStart < identifier < arg < byReference < usin
+      java      # p/other.cbl: error: 23:12: Incomplete parse. Last successful match: managedStart < identifier < arg < byReference < using < callStatement < statement < nestedStatements < thenBranch < ifStatement < statement < nestedStatements < e
+grep: p/p/other.cbl.cbl: No such file or directory
+IBM p/other.cbl same |  # No such file or folder: p/p/other.cbl.cbl [w0]
+MF init same |  # p/init.cbl:11:8: not supported: R is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+grep: p/p/init.cbl.cbl: No such file or directory
+IBM p/init.cbl same |  # No such file or folder: p/p/init.cbl.cbl [w0]
+pool-run: sccache: Compile requests 150 Cache hits 106 Cache misses 6 Non-cacheable calls 33 
