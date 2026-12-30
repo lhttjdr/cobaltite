@@ -45,7 +45,7 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 2. Each place becomes the item and the bytes which it can have, with all occurrences of its tables.
 3. The graph has the use if the statement has a `USES` with that access to an item with some of the bytes; `update` is both.
 4. What is left is a finding, unless `unknown` tells it or a line of `known.tsv` covers it.
-5. Each pair of `any` needs a line in `any.tsv`.
+5. Each pair of `any` needs a line in `any.tsv`; a program which is about `form` has one.
 
 ## Decisions
 
@@ -64,33 +64,81 @@ What a statement reads and writes is known twice. `access` in `cobaltite-semanti
 
 ## Each place of a name in the grammar
 
-**The test above sees a statement only if a program of the tests has it and is lowered.** A second test closes the kind: it goes through the grammar. `forms.rs` in `crates/cobaltite-semantics/tests` does it on the model, without lowering, for every dialect.
+**The test above sees a statement only if a program of the tests has it and is lowered.** So two more things hold for every statement of the grammar and every dialect:
+
+- **A name in a place which nobody has decided is told**: `form` in `unknown` of the statement, and `any` for the name.
+- **A test goes through the grammar**: each place has a statement with the uses which its page tells, or is on the list of open places, and that list is just what `form` catches.
+
+### What is decided
+
+`decided` of `uses.rs` takes its answer from a `Place`, which `place(node)` makes from the tree:
+
+| Part of `Place` | What |
+| --- | --- |
+| `rules` | the named rules and tags from the statement down to the name |
+| `words` | all words before the name in its rule |
+| `number` | which operand it is since the last word: 1, 2, or more. A literal counts |
+| `next` | the word behind it, for `INVOKE A AS` |
+
+`by_place(&Place) -> Option<Access>` has the arms. It knows no tree, so a test can ask it for a place which no program has.
+
+- **No arm takes what it does not name.** The arms with `_` for the part or the words go: those of ACCEPT, ADD to DIVIDE, INSPECT, STRING, UNSTRING, START, SET, XML and JSON GENERATE, INVOKE, ALLOCATE, DECLARE, ENTER, FREE, EXIT, GOBACK and STOP. Each names its parts.
+- **A phrase counts by its words, and by all of them.** `UNSTRING ... LEFTOVER IN X` must not become a target as it stands behind INTO. An arm which asks the words has the list of those which it knows; a word before the name which is not on it gives `None`.
+- **A second operand counts only where the arm says so**: `many` for a list as the receivers of MOVE. `RETRY FOR N M SECONDS` gives `None` for M.
+- The arms which give `Any` on purpose are written: CALL USING by reference, the arguments of a PERFORM of a section, names of a prototype, and what USE FOR DEBUGGING watches. `None` is never such a case, so `any.tsv` has no line left; `reads.rs` goes on asking it (RDS-005).
+- A place which today falls into an arm with `_` and gets no line has no answer then: `check` and `lint` take it as a use and a value, and lose a remark on that item. The program which shows it gets its line, not the arm back.
+
+### `form`
+
+`forms_unknown` of `data.rs` gives a statement the reason `form`, once:
+
+1. for each name in it, up to the next statement in it, for which `by_place` has no answer;
+2. for text which the grammar skipped: a node `unknown` in it with a word or a number. `MOVE A TO B 5 C` has no `USES` of C (RDS-023). `check` says "not understood" only for some of these;
+3. for WRITE FILE and REWRITE FILE, whose record is not found by the name of the file (GnuCOBOL).
+
+Not inside of EXEC SQL, CICS and HTML: `embedded.rs`, `cics_options.tsv` and `sql.rs` have reasons of their own. `check` and `lint` go on taking `Any` as a use and as a value, and say nothing of `form`.
+
+**It is no noise.** Of the 15,595 statements in the 1,590 programs of `tests/compile`, `tests/flow/programs` and `tests/graph/cases`, 278 outside of EXEC SQL have a place which the first 311 statements of `forms.tsv` do not show: 61 INVOKE, 35 SET, 34 EXEC DLI, 31 PERFORM, 17 GOBACK, 15 WRITE, 14 ACCEPT, 11 JSON PARSE and 60 others, at about 60 different places. These places get lines too. So no program of the tests has `form`, but those which are about it (RDS-021), and none outside of EXEC SQL has skipped text.
+
+### The test over the grammar
+
+`forms.rs` in `crates/cobaltite-semantics/tests` works on the model, without lowering.
 
 | File in the folder `forms` | Columns |
 | --- | --- |
-| `forms.tsv` | dialect with options, items of its own, statement, uses expected (as in `expected.tsv` of the graph cases), reason of each `any`, page |
-| `open-places.tsv` | place, dialects, why it has no line yet |
-| `names.tsv` | each rule whose body is `justAName`: `item` or why it is none (a file, an index of a class, a word) |
+| `forms.tsv` | dialect with options, items of its own, statement, uses expected (as in `expected.tsv` of the graph cases), page or `ours:`, places where the key alone does not tell |
+| `open-places.tsv` | place, dialects |
+| `names.tsv` | each rule whose body is `justAName`: `item`, or why it is none (a file, an index of a class, a word) |
 
-**A place** is a key of three parts: the innermost named rule or tag around the name, the last word before the name in it, and the kind of the name: `identifier`, `identifier_format2`, `qualifiedDataName`, `dataName`, `integer`, `operand`, `arithmeticExpression`, `condition`, or a rule which `names.tsv` has as an item. `waitStatement RETURNING identifier` is one, `retryPhrase FOR identifier` another.
+**A place of the grammar is one `Ref` to a kind of name** in the `Expr` of a rule: `identifier`, `identifier_format2`, `qualifiedDataName`, `dataName`, `integer`, `operand`, `arithmeticExpression`, `condition`, or a rule which `names.tsv` has as an item. So each operand which is added is one more, whatever its words are. There are 547, from the statements down; the statements of `compiler...`, `databaseStatement`, `declareStatement`, `identifiedByStatement`, `selectStatement` and `specialNameStatement`, and the grammars SQL and CICS are left out.
 
-- *From the grammar*: `cobaltite_kg::parse_grammar` reads `Cobol.kg` to a `GrammarDef`. The walk starts at the alternatives of `statement`, goes through `Expr`, and into each rule which a `Ref` names. A private or hiding rule and a `Helper` are part of the rule around them; a public rule, `Tagged`, `As` and `Tree` begin a new one. The last word is a set, as alternatives and optional parts leave several, and a repetition is walked a second time with the words which its end leaves (`COMPUTE A ROUNDED B`). A tag reaches to the end of its alternative. `Not`, `At` and `SkipTo` are not walked. It ends at `statement`, at the kinds of names and at literals. The match over `Expr` has no `_`.
-- *From a tree*: the same key, from the parents of a name and the tokens before it. What is inside of a condition, an expression or an operand belongs to that one name.
-- Left out: the statements of `compiler...`, `selectStatement`, `specialNameStatement`, and the grammars SQL and CICS, whose names `embedded.rs` and `cics_options.tsv` have.
+- *The walk*: `cobaltite_kg::parse_grammar` reads `Cobol.kg` to a `GrammarDef`. It starts at the alternatives of `statement` and goes through `Expr` with a match without `_`. A private or hiding rule and a `Helper` are part of the rule around them; a public rule, `Tagged`, `As` and `Tree` begin a new one. A tag reaches to the end of its alternative. A repetition is walked until nothing new comes. `Not`, `At` and `SkipTo` are not walked: what `SkipTo` takes is the node `unknown`.
+- *Its keys*: on the way it carries what `Place` has, with the last two words since the operand before. That is what a tree and the grammar are compared by: `unstringStatement TALLYING IN 1 identifier`. One `Ref` has several where words are optional.
+- *Its name in the files*: the rule, the words in front of it with the optional ones, the number and the kind, with `~2` for the second `Ref` which reads the same.
+- All words of a rule would be a key of its own for each choice of optional phrases, more than 26,000. The number of the `Ref` closes the kind without them.
 
-**The checks** (RDS-012 to 019):
+**The checks:**
 
-1. Each line of `forms.tsv` is parsed in a program with the items which it needs, without an error of the parser. Its uses are those of the line, exactly.
-2. A use `any` has a reason in the line. There is none otherwise.
-3. Each place of the grammar is in a tree of a line, or in `open-places.tsv`. Else the test prints the key and the line of the grammar.
-4. A place in `open-places.tsv` which a line shows, or which the grammar no longer has, fails.
-5. Each key of a tree is in the list from the grammar. So the two ways to make a key cannot drift apart.
+1. Each line of `forms.tsv` is parsed without an error in a program with the items which it needs. Its uses are those of the line, exactly, and it has no `form`.
+2. A line shows a place if a name of its tree has a key of that `Ref` alone. Where two have the key, as the two branches of COMPUTE, the line names the one which it is for.
+3. For each `Ref` the walk makes a `Place` for each of its keys, with the shortest words which lead there, and asks `by_place`:
+   - an answer for all of them: a line has to show the `Ref`;
+   - none for one of them: the `Ref` has to be in `open-places.tsv`, and in no other case.
+4. So the list and what the graph tells cannot differ, and **what is open is told by `form` in each program which has it**.
+5. Each key of a tree is one of the walk, so the two ways to make it cannot drift apart. Names inside of a condition, an expression or an operand belong to that one.
+6. A line of the list or a place in `forms.tsv` which the grammar no longer has fails.
 
-There are about 740 places. The first `forms.tsv` has 311 statements of all dialects, which show about 180 of the places. The others stand in `open-places.tsv`, by the test, with "not looked at". **None of these is open**: the statements of Micro Focus and IBM which `cobaltite run` executes, SORT and MERGE of any dialect. A place which leaves the list needs its line; `tools/dev/precheck.sh` refuses a list which grew, as for `design/open-forms`.
+| Change | What fails | Tried in a model of the grammar |
+| --- | --- | --- |
+| `RETRY FOR id id SECONDS` | one place more, `retryPhrase FOR 2 identifier`, without line and answer | 548 places |
+| `UNSTRING ... [LEFTOVER IN id]` | one more, `unstringStatement LEFTOVER IN 1 identifier` | 548 |
+| `UNSTRING ... [LEFTOVER id]` | one more, `unstringStatement LEFTOVER 1 identifier` | 548 |
+| the lines with UNSTRING TALLYING IN taken out | that place, with OR, COUNT, POINTER and DELIMITER, as the same lines show them | these five |
+| the arm of TALLYING gives `Read` instead of `Update` | check 1, in each of these lines: `u:` expected, `r:` found | |
 
-`any.tsv` stays the list for the programs of `reads.rs` (RDS-005); its four parts have a line with the same reason in `forms.tsv`.
+The first `forms.tsv` has the 311 statements tried for the study, which show 215 places, the 60 of the programs of the tests, and those of the table below. The other 260 or so are open: `by_place` has no answer for them, and `form` tells it. A place leaves the list with a line and its arm; `tools/dev/precheck.sh` refuses a list which grew, as for `design/open-forms`. Closed in any case are the statements which a row of [dataflow.tsv](cases/dataflow.tsv) names.
 
-### The arms of `decided`
+### The arms which are new
 
 | Statement | Place | Access | Row |
 | --- | --- | --- | --- |
@@ -106,11 +154,11 @@ There are about 740 places. The first `forms.tsv` has 311 statements of all dial
 | WRITE | KEY IS | `Read` | DFL-1019 |
 | SET LENGTH OF, SET SIZE OF | the item; what is after TO and BY | `Update`; `Read` | DFL-1020 |
 | XML GENERATE, XML PARSE | ENCODING | `Read` | DFL-1024 |
-| SERVICE RELOAD, DISPLAY MESSAGE BOX, SORT of a table with USING | | `Any`, with the reason of DFL-1025 | DFL-1025 |
+| ACCEPT (RM/COBOL) | ON EXCEPTION | `Write` | DFL-1027 |
+| SERVICE RELOAD, DISPLAY MESSAGE BOX, SORT of a table with USING | | none: `any` and `form` | DFL-1025 |
 
-- `Finder::may_keep` gets WAIT and CATCH: only a success, or an exception, gives the value.
+- WAIT and CATCH may keep: only a success, or an exception, gives the value.
 - SET LENGTH stands before `measures`, which has `Length` for every name after LENGTH OF. The item is the one directly in `setTarget`.
-- The arms `acceptStatement _`, `addStatement ... _` and `startStatement _` stay: `forms.tsv` has a line for each place which falls into them.
 
 ## Known limits
 
