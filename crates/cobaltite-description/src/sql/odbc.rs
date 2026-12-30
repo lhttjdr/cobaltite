@@ -951,12 +951,12 @@ pub fn dynamic_call(text: &str) -> Option<DynamicCall<'_>> {
 
 /// For each parameter marker of a call of a stored procedure in dynamic SQL ([`dynamic_call`]), whether it gets a value back: the
 /// result before `=`, and those with OUT, OUTPUT or INOUT behind them (cdz1742952471651 of Visual COBOL 12.0). For the answers of a
-/// description, which take each call as it is written; [`call_of`] is for a server. Java: `CobolSql.givesBack`.
+/// description, which take each call as it is written, also a static one with `?` for its host variables; [`call_of`] is for a
+/// server. Java: `CobolSql.givesBack`.
 pub fn gives_back(text: &str) -> Vec<bool> {
     let w = crate::words(text);
-    let first = usize::from(w.first().is_some_and(|x| x == "{"));
     let next_is = |i: usize, words: &[&str]| w.get(i + 1).is_some_and(|x| words.contains(&x.as_str()));
-    (0..w.len()).filter(|&i| w[i] == "?").map(|i| i == first && next_is(i, &["="]) || next_is(i, &["OUT", "OUTPUT", "INOUT"])).collect()
+    (0..w.len()).filter(|&i| w[i] == "?").map(|i| next_is(i, &["=", "OUT", "OUTPUT", "INOUT"])).collect()
 }
 
 /// The characters of a text which are in no literal and no name in quotes, with their places.
@@ -2037,6 +2037,7 @@ mod tests {
             ("{call P(?, ? in, ? out, ? inout, ? output)}", vec![false, false, true, true, true]),
             ("{? = call P(?)}", vec![true, false]),
             ("? = CALL P(A = ?)", vec![true, false]),
+            ("EXECSP ? = P ?, ? OUTPUT", vec![true, false, true]),
             ("{call P('? out', ?)}", vec![false]),
             ("{call P()}", vec![]),
         ] {

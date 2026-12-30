@@ -63,6 +63,7 @@ Their answers are those of the table above:
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
 | `CLOSE` of a cursor of `:R = CALL P(:A OUT)` or `EXECSP` | `sets` with the parameters which come back and the result (`R`), which `CLOSE` gives (OPEN, HRDBRHESQL0L); `OPEN` does not read `R` |
 | `EXECUTE` of a prepared `{call P(?, ? out)}`, `CLOSE` of a cursor of one | `sqlcode`, and `sets` for the host variables of `USING` which get a value: those of a marker with `OUT`, `OUTPUT` or `INOUT`, and the result of `{? = call F(?)}` (cdz1742952471651). `EXECUTE` needs an answer then, as `other-sql` does not tell what comes back; a call which only sends does not |
+| A call with one item for two parameters, `CALL P(:N:IA, :N:IB OUT)` | `sets` for `N`: it means the parameter with `OUT`, `OUTPUT` or `INOUT`, and sets its indicator. Where two of them come back the run stops, as the answer does not tell which one it means: use a host variable for each |
 | `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
 | `INIT` of the SQL directive | the answer of `CONNECT USING 'DSN=...;UID=...;PWD=...'`, made of `DB` and `PASS` (ibk1742952485065) |
 | `FOR :N CALL P(:A, :B)` with tables | one answer, as `INSERT` with tables: `with` gives the elements (`"A(1)"`), and `sets` elements of the rows which it is for |
@@ -126,9 +127,9 @@ MOVE QTY-IND(I) TO IND-ONE.
 EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
 ```
 
-**Who is affected**: programs of OpenESQL, Db2, HiRDB and NetCOBOL with such a host variable. In `VALUES`, `WHERE`, `SET`, `USING` and `CALL` they ran with the whole table in place of the element, and with the first indicator in place of the one named. Programs with the answers of a description whose `{call P(? out)}` had only `other-sql` stop at `EXECUTE`, and need an answer with `sets`: the host variable kept its old value.
+**Who is affected**: programs of OpenESQL, Db2, HiRDB and NetCOBOL with such a host variable. In `VALUES`, `WHERE`, `SET`, `USING` and `CALL` they ran with the whole table in place of the element, and with the first indicator in place of the one named. Programs with the answers of a description whose `{call P(? out)}` had only `other-sql` stop at `EXECUTE`, and need an answer with `sets`: the host variable kept its old value. A static `CALL P(:N:IA, :N:IB OUT)` whose answer sets `N` set the indicator `IA` of the first parameter; it sets `IB`.
 
-Tests: `no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`, `answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`.
+Tests: `answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`, `no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`, `answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`.
 
 ## Connections, cursors and other-sql
 

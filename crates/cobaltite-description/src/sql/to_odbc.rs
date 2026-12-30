@@ -1006,6 +1006,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         odbc::dynamic_call(text).map(|_| text.clone())
     }
 
+    /// Which of the host variables of the static call `text` get a value back, for the answers of a description: `uses` of them, in the
+    /// order of the text after the `results` which get its result. None is told where they are not one for one, as with a group.
+    pub(super) fn static_gives_back(&self, text: &str, uses: usize, results: usize) -> Vec<bool> {
+        if !is_open_esql_call(text) {
+            return Vec::new();
+        }
+        let back = bound(text).map(|(t, _)| odbc::gives_back(&odbc::with_markers(&t))).unwrap_or_default();
+        if back.len() == uses + results { back[results..].to_vec() } else { Vec::new() }
+    }
+
+    /// The host variables of a call in the order in which an answer finds them by their names ([`given_first`]). One which stands for
+    /// several parameters which come back is refused, as the answer does not tell which of them it means.
+    pub(super) fn answered_uses(&self, a: &Answer, uses: &[Host<M::Place>], back: &[bool], text: &str) -> Done<Vec<Host<M::Place>>> {
+        for (item, _) in &a.sets {
+            let wanted = item.text.trim_start_matches(':');
+            let is_it = |h: &Host<M::Place>| {
+                let name = h.name.trim_start_matches(':');
+                name.eq_ignore_ascii_case(wanted) || h.occurs.is_some() && item.groups.is_empty() && name.eq_ignore_ascii_case(&item.name)
+            };
+            let count = uses.iter().zip(back).filter(|(h, back)| **back && is_it(h)).count();
+            if count > 1 {
+                return wrong(format!("not supported: an answer which sets {}, which stands for {count} parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: {}", item.text, short(text)));
+            }
+        }
+        Ok(given_first(uses, back))
+    }
+
+    /// How many of the host variables of a statement are not that of FOR.
+    pub(super) fn count_without_for(s: &Sql<M::Place>) -> usize {
+        using(s).len()
+    }
+
     /// As [`Self::call_values`], of the call `text` of dynamic SQL, whose parameter markers the host variables `uses` stand for in
     /// their order; that of FOR comes after them.
     pub(super) fn dynamic_call_values(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {

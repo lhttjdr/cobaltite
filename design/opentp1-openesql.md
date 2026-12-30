@@ -57,6 +57,7 @@ Before 1, a statement whose answer does not tell its SQLCODE goes through `by_it
 - **A NULL without an indicator leaves the host variable not known**: the page of `FETCH` has the SQLCODE, the SQLSTATE and the flag, not the value. `run` and Java mark it; a compiled program refuses the `FETCH`.
 - **Too long a text and a wrong number of values are mistakes of the answer**, not what the database does with them: the run stops.
 
+- **An answer names a host variable, not a parameter**: of an item which stands for two parameters of a call, static or dynamic, `sets` means the one which comes back, with its indicator (`answered_uses`, Java alike). Of two which come back it is refused.
 - **A host variable has no subscript**, nor its indicator, for every precompiler but Pro*COBOL (`Lowerer::no_subscript` of cobaltite-ir, beside the rule of Pro*COBOL): the grammar puts what is in parentheses beside the host variable, and without the check it stands for its whole table. The name of a procedure in `CALL :NAME (...)` is let out, and so is a cast of PostgreSQL, `::NUMERIC(9, 3)`.
 
 ## Refusals

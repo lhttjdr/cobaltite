@@ -64,6 +64,7 @@
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
 | 準備済みの `{call P(?, ? out)}` の `EXECUTE` と、そのカーソルの `CLOSE` | `sqlcode` と、値を受け取る `USING` のホスト変数の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるマーカーと、`{? = call F(?)}` の結果です（cdz1742952471651）。`other-sql` は何が返るかを示さないので、このとき `EXECUTE` には答えが要ります。送るだけの呼び出しには要りません |
+| 一つの項目を二つのパラメーターに使う呼び出し、`CALL P(:N:IA, :N:IB OUT)` | `N` の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるパラメーターを指し、その標識を設定します。二つとも返るときは、答えがどちらを指すか分からないので実行を止めます。パラメーターごとにホスト変数を使ってください |
 | 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
 | `:R = CALL P(:A OUT)` か `EXECSP` のカーソルの `CLOSE` | `sets` に、戻ってくるパラメーターと結果（`R`）。`CLOSE` が与えます（OPEN、HRDBRHESQL0L）。`OPEN` は `R` を読みません |
 | SQL 指令の `INIT` | `DB` と `PASS` から作る `CONNECT USING 'DSN=...;UID=...;PWD=...'` の答え（ibk1742952485065） |
@@ -126,9 +127,9 @@ MOVE QTY-IND(I) TO IND-ONE.
 EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
 ```
 
-**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。
+**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。静的な `CALL P(:N:IA, :N:IB OUT)` の答えが `N` を与えると、最初のパラメーターの標識 `IA` を設定していましたが、`IB` を設定します。
 
-テスト：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
+テスト：`answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`、`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
 
 ## 接続、カーソルと other-sql
 

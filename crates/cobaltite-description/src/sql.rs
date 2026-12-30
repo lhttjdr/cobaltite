@@ -4729,7 +4729,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // "when the cursor of a call of a stored procedure is closed".
         let closes_call = match (&s.action, s.open_esql) {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
-                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
+                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => match &answer {
+                    Ok(a) if by_answer => Some(self.answered_uses(a, uses, &self.static_gives_back(text, uses.len(), 0), &s.text)?),
+                    _ => Some(uses.clone()),
+                },
                 Query::Text { .. } => None,
                 // Into the host variables of USING of its OPEN.
                 Query::Prepared(_) => {
@@ -4737,7 +4740,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if by_answer && answer.as_ref().is_ok_and(|a| a.sets_hosts()) {
                         self.call_storage(&key, &s.text)?;
                     }
-                    self.session.called_cursors.remove(&key).map(|c| if by_answer { given_first(&c.uses, &c.back) } else { c.uses })
+                    match (self.session.called_cursors.remove(&key), &answer) {
+                        (Some(c), Ok(a)) if by_answer => Some(self.answered_uses(a, &c.uses, &c.back, &s.text)?),
+                        (c, _) => c.map(|c| c.uses),
+                    }
                 }
             },
             _ => None,
@@ -5103,7 +5109,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if a.sets_hosts() && !self.set_by_call(s, a)? {
+                let ordered = match by_answer && s.open_esql.is_some() && !a.sets.is_empty() {
+                    true => {
+                        let back = self.static_gives_back(to_database::without_for(&s.text), Self::count_without_for(s), s.into.len());
+                        Some(Sql { uses: self.answered_uses(a, &s.uses, &back, &s.text)?, ..s.clone() })
+                    }
+                    false => None,
+                };
+                if a.sets_hosts() && !self.set_by_call(ordered.as_ref().unwrap_or(s), a)? {
                     return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
@@ -5118,7 +5131,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
                 // Those of a database through ODBC are by their places.
-                let ordered = Sql { uses: given_first(&s.uses, &odbc::gives_back(other.unwrap_or_default())), ..s.clone() };
+                let ordered = Sql { uses: self.answered_uses(a, &s.uses, &odbc::gives_back(other.unwrap_or_default()), &s.text)?, ..s.clone() };
                 if !self.set_by_call(if by_answer { &ordered } else { s }, a)? {
                     return self.null_without_indicator(s);
                 }

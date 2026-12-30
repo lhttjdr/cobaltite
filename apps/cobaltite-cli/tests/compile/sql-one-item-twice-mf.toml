@@ -1,0 +1,15 @@
+format = 1
+
+[[sql]]
+statement = "CALL P(:N:IA, :N:IB INOUT)"
+sqlcode = 0
+sets = { N = 5 }
+
+[[sql]]
+statement = "INSERT INTO T VALUES (:QTY-ONE:IND-ONE)"
+with = { QTY-ONE = 22 }
+sqlcode = 7
+
+[[sql]]
+statement = "SELECT K INTO :QTY-ONE:IND-ONE FROM T"
+rows = [[33]]

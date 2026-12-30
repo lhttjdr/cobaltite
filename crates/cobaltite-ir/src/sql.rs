@@ -1614,8 +1614,26 @@ impl Lowerer<'_> {
     /// parentheses beside the host variable, which would stand for its whole table, and the indicator for its first element.
     /// `CALL :NAME (...)`, a procedure whose name a host variable has, is no subscript.
     fn no_subscript(&self, s: &Rc<Tree>) -> Result<()> {
-        let procedure = s.child_named("hostParameterSpecification").filter(|_| s.is_node_named("callStatement"));
-        let Some(h) = subscripted_host(s, procedure.as_ref()) else { return Ok(()) };
+        self.subscript_refused(s, s).map_or(Ok(()), |(_, why)| error(s, why))
+    }
+
+    /// Why what the grammar does not read of a statement is refused, where that is the subscript of a host variable or the part of an
+    /// item, as `(1:2)` in OPEN USING; `None` for all else, and for Pro*COBOL.
+    pub(crate) fn unread_subscript(&self, n: &NotUnderstood) -> Option<String> {
+        let exec = if n.within.is_node_named("execSQLStatement") { n.within.clone() } else { n.within.ancestor("execSQLStatement")? };
+        if self.oracle.is_some() {
+            return None;
+        }
+        let bare = |t: &str| t.split_whitespace().collect::<String>();
+        let (h, why) = self.subscript_refused(&exec, &statement(&exec).unwrap_or_else(|_| exec.clone()))?;
+        let (h, unread) = (bare(&h), bare(&n.text()));
+        (h.ends_with(&unread) || unread.contains(&h)).then_some(why)
+    }
+
+    /// The host variable with a subscript in `s`, whose statement is `statement`, and why that is refused.
+    fn subscript_refused(&self, s: &Rc<Tree>, statement: &Rc<Tree>) -> Option<(String, String)> {
+        let procedure = statement.child_named("hostParameterSpecification").filter(|_| statement.is_node_named("callStatement"));
+        let h = subscripted_host(s, procedure.as_ref())?;
         const OPEN_ESQL: &str = "\"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0)";
         const DB2: &str = "\"Do not use ... reference modification, and subscripts within SQL statements\" (Db2 12 Application Programming and SQL Guide SC27-8845-02, p. 290)";
         const NET_COBOL: &str = "\"A host variable cannot be reference modified or subscripted in an SQL statement\" (NetCOBOL V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5)";
@@ -1624,7 +1642,10 @@ impl Lowerer<'_> {
             _ if self.hirdb => "what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)".to_string(),
             _ => format!("no precompiler which it can be for takes that: {DB2}; {NET_COBOL}; {OPEN_ESQL}"),
         };
-        error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that", text_of(s)))
+        let text = text_of(s);
+        let text = text.strip_prefix("EXEC SQL ").map_or(text.as_str(), |t| t.trim_end_matches("END-EXEC").trim_end());
+        let why = format!("not allowed: {text}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that");
+        Some((h, why))
     }
 
     /// FOR of Pro*COBOL is for INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (Programmer's Guide 10.2, 7-12) and the statements of descriptors

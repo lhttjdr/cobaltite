@@ -20636,23 +20636,21 @@ fn no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425() {
     let told = |h: &str| format!("as the host variable {h} has a subscript or is a part of an item, and ");
     let remedy = "; MOVE it to or from an item without OCCURS, and use that";
     // The host variable, and which part of it the message names.
-    for (host, named) in [(":NAMES(1)", ":NAMES(1)"), (":NUMS(I)", ":NUMS(I)"), (":N:INDS(2)", ":INDS(2)"), (":NUMS(1):NUM-INDS(1)", ":NUMS(1)"), (":NAME(1:2)", ":NAME(1:2)")] {
-        // What the grammar does not read of OPEN is told as such.
-        let is_unread = |statement: &str, errors: &[String]| host == ":NAME(1:2)" && statement.contains("OPEN C1 USING") && errors.iter().any(|e| e == "not understood: (1:2)");
+    for (host, named) in [(":NAMES(1)", ":NAMES(1)"), (":NUMS(I)", ":NUMS(I)"), (":N:INDS(2)", ":INDS(2)"), (":NUMS(1):NUM-INDS(1)", ":NUMS(1)"), (":NAME(1:2)", ":NAME(1:2)"), (":HOSTS.NUMS(2)", ":HOSTS.NUMS(2)")] {
         for statement in places(host).into_iter().chain(of_open_esql(host)) {
             let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
-            assert!(errors.iter().any(|e| e.contains(&format!("{}in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283", told(named))) && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(&format!("{}in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283", told(named))) && e.ends_with(remedy)), "{statement}: {errors:?}");
         }
         for statement in places(host) {
             let errors = lowered(&source(&format!("SQL{{{statement}}}."))).map(|_| ()).unwrap_err();
-            assert!(errors.iter().any(|e| e.contains(&told(named)) && e.contains("SC27-8845-02, p. 290") && e.contains("B1WD-3304-05ENZ0, 8.3.5") && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+            assert!(errors.iter().any(|e| e.contains(&told(named)) && e.contains("SC27-8845-02, p. 290") && e.contains("B1WD-3304-05ENZ0, 8.3.5") && e.ends_with(remedy)), "{statement}: {errors:?}");
         }
     }
     HIRDB.with(|h| h.set(true));
     let errors = lowered(&source("SQL{INSERT INTO T VALUES (:NAMES(1))}.")).map(|_| ()).unwrap_err();
     HIRDB.with(|h| h.set(false));
     assert!(errors.iter().any(|e| e.contains("and what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)") && e.ends_with(remedy)), "{errors:?}");
-    for statement in ["FOR :NUMS(1) INSERT INTO T VALUES (:NAMES)", "PREPARE S1 FROM :NAMES(1)", "EXECUTE IMMEDIATE :NAMES(1)", "CONNECT TO :NAMES(1)"] {
+    for statement in ["FOR :NUMS(1) INSERT INTO T VALUES (:NAMES)", "PREPARE S1 FROM :NAMES(1)", "EXECUTE IMMEDIATE :NAMES(1)", "CONNECT TO :NAMES(1)", "EXECUTE S1 USING DESCRIPTOR :NAMES(1)", "FETCH C1 USING DESCRIPTOR :NAMES(1)"] {
         let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
         assert!(errors.iter().any(|e| e.contains("has a subscript or is a part of an item, and in OpenESQL") && e.ends_with(remedy)), "{statement}: {errors:?}");
     }
@@ -20728,6 +20726,42 @@ fn answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l() {
     let query = format!("{cursor} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY 'AFTER'.");
     let (out, result) = run(&[opened, closed, answer("SELECT K FROM T", "rows = [[1]]"), answer("CLOSE C1", "sqlcode = 0\nsets = { L = 6 }")], &query);
     assert!(out.ends_with("+0006+0005\n") && result.as_ref().is_err_and(|e| e.contains("has `sets`, which is only for CALL")), "{out}{result:?}");
+}
+
+/// One item for two parameters of a static call, each with an indicator: `sets` of an answer names the item, and means the parameter
+/// with OUT, OUTPUT or INOUT (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP, gmc1742952483983), wherever it stands, also at CLOSE
+/// of a cursor (HRDBRHESQL0L of 11.0), beside a result, a literal and FOR; the indicator of the other one stays. Of an item for two
+/// parameters which come back the answer does not tell which it means: refused. Rows OES-076 to OES-078.
+#[test]
+fn answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983() {
+    let run = |answers: &[String], procedure: &str| odbc_with_braces("SQL", "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP.", &answers.concat(), procedure);
+    let ready = "MOVE 4 TO N. MOVE 1 TO IA. MOVE -1 TO IB.";
+    for call in ["CALL P(:N:IA, :N:IB OUT)", "CALL P(:N:IA IN, 'x', :N:IB INOUT)", "EXECSP P :N:IA, :N:IB OUTPUT"] {
+        let run_with = |answers: &[String], statements: &str| run(answers, &format!("{ready} {statements} DISPLAY N IA IB."));
+        assert_eq!(run_with(&[answer(call, "sqlcode = 0\nsets = { N = 5 }")], &format!("SQL{{{call}}}")), ("+0005+0001+0000\n".into(), Ok(0)), "{call}");
+        let cursor = [answer(call, "rows = []"), answer("CLOSE C1", "sqlcode = 0\nsets = { N = 6 }")];
+        assert_eq!(run_with(&cursor, &format!("SQL{{DECLARE C1 CURSOR FOR {call}}} SQL{{OPEN C1}} SQL{{CLOSE C1}}")), ("+0006+0001+0000\n".into(), Ok(0)), "{call}");
+    }
+    // The result of a call: of a statement it is in `rows`, of a cursor `sets` at CLOSE has it, by the indicator before `=`.
+    assert_eq!(run(&[answer(":I = CALL F(:N:IA, :N:IB OUT)", "rows = [[9]]\nsets = { N = 5 }")], &format!("{ready} SQL{{:I = CALL F(:N:IA, :N:IB OUT)}} DISPLAY I N IA IB.")), ("+0009+0005+0001+0000\n".into(), Ok(0)));
+    let of_result = [answer(":N:IB = CALL F(:N:IA)", "rows = []"), answer("CLOSE C1", "sqlcode = 0\nsets = { N = 6 }")];
+    assert_eq!(run(&of_result, &format!("{ready} SQL{{DECLARE C1 CURSOR FOR :N:IB = CALL F(:N:IA)}} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY N IA IB.")), ("+0006+0001+0000\n".into(), Ok(0)));
+    let tables = "CALL P(:NUMS:NUM-INDS, :NUMS:NUM-INDS OUT)";
+    assert_eq!(
+        run(&[answer(&format!("FOR :N {tables}"), "sqlcode = 0\nsets = { \"NUMS(1)\" = 5 }")], &format!("MOVE 1 TO NUMS(1) NUMS(2) NUM-INDS(1) NUM-INDS(2). MOVE 2 TO N. SQL{{FOR :N {tables}}} DISPLAY NUMS(1) NUMS(2) NUM-INDS(1) NUM-INDS(2).")),
+        ("+0005+0001+0000+0001\n".into(), Ok(0))
+    );
+    let twice = "not supported: an answer which sets N, which stands for 2 parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: ";
+    for (text, statements) in [
+        ("CALL P(:N:IA OUT, :N:IB OUT)", "SQL{CALL P(:N:IA OUT, :N:IB OUT)}"),
+        ("{call P(? out, ? out)}", "MOVE '<<call P(? out, ? out)>>' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :N:IA, :N:IB}"),
+    ] {
+        let answers = |text: &str, sets: &str| ["other-sql = { sqlcode = 0 }\n".to_string(), answer(text, &format!("sqlcode = 0\nsets = {{ {sets} }}"))];
+        let (out, result) = run(&answers(text, "N = 5"), &format!("{ready} DISPLAY 'BEFORE'. {statements} DISPLAY 'AFTER'."));
+        assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.starts_with(twice)), "{statements}: {out}{result:?}");
+        let each = |t: &str| t.replace(":N:IB", ":I:IB");
+        assert_eq!(run(&answers(&each(text), "N = 5, I = 6"), &format!("{ready} {} DISPLAY N I IA IB.", each(statements))), ("+0005+0006+0000+0000\n".into(), Ok(0)), "{statements}");
+    }
 }
 
 /// CLOSE of the cursor of a prepared call whose answer gives a value to LOCAL-STORAGE of a call which ended is refused (OPEN,

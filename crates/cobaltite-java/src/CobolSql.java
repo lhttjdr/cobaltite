@@ -9310,7 +9310,9 @@ final class CobolSql {
                         if (called != null) {
                             callStorage(closing0, s.text);
                         }
-                        ofCall.uses = called != null ? givenFirst(called, closing0.calledBack) : cursor().query.uses;
+                        List<Host> ofOpen = called != null ? called : cursor().query.uses;
+                        ofCall.uses = s.openEsql == null ? ofOpen
+                                : answeredUses(answer, ofOpen, called != null ? closing0.calledBack : staticGivesBack(cursor().query.text, ofOpen.size(), 0), s.text);
                         if (!setByCall(ofCall, answer)) {
                             return nullWithoutIndicator(s);
                         }
@@ -9345,7 +9347,13 @@ final class CobolSql {
                 if (a.rows != null && s.into.isEmpty()) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but CALL needs `sets`");
                 }
-                if (!a.sets.isEmpty() && !setByCall(s, a)) {
+                Sql byAnswer = s;
+                if (s.openEsql != null && !a.sets.isEmpty()) {
+                    int count = s.uses.size() - (s.rows != null && s.rows.wanted != null && s.rows.wanted.host != null && !s.uses.isEmpty() ? 1 : 0);
+                    byAnswer = s.copy();
+                    byAnswer.uses = answeredUses(a, s.uses, staticGivesBack(withoutFor(s.text), count, s.into.size()), s.text);
+                }
+                if (!a.sets.isEmpty() && !setByCall(byAnswer, a)) {
                     return nullWithoutIndicator(s);
                 }
                 openVariables(s, a);
@@ -9360,7 +9368,7 @@ final class CobolSql {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: " + shortly(s.text));
                 }
                 Sql ordered = s.copy();
-                ordered.uses = givenFirst(s.uses, givesBack(other));
+                ordered.uses = answeredUses(a, s.uses, givesBack(other), s.text);
                 if (!setByCall(ordered, a)) {
                     return nullWithoutIndicator(s);
                 }
@@ -14236,16 +14244,52 @@ final class CobolSql {
 
         /** `odbc::gives_back`: for each parameter marker of such a call, whether it gets a value back. */
         static List<Boolean> givesBack(String text) {
-            List<String> w = CobolDescription.words(text);
-            int first = !w.isEmpty() && w.get(0).equals("{") ? 1 : 0;
+            return givesBack(CobolDescription.words(text));
+        }
+
+        private static List<Boolean> givesBack(List<String> w) {
             List<Boolean> back = new ArrayList<>();
             for (int i = 0; i < w.size(); i++) {
                 if (w.get(i).equals("?")) {
-                    String next = i + 1 < w.size() ? w.get(i + 1) : "";
-                    back.add(i == first && next.equals("=") || List.of("OUT", "OUTPUT", "INOUT").contains(next));
+                    back.add(i + 1 < w.size() && List.of("=", "OUT", "OUTPUT", "INOUT").contains(w.get(i + 1)));
                 }
             }
             return back;
+        }
+
+        /** `Executing::static_gives_back`: the same for the host variables of a static call, after those which get its result; empty where they are not one for one. */
+        private static List<Boolean> staticGivesBack(String text, int uses, int results) {
+            if (text == null || !isOpenEsqlCall(text)) {
+                return List.of();
+            }
+            List<String> w = CobolDescription.words(CobolDatabase.bound(text).first);
+            List<String> marked = new ArrayList<>();
+            for (int i = 0; i < w.size(); i++) {
+                boolean isMarker = w.get(i).equals(":") && i + 1 < w.size() && w.get(i + 1).chars().allMatch(Character::isDigit);
+                marked.add(isMarker ? "?" : w.get(i));
+                i += isMarker ? 1 : 0;
+            }
+            List<Boolean> back = givesBack(marked);
+            return back.size() == uses + results ? back.subList(results, back.size()) : List.of();
+        }
+
+        /** `Executing::answered_uses`: the host variables of a call in the order in which an answer finds them by their names. */
+        private static List<Host> answeredUses(CobolDescription.Answer a, List<Host> uses, List<Boolean> back, String text) {
+            for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
+                CobolDescription.ItemName item = set.first;
+                int count = 0;
+                for (int i = 0; i < uses.size() && i < back.size(); i++) {
+                    String name = withoutColons(uses.get(i).name);
+                    if (back.get(i) && (sameIgnoringCase(name, withoutColons(item.text)) || uses.get(i).occurs != null && item.groups.isEmpty() && sameIgnoringCase(name, item.name))) {
+                        count++;
+                    }
+                }
+                if (count > 1) {
+                    throw wrong("not supported: an answer which sets " + item.text + ", which stands for " + count
+                            + " parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: " + shortly(text));
+                }
+            }
+            return givenFirst(uses, back);
         }
 
         /** `given_first`: the host variables, those which get a value back before the others, as an answer names what it sets. */
