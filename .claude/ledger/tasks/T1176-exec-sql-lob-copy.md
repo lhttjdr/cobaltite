@@ -12,7 +12,7 @@ branch: t1176-lob-copy
 depends: [T1175]
 claims: []
 progress: 0
-batch: 300
+batch: 301
 ---
 
 ## Brief

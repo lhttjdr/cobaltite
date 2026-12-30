@@ -12,7 +12,7 @@ branch: t1123-accept
 depends: [T1132]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
 progress: 70
-batch: 300
+batch: 301
 ---
 
 ## Brief
@@ -38,6 +38,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - 2026-12-30 11:12 runtime-engineer: slice 1 done, cd21ea56e on 24d9bbef6. Rows DFL-903 to 927 (in no other worktree), 45 lines red before the code. progress: 70 = 50 before, 20 for one of three slices.
 - 2026-12-30 11:12 The assumptions of studies/T1123.md section 5: 2, 3, 4 and 5 hold. 1 did not: `is_on_screen` took the AT of Pointer Dereferencing for a position, so such an ACCEPT set the CRT STATUS in the graph; corrected (DFL-917).
 - 2026-12-30 11:12 flow_trace is red for one-path-external-exclusive-mf and -first-mf (9514ea08c, T0651, in batch299): they stop before a record and are not in NOTHING_TO_COMPARE. No ACCEPT in them; not touched here.
+- 2026-12-30 11:25 Design return of slice 1 corrected in b7b2be8b7: SECURE and NO-ECHO, sources of another dialect, FILLER told as ours; DFL-928 to 932. main (dabc8d493) merged before.
 
 ## Time
 
