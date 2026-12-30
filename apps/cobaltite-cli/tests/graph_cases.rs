@@ -1846,7 +1846,7 @@ fn wrong_of(rows: Vec<Moving>) -> Vec<String> {
 const SLIDES: &str = "$SET ODOSLIDE\n";
 const P206: &str = "MOVE 4 TO N. MOVE \"1\" TO T(1). MOVE \"3\" TO T(3). MOVE \"4\" TO T(4). MOVE 2 TO N. DISPLAY TAIL. STOP RUN.";
 
-/// DFL-993 to 1002, 1006, 1007, 1010, 1029, 1059 to 1061, 1068, 1069 and 1072 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F of Enterprise Developer 2.1): an item behind a table with
+/// DFL-993 to 1002, 1006, 1007, 1010, 1029, 1059 to 1061, 1068, 1069, 1072 to 1079 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F of Enterprise Developer 2.1): an item behind a table with
 /// DEPENDING ON shows what was written where a new count puts it, and only what is still there.
 #[test]
 fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
