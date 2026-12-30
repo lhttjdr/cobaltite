@@ -52,3 +52,5 @@ R12 (claim) "in any program of the source, as `external_for` finds it": external
 R13 (claim) `EXEC SQL VAR G CONVBUFSZ (20)` gives no type, and G stays two host variables (m-convbuf: [007AB   ]). Only a varStatement with `externalDataType` counts. Row.
 The code in koopa-rs-t1190-host (`is_below(.. "descriptorName")`, `typed`) has all three as the page has them.
 Binding for the code: B6 the page has "805 <= release", but release_of gives 800 for 8.0.5 and 801 for 8.1.5 to 8.1.7; the code has 800, the page has to say it (missed before).
+
+## Round 5 (2026-12-30, design-reviewer, c6c5cd7cb): PASS. R11 to R13, B4 to B6 are answered; PHV-440 to 442 read with their programs (lists/k.py, k3.log). The page of "desc_nam is a host variable" is 10-2, as the author has it, not 10-10 as R11 said.

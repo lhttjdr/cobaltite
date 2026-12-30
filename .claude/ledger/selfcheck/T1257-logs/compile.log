@@ -1,3 +1,39 @@
 pool-run: no place for a run on any machine; waiting
 pool-run: running now
 pool-run: took i-0607c40f7d14cf935 (4 other runs there)
+pool-run: t1257-code starts from the build of c0ba18f03
+    Checking memchr v2.8.4
+    Checking smallvec v1.16.6
+    Checking linux-raw-sys v0.12.1
+    Checking bitflags v2.13.2
+   Compiling syn v3.0.10
+    Checking quote v1.0.47
+    Checking derive_more v2.1.1
+    Checking parking_lot_core v0.9.12
+    Checking syn v2.0.119
+    Checking aho-corasick v1.1.5
+    Checking serde_json v1.0.157
+    Checking bstr v1.14.0
+    Checking rustix v1.1.6
+    Checking parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+    Checking regex-automata v0.4.19
+    Checking crossterm v0.29.0
+    Checking regex v1.13.2
+    Checking globset v0.4.22
+    Checking cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+    Checking thiserror v2.0.21
+    Checking cobs v0.3.0
+    Checking serde v1.0.230
+    Checking cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Checking postcard v1.2.0
+    Checking cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+    Checking cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Checking cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+    Checking cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+    Checking cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)

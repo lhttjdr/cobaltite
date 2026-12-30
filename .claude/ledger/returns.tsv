@@ -940,3 +940,4 @@ batch	task	first review	cause of each return
 304	T1236	pass	code round 2
 304	T1271	return	code round 1: a shape which the model does not have; a count changed by a linkage name
 304	T1188	return	code round 1: a question made wider, its neighbour relied on the narrow one
+304	T1190	pass	design round 5
