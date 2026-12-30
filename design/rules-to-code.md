@@ -30,11 +30,11 @@ PLB-050, 051, 063 and 066 to 068, beside PLB-070 to 077 and PLB-011 in [plsql-bi
 
 ## cblproto.cpy and cbltypes.cpy (Micro Focus)
 
-MLF-120 to 139. Evidence: [mf-cblproto-copybook](../docs/evidence/micro-focus.md#mf-cblproto-copybook). The cut into slices:
+MLF-124 to 139. Slice A (MLF-120 to MLF-123) is in [program-structure.md](program-structure.md#a-copy-before-the-program-which-was-not-read). Evidence: [mf-cblproto-copybook](../docs/evidence/micro-focus.md#mf-cblproto-copybook). The cut into slices:
 
 | Slice | Subject | Rows |
 | --- | --- | --- |
-| A | A program behind a `COPY` which is not read: its `PROGRAM-ID` is read as its own, directly behind the `COPY` without `IDENTIFICATION DIVISION`; the study cut names MLF-123 alone, this design takes the leading-COPY valid and control rows with it | MLF-120 to 123, designed in [program-structure.md](program-structure.md#a-copy-before-the-program-which-was-not-read) |
+| A | A program behind a `COPY` which is not read: its `PROGRAM-ID` is read as its own, directly behind the `COPY` without `IDENTIFICATION DIVISION`; the study cut names MLF-123 alone, this design takes the leading-COPY valid and control rows with it | MLF-120 to 123, in [program-structure.md](program-structure.md#a-copy-before-the-program-which-was-not-read) and [cases/program-structure.tsv](cases/program-structure.tsv) |
 | B | Our own `cbltypes.cpy`: the types and groups of the pages | MLF-124 to 129 |
 | C | Our own `cblproto.cpy`: one prototype for each routine executed, checked as every call prototype | MLF-130 to 135 |
 | D | Pro\*COBOL refuses it with the sentence of the page; OpenESQL runs it | MLF-136, MLF-137 |
