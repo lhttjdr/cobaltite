@@ -5,8 +5,8 @@ What each key does while an `ACCEPT` on the screen is executed: where the cursor
 ## Purpose and limits
 
 - Dialect MF, formats 4 and 5 of `ACCEPT` (HRLHLHPDF801, ED 7.0 en), with `run` and compiled. Java refuses the statement. Check, lint and graph say nothing about keys, as they are known only when the program runs.
-- GnuCOBOL has fields and keys of its own (`screen/gnucobol.rs`, measured) and is not part of this page. Only the enum `Key` and the names in a description are shared, and they stay.
-- Not part of this page yet: where fields stand, colours, `DISPLAY`, `CRT STATUS`, the user function keys (off until `X"AF"` switches them on), and what Backspace and Delete take from the buffers of Adis ([the screens in the compatibility tables](../docs/dialects/compatibility/screens.md)).
+- GnuCOBOL has fields and keys of its own (`screen/gnucobol.rs`, measured) and is not part of this page. It shares the enum `Key`, the names in a description, and `key_of`, which turns what a terminal sends into a `Key` and knows no dialect. The one change there, Ctrl+Home and Ctrl+End, is right for both: in cobc 3.2 they do nothing.
+- Not part of this page yet: where fields stand, colours, `DISPLAY`, `CRT STATUS`, the user function keys. They are off until `X"AF"` switches them on, which is right for DOS, Windows and OS/2; on UNIX they are on at first (uiadis, OC 4.1), which is not done yet. The page leaves out too what Backspace and Delete take from the buffers of Adis ([the screens in the compatibility tables](../docs/dialects/compatibility/screens.md)).
 - No program can change the function of a key (`X"AF"` function 3), and ADISCTRL is not read: the default functions count.
 
 ## Parts
@@ -16,8 +16,9 @@ What each key does while an `ACCEPT` on the screen is executed: where the cursor
 | `crates/cobaltite-runtime/src/screen.rs` | `Field`: contents, cursor within the field, typing and erasing. `Form`: the fields of one `ACCEPT` and `Form::key`, the only place that answers what a key does |
 | `crates/cobaltite-description/src/screens.rs` | `accept_on_screen`: makes the form, gives it the keys, rings, refuses, moves the contents to the items. `run` and compiled programs both execute it |
 | `crates/cobaltite-ir/src/screens.rs` | The options of a field, from `WITH` and from the clauses of the Screen Section |
-| `crates/cobaltite-console/src/lib.rs` | `key_of`: which key of a terminal is which `Key`, the same on UNIX and Windows. Home and End with Ctrl are no longer Home and End |
+| `crates/cobaltite-console/src/lib.rs` | `key_of`: which key of a terminal is which `Key`, for all dialects and systems. Home and End with Ctrl give no key |
 | `crates/cobaltite-rules/unspecified/screens.toml` | The points `USC053` and `USC054` |
+| `crates/cobaltite-rules/src/unspecified.rs` | The default of a point, see "A point whose default goes on" |
 
 ## The keys and their functions
 
@@ -32,7 +33,7 @@ The function of a key is that of the default configuration: GUID-405EF5D3 (ED 7.
 | Home | 7 | 7 | the first character of the first field, at once |
 | Tab | 8 | 11 | the first character of the next field; in the last field its last character, and refused |
 | BackTab | 9 | 12 | the first character of the field; from there, the first of the field before; at the first of all, refused |
-| End | 10 | 10 | the first of these where the cursor is not yet: the last character of the line, the last of the field, the first of the last field |
+| End | 10 | 10 | the first of these where the cursor is not yet: the last character of the line, the last of the field, the first of the last field. With `PROMPT` see below |
 | Backspace | 14 | 14 | as before; it never leaves the field |
 | Delete | 17 | 17 | as before |
 | ClearToEnd | 19 | 19 | clears from the cursor to the end of the line; the cursor stays |
@@ -47,20 +48,24 @@ The keystrokes differ by system, in uiadis (SE 4.0 SP2, UNIX) and BKCICIADISS042
 
 | Adis key | Windows | UNIX | Here |
 | --- | --- | --- | --- |
-| 0 Terminate `ACCEPT` | none | Ctrl+J, KEY_ENTER | Enter |
+| 0 Terminate `ACCEPT` | none | Ctrl+J, KEY_ENTER | none: it has no function by default |
 | 1 Terminate program | Ctrl+K | Ctrl+K | not yet |
 | 9 Backtab, 10 End | Backtab, End | also Ctrl+L, Ctrl+O | not yet with Ctrl |
-| 11, 12 Next, Previous field | none | Ctrl+N, Ctrl+P | not yet |
+| 11, 12 Next, Previous field | none | Ctrl+N, Ctrl+P | none: they have no function by default |
 | 13 Change case | Ctrl+F | Ctrl+F | not yet |
 | 15 Retype character | Ctrl+Y | Ctrl+R | not yet |
-| 16 Insert character | Ctrl+O | Insert (KEY_IC), Ctrl+V | not yet; Insert is key 23 on both |
+| 16 Insert character | Ctrl+O | Insert (KEY_IC), Ctrl+V | not yet: Insert at a terminal of UNIX is passed over |
 | 18 Restore character | Ctrl+R | Ctrl+U | not yet |
 | 21, 22 Clear to end of screen, Clear screen | Ctrl+End, Ctrl+Home | Ctrl+D, Ctrl+E | not yet; the keys are passed over |
-| 23 Set insert mode | Insert | Ctrl+T, KEY_IL | Insert |
+| 23 Set insert mode | Insert | Ctrl+T, KEY_IL | Insert on Windows, Ctrl+T not yet |
 | 24 Set Replace mode, 27 Move to mouse | none | none | none |
 | 26 Start of field | none | Ctrl+W | not yet |
 
-"Not yet": these functions are more than places of the cursor, or need to know the system. A key which is not here is passed over without the bell. `{Insert}` in a description is key 23 on every system.
+"Not yet": these functions are more than places of the cursor, or need to know the system. A key which is not here is passed over without the bell, and does not start a time-out again.
+
+- Keys 0, 11, 12 and 24 are mapped to 255, "Undefined", in both tables of mappings, so passing over what belongs to them is right and no gap.
+- Insert at a terminal of UNIX: `key_of` still gives `Key::Insert`, which GnuCOBOL needs. `Executes::waited` leaves it out and waits again where the key came from a terminal, the program runs on UNIX (`cfg!(unix)`) and `has_screens_of_gnucobol` is false. At such a terminal there is no insert mode for Micro Focus until Ctrl+T is there; the guide says so.
+- `{Insert}` in a description is key 23 on every system, so that a description gives the same everywhere.
 
 Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 is "Start of field", and key 7 is mapped to function 7, "Move to start of screen".
 
@@ -69,11 +74,11 @@ Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 i
 **The cursor is on a character of the field, never outside.** `Field::cursor` tells which.
 
 - After the last place of a text or number was typed and the cursor could not go on, it is on that last character (BKCICIADCFS023, VC 11.0 ja, "End of field effects"). That it was typed is kept (`position` is behind the end), but for Backspace alone, which then does not move first (function 14). Left goes to the character before the last one, and ClearToEnd takes the last one.
-- In a numeric edited field with a decimal point the cursor is on the point while the digits before it are typed, and at the start if all of them are suppressed (uiadis, OC 4.1). The point is the character before the last decimal digit places, if it is the decimal point of the program. Without a point character, as in `9(3)V99`, it is on the first decimal digit.
+- In a numeric edited field with a decimal point the cursor is on the point while the digits before it are typed, and at the start if all of them are suppressed (uiadis, OC 4.1). The point is the character before the last decimal digit places, if it is the decimal point of the program. Without a point character, as in `9(3)V99`, it is on the first decimal digit. In `ZZ9` the place of the point is behind the last digit (HRLHLHPDF50D): the cursor is shown on the last digit, and while places are free Left goes to the last digit, as it does from a point. Once all places are filled the cursor is on the last digit, and Left goes to the one before.
 
 **First character** of a field: that of a text, or the first digit which is not suppressed, or the decimal point if all before it are.
 
-**Last character** of a field: that of a text, or the last digit. With `PROMPT` it is less, see below.
+**Last character** of a field: that of a text, or the last digit. With `PROMPT` see below.
 
 **Protected places** are insertion characters, the decimal point, signs and suppressed digits. Left and Right pass over them. Up and Down onto one go to the first digit to the right of it in the field, or else to its last digit (functions 5 and 6).
 
@@ -108,64 +113,66 @@ Enter:
 
 Down, in full: from the place shown, go down by one line at a time in the same column. The first place which is in a field is taken, with the rule for protected places. It can be in the current field, if that has more lines. Fields in another column are passed over. Up is the same upwards.
 
-## PROMPT, and what two pages leave open
+## PROMPT: the end of what was typed
 
-HRLHLHPDF50N: with `PROMPT` on "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". So a key never puts the cursor into the prompt characters behind the end. Typing still goes on through the field, and a place of `CURSOR` is taken as before.
+HRLHLHPDF50N: with `PROMPT` on "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". The field has z places, and what was typed or was there has n characters: up to its last character which is no space, or up to the last place typed into, if that is further. So a space typed at the end counts: the prompt is for places "into which you have not yet entered data" (uiadcf, SE 4.0 SP2, option 3). A key which takes characters away (Backspace, Delete, the clears) sets n back to the last character which is no space, Undo to what it was. What is shown stays as it is: prompt characters for all spaces at the end.
 
-The text is what is in the field without the spaces at its end; it has n characters in a field of z.
+**The last place for a key is the first prompt character, n**; in a full field its last character. Typing and an empty field put the cursor there too. A place of `CURSOR` is taken as before.
 
-- **n = z, or n = 0: nothing is open.** The last character is that of the field, or its first place. Right in an empty field goes to the next field; in the last field it is refused.
-- **0 < n < z: the end is open**, the point `USC053`. Function 10, 11 and 3 have "the last character of the field". Three readings:
-
-| Reading | The last place for a key | End |
+| Key | In a field which is partly filled, 0 < n < z | Empty, n = 0 |
 | --- | --- | --- |
-| `behind-last` | the first prompt character, n | as in the table of keys |
-| `on-last` | the last character of the text, n - 1 | as in the table of keys |
-| `next-field` | n - 1 | goes to the next field, as an attempt to go past the end; in the last field it stays. This holds for n = 0 too |
+| Right | up to n; from n to the next field, in the last field refused | to the next field |
+| End | to n, or to the end of the line if n is on a later line; at n it stays, as the cursor is behind the last character and not on it | there is no last character: to the start of the last field |
+| Tab in the last field | to n, and refused | stays, and is refused |
+| Left from the field behind | to n | to the start |
+| Up, Down onto a place of another field behind n | to n of that field, which functions 5 and 6 name | to its start |
+| Up, Down onto a place of the same field behind n | that line is passed over, and the search goes on; with nothing further on it is refused | the same |
 
-Up and Down onto a place behind the last place go to the last place of that field. Functions 5 and 6 name the field, HRLHLHPDF50N forbids the place, and for a place which cannot be had the page takes the last one of the field.
+The end is that of the item, not of each line, in a field of several lines: only the spaces at the end of the item are shown as prompt characters.
 
-After Undo no page tells where the cursor is, the point `USC054`: at the start (`start`), where it was (`stay`), or where it came into the line (`entry`). Function 20 names a place and function 19 says that it stays; function 25 says neither.
+## After Undo
 
-**How the readings are carried out.** The form keeps the state of the fields once for each pair of readings, three times three, all equal at the start. Each key is given to all of them.
+The cursor goes to the place where it came into the field or line, as the page has "its state when the cursor last moved into it". Mostly that is the start; it is another one after Left, Up, Down or `CURSOR`.
 
-1. After each key the contents, digits, signs, "typed" and buffers of all are compared, and whether the `ACCEPT` ended. The place of the cursor and the current field are not compared.
-2. All equal: go on. What is shown, and the reaction, are those of `behind-last` with `start`.
-3. Different: the reaction is `Unsettled`, with `USC053` if the states with `start` differ among each other, else `USC054`. `accept_on_screen` asks the policy. Refused: the run ends. Accepted: the warning is noted, the states with another value of this point are dropped, and the comparison is made again with those left.
-4. At the end of the `ACCEPT`, also by the time: if a `CURSOR` item is to be set and the places differ, the same question is asked, before any item is changed.
-5. If the states end in different fields, the place where the `ACCEPT` ended is open. That is kept in `OnScreen` as the point, twice: for `ACCEPT` with a zero in its place, until the next `ACCEPT`; and for what goes on at the cursor (`Corner::Cursor`, `print_on_screen`, `line_on_screen`), until a `DISPLAY` on the screen. Who takes such a place asks the policy first.
+## A point whose default goes on
 
-So a program stops only where its result depends on the open reading: `{End}{Enter}`, `{Undo}{Home}Z` and every key in an empty or a full field run.
+No page tells the place n, nor that of Undo, in so many words. They are the points `USC053` and `USC054`. By default both are taken, and the run warns once for each point after what the program wrote. Only who chooses `refuse` has the run end there.
 
-A throwaway model of these rules gave one result for each row of a text that expects one, and two for each row that is refused.
+1. A point can have a `default` in its file, here `default = "unguaranteed"`. `Policy::level_of` takes it where neither the command line nor the project says anything: a `default = "refuse"` of the project comes before it. It is allowed only for a point with a choice, and the reader of the file checks that. Every other point keeps `refuse`. The record area after a failed `READ` needs the same.
+2. What carries levels to run time keeps only those which are not `refuse` (`Levels::of` in `screen/program.rs`, `sql_levels` in `cobaltite-ir`). It has to keep those which are not the default of the point, or a chosen `refuse` is lost. Both points belong to `RUNNING`.
+3. `Form` has `doubt`, a point or none. It is set when End or Tab left the cursor at n, or Left, Right, Up or Down moved it there, in a partly filled field; when Up or Down passed over a line of the same field; and by Undo, unless the cursor was at the start and came in there.
+4. The next key uses the place, but for Home, Enter and a function key; these three use it if there is a `CURSOR` item. The end by the time counts as Enter. Then `accept_on_screen` asks `decide` before the key is carried out: accepted, the notice is noted (`unspecified::note`) and the key goes on; refused, the run ends with the text, and no item has been changed. Then `doubt` is empty again.
+5. `run` and compiled programs print the notices already. `unsettled` in `screen/program.rs` says that no point of the screen can be accepted; its comment gets these two as exceptions.
+
+| | `USC053` | `USC054` |
+| --- | --- | --- |
+| Name | `unspecified.screens.end-with-prompt` | `unspecified.screens.cursor-after-undo` |
+| What | the last place to which a key moves the cursor in a field with PROMPT which is partly filled | where the cursor is after Undo |
+| Value | `behind-last` | `where-it-came-in` |
+| Why | the first prompt character marks the end of the field, and typing puts the cursor there | the page has the state when the cursor last moved into the field |
+| Text at `refuse` | `not supported: a key from the end of a partly filled field with PROMPT, as the pages (HRLHLHPDF50N and BKCICIADISS043 of Enterprise Developer 7.0) do not tell whether the cursor is on its last character or behind it` | `not supported: a key after Undo, as the pages (BKCICIADISS043 of Enterprise Developer 7.0, uikeyc of Server Express 4.0 SP2) do not tell where the cursor is then` |
+
+Searched for both: 042 to 046 of BKCICIADISS, HRLHLHPDF50N, uiadis, uikeyc and uiadcf in the versions named above; the example of `PROMPT` in uiadis (SE 4.0 SP2), which has no result; the tutorial ciadtu of Reuze Developer; docs.rocketsoftware.com and Yahoo! JAPAN, in English and Japanese. Google, Bing and DuckDuckGo gave no answer that could be read. For the other reading of `USC053`: the Japanese page in NE 3.0, NE 4.0 and ED 2.1 has 終端まで, "up to the end"; VC 11.0 ja has 末尾を超えて, "past the end", as the English one.
 
 ## Decisions
 
 - **Home goes to the first field at once.** The key table names key 7 "Home", and "in general" a key has the function of its name (BKCICIADISS045), which would be function 26. The two tables of mappings are exact and have 7.
 - **The first and the last field are those in the order of the description**, not by their place: function 22 calls "the first unprotected character of the first field" the home position, and function 11 has the "last field" at the end of the order of Tab.
-- **A line of a long field is a field of its own for the keys**, as "it is split into separate subfields" (uiadis, SE 4.0 SP2, General Data Entry). So the cursor after ClearField is at the start of the line. `REQUIRED`, `FULL`, Tab and BackTab are about the whole item.
+- **A line of a long field is a field of its own for End, Undo and the clears**, as "it is split into separate subfields" (uiadis, SE 4.0 SP2, General Data Entry). So the cursor after ClearField is at the start of the line. `REQUIRED`, `FULL`, Tab, BackTab and the end with `PROMPT` are about the whole item.
 - **Undo in a line brings back that line only** ("the current field (or line)"). Whether something was typed is then as it was when the cursor came into the line, unless another line has changed since.
 - **Tab does not end an `ACCEPT` with `AUTO`.** HRLHLHPDF502 ends it when the last place is keyed; the "next field" key ends it only by an option which is off (BKCICIADCFS023, VC 11.0 ja, ACCEPT の終了).
 - **Right from the last digit before the point goes to the first one behind it.** Insertion characters are "automatically skipped over as the cursor is moved backward and forward" (uiadis, OC 4.1).
-- **All readings are run, and not one with a list of exceptions.** A list would refuse End or Down where nothing depends on it, or miss a key. Ruled out too: to refuse only at Enter, as the screen would show one reading as if it was certain.
-- **`behind-last` and `start` are the choices of `unguaranteed`.** The first lets a text be continued after Left and Right; the second is the place which function 20 has.
+- **End stays behind the text of a partly filled field, also when it is pressed twice.** Read strictly, "in the order" would take End to the last field right after a text was typed, and the next character with it. The cursor is behind the last character then, not on it, so the step still holds. Tab and Right leave the field.
+- **Neither point stops by default.** Left, Right to the end and typing on is usual editing and gives what it gave before.
 
 ## Refusals
 
 | What | Where | Code | What to do |
 | --- | --- | --- | --- |
-| Contents or the `CURSOR` item depend on the place behind a text in a field with `PROMPT` | at the key which makes them differ, or at the end of the `ACCEPT` | `USC053` | go to the start with BackTab and type the field again, or `unguaranteed` |
-| The same for a place taken from the end of such an `ACCEPT` | at the statement which takes it | `USC053` | give the statement a place |
-| Contents or the `CURSOR` item depend on the place after Undo | as the first | `USC054` | press Home or BackTab after Undo, or `unguaranteed` |
+| A key which uses the place behind a text, if `refuse` is chosen | at that key | `USC053` | take the `refuse` away, or go to the start with Home first |
+| A key which uses the place after Undo, if `refuse` is chosen | at that key | `USC054` | the same |
 
-The text begins as those of `USC031` to `USC035`:
-
-- `USC053`: `not supported: a key after the cursor was moved to the end of a text in a field with PROMPT, as the pages (HRLHLHPDF50N and BKCICIADISS043 of Enterprise Developer 7.0) do not tell whether the cursor is then on the last character, behind it, or in the next field`
-- `USC054`: `not supported: a key after Undo, as the pages (BKCICIADISS043 of Enterprise Developer 7.0, uikeyc of Server Express 4.0 SP2) do not tell where the cursor is then`
-
-Their entries, scope `MF`, class `unknown`, one value each: `unspecified.screens.end-with-prompt` (`behind-last`) and `unspecified.screens.cursor-after-undo` (`start`). Both belong to `RUNNING`. Searched, for both: the pages of this design in each version named; the example of `PROMPT` in uiadis (SE 4.0 SP2), which has no result; the tutorial ciadtu of Reuze Developer; the search of docs.rocketsoftware.com and Yahoo! JAPAN in English and Japanese, which gave only these pages. Google, Bing and DuckDuckGo gave no answer that could be read.
-
-Points of the screen could so far not be accepted while a program runs. `unsettled` in `screen/program.rs` says so in its comment and refuses an accepted value; for these two the caller takes `Decision::Accept` before it, and notes the warning (`unspecified::note`).
+By default nothing which ran before stops.
 
 ## What changes for programs which run
 
@@ -181,8 +188,10 @@ Examples, with fields X(5) at the start of lines 1 and 2, and Enter at the end; 
 | `ab{End}{End}Z` | A `ab  Z` | A `ab`, B `Z` |
 | `abc{Tab}{BackTab}Z{Undo}` | A spaces | A `abc` |
 | `ab{Right}c`, Screen | A `ab c` | A `ab`, B `c` |
-| `ab{End}Z`, Screen | A `ab  Z` | `USC053` |
-| `abc{Undo}Z`, over `vwxyz` | `Zwxyz` | `USC054` |
+| `ab{End}Z`, Screen | A `ab  Z` | A `abZ`, and the warning `USC053` |
+| `abc{Left}{Right}d`, Screen | A `abcd` | the same, and the warning `USC053` |
+| `abc{Undo}Z`, over `vwxyz` | `Zwxyz` | the same, and the warning `USC054` |
+| `123{Left}9`, ZZ9 | `129` | `193` |
 | `abcde{Left}Z`, one field | `abcdZ` | `abcZe` |
 | `1{Enter}23`, ZZ9.99 with `FULL` | not accepted | `123.00` |
 
@@ -190,15 +199,17 @@ Examples, with fields X(5) at the start of lines 1 and 2, and Enter at the end; 
 | Who | Before | Now |
 | --- | --- | --- |
 | `keys` in a description, or somebody at a terminal, with one of the keys above | the results in state `defect` | those of the table |
-| the same behind a text with `PROMPT`, or after Undo, and then a character | one reading | `USC053`, `USC054` |
+| a text in a field with `PROMPT`, or Undo, and then another key | no word | one warning for each point after the run |
+| Ctrl+Home and Ctrl+End at a terminal, Micro Focus and GnuCOBOL | as Home and End | passed over |
+| Insert at a terminal of UNIX, Micro Focus | changes the mode of typing | passed over |
 | `CURSOR` after typing into a number with a decimal point | the column behind the point | the column of the point |
 
-The guide (`docs/using/screens.md`, en, zh, ja) tells it with the code: who is affected, these examples, both messages and what to do. The compatibility page of the screens has the lists of points and the sentence on Undo.
+The guide (`docs/using/screens.md`, en, zh, ja) tells it with the code: who is affected, these examples, both warnings and how to choose `refuse`; and the keys of the table above which are not there yet, first Insert on UNIX. The compatibility page of the screens has the lists of points and gets both under "Readings taken where the pages are silent", with the same list of keys. [docs/unspecified-behaviour.md](../docs/unspecified-behaviour.md) says that a point can have another default than `refuse`.
 
-Tests which hold the old result: BackTab in `crates/cobaltite-interp/tests/screens.rs`, `typing`, and in `apps/cobaltite-cli/tests/compile/screens-accept-mf.toml` (`x{Tab}1{BackTab}z{Enter}` needs `{BackTab}` twice for the same result), and `undo_and_then_backspace_bkciciadiss043` in `crates/cobaltite-runtime/src/screen.rs`, whose Backspace after Undo is `USC054` now. The lists of points in `crates/cobaltite-rules/tests/unspecified_screens.rs` get two more.
+Tests which hold the old result: BackTab in `crates/cobaltite-interp/tests/screens.rs`, `typing`, and in `apps/cobaltite-cli/tests/compile/screens-accept-mf.toml` (`x{Tab}1{BackTab}z{Enter}` needs `{BackTab}` twice for the same result). `undo_and_then_backspace_bkciciadiss043` in `crates/cobaltite-runtime/src/screen.rs` stays as it is. The lists of points, and of those which are accepted, in `crates/cobaltite-rules/tests/unspecified_screens.rs` get two more.
 
 ## Known limits
 
-- In a picture without a decimal point, as `ZZ9`, no page tells whether the cursor is on the last digit or behind it while places are free. Left goes to the last digit (SCR-139). Not decided yet.
+- The keys marked "not yet" in the table of keystrokes.
 - `X"AF"` with the function 3, or with section `"2"`, is refused: no key gets another function yet.
 - Free format, for numbers over 32 characters, is not done.
