@@ -12,3 +12,8 @@ P8 A certain result told as not known: PERFORM A. PERFORM B. with STOP RUN in B:
 P9 How a run ended when it did not end: killed, dumped while it runs, several runs in one jacoco.exec of which one failed or was started by another class.
 P10 What ends the run without `throw new` in the generated class: StopRun.ofLibrary, ComesBack, a called program whose source is not given.
 P11 How much of a program is known after a run-time error, as a number, and why the runtime does not record the lines which an exception leaves.
+
+Added by the design review, round 2:
+P12 The step back over a join: the Java translation can drop an IF whose phrases are empty, so IR has two ways in and Java none and no probe (~/.cobaltite/scratch-moved/T1221-review/r2/c1). By which way control came (GO TO, fall-through, THRU, ALTER, start of the program, join, loop) is a dimension of the table.
+P13 What JaCoCo measured: classes left out with includes/excludes, or compiled again after the run, are "missed" in the report (r2/excl).
+P14 A session id which several runs share (sessionid= of the agent): equal numbers do not prove the same runs (r2/excl/two.xml, left.txt).

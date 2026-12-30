@@ -133,7 +133,7 @@
 | FILES | 1042 to 1169 | T0948 |
 | CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
 | DLI | 120 to 179, 200 to 209 | T1182 |
-| UKC | 070 to 132 | T0048 |
+| UKC | 070 to 134 | T0048 |
 | MUF | 330 to 369 | T1142 |
 | MUF | 370 to 409 | T1143 |
 | NUM | 720 to 724 | T1143 |
@@ -163,3 +163,11 @@
 | DFL | 988 | T1196 |
 | PHC | 127 | B301 it |
 | SHS | 137 | B301 |
+| COV | 070 to 077 | B302 it |
+| DLI | 210 to 216 | B302 it |
+| DAT | 902 to 909 | B302 it |
+| PGA | 171 to 176 | B302 it |
+| FML | 144, 145 | B302 it |
+| SHS | 138, 139 | B302 it |
+| GRF | 135, 136 | B302 it |
+| STR | 287 | B302 it |
