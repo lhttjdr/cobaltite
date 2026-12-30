@@ -202,7 +202,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 
 ### Host variables with JUSTIFIED
 
-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group and the group is not one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), except one which redefines another.
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.

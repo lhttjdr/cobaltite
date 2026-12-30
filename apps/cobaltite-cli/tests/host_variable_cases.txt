@@ -1383,7 +1383,7 @@ with = { A-SQL = { null = true } }
 sqlcode = 0
 --- out
 SENT
-=== phv-434-declare-section the Declare Section names the new item (Programmer's Guide 11.2, 4-18)
+=== phv-434-declare-section the Declare Section names the new item (Programmer's Guide 11.2, 4-18, 14-13)
 --- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option DECLARE_SECTION=YES
        01 A PIC X(5) JUSTIFIED RIGHT.
            EXEC SQL BEGIN DECLARE SECTION END-EXEC.
@@ -2252,6 +2252,32 @@ sets = { A-OUT = "AB" }
 sqlcode = 0
 --- out
 [   AB]   AB
+=== phv-435-into-and-where one statement reads one item in WHERE and fills another in INTO (Programmer's Guide 11.2, 4-18, 4-23)
+--- sql oracle:11.2 dialects MF,IBM,GC
+       01 A PIC X(5) JUSTIFIED RIGHT.
+       01 A-READ PIC X(5).
+       01 A-FILL PIC X(5) VARYING.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A.
+           MOVE A TO A-READ.
+           EXEC SQL SELECT ENAME INTO :A-FILL:A-IND FROM EMP
+               WHERE ENO = :A-READ END-EXEC.
+           IF SQLCODE = 0
+               MOVE SPACES TO A
+               IF A-IND NOT < 0 AND A-FILL-LEN > 0
+                   MOVE A-FILL-ARR (1:A-FILL-LEN) TO A
+               END-IF
+           END-IF.
+           DISPLAY "[" A "]" A-READ.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-FILL:A-IND FROM EMP WHERE ENO = :A-READ"""
+with = { A-READ = "   AB" }
+rows = [["XY"]]
+--- out
+[   XY]   AB
 === phv-436-select a host table of three, two rows by SELECT (Programmer's Guide 11.2, 4-18, 7-4, 7-6)
 --- sql oracle:11.2 dialects MF,IBM,GC
 @table.data | OCCURS 2 => OCCURS 3
