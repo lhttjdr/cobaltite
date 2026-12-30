@@ -198,7 +198,8 @@ pub fn library() -> &'static str {
     SOURCE.get_or_init(|| {
         use cobaltite_description::services;
         let system: Vec<&str> = services::routines().collect();
-        let source = include_str!("CobolLibrary.java").replace("@run-time-system@", &system.join("\n")).replace("@no-address@", services::NO_ADDRESS);
+        let source = include_str!("CobolLibrary.java").replace("@run-time-system@", &system.join("\n")).replace("@no-pointer@", services::NO_POINTER);
+        let source = source.replace("@no-address@", services::NO_ADDRESS).replace("@no-call@", services::NO_CALL);
         [Library::MicroFocus, Library::GnuCobol, Library::Ibm].into_iter().fold(source, |source, library| {
             let line = |name: &str| format!("{name}\t{}\n", what(Some(library), name).expect("it is on the list"));
             let lines: String = routines().iter().filter(|r| r.library == library).map(|r| line(r.name)).collect();

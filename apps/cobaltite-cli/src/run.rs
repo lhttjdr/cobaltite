@@ -272,6 +272,15 @@ pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &
         let line = format!("{}: warning: {text}", all.place(program, &position));
         sink.warning(&line, "uncertain", ids::RUN_NOT_GIVEN, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
     }
+    for (program, position, text) in addresses_of_routines(all, &is_answered) {
+        let line = format!("{}: warning: {text}", all.place(program, &position));
+        sink.warning(&line, "not-executable", ids::RUN_ROUTINE_ADDRESS, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
+    }
+}
+
+/// [MF] Each SET ... TO ENTRY with the literal of a routine of the run-time system, whose address no CALL can use (HRLHLHPDFC03).
+pub fn addresses_of_routines(all: &Lowered, is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    cobaltite_ir::programs::addresses_of_routines(&[&all.programs], is_answered, &cobaltite_interp::description::services::warned_of_entry)
 }
 
 /// [MF] Each ADDRESS OF PROGRAM with a literal which is NULL, as no such program was given (HRLHLHCLANU045F012).

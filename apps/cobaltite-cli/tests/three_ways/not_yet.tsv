@@ -131,6 +131,7 @@ java	not supported in Java: SORT-RETURN	SORT-RETURN
 java	not supported in Java: XML PARSE	XML PARSE
 compiled	is not a program, and a run starts with the first program	a class before the first program
 java	not supported in Java: ENTRY 'DLITCBL'	DL/I
+java	not supported in Java: ENTRY "DLITCBL"	DL/I
 java	not supported in Java: EXEC CICS	CICS
 java	not supported in Java: classes and methods	classes of the programs
 java	, which has decimals, with DECIMAL-POINT IS COMMA	DISPLAY of an item with decimals and DECIMAL-POINT IS COMMA

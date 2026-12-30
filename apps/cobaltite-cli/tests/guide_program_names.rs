@@ -197,7 +197,7 @@ fn a_contained_program_which_calls_its_own_name_hrlhlhclanu008() {
 #[test]
 fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
     let f = Folder::new("missing");
-    let (entry, run, shown) = (example("SET P TO ENTRY"), example("MF ENTRY.cbl"), example("after SET\nP is called"));
+    let (entry, run, shown) = (example("SET P TO ENTRY \"NOPE\""), example("MF ENTRY.cbl"), example("after SET\nP is called"));
     let (out, message) = shown.split_once('\n').unwrap();
     f.tells(&run, &entry, &format!("{out}\n"), message);
     f.shows(&run, &changed(&entry, "CALL P", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "after SET\nno NULL\n");
@@ -223,6 +223,36 @@ fn missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805() {
         assert!(class.contains("MAIN is cancelled before it came back"), "{class}");
     }
     f.shows("cobaltite run --dialect IBM CANCEL.cbl", &cancel("\"MAIN\""), "");
+}
+
+/// SET TO ENTRY of a routine of the run-time system: the CALL of the pointer tells the cause (HRLHLHPDFC03), and each remedy of the guide.
+#[test]
+fn a_routine_of_the_run_time_system_hrlhlhpdfc03() {
+    let f = Folder::new("routine");
+    let (source, run, shown) = (example("SET P TO ENTRY \"SQLPRC\""), example("oracle ROUTINE.cbl"), example("address set\nP is called"));
+    let (out, message) = shown.split_once('\n').unwrap();
+    let (out, warning) = (format!("{out}\n"), example("warning: SET ... TO ENTRY \"SQLPRC\""));
+    f.tells(&run, &source, &out, message);
+    f.tells(&run, &source, &out, &warning);
+    f.tells(&run, &changed(&source, "PRE SCA\n", "PRE SCA ON EXCEPTION DISPLAY \"none\" END-CALL\n"), &out, message);
+    f.shows(&run, &changed(&source, "CALL P USING LEN PRE SCA", "IF P NOT = NULL DISPLAY \"no NULL\" END-IF"), "address set\nno NULL\n+000000000\n");
+    let given = "\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SQLPRC.\n       PROCEDURE DIVISION.\n           DISPLAY \"called\"\n           GOBACK.\n       END PROGRAM SQLPRC.\n";
+    f.shows(&run, &format!("{source}{given}"), "address set\ncalled\n+000000000\n");
+    f.write("in.toml", "format = 1\n\n[[calls]]\nprogram = \"SQLPRC\"\nreturn-code = 0\n");
+    f.shows("cobaltite run --dialect MF --input in.toml ROUTINE.cbl", &source, "address set\n+000000000\n");
+    // In a Pro*COBOL program the routine is executed itself; compiled too: PGA-167.
+    f.shows("cobaltite run --dialect MF --sql oracle --input in.toml ROUTINE.cbl", &source, "address set\n+000000007\n");
+    let written = same(|page| page.split('`').skip(1).step_by(2).filter(|w| w.starts_with("CALL \"SQLPRC\"")).map(str::to_string).collect());
+    f.shows(&run, &changed(&source, "CALL P USING LEN PRE SCA", &written[0]), "address set\n+000000007\n");
+    // The CALLs of the other names of its table, in each way: PGA-161, PGA-167 to 169; those of the MQI: mq_mode.rs, with a queue manager.
+    // Names which are refused there too: PGA-164 to 166; an answer of `[[calls]]` helps for two of them, and not for a routine for unit tests.
+    for (name, is_answered) in [("MQSUB", true), ("CBLDCADT", true), ("MFU_GET_FILE", false)] {
+        f.write("in.toml", &format!("format = 1\n\n[[calls]]\nprogram = \"{name}\"\nreturn-code = 0\n"));
+        f.write("ROUTINE.cbl", &source.replace("SQLPRC", name));
+        let (ended, out, errors) = f.command("cobaltite run --dialect MF --input in.toml ROUTINE.cbl");
+        assert_eq!((ended, out == "address set\n+000000000\n"), (is_answered, is_answered), "{name}: {errors}");
+        f.shows("cobaltite run --dialect MF ROUTINE.cbl", &format!("{source}{given}").replace("SQLPRC", name), "address set\ncalled\n+000000000\n");
+    }
 }
 
 /// Rules without that on names: a contained program is refused, other ones run, and the rule of the guide is enough.

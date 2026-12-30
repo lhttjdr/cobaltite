@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | 两个同名的程序，或两个同名的 `ENTRY` | 全部，在 Java 中 | 翻译被拒绝 | 与 `cobaltite run` 一样，只在使用该名字的语句处停止运行 | [更改其中一个名字](#without-as) |
 | 嵌套程序调用自己的名字 | 全部 | 见[该节](#a-contained-program-which-calls-its-own-name) | | |
 | 对不存在的程序执行 `SET … TO ENTRY` | Micro Focus | 运行在 `SET` 处停止 | 继续运行，到 `CALL` 该地址时停止 | [补上该程序](#set-to-entry-of-a-missing-program) |
+| 对运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`，并 `CALL` 该指针 | Micro Focus | `CALL` 使运行停止，消息是 `there was no program "MQCONN"` | 运行前给出警告；`CALL` 使运行停止，并说明是哪个例程 | [改用什么写法](#set-to-entry-of-a-routine) |
 | 对尚未返回的程序执行 `CANCEL` | 全部，在 Java 中 | `CANCEL` 不起作用 | 与 `cobaltite run` 一样，运行在该处停止：`MAIN is cancelled before it came back`。对 IBM 来说，没有被动态 `CALL` 过的程序（例如主程序）保持不变 | 去掉该 `CANCEL` |
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
@@ -210,6 +211,59 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 
 - **办法：** 把具有该名字的程序也交给命令，或改正名字。
 
+<a id="set-to-entry-of-a-routine"></a>
+## 对运行时系统的例程执行 SET TO ENTRY
+
+**在 Micro Focus 中，指针不能调用运行时系统的例程**，例如 `MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC` 或 `MFU_ASSERT_FAIL`。`SET` 得到一个不是 `NULL` 的地址，其后的语句会执行。`CALL` 该指针时运行停止，带 `ON EXCEPTION` 时也一样。`ROUTINE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 LEN PIC S9(9) COMP VALUE 1794.
+       01 PRE PIC S9(9) COMP VALUE 0.
+       01 SCA PIC S9(9) COMP VALUE 0.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "SQLPRC"
+           DISPLAY "address set"
+           CALL P USING LEN PRE SCA
+           DISPLAY PRE
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF --sql oracle ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite
+```
+
+名字是文字时，`run`、`test`、`compile`、`java` 以及带 `--for run` 或 `compile` 的 `check --json` 在第一条语句之前给出警告。使用 `--json` 时，ID 是 `run.program.routine-address`。名字在数据项中时，只有 `CALL` 会说明。
+
+```
+warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+```
+
+- **办法：** 在 `CALL` 中写名字，这里是 `CALL "SQLPRC" USING LEN PRE SCA`，它显示 `+000000007`。这种 `CALL` 需要什么、在哪里可以运行，见下表。
+- 或者把具有该名字的程序也交给命令：指针会得到它的地址。
+- 或者，对 `run` 和编译后的程序，在输入描述中用 [`[[calls]]`](input/README.md#调用) 回答该名字；`MFU…` 例程不行。在 Pro\*COBOL 程序中，这样会执行 SQLLIB 例程本身，不使用该回答。`compile` 不知道该描述，因此仍会警告。
+- 只设置或比较该指针的程序会运行到结束。
+
+| 例程 | 用名字 `CALL` 时需要什么 | `run` | 编译后 | Java |
+| --- | --- | --- | --- | --- |
+| `SQLADR`、`SQLPRC` 等 SQLLIB 例程 | Pro\*COBOL 程序：`--sql oracle` | 是 | 是 | 是 |
+| `CBLTDLI`、`AIBTDLI` | 输入描述中的 [`ims`](input/README.md#ims) | 是 | 是 | 否 |
+| `MQCONN` 等 MQI 调用 | 输入描述中的 [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq)，以及队列管理器 | 是 | 是 | 否 |
+| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1) | 是 | 否 | 否 |
+| `MFU_ASSERT_FAIL` 等单元测试例程 | [`cobaltite test`](../execution/mfunit.md) 的测试用例 | `test` | `test --compiled` | `test --java` |
+
+有些例程用名字 `CALL` 时也会被拒绝，例如 `MQSUB`、`CBLDCADT` 和 `MFU_GET_FILE`。对它们只有其他办法有效。
+
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
@@ -249,7 +303,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **能找到的程序：** 只有不包含在其他程序中的程序。内含程序或 `ENTRY` 的名字得到 `NULL`；`SET … TO ENTRY` 可以找到 `ENTRY`。
 - **对该程序执行 `CANCEL` 之后**，对指针的 `CALL` 会停止运行（HRLHLHPDF804）。请重新设置指针。
 - **名字的大小写**与 `SET … TO ENTRY` 相同：使用 `CASE` 时见[小写字母](#small-letters-with-case)；使用 `FOLD-CALL-NAME"LOWER"` 时，名字写成小写。
-- **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：Cobaltite 只在用名字 `CALL` 时执行它。
+- **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：在 Cobaltite 中，指针不能调用它。
 - **尚不支持，在运行之前拒绝：** 作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
 
 <a id="small-letters-with-case"></a>
