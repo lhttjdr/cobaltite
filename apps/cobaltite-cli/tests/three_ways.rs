@@ -754,6 +754,8 @@ fn ids_of_coverage_are_those_of_the_graph() {
     let numbered: Vec<(usize, &Case)> = cases.iter().enumerate().collect();
     let outcomes = each(&numbered, || Worker::start(&work, false), |worker, (n, case)| worker.ask(&work, *n, case));
     let (mut wrong, mut compared, mut statements) = (Vec::new(), 0, 0);
+    // Of those compared: with EXEC SQL, CICS or DL/I; with WHENEVER; with INVOKE; with a declarative.
+    let mut kinds = [0; 4];
     for (case, outcome) in cases.iter().zip(outcomes) {
         match outcome {
             None => wrong.push(format!("{} ({}): no answer", case.id, case.dialect)),
@@ -761,12 +763,18 @@ fn ids_of_coverage_are_those_of_the_graph() {
                 wrong.extend(o.differs.iter().map(|d| format!("{} ({}): {d}", case.id, case.dialect)));
                 let count: usize = o.result.and_then(|n| n.parse().ok()).unwrap_or(0);
                 compared += usize::from(count > 0);
+                if count > 0 {
+                    let has = |word: &str| case.sources.iter().any(|s| s.to_uppercase().contains(word));
+                    let is = [case.needs_a_description(), has("WHENEVER "), has("INVOKE "), has("DECLARATIVES")];
+                    kinds.iter_mut().zip(is).for_each(|(n, is)| *n += usize::from(is));
+                }
                 statements += count;
             }
         }
     }
-    eprintln!("ids of coverage: {statements} statements of {compared} programs, of {}", cases.len());
+    eprintln!("ids of coverage: {statements} statements of {compared} programs, of {}; with EXEC, WHENEVER, INVOKE, declaratives: {kinds:?}", cases.len());
     let _ = fs::remove_dir_all(&work);
+    assert!(!is_full || kinds.iter().all(|n| *n > 0), "{kinds:?}");
     assert!(compared * 2 > cases.len(), "only {compared} of {} programs were compared", cases.len());
     assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
 }

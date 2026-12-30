@@ -63,7 +63,7 @@ impl Case {
 
     /// Whether it cannot run without a description of the input: `tests/sql.rs` of cobaltite-java and the tests of the
     /// interpreter have those with one.
-    fn needs_a_description(&self) -> bool {
+    pub fn needs_a_description(&self) -> bool {
         self.sources.iter().any(|s| {
             let words: Vec<String> = s.split_whitespace().map(str::to_ascii_uppercase).collect();
             words.windows(2).any(|w| w[0] == "EXEC" && ["SQL", "CICS", "DLI"].contains(&w[1].as_str()))
