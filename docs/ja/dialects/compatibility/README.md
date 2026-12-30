@@ -660,7 +660,8 @@ Net Express、Server Express と 3.0 から 10.0 では、ほかの項目と同�
 - バイト数：符号付きは 19-21 桁が 9、22-23 桁が 10、24-26 桁が 11、27-28 桁が 12、29-31 桁が 13、32-33 桁が 14、34-35 桁が 15、36-38 桁が 16。符号なしは 19 桁が 8、20-21 桁が 9、22-24 桁が 10、25-26 桁が 11、27-28 桁が 12、29-31 桁が 13、32-33 桁が 14、34-36 桁が 15、37-38 桁が 16。`IBMCOMP` では `COMP` と `COMP-5` は 16 バイトですが、符号なしの 19 桁は 8 バイトです。
 - `COMP` と `COMP-X` は最上位バイトが先で、`COMP-5` はマシンのバイト順です。`COMP` は PICTURE で切られます。`COMP-5` と `COMP-X` はバイトに収まる値を保持し、9 の数は `ON SIZE ERROR` を決めます。
 - 値の桁が 9 の数より多いとき、文字への転記と文字との比較はその文で拒否します（[UAR013](../../unspecified-behaviour.md#登録済みの点)）。どの桁を使うかを述べるページがないためです。
-- 拒否するもの：`COMP-X` の `DISPLAY`（桁数が少なくても同じ）、符号なし 16 バイトの 2 ** 127 以上の値の読み取り、`IBMCOMP` での 8 バイトを超える `SYNCHRONIZED`（UDT051）、`BY VALUE`、Pro*COBOL（10.2、4-5）と OpenESQL（BKDBDBDTYPS008）、およびどちらのオプションもない場合のすべての `EXEC SQL`（Db2：SC27-8845-02、328 ページ）のホスト変数、`EXEC CICS` コマンドの数値で 8 バイトを超える値（リテラルだけでできていれば実行前）。
+- `DISPLAY` は `COMP-X` を `COMP-5` と同じく PICTURE より 1 桁多く表示します。符号付きのものは、ページが許していないので拒否します（HRLHLHCLANU943）。
+- 拒否するもの：符号なし 16 バイトの 2 ** 127 以上の値の読み取り、`IBMCOMP` での 8 バイトを超える `SYNCHRONIZED`（UDT051）、`BY VALUE`、Pro*COBOL（10.2、4-5）と OpenESQL（BKDBDBDTYPS008）、およびどちらのオプションもない場合のすべての `EXEC SQL`（Db2：SC27-8845-02、328 ページ）のホスト変数、`EXEC CICS` コマンドの数値で 8 バイトを超える値（リテラルだけでできていれば実行前）。
 - テスト：`micro_focus_binary_sizes`、`micro_focus_long_binaries_by_level_hrlhlhclanu943`、`micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943`（レイアウト）、`binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`（実行と Java）、`binary-38-digits-mf`（コンパイル）、`binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`（OpenESQL）、`numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943`、`literals_of_more_than_8_bytes_are_refused_before_the_run_hrlhlhclanu943`（CICS）、`binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328`（プリコンパイラなし、HiRDB）。
 
 #### Micro Focus の符号を持つゼロ、使わない半バイト、MOVE での 2 進の型

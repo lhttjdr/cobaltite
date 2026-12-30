@@ -477,23 +477,33 @@ pub enum Shown {
     /// Only digits, after a sign for those which can have one. With SIGN TRAILING
     /// SEPARATE it is at the end. COMP has the digits of its picture.
     SignInFront,
-    /// Only digits, and a sign for items which can have one: in front for binary ones, and at
-    /// the end for zoned ones, unless they have SIGN LEADING SEPARATE. COMP has the digits of
-    /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
-    /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
-    /// separate, or COMP-X, are refused.
+    /// Only digits, and a sign for items which can have one: in front for binary and packed ones, and at
+    /// the end for zoned ones, unless they have SIGN LEADING. COMP has the digits of
+    /// its picture, and COMP-5 and COMP-X one more. COMP-1 and COMP-2 have an exponent. That it is in front for COMP-3 rests on
+    /// printed runs (docs/evidence/micro-focus.md); COMP-2 with COMP2"DECIMAL" and a sign, and COMP-X with a sign, are refused.
     MicroFocus,
     /// The same, with the sign of the dialects of the IBM mainframe and DISPSIGN"COMPAT" (GUID-D16C5A95): in the last digit,
     /// as with `AsStored`, or in the first with SIGN LEADING; one which is separate stays where it is.
     MicroFocusCompat,
     /// The same with DISPSIGN"SEP": a sign of its own in front.
     MicroFocusSep,
+    /// As `MicroFocus`, but COMP-3 with a sign as with `MicroFocusCompat`, which is the point UDT078: with a directive of the IBM
+    /// mainframe without a dialect, and with such a dialect before 3.0 (KB 2315, HRLHLHPDF80D).
+    MicroFocusComp3Compat,
+    /// The same, and an included sign of USAGE DISPLAY is shown as it is stored: with a dialect of the IBM mainframe at 3.0 (release
+    /// notes of Visual COBOL 3.0, 2879364).
+    MicroFocusAsStored,
 }
 
 impl Shown {
     /// By the rules of Micro Focus, whatever is done with the sign.
     pub fn follows_micro_focus(self) -> bool {
-        matches!(self, Shown::MicroFocus | Shown::MicroFocusCompat | Shown::MicroFocusSep)
+        matches!(self, Shown::MicroFocus | Shown::MicroFocusCompat | Shown::MicroFocusSep | Shown::MicroFocusComp3Compat | Shown::MicroFocusAsStored)
+    }
+
+    /// [MF] COMP-3 with a sign is shown as with DISPSIGN"COMPAT", where UDT078 is accepted.
+    pub fn has_comp_3_as_compat(self) -> bool {
+        matches!(self, Shown::MicroFocusComp3Compat | Shown::MicroFocusAsStored)
     }
 }
 
@@ -1154,6 +1164,8 @@ run_rules! {
             ("micro-focus", Shown::MicroFocus),
             ("micro-focus-compat", Shown::MicroFocusCompat),
             ("micro-focus-sep", Shown::MicroFocusSep),
+            ("micro-focus-comp-3-compat", Shown::MicroFocusComp3Compat),
+            ("micro-focus-as-stored", Shown::MicroFocusAsStored),
         ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the

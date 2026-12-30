@@ -213,19 +213,16 @@ environment = "micro-focus"
 #   (https://community.microfocus.com/cobol/visualcobol/f/forumid-18/6887/how-wide-in-bytes-is-pic-s9-12----12-or-13-bytes;
 #   the + there is a space as well).
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
-# Programs which show one of these are refused, as nothing was found: COMP-3 with a sign, USAGE
-# DISPLAY with SIGN LEADING which is not separate, and COMP-X. The manuals only tell that these
-# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, 12.1.13 of Server Express 2.0
-# (lrpdf8.htm, general rule 1: "When operands in a DISPLAY statement have USAGE other than DISPLAY,
-# or have included signs, they are converted to USAGE DISPLAY with separate sign. The size of the
-# operand is taken as the size after conversion."), lhpdf80d of Server Express 5.0),
-# not where it goes, and no example shows one. A newer search of the same manuals (Net Express 3.0,
-# 3.1, Server Express 1.0, 2.0, Object COBOL 4.1 and 4.1.20 for UNIX) found nothing more on COMP-3
-# with a sign, SIGN LEADING which is not separate, or COMP-X: the COMP-1 and COMP-2 formats
-# (-.9(8)E-99 and -.9(18)E-99, same rule) are the only other thing there. DISPSIGN is only for the dialects of the
-# mainframe (the directive in Enterprise Developer 11.0). Server Express 4.0 SP2 and the newer books
-# here tell nothing more: what DISPLAY format 3 does on the screen (a - in front, a space for +,
-# lrpdf8) is not for format 1, and the directive SIGN is for the bytes of the sign.
+# - USAGE DISPLAY with SIGN LEADING has the sign in front: "depending on the data definition" (DISPSIGN,
+#   gwe1742953112886 of Visual COBOL 12.0; release notes of Enterprise Developer 11.0, VCDH-2991).
+# - COMP-3 with a sign has it in front. No page tells it (HRLHLHPDF80D, and the same rule in all older
+#   books, has only "separate sign"); three printed runs of compilers of Micro Focus have it so
+#   (docs/evidence/micro-focus.md#mf-display-signs), and so this rule is assumed.
+# - COMP-X is shown as COMP-5 without a sign: the sign and the order of the bytes are "the only
+#   differences between" the two (HRLHLHCLANU943, bhx1742953021833).
+# Refused, as nothing was found: COMP-2 with COMP2"DECIMAL" and COMP with COMP"UNPACKED", both with a
+# sign. COMP-X with a sign is refused, as the page does not allow it. With the directives and dialects of
+# the mainframe other values come in place of this one (`Settings::show_signs`).
 display-numbers = "micro-focus"
 # So there is no other value for these.
 display-comp-5 = "as-described"

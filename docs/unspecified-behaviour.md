@@ -400,6 +400,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
 | `UDT077` | `unspecified.data.constant-of-program-around-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT078` | `unspecified.data.display-comp-3-sign-mainframe-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -1060,6 +1061,8 @@ The points in the registry now, with the levels that can accept them. A test kee
   - A picture which is not valid with the symbol, as `PIC X(3), .`, has one reading and runs. [What to write instead](using/other-results.md#a-comma-behind-a-picture).
 - `UDT077` (MF): which constant of level 78 a name means when a contained program describes it only behind the use, and a program around has a `GLOBAL` one of the name. A constant-name "can only be used after it has been described" (HRLHLHCLANU014F005), which speaks for the outer one; by the scope of names the own one goes first, but that page does not list constant-names (HRLHLHCLANU909) ([evidence](evidence/micro-focus.md#mf-constant-address-redefines-01)).
   - Refused by default before the program runs, in `PICTURE`, `VALUE`, `OCCURS`, a condition-name and another level 78 alike. `unguaranteed` takes the outer one, with a warning. [What to write instead](using/data-descriptions.md).
+- `UDT078` (MF): what `DISPLAY` shows of `COMP-3` with a sign where a directive or dialect of the IBM mainframe is on (`VSC2`, `OSVS`, `DOSVS`, `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`) and `DISPSIGN` does not tell the sign. KB 2315 of the vendor says that the sign "is no longer displayed" with mainframe dialect directives, and does not tell what a number below zero shows; the book has a separate sign (HRLHLHPDF80D) ([evidence](evidence/micro-focus.md#mf-display-signs)).
+  - Refused by default before the program runs. `unguaranteed` shows the form of `DISPSIGN"COMPAT"`, `01K` for -12, with a warning; with `SIGN"ASCII"` that form is `UDI076` and refused. [What to do](using/numbers.md#comp-3-with-directives-of-the-mainframe).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

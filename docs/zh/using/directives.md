@@ -585,10 +585,11 @@ AMOUNT 0012}
 AMOUNT -00120
 ```
 
-- **`DISPSIGN` 本身在两种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它，`DISPLAY` 会单独显示符号。从 4.0 起它必须带值 `"COMPAT"` 或 `"SEP"`：请写其中一个。
+- **从 11.0 起 `DISPSIGN"ROCKET"`** 显示符号的方式与没有大型机方言时相同，[取决于数据描述](numbers.md#display-signs)：`PIC S9(5)` 为 `00120-`，带 `SIGN LEADING` 或为 `COMP-3` 时为 `-00120`。
+- **`DISPSIGN` 本身在三种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它。这时 `DISPLAY` 在 2.3 Update 2 及以前单独显示符号，在 3.0 [按存储的字符显示](numbers.md#30-版与大型机方言)；带符号的 `COMP-3` 在这些版本中都被拒绝（[`UDT078`](numbers.md#使用大型机指令时的-comp-3)）。从 4.0 起它必须带值：请写 `"COMPAT"` 或 `"SEP"`。`"ROCKET"` 在 11.0 之前被拒绝。
 - **数据是 EBCDIC，** 程序写出的文件也是。要用 ASCII 数据，请在 `DIALECT` 后面写 `CHARSET"ASCII"`。这时 `DISPLAY` 带符号的数（包括 `COMP`、`COMP-3` 和 `COMP-5`）还需要 `SIGN"EBCDIC"` 或 `DISPSIGN"SEP"`，否则会被拒绝（`UDI076`）。
 - **2.1 到 2.2 Update 1：** `COBOL370` 到 `COBOL372`、`VSC23` 和 `VSC24` 设置的 `STICKY-LINKAGE` 缺少必需的值。带参数的程序会被拒绝，直到在 `DIALECT` 后面写上 `STICKY-LINKAGE"1"` 或 `"2"`。两者的区别在于调用方省略的参数。
-- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。那里拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
+- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。那里拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：从 11.0 起可以写 `DISPSIGN"ROCKET"`，否则请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME

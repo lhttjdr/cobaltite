@@ -146,6 +146,11 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         lowered.push(a.lowered);
     }
     let (missing, not_given) = missing(&lowered);
+    // As `compile` tells it when it compiles; `test` has told it before.
+    let assumed = match sink {
+        Sink::Text if !unit_test => crate::run::assumed(models.iter(), lowered.iter().flat_map(|f| f.as_deref().unwrap_or_default())),
+        _ => None,
+    };
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
     let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, is_part: !starts, files: names.clone(), encodings };
@@ -186,6 +191,9 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
             return Err((ExitCode::from(1), refused));
         }
     };
+    if let Some(text) = &assumed {
+        crate::run::tell_assumed(text, sink);
+    }
     if let Sink::Text = sink {
         classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
     }

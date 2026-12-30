@@ -378,6 +378,10 @@ pub(crate) fn is_mainframe_dialect(name: &str) -> bool {
     )
 }
 
+/// [MF] The directives which reserve the words of a compiler of the IBM mainframe, each without a DIALECT (HRCDRHCDIR76, 4Y, 8N, 8L,
+/// 9D, 8Y, 91).
+pub(crate) const MAINFRAME_WORDS: [&str; 7] = ["VSC2", "OSVS", "DOSVS", "COBOL370", "ENTCOBOL", "MVS", "OS390"];
+
 /// [MF] Why the dialects of the mainframe are refused at levels 11 to 15, whatever they set in the last book.
 pub(crate) const MAINFRAME_DIALECT_BEFORE_16: &str = "as only the lists of 2.1 and later (HRCDRHCDIR2P) are carried out here: of what the books of \
      levels 11 to 15 say it sets (cyadir of Server Express 2.0 and 2.2 SP1, rhcdirb3 to bc of REUZE Developer 6.0d) only what the grammars read is taken";
@@ -748,7 +752,9 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("hostfd", SettingValue::Bool(b)) => Some(Effect::HostFd(b)),
         ("indd", SettingValue::Bool(false)) => Some(Effect::InDd(None)),
         ("outdd", SettingValue::Bool(false)) => Some(Effect::OutDd(None)),
-        ("display_sign_separate", SettingValue::Bool(b)) => Some(Effect::DisplaySignSeparate(b)),
+        ("display_sign", SettingValue::Text("compat")) => Some(Effect::DisplaySign(DisplaySign::Compat)),
+        ("display_sign", SettingValue::Text("sep")) => Some(Effect::DisplaySign(DisplaySign::Sep)),
+        ("display_sign", SettingValue::Text("rocket")) => Some(Effect::DisplaySign(DisplaySign::Rocket)),
         ("declare_in_local_storage", SettingValue::Bool(b)) => Some(Effect::DeclareInLocalStorage(b)),
         ("default_returning_first", SettingValue::Bool(b)) => Some(Effect::DefaultCalls(Some(b))),
         ("default_returning_first", SettingValue::Text("none")) => Some(Effect::DefaultCalls(None)),
@@ -832,7 +838,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "binary_literals_are_boolean" | "current_date" | "synchronizes_groups" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "de_edit_ignores_picture" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
-            | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
+            | "detects_locks" | "display_at" | "display_sign" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
             | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "mf_alone" | "ms" | "n_is_dbcs"

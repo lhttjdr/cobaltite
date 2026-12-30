@@ -33,7 +33,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -49,7 +49,7 @@ pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBin
 #[allow(unused_imports)]
 pub use reading::{call_convention_of_micro_focus, is_gnucobol, is_micro_focus, names_repository, names_terminal_format, passes_over_rejected_in_cobol_dir};
 #[allow(unused_imports)]
-pub use settings::{CicsUnsupported, CurrentDate, Encoding, Flag, Flags, Line, Overlapping, Place, PrototypeCheck, PrototypeLevel, PrototypeSeverity, Settings, SqlLogin};
+pub use settings::{CicsUnsupported, CurrentDate, DisplaySign, Encoding, Flag, Flags, Line, Overlapping, Place, PrototypeCheck, PrototypeLevel, PrototypeSeverity, Settings, SqlLogin};
 
 #[allow(unused_imports)]
 #[cfg(test)]
@@ -3289,11 +3289,68 @@ mod tests {
                 assert!(!applied(syntax, &format!("DISPSIGN{value}")).1.is_empty(), "{syntax} {value}");
             }
         }
-        for syntax in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-3.0"] {
-            assert_eq!(applied(syntax, "DIALECT\"ENTCOBOL\""), fine(MicroFocus), "{syntax}");
+        for (syntax, shown) in [("MF:VC-2.1", MicroFocusComp3Compat), ("MF:VC-2.3-U2", MicroFocusComp3Compat), ("MF:VC-3.0", MicroFocusAsStored)] {
+            assert_eq!(applied(syntax, "DIALECT\"ENTCOBOL\""), fine(shown), "{syntax}");
             assert_eq!(applied(syntax, "DISPSIGN\"SEP\"").1.len(), 1, "{syntax}");
         }
         assert!(applied("MF:VC-3.0", "DISPSIGN\"SEP\"").1[0].contains("which came with 4.0"));
+        // "ROCKET" came with 11.0 (gwe1742953112886; release notes of 11.0): the sign by the data definition, wherever DIALECT stands.
+        for syntax in ["MF:VC-4.0", "MF:VC-10.0"] {
+            assert!(applied(syntax, "DISPSIGN\"ROCKET\"").1[0].contains("which came with Visual COBOL and Enterprise Developer 11.0"), "{syntax}");
+        }
+        for syntax in ["MF:VC-11.0", "MF:VC-12.0", "MF"] {
+            for (line, shown) in [
+                ("DISPSIGN\"ROCKET\"", MicroFocus),
+                ("DISPSIGN\"ROCKET\" DIALECT\"ENTCOBOL\"", MicroFocus),
+                ("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" DISPSIGN\"ROCKET\"", MicroFocus),
+                ("DIALECT\"ENTCOBOL\" DISPSIGN\"ROCKET\" DISPSIGN\"SEP\"", MicroFocusSep),
+                ("DIALECT\"ENTCOBOL\" DISPSIGN\"ROCKET\" DISPSIGN\"COMPAT\"", MicroFocusCompat),
+            ] {
+                assert_eq!(applied(syntax, line), fine(shown), "{syntax} {line}");
+            }
+        }
+    }
+
+    /// The directives with the name of a compiler of the mainframe, without DIALECT (HRCDRHCDIR76, 4Y, 8N, 8L, 9D, 8Y, 91): COMP-3 with a sign is
+    /// the point UDT078 there (KB 2315), in each release. The NO form takes its own back, DOSVS sets OSVS too, and DIALECT ends them all.
+    #[test]
+    fn directives_of_the_mainframe_and_signs_kb_2315_hrcdrhcdir76_hrcdrhcdir4y_hrcdrhcdir8n() {
+        use crate::run::Shown::*;
+        let shown_with = |syntax: &str, own: crate::run::Shown, line: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            rules.run.shown = Some(own);
+            let mut s = Settings::new(rules.into());
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{syntax} {line}");
+            s.rules.run.shown.unwrap()
+        };
+        for (syntax, dialect) in [("MF:VC-2.2", MicroFocusComp3Compat), ("MF:VC-3.0", MicroFocusAsStored), ("MF:VC-12.0", MicroFocusCompat)] {
+            for word in MAINFRAME_WORDS {
+                assert_eq!(shown_with(syntax, MicroFocus, word), MicroFocusComp3Compat, "{syntax} {word}");
+                assert_eq!(shown_with(syntax, MicroFocus, &format!("{word} NO{word} NOOSVS")), MicroFocus, "{syntax} {word}");
+                assert_eq!(shown_with(syntax, MicroFocus, &format!("{word} DIALECT\"MF\"")), MicroFocus, "{syntax} {word}");
+                // Another value of a rule file stays.
+                assert_eq!(shown_with(syntax, MicroFocusSep, word), MicroFocusSep, "{syntax} {word}");
+                // The dialect counts, and the value from before holds again after it.
+                assert_eq!(shown_with(syntax, MicroFocus, &format!("{word} DIALECT\"ENTCOBOL\"")), dialect, "{syntax} {word}");
+                assert_eq!(shown_with(syntax, MicroFocus, &format!("{word} DIALECT\"ENTCOBOL\" DIALECT\"MF\"")), MicroFocus, "{syntax} {word}");
+            }
+            for (line, shown) in [
+                ("VSC2\"3\"", MicroFocusComp3Compat),
+                ("VSC2\"4\"", MicroFocusComp3Compat),
+                ("COBOL370\"2\"", MicroFocusComp3Compat),
+                ("NOVSC2", MicroFocus),
+                ("VSC2 COBOL370 NOVSC2", MicroFocusComp3Compat),
+                ("DOSVS NODOSVS", MicroFocusComp3Compat),
+                ("DIALECT\"ENTCOBOL\" DIALECT\"MF\" VSC2", MicroFocusComp3Compat),
+            ] {
+                assert_eq!(shown_with(syntax, MicroFocus, line), shown, "{syntax} {line}");
+            }
+        }
+        // Where the value is from: the directive, and it is assumed.
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert_eq!(s.apply(&Line::Set("VSC2".into()), Place::BeforeAll), [""; 0]);
+        let known = &s.rules.known["run.display-numbers"];
+        assert_eq!((known.file.as_str(), known.evidence), ("VSC2", Some(Evidence::Assumed)));
     }
 
     /// What a rule file has for `run.display-numbers` and `run.program-names` holds after a directive which has nothing to do with

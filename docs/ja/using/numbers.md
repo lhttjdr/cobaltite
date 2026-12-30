@@ -520,3 +520,95 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `PIC SZZ9` は句がなくても拒否されます。`-ZZ9` か `+ZZ9` と書いてください。
 - `ISO:1985`：`S` についてのメッセージは [`UDT072`](../unspecified-behaviour.md#登録済みの点) を挙げます。1985 年の規格が、許されるかどうかを述べていないためです。`--unspecified` のどの段階でも受け入れません。
 - RM/COBOL：符号を末尾の `+` にするコンパイルオプション S は、まだサポートしていません。`9(4)+` と書いてください。
+
+<a id="display-signs"></a>
+## DISPLAY が数をどう表示するか（Micro Focus）
+
+**`DISPLAY` と `EXHIBIT` は数字だけを表示し、小数点は表示しません。`S` のある数には必ず符号 `+` か `-` が付きます。** 符号の位置は記述によります。
+
+| 項目 | -12 の表示 | 桁数 |
+| --- | --- | --- |
+| `PIC S9(3)`、`SIGN TRAILING` のあるものも | `012-` | PICTURE の桁数 |
+| `PIC S9(3) SIGN LEADING`、集団項目の句、`NUMERIC SIGN`、指令 `SIGN"LEADING"` によるものも | `-012` | PICTURE の桁数 |
+| `SIGN ... SEPARATE` | 符号が格納されている位置 | PICTURE の桁数 |
+| `PIC S9(3) COMP-3`、`PACKED-DECIMAL` | `-012` | PICTURE の桁数 |
+| `PIC S9(3) COMP` | `-012` | PICTURE の桁数、`NOTRUNC` では 1 桁多い |
+| `PIC S9(3) COMP-5` | `-0012` | PICTURE より 1 桁多い |
+
+`S` のない数に符号は付きません。`COMP-X` は `S` のない `COMP-5` と同じ表示です。PICTURE より 1 桁多く、`PIC X` は 3 桁、`PIC X(2)` は 5 桁、`PIC X(4)` は 10 桁です。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-ZONED PIC S9(3) VALUE -12.
+       01 N-FRONT PIC S9(3) SIGN LEADING VALUE -12.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-BYTE PIC X COMP-X VALUE 12.
+       PROCEDURE DIVISION.
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "FRONT " N-FRONT
+           DISPLAY "PACKED " N-PACKED
+           DISPLAY "BYTE " N-BYTE
+           GOBACK.
+```
+
+表示は次のとおりです。
+
+```text
+ZONED 012-
+FRONT -012
+PACKED -012
+BYTE 012
+```
+
+- `COMP-3` の符号が前に付くことを述べるページはありません。Micro Focus の三つのコンパイラの実行結果がそうなっています（[証拠](../../evidence/micro-focus.md#mf-display-signs)）。そのため `run`、`compile`、`java` は、仮定にすぎない規則の中に `run.display-numbers` を挙げます。確かな形が必要なら、数を編集項目に転記してください。
+- `S` のある `COMP-X` は、ページが許していないので拒否します（HRLHLHCLANU943）。`S` を取るか、`COMP-5` と書いてください。
+- IBM メインフレームの方言では、4.0 から符号が違います：[`DISPSIGN`](directives.md#メインフレーム方言)。
+
+### メインフレームの指令と COMP-3
+
+**`DIALECT` なしで `VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS`、`OS390` のどれかを使うとき、また 4.0 より前にメインフレームの `DIALECT` を使うとき、符号付きの `COMP-3` の `DISPLAY` は実行の前に拒否されます**（[`UDT078`](../unspecified-behaviour.md#登録済みの点)）。上のプログラムに `$SET VSC2` を付けると、次のメッセージが出ます。
+
+```text
+not supported: DISPLAY of N-PACKED, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+```
+
+数を `USAGE DISPLAY` の項目か編集項目に転記してください。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-ZONED PIC S9(3).
+       01 N-EDITED PIC -(3)9.
+       PROCEDURE DIVISION.
+           MOVE N-PACKED TO N-ZONED N-EDITED
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "EDITED " N-EDITED
+           GOBACK.
+```
+
+```text
+ZONED 012-
+EDITED  -12
+```
+
+- 指令が要らなければ取るか、その後に `NOVSC2` と書いてください。
+- `--unspecified UDT078=unguaranteed` は、4.0 の `DISPSIGN"COMPAT"` と同じ符号を警告とともに表示します。-12 は `01K`、12 は `012` です。`SIGN"EBCDIC"` が必要です。メインフレームの方言はこれを設定しますが、`VSC2` は設定しません。
+
+### 3.0 とメインフレームの方言
+
+**3.0（`--dialect MF:VC-3.0 --rules MF`）で `"ENTCOBOL"` のような `DIALECT` を使うと、`USAGE DISPLAY` の数を格納されている文字のまま表示します。** 3.0 のリリースノートのとおりです。
+
+| プログラム | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| `PIC S9(3)` の -12 | `012-` | `01K` |
+| 同じく `CHARSET"ASCII"` で | `012-` | `01r` |
+| `PIC S9(3)` の 12 | `012+` | `01B` |
+| 2.1 から 2.3 Update 2 | `012-` | `012-` |
+
+独立した符号が必要なら `SIGN TRAILING SEPARATE` と書くか（項目は 1 バイト長くなります）、`PIC -(3)9` のような編集項目に転記してください。

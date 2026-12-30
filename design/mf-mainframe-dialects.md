@@ -23,7 +23,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 - `Settings::links_untold`: `STICKY-LINKAGE` came without a value. Any form with a value, or `NO`, ends it.
 - `Settings::display_sign`: the value of `DISPSIGN`, `Compat` at the start, `Sep` or `Rocket`. It is kept without a mainframe dialect too, and counts when one comes later.
 - `Settings::preserve_case_given`: whether the program or the user gave `PRESERVECASE` or its `NO`. If not, the dialect decides.
-- The rule `run.display-numbers`: `micro-focus`, `micro-focus-compat` or `micro-focus-sep`. Each part which shows numbers reads this rule, not the dialect.
+- The rule `run.display-numbers`: `micro-focus`, `micro-focus-compat` or `micro-focus-sep`, and two more before `DISPSIGN` came ([mf-display-numbers.md](mf-display-numbers.md)). Each part which shows numbers reads this rule, not the dialect.
 
 ## Steps
 

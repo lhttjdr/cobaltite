@@ -512,15 +512,17 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 | --- | --- |
 | `"COMPAT"`、省略値 | IBM の `DISPSIGN(COMPAT)` と同じく、メインフレームと同じ符号です。最後の数字に入り、`PIC S9(3)` の -12 は `01K` です。`cobaltite java` は `CHARSET"EBCDIC"` も `SIGN"EBCDIC"` も変換しないので、これを拒否します。`SEPARATE` の符号は表示します。 |
 | `"SEP"` | 前に付く符号です：`-012`、`+012`。`cobaltite java` は符号付きの数を拒否します。 |
+| `"ROCKET"`、11.0 から（gwe1742953112886） | このような方言がないときと同じく、データ定義による符号です。`012-`、`SIGN LEADING`、`COMP-3`、2 進項目では `-012` です。 |
 
 - `COMP` は PICTURE より 1 桁多く表示します。これらの方言が `NOTRUNC` を設定するためです。
 - 方針のどのレベルでも拒否するもの：`SIGN"ASCII"` での符号付きの数の `"COMPAT"`（`UDI076`）。そのバイトはメインフレームの文字と違います。先に `USAGE DISPLAY` に変換される `COMP`、`COMP-3`、`COMP-5` も同じです（HRLHLHPDF80D）。独立した符号は除きます。`SIGN TRAILING SEPARATE` の `"SEP"`（`UDI077`）。ページは符号を常に前とし、Cumulative Changes（28 ページ）はデータ定義によるとしています。
-- 4.0 より前と、このような方言がないときは、符号は独立した文字です（HRLHLHPDF80D）。
-- `DISPSIGN` のほかの値は拒否します。
+- 3.0 より前と、このような方言がないときは、符号は独立した文字です（HRLHLHPDF80D）。3.0 では、このような方言のとき、`USAGE DISPLAY` の数字に含まれる符号を格納されているまま表示し（Visual COBOL 3.0 のリリースノート、2879364）、2 進項目の符号は独立しています。
+- 符号付きの `COMP-3` は、4.0 より前のこのような方言と、`DIALECT` なしの `VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS`、`OS390` では、実行の前に拒否します（[`UDT078`](../../unspecified-behaviour.md#登録済みの点)）。ベンダーの KB 2315 はそこで符号を表示しないとし、マニュアルは独立した符号としているためです。[対処](../../using/numbers.md#メインフレームの指令と-comp-3)。
+- `DISPSIGN` のほかの値は拒否します。`"ROCKET"` も 11.0 より前では拒否します。
 
 レベル 11 から 15 では、メインフレームの方言をすべて拒否します。ここで実現しているのは 2.1 以降の一覧だけだからです。
 
-テスト：cobaltite-interp の `micro_focus_dialects.rs` の `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95`、`dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`、cobaltite-java の `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`、コンパイルしたプログラム `entcobol-mf`、`entcobol-sep-mf`、`compile.rs` の `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`。
+テスト：cobaltite-interp の `micro_focus_dialects.rs` の `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95`、`dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`、cobaltite-java の `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`、コンパイルしたプログラム `entcobol-mf`、`entcobol-sep-mf`、`compile.rs` の `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`、`directive_cases.txt` のプログラム `mdn-040` から `mdn-069`。
 
 ## INDD のファイルからの ACCEPT
 

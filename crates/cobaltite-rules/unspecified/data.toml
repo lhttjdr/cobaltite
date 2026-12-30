@@ -349,6 +349,18 @@ values = ["takes-the-outer-one"]
 value = "takes-the-outer-one"
 why = "at the place of the use only the constant of the program around is described (HRLHLHCLANU014F005)"
 
+[UDT078]
+name = "unspecified.data.display-comp-3-sign-mainframe-mf"
+class = "unknown"
+scope = "MF"
+what = "what DISPLAY shows of a COMP-3 item with a sign where a directive or dialect of the IBM mainframe is on (VSC2, OSVS, DOSVS, COBOL370, ENTCOBOL, MVS, OS390) and DISPSIGN does not tell the sign"
+searched = "docs/evidence/micro-focus.md#mf-display-signs: KB 2315 of community.rocketsoftware.com (February 2013), where with mainframe dialect directives (VSC2) the sign is no longer displayed; HRLHLHPDF80D (DISPLAY) of 2.1 to 3.0, which has a separate sign; HRCDRHCDIR76, HRCDRHCDIR4Y, HRCDRHCDIR8N, HRCDRHCDIR8L, HRCDRHCDIR9D, HRCDRHCDIR8Y and HRCDRHCDIR91 (the directives), which do not name DISPLAY; GUID-D16C5A95 (DISPSIGN) from 4.0 on, for dialects only"
+values = ["as-compat"]
+
+[UDT078.unguaranteed]
+value = "as-compat"
+why = "the sign is in the last digit, as DISPSIGN\"COMPAT\" of 4.0 has it (GUID-D16C5A95): a letter below zero, nothing else"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"
 UDT063 = "the control literal c\"\", without a character: one space, by the messages for an alphanumeric literal without a character (1010, COBCH1178), which is carried out"

@@ -13,6 +13,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
+- 仮定にすぎない規則は、`compile` と同じく変換のときにエラー出力に示し、Java のコードには書きません。
 - ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）、`CobolMarkup.java`（JSON と XML）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です。
 
 ## 何がどこから来るか

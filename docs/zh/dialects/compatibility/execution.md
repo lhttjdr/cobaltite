@@ -1298,7 +1298,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
 | `STRING`、`UNSTRING`、`INSPECT` | ✔ 对 IBM、ISO 1985 和 Micro Focus，`STRING` 和 `UNSTRING` 在开始时只计算一次下标、引用修改、长度和函数；对 GnuCOBOL 与 cobc 3.2 相同；`INSPECT TALLYING` 也是如此，RM/COBOL 与 IBM 相同（[指南](../../using/string-subscripts.md)）。`INSPECT TALLYING` 的数据项可以是函数。带 `TRAILING` 的 `INSPECT`：Micro Focus 从级别 16 起（HRLHLHPDF90C，格式 5）和 GnuCOBOL；不包括 RM/COBOL 12 的，其 `BEFORE` 和 `AFTER` 从末尾算起；对 Micro Focus，不接受其手册禁止的写法：`STRING` 送入集团项、对文本来说太小的 `POINTER`、没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`；对 IBM、ISO 1985 和 RM/COBOL，不接受其页面禁止的写法，对 ISO 1985 和 RM/COBOL，`STRING` 的接收项和 `UNSTRING` 的发送项不能是数据项的一部分（[应该修改什么](../../using/strings-functions.md)）。对函数使用 `UNSTRING`：Micro Focus、IBM、ISO 1985 和 GnuCOBOL；送入任何 `USAGE` 的数：Micro Focus 和 GnuCOBOL。对 Micro Focus 和 IBM，默认拒绝共用存储的操作数，因为其手册称结果未定义（`URR061`，HRLHLHDPF60RU031，也包括 `MOVE`、算术、`INITIALIZE`、`INTO` 和 `FROM`；[哪些继续运行](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
-| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X`；从 4.0 起，使用[大型机方言](option-effects.md#可以运行的大型机方言)时也可以是带符号的 `COMP-3` 和 `SIGN LEADING` |
+| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-X`；使用[大型机的指令，或 4.0 之前使用其方言](../../using/numbers.md#使用大型机指令时的-comp-3)时，也不能是带符号的 `COMP-3`（`UDT078`） |
 | `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
 | 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
 | Micro Focus 的 `ENTRY` | ◐ 在最外层程序中，并且在程序本身被调用之后，也可以带 `USING`；不支持与首部不同的调用约定，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |

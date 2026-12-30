@@ -513,6 +513,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `arithmetic = "os-vs"`：OS/VS COBOL 的中间结果（GC26-3857-3 的附录 D），用于 Micro Focus 的 `ARITHMETIC"OSVS"`；参见 [compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。与之配合时 `max-digits` 应为 18。
 - `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
 - `display-numbers = "micro-focus-compat"` 和 `"micro-focus-sep"`：同 `"micro-focus"`，但符号在最后一位数字里或在前面，用于 Micro Focus 在 IBM 大型机方言下的 `DISPSIGN"COMPAT"` 和 `"SEP"`（GUID-D16C5A95）。
+- `display-numbers = "micro-focus-comp-3-compat"` 和 `"micro-focus-as-stored"`：同 `"micro-focus"`，用于没有 `DISPSIGN` 的 IBM 大型机指令和方言。两者下带符号的 `COMP-3` 都是登记的点 [`UDT078`](../unspecified-behaviour.md#已登记的点)；第二个用于 3.0 版，`USAGE DISPLAY` 中包含在数字里的符号按存储的字符显示（Visual COBOL 3.0 的发行说明，2879364）。
 - `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
 - `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
 
@@ -540,7 +541,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 查遍这里的所有手册之后，Micro Focus 仍然未知的是：
 
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
-- `DISPLAY` 把 `COMP-3`、非分离的 `SIGN LEADING` 和 `COMP-X` 的符号放在哪里：只说明它们得到一个分离的符号（HRLHLHPDF80D，所有较旧的书中也是同一规则）。
+- `DISPLAY` 对带符号的 `COMP"UNPACKED"` 的 `COMP` 和 `COMP2"DECIMAL"` 的 `COMP-2` 显示什么：只说明它们得到一个分离的符号（HRLHLHPDF80D）。
 - `COMP-1` 和 `COMP-2` 如何参与 40 位的运算，包括非整数的指数，以及 `SQRT` 等函数的精度。它们是 6 至 7 位和 15 至 16 位的 IEEE 数（Object COBOL 4.1 的 Programmer's Guide 1.4，以及 HP MPE/iX 的 User Guide），指数只有 2 位（Server Express 2.0 的 Programmer's Guide 1.3），浮点运算的结果总是舍入（Net Express 4.0 的 lrpdf6），但没有说明运算以什么精度进行。这是登记的点 `UAR001`，对接收项只在[有差别时](../unspecified-behaviour.md)才涉及：`--unspecified UAR001=unguaranteed` 采用 40 位寄存器，项目以其精确值进入，浮点接收项舍入到最近的数（[证据](../evidence/micro-focus.md#mf-floating-items)）。
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
@@ -683,13 +684,13 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 其他方言为 `"error"`，两者都给出 35；`NOOPTIONAL-FILE` 也是（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。
   - 没有小数点。
-  - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。
-  - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。
+  - 二进制数和 `COMP-3` 如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`，带 `SIGN LEADING` 时在前面（gwe1742953112886）。[谁受影响、应该怎么做](../using/numbers.md#display-signs)。
+  - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。`COMP-X` 的显示与不带符号的 `COMP-5` 相同（HRLHLHCLANU943）。
   - `COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
   - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。该项转记到字符项或与字符比较时，也按同样的位数，更高的位会丢失：`X(5) COMP-X` 的 1099511627775 转记到 `PIC X(13)` 得到 `099511627775 `（[证据](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE 为数字时没有页面说明：`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` 下的 `COMP`，或通过组项填入字节的 `COMP`，其值的位数多于 PICTURE 时，在该语句处拒绝（[UAR013](../unspecified-behaviour.md#已登记的点)，[应该怎么做](../using/numbers.md)）。该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。8 字节在 3.0 及以前为 18 位；从 4.0 起 HRLHLHPDF40Q 同时列出 18 和 19，因此把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项或与字符比较，会在运行之前拒绝（[UAR021](../unspecified-behaviour.md#已登记的点)）。
 - [MF] `MOVE` 或算术语句把负数截成零时，符号仍然保留（HRLHLHDPF60RS005）：`-0.04` 在 `PIC S9` 中为 `0-`，在 `PIC ---9` 中为 `  -0`。带符号的 `DISPLAY`、`NATIONAL` 和 `COMP-3` 项以及显示符号的编辑项保留它，二进制项不保留。受影响的程序见[使用说明](../using/numbers.md#带负号的零)。
 
-手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
+手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。`COMP-3` 的符号在前面，依据的是打印出的运行结果（[证据](../../evidence/micro-focus.md#mf-display-signs)），所以该规则会作为假定的规则列出。对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 
 ```toml
 format = 1
@@ -740,7 +741,7 @@ byte-order = "big-endian"
 - `COMP`、`BINARY` 和 `COMP-X` 在任何规则下都是高位字节在前（"In COBOL, the highest order byte is always first"，Sun 版 COBOL 3.2 的 `changes.1`）。
 - `platform = "unix"` 给出 UNIX 的副本扩展名和名字，区分大小写；`LINE SEQUENTIAL` 文件的行以 x"0A" 结束（BKFHFHORGSS005）；并读取 `$COBDIR/etc/cobopt` 和 `COBOPT` 的 `-C` 选项（GUID-BC811861）。无论 Cobaltite 在哪台机器上运行都是如此。
 - 有了这个文件，`run.byte-order` 不再被报告为仅是假定。
-- `DISPLAY` 显示 `COMP-5` 与默认规则下相同，尽管这时它的字节与 `COMP-X` 相同；`COMP-X` 的 `DISPLAY` 仍被拒绝（`run.display-numbers`）。
+- `DISPLAY` 显示 `COMP-5` 与默认规则下相同，尽管这时它的字节与 `COMP-X` 相同；不带符号的 `COMP-X` 的显示也相同。
 - 测试：`crates/cobaltite-interp/tests/micro_focus_solaris.rs`；编译后的程序用 `apps/cobaltite-cli/tests/inline` 中的 `mf-solaris` 与 `cobaltite run` 对照。
 - 按 `platform` 决定的行尾和 `COBOPT` 的测试：`crates/cobaltite-interp/tests/micro_focus.rs` 和 `crates/cobaltite-java/tests/micro_focus.rs` 中的 `line_ends_by_the_platform_bkfhfhorgss005` 与 `lines_without_platform_refused_bkfhfhorgss005`；`apps/cobaltite-cli/tests/compile/line-ends-{windows,unix,unset}-mf.cbl`；`crates/cobaltite-rules/src/directives.rs` 中的 `cobopt_and_cobopt_of_the_system`；以及 `crates/cobaltite-project/tests/platform_cache.rs`。
 

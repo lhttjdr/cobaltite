@@ -33,7 +33,7 @@
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
-- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
+- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか、また `DISPLAY` が数をどう表示するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
 - [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。

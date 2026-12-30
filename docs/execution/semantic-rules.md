@@ -654,6 +654,7 @@ in a file:
 - `arithmetic = "os-vs"`: the intermediate results of OS/VS COBOL (Appendix D of GC26-3857-3), for `ARITHMETIC"OSVS"` of Micro Focus; see [compatibility.md](../dialects/compatibility/options.md#options-in-the-source). `max-digits` should be 18 with it.
 - `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
 - `display-numbers = "micro-focus-compat"` and `"micro-focus-sep"`: as `"micro-focus"`, with the sign in the last digit or in front, for `DISPSIGN"COMPAT"` and `"SEP"` of Micro Focus with a dialect of the IBM mainframe (GUID-D16C5A95).
+- `display-numbers = "micro-focus-comp-3-compat"` and `"micro-focus-as-stored"`: as `"micro-focus"`, for the directives and dialects of the IBM mainframe without `DISPSIGN`. `COMP-3` with a sign is the point [`UDT078`](../unspecified-behaviour.md#registered-points) with both; with the second, for release 3.0, `USAGE DISPLAY` has an included sign as it is stored (release notes of Visual COBOL 3.0, 2879364).
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
@@ -693,8 +694,8 @@ What is still not known for Micro Focus, after all the manuals here were searche
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
-- Where `DISPLAY` puts the sign of `COMP-3`, of `SIGN LEADING` which is not separate, and of `COMP-X`: only that they
-  get a separate sign (HRLHLHPDF80D, and the same rule in all the older books).
+- What `DISPLAY` shows of `COMP` with `COMP"UNPACKED"` and of `COMP-2` with `COMP2"DECIMAL"`, both with a sign: only that they
+  get a separate sign (HRLHLHPDF80D).
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
   precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
@@ -933,10 +934,10 @@ These rules have values which are only for Micro Focus:
     Enterprise Developer 2.3 Update 1).
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.
   - There is no decimal point.
-  - Binary numbers have a sign in front if they can have one, also a `+`, and those of USAGE
-    `DISPLAY` have it at the end: `12345-`.
+  - Binary numbers and `COMP-3` have a sign in front if they can have one, also a `+`, and those of USAGE
+    `DISPLAY` have it at the end: `12345-`, or in front with `SIGN LEADING` (gwe1742953112886). [Who is affected and what to do](../using/numbers.md#display-signs).
   - `COMP` has the digits of its picture, and `COMP-5` one more: 512 in a `PIC S9(9)` is
-    `+000000512` or `+0000000512`.
+    `+000000512` or `+0000000512`. `COMP-X` is shown as `COMP-5` without a sign (HRLHLHCLANU943).
   - `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
   - `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same
     as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
@@ -955,8 +956,8 @@ These rules have values which are only for Micro Focus:
   edited items which show signs keep it, binary ones do not. Who is affected: [the user guide](../using/numbers.md#zero-with-a-minus-sign).
 
 The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
-says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
-with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
+says where. That the sign of `COMP-3` is in front rests on printed runs ([evidence](../evidence/micro-focus.md#mf-display-signs)), so the rule is told as assumed. Programs
+with a `DISPLAY` of a literal such as `-1.5` are refused. To execute them too, say what is to be shown:
 
 ```toml
 format = 1
@@ -1028,7 +1029,7 @@ Give it with `--rules mf-solaris.toml`, or `rules = ["mf-solaris.toml"]` under `
   `LINE SEQUENTIAL` files that end with x"0A" (BKFHFHORGSS005); and the options `-C` of
   `$COBDIR/etc/cobopt` and `COBOPT` (GUID-BC811861). This holds on any machine that runs Cobaltite.
 - With the file, `run.byte-order` is no longer reported as only assumed.
-- `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, whose `DISPLAY` stays refused (`run.display-numbers`).
+- `DISPLAY` shows `COMP-5` as with the default rules, though its bytes are then those of `COMP-X`, which without a sign is shown in the same way.
 - Tests: `crates/cobaltite-interp/tests/micro_focus_solaris.rs`; compiled programs are checked against `cobaltite run` with `mf-solaris` in `apps/cobaltite-cli/tests/inline`.
 - Tests of the line ends and of `COBOPT` by `platform`: `line_ends_by_the_platform_bkfhfhorgss005` and
   `lines_without_platform_refused_bkfhfhorgss005` in `crates/cobaltite-interp/tests/micro_focus.rs` and

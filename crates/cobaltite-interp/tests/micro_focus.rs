@@ -475,9 +475,9 @@ fn unknown_rules() {
     let data = "01 N PIC 9(5)V99 VALUE 13.5.\n01 P PIC 9(4) COMP-3 VALUE 7.\n01 S PIC S9(3) SIGN LEADING VALUE 1.\n\
                 01 Q PIC S9(3) COMP-3 VALUE 1.\n01 X PIC 9(4) COMP-X VALUE 1.\n01 E PIC -9(3).9 VALUE '-001.5'.";
     check(data, "DISPLAY N '/' P '/' E '/' 12.", "0001350/0007/-001.5/12\n");
-    for name in ["S", "Q", "X"] {
-        refused(data, &format!("DISPLAY {name}."), &format!("not supported: DISPLAY of {name}"));
-    }
+    // SIGN LEADING has it in front (gwe1742953112886), COMP-3 too (printed runs, docs/evidence/micro-focus.md#mf-display-signs), and COMP-X is
+    // shown as COMP-5 without a sign (HRLHLHCLANU943).
+    check(data, "DISPLAY S '/' Q '/' X.", "+001/+001/00001\n");
     refused(data, "DISPLAY -1.5.", "DISPLAY of a literal");
     // The DISPLAY does not have this phrase.
     check(data, "CALL 'NONE' ON EXCEPTION DISPLAY 'NO' NOT ON EXCEPTION DISPLAY 'YES' END-CALL.", "NO\n");
@@ -1265,7 +1265,7 @@ fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
     check(data, "MOVE 258 TO A B C IF AX(15:2) = X'0102' AND BX(1:2) = X'0201' AND CX(8:2) = X'0102' DISPLAY 'ORDER' END-IF.", "ORDER\n");
     // DISPLAY has one digit more than the PICTURE for COMP-5, and for X(9) than the 21 digits which it is the same as.
     check(data, "MOVE 258 TO B DISPLAY B DISPLAY F DISPLAY G.", "000000000000000000258\n-099999999999999999999999999999999999999\n4722366482869645213695\n");
-    refused(data, "DISPLAY A.", "it is not known what is shown of COMP-X");
+    check(data, "MOVE 258 TO A DISPLAY A.", "000000000000000000000000000000000000258\n");
     // The bytes and the 9s.
     check(data, "MOVE 99999999999999999999 TO B ADD 1 TO B MOVE B TO N DISPLAY N.", "00000000000000000100000000000000000000\n");
     check(data, "MOVE 99999999999999999999 TO B ADD 1 TO B ON SIZE ERROR DISPLAY 'SE' END-ADD MOVE B TO N DISPLAY N.", "SE\n00000000000000000099999999999999999999\n");

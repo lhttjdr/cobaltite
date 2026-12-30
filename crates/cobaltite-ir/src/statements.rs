@@ -1753,7 +1753,7 @@ impl Lowerer<'_> {
                 return Err(self.unknown_rule("run.display-numbers", &why, node));
             }
         }
-        // [MF] HRLHLHPDF80D converts it "to USAGE DISPLAY with separate sign", and no page tells where the sign goes.
+        // [MF] HRLHLHPDF80D converts it "to USAGE DISPLAY with separate sign", and nothing tells the form of COMP"UNPACKED".
         if self.rules.shown.follows_micro_focus() && matches!(&*place.kind, Kind::Number(n) if n.signed && n.signs == Signs::Unpacked) {
             let what = format!("not supported: DISPLAY of {}, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign (the rule run.display-numbers)", place.name);
             return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDT049", &self.program.settings.rules.unspecified), &what));
@@ -1768,10 +1768,26 @@ impl Lowerer<'_> {
                 _ => Some(self.signs(Repr::Zoned(SignPlace::Last))),
             };
             let unspecified = &self.program.settings.rules.unspecified;
-            if self.rules.shown == Shown::MicroFocusCompat && n.signed && signs.is_some_and(|s| !s.in_positive_digits()) {
+            // [MF] With a directive or dialect of the mainframe and no DISPSIGN, KB 2315 of the vendor speaks against the page.
+            let is_packed_compat = self.rules.shown.has_comp_3_as_compat() && n.signed && n.repr == Repr::Packed;
+            if is_packed_compat {
                 let what = format!(
-                    "not supported: DISPLAY of {} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), \
-                     and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN\"EBCDIC\" or DISPSIGN\"SEP\" it is known",
+                    "not supported: DISPLAY of {}, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign \
+                     is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an \
+                     edited one and show that",
+                    place.name
+                );
+                self.decide("UDT078", &what).map(|_| ()).or_else(|text| error(node, text))?;
+            }
+            let is_compat = is_packed_compat || self.rules.shown == Shown::MicroFocusCompat;
+            if is_compat && n.signed && signs.is_some_and(|s| !s.in_positive_digits()) {
+                let (by, remedy) = match is_packed_compat {
+                    true => (" as with DISPSIGN\"COMPAT\", which UDT078 takes,", "SIGN\"EBCDIC\""),
+                    false => (" with DISPSIGN\"COMPAT\"", "SIGN\"EBCDIC\" or DISPSIGN\"SEP\""),
+                };
+                let what = format!(
+                    "not supported: DISPLAY of {}{by} and SIGN\"ASCII\": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), \
+                     and the page does not tell whether as the byte which it is here or as the letter which it is there; with {remedy} it is known",
                     place.name
                 );
                 return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI076", unspecified), &what));
@@ -1786,14 +1802,18 @@ impl Lowerer<'_> {
             }
         }
         let unknown = match &*place.kind {
-            Kind::Number(n) if by_dispsign && matches!(n.repr, Repr::Packed | Repr::Decimal | Repr::Zoned(_)) => None,
             Kind::Number(n) => match n.repr {
-                Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
-                Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
-                Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
-                // With the highest byte first (run.byte-order big-endian, as on SPARC) COMP-5 has the
-                // bytes of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5.
-                Repr::Wrapped { is_little: false } if !self.is_comp_5(place) => Some("COMP-X"),
+                Repr::Decimal if !by_dispsign => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
+                // [MF] The sign and the order of the bytes are "the only differences between" COMP-X and COMP-5 (bhx1742953021833,
+                // HRLHLHCLANU943), so without a sign it is shown as COMP-5. With the highest byte first (run.byte-order big-endian, as
+                // on SPARC) COMP-5 has the bytes of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5.
+                Repr::Wrapped { is_little: false } if self.rules.shown.follows_micro_focus() && n.signed && !self.is_comp_5(place) => {
+                    return error(node, format!(
+                        "not supported: DISPLAY of {}, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its \
+                         picture, or describe it as COMP-5",
+                        place.name
+                    ));
+                }
                 Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,
             },
