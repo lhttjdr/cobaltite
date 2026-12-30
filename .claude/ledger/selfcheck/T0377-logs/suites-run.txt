@@ -606,3 +606,8 @@ running 7 tests
 test selection::selection_of_cases ... ok
 test the_guide_on_move_measured ... ok
 test table_and_cases ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test address_cases ... ok
+test name_letters_cases ... ok

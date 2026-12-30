@@ -935,3 +935,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:39	T1125	return	design	design-reviewer	Round 2 (977fceced). (1) UNSTRING ... POINTER K TALLYING IN TN(K), GnuCOBOL: POINTER is stored before TN(K) is found and is no mover in the table, so unknown bytes are still used without a word (UPT); cobc takes the old K (UP), run and Java the new one; missed before. (2) 'loud, never a wrong result' for statements which keep the look is false: EXEC CICS RECEIVE LENGTH(L(TN(K) + 1)) goes on (CX), told nowhere; matrix cells CICS/DLI and CALL (MQI, OpenTP1). (3) CHK-126: reason wrong for Micro Focus, the subscripts are held (objects.rs:353, GIV-102). Six points of round 1 answered but for (1)	
 2026-12-30 14:45	T1221	pass	study	a9b6a2b0450c9b59f	tried on raw JaCoCo lines, T1221-matrix.tsv	
 2026-12-30 14:45	T1221	submit	design	a9b6a2b0450c9b59f	35cfc9c2f in t1221-jacoco	
+2026-12-30 14:45	T1125	submit	design	internal-designer	4669ba7e7, cut by review 2	
+2026-12-30 14:45	T1211	pass	design	rules-reviewer	84a30568e: guide en zh ja, design, COV-019 and test read; the rule agrees with 18 statements tried in both orders	
+2026-12-30 14:45	T1211	submit	code	a9b6a2b0450c9b59f	small: 84a30568e	
+2026-12-30 14:45	T1211	pass	code	rules-reviewer	c486444a7, 99e678d3c, d45418477 read whole in round 1, 84a30568e now; nothing to change	
