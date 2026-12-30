@@ -564,3 +564,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A new way to find a program "asked last": each caller of `can_find` asks for a name which something earlier answers; and nothing may look at the arguments before it is asked. (T1223, 2026-12-30)
 - A catch-all arm goes and what nobody listed becomes "unknown": which forms had a RIGHT answer by it? Try the common ones; "no program of the tests has it" is no proof. (T1187, 2026-12-30)
 - "The statement reads before it changes": also SEARCH VARYING and PERFORM VARYING, whose conditions are read again after the change. (T1187, 2026-12-30)
+- 2026-12-30 T1193, reader: a word of the grammar cut from a name: try the name with a digit, with `_` and over a continuation line, not only the one which was found.
+- 2026-12-30 T1195, reader: "no page found by name": the title of the page can have more words than the name ("COLLECTION compiler directive"), and other editions have the page; compare the whole table with the pages by a script.
+- 2026-12-30 T1190, refusal: the remedy "MOVE it to a JUSTIFIED item": two items of one length move the blanks too; run the remedy and look at the bytes.
