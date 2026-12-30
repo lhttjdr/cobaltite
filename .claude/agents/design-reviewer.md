@@ -24,3 +24,4 @@ Before a design or code of a task begins you may be asked for its review points:
 ## The table of combinations
 
 - Begin with `selfcheck/T####-matrix.tsv`: is a dimension missing (what, where to, size or state, dialect, level, version, way)? Then go through ALL its cells in the first round and name every wrong or empty one; a point found in a later round that was there before is marked "missed before".
+- Then take the rule as it is written and apply it to the rows one by one, at least to each row with another dialect, setting or order: does the rule give what the row expects in the code as it is? Two designs which had passed were refuted by their own rows when the code began (T1187 DFL-997, T1226 FILES-1278). The log of this trial (a model, a rule file, changed Java) is asked for from the author; without it the design comes back.
