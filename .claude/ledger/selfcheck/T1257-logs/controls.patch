@@ -34,12 +34,12 @@
          let default_byte = self.ir.rules.first_value.byte(|b| b);
 -        let keeps_default = record_of_data && !is_reached && default_byte.is_some();
 -        let valued: Vec<std::ops::Range<usize>> = if keeps_default {
-+        let keeps_default = !mutated("4") && record_of_data && !is_reached && default_byte.is_some();
++        let keeps_default = !mutated("4") && record_of_data && (mutated("17") || !is_reached) && default_byte.is_some();
 +        let valued: Vec<std::ops::Range<usize>> = if keeps_default && !mutated("15") {
              let first_root = first_of(self.program, record);
              (0..self.program.items.len())
--                .filter(|&i| self.program.items[i].value.is_some() && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
-+                .filter(|&i| self.program.items[i].value.is_some() && (mutated("16") || first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root))
+-                .filter(|&i| crate::assigned::has_value_everywhere(&self.program.items[i]) && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
++                .filter(|&i| crate::assigned::has_value_everywhere(&self.program.items[i]) && (mutated("16") || first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root))
                  .map(|i| self.all_occurrences(i, 0))
                  .collect()
          } else {
@@ -52,7 +52,7 @@
                  // Not expected: the lowering reserves the storage as long as the longest description, and that of a record
                  // area as long as the clause (cobaltite-ir lower.rs, `storage`, `longest_by_clause`, capped at MAX_MEMORY).
                  // An invariant, so no test reaches the error; it keeps a broken invariant from giving spaces.
-@@ -870,6 +875,7 @@
+@@ -870,12 +875,19 @@
                  };
                  bytes[end..].copy_from_slice(there);
                  if let Some(byte) = default_byte.filter(|_| keeps_default) {
@@ -60,6 +60,18 @@
                      for (at, b) in bytes.iter_mut().enumerate().skip(end) {
                          if !valued.iter().any(|r| r.contains(&at)) {
                              *b = byte;
+                         }
+                     }
+                 }
++            } else if end < size && start.is_none() && mutated("18") {
++                if let Some(byte) = default_byte.filter(|_| keeps_default) {
++                    for b in bytes.iter_mut().skip(end) {
++                        *b = byte;
++                    }
++                }
+             }
+             all.push(characters(&bytes));
+         }
 --- a/crates/cobaltite-java/src/assigned.rs
 +++ b/crates/cobaltite-java/src/assigned.rs
 @@ -120,9 +120,9 @@

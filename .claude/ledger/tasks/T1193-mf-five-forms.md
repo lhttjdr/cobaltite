@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 90
-updated: 2026-12-31 00:11
+updated: 2026-12-31 02:51
 ---
 
 ## Brief
@@ -45,6 +45,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 23:50 parser-engineer: first precheck: commit, text, check, clippy ok; rules FAILED: dialect_questions asks mf_level in forbidden.rs (make it a rule). Added Rules::mf_constant_is_reserved in cobaltite-rules/src/lib.rs (surroundings MF and level >= 21, fac1742952204520) and forbidden.rs uses it; local check of rules and semantics no warning, cobaltite-rules tests green. Amended commit 009788990; precheck run again (base fb16ea9b9).
 - 2026-12-31 00:11 parser-engineer: precheck 009788990 vs fb16ea9b9 (975 s, selfcheck/T1193-logs/precheck.log): commit, text, check, clippy, rules ok (rules 46/46). results FAILED only on the 331 base-trial results (same base fault as T1191, none of T1193). tests FAILED only on base reds: graph passwords (T1192), interp sql 4 (T0739/T1212 x3, T1192 dynamic), ir when, java names runtime list; all own tests pass: data_cases+graph+program_address 174 passed 1 base failed, core quoted_words 85/85, description 109/109, interp sql 500 passed 4 base failed, parser dialects/openesql 207/207, rules lib 178/178, semantics 64/64. Submitting code at the gate.
 - 2026-12-31 00:12 parser-engineer: precheck log named selfcheck/T1193-logs/precheck-base-reds.log (base reds only), unit.log = runD green; `gate.py submit T1193 code grammar-engineer ...` accepted (T1193 code=submitted). Base comparison worktree koopa-rs-t1193-base and its corpus removed; pool folder t1193-base cleaned; t1193-code pool folder kept for the unit loop. State review.
+
+- 2026-12-31 02:51 parser-engineer: code review return (rules-reviewer, 01:54) addressed in 77e8ec005 on t1193-code: (1) SQL.kg CALL parenthesized alternative gets (%at (callInto | eof)) as EXECSP; call_of allows a closing parenthesis followed by comma or arithmetic operator; design/opentp1-openesql.md, OES-097, new OES-107 and OES-108, parser/interp/description tests; (2) docs/using/program-names.md en/zh/ja no longer list EVALUATE P WHEN; (3) tree counts 164,420 base (164,406 files + 14 told) / 164,406 code, xml-check.log regenerated in runH.log; task log line 40 corrected; (4) commit carries Changed-results lines for DAT-542, PGA-052, PGA-134; T1193-guide.md updated; (5) KGFILE-023 row states the actual comparison; (6) evidence lines cite green unit.log/golden.log/compare.txt/xml-check.log instead of red or design logs/source files; (7) control uses quoted_words.rs::a_quoted_word_which_ends_in_no_letter (A - 1); (8) P2 tests: CALL BY REFERENCE (MF/IBM/GC) and BY VALUE (MF/IBM) of PROGRAM1/PROCEDURE1/FUNCTION1, IF for the three, ENTRY C0/PASCAL1/STDCALL2 with GIVING/RETURNING (CALLS-1767 to 1769); (9) rows DAT-919, 922, 925 name their actual tests (rows_of accepts a runner among tests); (10) guide tells INITIALIZE with shared storage and guide test runs it. Doubt fixed: mf_constant_is_reserved uses source_is_of_micro_focus so --dialect MF --rules of an older release still tells the reserved-word message; test a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520. Tree comparison rerun: same result (only free c06389/c06457 = PGA-052/PGA-134 differ). Golden full rerun: 1/1, 1/1, 459/459, 510/510, 0 differ. runF/runH/runI green for the checks except description test first failed and was fixed; runJ (final unit + precheck 009788990) started.
 
 ## Points for the design (code, 2026-12-30 19:51)
 

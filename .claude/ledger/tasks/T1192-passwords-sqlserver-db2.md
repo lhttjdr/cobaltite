@@ -2,7 +2,7 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -13,7 +13,7 @@ actual_min: 368
 progress: 100
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-30 23:08
+updated: 2026-12-31 02:58
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 17:54 → 2026-12-30 18:22 author of T1192, round 5 and code review 2
 - 2026-12-30 19:55 → 2026-12-30 21:05 author of T1192, comments within a statement (35 minutes of it waiting for the queue here)
 - 2026-12-30 22:43 → 2026-12-30 23:08 author of T1192, resume after the pause (25 min)
+- 2026-12-31 02:58 → (open) author of T1192, U+3000 in Java comments (302 run 2)
 
 ## Log
 
@@ -49,6 +50,8 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
   - Two pool runs go on, on i-077124d4fc090ed48; the core tests passed (16 of 16) in both, the rest is open. Logs in ~/.cobaltite/scratch-moved/T1192/: pool-join.log (join), pool2.log (branch, with precheck b3038e6fc); each ends with a line "exit <n>".
   - Corrected since 6a0af79c1: comments within a statement (the word before EXEC SQL hid the CONNECT), reading of comments made faster (it was linear, but slow), the 1 MB tests compare processor time of two lengths, expectations. `'***' || :Q` of dynamic_statements is only shown in the refusal, not executed.
   - Next: read both logs, correct reds, name the green commit to the PM for 302; then selfcheck (rust-against-java.log and T1192-code.tsv for the new commit), gate.py submit, remove worktree koopa-rs-t1192-join.
+
+- 2026-12-31 02:58 Full run of 302 run 2: panics at comments.rs:59 on U+3000 (data_cases, directive_cases, three_ways). Fixed the cut in Statement::takes by characters; test double_byte_spaces_in_comments_of_a_statement_are_read_as_characters (UTF-8 and Shift_JIS, literal, before statement, *, D, *> comments) passed. Committed add72569c; join d1e78abfe. Affected tests and precheck running in the pool.
 
 ## Pool command
 

@@ -912,6 +912,7 @@ seq	a table with OCCURS DEPENDING ON in one (ODOSLIDE)	F	write	MF	stops for the 
 seq	an earlier, longer record; the remedy in a loop and with REWRITE; EXTEND of an old file	contains	write, rewrite	MF, IBM	the area	spaces	DEFECT other result	as run	FILES-1319
 seq	the record of 8 bytes is the first of the FD	F	write	MF	the area	spaces	DEFECT other result	as run	FILES-1320
 line	odo, platform set	none	write	MF	the record alone	the same	same	as today	FILES-1312
-RECORD CONTAINS with a range	record with OCCURS DEPENDING ON, N = 2	RECORD CONTAINS 1 TO 8	MF	fixed: AAxxxxxx	FILES-1322
-RECORD CONTAINS with a range	record with OCCURS DEPENDING ON, N = 2	RECORD CONTAINS 1 TO 8	IBM	several lengths: \0\x06\0\0AA (stays)	FILES-1323a
-RECORD CONTAINS with a range	record with OCCURS DEPENDING ON, N = 2	RECORD CONTAINS 1 TO 8	ISO 1985	several lengths: \0\x02\0\0AA (stays)	FILES-1323b
+seq	odo	record contains 1 to 8	WRITE	MF	AAxxxxxx	AAxxxxxx (before AA and spaces)	same	as run	FILES-1322
+seq	odo	record contains 1 to 8	WRITE	IBM	\0\x06\0\0AA	\0\x06\0\0AA	same	as today	FILES-1323a
+seq	odo	record contains 1 to 8	WRITE	ISO 1985	\0\x02\0\0AA	\0\x02\0\0AA	same	as today	FILES-1323b
+seq	odo	none (fixed)	WRITE AFTER ADVANCING 1 LINE	MF	\nAA\n	\nAA\n	same (Print: record alone)	as today	FILES-1324
