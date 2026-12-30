@@ -362,7 +362,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - DISPLAY 读 FROM 和 USING 的项（HRLHLHPDF50C、HRLHLHPDF50W）；
   - ACCEPT 写 TO 和 USING 的项（HRLHLHPDF50T），也可能不改变它们。有指令 ACCEPTREFRESH 时先读 USING 的项（HRCDRHCDIR10）；
   - 两者都读其他子句的项，如 LINE 和 COLUMN。
-- CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。
+- 从屏幕接收而没有 UPDATE 的 ACCEPT 写它的项；在 Micro Focus 程序中还有一条带 `implicit` 的 `read`：在输入任何内容之前，字段先显示项中的内容（HRLHLHPDF801；这是默认设置，见 Server Express 4.0 SP2 的 uiadcf）。有 UPDATE 时为 `update`。有指令 MS 时没有这条 `read`，因为字段从空格开始（HRLHLHDMSO01U909）；有 SECURE 或 NO-ECHO 时也没有，因为只显示空格（HRLHLHPDF50Q）。ADISCTRL 中不先显示字段的设置不被读取，所以那时也有这条 `read`。
+- CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。`F1 AT P1`（P1 是指针）中的 AT 不是位置（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
   - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
@@ -394,6 +395,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 带 INTO 的 SELECT、FETCH 和 RETURNING，目标是 LOB 定位符或 SQL-ROWID 时为 `update`：它们需要 ALLOCATE 放在那里的定位符（4-26、5-13、13-5、13-6）。目标是含定位符的组时，组为 `write`，其中每个定位符为隐式的 `update`。在 PL/SQL 块中，以及在带 INTO 的 GET DESCRIPTOR、EXECUTE 和 CALL 中，定位符为 `write`：没有哪一页说明是否用到它原来的值。
 - Db2 或 OpenESQL 的 SQLDA，带不带冒号都一样：DESCRIBE 和 PREPARE INTO 填写它并保留 SQLN，为 `update`；OPEN、FETCH 和 EXECUTE（包括 INTO DESCRIPTOR）为 `read`（Db2 12 for z/OS SQL Reference SC27-8859-02，pp. 1979、1981、1985、2165）。后三者使用其地址所指的内容，图中没有：`unknown` 中有 `address`。
 - 使用含 OCCURS DEPENDING ON 表的组项的语句，也隐式地读 DEPENDING ON 的项：它取的是“操作开始时”的出现次数（HRLHLHPDF40F）。对表本身的 SEARCH 和 SORT 也是如此。
+  - 表所在位置的下标 ALL 也是如此，如 `FUNCTION SUM(T(ALL))`：它代表当时存在的各次出现（HRLHLHPDF791；Enterprise COBOL 6.4 Language Reference SC27-8713-03，p. 503）。Micro Focus 的 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的表同样如此。
+  - 记录中位于该表之后的项，如果出现次数会使它移动，也读 DEPENDING ON 的项：Micro Focus 使用 ODOSLIDE 时（HRLHLHPDF40F）和 IBM（SC27-8713-03，p. 206），除只取长度外的每次使用都是如此。Cobaltite 的规则尚未登记某方言中该项是否移动时（Fujitsu、Hitachi、RM/COBOL、1985 年标准、不带 `-std` 的 GnuCOBOL），也有这条读，因为位置可能由该次数决定。元素中含有带 DEPENDING ON 的表时，外层表的元素也是如此。新的次数使该项对应另一些字节，这一点没有边：请查看到达该次数的写。
   - 该项在组内而组只接收值时不读：此时使用组的最大长度。
   - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
   - 以 BY REFERENCE 传递的组不读：被调程序有自己的描述。
@@ -654,6 +657,10 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | --- | --- | --- |
 | Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
 | 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
+| 没有 UPDATE、SECURE 和 NO-ECHO 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
+| `FUNCTION SUM(T(ALL))`，T 有 DEPENDING ON，以及 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的 T（Micro Focus） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| 位于带 DEPENDING ON 的表之后的项：使用 ODOSLIDE（Micro Focus）时、IBM，以及 Cobaltite 的规则尚未登记它是否移动的方言（Fujitsu、Hitachi、RM/COBOL、1985 年标准、GnuCOBOL） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |

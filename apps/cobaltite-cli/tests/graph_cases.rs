@@ -315,6 +315,34 @@ fn rows_and_lines_agree() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// DFL-929. The rules of Micro Focus for a source of another dialect: ACUCOBOL-GT shows the value with DEFAULT or UPDATE (Reference Manual 8.1.3,
+/// p. 6-32), and HRLHLHPDF801 is not about this source, so ACCEPT without them does not use it.
+#[test]
+fn accept_with_the_rules_of_micro_focus_standing_in_8_1_3_p_6_32() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-accept-stand-in-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    let source = root.join("src/ma.cbl");
+    let write = |accept: &str| std::fs::write(&source, format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nMOVE \"a\" TO X.\n{accept}.\nSTOP RUN.\n")).unwrap();
+    for (dialect, accept, remarks) in [("ACU", "ACCEPT X AT 0101", 1), ("ACU", "ACCEPT X AT 0101 WITH UPDATE", 0), ("MF", "ACCEPT X AT 0101", 0)] {
+        write(accept);
+        for command in ["check", "lint"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "free", "--dialect", dialect, "--rules", "MF"]).arg(&source).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert_eq!(text.matches("X is given a value, but it is never used [DAT001]").count(), remarks, "{command} {dialect} {accept}: {text}");
+        }
+    }
+    write("ACCEPT X AT 0101");
+    for (syntax, reads) in [("ACU", false), ("MF:VC-11.0", true)] {
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsyntax = \"{syntax}\"\nrules = [\"MF\"]\n")).unwrap();
+        let graph = graph_of(&root, "accept-stand-in");
+        let of_accept = graph.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:MA//#2" && v["end"]["id"] == "data:MA/X");
+        let accesses: BTreeSet<&str> = of_accept.map(|v| v["properties"]["access"].as_str().unwrap()).collect();
+        assert_eq!(accesses, if reads { BTreeSet::from(["read", "write"]) } else { BTreeSet::from(["write"]) }, "{syntax}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// The vertices with `linkage-memory` in the graph of a program MA, with the rules of the folder `mf`.
 fn with_linkage_memory(name: &str, data: &str, procedure: &str) -> Vec<String> {
     linkage_memory_of(name, "mf", &[&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\n{data}PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n")])

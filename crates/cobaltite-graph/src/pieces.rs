@@ -2,7 +2,7 @@
 //! surely gives its bytes a value begins or ends, so that such a write ends each piece either whole or not at all.
 
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{initialized, Program, Use};
+use cobaltite_semantics::{initialized, is_of_old_contents, Program, Use};
 
 use crate::shared::{part, range};
 
@@ -19,7 +19,7 @@ pub(crate) fn meet(a: Bytes, b: Bytes) -> bool {
 /// The bytes of what a use names, and whether literals tell them for one element of a table or for a part of an item. None where
 /// they are not known. A command of CICS can write more than the item, as its LENGTH says: no part there.
 pub(crate) fn named(p: &Program, u: &Use) -> (Option<Bytes>, bool) {
-    let exact = if u.implicit || u.node.ancestor("cicsStatement").is_some() { None } else { part(p, u) };
+    let exact = if u.implicit && !is_of_old_contents(u) || u.node.ancestor("cicsStatement").is_some() { None } else { part(p, u) };
     let bytes = exact.or_else(|| range(p, u.item)).filter(|(from, to)| from < to);
     (bytes, exact.is_some() && bytes.is_some())
 }

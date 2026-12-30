@@ -1780,6 +1780,44 @@ fn incremental_invoke_as_server_express_2_0_opfwin_18_2_2() {
     }
 }
 
+/// [MF] A called program comes to accept its parameter from the screen, and shows it (HRLHLHPDF801; uiadcf of Server Express 4.0 SP2), and then does
+/// not any more: each run with `--base` gives the graph of one without it. DFL-925.
+#[test]
+fn incremental_accept_from_the_screen_hrlhlhpdf801() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nMOVE 'x' TO X.\nCALL \"TB\" USING X.\nSTOP RUN.\n";
+    let called = |accept: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. TB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n{accept}.\nGOBACK.\n");
+    let root = project_of_given_storage("accept-shows", "");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+    std::fs::write(root.join("src/ta.cbl"), main).unwrap();
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L")).unwrap();
+    analyze(&root, &base);
+    let accesses = |folder: &Path| {
+        let of = json_lines(&folder.join("graph.ndjson")).into_iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:TB//#1" && v["end"]["id"] == "data:TB/L");
+        of.map(|v| (v["properties"]["access"].as_str().unwrap().to_string(), v["properties"]["implicit"] == true)).collect::<std::collections::BTreeSet<_>>()
+    };
+    let write = ("write".to_string(), false);
+    assert_eq!(accesses(&base), [write.clone()].into());
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L AT 0101")).unwrap();
+    // The edges of the upper layer are those of the whole run too.
+    let upper = outside(&root, "edges");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    upper_run(&root, &base, &whole, "comes");
+    let edges = |file: &Path| {
+        let of = json_lines(file).into_iter().filter(|v| ["USES", "DEFINES_INTO", "REACHES"].iter().any(|l| v["label"] == *l) && v.to_string().contains(":TB/"));
+        of.map(|v| format!("{} {} {} {}", v["label"], v["start"]["id"], v["end"]["id"], v["properties"])).collect::<std::collections::BTreeSet<_>>()
+    };
+    let of_upper = edges(&upper.join("upsert.jsonl"));
+    assert!(!of_upper.is_empty() && of_upper == edges(&whole.join("graph.ndjson")), "{of_upper:?}");
+    let _ = std::fs::remove_dir_all(upper);
+    assert_eq!(accesses(&whole), [write.clone(), ("read".to_string(), true)].into());
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L")).unwrap();
+    upper_run(&root, &whole, &last, "goes");
+    assert_eq!(accesses(&last), [write].into());
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// The warnings of each unit in a manifest.
 fn warnings_of(manifest: &serde_json::Value) -> std::collections::BTreeMap<String, serde_json::Value> {
     manifest["units"].as_object().unwrap().iter().map(|(unit, of)| (unit.clone(), of["warnings"].clone())).collect()

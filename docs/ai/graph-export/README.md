@@ -553,8 +553,12 @@ How the edges are made:
   - ACCEPT writes those of TO and USING (HRLHLHPDF50T), and may leave them. With the directive ACCEPTREFRESH it reads those of USING
     first (HRCDRHCDIR10);
   - both read the items of the other clauses, as LINE and COLUMN.
+- An ACCEPT from the screen without UPDATE writes its item, and in Micro Focus programs also has a `read` of it with `implicit`: the field
+  shows what is there before anything is typed (HRLHLHPDF801; by default, uiadcf of Server Express 4.0 SP2). With UPDATE it is `update`. Not with
+  the directive MS, where the field starts as spaces (HRLHLHDMSO01U909), nor with SECURE or NO-ECHO, which show only spaces (HRLHLHPDF50Q). A setting of ADISCTRL which shows no field first is not read, so
+  the `read` is there too.
 - The item of CRT STATUS is written by an ACCEPT from the screen (HRLHLHPDF205). In Micro Focus programs that is one of a screen, one with
-  a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801).
+  a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801). The AT of `F1 AT P1`, P1 a pointer, is no position (la9sNSuv1cVrJ577_SFSKA).
 - The special register RETURN-CODE is a `DataItem` with `special_register: true` and no place, `data:PROG/RETURN-CODE`, of the outermost
   program, if that or a program in it names the register, and for Micro Focus of each program which names it. A program which does not has none of it.
   - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
@@ -607,7 +611,13 @@ How the edges are made:
   addresses is not told: `address` in `unknown`.
 - A statement which uses a group with a table with OCCURS DEPENDING ON reads the item of DEPENDING ON too, implicitly: it takes the
   occurrences which there are "at the start of the operation" (HRLHLHPDF40F). SEARCH and SORT of the table itself do so as well.
+  - So does the subscript ALL at the place of the table, as in `FUNCTION SUM(T(ALL))`, which stands for the occurrences which there are (HRLHLHPDF791;
+    Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503), and in JSON GENERATE and JSON PARSE of Micro Focus a table without its last subscript.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
+  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F)
+    and for IBM (SC27-8713-03, p. 206), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, Hitachi, RM/COBOL, the
+    standard of 1985, GnuCOBOL without `-std`) the read is there too, as the number may tell the place. So does an element of a table whose elements have a table with DEPENDING ON.
+    That a new number gives the item other bytes is no edge: look at the writes which reach the number.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
     others can be ones which the item does not count, and keep what they have.
   - Not for a group passed BY REFERENCE: the called program has a description of its own.
@@ -1070,6 +1080,10 @@ The number of the format does not rise when a result is corrected ([Units](units
 | --- | --- | --- |
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
+| `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
+| `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |

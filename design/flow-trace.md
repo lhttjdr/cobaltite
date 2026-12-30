@@ -134,6 +134,7 @@ What a rule or a word lets pass:
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
 - `depending-on` for MOVE in `registers-rm`: each lost read of a MOVE there.
+- `accept-hidden`: each ACCEPT of an item of WORKING-STORAGE in `screens-accept-mf`, also one without SECURE, whose read the graph has to have. The other programs with an ACCEPT from the screen have no line.
 - `address-of`: each address, in any program. The graph has no item for one, so no edge of it can get lost; that a statement lacks `address` or the `USES` of X is not seen.
 - `reports`: any item in the programs which it names, for the lowered program only.
 - `debugging`: for index-names only in DB105A; else in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
@@ -147,10 +148,12 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `initialize` | That INITIALIZE of a table with FASTINIT gives all occurrences the FILLER of the first (HRLHLHPDF90B) |
 | `reports` | Nothing: the lowered program has what a group reads at the entry of the group, and the graph at GENERATE and TERMINATE |
 | `address-of` | Nothing: an address is no item of the graph |
-| `function-length` | Nothing: the argument of FUNCTION LENGTH is lowered as read, and only its length counts (HRLHLHPDF70O) |
+| `function-length` | Nothing: the argument of FUNCTION LENGTH, and of LENGTH OF where a count tells the length or the place, is lowered as read, and only its length counts (HRLHLHPDF70O) |
 | `search-all` | Nothing: the lowered SEARCH ALL reads the index, whose setting is ignored (HRLHLHPDFC01) |
-| `depending-on`, `after-a-table` | The number of occurrences as read for where the items behind a table are, for the length of XML-TEXT and the like, and by COUNT OF (RM/COBOL); that EXEC SQL and READ read it, which it has as written only; that what is behind the table moves |
+| `depending-on`, `after-a-table` | The number of occurrences as read by COUNT OF (RM/COBOL); for the length of a group which gets a value, has the number in it and has an item behind it (IBM), and by SORT and MERGE; that what is behind the table moves |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
-| `screens`, `accept-old-contents` | The items of a screen, the old contents which ACCEPT shows |
+| `screens` | The items of a screen |
+| `accept-old-contents` | The old contents which ACCEPT shows, for GnuCOBOL |
+| `accept-hidden` | Nothing: the run takes the item of an ACCEPT with SECURE to keep what is not typed over, and shows spaces (HRLHLHPDF50Q) |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |
