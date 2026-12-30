@@ -499,3 +499,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1142, reader: "a program called again changes its own items": the registers which are no items too (LINAGE-COUNTER, JSON-CODE, RETURN-CODE, an index); a test `is_item` leaves them out.
 - 2026-12-30 T1143, valid: a question of the lowering which gets another answer for a hidden item: go through EVERY caller of it with today's program (DBSPACE"MIXED", ZEROLENGTHFALSE), before "one program changes" is written.
 - 2026-12-30 T0739, cause: after a return, list ALL places of the same kind (every way a statement can fail, every row with the same directive) and check each, before the next hand-over; the reply names the list. Correcting only the named place was the cause of most second returns of the day.
+- 2026-12-30 T1197, claim: a model which computes the table: compare its rules with the page line by line; a rule only in the model hides a contradiction.

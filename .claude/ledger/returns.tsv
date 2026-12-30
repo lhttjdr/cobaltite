@@ -763,3 +763,5 @@ batch	task	first review	cause of each return
 302	T1143	return	design: a caller of the changed function forgotten
 302	T1149	pass	design, code round 2
 302	T0948	pass	design round 3
+302	T1149	pass	unit round 2
+302	T0377	return	unit: crates changed not run whole; a place without a row

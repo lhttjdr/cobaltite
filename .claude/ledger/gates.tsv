@@ -855,3 +855,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:11	T0702	submit	design	internal-designer	ea11c1444 in t0702-locks: the five points of review 1, P12 to P14; rows FBR-181 to 188	
 2026-12-30 14:11	T0048	submit	design	internal-designer	6c226762c (t0048-call-reach), review 1 answered: Java as today (T1232), rows UKC-070 to 131, selfcheck/T0048-design.tsv	
 2026-12-30 14:11	T1145	submit	design	internal-designer-T1145	4b32f2448, review 1 answered, P15 and P16; 116 rows ANL; docs tests 11/11	
+2026-12-30 14:11	T1182	return	design	design-reviewer	round 2, both parts, one point each decides. CICS 36233a7d0: UCI056 too wide: a changed RIDFLD repositions by APR pp. 457, 467-468 and APG pp. 596, 598, the later pages, also after NOTFND; stop only with RIDFLD unchanged or equal to the identifier held, X'FF', a length or options which the failed command changed (CDL-148, 149, 153); SYSBUSY of RECEIVE, self-check line 28. DL/I 68119d5d9: DLI-172 names CDL-030 and CDL-080, which are not there; DLI-177 second half is unsettled, not by p. 19. All other points of round 1 answered	
+2026-12-30 14:11	T1197	return	design	design-reviewer-T1197-1	round 2: SCR-176 against step 3 of doubt (passed over a line, no warning; the model has a rule the page lacks); Ctrl+T not designed: waited would drop it with Insert, key_of is shared. The eight points and SCR-172 accepted. selfcheck/T1197-review-2.md	
+2026-12-30 14:11	T1149	submit	unit	a10b981fa31aa9090	d8286d885, logs of the commit	
+2026-12-30 14:11	T1149	pass	unit	ae371b27aaa2fec2b	round 2: logs read, rows and guide	
