@@ -52,7 +52,7 @@ use cobaltite_runtime::{
 
 pub use calls::CallMeta;
 pub use cobaltite_description::given::can_answer;
-pub use cobaltite_description::services::refused_with_1024;
+pub use cobaltite_description::services::{is_routine, refused_with_1024};
 pub use communication::CdMeta;
 pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
 pub use meta::{Constant, ExternalStart, FileMeta, LettersMeta, Meta, ProgramMeta, UnitMeta, VERSION};
@@ -186,6 +186,8 @@ pub struct Ctx {
     /// Which programs were called once, and for each EXTERNAL record and file what the first
     /// program which has it made: the size, and which description.
     loaded: Vec<bool>,
+    /// [MF] By which of its names each program is there, as `there_by` of the interpreter.
+    there_by: Vec<Option<cobaltite_runtime::programs::ByName>>,
     first_records: Vec<Option<u64>>,
     first_files: Vec<Option<u32>>,
     /// The PERFORM statements of each call which has not come back, and for each program which
@@ -364,6 +366,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         first_input: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],
+        // The first program is started by its own name.
+        there_by: (0..count).map(|i| (i == 0).then_some(cobaltite_runtime::programs::ByName::Own)).collect(),
         first_records: vec![None; records],
         first_files: vec![None; external_files],
         stacks: Vec::new(),

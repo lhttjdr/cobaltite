@@ -261,6 +261,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -886,6 +887,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA080`：同一源文件中的程序和函数同名（HRLHLHPDFX08、HRLHLHPDF206）。在运行之前拒绝。没有级别接受它。
   - `UCA081`：查看函数的返回项，而本次激活中还没有任何语句给它赋值（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数值项为零，其他项为空格。编译的程序也是如此；Java 不支持用户函数。
 - `UCA082`（MF）：使用 `CASE` 时程序名的大小写。处理办法见[含小写字母的名字](using/program-names.md#small-letters-with-case)。检索记录见[证据](../evidence/micro-focus.md#mf-case-default)。
+- `UCA083`（MF）：同一个程序既用自己的名字又用文件名调用。处理办法见[按文件名调用的程序](using/program-names.md#a-program-called-by-the-name-of-its-file)。检索记录见[证据](../evidence/micro-focus.md#mf-file-names-of-programs)。
   - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
   - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
   - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。

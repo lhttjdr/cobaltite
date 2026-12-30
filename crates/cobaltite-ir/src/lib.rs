@@ -176,6 +176,8 @@ pub struct Program {
     pub name: String,
     /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
     pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
+    /// [MF] The name of its file, by which a CALL finds it where nothing else has that name (`cobaltite_runtime::programs::by_file`).
+    pub file_name: Option<String>,
     /// The name as it is written, in upper case if the case does not count. That of a module
     /// can be cut.
     pub written_name: String,

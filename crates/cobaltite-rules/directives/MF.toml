@@ -4042,11 +4042,11 @@ since."VC-2.1" = { has = true }
 [[PROGID-INT-NAME.form]]
 no = true
 plain = true
-nothing = true
+setting = { "executable_has_program_id" = false }
 
 [[PROGID-INT-NAME.form]]
 plain = true
-nothing = true
+setting = { "executable_has_program_id" = true }
 
 [PROTECT-LINKAGE]
 page = "HRCDRHCDIR5A"
@@ -6115,12 +6115,12 @@ nothing = true
 
 [[GNT.form]]
 any = true
-nothing = true
+code = "executable-file"
 
 [[GNT.form]]
 no = true
 any = true
-nothing = true
+code = "no-executable-file"
 
 [HIDEMESSAGE]
 
@@ -6159,12 +6159,12 @@ nothing = true
 
 [[INT.form]]
 any = true
-nothing = true
+code = "executable-file"
 
 [[INT.form]]
 no = true
 any = true
-nothing = true
+code = "no-executable-file"
 
 [LIST]
 
@@ -6225,12 +6225,12 @@ nothing = true
 
 [[OBJ.form]]
 any = true
-nothing = true
+code = "executable-file"
 
 [[OBJ.form]]
 no = true
 any = true
-nothing = true
+code = "no-executable-file"
 
 [OPT]
 

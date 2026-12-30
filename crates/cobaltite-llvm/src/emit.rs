@@ -202,6 +202,9 @@ declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
+declare void @cbl_cancel_by_file(ptr, i32, ptr, i64, i32)
+declare i32 @cbl_find_by_file(ptr, i32, ptr, i64, i1)
+declare void @cbl_loaded_as(ptr, i32, i32, i1)
 declare void @cbl_close_files(ptr, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32, i1)
 declare i64 @cbl_outermost_address(ptr, i32, ptr, i64, i1, i32, i1)
@@ -622,7 +625,7 @@ impl<'a> Gen<'a> {
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name)) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name), &cobaltite_native::is_routine) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
@@ -667,7 +670,7 @@ impl<'a> Gen<'a> {
         }
         // [MF] STICKY-LINKAGE"2", or "1" with an ENTRY (HRCDRHCDIR6S): a link kept from a call which passed a copy BY CONTENT is to what was made
         // for that call; the interpreter refuses the call which would use it, compiled code would read the old copy.
-        for (i, value) in cobaltite_ir::programs::keep_links_to_copies(&programs.iter().collect::<Vec<_>>()) {
+        for (i, value) in cobaltite_ir::programs::keep_links_to_copies(&programs.iter().collect::<Vec<_>>(), &cobaltite_native::is_routine) {
             let before = std::mem::replace(&mut self.program, i);
             self.refuse(format_args!("{} with STICKY-LINKAGE\"{value}\" which is called with copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", programs[i].name));
             self.program = before;
@@ -706,6 +709,7 @@ impl<'a> Gen<'a> {
                 external_shares: Vec::new(),
                 name: p.name.clone(),
                 name_in_capitals: p.name_in_capitals.clone(),
+                file_name: p.file_name.clone(),
                 rules: p.rules,
                 library: p.library,
                 is_oracle: p.oracle.is_some(),
@@ -3776,6 +3780,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
+                    self.loaded_as(i, true);
                     self.call_found(i, true, true, false, arguments, returning, convention, then);
                 }
                 self.start(&none);
@@ -3791,10 +3796,11 @@ impl<'a> Gen<'a> {
                 } else {
                     (name.ptr.clone(), name.len.clone())
                 };
+                self.extension(&at, &length, true, arguments, returning, then);
+                self.called_by_file(&at, &length, None, arguments, returning, convention, then);
                 if convention.returning_is_first {
                     self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {at}, i64 {length})"));
                 }
-                self.extension(&at, &length, true, arguments, returning, then);
                 self.described(&at, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -3823,6 +3829,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
+                    self.loaded_as(i, false);
                     self.call_found(i, true, false, false, arguments, returning, convention, then);
                 }
                 for ((i, k), label) in points {
@@ -3866,7 +3873,10 @@ impl<'a> Gen<'a> {
             self.line(format!("call void @cbl_counts_prototype(ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i32 {which}, i1 {is_found})"));
         }
         match *finding {
-            Finding::Program(id) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
+            Finding::Program(id) => {
+                self.loaded_as(id, true);
+                self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then)
+            }
             // [MF] As the interpreter: an entry point, before what else a name which no program has can be.
             Finding::Entry(id, k) => self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
             Finding::SeveralPrograms => self.fail(&several_programs(name)),
@@ -3877,6 +3887,7 @@ impl<'a> Gen<'a> {
                 let literal = self.bytes_global(name.as_bytes());
                 self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
                 let (g, length) = self.name_global(source);
+                self.called_by_file(&g, &length, Some(name), arguments, returning, convention, then);
                 self.described(&g, &length, Some(name), arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -3903,6 +3914,43 @@ impl<'a> Gen<'a> {
         self.start(&other);
     }
 
+    /// [MF] Notes that a program is there by its own name, or by the one which it has already if a pointer calls it (`cbl_loaded_as`).
+    fn loaded_as(&mut self, id: usize, by_name: bool) {
+        if self.programs[id].file_name.is_some() {
+            self.line(format!("call void @cbl_loaded_as(ptr %ctx, i32 {}, i32 {id}, i1 {by_name})", self.program));
+        }
+    }
+
+    /// [MF] A CALL of a name which nothing else has: the program whose file has it, before anything looks at the arguments. The code after this is for
+    /// the name which no file has. `literal`: the name, if it is not in an item.
+    #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
+    fn called_by_file(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId) {
+        let programs = self.programs;
+        let can_be = |file: &str| literal.is_none_or(|l| l.to_uppercase() == file.to_uppercase());
+        let cases: Vec<usize> = (0..programs.len()).filter(|&i| programs[i].file_name.as_deref().is_some_and(can_be)).collect();
+        if cases.is_empty() {
+            return;
+        }
+        let is_dynamic = literal.is_none() || !programs[self.program].calls_statically;
+        let id = self.call("i32", "cbl_find_by_file", &format!("ptr %ctx, i32 {}, ptr {name}, i64 {length}, i1 {is_dynamic}", self.program));
+        let none = self.label();
+        let cases: Vec<(usize, String)> = cases.into_iter().map(|i| (i, self.label())).collect();
+        let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+        self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
+        for (i, label) in cases {
+            self.start(&label);
+            self.call_found(i, is_dynamic, true, literal.is_some(), arguments, returning, convention, then);
+        }
+        self.start(&none);
+    }
+
+    /// [MF] After a CANCEL which found the program `id`, negative for none: that whose file has the name.
+    fn cancelled_by_file(&mut self, name: &str, length: &str, id: &str) {
+        if self.programs.iter().any(|p| p.file_name.is_some()) {
+            self.line(format!("call void @cbl_cancel_by_file(ptr %ctx, i32 {}, ptr {name}, i64 {length}, i32 {id})", self.program));
+        }
+    }
+
     /// CANCEL of the program which a name stands for, if there is one.
     fn cancel(&mut self, name: &Operand) {
         let program = self.program;
@@ -3914,7 +3962,10 @@ impl<'a> Gen<'a> {
                 });
                 match found.as_ref().map(|(found, name, source)| (&found[..], name, source)) {
                     Ok(([Finding::Program(id)], ..)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
-                    Ok(([Finding::Nothing], ..)) => {}
+                    Ok(([Finding::Nothing], _, source)) => {
+                        let (g, length) = self.name_global(source);
+                        self.cancelled_by_file(&g, &length, "-1");
+                    }
                     Ok(([Finding::SeveralPrograms | Finding::SeveralEntries | Finding::Entry(..)], name, _)) => {
                         // The run ends there; what comes after it in the block is never reached.
                         let i = self.text(&several_programs(name));
@@ -3926,6 +3977,7 @@ impl<'a> Gen<'a> {
                         let what = self.text("the name of the program");
                         let id = self.call("i32", "cbl_find_program", &format!("ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i1 true, i1 true, i32 {what}, i1 false"));
                         self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
+                        self.cancelled_by_file(&g, &length, &id);
                     }
                     Err(text) => {
                         let i = self.text(text);
@@ -3939,6 +3991,7 @@ impl<'a> Gen<'a> {
                 let what = self.text(&format!("the name of the program in {}", p.name));
                 self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 true, i32 {what}, i1 false)", name.ptr, name.len));
                 self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
+                self.cancelled_by_file(&name.ptr, &name.len, &id);
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),
         }

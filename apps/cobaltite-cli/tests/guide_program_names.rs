@@ -339,6 +339,34 @@ fn graph_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     }
 }
 
+/// A program called by the name of its file (prcall of Server Express 2.0; HRLHLHPDF804): the example of the guide, the message for a second name, and the
+/// remedies.
+#[test]
+fn a_program_called_by_its_file_hrlhlhpdf804() {
+    let f = Folder::new("by-file");
+    let (main, orders) = (example("CALL \"ORDERS\" ON EXCEPTION"), example("PROGRAM-ID. TAKE-ORDER."));
+    let (command, message) = (example("MAIN.cbl ORDERS.cbl"), example("under its file name ORDERS"));
+    let run = |main: &str| {
+        f.write("MAIN.cbl", main);
+        f.write("ORDERS.cbl", &orders);
+        f.command(command.trim())
+    };
+    let stop = "           STOP RUN.\n";
+    let after = |more: &str| changed(&main, stop, &format!("{more}{stop}"));
+    let (ended, out, errors) = run(&main);
+    assert_eq!((ended, out.as_str()), (true, "order\n"), "{errors}");
+    let own = "           CALL \"TAKE-ORDER\"\n";
+    let (ended, out, errors) = run(&after(own));
+    assert_eq!((ended, out.as_str()), (false, "order\n"), "{errors}");
+    assert!(errors.contains(message.trim()) && errors.contains("UCA083"), "{errors}");
+    for (more, shown) in [(format!("           CANCEL \"ORDERS\"\n{own}"), "order\norder\n"), ("           CALL \"ORDERS\"\n".to_string(), "order\norder\n")] {
+        let (ended, out, errors) = run(&after(&more));
+        assert_eq!((ended, out.as_str()), (true, shown), "{more}: {errors}");
+    }
+    let (ended, _, errors) = run(&after("           CANCEL \"TAKE-ORDER\"\n"));
+    assert!(!ended && errors.contains("CANCEL of TAKE-ORDER") && errors.contains("UCA083"), "{errors}");
+}
+
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.
 #[test]
 fn address_of_program_hrlhlhclanu045f012() {

@@ -261,6 +261,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA083` | `unspecified.calls.two-names-of-one-file-mf` | unknown | MF | refuse |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -886,6 +887,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA080`: a program and a function of one source with the same name (HRLHLHPDFX08, HRLHLHPDF206). It is refused before the run. No level accepts it.
   - `UCA081`: a look at the returning item of a function to which nothing has given a value in this activation (HRLHLHDPF602, HRLHLHCPRO01U052). `unguaranteed`: zero for a numeric item, spaces for others. Compiled programs do the same; Java does not have functions of the user.
 - `UCA082` (MF): the letters of a program name with `CASE`. What to do: [names with small letters](using/program-names.md#small-letters-with-case). The search is in [evidence](evidence/micro-focus.md#mf-case-default).
+- `UCA083` (MF): one program called by its own name and by that of its file. What to do: [a program called by the name of its file](using/program-names.md#a-program-called-by-the-name-of-its-file). The search is in [evidence](evidence/micro-focus.md#mf-file-names-of-programs).
   - Asked at a `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
   - Asked too at a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
   - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.

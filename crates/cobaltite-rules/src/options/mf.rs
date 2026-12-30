@@ -790,6 +790,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("iso_switches", SettingValue::Bool(b)) => Some(Effect::IsoSwitches(b)),
         ("length_from_catalog", SettingValue::Bool(b)) => Some(Effect::LengthFromCatalog(b)),
         ("maps_names", SettingValue::Bool(b)) => Some(Effect::MapNames(b)),
+        ("executable_has_program_id", SettingValue::Bool(b)) => Some(Effect::ExecutableHasProgramId(b)),
         ("mf_alone", SettingValue::Bool(true)) => Some(Effect::MfAlone),
         ("ms", SettingValue::Bool(b)) => Some(Effect::Ms(b)),
         ("n_is_dbcs", SettingValue::Bool(b)) => Some(Effect::DbcsForN(b)),
@@ -847,7 +848,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "detects_locks" | "display_at" | "display_sign" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
-            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "mf_alone" | "ms" | "n_is_dbcs"
+            | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "executable_has_program_id" | "mf_alone" | "ms" | "n_is_dbcs"
             | "names_printer_files" | "native_ebcdic" | "native_floats" | "next_sentence_continues" | "no_mf" | "old_blank_line"
             | "open_esql" | "osvs" | "part_checks" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
             | "return_code_comp5" | "rm" | "rm_file_errors" | "rounds_after_floating" | "runtime_encoding"
@@ -919,6 +920,12 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
             Ok(()) if code == "file-of-accept" => Effect::InDd(Some(s.text.clone())),
             Ok(()) => Effect::OutDd(Some(s.text.clone())),
         },
+        // GNT, INT and OBJ (HRCDRHCDIR3I, HRCDRHCDIR3R): the name of the file with its letters.
+        "executable-file" => {
+            let value = s.text.find(['"', '\'', '(']).map_or("", |at| s.text[at..].trim_matches(['"', '\'', '(', ')', ' ']));
+            Effect::ExecutableFile(s.name.clone(), Some(value.to_string()).filter(|v| !v.is_empty()))
+        }
+        "no-executable-file" => Effect::ExecutableFile(s.name.trim_start_matches("NO").to_string(), None),
         "sourcetabstop" => {
             let n = s.argument().unwrap_or_default();
             match n.parse::<u32>() {
@@ -1244,7 +1251,7 @@ pub(crate) fn knows_code(code: &str) -> bool {
         code,
         "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-dir" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
-            | "flag-as" | "flag-std" | "ibmcomp" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
+            | "flag-as" | "flag-std" | "ibmcomp" | "executable-file" | "no-executable-file" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
             | "method-default" | "mf-level" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"
             | "print-ext" | "protect-linkage" | "prototype" | "report-line" | "sourcetabstop" | "sql" | "symbol-start"
             | "syspunch" | "trunc-call-name" | "trunc-copy" | "trunc-inc" | "truncallname" | "dialect"

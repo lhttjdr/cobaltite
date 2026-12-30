@@ -13,6 +13,7 @@ use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
+use cobaltite_runtime::programs::ByName;
 use cobaltite_runtime::{statements, Kind};
 
 use crate::memory::RETURNING;
@@ -1844,9 +1845,15 @@ impl<'a> Machine<'a> {
             // As a CALL without a phrase.
             let by = cobaltite_runtime::programs::By::Call;
             self.settles(&cobaltite_runtime::letters::Wanted { name: message, in_capitals: None, by, is_dynamic: true }, false)?;
-            let Some(id) = self.find(by, message, true)? else {
+            let (found, name) = match self.find(by, message, true)? {
+                Some(id) => (Some(id), ByName::Own),
+                None => (self.found_by_file(message, true).map_err(Problem::Text)?, ByName::File),
+            };
+            let Some(id) = found else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            self.has_one_name(id, "CALL", name)?;
+            self.there_by[id] = Some(name);
             cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", self.policy()).map_err(Problem::Text)?;
             self.check_addresses(id, parameters.len(), which)?;
             let returning = match &invoke.returning {

@@ -15,6 +15,10 @@ impl Named for Program {
         self.name_in_capitals.as_ref()
     }
 
+    fn file_name(&self) -> Option<&str> {
+        self.file_name.as_deref()
+    }
+
     fn parent(&self) -> Option<usize> {
         self.parent
     }
@@ -69,6 +73,25 @@ pub fn can_miss(programs: &[Program], current: usize, by: By, (name, in_capitals
     findings(programs, current, &Wanted { name, in_capitals, by, is_dynamic }).contains(&Finding::Nothing)
 }
 
+/// What `cobaltite_runtime::programs::by_file` needs to know of the program with the statement.
+pub fn caller(p: &Program) -> cobaltite_runtime::programs::Caller<'_> {
+    cobaltite_runtime::programs::Caller { rules: &p.rules, library: p.library, windows: p.windows }
+}
+
+/// [MF] The same as [`findings`] for a CALL by a literal, and where that finds nothing, the program whose file has the name. `is_routine`: as for
+/// `cobaltite_runtime::programs::by_file`.
+pub fn called(programs: &[Program], current: usize, wanted: &Wanted, is_routine: &dyn Fn(&str) -> bool) -> Vec<Finding> {
+    let all = findings(programs, current, wanted);
+    if all != [Finding::Nothing] || is_extension(programs, wanted.name) {
+        return all;
+    }
+    match cobaltite_runtime::programs::by_file(programs, caller(&programs[current]), wanted.name, wanted.is_dynamic, is_routine) {
+        Ok(None) => all,
+        Ok(Some(id)) => vec![Finding::Program(id)],
+        Err(_) => vec![Finding::SeveralPrograms],
+    }
+}
+
 /// [MF] Whether a class extension of the run answers a CALL of this name.
 pub fn is_extension(programs: &[Program], name: &str) -> bool {
     let name = name.to_lowercase();
@@ -88,6 +111,10 @@ impl Named for Placed<'_> {
 
     fn name_in_capitals(&self) -> Option<&crate::InCapitals> {
         Named::name_in_capitals(self.program)
+    }
+
+    fn file_name(&self) -> Option<&str> {
+        Named::file_name(self.program)
     }
 
     fn parent(&self) -> Option<usize> {
@@ -152,8 +179,8 @@ impl Found {
 /// it was made for, each with the value of STICKY-LINKAGE (HRCDRHCDIR6S). The interpreter refuses the call which would use
 /// such a link; compiled programs and Java, which do not see it then, refuse these programs. A copy comes from a CALL of the
 /// program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY too, as
-/// only that keeps links.
-pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)> {
+/// only that keeps links. `is_routine`: as for [`called`].
+pub fn keep_links_to_copies(programs: &[&Program], is_routine: &dyn Fn(&str) -> bool) -> Vec<(usize, &'static str)> {
     let kept: Vec<(usize, &'static str)> = programs.iter().enumerate().filter_map(|(i, p)| Some((i, p.keeps_links()?))).collect();
     if kept.is_empty() {
         return kept;
@@ -163,7 +190,11 @@ pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)>
         let Ok(name) = programs[from].name_of_bytes(name) else { return Found(None) };
         let in_capitals = letters.and_then(|l| l.name_in_capitals.as_ref());
         let wanted = Wanted { name: name.trim_matches([' ', '\0']), in_capitals, by: By::Call, is_dynamic };
-        let all = cobaltite_runtime::letters::findings(programs, &programs[from].rules, from, &wanted);
+        let mut all = cobaltite_runtime::letters::findings(programs, &programs[from].rules, from, &wanted);
+        if all == [Finding::Nothing] {
+            let file = cobaltite_runtime::programs::by_file(programs, caller(programs[from]), wanted.name, is_dynamic, is_routine);
+            all = file.ok().flatten().map_or(all, |id| vec![Finding::Program(id)]);
+        }
         Found(Some(all).filter(|all| !all.iter().any(|f| matches!(f, Finding::SeveralPrograms | Finding::SeveralEntries))))
     };
     let ends = || programs.iter().enumerate().flat_map(|(from, p)| p.blocks.iter().map(move |b| (from, &b.end)));

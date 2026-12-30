@@ -2674,6 +2674,13 @@ mod tests {
         // Done here: OLDNEXTSENTENCE (HRCDRHCDIR4Q), ALPHASTART (HRCDRHCDIR15), OLDBLANKLINE (HRCDRHCDIR4O); what they
         // do is in the tests of cobaltite-interp.
         assert!(set("OLDNEXTSENTENCE").next_sentence_continues && !set("OLDNEXTSENTENCE NOOLDNEXTSENTENCE").next_sentence_continues);
+        // PROGID-INT-NAME (HRCDRHCDIR9H): the executable file has the name in PROGRAM-ID, not that of the source.
+        assert!(!plain.executable_has_program_id && set("PROGID-INT-NAME").executable_has_program_id && !set("NOPROGID-INT-NAME").executable_has_program_id);
+        // GNT, INT and OBJ (HRCDRHCDIR3R): the name of the executable file, each with its own directive.
+        assert_eq!(set("INT\"OTHER\"").executable_files, [("INT".to_string(), "OTHER".to_string())]);
+        assert_eq!(set("GNT\"lib/OTHER.gnt\"").executable_files, [("GNT".to_string(), "lib/OTHER.gnt".to_string())]);
+        assert_eq!(set("OBJ\"lib/\"").executable_files, [("OBJ".to_string(), "lib/".to_string())]);
+        assert!(set("NOINT").executable_files.is_empty() && set("INT\"OTHER\" NOINT").executable_files.is_empty());
         assert_eq!((set("ALPHASTART\"0\"").alphabet_start, set("ALPHASTART\"0\" ALPHASTART\"1\"").alphabet_start), (0, 1));
         assert!(set("OLDBLANKLINE").old_blank_line && !set("OLDBLANKLINE NOOLDBLANKLINE").old_blank_line);
         // HRCDRHCDIR15: "integer: the number to be used", any integer; above 255 a limit of Cobaltite; not a number refused.
@@ -2691,7 +2698,7 @@ mod tests {
         for none in [
             "CALLSORT\"EXTSM\"", "CURRENT-DATE\"MMDDYY\"", "DE-EDIT\"2\"", "SYMBSTART\"1\"", "DATACOMPRESS\"0\"", "NODATACOMPRESS",
             "KEYCOMPRESS\"0\"", "NOKEYCOMPRESS", "LINKALIAS\"ALL\"", "LITVAL-SIZE\"4\"", "LOCKTYPE\"0\"",
-            "NONUMPROC", "FASTLINK", "FIXOPT", "PROGID-INT-NAME", "JAVA-CALLABLE", "INTLEVEL\"2\"", "NOINTLEVEL",
+            "NONUMPROC", "FASTLINK", "FIXOPT", "JAVA-CALLABLE", "INTLEVEL\"2\"", "NOINTLEVEL",
             "LOCALCOUNT\"5\"", "TRUNCINC\"12\"", "NOTRUNCINC", "NOPRINT-EXT", "DISPSIGN\"SEP\"", "NLS-CURRENCY-LENGTH\"3\"",
             "DATA\"24\"", "SHARE-OUTDD", "OLDSTRMIX", "NOILGEN", "NOILVERIFY", "NOJVMGEN", "NOMANAGED-FNC-PARAM-BY",
         ] {

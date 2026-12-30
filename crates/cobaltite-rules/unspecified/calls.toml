@@ -558,6 +558,13 @@ values = ["as-written"]
 value = "as-written"
 why = "the name is as it is written, as in the example of the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (user-guide-24), which does not name CASE, and as HRCDRHCDIR1R has it for external symbols"
 
+[UCA083]
+name = "unspecified.calls.two-names-of-one-file-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL or CANCEL of a program by the name of its file and by its own name in one run"
+searched = "docs/evidence/micro-focus.md#mf-file-names-of-programs: two names for one file in two CALLs, or in a CALL and a CANCEL, are \"operating-system specific\" (HRLHLHPDF804); prcall and cycomp of Server Express 2.0 and user-guide-24 of COBOL for UNIX on HP MPE/iX 5.0 have both names and do not tell it"
+
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"
 UCA052 = "the buffer after CBL_READ_FILE with flags 128: it is as before the call. The page tells only of the size (HRCLRHCALL3K); an article of the vendor's knowledge base has a program which got status 0 and no data in its buffer until flags was 0 (community.rocketsoftware.com, article 18676, KB 7148; the program is told, not shown)"

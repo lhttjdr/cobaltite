@@ -36,6 +36,13 @@
 | `CASE` があり、一つの項目に `"sub"` と `"SUB"` が入る。または、値を再定義する表に小文字の名前がある | `check`、`lint`、グラフ。表についてはすべての方言 | 引数については何も知らせなかった | それぞれのプログラムの引数と比べ、エラーになることがある | [引数を直す](#arguments-with-case)。GnuCOBOL で表の名前と `PROGRAM-ID` の大文字と小文字が違うときは何もしない。実行時はどのプログラムも呼び出さないが、`check` はまだそれを知らない |
 | `CASE` があり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う | Micro Focus、`analyze` のグラフ | そこへの辺 `CALLS` があった。`"sub"` と `"SUB"` があれば両方に向かい、`ambiguous` だった | 実行時に呼び出すプログラムへの辺だけがある。なければ `not-found` | [グラフの索引を作り直す](#arguments-with-case) |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
+| `ON EXCEPTION` のある `CALL "FOO"` で、`FOO.cbl` の最初のプログラムの `PROGRAM-ID` が別の名前である | Micro Focus | `ON EXCEPTION` を実行した | そのプログラムを呼び出す | [何もしない。またはファイルの名前を変える](#a-program-called-by-the-name-of-its-file) |
+| 同じで `ON EXCEPTION` がない | Micro Focus | 実行が止まった：`there is no program "FOO"` | そのプログラムを呼び出す | 何もしない |
+| 一回の実行で、一つのプログラムに `PROGRAM-ID`、ポインタ、または主プログラムとして入り、ファイルの名前でも入る | Micro Focus | ファイルの名前では何も見つからなかった | 実行が止まる：`UCA083` | [名前を一つにする](#a-program-called-by-the-name-of-its-file) |
+| `PROGRAM-ID` かポインタで入ったプログラムの、ファイルの名前による `CANCEL` | Micro Focus | 何もしなかった | 実行が止まる：`UCA083` | [`PROGRAM-ID` を書くか、`CANCEL` を取り除く](#a-program-called-by-the-name-of-its-file) |
+| 別々のフォルダーに二つの `FOO.cbl` があり、`CALL "FOO"` がある | Micro Focus | `ON EXCEPTION` を実行した | 実行が止まる：`there are several programs FOO` | [コマンドには一つだけ渡す](#a-program-called-by-the-name-of-its-file) |
+| UNIX、`CASE`、`bar.cbl` に `PROGRAM-ID. BAR.` があり、`CALL "BAR"` と `CALL "bar"` がある | Micro Focus | `"bar"` では `ON EXCEPTION` を実行した | 二つめで実行が止まる：`UCA083` | [大文字と小文字をそろえる](#a-program-called-by-the-name-of-its-file) |
+| ファイルの名前による `CALL` の引数 | Micro Focus、`check` と `lint` | 何も知らせなかった | 比べるので、エラーになることがある | 引数を直す |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>
@@ -398,6 +405,49 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 ```
 
 - `"sub"` と `"SUB"` を受け取る項目は両方のプログラムを指し、引数はそれぞれと比べます。`CAL001` は名前を書いたとおりの大文字と小文字で示します：`it can name sub`。
+
+<a id="a-program-called-by-the-name-of-its-file"></a>
+## ファイルの名前で呼び出すプログラム
+
+**Micro Focus では、ほかに何もその名前を持たなければ、`CALL` と `CANCEL` はソースファイルの名前（拡張子を除く）も受け取ります。** その名前のプログラム、`ENTRY`、ルーチンがなく、入力の記述にも答えがない場合です。呼び出すのは、`PROGRAM-ID` が何であっても、ファイルの最初のプログラムです。`MAIN.cbl`：
+
+```cobol
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "ORDERS" ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+```
+
+と `ORDERS.cbl`：
+
+```cobol
+       PROGRAM-ID. TAKE-ORDER.
+       PROCEDURE DIVISION.
+           DISPLAY "order"
+           GOBACK.
+```
+
+```sh
+cobaltite run --dialect MF MAIN.cbl ORDERS.cbl
+```
+
+実行すると次を表示します。
+
+```
+order
+```
+
+- 一回の実行では名前は一つです。`CALL "ORDERS"` の後の `CALL "TAKE-ORDER"` は実行を止めます。一つのファイルの二つの名前がどうなるかを、ページが定めていないためです。
+
+```
+not supported: CALL of TAKE-ORDER, the name of a program which this run has under its file name ORDERS: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL
+```
+
+- **対処：** すべての `CALL` と `CANCEL` に同じ名前を書きます。`CANCEL` の後は、どちらの名前でも呼び出せます。
+- 意図したプログラムでなければ、ファイルの名前を変えるか、コマンドに渡さないでください。
+- UNIX ではファイルの大文字と小文字を区別し、`CASE` がなければ `CALL` の名前は大文字になります。`CALL "orders"` は `ORDERS.cbl` を見つけ、`orders.cbl` は見つけません。Windows では `CASE` のときだけ区別します。規則にプラットフォームがなければ UNIX と同じです。
+- `SET … TO ENTRY` と `ADDRESS OF PROGRAM` はファイルの名前を受け取りません。`PROGID-INT-NAME` があるとき、または `INT`、`GNT`、`OBJ` が別の名前を与えるとき、ファイルは自分の名前を持ちません。
+- 未対応：`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

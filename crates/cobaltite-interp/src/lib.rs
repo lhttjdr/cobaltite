@@ -224,7 +224,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     // [MF] A group with a pointer given to a program with the name of a call of IBM MQ (HRCDRHCDIR92).
     out.extend(cobaltite_ir::untold_arguments(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024, &can_answer));
+    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024, &can_answer, &description::services::is_routine));
     // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
     // the description of its input answers.
     out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
@@ -381,6 +381,8 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
+    // The first program is started by its own name.
+    let there_by = programs.iter().enumerate().map(|(i, _)| (i == 0).then_some(ByName::Own)).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
@@ -390,7 +392,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -543,6 +545,8 @@ struct Machine<'a> {
     /// The data of all programs.
     memory: memory::Memory,
     loaded: Vec<Option<Loaded>>,
+    /// [MF] By which of its names each program is there, for those whose file has a name of its own ([`cobaltite_runtime::programs::by_file`]).
+    there_by: Vec<Option<ByName>>,
     /// The files of all programs.
     files: Vec<files::Connector<'a>>,
     /// The EXTERNAL records of all programs, and where they are.
@@ -698,7 +702,7 @@ struct Machine<'a> {
 // How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
 // is to the one which SET found in the same way.
 use cobaltite_runtime::letters::{Reading, Wanted};
-use cobaltite_runtime::programs::{self, By, Ways};
+use cobaltite_runtime::programs::{self, By, ByName, Ways};
 
 // A problem is without the position, which `Machine::run` knows.
 use cobaltite_description::executing::Problem;
@@ -1085,6 +1089,20 @@ impl<'a> Machine<'a> {
         all.entry(id).or_default().note(&self.programs[id].name, is_dynamic).map_err(Problem::Text)
     }
 
+    /// [MF] The program whose file has the name of a CALL or CANCEL, if nothing of a description of the input tells of it.
+    fn found_by_file(&self, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+        if self.is_described(name) {
+            return Ok(None);
+        }
+        let caller = cobaltite_ir::programs::caller(&self.programs[self.current.program]);
+        cobaltite_runtime::programs::by_file(self.programs, caller, name, is_dynamic, description::services::is_routine)
+    }
+
+    /// [MF] Before a CALL or CANCEL of a program by one of its names: the run ends if it is there by the other one (UCA083).
+    fn has_one_name(&self, id: usize, verb: &str, by: ByName) -> Result1<()> {
+        cobaltite_runtime::programs::one_name(&self.programs[id], verb, by, self.there_by[id], self.policy()).map_err(Problem::Text)
+    }
+
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
     /// another one and has not been called dynamically: see the CANCEL statement in its
     /// Language Reference of 6.4.
@@ -1097,6 +1115,7 @@ impl<'a> Machine<'a> {
         }
         self.unload(id)?;
         self.forget_program(id);
+        self.there_by[id] = None;
         Ok(())
     }
 
@@ -1200,8 +1219,11 @@ impl<'a> Machine<'a> {
             Callable::Program(id) => {
                 self.counts_prototype(program, letters)?;
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.has_one_name(id, "CALL", ByName::Own)?;
                     self.called_as(id, program)?;
                 }
+                // A pointer finds one which is there by whichever name.
+                self.there_by[id].get_or_insert(ByName::Own);
                 id
             }
             Callable::Described(name) => {
@@ -1216,6 +1238,13 @@ impl<'a> Machine<'a> {
                 if let Some(id) = extension {
                     self.register_extension(id, arguments, returning)?;
                     return Ok(then);
+                }
+                // [MF] The program whose file has the name, before anything looks at the arguments.
+                if let Some(id) = self.found_by_file(&name, self.is_dynamic(program)).map_err(Problem::Text)? {
+                    self.counts_prototype(program, letters)?;
+                    self.has_one_name(id, "CALL", ByName::File)?;
+                    self.there_by[id] = Some(ByName::File);
+                    return self.call_program(id, arguments, returning, convention, then);
                 }
                 if self.answers(&name) {
                     self.counts_prototype(program, letters)?;
@@ -1268,6 +1297,11 @@ impl<'a> Machine<'a> {
                 return otherwise.ok_or_else(|| Problem::Text(statements::no_program(&name)));
             }
         };
+        self.call_program(id, arguments, returning, convention, then)
+    }
+
+    /// The CALL of a program which was found.
+    fn call_program(&mut self, id: usize, arguments: &[Argument], returning: Option<&'a Returning>, convention: cobaltite_ir::Convention, then: BlockId) -> Result1<BlockId> {
         let with_first = self.returning_first(id, self.programs[id].has_giving, convention, arguments, returning)?;
         self.pending_returned = with_first.as_ref().and_then(|_| self.returned_first(returning));
         let (arguments, returning) = match &with_first {
@@ -2449,8 +2483,20 @@ impl<'a> Machine<'a> {
                         continue;
                     }
                     match self.find(By::Cancel, &name, true)? {
-                        Some(id) => self.cancel(id)?,
-                        None => self.is_no_function("CANCEL", &name)?,
+                        Some(id) => {
+                            self.has_one_name(id, "CANCEL", ByName::Own)?;
+                            self.cancel(id)?;
+                        }
+                        None => {
+                            self.is_no_function("CANCEL", &name)?;
+                            // Of two files with the name no CALL can have found one. A program which is not there is not cancelled.
+                            if let Ok(Some(id)) = self.found_by_file(&name, true) {
+                                self.has_one_name(id, "CANCEL", ByName::File)?;
+                                if self.there_by[id].is_some() {
+                                    self.cancel(id)?;
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -9,7 +9,7 @@ use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::performs::{no_room_for_call, MOST_FOR_CALLS};
 use cobaltite_runtime::letters::Wanted;
-use cobaltite_runtime::programs::{self, activated_again, By, Named};
+use cobaltite_runtime::programs::{self, activated_again, By, ByName, Named};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::undefined::Register;
 
@@ -22,6 +22,10 @@ impl Named for ProgramMeta {
 
     fn name_in_capitals(&self) -> Option<&cobaltite_runtime::letters::InCapitals> {
         self.name_in_capitals.as_ref()
+    }
+
+    fn file_name(&self) -> Option<&str> {
+        self.file_name.as_deref()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -220,6 +224,24 @@ impl Ctx {
         self.described.as_ref().is_some_and(|d| cobaltite_description::given::tells_of(&d.description, name, has_case))
     }
 
+    /// [MF] The program whose file has the name of a CALL or CANCEL in program `caller`, as the interpreter's `found_by_file`.
+    pub(crate) fn found_by_file(&self, caller: u32, name: &str, is_dynamic: bool) -> Result<Option<usize>, String> {
+        if self.is_described(caller, name) {
+            return Ok(None);
+        }
+        let p = &self.meta.programs[caller as usize];
+        let from = programs::Caller { rules: &p.rules, library: p.library, windows: p.windows };
+        programs::by_file(&self.meta.programs, from, name, is_dynamic, cobaltite_description::services::is_routine)
+    }
+
+    /// [MF] Before a CALL or CANCEL in program `caller` of a program by one of its names: the run ends if it is there by the other one (UCA083).
+    pub(crate) fn has_one_name(&mut self, caller: u32, id: usize, verb: &str, by: ByName) {
+        let policy = &self.meta.programs[caller as usize].unspecified;
+        if let Err(text) = programs::one_name(&self.meta.programs[id], verb, by, self.there_by[id], policy) {
+            self.fail(&text);
+        }
+    }
+
     /// Notes how a program of IBM is called by its name, or SET finds it, as the interpreter's
     /// `called_as`.
     pub(crate) fn called_as(&mut self, id: usize, is_dynamic: bool) {
@@ -341,6 +363,13 @@ impl Ctx {
         for i in inside {
             self.unload(i);
         }
+    }
+
+    /// CANCEL of a program which is found, as the interpreter's `cancel`.
+    fn cancel(&mut self, caller: u32, id: usize) {
+        self.unload(id);
+        self.forget_addresses_of(caller, id);
+        self.there_by[id] = None;
     }
 }
 
@@ -639,6 +668,49 @@ pub extern "C" fn cbl_cancel(ctx: &mut Ctx, caller: u32, id: i32) {
     if ctx.is_of_ibm(id) && !ctx.ways[id].dynamically {
         return;
     }
-    ctx.unload(id);
-    ctx.forget_addresses_of(caller, id);
+    ctx.has_one_name(caller, id, "CANCEL", ByName::Own);
+    ctx.cancel(caller, id);
+}
+
+/// [MF] The same after a CANCEL which found the program `id`, or none if it is negative: then that whose file has the name, if it is there. Of two
+/// files with the name no CALL can have found one.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_cancel_by_file(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, id: i32) {
+    if id >= 0 {
+        return;
+    }
+    let name = name_in(ctx, name, len);
+    if let Ok(Some(id)) = ctx.found_by_file(caller, &name, true) {
+        ctx.has_one_name(caller, id, "CANCEL", ByName::File);
+        if ctx.there_by[id].is_some() {
+            ctx.cancel(caller, id);
+        }
+    }
+}
+
+/// [MF] The program whose file has the name of a CALL in program `caller` which nothing else has, or -1: from now on it is there by that name.
+/// The run ends if several files have it, or if the program is there by its own name (UCA083).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_find_by_file(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> i32 {
+    let name = name_in(ctx, name, len);
+    match ctx.found_by_file(caller, &name, is_dynamic) {
+        Ok(None) => -1,
+        Ok(Some(id)) => {
+            ctx.has_one_name(caller, id, "CALL", ByName::File);
+            ctx.there_by[id] = Some(ByName::File);
+            id as i32
+        }
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// [MF] Before a CALL in program `caller` of program `id`, whose file has a name of its own: `by_name` for one by the name of the program, else by a
+/// pointer, which finds it by whichever name it is there.
+#[no_mangle]
+pub extern "C" fn cbl_loaded_as(ctx: &mut Ctx, caller: u32, id: u32, by_name: bool) {
+    let id = id as usize;
+    if by_name {
+        ctx.has_one_name(caller, id, "CALL", ByName::Own);
+    }
+    ctx.there_by[id].get_or_insert(ByName::Own);
 }
