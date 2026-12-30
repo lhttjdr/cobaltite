@@ -1194,7 +1194,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI069` 和 `USR003` 至 `USR010`（MF）：BASIS 机制中页面没有说明的地方。除 `USR006` 和 `USR009` 外，都有供 `unguaranteed` 采用的选择。各点的内容和选择见[指南](using/input/README.md#the-basis-mechanism)中的表。测试：`crates/cobaltite-parser/tests/basis.rs`。
 - `USR011`（MF）：同一个 `$IF` 的第二个 `$ELSE`。`$ELSE` 取“最近的 $IF 条件”的反面（HRLHLHCOMP0L）；没有页面说明第二个会怎样。任何级别都不接受。见[指南](using/directives.md#if-和-if-的条件)和[证据](../evidence/micro-focus.md#mf-else-and-end-without-if)。
   - 测试：`a_second_else_usr011_hrlhlhcomp0l`（apps/cobaltite-cli/tests/conditions.rs）。
-- `USR013`（Pro\*COBOL）：改动、生成或去掉 `EXEC SQL … END-EXEC` 文本的 `REPLACE`。Pro\*COBOL 指南只说到 `COPY`（GUID-0499C071），CP 预处理器的页面只说到 `REPLACE` 影响的信息（HRPPRHPREP0F）。默认拒绝；`unguaranteed` 把替换后的文本交给 Pro\*COBOL。见[指南](using/replace.md#exec-sql-中的-replace)和[证据](../evidence/micro-focus.md#mf-replace-in-exec-sql)。
+- `USR013`（Pro\*COBOL）：`REPLACE` 改动、生成或去掉程序自身的文本，且该文本位于 `EXEC SQL … END-EXEC`（或 ORACLE、TOOLS、IAF）中、位于描述宿主变量的条目中，或在 COMP5=YES 时位于二进制项的条目中。针对 `COPY` 副本文件的情况不是这个点：它在每个级别都被拒绝。Pro\*COBOL 指南只说到 `COPY`（GUID-0499C071），其 README 只说到读取 `REPLACE` 语法的错误（706521、903909、7288085），CP 预处理器的页面只说到 `REPLACE` 影响的信息（HRPPRHPREP0F）。默认拒绝；`unguaranteed` 把替换后的文本交给 Pro\*COBOL。见[指南](using/replace.md#exec-sql-中的-replace)和[证据](../evidence/micro-focus.md#mf-replace-in-exec-sql)。
   - 测试：`replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f`（apps/cobaltite-cli/tests/guide_replace.rs）。
 - `USR014`（MF）：`>>DEFINE`、`>>IF` 或 `>>EVALUATE` 的计算中不是整数的商，如 `5 / 2`。操作数是整数，适用通常的算术规则（GUID-1B6133F8）；这些版本没有页面说明小数部分会怎样。任何级别都不接受。级别 11 和 12 把它截为整数。见[指南](using/directives.md#if-和-if-的条件)和[证据](../evidence/micro-focus.md#mf-quotient-of-directives)。
   - 测试：`a_quotient_which_is_no_integer_usr014_guid_1b6133f8`（apps/cobaltite-cli/tests/conditions.rs）。

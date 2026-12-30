@@ -64,7 +64,7 @@ old
 
 ## EXEC SQL 中的 REPLACE
 
-**使用 Pro\*COBOL 时，如果 `REPLACE` 改动、生成或去掉 `EXEC SQL … END-EXEC` 的文本，程序会被拒绝。** Pro\*COBOL 指南只说到 `COPY`（GUID-0499C071），CP 预处理器的页面只说它会返回 `REPLACE` 影响的信息（HRPPRHPREP0F）。没有页面说明 Pro\*COBOL 读到的是 `REPLACE` 之前还是之后的文本，因此这是点 `USR013`：
+**使用 Pro\*COBOL 时，如果 `REPLACE` 改动、生成或去掉 `EXEC SQL … END-EXEC` 的文本，程序会被拒绝，`EXEC ORACLE`、`EXEC TOOLS` 和 `EXEC IAF` 也一样。** Pro\*COBOL 指南只说到 `COPY`（GUID-0499C071），其 README 只在读取语法的错误中提到 `REPLACE`（bug 706521、903909 和 7288085），CP 预处理器的页面只说它会返回 `REPLACE` 影响的信息（HRPPRHPREP0F）。没有页面说明 Pro\*COBOL 读到的是 `REPLACE` 之前还是之后的文本，因此这是点 `USR013`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -92,6 +92,33 @@ cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --pr
 
 - **解决办法：** 在 SQL 中直接写出名字，或在它之前用 `REPLACE OFF` 结束 `REPLACE`。
 - **若要接受，** 第二条命令采用替换后的文本，并给出警告。
+- **针对副本文件：** 如果 `REPLACE` 在 `COPY` 副本文件的文本上写出块，或 `REPLACE` 语句本身在副本文件中，程序在每个级别都被拒绝，使用 `unguaranteed` 时也一样：[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-replacing)。
+
+**出于同样的原因，如果 `REPLACE` 改动宿主变量的条目，该宿主变量会被拒绝**；包含它的组、其中的项，或其 `PICTURE` 或 `OCCURS` 中 78 级的条目也一样。早期的 Cobaltite 会运行这样的程序。消息中的文件名带有目录：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           REPLACE ==TEXT5== BY ==PIC X(5)==.
+       01 CITY TEXT5.
+           REPLACE OFF.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT C INTO :CITY FROM PLACES END-EXEC.
+           DISPLAY CITY.
+           STOP RUN.
+```
+
+```
+not supported: the host variable CITY, whose entry at NAMES.cbl: line 7 is changed by REPLACE
+```
+
+- **解决办法：** 按最终内容写出条目，这里是 `01 CITY PIC X(5).`，或在它之前用 `REPLACE OFF` 结束 `REPLACE`。
+- **若要接受，** `--unspecified USR013=unguaranteed` 采用 `REPLACE` 之后的条目，并给出警告，与以前相同。
+- **使用 COMP5=YES 时，** 条目被这样改动的每个 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项都被拒绝，即使没有 SQL 语句使用它：[COMP5](input/procobol-options.md#procobol-comp5)。
+- **不受影响：** 没有 COMP5=YES 时，没有 SQL 语句使用的项；以及只改动其他文本的 `REPLACE`。
 
 ## 被拒绝的写法
 

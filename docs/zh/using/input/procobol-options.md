@@ -253,6 +253,7 @@ MOVE 1 TO A.
 - **哪些项不变：** USAGE 写在 COPY 的拷贝簿中的项，因为 Pro\*COBOL 不读取它（26，2.2.8，GUID-0499C071）。写在 `COPY` 的 `REPLACING` 中的 `USAGE COMP` 也一样。`EXEC SQL INCLUDE` 成员中的项会被转换。因此，如果某个项不能随该选项变化，请在源程序中声明为 COMP-5，或把它放进 COPY 的拷贝簿。
 - **YES 时被拒绝：** 带小数位的二进制项，如 `PIC S9(3)V99 COMP`，因为各页面对它的说法不一致（10.2，4-13；wsr1742952511382）；以及 USAGE 被指令（如 `COMP"DISPLAY"`）或字节数（如 `COMP-4 (2)`）改成另一种的项。请声明为 COMP-5。
 - **没有定论，除非您接受，否则被拒绝**（[`USQ141`](../../unspecified-behaviour.md)）：预编译器没有完整读取的 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项，即使没有 SQL 语句使用它：条目中有 `COPY`，如 `01 N COMP COPY P9.` 或 `01 N PIC S9(4) COMP COPY VAL.`，`COMP` 写在其组中时也一样（`01 G COMP.` 下的 `05 N COPY P9.`）；或 `PICTURE` 需要副本文件中的 78 级，如 `PIC S9(ML) COMP`。Oracle 转换“All COMP data items (if they are potential host variables)”（A96113-04，2-2），Micro Focus 写的是“all COMP, BINARY or COMP-4 data items”（wsr1742952511382），没有页面说明预编译器是否会修改它没有完整读取的条目。请写出整个条目及其 78 级，或把该项声明为 COMP-5；`--unspecified USQ141=unguaranteed` 保持早期 Cobaltite 采用的 COMP-5。
+- **`REPLACE` 也一样**（[`USR013`](../../unspecified-behaviour.md)）：如果 `REPLACE` 改动写有 `USAGE` 的条目、该项的条目或其 `PICTURE` 中 78 级的条目，如 `REPLACE ==UU== BY ==COMP==.` 与 `01 N PIC S9(4) UU.`，没有页面说明预编译器读到的是改动之前还是之后的条目。只改动 `VALUE` 不算。请按最终内容写出条目，或把该项声明为 COMP-5；`--unspecified USR013=unguaranteed` 保持 COMP-5（[指南](../replace.md#exec-sql-中的-replace)）。
 - **NO 被拒绝：** “The precompiler ignores COMP-5 host variables”和“Precompiled files generally do not run on Intel platforms”并没有说明这样的程序会怎样运行。该页给出的替代办法是 `MAKESYN "COMP-5" = "COMP"`（[设置方法](#procobol-oracle-home)）。
 - **空值**是错误，消息带文件和行号：`COMP5= is neither YES nor NO`。
 - **`EXEC ORACLE OPTION (COMP5=...)` 被拒绝：** 手册只针对 `pcbcfg.cfg` 说明了该选项。
@@ -347,6 +348,59 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
   - Pro\*COBOL 读取的条目有两个：有歧义，PCB-00224（Error Messages 9.2，A96525-01，p. 43-9）；
   - 只在副本文件中：按上文拒绝。嵌套程序中，外层程序的 GLOBAL 数据项不能代替它们；DECLARE_SECTION=YES 且声明节中只有副本文件的条目时也拒绝。
   - 两点推断，没有哪一页明说：01 级数据项生成时不带限定（例子只显示组）；COPY 副本文件中的组不进入限定链（依据 GUID-0499C071，bug 634854 对声明节之外的组表明了同样的做法）。
+
+<a id="procobol-exec-sql-in-replacing"></a>
+
+**只有一部分属于 `COPY` 的块也被拒绝，文本写在 `REPLACING` 中时也一样。** Pro\*COBOL 既不读取副本文件，也不读取 `REPLACING`。早期的 Cobaltite 会运行含有这种块的程序。`TOTAL.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 AMOUNT PIC X(5).
+       PROCEDURE DIVISION.
+           COPY STEP REPLACING ==ACTION== BY
+           ==EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC==.
+           DISPLAY AMOUNT.
+           GOBACK.
+```
+
+`STEP.cpy`：
+
+```cobol
+           ACTION.
+```
+
+`run`、`compile` 和 `java` 在运行或写出任何内容之前拒绝它，`check` 和 `lint` 也会指出，文字如下（文件名带有目录）：
+
+```text
+not supported: EXEC SQL written by the COPY at TOTAL.cbl: line 8, which Pro*COBOL does not read
+```
+
+请在程序中用整个块代替 `COPY`，或把它写在成员中，这里是 `GETSUM.cpy`：
+
+```cobol
+           EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC.
+```
+
+并在原来 `COPY` 的位置写出该成员：
+
+```cobol
+           EXEC SQL INCLUDE GETSUM.cpy END-EXEC.
+```
+
+| 程序中的写法 | 消息 |
+| --- | --- |
+| `REPLACING` 写出整个块，或它开头的 `EXEC` 或 `EXEC SQL` | `EXEC SQL written by the COPY at …` |
+| `COPY` 位于 `EXEC` 和 `END-EXEC` 之间，或其文本含有 `END-EXEC`；PL/SQL 块中也一样 | `EXEC SQL at …, which is partly in the COPY at …` |
+| `REPLACE` 用副本文件中的一个词生成块 | `EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at …)` |
+
+- 这适用于每一种块：`EXEC SQL INCLUDE`、`WHENEVER`、`DECLARE CURSOR`、`BEGIN DECLARE SECTION` 和 `EXEC ORACLE OPTION` 也一样。
+- `EXEC SQL INCLUDE` 没有 `REPLACING`：请为块的每种变体各写一个成员。
+- 不受影响的情况：`EXEC SQL` 只出现在 `REPLACING` 的字面量、注释或没有匹配到任何内容的短语中；`REPLACING` 在程序自己的块之前或之后写出 COBOL。
+- 对程序自身文本的 `REPLACE` 是另一个问题，即点 `USR013`：[EXEC SQL 中的 REPLACE](../replace.md#exec-sql-中的-replace)。
 
 <a id="procobol-host-partly-in-copy"></a>
 

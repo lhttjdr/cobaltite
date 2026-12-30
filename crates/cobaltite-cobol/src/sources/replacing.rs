@@ -35,14 +35,19 @@ pub struct Replacing {
     replacement_tokens: VecDeque<Data>,
     /// See [`Replacing::with_words_of_micro_focus`].
     micro_focus: bool,
-    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC: the first token of each place.
-    in_sql: Vec<TokenRef>,
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC: the first token of each place, and whether it did so
+    /// over text of a copybook of COPY or with text of one.
+    in_sql: Vec<(TokenRef, bool)>,
+    /// Whether the last replacement was one over text of a copybook of COPY or with text of one.
+    over_copybook: bool,
+    /// Whether REPLACE took text of the program away and wrote nothing, and no word came since.
+    has_removed: bool,
     /// Where the text as it is written is, and where the text with the replacements is.
     written: Within,
     result: Within,
 }
 
-/// Whether this is in EXEC SQL ... END-EXEC.
+/// Whether this is in EXEC SQL (or ORACLE, TOOLS, IAF) ... END-EXEC, which a precompiler translates.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Within {
     Cobol,
@@ -57,7 +62,7 @@ impl Within {
         match self {
             _ if is("END-EXEC") => Within::Cobol,
             Within::Sql => Within::Sql,
-            Within::Exec if is("SQL") => Within::Sql,
+            Within::Exec if ["SQL", "ORACLE", "TOOLS", "IAF"].iter().any(|w| is(w)) => Within::Sql,
             _ if is("EXEC") => Within::Exec,
             _ => Within::Cobol,
         }
@@ -118,6 +123,8 @@ impl Replacing {
             replacement_tokens: VecDeque::new(),
             micro_focus: false,
             in_sql: Vec::new(),
+            over_copybook: false,
+            has_removed: false,
             written: Within::Cobol,
             result: Within::Cobol,
         }
@@ -132,8 +139,9 @@ impl Replacing {
         Replacing { micro_focus, ..self }
     }
 
-    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC.
-    pub fn replaced_in_sql(&self) -> &[TokenRef] {
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC, and whether over text of a copybook of COPY or with text of
+    /// one.
+    pub fn replaced_in_sql(&self) -> &[(TokenRef, bool)] {
         &self.in_sql
     }
 
@@ -141,7 +149,7 @@ impl Replacing {
     fn follow(&mut self, t: &TokenRef) {
         (self.written, self.result) = (self.written.after(t), self.result.after(t));
         if (self.written == Within::Sql) != (self.result == Within::Sql) {
-            self.in_sql.push(t.clone());
+            self.in_sql.push((t.clone(), self.over_copybook));
         }
     }
 
@@ -201,9 +209,15 @@ impl Replacing {
                         let (written, from_sql) = self.written.after_all(self.source.read.iter());
                         let (result, to_sql) = self.result.after_all(self.replacement_tokens.iter());
                         (self.written, self.result) = (written, result);
+                        let is_word = |d: &&Data| d.as_token().is_some_and(can_start_match);
+                        // Also where the REPLACE statement itself is in a copybook.
+                        let words = self.source.read.iter().chain(&self.replacement_tokens).filter(is_word);
+                        self.over_copybook = words.filter_map(Data::as_token).any(is_copied);
                         if from_sql || to_sql {
-                            self.in_sql.push(leftmost.clone());
+                            self.in_sql.push((leftmost.clone(), self.over_copybook));
                         }
+                        // What it writes tells by its place that it was changed; of nothing the next word has to tell it.
+                        self.has_removed = !self.replacement_tokens.iter().any(|d| is_word(&d)) && (self.has_removed || !self.over_copybook);
                         // "It appears on a debugging line if the first library
                         // text word that is being replaced is specified on a
                         // debugging line."
@@ -224,7 +238,10 @@ impl Replacing {
             // continued. (Java only copied the first, and so could replace the
             // 1 in A-1.)
             self.follow(&leftmost);
-            let first = self.source.next();
+            let mut first = self.source.next();
+            if std::mem::take(&mut self.has_removed) {
+                first = first.map(|d| d.as_token().map(|t| Data::Token(t.with_tags(&[Tag::AFTER_REMOVED]))).unwrap_or(d));
+            }
             if self.micro_focus {
                 if let Some(d) = self.source.next() {
                     if d.as_token().is_some_and(|t| is_operator_of_two(&leftmost, t)) {
@@ -309,6 +326,11 @@ pub fn splits_word(before: &TokenRef, next: &TokenRef) -> bool {
     }
     let is_literal = |t: &TokenRef| t.text().starts_with(['"', '\'']);
     if is_literal(next) { before.text().ends_with(['-', '_', '#']) } else { is_literal(before) }
+}
+
+/// Whether a token is of a copybook of COPY or was written over one.
+fn is_copied(t: &TokenRef) -> bool {
+    t.has_tag(Tag::OVER_COPYBOOK) || t.replaced().is_some_and(|r| r.copybook().is_some())
 }
 
 fn can_start_match(t: &TokenRef) -> bool {

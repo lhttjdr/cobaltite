@@ -616,6 +616,14 @@ fn over_copybook(word: &TokenRef, replaced: &[TokenRef]) -> TokenRef {
     }
 }
 
+/// The word of which a part was changed: over a copybook as [`over_copybook`], else with a tag of its own, as REPLACE changed the text of
+/// the program.
+fn partly_replaced(word: &TokenRef, replaced: &[TokenRef]) -> TokenRef {
+    let word = over_copybook(word, replaced);
+    let is_copied = word.has_tag(Tag::OVER_COPYBOOK) || word.replaced().is_some_and(|r| r.copybook().is_some());
+    if is_copied { word } else { word.with_tags(&[Tag::PARTLY_REPLACED]) }
+}
+
 /// `REPLACING ... BY ...` (`ReplaceMatching`).
 pub struct ReplaceMatching {
     replacing: ReplacingPhraseOperand,
@@ -786,12 +794,12 @@ impl ReplacingPhrase for ReplaceLeading {
                 let mut rep = replacement.clone();
                 rep.extend(tail_tokens);
                 if !rep.is_empty() {
-                    new_tokens.push_back(Data::Token(over_copybook(&Self::joined(&rep), &seen)));
+                    new_tokens.push_back(Data::Token(partly_replaced(&Self::joined(&rep), &seen)));
                 }
             }
             _ => {
                 if !tail_tokens.is_empty() {
-                    new_tokens.push_back(Data::Token(Self::joined(&tail_tokens)));
+                    new_tokens.push_back(Data::Token(partly_replaced(&Self::joined(&tail_tokens), &seen)));
                 }
             }
         }
@@ -871,13 +879,13 @@ impl ReplacingPhrase for ReplaceTrailing {
             if text.ends_with(&self.pattern) && !(nothing_left && self.by.leaves_words()) && same() {
                 let head = tokens::subtoken(&tokens::join(&next, &joined_tags(&next)), 0, len(&text) - self.pattern_length);
                 match &self.replacement {
-                    None => new_tokens.push_back(Data::Token(head)),
+                    None => new_tokens.push_back(Data::Token(partly_replaced(&head, &seen))),
                     Some(replacement) => {
                         let mut parts = vec![head];
                         parts.extend(replacement.iter().cloned());
                         // (Java lost the tag for words here, and then could
                         // not recognise the result as one.)
-                        new_tokens.push_back(Data::Token(over_copybook(&tokens::join(&parts, &joined_tags(&parts)), &seen)));
+                        new_tokens.push_back(Data::Token(partly_replaced(&tokens::join(&parts, &joined_tags(&parts)), &seen)));
                     }
                 }
                 return true;

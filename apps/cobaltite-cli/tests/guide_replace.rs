@@ -91,6 +91,35 @@ fn replace_in_exec_sql_usr013_guid_0499c071_hrpprhprep0f() {
     assert_eq!((code, out.as_str(), errors.as_str()), (Some(0), "", ""));
 }
 
+/// REPLACE of text in the entry of a host variable is the same point: no page tells whether Pro*COBOL (GUID-0499C071) reads it before or
+/// after that. Both remedies of the page run, and so does the program with the point accepted.
+#[test]
+fn replace_in_the_entry_of_a_host_variable_usr013_guid_0499c071() {
+    let all = examples();
+    let folder = Folder::new("entry");
+    folder.write("NAMES.cbl", &all[7]);
+    folder.write("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT C ...\"\nrows = [[\"PARIS\"]]\n");
+    let run = "cobaltite run --dialect MF --sql oracle --preprocess --input in.toml NAMES.cbl";
+    // The page has the file without its folder.
+    let here = format!("{}{}", folder.0.canonicalize().unwrap().display(), std::path::MAIN_SEPARATOR);
+    let (code, out, errors) = folder.command(run);
+    assert!(code == Some(1) && out.is_empty() && errors.replace(&here, "").contains(all[8].trim()) && errors.contains("USR013"), "{code:?} {out} {errors}");
+    for command in ["check", "lint"] {
+        let (_, out, errors) = folder.command(&format!("cobaltite {command} --dialect MF --sql oracle --preprocess NAMES.cbl"));
+        assert!(format!("{out}{errors}").replace(&here, "").contains(all[8].trim()), "{command}: {out}{errors}");
+    }
+    let (code, out, errors) = folder.command(&run.replace("--preprocess", "--preprocess --unspecified USR013=unguaranteed"));
+    assert!(code == Some(0) && out.trim_end() == "PARIS" && errors.contains("USR013"), "{code:?} {out} {errors}");
+    let entry = "       01 CITY TEXT5.\n";
+    let whole = "       01 CITY PIC X(5).\n";
+    assert!(all[7].contains(entry));
+    for remedy in [all[7].replace(entry, whole), all[7].replace(entry, &format!("           REPLACE OFF.\n{whole}"))] {
+        folder.write("NAMES.cbl", &remedy);
+        let (code, out, errors) = folder.command(run);
+        assert!(code == Some(0) && out.trim_end() == "PARIS" && !errors.contains("USR013"), "{code:?} {out} {errors}");
+    }
+}
+
 /// With OSVS a COPY in a comment-entry is processed, without it not (HRLHLHCOMP02).
 #[test]
 fn copy_in_a_comment_entry_with_osvs_hrlhlhcomp02() {
@@ -187,15 +216,15 @@ fn underscores_in_other_dialects_measured() {
 fn a_comma_alone_is_refused_hrlhlhcomp03() {
     let all = examples();
     let folder = Folder::new("comma");
-    folder.write("LISTING.cbl", &all[7]);
-    let (code, out, errors) = folder.command(all[8].trim());
-    assert!(code != Some(0) && out.is_empty() && errors.contains(all[9].trim()), "{code:?} {out} {errors}");
-    let (code, out, errors) = folder.command(&format!("{} -o out", all[8].trim().replace(" run ", " java ")));
-    assert!(code != Some(0) && format!("{out}{errors}").contains(all[9].trim()), "{code:?} {out} {errors}");
-    let (_, out, errors) = folder.command(&all[8].trim().replace(" run ", " check "));
-    assert!(format!("{out}{errors}").contains(all[9].trim()), "{out} {errors}");
-    let remedy = all[7].replace("           REPLACE ==,== BY ====.\n", "");
-    assert_ne!(remedy, all[7]);
+    folder.write("LISTING.cbl", &all[9]);
+    let (code, out, errors) = folder.command(all[10].trim());
+    assert!(code != Some(0) && out.is_empty() && errors.contains(all[11].trim()), "{code:?} {out} {errors}");
+    let (code, out, errors) = folder.command(&format!("{} -o out", all[10].trim().replace(" run ", " java ")));
+    assert!(code != Some(0) && format!("{out}{errors}").contains(all[11].trim()), "{code:?} {out} {errors}");
+    let (_, out, errors) = folder.command(&all[10].trim().replace(" run ", " check "));
+    assert!(format!("{out}{errors}").contains(all[11].trim()), "{out} {errors}");
+    let remedy = all[9].replace("           REPLACE ==,== BY ====.\n", "");
+    assert_ne!(remedy, all[9]);
     assert_eq!(folder.shows("", &remedy), "ab\n");
 }
 
@@ -204,7 +233,7 @@ fn a_comma_alone_is_refused_hrlhlhcomp03() {
 #[test]
 fn a_long_line_of_free_format_is_refused_hrlhlhintr01u008() {
     let all = examples();
-    let [program, command, message, remedy, shown] = &all[10..] else { panic!("{} examples", all.len()) };
+    let [program, command, message, remedy, shown] = &all[12..] else { panic!("{} examples", all.len()) };
     let folder = Folder::new("long-line");
     folder.write("TOTALS.cbl", program);
     let (code, out, errors) = folder.command(command.trim());

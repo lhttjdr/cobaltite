@@ -1,12 +1,12 @@
-# Host variables of Pro\*COBOL and copybooks
+# EXEC SQL and host variables of Pro\*COBOL, and copybooks and REPLACE
 
 ## Purpose and limits
 
-Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about the entries of data items which it therefore does not see, or sees only in part, and what follows for `:P` and for COMP5=YES.
+Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about the blocks of `EXEC SQL` and the entries of data items which it therefore does not see, or sees only in part, and what follows for the program, for `:P` and for COMP5=YES. Whether it carries out `REPLACE` is told nowhere, so text of the program which `REPLACE` changes belongs here too.
 
-- Users read [EXEC SQL and COPY](../docs/using/input/procobol-options.md#procobol-exec-sql-in-copy).
+- Users read [EXEC SQL and COPY](../docs/using/input/procobol-options.md#procobol-exec-sql-in-copy) and [REPLACE in EXEC SQL](../docs/using/replace.md#replace-in-exec-sql).
 - Cases: [cases/procobol-copybooks.tsv](cases/procobol-copybooks.tsv); OLC-067 to OLC-073 of [cases/mf-oldcopy.tsv](cases/mf-oldcopy.tsv), with and without [`OLDCOPY`](mf-oldcopy.md).
-- Blocks of `EXEC SQL` in a copybook: [the lines which Pro\*COBOL reads](procobol-lines.md).
+- Blocks of `EXEC SQL` which begin on a line of a copybook: [the lines which Pro\*COBOL reads](procobol-lines.md).
 - Only with `--sql oracle` and COBSQL. OpenESQL, Db2 and HiRDB are not concerned.
 
 ## Pages
@@ -18,17 +18,22 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | 8.0.5 | "only INCLUDEd files are precompiled" (2-12) |
 | README of 10.1 and 11.1 (Japanese), section 1.1 | From 8.1.6 on, code in a declaration which is an extension or has an error is told only if its variable is used as a host variable |
 | README of 1.8 to 8.0.5, 10.1, 11.1; release notes of 12.1, 12.2 | `COPY` in a declaration, `01 myvar COPY somefile.cpy`, in `OCCURS` and with `REPLACING` is no error of the precompiler (bugs 447329, 456419, 616243, 9128157). None tells of a host variable declared so ([evidence](../docs/evidence/sql.md#procobol-entry-partly-in-copy)) |
+| README of 10.1 and 11.1 (Japanese), 706521 and 903909; release notes of 12.1 and 12.2, 7288085 | Errors in reading the syntax of `REPLACE`: it reads the statement. Whether it carries it out, or looks for `EXEC SQL` in a pseudo-text, is told nowhere ([evidence](../docs/evidence/micro-focus.md#mf-replace-in-exec-sql)) |
 | 10.2, 8-12, 8-13 (26, 8.3.8.7) | `WHENEVER … DO CALL <subprogram_name> [USING <param1> …]` "calls an action subprogram". The parameters are not called host variables |
 
 ## Parts
 
 | Part | What |
 | --- | --- |
-| `crates/cobaltite-semantics/src/pro_cobol.rs`, `CopyStatements` | The one answer to "what does Pro\*COBOL not read". Made once for a source and kept in `Model::copies` |
-| `refuse_host_variables_in_copybooks`, there | Refuses `:P`, or asks the point USQ140 |
+| `crates/cobaltite-rules/src/pro_cobol_text.rs`, `SourceStatements` | The one answer to "what does Pro\*COBOL not read, or perhaps read otherwise", for entries and blocks. The analysis keeps it in `Model::copies`; the parser makes its own, as it refuses blocks before the analysis |
+| `blocks_not_read`, there | The blocks of which a word is not read, but those which a line of a copybook tells already |
+| `CobolParser::parse` of `crates/cobaltite-parser/src/parser.rs` | Refuses the blocks, and asks the point USR013 for those which `REPLACE` changes |
+| `Replacing::replaced_in_sql` of `crates/cobaltite-cobol/src/sources/replacing.rs` | Where a replacement changes, makes or takes away text of a block, and whether over or with text of a copybook. The one reader of what is not in the tree any more |
+| `refuse_host_variables_in_copybooks` of `crates/cobaltite-semantics/src/pro_cobol.rs` | Refuses `:P`, or asks the points USQ140 and USR013 |
 | `is_host_variable`, there | Whether a name in SQL is a host variable: all but the parameters of `WHENEVER … DO CALL`. Asked by the refusal, the check of Declare Sections, the bytes of the areas of SQLLIB (UDT053) and the resolver |
 | `unread_of`, there | What is not read of all that describes an item: its entry, the groups above, the items below, and the entries of the decision below. Asked by the refusal and for the remedies |
 | `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read, and asks the point USQ141 where the `USAGE` is in the program and the entry with it, that of the item or a level 78 in its `PICTURE` is not read whole |
+| `rewritten` and `rewritten_but_value` of `SourceStatements` | Whether `REPLACE` changes an entry of the program, with or without its `VALUE` clause |
 | `unread_constants`, there | What is not read of the level 78 in a `PICTURE` (only between its parentheses, as `X` in `X(5)` is a symbol) and in `OCCURS`: of the program or `GLOBAL` of one around it, and on through the constants which its value names. One walk over all names of the question, in which each constant is looked at once. Of an item after `LENGTH OF`, `SIZE OF` or `START OF`, found with its qualifiers as for the value of the constant (`item_named`), only its own entry and those of the items in it are asked |
 | `over_copybook` of `crates/cobaltite-parser/src/preprocessing/replacing.rs` | Puts the tag `OVER_COPYBOOK` on a word which a replacement writes over text of a copybook |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
@@ -43,7 +48,15 @@ A token is not read by Pro\*COBOL if one of these holds:
 - it has the tag `OVER_COPYBOOK`: a replacement wrote it over such text;
 - its place in the file is within a `copyStatement` which was done: it is of `REPLACING`. Such a token has no `replaced()` of its own.
 
-`CopyStatements` has the places of these statements by file. A statement in a copybook has its place there too, but its words are caught by the first line already.
+`SourceStatements` has the places of these statements by file. A statement in a copybook has its place there too, but its words are caught by the first line already.
+
+A token of the program, or of a member, is changed by `REPLACE` if one of these holds and none of the above:
+
+- its place is within a `replaceStatement` which was done;
+- it has the tag `PARTLY_REPLACED`: `LEADING` or `TRAILING` changed a part of it, and its place may be that of the word in the program;
+- it has the tag `AFTER_REMOVED` and is not the first word of the entry: `REPLACE` took the text before it away and wrote nothing.
+
+A word of a `REPLACE` statement which is itself in a copybook is of the copybook.
 
 ## Steps
 
@@ -62,7 +75,19 @@ A token is not read by Pro\*COBOL if one of these holds:
 5. **Of several entries named P** those which begin in COPY do not count. If two are left and one is `Partly` or `Goes`, `:P` is refused with a text of its own. It names what is taken then: the entry which is whole, by its group or with another name; if none is whole, an entry to be written in a group of its own.
 6. **A parameter of `DO CALL`** is resolved as a name of COBOL: it can be in a copybook and outside a Declare Section, and a second entry of the name makes it ambiguous. The way out told is a name of its own: no page shows a parameter with a group before it.
 
+7. **A block is refused at every level** if one word from `EXEC` to `END-EXEC` is not read, or a `COPY` which was done stands in it. The blocks are the nodes `execSQLStatement`, and `execTextDataStatement` with ORACLE, TOOLS or IAF. The parser does it, so nothing is analysed or run. One text names the first block and how many more there are.
+8. **Each block is told once.** One which begins on a line of a copybook is told by that line (`EXEC_IN_COPYBOOK`), also where a replacement changes it or takes it away. So the tree leaves out a block with a word on such a line, and, where there is such a line, one whose words `REPLACE` wrote over a copybook.
+9. **Where `REPLACE` over a copybook leaves no block in the tree**, as when it takes the `END-EXEC` away, `replaced_in_sql` tells it, and the program is refused with a text of its own (PHC-074d).
+10. **`USR013` is asked** for the first place where `REPLACE` changes text of the program in a block, and for each host variable, and with COMP5=YES each binary item, whose entries it changes. A program with a refusal by the page and one by the point has both told.
+
 ## Decisions
+
+- **Blocks: one rule with the entries.** For a block of `REPLACING` in the program the sentence on what files of `COPY` "should not contain" does not hold; "Copy statements are not parsed" does. That Pro\*COBOL might still find `EXEC SQL` in the pseudo-text and translate it there is told nowhere, and is not offered as a point: the whole statement is not parsed, as for an entry of `REPLACING` (PHC-001).
+- **`REPLACE` over a copybook is no `USR013`** (PHC-074), as for an entry (PHC-052): whether `REPLACE` is done or not, Pro\*COBOL does not see the text it is done to.
+- **`REPLACE` over the program is one point for blocks, `:P` and COMP5=YES**: the one question is whether it is done before Pro\*COBOL reads. `unguaranteed`: before.
+- **For `:P` each word of the entry counts, `VALUE` too** (PHC-076c): the entry as written may be none, and what the precompiler then does is told nowhere.
+- **For COMP5=YES the `VALUE` does not count** (PHC-081a): the entry is whole as written, with its `USAGE`, and is converted either way. The name counts: `:TAG:-N` as written is no name.
+- **A level 78 whose only use is a `VALUE`, a level 66 or 88 below P, and text between two entries do not count** (PHC-083).
 
 - **A definition in the copybook refuses at every level.** The page keeps definitions of host variables out of copybooks. By the README of 11.1 such a declaration is told when its variable is used as a host variable.
 - **Without a definition in the copybook it is a point** (USQ140; PHC-003, 004, 007, 018, 043). The sentence on definitions does not meet it, and no page tells what the precompiler does with the rest of the entry. It cannot see what else the copybook has, so `01 P COPY REC.` with `OLDCOPY` and `05 H` behind it is the same for `:H` (OLC-069). `unguaranteed` takes the whole entry.
@@ -98,6 +123,19 @@ For USQ141: `not supported: <item>, a binary item` (or `an item with VARYING, wh
 
 For the entry of a group, of an item in it or of what else describes it, `as the entry of <F> is …` stands for `whose entry is …`.
 
+For a block: `not supported: <block>, which Pro*COBOL does not read: …; write the whole block, from EXEC to END-EXEC, in the program or in a member of EXEC SQL INCLUDE`
+
+| `How` | `<block>`, with `EXEC ORACLE` and the others alike |
+| --- | --- |
+| `Written` | `EXEC SQL written by the COPY at <statement> (<word>)` |
+| `Partly`, `Goes` | `EXEC SQL at <line>, which is partly in the COPY at <statement> (<word>)` |
+| `Copied` | `EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at <place>)` |
+| none, the text is gone | `EXEC SQL, of which REPLACE changes text in a copybook of COPY at <place>` |
+
+For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <name>, whose entry at <line> is changed by REPLACE, and no page tells whether Pro*COBOL reads it before or after that; …`; and for COMP5=YES the text of USQ141 with `whose entry at <line> is changed by REPLACE`. `<line>` is that of the first word which stands in the program.
+
+`check` and `lint` tell blocks as warnings of the parser, as `EXEC_IN_COPYBOOK`, and the entries as the points USQ140 and USQ141.
+
 ## What changes for existing programs
 
 | Program | Ran and | Now |
@@ -113,11 +151,15 @@ For the entry of a group, of an item in it or of what else describes it, `as the
 | `:P`, P written by REPLACE over a whole entry of a copybook | ran | refused (PHC-052) |
 | `:P`, P a level 66, or with `SAME AS`, a type or a level 78 in `PICTURE` or `OCCURS`, where what it names is in a copybook | ran | refused (PHC-053, 054) |
 | `:P`, a group whole in the program, with a level 66 from a copybook | was refused | runs (PHC-036) |
+| A block of which a word is of `REPLACING`, or in which a `COPY` stands | ran | refused (PHC-070 to 073) |
+| A block which `REPLACE` makes over a copybook, with `USR013=unguaranteed` | ran | refused (PHC-074) |
+| `EXEC ORACLE` changed by `REPLACE` | ran | refused; `USR013=unguaranteed` keeps it (PHC-075) |
+| `:P`, and with COMP5=YES a binary item, with an entry which `REPLACE` changes | ran | refused; `USR013=unguaranteed` keeps it (PHC-076 to 080) |
 
 ## Known limits
 
+- **COMP5=YES and `REPLACE` which takes a binary `USAGE` away**, as `REPLACE ==COMP== BY ==COMP-3==`: the item has the `USAGE` after `REPLACE`, and is not refused. A precompiler which does not carry out `REPLACE` would have changed the word `COMP` before.
+
 - **What describes an item after `LENGTH OF` in a constant is not followed**: `78 L VALUE LENGTH OF A.` with A in the program counts as read whole, also if the `PICTURE` of A needs a constant of a copybook, A has a type of one, or, for `START OF A`, an item before A is in one. Such a program runs with `PIC X(L)`, as it did before. To follow it would lead back to the item asked about, as in `05 A PIC X(L)` in another group.
 - `DO CALL "SUB" USING G.P` runs with P of G. No page shows such a parameter, and the guide does not name it.
-- An entry of the program whose words `REPLACE` writes, `01 P XX X(5)` with `REPLACE ==XX== BY ==PIC==`, runs: not yet settled what Pro\*COBOL makes of it. For text in `EXEC SQL` that is `USR013`.
-- A block of `EXEC SQL` in the text of `REPLACING` runs: not refused yet, as the check of the blocks goes by lines of copybooks.
 - COBSQL refuses pointers, level 88 and the like "outside a copybook" by the file in which the entry begins (`cobsql.rs`), so also one whose clause is in a copybook: refused, not run wrongly.
