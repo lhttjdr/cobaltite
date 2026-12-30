@@ -972,7 +972,7 @@ Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MA
 | `I-O`, `EXTEND` or `OUTPUT`, not shared | any | 9/065 for the second |
 | `INPUT`, not shared | `INPUT` | 00 for both |
 | `INPUT`, not shared | `I-O`, `EXTEND` or `OUTPUT` | 9/065 for the second |
-| `LOCK MODE IS EXCLUSIVE`, or `OPEN ... WITH LOCK` | any | 9/065 for the second |
+| `LOCK MODE IS EXCLUSIVE`, `OPEN ... WITH LOCK`, or with `MS` `LOCKING IS EXCLUSIVE` or `NO LOCKING` | any | 9/065 for the second |
 
 For a `LINE SEQUENTIAL` file `LOCK MODE` and `RM` do nothing: only `AUTOLOCK` and `FILESHARE` share it, with `I-O` too, as its records are never locked. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
 
@@ -1057,7 +1057,7 @@ What a program does by what is set for its files. Each of the two files has to a
 | Set | Second `OPEN` | Records which are locked |
 | --- | --- | --- |
 | nothing | 9/065, unless both are `INPUT` | none |
-| `LOCK MODE IS EXCLUSIVE` | 9/065, also for `INPUT` | none |
+| `LOCK MODE IS EXCLUSIVE`, or with `MS` [`LOCKING IS EXCLUSIVE` or `NO LOCKING`](../directive-results.md#locking-is-exclusive-with-ms) | 9/065, also for `INPUT` | none |
 | `AUTOLOCK` or `FILESHARE` | 00 | the one which was read last by a file open `I-O`, until the next statement for that file |
 | `LOCK MODE IS AUTOMATIC` | 00 | the same. With `LOCK ON MULTIPLE RECORDS` all which were read, until `UNLOCK`, `COMMIT`, `ROLLBACK` or `CLOSE` |
 | `LOCK MODE IS MANUAL` | 00 | only those read `WITH LOCK` or `WITH KEPT LOCK` |

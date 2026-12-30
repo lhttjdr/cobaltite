@@ -100,7 +100,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         // the directive of the program which opened the file or that of the statement counts.
         (a.rm_statuses == b.rm_statuses || a.status.is_none() && b.status.is_none(), "the option FILETYPE\"21\", by which the statuses are those of RM/COBOL"),
         (index_format(a) == index_format(b), "the option IDXFORMAT"),
-        (is_alone(a) == is_alone(b), "whether it is shared with no other (LOCK MODE IS EXCLUSIVE, SHARING WITH NO OTHER)"),
+        (is_alone(a) == is_alone(b), "whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER)"),
     ];
     checks.into_iter().find(|c| !c.0).map(|c| c.1)
 }

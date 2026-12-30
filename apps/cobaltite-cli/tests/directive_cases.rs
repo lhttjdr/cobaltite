@@ -156,7 +156,7 @@ fn directive_cases() {
         for (name, text) in &case.given {
             let path = folder.join(name);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, text).unwrap();
+            fs::write(path, cobaltite_core::util::encode_with(text, case.encoding.as_deref()).unwrap()).unwrap();
         }
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.arg(command).args(["--format", "FREE", "--rules"]).arg(&rules);
@@ -270,14 +270,14 @@ const GUIDE: [&str; 3] = [
 ];
 
 /// The examples of docs/using/directive-results.md, the same in the three languages, and what the page tells to do: each shows
-/// what is behind it, in run, compiled programs and Java (HRCDRHCDIR5S, GUID-A34A0AD2, GUID-FC6FFD2F, HRCDRHCDIR6S).
+/// what is behind it, in run, compiled programs and Java (HRCDRHCDIR5S, GUID-A34A0AD2, GUID-FC6FFD2F, HRCDRHCDIR6S, HRLHLHPDF61F).
 #[test]
 fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() {
     let [english, chinese, japanese] =
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [code, code_out, by_type, by_type_out, entry, entry_out, contained, contained_out] = &english[..] else { panic!("{english:?}") };
+    let [code, code_out, by_type, by_type_out, entry, entry_out, contained, contained_out, locking, locking_out, dbspace, dbspace_out, dbspace_command] = &english[..] else { panic!("{english:?}") };
     let changed = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}: {text}");
         text.replace(old, new)
@@ -333,4 +333,71 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
     let linkage = "PROGRAM-ID. CHECKS.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 RESULT PIC S9(9) COMP-5.\n       PROCEDURE DIVISION USING RESULT.";
     let using = changed(&changed(&read, "PROGRAM-ID. CHECKS.\n       PROCEDURE DIVISION.", linkage), "CALL \"CHECKS\"\n", "CALL \"CHECKS\" USING RESULT\n");
     ends("contained-using", &using, 0, "AN ERROR BEFORE");
+    // LOCKING IS EXCLUSIVE with MS (HRLHLHPDF61F), and what the page tells to do.
+    same("locking", locking, locking_out);
+    const CLAUSE: &str = "               LOCKING IS EXCLUSIVE\n";
+    let both = "FIRST 00\nSECOND 00";
+    let without = changed(locking, CLAUSE, "");
+    same("locking-none", &without, both);
+    same("locking-automatic", &changed(locking, CLAUSE, "               LOCKING IS AUTOMATIC\n"), both);
+    same("locking-open", &changed(locking, "OPEN INPUT", "OPEN LOCKING IS AUTOMATIC INPUT"), both);
+    same("locking-no", &changed(&without, "OPEN INPUT RATES-A", "OPEN NO LOCKING INPUT RATES-A"), locking_out);
+    same("locking-closed", &changed(locking, "OPEN INPUT RATES-B", "CLOSE RATES-A\n           OPEN INPUT RATES-B"), both);
+    same("locking-lines", &locking.replace("ORGANIZATION RELATIVE", "ORGANIZATION LINE SEQUENTIAL"), both);
+    // An EXTERNAL file: the messages which the page quotes, and the phrase in all programs which have the file.
+    let quoted: Vec<Vec<String>> = GUIDE.iter().map(|page| page.split('`').filter(|q| q.starts_with("whether it is shared") || q.starts_with("not supported in Java: the EXTERNAL")).map(str::to_string).collect()).collect();
+    assert!(quoted.iter().all(|q| q.len() == 2 && *q == quoted[0]), "{quoted:?}");
+    let program = |name: &str, clause: &str, procedure: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT RATES ASSIGN TO \"rates.dat\"\n               ORGANIZATION RELATIVE{clause}.\n       DATA DIVISION.\n       FILE SECTION.\n       FD RATES IS EXTERNAL.\n       01 RATE PIC X(5).\n       PROCEDURE DIVISION.\n           {procedure}\n       END PROGRAM {name}.\n")
+    };
+    let pair = |first: &str, second: &str| format!("      $SET MS\"2\"\n{}{}", program("MAIN", first, "OPEN OUTPUT RATES CLOSE RATES\n           CALL \"READER\"\n           STOP RUN."), program("READER", second, "OPEN INPUT RATES DISPLAY \"READ\" CLOSE RATES\n           GOBACK."));
+    let clause = "\n               LOCKING IS EXCLUSIVE";
+    same("locking-external", &pair(clause, clause), "READ");
+    same("locking-external-none", &pair("", ""), "READ");
+    let differs = pair("", clause);
+    does("locking-external-differs", &differs, 3, "", None);
+    for (way, words) in ["run", "java"].into_iter().zip(&quoted[0]) {
+        let folder = work.join(format!("locking-message-{way}"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("m.cbl"), &differs).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([way, "--dialect", "MF", "m.cbl"]).args(if way == "java" { &["-o", "."][..] } else { &[] }).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(words.as_str()), "{way}, {words}: {}", shown(&o));
+    }
+    // DBSPACE with products of level 8 and 9 (DBSPACE of the help of Microsoft COBOL 5.0, changes.1), with the command of the page, and what it tells to do.
+    let words: Vec<&str> = dbspace_command.trim().strip_prefix("$ cobaltite run ").unwrap().split(' ').collect();
+    assert_eq!(words[1], "MF:LEVEL-8");
+    let ran = |name: &str, level: &str, more: &[&str], source: &str| {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        let encoding = words[words.iter().position(|w| *w == "--encoding").unwrap() + 1];
+        let encoding = if more.contains(&"UTF-8") { None } else { Some(encoding) };
+        fs::write(folder.join("main.cbl"), cobaltite_core::util::encode_with(source, encoding).unwrap()).unwrap();
+        let args = words.iter().map(|w| if *w == "MF:LEVEL-8" { level } else { w }).filter(|w| encoding.is_some() || !["--encoding", "Shift_JIS"].contains(w));
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(more.iter().filter(|m| **m != "UTF-8")).args(args).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stdout).trim_end().to_string(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let shows = |name: &str, level: &str, more: &[&str], source: &str, out: &str| {
+        let (is_well, shown, errors) = ran(name, level, more, source);
+        assert!(is_well && shown == out.trim_end(), "{name}: {shown} {errors}");
+    };
+    let (single, double) = (dbspace_out.as_str(), "DOUBLE-BYTE SPACES");
+    let set = |more: &str| changed(dbspace, "$SET DBCS\"3\"", &format!("$SET DBCS\"3\" {more}"));
+    shows("dbspace", "MF:LEVEL-8", &[], dbspace, single);
+    shows("dbspace-9", "MF:LEVEL-9", &[], dbspace, double);
+    shows("dbspace-set", "MF:LEVEL-8", &[], &set("DBSPACE"), double);
+    shows("dbspace-directives", "MF:LEVEL-8", &["--directives", "DBSPACE"], dbspace, double);
+    shows("dbspace-9-mf", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET NODBSPACE MF\"9\" DBCS"), single);
+    shows("dbspace-9-mf-7", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" DBCS"), double);
+    shows("dbspace-9-mf-7-no", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" NODBSPACE DBCS"), single);
+    // VSC2 and COBOL370 behind NODBSPACE, with a current product (HRCDRHCDIR76, HRCDRHCDIR8L), and the remedy.
+    for set in ["VSC2", "VSC2\"4\"", "COBOL370\"1\"", "COBOL370\"2\""] {
+        let name = set.replace('"', "-");
+        shows(&format!("dbspace-{name}"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET NODBSPACE {set} DBCS\"3\"")), double);
+        shows(&format!("dbspace-{name}-no"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET {set} NODBSPACE DBCS\"3\"")), single);
+    }
+    // The source of level 8 stays as it is, also with NODBSPACE.
+    for set in ["NOBELL", "NODBSPACE", "DBSPACE"] {
+        let literal = format!("      $SET {set}\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n");
+        shows(&format!("dbspace-literal-{set}"), "MF:LEVEL-8", &["UTF-8"], &literal, "A\u{3000}B");
+    }
 }

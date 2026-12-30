@@ -12,6 +12,8 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 | [`INIT-BY-TYPE` with `DEFAULTBYTE"0"`](#init-by-type-with-defaultbyte0) | no effect: all items were `X"00"` | spaces, zero or 1, by the type |
 | [`ENTRY` with `STICKY-LINKAGE"1"`](#entry-with-sticky-linkage1) | the run stopped at the parameter | the parameter of the call before is still there |
 | [`RETURN-CODE` of a contained program](#return-code-of-a-contained-program) | it was that of the program around it | each program has its own, which is zero at first |
+| [`LOCKING IS EXCLUSIVE` with `MS`](#locking-is-exclusive-with-ms) | two `OPEN INPUT` of one file had 00 | the second one has 9/065 |
+| [`DBSPACE` with products of level 8 and 9](#dbspace-with-products-of-level-8-and-9) | level 8 started with `DBSPACE`, and `MF"n"` set it | level 8 starts with `NODBSPACE`; `MF"n"` leaves it as it is |
 
 ## RETURN-CODE as a parameter
 
@@ -158,3 +160,92 @@ NO ERROR BEFORE
 - **Remedy, to read the value in the contained program:** move it to an item, and pass that with `USING`, or make the item `GLOBAL`.
 - To end with a value from a contained program: `STOP RUN GIVING 8`, or `MOVE 8 TO RETURN-CODE` there.
 - Not affected: a contained program which sets `RETURN-CODE` and comes back, after which the calling program reads it. For IBM and GnuCOBOL there is one `RETURN-CODE` for all of them, as before.
+
+## LOCKING IS EXCLUSIVE with MS
+
+**A file with `LOCKING IS EXCLUSIVE` or `NO LOCKING` is open once, also for `INPUT`** (HRLHLHPDF61F, HRLHLHDMSO01U913, HRLHLHDMSO01U914). Before, both `OPEN` had 00 here:
+
+```cobol
+      $SET MS"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RATES-A ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               LOCKING IS EXCLUSIVE
+               FILE STATUS IS STATE.
+           SELECT RATES-B ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               FILE STATUS IS STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RATES-A.
+       01 RATE-A PIC X(5).
+       FD RATES-B.
+       01 RATE-B PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 STATE PIC X(2).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT RATES-A
+           CLOSE RATES-A
+           OPEN INPUT RATES-A
+           DISPLAY "FIRST " STATE
+           OPEN INPUT RATES-B
+           IF STATE = X"3941"
+               DISPLAY "SECOND 9/065"
+           ELSE
+               DISPLAY "SECOND " STATE
+           END-IF
+           STOP RUN.
+```
+
+```
+FIRST 00
+SECOND 9/065
+```
+
+- **Who is affected:** programs with `MS` and one of these phrases in a `SELECT` or an `OPEN`, whose file is open `INPUT` a second time meanwhile: by another `SELECT`, in a program which was called, by `USING` of `SORT`, or in another run. Without `FILE STATUS` the run ends with `failed with the status 9/065`. It does not matter which of the two has the phrase.
+- **Two runs which read one file by two hard links** follow the rule too, also with `LOCK MODE IS EXCLUSIVE`, `SHARING WITH NO OTHER` or `WITH LOCK` and without `MS`: the second `OPEN INPUT` had 00 before.
+- **Remedy, if both only read:** take the phrase away in both. A relative or indexed file can have `LOCKING IS AUTOMATIC` instead, in the `SELECT` or in the `OPEN`.
+- **Remedy, if one is to have the file alone:** `CLOSE` it before the other one opens it.
+- **An `EXTERNAL` file** needs the phrase in all programs which have it, or in none. Else the `CALL` of the second program ends the run, and the message has `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file`; Java refuses it before the run, with `not supported in Java: the EXTERNAL file` in the message. Before, such programs ran.
+- Not affected: line sequential files; files without the phrase; and `I-O`, `EXTEND` and `OUTPUT`, which had 9/065 before. In Object COBOL 4.1 and the levels up to 10 two files of one run both open it; another run has 9/065 there too.
+
+## DBSPACE with products of level 8 and 9
+
+**With `--dialect MF:LEVEL-8` `SPACE` is two single-byte spaces in a DBCS item, unless a directive sets `DBSPACE`** (help of Microsoft COBOL 5.0; [which directive does](../dialects/compatibility/option-effects.md#dbspace-by-product)). Before, this program showed `DOUBLE-BYTE SPACES`:
+
+```cobol
+      $SET DBCS"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KANJI PIC G(2) DISPLAY-1.
+       01 KANJI-BYTES REDEFINES KANJI PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO KANJI
+           IF KANJI-BYTES = X"20202020"
+               DISPLAY "SINGLE-BYTE SPACES"
+           ELSE
+               DISPLAY "DOUBLE-BYTE SPACES"
+           END-IF
+           STOP RUN.
+```
+
+```
+SINGLE-BYTE SPACES
+```
+
+```console
+$ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
+```
+
+- **Who is affected:** programs run as `MF:LEVEL-8` without `DBSPACE`, `DBCS"2"`, `SAA`, `VSC2` or `COBOL370`, which have DBCS items; and programs run as `MF:LEVEL-9` with `NODBSPACE` and `MF"n"`, for which `NODBSPACE` counts now, or with `MF"7"` or lower, for which `DBSPACE` stays now.
+- **With every product:** `NODBSPACE` and behind it `VSC2` without a value, `VSC2"4"`, `COBOL370"1"` or `COBOL370"2"`. These set `DBSPACE` (HRCDRHCDIR76, HRCDRHCDIR8L), so `SPACE` is double-byte now, and a double-byte space in the source stays; before, `NODBSPACE` counted. Remedy: write `NODBSPACE` behind them.
+- **Remedy at level 8:** `$SET DBSPACE` before the program, or `--directives DBSPACE`. The result is that of before.
+- **Remedy for `MF"7"` at level 9:** add `NODBSPACE`.
+- **A double-byte space in the source** of level 8 stays as it is, as before; with `NODBSPACE` told it stays now too, and was two single-byte spaces before.
+- Not affected: other directives with the other products, and `MF"8"` as a directive in a program of a later one.

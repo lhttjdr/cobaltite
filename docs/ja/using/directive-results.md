@@ -14,6 +14,8 @@
 | [`INIT-BY-TYPE` と `DEFAULTBYTE"0"`](#init-by-type-と-defaultbyte0) | 効果がなく、すべての項目が `X"00"` | 型によって空白、ゼロ、1 |
 | [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
 | [含まれるプログラムの `RETURN-CODE`](#含まれるプログラムの-return-code) | 外側のプログラムのものだった | プログラムごとに自分のものを持ち、最初はゼロ |
+| [`MS` での `LOCKING IS EXCLUSIVE`](#ms-での-locking-is-exclusive) | 同じファイルの 2 つの `OPEN INPUT` はどちらも 00 | 2 つ目は 9/065 |
+| [レベル 8 と 9 の製品の `DBSPACE`](#レベル-8-と-9-の製品の-dbspace) | レベル 8 の既定は `DBSPACE` で、`MF"n"` もそれを設定した | レベル 8 の既定は `NODBSPACE`。`MF"n"` は変えない |
 
 ## 引数としての RETURN-CODE
 
@@ -160,3 +162,92 @@ NO ERROR BEFORE
 - **直し方、含まれるプログラムで値を読む：** 項目に移して `USING` で渡すか、その項目を `GLOBAL` にします。
 - 含まれるプログラムの値で終わるには、そこで `STOP RUN GIVING 8` か `MOVE 8 TO RETURN-CODE` を実行します。
 - 影響がないもの：含まれるプログラムが `RETURN-CODE` を設定して戻り、その後に呼び出し側が読む場合。IBM と GnuCOBOL では、以前と同じくすべてのプログラムが一つの `RETURN-CODE` を使います。
+
+## MS での LOCKING IS EXCLUSIVE
+
+**`LOCKING IS EXCLUSIVE` または `NO LOCKING` のあるファイルは、`INPUT` でも一度しか開けません**（HRLHLHPDF61F、HRLHLHDMSO01U913、HRLHLHDMSO01U914）。以前は、ここの `OPEN` は 2 つとも 00 でした。
+
+```cobol
+      $SET MS"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RATES-A ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               LOCKING IS EXCLUSIVE
+               FILE STATUS IS STATE.
+           SELECT RATES-B ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               FILE STATUS IS STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RATES-A.
+       01 RATE-A PIC X(5).
+       FD RATES-B.
+       01 RATE-B PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 STATE PIC X(2).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT RATES-A
+           CLOSE RATES-A
+           OPEN INPUT RATES-A
+           DISPLAY "FIRST " STATE
+           OPEN INPUT RATES-B
+           IF STATE = X"3941"
+               DISPLAY "SECOND 9/065"
+           ELSE
+               DISPLAY "SECOND " STATE
+           END-IF
+           STOP RUN.
+```
+
+```
+FIRST 00
+SECOND 9/065
+```
+
+- **影響するもの：** `MS` を使い、`SELECT` か `OPEN` にこのどちらかの句があり、そのファイルを同時にもう一度 `INPUT` で開くプログラム。別の `SELECT`、呼び出したプログラム、`SORT` の `USING`、別の実行のどれで開いても同じです。`FILE STATUS` がなければ、実行は `failed with the status 9/065` で終わります。句が 2 つのどちらにあっても変わりません。
+- **2 つの実行が 2 つのハードリンクで同じファイルを読む**場合も、この規則に従います。`MS` がなくても、`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`、`WITH LOCK` で同じです。以前は、2 つ目の `OPEN INPUT` は 00 でした。
+- **直し方、どちらも読むだけの場合：** 両方から句を外します。相対ファイルと索引ファイルでは、`SELECT` か `OPEN` で代わりに `LOCKING IS AUTOMATIC` と書くこともできます。
+- **直し方、一方がファイルを独占する場合：** もう一方が開く前に `CLOSE` します。
+- **`EXTERNAL` ファイル**では、それを持つすべてのプログラムに句を書くか、どれにも書かないようにします。そうでなければ、2 つ目のプログラムの `CALL` で実行が終わり、メッセージに `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file` とあります。Java では実行の前に拒否し、メッセージに `not supported in Java: the EXTERNAL file` とあります。以前は、このようなプログラムも動きました。
+- 影響がないもの：行順ファイル、句のないファイル、そして以前から 9/065 だった `I-O`、`EXTEND`、`OUTPUT`。Object COBOL 4.1 とレベル 10 以前では、一つの実行の 2 つのファイルは両方とも開けます。別の実行は、そこでも 9/065 になります。
+
+## レベル 8 と 9 の製品の DBSPACE
+
+**`--dialect MF:LEVEL-8` では、指令が `DBSPACE` を設定しない限り、DBCS 項目の `SPACE` は 1 バイトの空白 2 個です**（Microsoft COBOL 5.0 のヘルプ。[どの指令が設定するか](../dialects/compatibility/option-effects.md#製品ごとの-dbspace)）。以前は、このプログラムは `DOUBLE-BYTE SPACES` と表示しました。
+
+```cobol
+      $SET DBCS"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KANJI PIC G(2) DISPLAY-1.
+       01 KANJI-BYTES REDEFINES KANJI PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO KANJI
+           IF KANJI-BYTES = X"20202020"
+               DISPLAY "SINGLE-BYTE SPACES"
+           ELSE
+               DISPLAY "DOUBLE-BYTE SPACES"
+           END-IF
+           STOP RUN.
+```
+
+```
+SINGLE-BYTE SPACES
+```
+
+```console
+$ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
+```
+
+- **影響するもの：** `MF:LEVEL-8` で実行し、`DBSPACE`、`DBCS"2"`、`SAA`、`VSC2`、`COBOL370` のどれもなく、DBCS 項目があるプログラム。また、`MF:LEVEL-9` で実行し、`NODBSPACE` と `MF"n"` があるプログラム（今は `NODBSPACE` が有効）と、`MF"7"` 以下があるプログラム（今は `DBSPACE` のまま）。
+- **すべての製品：** `NODBSPACE` の後に、値のない `VSC2`、`VSC2"4"`、`COBOL370"1"`、`COBOL370"2"` のどれかがあるプログラム。これらは `DBSPACE` を設定するので（HRCDRHCDIR76、HRCDRHCDIR8L）、今は `SPACE` が 2 バイト空白になり、ソースの 2 バイト空白も残ります。以前は `NODBSPACE` が有効でした。直し方：`NODBSPACE` をその後に書きます。
+- **直し方、レベル 8：** プログラムの前に `$SET DBSPACE` と書くか、`--directives DBSPACE` を付けます。結果は以前と同じです。
+- **直し方、レベル 9 の `MF"7"`：** `NODBSPACE` を加えます。
+- **レベル 8 のソースの中の 2 バイト空白**は、以前と同じくそのまま残ります。`NODBSPACE` を書いた場合も今は残ります。以前は 1 バイトの空白 2 個でした。
+- 影響がないもの：ほかの製品のほかの指令と、それより後の製品のプログラムで指令として書いた `MF"8"`。

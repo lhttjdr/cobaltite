@@ -14,6 +14,8 @@
 | [`INIT-BY-TYPE` 与 `DEFAULTBYTE"0"`](#init-by-type-与-defaultbyte0) | 没有作用：所有项都是 `X"00"` | 按类型为空格、零或 1 |
 | [`STICKY-LINKAGE"1"` 下的 `ENTRY`](#sticky-linkage1-下的-entry) | 运行在该参数处停止 | 上一次调用的参数仍然有效 |
 | [被包含的程序的 `RETURN-CODE`](#被包含的程序的-return-code) | 就是外层程序的 | 每个程序有自己的，最初为零 |
+| [`MS` 下的 `LOCKING IS EXCLUSIVE`](#ms-下的-locking-is-exclusive) | 对同一文件的两个 `OPEN INPUT` 都是 00 | 第二个是 9/065 |
+| [级别 8 和 9 的产品的 `DBSPACE`](#级别-8-和-9-的产品的-dbspace) | 级别 8 默认为 `DBSPACE`，`MF"n"` 会设置它 | 级别 8 默认为 `NODBSPACE`；`MF"n"` 不改变它 |
 
 ## RETURN-CODE 作为参数
 
@@ -160,3 +162,92 @@ NO ERROR BEFORE
 - **办法，在被包含的程序中读取该值：** 把它移到一个数据项，用 `USING` 传递，或把该数据项设为 `GLOBAL`。
 - 要以被包含程序中的值结束：在那里写 `STOP RUN GIVING 8`，或 `MOVE 8 TO RETURN-CODE`。
 - 不受影响：被包含的程序设置 `RETURN-CODE` 并返回，然后由调用方读取。对 IBM 和 GnuCOBOL，所有这些程序仍共用一个 `RETURN-CODE`。
+
+## MS 下的 LOCKING IS EXCLUSIVE
+
+**带有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING` 的文件只能打开一次，`INPUT` 也一样**（HRLHLHPDF61F、HRLHLHDMSO01U913、HRLHLHDMSO01U914）。原来这里的两个 `OPEN` 都是 00：
+
+```cobol
+      $SET MS"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RATES-A ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               LOCKING IS EXCLUSIVE
+               FILE STATUS IS STATE.
+           SELECT RATES-B ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               FILE STATUS IS STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RATES-A.
+       01 RATE-A PIC X(5).
+       FD RATES-B.
+       01 RATE-B PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 STATE PIC X(2).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT RATES-A
+           CLOSE RATES-A
+           OPEN INPUT RATES-A
+           DISPLAY "FIRST " STATE
+           OPEN INPUT RATES-B
+           IF STATE = X"3941"
+               DISPLAY "SECOND 9/065"
+           ELSE
+               DISPLAY "SECOND " STATE
+           END-IF
+           STOP RUN.
+```
+
+```
+FIRST 00
+SECOND 9/065
+```
+
+- **受影响的程序：** 使用 `MS`，在 `SELECT` 或 `OPEN` 中写有这两个短语之一，并且该文件同时又以 `INPUT` 打开一次的程序：由另一个 `SELECT`、在被调用的程序中、由 `SORT` 的 `USING`，或在另一个运行中。没有 `FILE STATUS` 时，运行以 `failed with the status 9/065` 结束。两者中哪一个写有该短语都一样。
+- **两个运行通过两个硬链接读取同一文件**时也遵循这条规则，使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `WITH LOCK` 且没有 `MS` 时也是如此：第二个 `OPEN INPUT` 原来是 00。
+- **办法，如果两者都只读取：** 把两处的短语都去掉。相对文件或索引文件也可以在 `SELECT` 或 `OPEN` 中改写为 `LOCKING IS AUTOMATIC`。
+- **办法，如果其中一个要独占文件：** 在另一个打开它之前先 `CLOSE`。
+- **`EXTERNAL` 文件**：拥有它的所有程序都要写这个短语，或者都不写。否则第二个程序的 `CALL` 会结束运行，消息中有 `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file`；Java 在运行之前就拒绝，消息中有 `not supported in Java: the EXTERNAL file`。原来这样的程序可以运行。
+- 不受影响：行顺序文件；没有该短语的文件；以及 `I-O`、`EXTEND` 和 `OUTPUT`，它们原来就是 9/065。在 Object COBOL 4.1 和级别 10 及以前，同一运行中的两个文件都能打开；另一个运行在那里也得到 9/065。
+
+## 级别 8 和 9 的产品的 DBSPACE
+
+**使用 `--dialect MF:LEVEL-8` 时，除非有指令设置 `DBSPACE`，DBCS 项中的 `SPACE` 是两个单字节空格**（Microsoft COBOL 5.0 的帮助；[哪些指令会设置](../dialects/compatibility/option-effects.md#各产品的-dbspace)）。原来这个程序显示 `DOUBLE-BYTE SPACES`：
+
+```cobol
+      $SET DBCS"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KANJI PIC G(2) DISPLAY-1.
+       01 KANJI-BYTES REDEFINES KANJI PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO KANJI
+           IF KANJI-BYTES = X"20202020"
+               DISPLAY "SINGLE-BYTE SPACES"
+           ELSE
+               DISPLAY "DOUBLE-BYTE SPACES"
+           END-IF
+           STOP RUN.
+```
+
+```
+SINGLE-BYTE SPACES
+```
+
+```console
+$ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
+```
+
+- **受影响的程序：** 以 `MF:LEVEL-8` 运行，没有 `DBSPACE`、`DBCS"2"`、`SAA`、`VSC2` 或 `COBOL370`，并且有 DBCS 项的程序；以及以 `MF:LEVEL-9` 运行，并带有 `NODBSPACE` 和 `MF"n"` 的程序（现在以 `NODBSPACE` 为准），或带有 `MF"7"` 或更低级别的程序（现在保持 `DBSPACE`）。
+- **所有产品：** `NODBSPACE` 之后有不带值的 `VSC2`、`VSC2"4"`、`COBOL370"1"` 或 `COBOL370"2"`。它们设置 `DBSPACE`（HRCDRHCDIR76、HRCDRHCDIR8L），所以现在 `SPACE` 是双字节空格，源程序中的双字节空格保持不变；原来以 `NODBSPACE` 为准。办法：把 `NODBSPACE` 写在它们之后。
+- **办法，级别 8：** 在程序之前写 `$SET DBSPACE`，或使用 `--directives DBSPACE`。结果与原来相同。
+- **办法，级别 9 的 `MF"7"`：** 加上 `NODBSPACE`。
+- **级别 8 源程序中的双字节空格**与原来一样保持不变；写有 `NODBSPACE` 时现在也保持不变，原来是两个单字节空格。
+- 不受影响：其他产品的其他指令，以及在更新的产品的程序中作为指令的 `MF"8"`。

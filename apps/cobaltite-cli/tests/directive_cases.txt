@@ -15447,3 +15447,1079 @@ yes
 yes
 no
 no
+=== mdv-190 level 7, DBCS"3" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-191a level 8, DBCS"3": SPACE is two single-byte spaces (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-191b level 8: padding, VALUE, INITIALIZE, B of a picture, WHEN and a level 88 (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(3) display-1.
+01 a-x redefines a pic x(6).
+01 b pic g(2) display-1 value space.
+88 b-88 value space.
+01 b-x redefines b pic x(4).
+01 c-group.
+02 c pic g(2) display-1.
+01 c-x redefines c-group pic x(4).
+01 d pic gbg display-1.
+01 d-x redefines d pic x(6).
+procedure division.
+move g"あ" to a
+if a-x = x"82A020202020" display "padded" end-if
+if b-x = x"20202020" display "value" end-if
+initialize c-group
+if c-x = x"20202020" display "initialized" end-if
+move g"ああ" to d
+if d-x = x"82A0202082A0" display "edited" end-if
+evaluate b when space display "when" end-evaluate
+if b-88 display "level 88" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+padded
+value
+initialized
+edited
+when
+level 88
+=== mdv-192a level 8, MF"8" before (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set MF"8" DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-192b level 8, MF"8" behind (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" MF"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-192c level 8, MF without a level behind (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-192d level 8, the same behind NODBSPACE (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-192e level 8, MFLEVEL"7" (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" MFLEVEL"7" DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-192f level 8, DBSPACE behind MF"8" on the command line (MF of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- directives DBCS"3" MF"8" DBSPACE
+--- out
+wide
+equal
+=== mdv-193a level 8, DBCS"2" sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193b level 8, SAA sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set SAA
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193c level 8, SAA"1" sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set SAA"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193d level 8, VSC2"2" sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set VSC2"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193e level 8, VSC2"3" sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set VSC2"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193f level 8, DBCS"3" VSC2"4" sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193g level 8, DBCS"3" VSC2 sets DBSPACE (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193h level 8, COBOL370 sets DBSPACE (system-reference-2-35)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set COBOL370
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193i level 8, DBCS"3" COBOL370"1" sets DBSPACE (system-reference-2-35)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" COBOL370"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-193j level 8, NODBSPACE behind such a directive (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set SAA NODBSPACE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-193k level 8, VSC2"1" does not set it (VSC2 of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" VSC2"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-193l level 8, XOPEN does not set it (DBSPACE of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set XOPEN
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-194a level 9, DBCS"3" (changes.1 of COBOL 3.2)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-194b level 9: padding, VALUE, INITIALIZE, B of a picture, WHEN and a level 88 (changes.1 of COBOL 3.2)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(3) display-1.
+01 a-x redefines a pic x(6).
+01 b pic g(2) display-1 value space.
+88 b-88 value space.
+01 b-x redefines b pic x(4).
+01 c-group.
+02 c pic g(2) display-1.
+01 c-x redefines c-group pic x(4).
+01 d pic gbg display-1.
+01 d-x redefines d pic x(6).
+procedure division.
+move g"あ" to a
+if a-x = x"82A081408140" display "padded" end-if
+if b-x = x"81408140" display "value" end-if
+initialize c-group
+if c-x = x"81408140" display "initialized" end-if
+move g"ああ" to d
+if d-x = x"82A0814082A0" display "edited" end-if
+evaluate b when space display "when" end-evaluate
+if b-88 display "level 88" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+padded
+value
+initialized
+edited
+when
+level 88
+=== mdv-195a level 9, NODBSPACE DBCS"3" MF"8" (system-reference-2-35, 2-38)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-195b level 9, NODBSPACE DBCS"3" MF"9" (system-reference-2-35, 2-38)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF"9"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-195c level 9, NODBSPACE DBCS"3" MF (system-reference-2-35, 2-38)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-195d level 9, DBCS"3" MF"7" DBCS"3" (system-reference-2-35, 2-38)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" MF"7" DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-196a level 10, DBCS"3" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-196b level 10, NODBSPACE before MF"10" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF"10"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-196c level 11, NODBSPACE before MF"8" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release SX-2.2
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-197 level 10, MF"7" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" MF"7" DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+20
+equal
+=== mdv-198a level 8, U+3000 in a literal and before a statement, Shift_JIS (no CONVSPACE in the directives of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+procedure division.
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move function length("A　B") to n display n
+　goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- out
+kept
+04
+=== mdv-198b the same in UTF-8 (no CONVSPACE in the directives of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+procedure division.
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move function length("A　B") to n display n
+　goback.
+--- release LEVEL-8
+--- out
+kept
+05
+=== mdv-198c the same with NODBSPACE told (no CONVSPACE in the directives of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java yes
+$set NODBSPACE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+procedure division.
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move function length("A　B") to n display n
+　goback.
+--- release LEVEL-8
+--- out
+kept
+05
+=== mdv-198e level 9 in UTF-8 (changes.1 of COBOL 3.2)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+procedure division.
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move function length("A　B") to n display n
+　goback.
+--- release LEVEL-9
+--- out
+kept
+05
+=== mdv-198f level 9, NODBSPACE before MF"9": the literal and SPACE alike (system-reference-2-35)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" MF"9"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move function length("A　B") to n display n
+move space to a if x = x"20202020" display "20" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+two spaces
+04
+20
+=== mdv-198g level 8, U+3000 and SPACE of a DBCS item in a copybook (no CONVSPACE in the directives of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+copy "body.cpy".
+move function length("A　B") to n display n
+
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- preprocess
+--- given body.cpy
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move space to a if x = x"20202020" display "20" else display "wide" end-if
+--- out
+kept
+20
+04
+=== mdv-198h the same with DBSPACE in a $IF which holds (no CONVSPACE in the directives of the help of Microsoft COBOL 5.0)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set DBCS"3" CONSTANT W "1"
+$if W = "1"
+$set DBSPACE
+$end
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 99.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+copy "body.cpy".
+move function length("A　B") to n display n
+
+goback.
+--- release LEVEL-8
+--- encoding shift_jis
+--- preprocess
+--- given body.cpy
+if "A　B" = "A  B" display "two spaces" else display "kept" end-if
+move space to a if x = x"20202020" display "20" else display "wide" end-if
+--- out
+kept
+wide
+04
+=== mdv-199a LEVEL-7, NODBSPACE before VSC2 (VSC2 of the help of Microsoft COBOL 4.5)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-7
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199b LEVEL-9, NODBSPACE before VSC2 (system-reference-2-44)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199c LEVEL-9, NODBSPACE before VSC2"4" (system-reference-2-44)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199d LEVEL-9, NODBSPACE before COBOL370"1" (system-reference-2-33)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" COBOL370"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release LEVEL-9
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199e OC-4.1, NODBSPACE before VSC2 (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199f OC-4.1, NODBSPACE before VSC2"4" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199g OC-4.1, NODBSPACE before COBOL370"1" (cyadir)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" COBOL370"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release OC-4.1
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199h VC-11.0, NODBSPACE before VSC2 (HRCDRHCDIR76)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release VC-11.0
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199i VC-11.0, NODBSPACE before VSC2"4" (HRCDRHCDIR76)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release VC-11.0
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199j VC-11.0, NODBSPACE before COBOL370"1" (HRCDRHCDIR8L)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" COBOL370"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release VC-11.0
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199k VC-11.0, NODBSPACE before COBOL370"2" (HRCDRHCDIR8L)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" COBOL370"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release VC-11.0
+--- encoding shift_jis
+--- out
+wide
+equal
+=== mdv-199l VC-11.0, NODBSPACE before VSC2"1" (HRCDRHCDIR76)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A, which has DBCS characters
+$set NODBSPACE DBCS"3" VSC2"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic g(2) display-1.
+01 x redefines a pic x(4).
+procedure division.
+move space to a
+if x = x"20202020" display "20" end-if
+if x = x"81408140" display "wide" end-if
+if a = space display "equal" else display "not equal" end-if
+goback.
+--- release VC-11.0
+--- encoding shift_jis
+--- out
+20
+equal

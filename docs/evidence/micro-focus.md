@@ -3357,3 +3357,39 @@ Searched:
 - WebSearch in English, Japanese and Chinese: the same pages. IBM's APAR PH15434 has IGYDS1066-S, by which IBM discards such a REDEFINES in LINKAGE; that is IBM's compiler. A post of 2005 (gnucobol-users, msg00016) says that Micro Focus allows REDEFINES at any level, nothing on a record between.
 - A browser without a window, 5 queries each: Yahoo! JAPAN gave the CONSTANT and OCCURS clauses and the messages of Server Express 4.0 on amc.rocketsoftware.co.jp; Bing only pages on other subjects; Google a captcha; DuckDuckGo nothing.
 - Not read: microfocus.com and ibmmainframes.com (403), computer-programming-forum.com (an empty page).
+
+<a id="ms-locking-exclusive-input"></a>
+## LOCKING IS EXCLUSIVE of the directive MS and two OPENs for INPUT
+
+Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For sequential files without the clause, and for line sequential files, the pages contradict each other.
+
+| Source | What it says |
+| --- | --- |
+| HRLHLHDMSO01U913 (SELECT) and U914 (OPEN) of Visual COBOL 11.0 (ja), `yZSng6BUl67v~~gmjKzp_g` and `JgnZhOsLLx27ZxZqcgGV_g` of 12.0 (en), atamso 11.5.1 and 11.5.2 of Server Express 4.0 SP2, additional-topics-61 of the HP reprint: the same words | "For SEQUENTIAL and LINE SEQUENTIAL files only EXCLUSIVE locking is allowed"; there "the default LOCKING mode is EXCLUSIVE", for relative and indexed files AUTOMATIC; "If the NO LOCKING phase is specified EXCLUSIVE is implied". Nothing on INPUT |
+| Sharing Files on Multi-user Systems: HRLHLHPDF61F (VC 3.0 to 11.0 ja), `rdpPVTfcvdrCMCw5cFtigA` (12.0 en), lhpdf61f, language-reference-46 of the HP reprint | "A file which is in exclusive mode is open to one run unit only; any other run unit which attempts to access it receives a "File locked" error and is denied access" |
+| Default Record Locking: HRLHLHPDF61FU904, `QQTME9wy0w08DWvgfKjEDQ` (12.0 en) | INPUT has no lock; the SELECT can change it "only to Exclusive" for record sequential, relative and indexed files, and not for line sequential ones |
+| fhmusr 6.2 of Object COBOL 4.1, user-guide-35 of the HP reprint | "Your program cannot open a file in exclusive mode if another user is already accessing the file" |
+| HRLHLHCPRO01U019 | The rules hold between file connectors of one run unit too |
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
+
+<a id="dbspace-default-by-level"></a>
+## The default of DBSPACE at levels 7 to 11
+
+Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
+
+| Level | Source | What it says |
+| --- | --- | --- |
+| 7 | COBOL On-line Reference Version 1.0.19 of Microsoft COBOL 4.5, read in a third party's copy | Default NODBSPACE |
+| 8 | COBOL On-line Reference Version 1.3.01, Micro Focus and Microsoft 1992, read in a third party's copy | Default NODBSPACE; set by DBCS"2", SAA, VSC2"2" and VSC2"3". "When VSC2 is specified without integer, VSC2"3" is assumed", and "4" is "Synonymous". Its pages of MF and COBOL370 do not name it |
+| 9 | system-reference-2-35 and 2-38 (B2433-90046, April 1994; default MF"9") | Default NODBSPACE; set by SAA, VSC2"2", VSC2"3" and COBOL370, not by MF |
+| 9 | `changes.1` of COBOL 3.2.20, "COMPATIBILITY ISSUES IN RELEASE V3.1", also in the notes of 4.1.10 | "The default is NCHAR(2) DBSPACE. For compatibility with previous products use NCHAR(1) NODBSPACE" |
+| 10 on | cyadir of Object COBOL 4.1, HRCDRHCDIR2J of later versions | "If integer is greater than 7, the default is DBSPACE. Otherwise, it is NODBSPACE"; set immediately by MF"integer" above 7 |
+
+- The note on 3.1 is later than the book of 1994 and speaks of this very change, so it wins for level 9. It confirms the help for level 8.
+- `COBOL370` sets it at level 8 too, by the book of level 9, as the help of level 8 is silent.
+- Level 8 has no CONVSPACE: the list of all topics of that help (`TOPIC_LIST.html` of cobol2.hlp at <https://dos-help.soulsphere.org/cobol2.hlp/>, read with curl) has CONFIRM, CONSTANT, CONVERTPTR, CONVERTRET and COPYEXT with their pages, and none for it. The book of level 9 has it as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34). The help of level 7 is here in part only and does not name it.
+- VSC2 and COBOL370 set DBSPACE with every product from level 9 on (system-reference-2-33 and 2-44; cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1; HRCDRHCDIR76 and HRCDRHCDIR8L of 2.1 to 11.0): VSC2 "if integer > 1", COBOL370 with each value. VSC2 without a value is "3" at levels 7 to 9 and "4" later; COBOL370 without one is "1" at level 9, "1" and "2" on one page of cyadir of Object COBOL 4.1, and "2" later.
+- cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
+
+Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.

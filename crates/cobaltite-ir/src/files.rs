@@ -427,7 +427,9 @@ impl Lowerer<'_> {
             (Some(_), ..) => Some(Shares::AllOther),
             // For a line sequential file LOCK MODE is documentary (HRLHLHPDF209).
             (None, Some(c), _) if !is_lines => Some(if has_word(c, "EXCLUSIVE") { Shares::NoOther } else { Shares::LockMode }),
-            (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => None,
+            // LOCKING IS EXCLUSIVE of MS (HRLHLHDMSO01U913): "open to one run unit only", for INPUT too (HRLHLHPDF61F), which it can be
+            // overridden to for all but line sequential files (HRLHLHPDF61FU904).
+            (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => (!is_lines).then_some(Shares::NoOther),
             // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
             _ if settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
             _ if settings.shares_files => Some(Shares::Directive),
@@ -1424,7 +1426,6 @@ impl Lowerer<'_> {
             }
         }
         let is_shared = |n: &Rc<Tree>| ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w));
-        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records { is_manual: upper(n).ends_with("MANUAL") } } else { Locking::Exclusive });
         for (mode, name, sharing, words) in files {
             let file = self.file(&name)?;
             self.check_index_format(file, s)?;
@@ -1443,7 +1444,13 @@ impl Lowerer<'_> {
                 _ => return unsupported(s),
             };
             let with_lock = self.program.settings.locks_files && words == ["LOCK"];
-            let how = self.sharing_of_open(file, mode, &sharing, with_lock)?.or(how);
+            let locking = locking.as_ref().map(|n| match () {
+                _ if is_shared(n) => Locking::Records { is_manual: upper(n).ends_with("MANUAL") },
+                // As LOCKING IS EXCLUSIVE of the SELECT.
+                _ if self.is_line_sequential(file) => Locking::Exclusive,
+                _ => Locking::NoOther,
+            });
+            let how = self.sharing_of_open(file, mode, &sharing, with_lock)?.or(locking);
             if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
                 return error(s, format!("{} is not a sequential file", text_of(&name)));
             }

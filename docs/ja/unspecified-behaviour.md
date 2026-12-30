@@ -908,6 +908,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。`MF` だけの場合、`NOMF` の後、リリース自身のレベルの後では何も変わらないので受け付けます。
   - `unguaranteed` は、リリースのレベルとその `DBCS"3"` および `DBSPACE` を設定し、警告を出します。
   - レベル 10 と 11 の製品は対象外です。そこでは `MF"10"` を設定します（cyadir）。
+  - レベル 8 と 9 の製品では、`MF` が `DBSPACE` を変えないので、`DBSPACE` については問われません（[製品ごとの DBSPACE](dialects/compatibility/option-effects.md#製品ごとの-dbspace)）。
 - `UDI071`（MF）：レベル 13 と 14 の製品で、`INITIALIZE` がポインタとオブジェクト参照を設定するかどうか。レベル 14 の手引きは一致しません。REUZE Developer 6.0d は設定し（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX は MF15 より下ではそのまま残します（HRLHLHPDF90B、[証拠](evidence/micro-focus.md#mf-level-effects)）。
   - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。項目そのものも、それを含む集団も、何かを実行する前に拒否します。ほかの項類の `REPLACING` では拒否しません。
   - `unguaranteed` は、レベル 12 と同じく `NULL` にし、警告を出します。
