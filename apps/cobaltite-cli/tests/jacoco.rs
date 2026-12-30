@@ -361,12 +361,15 @@ fn copybooks_which_are_copied_several_times() {
 #[test]
 fn a_class_with_a_suffix_keeps_its_missing_text() {
     let a = program("ends", "", "MAIN-P.\n    DISPLAY 'a'.\n    GOBACK.\n");
-    let b = program("ends", "", "MAIN-P.\n    DISPLAY 'b'.\n    GOBACK.\n");
+    let b = program("ends", "", "MAIN-P.\n    DISPLAY 'b'.\n    CONTINUE.\n    GOBACK.\n");
     let Some(kit) = Kit::new("suffix", &[("a.cbl", &a), ("b.cbl", &b)], &[]) else { return };
     kit.java("Ends", "", &[RECORD]);
     std::fs::remove_file(kit.folder.join("classes/Ends2.java")).unwrap();
     let (_, said) = kit.told(Some("r.txt"), &kit.sources);
     assert!(said.contains("Ends2.java, as cobaltite java --classes writes it, is not beside Ends2.class."), "{said}");
+    // The first ENDS has its GOBACK without Java code; ENDS2 has none such left, its CONTINUE is told as without text too.
+    let no_code: Vec<&str> = said.lines().filter(|l| l.contains("They have no Java code.")).collect();
+    assert_eq!(no_code.len(), 1, "{said}");
 }
 
 /// COV-101, COV-105, COV-106, COV-107, COV-124, COV-125: the runs of a report against those of the record.
