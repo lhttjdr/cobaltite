@@ -545,6 +545,25 @@ MF db2	SQLDA filled in the caller	500, 448	-	both	no warning today (read)	read	r
 MF db2	SQLDA filled in the called program	500, 448	-	both	no warning today (read)	read	read	OSD-029
 MF openesql	pointer moved within the record	500	-	both	no warning today (read)	read	read	OSD-030
 MF db2	pointer moved within the record	500	-	both	no warning today (read)	read	read	OSD-030
+MF openesql	COMP indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF openesql	COMP indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-039, OSD-040
+MF openesql	COMP-5 indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF openesql	COMP-5 indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-039, OSD-040
+MF db2	COMP indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF db2	COMP indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-041
+MF db2	COMP-5 indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF db2	COMP-5 indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-041
+MF hirdb	COMP indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF hirdb	COMP indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-042
+MF hirdb	COMP-5 indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF hirdb	COMP-5 indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-042
+MF, no precompiler	COMP indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF, no precompiler	COMP indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-042
+MF, no precompiler	COMP-5 indicator, sent, 0, -1, 1, -2	501, 453	no 4096	EXECUTE, OPEN	by the sign, right (read)	read	read	OSD-043
+MF, no precompiler	COMP-5 indicator, sent, 200	501, 453	no 4096	EXECUTE, OPEN	COMP the value, COMP-5 NULL (tried)	read	read	OSD-042
+MF openesql	COMP-5 indicator, 200	4597	4096	EXECUTE, OPEN	refused (tried with 0)	read	read	OSD-044
+MF openesql	table of COMP indicators, 0 and 200	501	no 4096	EXECUTE FOR n	right (read)	read	read	OSD-045
+MF openesql	indicator 200, item not known	501	-	EXECUTE, OPEN	COMP right (read)	read	read	OSD-046
 MF openesql	storage gone	500	-	both	refused (read)	read	read	OSD-031
 MF openesql	VARCHAR column	448 of DESCRIBE	-	FETCH	length 768 for 3 (tried)	read	read	OSD-034, OSD-035
 MF db2	VARCHAR column	448 of DESCRIBE	-	FETCH	length 768 for 3 (tried)	read	read	OSD-036

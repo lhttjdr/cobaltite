@@ -535,6 +535,121 @@ goback.
 in A
 --- told
 the size of the system area of B is not known, as that of addresses is not
+=== CALLS-1679a the header of the called program has RETURNING, the CALL has not
+--- caller gc called mf status 7 compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+      7abcdefgh
+=== CALLS-1679b the header of the called program has RETURNING, the CALL has not
+--- caller gc called ibm status stops compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING, but is called without it
+=== CALLS-1679c the header of the called program has RETURNING, the CALL has not
+--- caller gc called mf status stops compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic s9(4) comp.
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING, but is called without it
+=== CALLS-1679d the header of the called program has RETURNING, the CALL has not
+--- caller gc called ibm status stops compiled too
+*>file A.cbl
+identification division.
+program-id. A.
+data division.
+working-storage section.
+01 before-it pic x(4) value 'abcd'.
+01 after-it pic x(4) value 'efgh'.
+01 v pic -(6)9.
+procedure division.
+display 'in A'
+call 'B'
+move return-code to v display v before-it after-it
+
+goback.
+*>file sub/B.cbl
+identification division.
+program-id. B.
+data division.
+linkage section.
+01 r pic x(4).
+procedure division returning r.
+move 7 to r
+goback.
+--- out
+in A
+--- told
+B has RETURNING, but is called without it
 === CALLS-1677a a relative and an indexed file which the caller has open
 --- caller ibm called gc status 0
 *>file A.cbl

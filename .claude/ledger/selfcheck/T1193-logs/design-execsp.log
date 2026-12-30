@@ -1,0 +1,21 @@
+# nodes below the statement, with the grammars of today and with those of the design (g2)
+EXECSP P :N | execspArgument hostParameterSpecification | execspArgument hostParameterSpecification
+EXECSP P (:N) | execspArgument hostParameterSpecification | execspArgument hostParameterSpecification
+EXECSP P(:N) | execspArgument hostParameterSpecification | execspArgument hostParameterSpecification
+EXECSP P (:N, :A) | unknown | execspArgument hostParameterSpecification execspArgument hostParameterSpecification
+EXECSP P (:N OUT) | unknown | execspArgument hostParameterSpecification argumentMode
+EXECSP P (X = :N) | unknown | execspArgument argumentKeyword hostParameterSpecification
+EXECSP P (:N) WITH RECOMPILE | execspArgument hostParameterSpecification | execspArgument hostParameterSpecification
+EXECSP P () | unknown | 
+EXECSP P (:N), :A | execspArgument hostParameterSpecification execspArgument hostParameterSpecification | execspArgument hostParameterSpecification execspArgument hostParameterSpecification
+EXECSP P (1 + 2) | execspArgument extendedValueExpression | execspArgument extendedValueExpression
+EXECSP P (1 + 2) * 3 | execspArgument extendedValueExpression extendedValueExpression | execspArgument extendedValueExpression extendedValueExpression
+EXECSP P (1), 2 | execspArgument execspArgument | execspArgument execspArgument
+CALL P (:N) | callArgument hostParameterSpecification | callArgument hostParameterSpecification
+CALL P :N | unknown | bareArgument hostParameterSpecification
+CALL P :N, :A OUT | unknown | bareArgument hostParameterSpecification bareArgument hostParameterSpecification argumentMode
+CALL P X = :N | unknown | bareArgument argumentKeyword hostParameterSpecification
+CALL P |  | 
+CALL P (:N) INTO :R | callArgument hostParameterSpecification callInto hostParameterSpecification | callArgument hostParameterSpecification callInto hostParameterSpecification
+CALL P INTO :R | callInto hostParameterSpecification | callInto hostParameterSpecification
+CALL P WITH FOO | unknown | bareArgument unknown

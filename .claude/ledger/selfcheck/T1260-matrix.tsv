@@ -428,4 +428,26 @@ descriptor, OPEN, CALL which does not compile	any	-	interpreter without connect	
 descriptor, OPEN, CALL which does not compile	any	-	interpreter beside a database	SQLCODE of the database (read); interpreter without connect 0 (tried)	PCN-032
 descriptor, OPEN, CALL which does not compile	any	-	database, run and compiled	SQLCODE of the database (read); interpreter without connect 0 (tried)	PCN-032
 descriptor, OPEN, CALL which does not compile	any	-	database, Java	SQLCODE of the database (read); interpreter without connect 0 (tried)	PCN-032
+descriptor, EXECUTE	user without DBMS_SQL	-	interpreter beside a database	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, EXECUTE	succeeds after NotCompiled	-	interpreter beside a database	runs, a value is dropped (read)	PCN-064
+descriptor, EXECUTE	UPPER(:A), INTO :B	-	interpreter beside a database	runs, a value is dropped (read)	PCN-065
+descriptor, EXECUTE	user without DBMS_SQL	-	database, run and compiled	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, EXECUTE	succeeds after NotCompiled	-	database, run and compiled	runs, a value is dropped (read)	PCN-064
+descriptor, EXECUTE	UPPER(:A), INTO :B	-	database, run and compiled	runs, a value is dropped (read)	PCN-065
+descriptor, EXECUTE	user without DBMS_SQL	-	database, Java	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, EXECUTE	succeeds after NotCompiled	-	database, Java	runs, a value is dropped (read)	PCN-064
+descriptor, EXECUTE	UPPER(:A), INTO :B	-	database, Java	runs, a value is dropped (read)	PCN-065
+descriptor, OPEN	user without DBMS_SQL	-	interpreter beside a database	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, OPEN	succeeds after NotCompiled	-	interpreter beside a database	runs, a value is dropped (read)	PCN-064
+descriptor, OPEN	UPPER(:A), INTO :B	-	interpreter beside a database	runs, a value is dropped (read)	PCN-065
+descriptor, OPEN	user without DBMS_SQL	-	database, run and compiled	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, OPEN	succeeds after NotCompiled	-	database, run and compiled	runs, a value is dropped (read)	PCN-064
+descriptor, OPEN	UPPER(:A), INTO :B	-	database, run and compiled	runs, a value is dropped (read)	PCN-065
+descriptor, OPEN	user without DBMS_SQL	-	database, Java	runs, a value is dropped (read)	PCN-060, PCN-062, PCN-063
+descriptor, OPEN	succeeds after NotCompiled	-	database, Java	runs, a value is dropped (read)	PCN-064
+descriptor, OPEN	UPPER(:A), INTO :B	-	database, Java	runs, a value is dropped (read)	PCN-065
+CALL, static and prepared	IN with a value, user without DBMS_SQL	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-061, PCN-062
+CALL, static and prepared	OUT over a value, user without DBMS_SQL	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-061, PCN-062
+CALL, static and prepared	CHARF, user without DBMS_SQL	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-061, PCN-062
+CALL, static and prepared	succeeds after NotCompiled	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-064
 static CALL	IN with a value, OUT NULL over a value, CHARF	-	database, Java	refused after it ran (read), CHARF before	PCN-026 to PCN-031

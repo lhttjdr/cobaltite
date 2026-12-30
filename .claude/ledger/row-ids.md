@@ -202,3 +202,10 @@
 | UBY | 020 to 097 | T1256 |
 | GCX | 001 to 068 (new table gc-comp5-characters) | T1253 |
 | UDT | 079 (point) | T1256 |
+| KGFILE | 019 to 023 | T1193 |
+| CALLS | 1650 to 1653 | T1193 |
+| PGA | 180 to 196 | T1193 |
+| DAT | 910 to 927 | T1193 |
+| OES | 095 to 100 | T1193 |
+| MDR | 590 to 627 | T1195 |
+| PHV | 420 to 431 | T1190 |

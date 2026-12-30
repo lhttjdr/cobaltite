@@ -5,7 +5,7 @@ short: "Micro Focus CASE：不加引号的程序名按原样保留；库例程�
 state: running
 priority: high
 size: L
-estimate_h: 8.5
+estimate_h: 7
 depends: [T1149]
 branch: t1236-names
 claims: []
@@ -29,6 +29,8 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 
 - 2026-12-30 18:53 feasibility-checker: study passed (section 9); slices 1 and 2 designed, commit 7d0a89ef3 in t1236-names; docs tests green; handed to the design review.
 
+- 2026-12-30 feasibility-checker: round 2 after P15 to P25: how a program came in, per link level; the place before the arguments; all readers in a table; evidence of UCA052 corrected.
+
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
 Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-library-text-logic.md`; rows CALLS-1560 to 1590, GRF-142, MLB-020, MLT-068. Product code: none yet.
@@ -37,9 +39,9 @@ Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-l
 | --- | --- | --- |
 | slice 1a | UCA052 to `[retired]`: `byte_files.rs:460` no `untold_buffer`, `ir/library.rs:174` without `ReadFile`, `java/library.rs:243`, `CobolByteFiles.java:532` and its number of the point; inventory, `Unspecified.java`, library-routines.md:262. MLM-116, 139, 147, 149, 150: the unknown bytes come from the details of CBL_CHECK_FILE_EXIST (UCA059) | MLB-020 |
 | slice 1b | words of UCA021 in `services.rs:refused_with_1024` only | MLT-068 |
-| slice 2a | `file_name`, `by_file`, run, compiled, UCA083, check and lint | 1560 to 1590 |
+| slice 2a | `file_name`, `by_file`, run, compiled, UCA083, check, lint, editor | 1560 to 1599, 1656 to 1662 |
 | slice 2b | Java, graph. Together with 2a in one batch, else three_ways differs | the same, GRF-142 |
-| slice 2c, not designed | what is loaded: CALLS-1572, 1573; folder and extension 1575 | |
+| slice 2c, not designed (T1265) | what is loaded: CALLS-1572, 1573, 1598; folder and extension 1575; index 1591 | |
 | slice 3, not designed | the name as written; UCA082 is NameOfSet alone. Until then CALL "SUB" with a phrase of `SUB.cbl` with `sub` is UCA082 (1564), and "SUB" for `sub` in another file is still found | |
 | slice 4, not designed | dead readings | |
 
@@ -50,7 +52,10 @@ Pages `design/mf-file-names-of-programs.md`, `mf-library-byte-streams.md`, `mf-l
 | the same without ON EXCEPTION | `there is no program "FOO"` | the program is called | Nothing |
 | one program called by its file name and by its PROGRAM-ID | the file name found nothing | the run stops: UCA083 | use one of the two names in every CALL and CANCEL |
 | two files `FOO.cbl` in different folders | ON EXCEPTION was executed | the run stops: `there are several programs FOO` | give only one to the command |
-| the main program called by its file name with ON EXCEPTION | ON EXCEPTION was executed | the run stops, as it has not come back | remove the CALL |
+| the main program called by its file name with ON EXCEPTION | ON EXCEPTION was executed | the run stops: UCA083 | remove the CALL |
+| a CANCEL by the file name of a program which was called by its PROGRAM-ID or by a pointer | it did nothing | the run stops: UCA083 | write the PROGRAM-ID, or remove the CANCEL |
+| UNIX, `CASE`, `bar.cbl` with `PROGRAM-ID. BAR.`: `CALL "BAR"`, then `CALL "bar"` with ON EXCEPTION | ON EXCEPTION was executed | the run stops: UCA083 | write the same letters |
+| the same in the other order | ON EXCEPTION, then the program was called | the program is called, and the run stops at `CALL "BAR"`: UCA083 | write the same letters |
 | check of such a CALL | nothing was told | the arguments are compared, which can be an error | correct the arguments |
 Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA052 and runs. A level for UCA052 in cobaltite.toml: as for every retired code.
 

@@ -5,7 +5,7 @@ short: "Micro Focus CASE：变量里的程序名与查找命令"
 state: running
 priority: high
 size: L
-estimate_h: 6
+estimate_h: 7.5
 depends: [T1149, T1223]
 branch: t1236-names
 claims: []
