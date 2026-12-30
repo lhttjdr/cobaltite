@@ -287,7 +287,7 @@ fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>,
         let Some(node) = node else { continue };
         // It can be the end of a password (`cobaltite_core::password`).
         let is_block = |b: &&Rc<Tree>| b.tokens().iter().any(|x| !x.has_any_tag(&areas) && key(x) == key(t));
-        let is_secret = all.iter().find(is_block).is_some_and(|b| is_in_password(b, &tokens, i));
+        let is_secret = all.iter().find(is_block).is_some_and(|b| is_in_password(b, &tokens, i) || is_in_secret_comment(b, &tokens, i));
         let shown = if is_secret { "***" } else { shown.trim_start() };
         // The text before it goes up to the area without a space: a word may go on into it.
         let joined = t.has_tag(Tag::IDENTIFICATION_AREA)
@@ -301,6 +301,17 @@ fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>,
         );
         found.push((IDENTIFICATION_AREA, node, text));
     }
+}
+
+/// Whether the token `area` of `tokens` follows a comment on its line, which can have the begin of a password: the statement `block`, or it
+/// with that comment, has to do with one.
+fn is_in_secret_comment(block: &Rc<Tree>, tokens: &[cobaltite_core::data::TokenRef], area: usize) -> bool {
+    let line = tokens[area].start().linenumber;
+    let own = tokens[..area].iter().rev().take_while(|t| t.start().linenumber == line).filter(|t| t.has_tag(Tag::COMMENT));
+    let mut comment: Vec<&str> = own.map(|t| t.text()).collect();
+    comment.reverse();
+    let (text, comment) = (text_of(block), comment.concat());
+    !comment.is_empty() && [&text, &format!("{text}\n{comment}")].into_iter().any(|t| cobaltite_core::password::has_password(t))
 }
 
 /// Whether the token `area` of `tokens`, those of the tree, is within a password of the statement `block` if it is read with it.

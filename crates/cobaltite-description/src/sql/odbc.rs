@@ -904,6 +904,8 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         match (value, way) {
             ("", _) => return Err("a parameter which is left out (iaq1742951816041 of Visual COBOL 12.0)".into()),
             ("?", way) => ways.push(way.unwrap_or(Way::In)),
+            // Its value can be a password.
+            (_, Some(_)) if value.contains(['\'', '"']) => return Err("a literal with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)".into()),
             (_, Some(_)) => return Err(format!("the parameter {value} with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)")),
             _ if after_word(value, "DECLARE").is_some() => return Err("a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\" (iaq1742951816041 of Visual COBOL 12.0)".into()),
             _ => ways.extend(outside(value).filter(|(_, c)| *c == '?').map(|_| Way::In)),

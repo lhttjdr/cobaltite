@@ -507,7 +507,7 @@ fn comments_have_no_password_of_statements_of_sql_server_and_db2() {
         let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
         let Ok(classes) = cobaltite_java::translate(&[&models], options) else { continue };
         let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
-        assert!(comments.len() == 1 && comments[0].contains(&form.replace("Secret9", "***")), "{form}: {comments:?}");
+        assert!(comments.len() == 1 && !comments[0].contains("Secret9") && comments[0].contains(&*cobaltite_rules::password::in_statement(form)), "{form}: {comments:?}");
         count += 1;
     }
     assert!(count > 60, "{count}");
