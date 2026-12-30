@@ -30,6 +30,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 20:40 procobol engineer: rule, guide, compatibility, evidence and test written (uncommitted in t1190-host); 499 runs of the programs right with the binary of main, the refusals not run yet. Waiting: local check in the queue, commit of the page.
 - 2026-12-30 20:44 feasibility-checker: **for the coder: acad069c2 in t1193-forms has G1, G2 and the whole message.** New, found in the lists: (1) a group with `EXEC SQL VAR G IS ...` is one value and is not asked for its items: it runs today and would have stopped (PHV-440); (2) names below `descriptorName` are left out; (3) level 49 is one value only with VARCHAR=YES (PHV-429, `Texts::is_varying`).
 - 2026-12-30 20:45 procobol engineer: acad069c2 merged (7f36032cc); the rule answers it as it stands. Corrected: until now the call in semantics lib.rs and the field third_number were missing in t1190-host, as an edit had failed; the entry before and the notes for the page spoke of them as there. They are in now, not compiled yet.
+- 2026-12-30 20:57 procobol engineer: R11 to R13 in the code, 7 programs more (descriptor of ANSI dynamic SQL in five statements, VAR in a contained program, CONVBUFSZ alone); each runs on with the binary of main.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -45,7 +46,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 
 W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh
 
-1. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test host_variable_cases -- --nocapture'` (110 cases, 499 runs; grep `kipped`, the line `110 cases, 499 runs`)
+1. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test host_variable_cases -- --nocapture'` (117 cases, 527 runs; grep `kipped`, the line `117 cases, 527 runs`)
 2. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-semantics; cargo test --locked --no-fail-fast -p cobaltite-rules --lib -- oracle::; cargo test --locked --no-fail-fast -p cobaltite-cli --test check_for --test source_cases'`
 3. With everything committed: `$R any $W tools/dev/precheck.sh`, with the tip of the batch base as its argument (4d14a1055)
 - One case again: `COBALTITE_CASES=PHV-424 cargo test --locked -p cobaltite-cli --test host_variable_cases -- --exact host_variable_cases`
@@ -53,6 +54,7 @@ W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/to
 ## For the page (author of the design)
 
 - Still open on the page after acad069c2: `805 ≤ release` (line "Where"), B4 (`SQLCODE = 0 OR 1403` for a host table) and B5 ("the one value for which A differs from before").
+- Cases beyond the rows of acad069c2: phv-424-descriptor-* (R11), phv-440-inner (R12), phv-440-convbufsz (R13), phv-424-for and -at. If the rows get other ids, the ids of the cases follow.
 - The columns of the rows with their tests: selfcheck/T1190-rows.tsv, as design/ is yours. design/README.md, table of the functions which run cases: `host_variable_cases` | `host_variable_cases` (run, compiled, Java, check, lint) | `every_row_has_its_case`.
 
 - The border is `800 <= release < 1201`, not 805: `release_of` (rules/src/oracle.rs) has major and minor only, so 8.0.5 is 800 and 8.1.5 to 8.1.7 are all 801. With 805 the release 8.0.5 would go on.

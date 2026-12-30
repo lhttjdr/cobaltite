@@ -931,3 +931,4 @@ batch	task	first review	cause of each return
 304	T1270	pass	design round 2 (to be recorded after the study)
 304	T1236	return	code round 1: unchecked addition from a new caller; changes of check and graph not told as changes
 304	T1190	return	design round 4: exemptions named by a node without reading what it holds
+304	T1270	pass	study round 2

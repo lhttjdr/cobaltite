@@ -10,8 +10,11 @@ claim	P2, P9: books and release notes as in the study; the place of the text sta
 when	P1: 800 <= release < 1201, as 8.0.5 is 800 in release_of, and Pro*COBOL only: PHV-420, 421, 422, 427, 438	crates/cobaltite-rules/src/oracle.rs
 told	P11: sqlca.md (two places), other-results.md, compatibility README in en, zh and ja; docs/evidence/sql.md	git diff of docs in t1190-host
 control	P3: own clause: PHV-423, words; copy_of: PHV-426, type; redefines: PHV-426; VARCHAR: PHV-429, both ways; VAR alone and ARRAYLEN alone: PHV-432; group with VAR: PHV-440; once: PHV-424 values, PHV-433; borders: PHV-420 (8.0.5), 421, 422; by reading, none is doubtful	apps/cobaltite-cli/tests/host_variable_cases.txt
-control	descriptorName: an SQLDA has no JUSTIFIED at its level 01, so no program reaches the condition alone; it follows the page	crates/cobaltite-semantics/src/pro_cobol.rs
+control	R11 the name of an ANSI descriptor is a host variable (11.2, 10-10): PHV-424, descriptor-allocate, get, set, deallocate, using. Only the items of a group are left out behind DESCRIPTOR, as an SQLDA is a group; no program with an SQLDA has JUSTIFIED in it, so that condition alone has no test	apps/cobaltite-cli/tests/host_variable_cases.txt
+control	R12 VAR counts in its program and those within it: PHV-440, contained (runs) and inner (refused)	apps/cobaltite-cli/tests/host_variable_cases.txt
+control	R13 VAR with a datatype only: PHV-440, convbufsz (refused)	apps/cobaltite-cli/tests/host_variable_cases.txt
 question	P8: two refusals of one entry: PHV-431, four programs, one with the point USR013 accepted	apps/cobaltite-cli/tests/host_variable_cases.txt
 question	P10: PCB-00216 and 00218 are not in this task	studies/T1190.md
 question	a remedy is tried in run, compiled and Java for each form: the runner builds each program of the guide	apps/cobaltite-cli/tests/host_variable_cases.rs
+cause	R11 to R13: an exemption was taken over with the name of a node or a function and not with what that one answers; each exemption now has the program just outside of it as a case	selfcheck/T1190-logs/review4.log
 cause	first stop: a list made for another rule (is_declaration) was taken for this one; now the names are asked by the node around them	crates/cobaltite-semantics/src/pro_cobol.rs

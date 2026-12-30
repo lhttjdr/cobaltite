@@ -8,12 +8,12 @@ size: S
 estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
-commits: [e01cda0fa, b3038e6fc]
-actual_min: 273
+commits: [e01cda0fa, b3038e6fc, 6a0af79c1]
+actual_min: 343
 progress: 90
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-30 18:22
+updated: 2026-12-30 21:05
 ---
 
 ## Brief
@@ -29,6 +29,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 16:11 → 2026-12-30 16:39 author of T1192, round 3
 - 2026-12-30 16:41 → 2026-12-30 17:51 author of T1192, round 4 and code review 1
 - 2026-12-30 17:54 → 2026-12-30 18:22 author of T1192, round 5 and code review 2
+- 2026-12-30 19:55 → 2026-12-30 21:05 author of T1192, comments within a statement (35 minutes of it waiting for the queue here)
 
 ## Log
 
@@ -39,10 +40,19 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 16:39 Round 3 written, not committed, waits for a pool machine: selfcheck/T1192-reply-3.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 - 2026-12-30 17:45 Round 4 and code review 1 written, not committed, waits for a pool machine: selfcheck/T1192-reply-4.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 - 2026-12-30 18:22 Round 5 and code review 2 written, not committed: selfcheck/T1192-reply-5.md, patch renewed.
+- 2026-12-30 21:05 6a0af79c1 committed: rounds 4 and 5, both code reviews, comments within a statement (selfcheck/T1192-reply-4.md to -6.md). NOT YET RUN in the pool.
+
+## Pool command
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1192-passwords 'tools/dev/precheck.sh b3038e6fc; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test descriptions; cargo test --locked --no-fail-fast -p cobaltite-interp --test sql password; cargo test --locked --no-fail-fast -p cobaltite-lint --test sql; cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test json'
+```
+
+Output to selfcheck/T1192-logs/precheck.log. Green: `python3 -I gate.py submit T1192 design T1192-author "small: 6a0af79c1, ..."`.
 
 ## Result
 
-Passwords of 56 kinds of cases (PWD-001 to 056) of SQL Server and Db2 are `***` wherever the text of a statement is shown; the database gets the statement as it is. One list, `password/rows.txt`, for Rust and Java. Page: design/openesql-passwords.md; self-check: selfcheck/T1192-code.tsv.
+Passwords of 59 kinds of cases (PWD-001 to 059) of SQL Server and Db2 are `***` wherever the text of a statement is shown; the database gets the statement as it is. One list, `password/rows.txt`, for Rust and Java. Page: design/openesql-passwords.md; self-check: selfcheck/T1192-code.tsv.
 
 ## Notes for others
 
