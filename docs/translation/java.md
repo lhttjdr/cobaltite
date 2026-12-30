@@ -15,6 +15,7 @@ For those who change `crates/cobaltite-java`. What is supported is in
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
+- The rules which are only assumed are named on the error output when a program is translated, as `compile` does it, not in the Java code.
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
   `HexFloat.java` (floating point of IBM), `Functions.java` (`SQRT`, `RANDOM` and the like) and

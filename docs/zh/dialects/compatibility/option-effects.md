@@ -499,15 +499,17 @@
 | --- | --- |
 | `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。`cobaltite java` 拒绝它，因为 `CHARSET"EBCDIC"` 和 `SIGN"EBCDIC"` 都不翻译；`SEPARATE` 的符号可以显示。 |
 | `"SEP"` | 符号在前面：`-012`、`+012`。`cobaltite java` 拒绝带符号的数。 |
+| `"ROCKET"`，从 11.0 起（gwe1742953112886） | 符号的位置取决于数据定义，与没有这类方言时相同：`012-`；带 `SIGN LEADING`、为 `COMP-3` 或二进制项时为 `-012`。 |
 
 - `COMP` 比其 PICTURE 多显示一位数字，因为这些方言设定 `NOTRUNC`。
 - 策略的每个级别都拒绝的有：使用 `SIGN"ASCII"` 时带符号的数的 `"COMPAT"`（`UDI076`），因为它的字节不是大型机的那个字母，`COMP`、`COMP-3` 和 `COMP-5` 也一样，它们先转换为 `USAGE DISPLAY`（HRLHLHPDF80D），但单独的符号除外；`SIGN TRAILING SEPARATE` 的 `"SEP"`（`UDI077`），因为页面说符号总在前面，而 Cumulative Changes（第 28 页）说位置取决于数据定义。
-- 4.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。
-- `DISPSIGN` 的其他值被拒绝。
+- 3.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。在 3.0，使用这类方言时，`USAGE DISPLAY` 中包含在数字里的符号按存储的字符显示（Visual COBOL 3.0 的发行说明，2879364），二进制项的符号是单独的。
+- 带符号的 `COMP-3`，在 4.0 之前使用这类方言时，或使用 `VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS`、`OS390` 而没有 `DIALECT` 时，在运行之前被拒绝（[`UDT078`](../../unspecified-behaviour.md#已登记的点)），因为厂商的 KB 2315 说那里不显示符号，而手册说有单独的符号。[应该怎么做](../../using/numbers.md#使用大型机指令时的-comp-3)。
+- `DISPSIGN` 的其他值被拒绝，`"ROCKET"` 在 11.0 之前也被拒绝。
 
 在级别 11 至 15，所有大型机方言都被拒绝，因为这里只实现了 2.1 及以后的列表。
 
-测试：cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95` 和 `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`，cobaltite-java 的 `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`，以及编译后的程序 `entcobol-mf` 和 `entcobol-sep-mf`，以及 `compile.rs` 中的 `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`。
+测试：cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95` 和 `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`，cobaltite-java 的 `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`，以及编译后的程序 `entcobol-mf` 和 `entcobol-sep-mf`，以及 `compile.rs` 中的 `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`；`directive_cases.txt` 中的程序 `mdn-040` 到 `mdn-069`。
 
 ## 从 INDD 的文件 ACCEPT
 

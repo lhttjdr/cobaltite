@@ -33,7 +33,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.
-- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero; for every dialect, a `COMP-3` or `COMP-6` item whose unused half byte is not zero, and `BLANK WHEN ZERO` which is refused.
+- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero, and what `DISPLAY` shows of numbers; for every dialect, a `COMP-3` or `COMP-6` item whose unused half byte is not zero, and `BLANK WHEN ZERO` which is refused.
 - [overlapping-operands](using/overlapping-operands.md): what to change or set when a statement reads and changes the same storage, also an own item which comes back as a parameter (Micro Focus, IBM).
 - [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.

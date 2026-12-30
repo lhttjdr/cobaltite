@@ -62,6 +62,10 @@
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
 | Micro Focus：`run` や `compile` のエラー出力、または `--json` の `run.rules.assumed` を比べるスクリプト | どの実行にも "What the program does may depend on rules which are only assumed" と同じ 7 つの規則が出た | マニュアルが述べていない部分を[プログラムが使う規則](../execution/semantic-rules.md#micro-focus-の仮定の規則)だけ。なければメッセージも出ない | この行を除いて比べる |
+| Micro Focus 3.0（`MF:VC-3.0`）で IBM メインフレームの `DIALECT`：[`S` があり `SEPARATE` のない `USAGE DISPLAY` の数の `DISPLAY`](numbers.md#30-とメインフレームの方言) | -12 は `012-` | `01K`。格納されている文字のまま。`CHARSET"ASCII"` では `01r` | `SIGN TRAILING SEPARATE` と書くか、編集項目を表示する |
+| `java`、IBM と Micro Focus の方言：[仮定にすぎない規則](rule-files.md#仮定にすぎない規則)に依存するプログラム | メッセージなし | 変換のときエラー出力に 1 行出る。Java のコードと終了状態は同じ | エラー出力ではなく終了状態を見る |
+| Micro Focus の `TRUNC"ACU"`（`DIALECT"ACU"` によるものも）：`PIC 9(4) COMP-5 (4)` のようにバイト数を与えた `COMP-5` の項目への `MOVE`、または `COMP-5` の項目のレベル 66 を通した `MOVE` | 数は PICTURE に合わせて切り捨てられなかった。123456789 は、`COMP-5 (4)` の 4 バイトではそのまま残り、レベル 66 を通した `PIC 9(4) COMP-5` の 2 バイトでは 52501 になった | `COMP-5` と同じく PICTURE の桁数に切り捨てて 6789。`java` は拒否する | 数の桁数で項目を記述する |
+| Micro Focus：`$SET DOSVS` の後の `$IF OSVS SET`（HRCDRHCDIR4Y） | 成り立たない | 成り立つ。`DOSVS` は `OSVS` を設定するため | 二つを区別するときは、先に `$IF DOSVS SET` で調べる |
 
 ## 30 桁を超える途中の結果
 

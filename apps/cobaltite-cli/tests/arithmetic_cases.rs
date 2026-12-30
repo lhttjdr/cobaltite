@@ -551,7 +551,8 @@ const GUIDE: [&str; 3] = [
     include_str!("../../../docs/ja/using/numbers.md"),
 ];
 
-/// The examples of the user guide on numbers which stop a program (docs/using/numbers.md, the same in the three languages): the
+/// The examples of the user guide on numbers which stop a program (docs/using/numbers.md, the same in the three languages; its section on
+/// DISPLAY: display_numbers.rs): the
 /// program stops with its message in run, compiled and Java, for each kind of item named there (HRLHLHPDFA02, HRLHLHPDF60C,
 /// HRLHLHCLANU940); a DISPLAY item keeps all digits; UAR013=unguaranteed takes the last, as an option and in cobaltite.toml.
 #[test]
@@ -560,7 +561,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p, blank, blank_message, blank_remedy, ..] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));

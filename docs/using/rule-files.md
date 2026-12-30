@@ -97,3 +97,17 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
 - The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
 - `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.
+
+## Rules which are only assumed
+
+**A program can depend on a rule which no page of the vendor tells. `run`, `compile` and `java` then name it on the error output:**
+
+```text
+What the program does may depend on rules which are only assumed: run.moved-floats
+```
+
+- It is no error: the program runs or is made, the exit status is the same, and the line is neither in the compiled program nor in the Java code.
+- `run` tells it before the first statement, `compile` and `java` when they translate. `test` tells it once, and with `--json` it is an entry of the kind `assumed`.
+- With the dialects of IBM it comes for a program which gives a `COMP-1` or `COMP-2` item a number by `MOVE` or `VALUE`, with those of Micro Focus and RM/COBOL for nearly every program. The rules of GnuCOBOL are measured, so it does not come there.
+- An earlier Cobaltite did not tell it with `java`. A script which takes any text on the error output for a failure has to look at the exit status instead.
+- If you know the value from your handbook or your compiler, put it into a rule file with its evidence, as above. The rule is then not named any more.

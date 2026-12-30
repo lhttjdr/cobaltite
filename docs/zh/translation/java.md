@@ -13,6 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
+- 仅为假定的规则在翻译时列在错误输出上，与 `compile` 相同，不写在 Java 代码中。
 - 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`。
 
 ## 各部分从哪里来

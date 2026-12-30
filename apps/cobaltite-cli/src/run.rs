@@ -305,19 +305,28 @@ pub fn told_line<P>(t: &cobaltite_rules::unspecified::Told<P>) -> String {
 /// Tells on which rules it depends what the program does. A rule of which pages settle a part is only told if a program uses the rest:
 /// `run.moved-floats` if one gives a floating-point item a number (`moves_floats` of the IR), and those of `unsettled`.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
-    let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
+    if let Some(text) = assumed(all.models.iter().map(|(_, m)| m), all.programs.iter()) {
+        tell_assumed(&text, sink);
+    }
+}
+
+/// The text of [`report_assumed`], from the models and what they were lowered to; `None` where nothing is assumed.
+pub fn assumed<'m, 'p>(models: impl Iterator<Item = &'m cobaltite_semantics::Model>, programs: impl Iterator<Item = &'p Program>) -> Option<String> {
+    let programs: Vec<&Program> = programs.collect();
+    let rules = models.flat_map(|m| &m.programs).flat_map(|p| p.settings.rules.assumed());
     let is_used = |k: &str| match k {
-        "run.moved-floats" => all.programs.iter().any(|p| p.moves_floats),
-        "run.program-names" | "run.byte-order" | "run.display-comp-5" | "run.display-numbers" => all.programs.iter().any(|p| p.unsettled.contains(k)),
+        "run.moved-floats" => programs.iter().any(|p| p.moves_floats),
+        "run.program-names" | "run.byte-order" | "run.display-comp-5" | "run.display-numbers" => programs.iter().any(|p| p.unsettled.contains(k)),
         _ => true,
     };
     let mut all: Vec<&str> = rules.filter(|k| (k.starts_with("run.") || k.starts_with("storage.")) && is_used(k)).collect();
     all.sort();
     all.dedup();
-    if !all.is_empty() {
-        let text = format!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
-        sink.note(&text, "assumed", ids::RUN_ASSUMED, &text);
-    }
+    (!all.is_empty()).then(|| format!("What the program does may depend on rules which are only assumed: {}", all.join(", ")))
+}
+
+pub fn tell_assumed(text: &str, sink: &mut Sink) {
+    sink.note(text, "assumed", ids::RUN_ASSUMED, text);
 }
 
 /// Reports whatever is not supported.

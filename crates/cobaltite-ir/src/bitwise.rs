@@ -240,8 +240,8 @@ impl Lowerer<'_> {
                 let usage = p.item.map(|i| &self.owner(p).program.items[i].usage);
                 let name = match usage {
                     // BINARY-LONG and the like are "equivalent to specifying USAGE IS COMP-5" (HRLHLHPDF40Q).
-                    Some(Usage::NativeBinary | Usage::CompX) => None,
-                    Some(u @ Usage::Other(text)) if u.as_native(p.size as u64).is_some() || text.starts_with("COMP-5") || text.starts_with("COMPUTATIONAL-5") => None,
+                    Some(Usage::CompX) => None,
+                    Some(u) if u.is_comp_5() || u.as_native(p.size as u64).is_some() => None,
                     Some(Usage::Other(text)) => Some(text.clone()),
                     Some(Usage::Display) => Some("DISPLAY".into()),
                     Some(Usage::Binary) => Some("COMP".into()),

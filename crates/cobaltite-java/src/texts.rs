@@ -1106,6 +1106,10 @@ impl Translator<'_> {
             // in moves.rs of cobaltite-runtime shows them.
             // DISPSIGN"COMPAT" (GUID-D16C5A95): a zoned number is shown as for IBM.
             Style::MicroFocusCompat if n.signed && matches!(n.repr, Repr::Zoned(_)) => None,
+            // At 3.0 a dialect of the mainframe has an included sign "shown exactly as stored" (release notes of Visual COBOL 3.0, 2879364).
+            Style::MicroFocusAsStored if n.signed && matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) => return Ok(self.bytes_of(p)?.full),
+            // COMP-3 with a sign as DISPSIGN"COMPAT" has it (UDT078) never comes here in a program which is translated: UDI076 refuses it with
+            // SIGN"ASCII", and rules.rs the program with SIGN"EBCDIC".
             s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,

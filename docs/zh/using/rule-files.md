@@ -97,3 +97,17 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - 依据的种类跟随值：您的文件的 `[evidence]` 说明其自身的值以及它只是继承的规则是如何得知的。内置文件的值保留自己的依据。
 - 键可以是规则（`run.quote`）、节（`storage`）或 Micro Focus 的指令（`CHECKDIV`）。
 - `--json` 以 [JSON](json.md) 给出相同的内容。不能与 `--project` 一起使用，因为项目中各文件的规则可以不同。
+
+## 仅为假定的规则
+
+**程序可能依赖于厂商的页面没有说明的规则。这时 `run`、`compile` 和 `java` 会在错误输出上列出它：**
+
+```text
+What the program does may depend on rules which are only assumed: run.moved-floats
+```
+
+- 这不是错误：程序照常运行或生成，退出状态不变，编译后的程序和 Java 代码中也没有这一行。
+- `run` 在第一条语句之前给出，`compile` 和 `java` 在翻译时给出。`test` 只给出一次；使用 `--json` 时，它是类别为 `assumed` 的一项。
+- 使用 IBM 的方言时，程序用 `MOVE` 或 `VALUE` 把数值放入 `COMP-1` 或 `COMP-2` 项才会出现；使用 Micro Focus 和 RM/COBOL 的方言时，几乎每个程序都会出现。GnuCOBOL 的规则是实测的，所以不会出现。
+- 早先的 Cobaltite 在 `java` 时不给出它。把错误输出上的任何文字都当作失败的脚本，应改为检查退出状态。
+- 如果您从手册或编译器得知该值，请连同依据写进规则文件，如上所述。之后就不再列出该规则。

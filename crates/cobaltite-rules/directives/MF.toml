@@ -85,6 +85,7 @@ since."VC-11.0" = false
 "came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)"
 "checkdiv-came-with-4.0" = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either"
 "dispsign-came-with-4.0" = "which came with 4.0: no list of the directives of 3.0 has it (HRCDRHCDIR0W), and the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) name it as new in 4.0"
+"dispsign-rocket-came-with-11.0" = "which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP"
 "checkrefmod-came-with-2.2" = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16"
 "comp-6-3-untold" = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before"
 "comp-value-came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have"
@@ -1450,11 +1451,18 @@ since."VC-4.0" = { has = true }
 
 [[DISPSIGN.form]]
 value = "COMPAT"
-setting = { "display_sign_separate" = false }
+setting = { "display_sign" = "compat" }
 
 [[DISPSIGN.form]]
 value = "SEP"
-setting = { "display_sign_separate" = true }
+setting = { "display_sign" = "sep" }
+
+[[DISPSIGN.form]]
+value = "ROCKET"
+has = false
+why = "dispsign-rocket-came-with-11.0"
+setting = { "display_sign" = "rocket" }
+since."VC-11.0" = { has = true }
 
 [DLL]
 since."VC-5.0" = { has = false }

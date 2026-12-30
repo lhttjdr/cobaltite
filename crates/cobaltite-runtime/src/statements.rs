@@ -728,6 +728,8 @@ pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
         Shown::MicroFocus => Style::MicroFocus,
         Shown::MicroFocusCompat => Style::MicroFocusCompat,
         Shown::MicroFocusSep => Style::MicroFocusSep,
+        Shown::MicroFocusComp3Compat => Style::MicroFocusComp3Compat,
+        Shown::MicroFocusAsStored => Style::MicroFocusAsStored,
         Shown::AsStored => Style::AsStored,
         Shown::SignInFront => Style::SignInFront,
     }

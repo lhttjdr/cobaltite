@@ -97,3 +97,17 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - 根拠の種類は値に付きます。ファイルの `[evidence]` は、そのファイル自身の値と、継承しただけの規則がどう分かったかを示します。組み込みのファイルの値は自分の根拠を保ちます。
 - キーは規則（`run.quote`）、節（`storage`）、Micro Focus の指令（`CHECKDIV`）のどれかです。
 - `--json` は同じ内容を [JSON](json.md) で出します。プロジェクトではファイルごとに規則が違いうるので、`--project` とは一緒に使えません。
+
+## 仮定にすぎない規則
+
+**プログラムは、ベンダーのどのページも述べていない規則に依存することがあります。そのとき `run`、`compile`、`java` はエラー出力にその規則を挙げます。**
+
+```text
+What the program does may depend on rules which are only assumed: run.moved-floats
+```
+
+- エラーではありません。プログラムは実行または生成され、終了状態は変わらず、コンパイルしたプログラムにも Java のコードにもこの行は入りません。
+- `run` は最初の文の前に、`compile` と `java` は変換のときに知らせます。`test` は一度だけ知らせ、`--json` では種類が `assumed` の項目になります。
+- IBM の方言では、`MOVE` や `VALUE` で `COMP-1` か `COMP-2` の項目に数値を入れるプログラムで出ます。Micro Focus と RM/COBOL の方言では、ほとんどのプログラムで出ます。GnuCOBOL の規則は測定したものなので、出ません。
+- 以前の Cobaltite の `java` は知らせませんでした。エラー出力の文字をすべて失敗とみなすスクリプトは、終了状態を見るようにしてください。
+- 値がお手元のマニュアルやコンパイラからわかっているなら、上のように根拠とともに規則ファイルに書いてください。その規則は挙げられなくなります。

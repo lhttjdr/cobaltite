@@ -17474,3 +17474,1623 @@ end program "Sub".
 --- out
 called
 20
+=== mdn-001 SIGN LEADING: the sign in front (gwe1742953112886, HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) sign leading value -5.
+01 b pic s9(3) sign leading value 5.
+01 c pic s9(3) sign leading value 0.
+procedure division.
+display a " " b " " c
+goback.
+--- out
+-005 +005 +000
+=== mdn-002 SIGN LEADING with decimals and P: no point, no zeros of P (gwe1742953112886, HRLHLHPDF40G)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3)v99 sign leading value -1.5.
+01 b pic s9pp sign leading value -300.
+01 c pic spp99 sign leading value .0012.
+procedure division.
+display a " " b " " c
+goback.
+--- out
+-00150 -3 +12
+=== mdn-003 SIGN LEADING at a group with a table, and an item which redefines characters (HRLHLHPDF40M, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g sign leading.
+ 05 a pic s9(3) occurs 2 value -5.
+01 x pic x(3) value 'p05'.
+01 r redefines x pic s9(3) sign leading.
+procedure division.
+display a (2) " " r
+goback.
+--- out
+-005 -005
+=== mdn-004 SIGN"LEADING": the default of the clause (HRCDRHCDIR61, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set sign"leading"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-005 SIGN LEADING with spaces in it: the characters (HRLHLHPDF80D is silent: as without the clause)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) sign leading.
+01 x redefines a pic x(3).
+procedure division.
+move spaces to x
+display ">" a "<"
+goback.
+--- out
+>   <
+=== mdn-006 without SIGN behind, a separate sign where it is stored (HRLHLHPDF80D, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3)v99 value -123.45.
+01 b pic s9(3)v99 value 123.45.
+01 c pic s9(3) value 0.
+01 d pic s9(3) sign leading separate value 7.
+01 e pic s9(3) sign trailing separate value -7.
+procedure division.
+display a "/" b "/" c "/" d "/" e
+goback.
+--- out
+12345-/12345+/000+/+007/007-
+=== mdn-007 SIGN LEADING with 1, 18 and 38 digits (gwe1742953112886, HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9 sign leading value -5.
+01 b pic s9(18) sign leading value -5.
+01 c pic s9(38) sign leading value -5.
+procedure division.
+display a
+display b
+display c
+goback.
+--- out
+-5
+-000000000000000005
+-00000000000000000000000000000000000005
+=== mdn-008 NUMERIC SIGN IS LEADING (HRLHLHPDF40M, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+numeric sign is leading.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) comp-3 value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+-005 -005
+=== mdn-010 COMP-3: the sign in front (HRLHLHPDF80D; docs/evidence/micro-focus.md#mf-display-signs)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) comp-3 value 5.
+01 c pic s9(3) comp-3 value 0.
+procedure division.
+display a " " b " " c
+goback.
+--- out
+-005 +005 +000
+=== mdn-011 COMP-3 with decimals, P and an even number of digits (HRLHLHPDF80D, HRLHLHPDF40G)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3)v99 comp-3 value -123.45.
+01 b pic s9pp comp-3 value -300.
+01 c pic s9(4) comp-3 value 12.
+procedure division.
+display a " " b " " c
+goback.
+--- out
+-12345 -3 +0012
+=== mdn-012 COMP-3: a zero with a minus (HRLHLHDPF60RS005, HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3.
+01 x redefines a pic x(2).
+procedure division.
+move x'000d' to x
+display a
+goback.
+--- out
+-000
+=== mdn-013 PACKED-DECIMAL in a table, and COMP-3 which redefines characters (HRLHLHPDF80D, fsf1742953021737)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 05 a pic s9(3) packed-decimal occurs 2 value -5.
+01 x pic x(2) value x'005d'.
+01 r redefines x pic s9(3) comp-3.
+procedure division.
+display a (2) " " r
+goback.
+--- out
+-005 -005
+=== mdn-014 COMP-3 in a group with SIGN LEADING (HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g sign leading.
+ 05 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-015 COMP-3 with a sign and two spaces in it: error 163, as without a sign (HRLHLHPDF80D is silent)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3.
+01 x redefines a pic x(2).
+procedure division.
+move spaces to x
+display "BEFORE"
+display a
+display "AFTER"
+goback.
+--- out
+BEFORE
+--- told 163
+=== mdn-016 COMP-3 without a sign (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3)v99 comp-3 value 1.5.
+procedure division.
+display a
+goback.
+--- out
+00150
+=== mdn-017 COMP-3 as a parameter (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+call 'S' using a
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic s9(3) comp-3.
+procedure division using p.
+display p
+goback.
+end program S.
+--- out
+-005
+=== mdn-018 COMP-3 with a sign and 1, 18 and 38 digits (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9 comp-3 value -5.
+01 b pic s9(18) comp-3 value -5.
+01 c pic s9(38) comp-3 value -5.
+procedure division.
+display a
+display b
+display c
+goback.
+--- out
+-5
+-000000000000000005
+-00000000000000000000000000000000000005
+=== mdn-019 COMP-6 with a sign is as COMP-3 (HRCDRHCDIR21)
+--- status 0 run yes compiled yes java yes
+$set comp-6"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-6 value -5.
+01 b pic 9(3) comp-6 value 5.
+procedure division.
+display a " " b
+goback.
+--- out
+-005 005
+=== mdn-020 COMP-X: as COMP-5 without a sign (mzy1742953323607, HRLHLHCLANU943, bhx1742953021833)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+01 b pic 99 comp-x value 13.
+01 c pic x(2) comp-x value 13.
+01 d pic x(4) comp-x value 13.
+01 e pic x(8) comp-x value 13.
+procedure division.
+display a " " b " " c " " d " " e
+goback.
+--- out
+013 013 00013 0000000013 0000000000000000013
+=== mdn-021 COMP-X with all bits: the first digit is lost (HRLHLHCLANU943, bhx1742953021833)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 a pic x comp-x.
+01 h.
+ 05 b pic x(8) comp-x.
+procedure division.
+move high-values to g h
+display a " " b
+goback.
+--- out
+255 8446744073709551615
+=== mdn-022 COMP-X with decimals (HRLHLHCLANU943, bhx1742953021833)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3)v99 comp-x value 1.5.
+procedure division.
+display a
+goback.
+--- out
+000150
+=== mdn-023 COMP-X of more than 8 bytes (HRLHLHCLANU943, bhx1742953021833)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(20) comp-x value 258.
+01 b pic x(9) comp-x value 258.
+procedure division.
+display a
+display b
+goback.
+--- out
+000000000000000000258
+0000000000000000000258
+=== mdn-024 COMP-X with a sign: refused (HRLHLHCLANU943, bhx1742953021833)
+--- status stops run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-024-remedy what the message tells to do for COMP-X with a sign (HRLHLHCLANU943, bhx1742953021833)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) comp-x value 5.
+01 b pic s9(3) comp-5 value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+0005 -0005
+=== mdn-026 RETURN-CODE (HRLHLHCLANU020)
+--- status 0 run yes compiled yes java yes
+$set nop64
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+display return-code
+goback.
+--- out
++000000000
+=== mdn-027 SORT-RETURN (HRLHLHCLANU020)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: SORT-RETURN
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+display sort-return
+goback.
+--- out
++0000
+=== mdn-028 the registers of XML and JSON (HRLHLHCLANU020)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+display xml-code " " json-code " " json-status
+goback.
+--- out
++000000000 +000000000 +000000000
+=== mdn-028-rtncode-2 RETURN-CODE with RTNCODE-SIZE"2" (HRCDRHCDIR5S)
+--- status 0 run yes compiled yes java yes
+$set rtncode-size"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+display return-code
+goback.
+--- out
++0000
+=== mdn-028-rtncode-8 RETURN-CODE with RTNCODE-SIZE"8" (HRCDRHCDIR5S)
+--- status 0 run yes compiled yes java yes
+$set rtncode-size"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x.
+procedure division.
+display return-code
+goback.
+--- out
++000000000000000000
+=== mdn-029-3.0 COMP-X and COMP-3 without a sign with DIALECT"ENTCOBOL" at 3.0 (HRLHLHPDF80D, HRLHLHCLANU943)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+01 b pic 9(3) comp-3 value 5.
+procedure division.
+display a " " b
+goback.
+--- release VC-3.0
+--- out
+013 005
+=== mdn-029-compat COMP-X and COMP-3 without a sign with DIALECT"ENTCOBOL" at 12.0 DISPSIGN"COMPAT" (HRLHLHPDF80D, HRLHLHCLANU943)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"compat"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+01 b pic 9(3) comp-3 value 5.
+procedure division.
+display a " " b
+goback.
+--- release VC-12.0
+--- out
+013 005
+=== mdn-029-sep COMP-X and COMP-3 without a sign with DIALECT"ENTCOBOL" at 12.0 DISPSIGN"SEP" (HRLHLHPDF80D, HRLHLHCLANU943)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+01 b pic 9(3) comp-3 value 5.
+procedure division.
+display a " " b
+goback.
+--- release VC-12.0
+--- out
+013 005
+=== mdn-030 EXHIBIT NAMED shows them as DISPLAY (HRLHLHPDF906)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic x comp-x value 13.
+procedure division.
+exhibit named a b c
+goback.
+--- out
+A = -005 B = -005 C = 013
+=== mdn-031 UPON CONSOLE and SYSOUT (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic x comp-x value 13.
+procedure division.
+display a b c upon console
+display a b c upon sysout
+goback.
+--- out
+-005-005013
+-005-005013
+=== mdn-031-syserr UPON SYSERR (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic x comp-x value 13.
+procedure division.
+display a b c upon syserr
+goback.
+--- out
+--- told -005-005013
+=== mdn-040-11.0 DISPSIGN"ROCKET" with DIALECT"ENTCOBOL" at 11.0: the sign by the data definition (gwe1742953112886; release notes of 11.0, VCDH-2991)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic s9(3) sign trailing separate value -5.
+01 d pic s9(3) comp-3 value -5.
+01 e pic s9(3) comp value -5.
+01 f pic x comp-x value 13.
+procedure division.
+display a " " b " " c " " d " " e " " f
+goback.
+--- release VC-11.0
+--- out
+005- -005 005- -005 -0005 013
+=== mdn-040-12.0 DISPSIGN"ROCKET" with DIALECT"ENTCOBOL" at 12.0: the sign by the data definition (gwe1742953112886; release notes of 11.0, VCDH-2991)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic s9(3) sign trailing separate value -5.
+01 d pic s9(3) comp-3 value -5.
+01 e pic s9(3) comp value -5.
+01 f pic x comp-x value 13.
+procedure division.
+display a " " b " " c " " d " " e " " f
+goback.
+--- release VC-12.0
+--- out
+005- -005 005- -005 -0005 013
+=== mdn-041-4.0 DISPSIGN"ROCKET" at 4.0: refused (GUID-D16C5A95; release notes of 11.0)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+--- told which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+=== mdn-041-10.0 DISPSIGN"ROCKET" at 10.0: refused (GUID-D16C5A95; release notes of 11.0)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-10.0
+--- out
+--- told which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP
+=== mdn-042-before DISPSIGN"ROCKET" and other values: the last one counts (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dispsign"rocket" dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+005- -005
+=== mdn-042-after-sep DISPSIGN"ROCKET" and other values: the last one counts (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"sep" dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+005- -005
+=== mdn-042-before-sep DISPSIGN"ROCKET" and other values: the last one counts (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket" dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+-005 -005
+=== mdn-042-before-compat DISPSIGN"ROCKET" and other values: the last one counts (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"rocket" dispsign"compat"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+00N }05
+=== mdn-042-alone DISPSIGN"ROCKET" without a dialect of the mainframe (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java yes
+$set dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- out
+005- -005
+=== mdn-043-compat COMP-X with DISPSIGN"COMPAT" and EBCDIC data (HRLHLHCLANU943, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"compat"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+013
+=== mdn-043-sep COMP-X with DISPSIGN"SEP" and EBCDIC data (HRLHLHCLANU943, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x comp-x value 13.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+013
+=== mdn-044 DISPSIGN"SEP" with DIALECT"MF" (gwe1742953112886, GUID-D16C5A95)
+--- status 0 run yes compiled yes java yes
+$set dialect"mf" dispsign"sep" sourceformat"free"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) sign leading value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-045-2.2-minus COMP-3 with a sign with DIALECT"ENTCOBOL" at 2.2: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+=== mdn-045-2.2-plus COMP-3 with a sign with DIALECT"ENTCOBOL" at 2.2: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value 5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+=== mdn-046-2.2 UDT078=unguaranteed at 2.2: as DISPSIGN"COMPAT" (KB 2315, docs/evidence/micro-focus.md#mf-display-signs; GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) comp-3 value 5.
+procedure division.
+display a " " b
+goback.
+--- release VC-2.2
+--- unspecified UDT078=unguaranteed
+--- out
+00N 005
+=== mdn-045-3.0-minus COMP-3 with a sign with DIALECT"ENTCOBOL" at 3.0: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-3.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+=== mdn-045-3.0-plus COMP-3 with a sign with DIALECT"ENTCOBOL" at 3.0: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value 5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-3.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+=== mdn-046-3.0 UDT078=unguaranteed at 3.0: as DISPSIGN"COMPAT" (KB 2315, docs/evidence/micro-focus.md#mf-display-signs; GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+01 b pic s9(3) comp-3 value 5.
+procedure division.
+display a " " b
+goback.
+--- release VC-3.0
+--- unspecified UDT078=unguaranteed
+--- out
+00N 005
+=== mdn-047 DIALECT"ENTCOBOL" at 2.2: other numbers than COMP-3 with a sign (HRLHLHPDF80D, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3) comp-3 value 5.
+01 b pic s9(3) sign leading value -5.
+procedure division.
+display a " " b
+goback.
+--- release VC-2.2
+--- out
+005 -005
+=== mdn-048 the remedy of UDT078: MOVE to USAGE DISPLAY and to an edited item (HRLHLHPDF80D)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3)v99 comp-3 value -1.5.
+01 b pic s9(3)v99.
+01 e pic -(3)9.99.
+procedure division.
+move a to b e
+display b
+display e
+goback.
+--- release VC-2.2
+--- out
+00150-
+  -1.50
+=== mdn-049 DISPSIGN"ROCKET" with ASCII data and TRUNC (gwe1742953112886; release notes of 11.0, VCDH-2991)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic s9(3) sign trailing separate value -5.
+01 d pic s9(3) comp-3 value -5.
+01 e pic s9(3) comp value -5.
+01 f pic x comp-x value 13.
+procedure division.
+display a " " b " " c " " d " " e " " f
+goback.
+--- out
+005- -005 005- -005 -005 013
+=== mdn-050 COMP-2 with COMP2"DECIMAL" and a sign: refused (HRLHLHPDF80D is silent)
+--- status stops run yes compiled yes java yes
+$set comp2"decimal"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-2 value -5.
+procedure division.
+display a
+goback.
+--- out
+--- told not supported: DISPLAY of A, as it is not known what is shown of COMP-2 with COMP2"DECIMAL" and a sign
+=== mdn-052-trunc COMP with TRUNC: the digits of the picture (HRLHLHPDF80D; KB 2487)
+--- status 0 run yes compiled yes java yes
+$set trunc
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) comp value 152.
+01 b pic s9(9) comp value -813.
+procedure division.
+display a " " b
+goback.
+--- out
++000000152 -000000813
+=== mdn-078 COMP with NOTRUNC: one digit more (HRLHLHPDF80D; KB 2487)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: A by the rule run.binary = "bytes"
+$set notrunc
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(9) comp value 152.
+01 b pic s9(9) comp value -813.
+procedure division.
+display a " " b
+goback.
+--- out
++0000000152 -0000000813
+=== mdn-053-vsc2-2.2 VSC2 without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-053-vsc2-12.0 VSC2 without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-053-vsc2-3-2.2 VSC2"3" without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-053-vsc2-3-12.0 VSC2"3" without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-053-vsc2-4-2.2 VSC2"4" without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-053-vsc2-4-12.0 VSC2"4" without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR76)
+--- status stops run yes compiled yes java yes
+$set vsc2"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-054-osvs-2.2 OSVS without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set osvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-054-osvs-12.0 OSVS without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set osvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-055-dosvs-2.2 DOSVS without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8N, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set dosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-055-dosvs-12.0 DOSVS without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8N, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set dosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-055-dosvs-nodosvs-2.2 DOSVS NODOSVS without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8N, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set dosvs nodosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-055-dosvs-nodosvs-12.0 DOSVS NODOSVS without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8N, HRCDRHCDIR4Y)
+--- status stops run yes compiled yes java yes
+$set dosvs nodosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-056-cobol370-2.2 COBOL370 without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8L)
+--- status stops run yes compiled yes java yes
+$set cobol370
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-056-cobol370-12.0 COBOL370 without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8L)
+--- status stops run yes compiled yes java yes
+$set cobol370
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-056-cobol370-2-2.2 COBOL370"2" without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8L)
+--- status stops run yes compiled yes java yes
+$set cobol370"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-056-cobol370-2-12.0 COBOL370"2" without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR8L)
+--- status stops run yes compiled yes java yes
+$set cobol370"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-entcobol-2.2 ENTCOBOL without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set entcobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-entcobol-12.0 ENTCOBOL without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set entcobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-mvs-2.2 MVS without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set mvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-mvs-12.0 MVS without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set mvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-os390-2.2 OS390 without DIALECT at 2.2, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set os390
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-2.2
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-057-os390-12.0 OS390 without DIALECT at 12.0, COMP-3 with a sign: UDT078 (KB 2315, docs/evidence/micro-focus.md#mf-display-signs, HRCDRHCDIR9D, HRCDRHCDIR8Y, HRCDRHCDIR91)
+--- status stops run yes compiled yes java yes
+$set os390
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display "BEFORE"
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-058-no no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+--- status 0 run yes compiled yes java yes
+$set vsc2 novsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-058-dialect-mf no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+--- status 0 run yes compiled yes java yes
+$set vsc2 dialect"mf" sourceformat"free"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-058-only-no no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+--- status 0 run yes compiled yes java yes
+$set novsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-058-dialect-mf-mvs no directive of the mainframe is left (HRCDRHCDIR76, HRCDRHCDIRB7)
+--- status 0 run yes compiled yes java yes
+$set mvs dialect"mf" sourceformat"free"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-059-ascii UDT078=unguaranteed with VSC2 and SIGN"ASCII": UDI076 (GUID-D16C5A95)
+--- status stops run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- unspecified UDT078=unguaranteed
+--- out
+--- told not supported: DISPLAY of A as with DISPSIGN"COMPAT", which UDT078 takes, and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC" it is known
+=== mdn-059-ebcdic UDT078=unguaranteed with VSC2 and SIGN"EBCDIC" (GUID-D16C5A95)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+$set vsc2 sign"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- unspecified UDT078=unguaranteed
+--- out
+00N
+=== mdn-061 VSC2 and the other numbers (HRLHLHPDF80D, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) sign leading value -5.
+01 c pic s9(3) comp value -5.
+01 d pic 9(3) comp-3 value 5.
+01 e pic x comp-x value 13.
+procedure division.
+display a " " b " " c " " d " " e
+goback.
+--- out
+005- -005 -005 005 013
+=== mdn-067 DIALECT"ENTCOBOL" at 3.0: an included sign as it is stored (release notes of Visual COBOL 3.0, 2879364)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) value 5.
+01 c pic s9(3) sign leading value -5.
+01 d pic s9(3) sign leading separate value -5.
+procedure division.
+display a " " b " " c " " d
+goback.
+--- release VC-3.0
+--- out
+00N 00E }05 -005
+=== mdn-068 the same with ASCII data (release notes of Visual COBOL 3.0, 2879364)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+01 b pic s9(3) value 5.
+01 c pic s9(3) sign leading value -5.
+procedure division.
+display a " " b " " c
+goback.
+--- release VC-3.0
+--- out
+00u 005 p05
+=== mdn-068-p the same with P: the characters which are stored (release notes of Visual COBOL 3.0, 2879364)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s99pp value -1200.
+procedure division.
+display a
+goback.
+--- release VC-3.0
+--- out
+1r
+=== mdn-069 DIALECT"ENTCOBOL" at 3.0: binary items have a separate sign (release notes of Visual COBOL 3.0, 2879364; HRLHLHPDF80D)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp value -5.
+01 b pic s9(4) comp-5 value -5.
+01 c pic x comp-x value 13.
+procedure division.
+display a " " b " " c
+goback.
+--- release VC-3.0
+--- out
+-0005 -00005 013
+=== mdn-071-4.0 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-compat COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-sep COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-rocket COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-3.0 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-3.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-ebcdic COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-vsc2 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-072-osvs-dosvs DOSVS, OSVS and NOOSVS: OSVS sets NODOSVS, so nothing is left (HRCDRHCDIR8N)
+--- status 0 run yes compiled yes java yes
+$set dosvs osvs noosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-072-dosvs-osvs OSVS, DOSVS and NOOSVS: DOSVS is left (HRCDRHCDIR8N)
+--- status stops run yes compiled yes java yes
+$set osvs dosvs noosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-073-4.0 the message of UDI076 at 4.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC" or DISPSIGN"SEP" it is known
+=== mdn-073-10.0 the message of UDI076 at 10.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-10.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC" or DISPSIGN"SEP" it is known
+=== mdn-073-11.0 the message of UDI076 at 11.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC", DISPSIGN"SEP" or DISPSIGN"ROCKET" it is known
+=== mdn-073-with-ebcdic what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd sign"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+00N
+=== mdn-073-with-sep what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY of A by the rule run.display-numbers = "micro-focus-sep"
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+-005
+=== mdn-073-with-rocket what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+005-
+=== mdn-074 TRUNC"ACU": MOVE to COMP-5 with the number of its bytes, and to a level 66 of a COMP-5 item, is cut to the picture as to COMP-5 (GUID-04C1CFF2, HRLHLHPDF40Q)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MOVE to A, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) comp-5 (4).
+01 b pic 9(4) comp-5.
+01 g.
+ 05 c pic 9(4) comp-5.
+ 05 d pic x.
+66 e renames c.
+01 n pic 9(9) value 123456789.
+01 r pic 9(10).
+procedure division.
+move n to a
+move a to r
+display r
+move n to b
+move b to r
+display r
+move n to e
+move c to r
+display r
+goback.
+--- out
+0000006789
+0000006789
+0000006789
