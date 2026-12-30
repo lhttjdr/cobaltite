@@ -7,7 +7,7 @@ priority: high
 size: S
 estimate_h: 1
 depends: []
-branch: t1256-usage
+branch: t1261-rm
 claims: []
 batch: 304
 progress: 30

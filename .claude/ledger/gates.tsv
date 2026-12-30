@@ -1134,3 +1134,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:25	T1258	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1258-design.tsv, T1258-programs.txt, T1258-matrix.tsv; docs tests green	
 2026-12-30 19:25	T1227	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1227-design.tsv, T1227-programs.txt, T1227-matrix.tsv; docs tests green	
 2026-12-30 19:25	T1188	submit	design	feasibility-checker	t1257-java 4bc073078: selfcheck/T1188-design.tsv, T1188-programs.txt, T1188-matrix.tsv; docs tests green	
+2026-12-30 19:26	T1261	pass	design	design-reviewer	fe5a7847c, P9 to P11 only: lengths 8, 9, 11 and the UDT046 programs checked against the logs and by hand; conversion read byte by byte; --dialect RM refuses files (tried, run and java). Binding for the code: P12 a to d	
