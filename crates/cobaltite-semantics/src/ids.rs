@@ -121,7 +121,7 @@ ids! {
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
     // Any statement with a sender and a receiver.
-    STORAGE_SHARED = "check.storage.shared", "a statement which reads one item and changes another one that shares storage with it";
+    STORAGE_SHARED = "check.storage.shared", "a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387)";
 
     // Arithmetic, comparisons, STRING, INSPECT.
     ARITHMETIC_NOT_NUMERIC = "check.arithmetic.not-numeric", "what is not a number in arithmetic";

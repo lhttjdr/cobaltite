@@ -5257,3 +5257,1253 @@ END PROGRAM AGAIN.
 --- out
 BCDD
 BCDD
+=== shs-015-mf a pattern of another phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-016-mf the pattern of the second phrase redefines the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-016-mf-accepted the pattern of the second phrase redefines the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-079-mf the BEFORE text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-079-mf-accepted the BEFORE text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+44
+--- told
+URR061
+=== shs-088-in1-mf in1.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-088-ins3-mf ins3.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-088-in4-mf in4.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-089-mf the pattern is the first counter itself and the text is 12121212: URR061=unguaranteed (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121212".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-151-mf a pair which two phrases have is asked once (docs/using/overlapping-operands.md)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-151-mf-accepted a pair which two phrases have is asked once: the point accepted (docs/using/overlapping-operands.md)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+00
+--- told
+(reached 1 times)
+=== shs-152-mf two counters which share storage are no pair (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. COUNTERS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121341".
+01 CC PIC 9 VALUE 0.
+01 DD REDEFINES CC PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+66
+=== shs-153-mf the pattern of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-153-mf-accepted the pattern of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+01
+--- told
+URR061
+=== shs-154-mf the BEFORE text of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-154-mf-accepted the BEFORE text of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+41
+--- told
+URR061
+=== shs-155-mf the AFTER text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-155-mf-accepted the AFTER text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-156-mf the item shares storage with a counter of another phrase (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ITEM2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 DD REDEFINES SS PIC 9.
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and DD
+=== shs-157-mf a pattern which is the first counter itself at the default level (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with CC and CC
+=== shs-157-mf-accepted a pattern which is the first counter itself: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-158-mf a reference-modified pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFMOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-159-mf a subscripted pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP-AREA.
+05 PP PIC X OCCURS 2.
+01 CC REDEFINES PP-AREA PIC 9.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-161-mf the second counter is subscripted by the first and the second pattern shares storage with it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 2.
+01 PP REDEFINES CC PIC X.
+01 DD-TABLE PIC 9 OCCURS 3 VALUE ZERO.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD-TABLE(CC) FOR ALL PP
+DISPLAY CC DD-TABLE(1) DD-TABLE(2) DD-TABLE(3)
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-165-mf the second counter is a subscripted element and the second pattern redefines it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBCOUNTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 AREA.
+05 C PIC 9 OCCURS 2 VALUE ZERO.
+05 D PIC 9 VALUE 0.
+01 PP REDEFINES AREA.
+05 P PIC 9 OCCURS 2.
+05 FILLER PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING C(2) FOR ALL "1" D FOR ALL P(2)
+DISPLAY C(1) C(2) D
+GOBACK.
+--- out
+--- told
+INSPECT with P and C
+=== shs-166-mf the BEFORE text of the second phrase is a reference modification overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-167-mf a phrase with both BEFORE and AFTER, only AFTER overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BOTH.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 QQ PIC X VALUE "9".
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" BEFORE QQ AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-168-mf a cross-phrase pair and an IBM item-region pair: the cross-phrase pair comes first (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MULTI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 QQ REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL QQ BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with QQ and DD
+=== shs-169-mf the pattern redefines the inspected item, and the counter is distinct (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PATTERNITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X(2).
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP
+DISPLAY CC
+GOBACK.
+--- out
+1
+=== shs-170-mf the item of TALLYING is a function, and the BEFORE text redefines what it reverses (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. FUNCITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT FUNCTION REVERSE(SS) TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-015-ibm a pattern of another phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-016-ibm the pattern of the second phrase redefines the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-016-ibm-accepted the pattern of the second phrase redefines the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-079-ibm the BEFORE text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-079-ibm-accepted the BEFORE text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. GA1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+01 TT PIC X(9) VALUE "123456789".
+01 TR REDEFINES TT.
+05 E PIC X OCCURS 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE INITIAL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+44
+--- told
+URR061
+=== shs-088-in1-ibm in1.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS" USING SS CC DD CC
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS.
+--- out
+40
+--- told
+URR061
+=== shs-088-ins3-ibm ins3.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS3.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-088-in4-ibm in4.cbl with URR061=unguaranteed: a warning and all phrases compared at each position (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-089-ibm the pattern is the first counter itself and the text is 12121212: URR061=unguaranteed (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN5.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121212".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-151-ibm a pair which two phrases have is asked once (docs/using/overlapping-operands.md)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-151-ibm-accepted a pair which two phrases have is asked once: the point accepted (docs/using/overlapping-operands.md)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TWICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL PP
+DISPLAY CC DD
+GOBACK.
+--- out
+00
+--- told
+(reached 1 times)
+=== shs-152-ibm two counters which share storage are no pair (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. COUNTERS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12121341".
+01 CC PIC 9 VALUE 0.
+01 DD REDEFINES CC PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+66
+=== shs-153-ibm the pattern of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-153-ibm-accepted the pattern of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+01
+--- told
+URR061
+=== shs-154-ibm the BEFORE text of the first phrase shares storage with the second counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and DD
+=== shs-154-ibm-accepted the BEFORE text of the first phrase shares storage with the second counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SYMREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 PP REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+41
+--- told
+URR061
+=== shs-155-ibm the AFTER text of the second phrase shares storage with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-155-ibm-accepted the AFTER text of the second phrase shares storage with the first counter: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AFTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-156-ibm the item shares storage with a counter of another phrase (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ITEM2.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 DD REDEFINES SS PIC 9.
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and DD
+=== shs-157-ibm a pattern which is the first counter itself at the default level (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with CC and CC
+=== shs-157-ibm-accepted a pattern which is the first counter itself: the point accepted (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN4.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL CC
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-158-ibm a reference-modified pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFMOD.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-159-ibm a subscripted pattern of the second phrase shares a byte with the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBPAT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP-AREA.
+05 PP PIC X OCCURS 2.
+01 CC REDEFINES PP-AREA PIC 9.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP(1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-161-ibm the second counter is subscripted by the first and the second pattern shares storage with it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 2.
+01 PP REDEFINES CC PIC X.
+01 DD-TABLE PIC 9 OCCURS 3 VALUE ZERO.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1" DD-TABLE(CC) FOR ALL PP
+DISPLAY CC DD-TABLE(1) DD-TABLE(2) DD-TABLE(3)
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-165-ibm the second counter is a subscripted element and the second pattern redefines it (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SUBCOUNTER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 AREA.
+05 C PIC 9 OCCURS 2 VALUE ZERO.
+05 D PIC 9 VALUE 0.
+01 PP REDEFINES AREA.
+05 P PIC 9 OCCURS 2.
+05 FILLER PIC 9.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING C(2) FOR ALL "1" D FOR ALL P(2)
+DISPLAY C(1) C(2) D
+GOBACK.
+--- out
+--- told
+INSPECT with P and C
+=== shs-166-ibm the BEFORE text of the second phrase is a reference modification overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. REFREG.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP(1:1)
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-167-ibm a phrase with both BEFORE and AFTER, only AFTER overlapping the first counter (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BOTH.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 PP REDEFINES CC PIC X.
+01 QQ PIC X VALUE "9".
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR ALL "2" BEFORE QQ AFTER PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and CC
+=== shs-168-ibm a cross-phrase pair and an IBM item-region pair: the cross-phrase pair comes first (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MULTI.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 QQ REDEFINES DD PIC X.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL QQ BEFORE PP
+DD FOR ALL "2"
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with QQ and DD
+=== shs-169-ibm the pattern redefines the inspected item, and the counter is distinct (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PATTERNITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X(2).
+01 CC PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL PP
+DISPLAY CC
+GOBACK.
+--- out
+1
+=== shs-170-ibm the item of TALLYING is a function, and the BEFORE text redefines what it reverses (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. FUNCITEM.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT FUNCTION REVERSE(SS) TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-160-mf four parameters for two patterns and two counters as four distinct items (HRLHLHPDF90C (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, PDF pp. 326 and 327)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IN1D.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+01 P4 PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "INS2" USING SS CC DD P4
+DISPLAY CC DD
+GOBACK.
+END PROGRAM IN1D.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INS2.
+DATA DIVISION.
+LINKAGE SECTION.
+01 SS PIC X(8).
+01 CC PIC 9.
+01 DD PIC 9.
+01 PP PIC X.
+PROCEDURE DIVISION USING SS CC DD PP.
+INSPECT SS TALLYING CC FOR ALL "1" DD FOR ALL PP
+GOBACK.
+END PROGRAM INS2.
+--- out
+40
+=== shs-162-ibm the BEFORE text of the second phrase shares storage with the inspected item (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with PP and SS
+=== shs-162-ibm-accepted the BEFORE text of the second phrase shares storage with the inspected item: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-162-mf the BEFORE text of the second phrase shares storage with the inspected item: Micro Focus has no such rule (HRLHLHPDF90C (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMBEFORE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 PP REDEFINES SS PIC X.
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS BEFORE PP
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+=== shs-163-ibm the AFTER text shares storage with the inspected item and is the item itself (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status stops dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+--- told
+INSPECT with SS and SS
+=== shs-163-ibm-accepted the AFTER text is the inspected item itself: the point accepted (Enterprise COBOL 6.4 Language Reference, PDF p. 387)
+--- status 0 dialect IBM compiled yes java yes unspecified URR061
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+40
+--- told
+URR061
+=== shs-163-mf the AFTER text is the inspected item itself: Micro Focus has no such rule (HRLHLHPDF90C (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. IBMSAME.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 SS PIC X(8) VALUE "12131441".
+01 CC PIC 9 VALUE 0.
+01 DD PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+INSPECT SS TALLYING CC FOR ALL "1"
+DD FOR CHARACTERS AFTER INITIAL SS
+DISPLAY CC DD
+GOBACK.
+--- out
+40

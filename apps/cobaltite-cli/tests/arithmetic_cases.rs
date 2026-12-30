@@ -1006,23 +1006,30 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         PAGES.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, same_start, told, by_itself, not_there, comes_back, its_message, copied_first, counters, counters_message, counters_remedy, ibm_before, ibm_message] = &english[..] else {
+        panic!("{english:?}")
+    };
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-overlapping-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     let folders = WAYS.map(|w| work.join(w));
     folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
     let runtimes = Runtimes::default();
-    let every = |source: &str, level: Option<&str>| -> Vec<Output> {
-        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. NAMES.", "PROGRAM-ID. M.")).unwrap();
-        let mut all = vec![cobaltite("run", "MF", &folders[0], level).output().unwrap(), in_java("MF", &folders[2], &work, &runtimes, level).output];
+    let every_with = |dialect: &str, source: &str, level: Option<&str>| -> Vec<Output> {
+        let source = source
+            .replace("PROGRAM-ID. NAMES.", "PROGRAM-ID. M.")
+            .replace("PROGRAM-ID. COUNTERS.", "PROGRAM-ID. M.")
+            .replace("PROGRAM-ID. IBM-BEFORE.", "PROGRAM-ID. M.");
+        fs::write(work.join("m.cbl"), source).unwrap();
+        let mut all = vec![cobaltite("run", dialect, &folders[0], level).output().unwrap(), in_java(dialect, &folders[2], &work, &runtimes, level).output];
         if let Ok(options) = native::options() {
-            let made = cobaltite("compile", "MF", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            let made = cobaltite("compile", dialect, &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
             assert!(made.status.success(), "{}", shown(&made));
             all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
         }
         all
     };
+    let every = |source: &str, level: Option<&str>| every_with("MF", source, level);
     #[track_caller]
     fn shows(o: &Output, expected: &str) {
         assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == expected, "{}", shown(o));
@@ -1063,6 +1070,30 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
         assert!(!o.status.success() && o.stdout.is_empty() && errors.contains(its_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
     }
     every(&copied_first.replace("START-IT", "M"), None).iter().for_each(|o| shows(o, "CDEFGHGH"));
+
+    // INSPECT TALLYING: a pattern of another phrase with a counter, and on IBM only a BEFORE text with the item.
+    for dialect in ["MF", "IBM"] {
+        for o in every_with(dialect, counters, None) {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert!(o.status.code().is_some_and(|c| c != 0) && o.stdout.is_empty() && errors.contains(counters_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
+        }
+        every_with(dialect, counters_remedy, None).iter().for_each(|o| shows(o, "42"));
+        for o in every_with(dialect, counters, Some("URR061=unguaranteed")) {
+            shows(&o, "40");
+            assert!(String::from_utf8_lossy(&o.stderr).contains("URR061"), "{}", shown(&o));
+        }
+    }
+    for o in every_with("IBM", ibm_before, None) {
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(o.status.code().is_some_and(|c| c != 0) && o.stdout.is_empty() && errors.contains(ibm_message.trim()) && errors.contains("URR061"), "{}", shown(&o));
+    }
+    for o in every_with("IBM", ibm_before, Some("URR061=unguaranteed")) {
+        shows(&o, "40");
+        assert!(String::from_utf8_lossy(&o.stderr).contains("URR061"), "{}", shown(&o));
+    }
+    for o in every_with("MF", ibm_before, None) {
+        shows(&o, "40");
+    }
 
     // The commands and the settings as they are in the guide.
     fs::write(work.join("NAMES.cbl"), program).unwrap();

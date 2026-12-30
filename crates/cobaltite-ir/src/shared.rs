@@ -152,13 +152,31 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation, is_copy: b
                 out.add(p, t, Allows::Nothing, false);
             }
         }
-        // "Even if they are defined by the same data description entry" (HRLHLHPDF90C).
+        // "Even if they are defined by the same data description entry" (HRLHLHPDF90C; IBM pp. 326 and 327 for a pattern or a text
+        // after BEFORE or AFTER with a counter of another phrase, and p. 387 for the item with a text after BEFORE or AFTER).
         Operation::Tally { item, phrases } => {
             for (phrase, counter) in phrases {
                 out.operand(item, counter, false);
                 let region = phrase.region.before.iter().chain(&phrase.region.after);
                 phrase.pattern.iter().chain(region).for_each(|o| out.operand(o, counter, false));
             }
+            // The pattern, BEFORE text and AFTER text of every other phrase with each counter.
+            for (i, (_, counter)) in phrases.iter().enumerate() {
+                for (_, (other, _)) in phrases.iter().enumerate().filter(|(j, _)| *j != i) {
+                    other.pattern.iter().chain(other.region.before.iter()).chain(other.region.after.iter()).for_each(|o| out.operand(o, counter, false));
+                }
+            }
+            // IBM only: the item with each text after BEFORE or AFTER of its phrase.
+            if out.family == Overlapping::Ibm {
+                if let Operand::Item(item_place) = item {
+                    for (phrase, _) in phrases {
+                        phrase.region.before.iter().chain(&phrase.region.after).for_each(|o| out.operand(o, item_place, false));
+                    }
+                }
+            }
+            // Asked once: two phrases which share the item, a counter or a pattern name one pair.
+            let mut seen = std::collections::HashSet::new();
+            out.all.retain(|p| seen.insert(format!("{p:?}")));
         }
         Operation::Replace { item, phrases } => {
             for (phrase, by) in phrases {

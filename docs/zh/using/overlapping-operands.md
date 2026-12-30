@@ -1,8 +1,8 @@
-# 一条语句读取并改变同一存储时（Micro Focus、IBM）
+# 两个操作数共用存储时（Micro Focus、IBM）
 
 本文是英文版 [`docs/using/overlapping-operands.md`](../../using/overlapping-operands.md) 的翻译，以英文版为准。
 
-语句的两个操作数共用存储而使程序停止时，应该修改或设置什么。
+语句的两个操作数共用存储而使程序停止时，应该修改或设置什么；仅 IBM，`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本共用字节时也会停止。
 
 相关：[手册没有确定的行为](../unspecified-behaviour.md) · [文件中的语义规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
@@ -10,7 +10,7 @@
 
 ## 哪些程序会停止
 
-语句读取一个操作数并改变另一个，而两者有共同的字节时，程序停止：由于 `REDEFINES`、组项与其中的项、引用修饰或下标，或者由于地址。在 `CALL` 或 `INVOKE` 中给出两次的同一项，对被调用程序或方法的两个名称来说是同一存储：在 `USING` 后给出两次，或在 `USING` 和 `RETURNING` 后各给出一次。Micro Focus 告诫不要写 `INVOKE … USING X RETURNING X`（Server Express 4.0 SP2 的 `opusob`）。Micro Focus 和 IBM 称其结果未定义。这些语句是：
+语句读取一个操作数并改变另一个，而两者有共同的字节时，程序停止：由于 `REDEFINES`、组项与其中的项、引用修饰或下标，或者由于地址。在 `CALL` 或 `INVOKE` 中给出两次的同一项，对被调用程序或方法的两个名称来说是同一存储：在 `USING` 后给出两次，或在 `USING` 和 `RETURNING` 后各给出一次。Micro Focus 告诫不要写 `INVOKE … USING X RETURNING X`（Server Express 4.0 SP2 的 `opusob`）。Micro Focus 和 IBM 称其结果未定义。仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用字节时也会停止，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；Micro Focus 对 `TALLYING` 没有这样的规则。这些语句是：
 
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT` 和 `INITIALIZE`；
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE` 和 `COMPUTE`；
@@ -265,3 +265,78 @@ not supported: MOVE with GIVEN and KEPT, which share storage, as the manual call
            GOBACK.
        END PROGRAM AGAIN.
 ```
+
+## INSPECT TALLYING 共用存储时
+
+`INSPECT TALLYING` 中，如果某个短语的模式或 `BEFORE`、`AFTER` 之后的文本与另一个短语的计数器共用一个字节，程序就会停止。两个计数器之间不算。仅 IBM：被检查的数据项与 `BEFORE` 或 `AFTER` 之后的文本（identifier-4）共用一个字节时也会停止，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；Micro Focus 对 `TALLYING` 没有这样的规则。
+
+下面的程序会停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL COUNT-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+并给出消息：
+
+```text
+not supported: INSPECT with COUNT-X and COUNT-1, which share storage, as the manual calls the result undefined
+```
+
+为模式使用单独的数据项，会显示 `42`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TEXT-IN PIC X(8) VALUE "12131441".
+       01 COUNT-1 PIC 9 VALUE 0.
+       01 COUNT-X REDEFINES COUNT-1 PIC X.
+       01 COUNT-2 PIC 9 VALUE 0.
+       01 PATTERN-X PIC X VALUE "4".
+       PROCEDURE DIVISION.
+           INSPECT TEXT-IN TALLYING COUNT-1 FOR ALL "1"
+                   COUNT-2 FOR ALL PATTERN-X
+           DISPLAY COUNT-1 COUNT-2
+           GOBACK.
+```
+
+在 `URR061=unguaranteed` 下，程序按语句的步骤依次执行，每一步都使用当时存储中的内容：先读取所有操作数，然后从左到右比较字符，每个位置按短语的顺序执行所有短语，最后给计数器加数。它会给出警告并显示 `40`，而不是 `42`。
+
+仅 IBM，下面的程序会停止：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. IBM-BEFORE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SS PIC X(8) VALUE "12131441".
+       01 PP REDEFINES SS PIC X.
+       01 CC PIC 9 VALUE 0.
+       01 DD PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           INSPECT SS TALLYING CC FOR ALL "1"
+                   DD FOR CHARACTERS BEFORE PP
+           DISPLAY CC DD
+           GOBACK.
+```
+
+并给出消息：
+
+```text
+not supported: INSPECT with PP and SS, which share storage, as the manual calls the result undefined
+```
+
+Micro Focus 没有这条规则：在那里它没有消息地显示 `40`。在 IBM 上，`URR061=unguaranteed` 会警告并显示 `40`。
