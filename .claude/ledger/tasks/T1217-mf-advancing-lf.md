@@ -2,7 +2,7 @@
 id: T1217
 title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
 short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -12,7 +12,7 @@ progress: 70
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-30 17:35
+updated: 2026-12-30 17:44
 ---
 
 ## Brief
@@ -26,7 +26,7 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 15:58 → 16:15 feasibility-checker: check of the study, then internal-designer
 - 2026-12-30 16:23 → 16:48 feasibility-checker as internal-designer, round 2 (both tasks in one session)
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
-- 2026-12-30 17:09 → (open) coder, slices 1 and 2
+- 2026-12-30 17:09 → 17:44 coder, slices 1 and 2
 
 ## Log
 
@@ -46,3 +46,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
   - By reading, not tried: an EXTERNAL file on a device with records of 4 and 8, UFI052 unguaranteed: compiled writes 4 bytes of the plain record (the shape of the group is Print), run 8 (its own description).
   - By reading, not tried: OPEN EXTEND of an EXTERNAL file, written with the phrase in another program only, at an indexed file: Java can give 39 where run asks UFI046 (`is_lines_of_micro_focus` looks at the program which made the object).
   - A link to /dev/stdout by another name, or /proc/self/fd/1, is a file on disk where the output is redirected to one.
+- 2026-12-30 17:44: hand-over to the code review. Local: `check --tests` of runtime, ir, interp, native, llvm, java, cli without warning or error; all tests of cobaltite-rules green (docs, design cases, pages, and the hashes of the options, two lines renewed). No program has run with the new code. Patch: `selfcheck/T1217-logs/code-written.patch`, staged on ba452c219. After the pass: pool.sh tests, controls, commit with the Changed-results lines, precheck.
