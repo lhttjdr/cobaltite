@@ -1247,7 +1247,7 @@ impl Lowerer<'_> {
         for a in call.children_named("bareHostParameterName") {
             let (node, target) = self.host_item(&a)?;
             let place = self.place_in(Some(target), &node, Vec::new(), Length::Sent)?;
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false });
+            arguments.push(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  });
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
         let convention = Convention { returning_is_first: self.has_returning_first(None, call)?, end: None };

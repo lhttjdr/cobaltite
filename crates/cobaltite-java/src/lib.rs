@@ -386,6 +386,14 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                         errors.extend(syntax::error::<()>(&program.node, "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it").err());
                     }
                 }
+                // [MF] A parameter `ANY LENGTH` takes the length of its argument at each CALL, which Java does not have.
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
+                    for a in &l.any_lengths {
+                        let name = l.parameter_name(a.number);
+                        let text = format!("not supported in Java: {name}, whose length is that of the argument (ANY LENGTH); run and compile have it");
+                        errors.extend(syntax::error::<()>(&program.items[a.item].node, text).err());
+                    }
+                }
                 lowered.push(programs);
             }
             Err(e) => errors.extend(e),

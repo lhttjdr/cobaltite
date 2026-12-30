@@ -470,6 +470,9 @@ impl Lowerer<'_> {
         is_again: bool,
         is_own: &dyn Fn(&Place) -> bool,
     ) -> Result<Pass> {
+        if self.is_any_length(&place) {
+            return error(node, format!("not supported: {}, ANY LENGTH, passed to a section, which Cobaltite does not take yet: MOVE it to an item with a length and pass that", place.name));
+        }
         if is_own(&place) {
             let text = format!(
                 "not supported: {} is passed BY {} to {name}, whose own item it is, so performing it again would change it; \

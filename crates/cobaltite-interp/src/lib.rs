@@ -358,6 +358,11 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
+    if let Some(p) = programs[0].any_lengths.first() {
+        let name = programs[0].parameter_name(p.number);
+        let text = format!("{} has the parameter {name} with ANY LENGTH, so it has to be called by another program (HRLHLHPDF403)", programs[0].name);
+        return Err(Failure::Program { program: 0, position: p.position.clone(), text });
+    }
     // [MF] The status which GOBACK cannot give (HRLHLHPDFC06, UCA041).
     if let Some(e) = programs[0].as_first.refused.first() {
         return Err(Failure::Program { program: 0, position: e.position.clone(), text: e.text.clone() });
@@ -390,7 +395,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -533,6 +538,9 @@ struct Machine<'a> {
     pending_nulls: Vec<bool>,
     /// For the next frame, from `parameters_for`: see `Frame::omitted_values`.
     pending_omitted: Vec<usize>,
+    /// [MF] For the next frame, from `parameters_for`: for each parameter with ANY LENGTH, the address of its count in
+    /// the own memory of the program and the length of the argument (`ArgumentLength`).
+    pending_lengths: Vec<(usize, usize)>,
     /// Coverage: what is counted (see [`run_counted`]).
     coverage: Option<&'a mut Coverage>,
     /// Coverage shared with a thread which dumps it while the program runs (`cobaltite coverage dump`).
@@ -1379,6 +1387,7 @@ impl<'a> Machine<'a> {
         returning: Option<&'a Returning>,
         then: BlockId,
     ) -> Result1<BlockId> {
+        self.pending_lengths.clear();
         self.enter_program_at(id, parameters, copies, returning, then, None, &[])
     }
 
@@ -1449,8 +1458,15 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
+        let lengths = std::mem::take(&mut self.pending_lengths);
         let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new(), has_given_code: false };
         self.callers.push(std::mem::replace(&mut self.current, frame));
+        let is_little = self.programs[id].rules.is_little_endian;
+        for (address, length) in lengths {
+            let at = local + address;
+            let bytes = if is_little { (length as u64).to_le_bytes() } else { (length as u64).to_be_bytes() };
+            self.memory[at..at + 8].copy_from_slice(&bytes);
+        }
         self.tell_addresses_at(entry, left_out)?;
         let program = &self.programs[id];
         Ok(entry.map_or(program.entry, |k| program.entries[k].start))
@@ -1499,6 +1515,8 @@ impl<'a> Machine<'a> {
         let mut out = Vec::new();
         let mut nulls = Vec::new();
         let mut omitted_values = Vec::new();
+        let mut lengths = Vec::new();
+        self.pending_lengths.clear();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let a = omitted_value.as_ref().unwrap_or(a);
@@ -1529,6 +1547,16 @@ impl<'a> Machine<'a> {
             };
             nulls.push(null);
             let passed = cobaltite_ir::passed(self.rules().by_value, program, values, i, a, range.is_some()).map_err(Problem::Text)?;
+            if let Some(entry) = program.any_length_parameter(i) {
+                if range.is_some() && !matches!(a.passing, Passing::Omitted) {
+                    let length = match &a.length {
+                        cobaltite_ir::ArgumentLength::OfPlace => self.range(&a.place)?.len(),
+                        cobaltite_ir::ArgumentLength::Of(place) => self.range(place)?.len(),
+                        cobaltite_ir::ArgumentLength::NotTold(_) => 0,
+                    };
+                    lengths.push((entry.count, length));
+                }
+            }
             out.push(match (passed, range) {
                 // Where a parameter BY VALUE is in the copy for it, which is changed if its
                 // bytes are to be in the other order.
@@ -1544,6 +1572,7 @@ impl<'a> Machine<'a> {
         }
         self.pending_nulls = nulls;
         self.pending_omitted = omitted_values;
+        self.pending_lengths = lengths;
         Ok(out)
     }
 

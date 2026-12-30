@@ -789,8 +789,9 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 对另一个 66 层使用 `RENAMES` | Server Express 从 2.2 起（其手册从 2.0.11 SP1 起允许，2.0 禁止），以及从级别 12 起的所有版本 | HRLHLHPDF40L |
 | 用 `FROM` 和 `TO` 给表的元素指定 `VALUE` | 从级别 12 起 | HRLHLHPDF40R |
 | 程序中的 `THREAD-LOCAL-STORAGE SECTION`，与 `WORKING-STORAGE` 相同 | 有该节的版本 | HRLHLHPDF304 |
+| 程序的 `PIC X` 形参带 `ANY LENGTH` | 内部程序从 2.1 到 4.0；最外层程序从 5.0 起 | HRLHLHPDF403；Net Express 4.0 的 lrpdf4 |
 
-尚不支持：`ANY LENGTH`、外部浮点数据项。消息会指出子句或用法。
+尚不支持：外部浮点数据项。消息会指出子句或用法。
 
 ### Micro Focus 的程序结构
 
@@ -962,6 +963,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
 | 作为整体使用的组项 | ✔ 数字保留放入其组项的字符，与 `cobaltite run` 相同。嵌套程序读取的记录以及 `CALL` 设置的组项尚不支持：在那里数字中的空格变为零，其他任何不是数字的内容使程序终止 |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序，调用者放在最前：首部有 `RETURNING` 的第一个程序会被拒绝，与 `cobaltite run` 相同（[办法](../../using/calls.md#a-program-with-returning-which-was-given-first)）。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），其中也可以含有其他程序、带参数的节和 `DECLARE`，但使用指针或带有节的 `BY REFERENCE` 参数的程序除外，因为解释器拒绝这种情况；其他程序如果可能这样被调用则会被拒绝。运行的退出码与 `cobaltite run` 相同：执行 `STOP RUN` 的程序的退出码，或被调用程序交回的值。`GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 返回给不带 `GIVING` 的 `CALL` 的内容，由 `RETURN-CODE` 按 `MOVE` 得到（Micro Focus） |
+| 程序的 `ANY LENGTH` 形参 | ✘ 写出类之前拒绝：`not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it`；请把长度作为一个额外实参传入，或使用 `OCCURS UNBOUNDED`（[说明](../../using/any-length.md)） |
 | 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。通过指针共用存储的记录之间的 `MOVE` 和 `STRING` 与 `cobaltite run` 相同；对 Micro Focus，向从发送项内部开始的数据项 `MOVE` 时取决于 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址；也拒绝对外层程序 `LINKAGE SECTION` 中的 `GLOBAL` 项使用 `SET ADDRESS OF`（HRLHLHPDF40A） |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘；`run` 执行的条件 `IS OMITTED`（HRLHLHPDF60L）和 `IS INSTANCE OF`（HRLHLHPDF60M）被拒绝，并给出其页面 |
 | Micro Focus 的用户函数，`FUNCTION-ID` | ✘ 在 `FUNCTION-ID` 所在的行拒绝（[用户函数](../../using/functions.md)） |
@@ -1020,6 +1022,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 内部函数 | ✔ 不包括 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` |
 | 开关 | ✔ 使用 `compile --switches` |
 | 对字面量或对字母数字数据项中的名称 `CALL`、`CANCEL`、`LINKAGE SECTION`、嵌套程序、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 适用于一起编译的程序，以及输入描述中说明的程序，`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED` 和 `RETURNING`（也包括 Micro Focus 的调用约定 1024）、`RECURSIVE` 和 `LOCAL-STORAGE`，也可以通过指向程序的指针；`run` 执行的条件 `IS OMITTED` 被拒绝，并给出其页面（HRLHLHPDF60L） |
+| 程序的 `ANY LENGTH` 形参 | ✔ 与 `cobaltite run` 相同，用于被其他程序调用的程序（[说明](../../using/any-length.md)） |
 | Micro Focus 的用户函数，`FUNCTION-ID` | ◐ 与 `run` 相同：在同一源文件中，位于程序之前（[用户函数](../../using/functions.md)） |
 | Micro Focus 的 `ENTRY` | ◐ 与 `run` 相同，也可以带 `USING`，拒绝的也相同（[mfunit.md](../../execution/mfunit.md#entry)） |
 | 顺序文件、行顺序文件、相对文件和索引文件：`OPEN`、`CLOSE`、`READ`（下一条、上一条、按键）、带 `ADVANCING` 的 `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ 也包括 Micro Focus 所有版本（fhform、BKFHFHORGSS004）和 GnuCOBOL 的 `ORGANIZATION RECORD SEQUENTIAL`，以及 GnuCOBOL 的 `BINARY SEQUENTIAL` 和 `RECORD BINARY SEQUENTIAL`。Micro Focus 的 `BINARY SEQUENTIAL` 是记录顺序文件，使用 `RM"ANSI"` 时是行顺序文件（HRLHLHDRMF01U904）；级别 1 到 3 没有它；`LINAGE`、长度存放在数据项中的记录、说明性过程（包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程）、`EXTERNAL` 文件、`INITIAL` 程序中的文件，以及位于 `LINKAGE SECTION` 中、位于 `LOCAL-STORAGE SECTION` 中、被 `OCCURS DEPENDING ON` 移位或位于指针所指记录中的名称、FILE STATUS、RELATIVE KEY 或记录长度，它们在使用时才被找到，与解释器的做法相同 |

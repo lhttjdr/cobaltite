@@ -995,8 +995,9 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 | `RENAMES` of another level 66 | Server Express from 2.2 on (its book has it from 2.0.11 SP1 on; 2.0 forbids it), and all from level 12 on | HRLHLHPDF40L |
 | `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
 | `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
+| `ANY LENGTH` as a parameter `PIC X` of a program | contained programs from 2.1 to 4.0; outermost programs from 5.0 on | HRLHLHPDF403; lrpdf4 of Net Express 4.0 |
 
-Not yet: `ANY LENGTH`, external floating-point items. The message names the clause or the usage.
+Not yet: external floating-point items. The message names the clause or the usage.
 
 ### Structure of a program of Micro Focus
 
@@ -1213,6 +1214,7 @@ For Micro Focus these are also:
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, the calling one first: a first program with `RETURNING` in its header is refused, as by `cobaltite run` ([what to do](../../using/calls.md#a-program-with-returning-which-was-given-first)). A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be. The run ends with the exit status of `cobaltite run`: that of the program with `STOP RUN`, or what a called program gave back. `RETURN-CODE` gets what `GOBACK GIVING` or `EXIT PROGRAM GIVING` gives to a `CALL` without `GIVING` as a `MOVE` (Micro Focus) |
+| `ANY LENGTH` as a parameter of a program | ✘ refused before a class is written: `not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it`; pass the length as one more argument, or use `OCCURS UNBOUNDED` ([guide](../../using/any-length.md)) |
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown ²⁸ |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘, and the conditions `IS OMITTED` (HRLHLHPDF60L) and `IS INSTANCE OF` (HRLHLHPDF60M), which `run` executes, are refused with their pages |
 | Functions of the user of Micro Focus, `FUNCTION-ID` | ✘ refused at the line of `FUNCTION-ID` ([functions](../../using/functions.md)) |
@@ -1308,6 +1310,7 @@ position.
 | Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
 | `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, and those which a description of the input tells about, `BY REFERENCE`, `BY CONTENT`, `BY VALUE`, `OMITTED` and `RETURNING`, also with the call convention 1024 of Micro Focus, `RECURSIVE` and `LOCAL-STORAGE`, and through a pointer to a program; the condition `IS OMITTED`, which `run` executes, is refused with its page (HRLHLHPDF60L) |
+| `ANY LENGTH` as a parameter of a program | ✔ as with `cobaltite run`, for a program which another calls ([guide](../../using/any-length.md)) |
 | Functions of the user of Micro Focus, `FUNCTION-ID` | ◐ as `run` has them: in the same source, in front of the program ([functions](../../using/functions.md)) |
 | `ENTRY` of Micro Focus | ◐ as `run` has it, also with `USING`, with the same refusals ([mfunit.md](../../execution/mfunit.md#entry)) |
 | Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `ORGANIZATION RECORD SEQUENTIAL` for Micro Focus, in all versions (fhform, BKFHFHORGSS004), and GnuCOBOL; `BINARY SEQUENTIAL` and `RECORD BINARY SEQUENTIAL` for GnuCOBOL. `BINARY SEQUENTIAL` of Micro Focus is record sequential, and line sequential with `RM"ANSI"` (HRLHLHDRMF01U904); the levels 1 to 3 do not have it; `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, files in `INITIAL` programs, and a name, FILE STATUS, RELATIVE KEY or length of records in the `LINKAGE SECTION`, in the `LOCAL-STORAGE SECTION`, moved by `OCCURS DEPENDING ON` or in a record which is where a pointer says, found when they are used, as the interpreter finds them |

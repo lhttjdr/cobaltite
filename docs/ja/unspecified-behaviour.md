@@ -1031,7 +1031,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` は、ほかのメソッドと同じくオブジェクトのクラスのメソッドを実行し、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#private)。
 - `UDT059`（MF）：`LEVEL78-PREC` のもとで、レベル 78 の `VALUE` の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、どちらが先か。「normal arithmetic rules (BODMAS)」（chq1747658133654）にも算術式の順序（3vJulV6IiNNG6rwOOvyK~w）にもこの四つはありません（[証拠](../evidence/micro-focus.md#mf-level78-prec)）。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。`NOT` の作用対象の後にさらに演算子があるとき、たとえば `6 AND NOT 3 AND 5` も同じで、`NOT` は `3` にも `3 AND 5` にも掛かりえます。式全体で演算子が一種類で `NOT` が最後の作用対象の前にだけあるとき、または先に計算する部分を括弧で囲んだときは対象外です。
-- `UDT060`（MF）：長さ 0 の集団の字類条件が真かどうか。字類条件のページでは `NOT` なしなら偽で、`ZEROLENGTHFALSE` がこれを逆にします（HRLHLHPDF60H）。この指令のページでは反対です（HRCDRHCDIR7G）（[証拠](../evidence/micro-focus.md#mf-class-of-empty-group)）。
+- `UDT060`（MF）：長さ 0 の集団または `ANY LENGTH` の仮引数の字類条件が真かどうか。字類条件のページでは `NOT` なしなら偽で、`ZEROLENGTHFALSE` がこれを逆にします（HRLHLHPDF60H）。この指令のページでは反対です（HRCDRHCDIR7G）（[証拠](../evidence/micro-focus.md#mf-class-of-empty-group)）。
   - 二つのページが矛盾し、値が記録されていないので、どのレベルでも拒否します。拒否するのは、集団の長さが 0 のときにプログラムがこの条件に来た箇所です。ほかの長さでは条件を調べます。
 - `UDT061`（MF）：`BLANK WHEN ZERO` のある数字編集項目で、条件名の値が数字定数 0 のとき、`SET` 条件名 `TO TRUE` が何を入れるか。数字定数は転記したのと同じなので空白になりますが、`VALUE` には `BLANK WHEN ZERO` が効きません（HRLHLHPDF40R）（[証拠](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 既定ではプログラムの実行前に拒否します。`measured` は MF に実測できる情報源がないので拒否します。

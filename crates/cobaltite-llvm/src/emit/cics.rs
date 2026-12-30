@@ -332,7 +332,7 @@ impl Gen<'_> {
     fn argument_from(&mut self, a: &Argument) {
         let p = &a.place;
         if p.cut.is_some() || p.part.is_some() {
-            let (ptr, room) = self.argument_range(a);
+            let (ptr, room, _) = self.argument_range(a);
             self.line(format!("store ptr {ptr}, ptr %ptr"));
             self.line(format!("store i64 {room}, ptr %len"));
             self.line("ret void");
@@ -408,7 +408,7 @@ impl Gen<'_> {
         let n = by_reference.len();
         let ptrs = self.alloca(&format!("[{n} x ptr]"));
         for (i, a) in by_reference.into_iter().enumerate() {
-            let (ptr, _) = self.argument_range(a);
+            let (ptr, _, _) = self.argument_range(a);
             let at = self.value();
             self.line(format!("{at} = getelementptr [{n} x ptr], ptr {ptrs}, i64 0, i64 {i}"));
             self.line(format!("store ptr {ptr}, ptr {at}"));

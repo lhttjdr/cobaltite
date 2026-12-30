@@ -16,6 +16,7 @@ pub mod hostfd;
 pub mod programs;
 pub mod undefined;
 pub mod activations;
+mod any_length;
 pub mod unknown;
 pub mod unused_half;
 mod bits;
@@ -91,6 +92,7 @@ pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 /// [MF] How the text of an [`Operation::Fail`] begins which ends a run where a number beyond 4 bytes goes to a RETURN-CODE whose size is
 /// not told (HRCDRHCDIR5S).
 pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
+pub use any_length::{not_told_for, AnyLengthParameter, ArgumentLength};
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, source_place, Copies};
@@ -227,6 +229,8 @@ pub struct Program {
     /// For each of these, how many bytes it describes at most, with all records which redefine it and all occurrences of its tables. `None`:
     /// there is no most, as with OCCURS UNBOUNDED. See [`undefined::reach_behind`].
     pub parameter_sizes: Vec<Option<usize>>,
+    /// [MF] The parameters `ANY LENGTH` of its header, one for each which can be.
+    pub any_lengths: Vec<AnyLengthParameter>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -1050,6 +1054,8 @@ pub struct Argument {
     pub null: bool,
     /// It is a pointer below level 01, which CBL_ALLOC_MEM of Micro Focus does not take (UCA074).
     pub below_01: bool,
+    /// [MF] How long the argument is, where its place does not tell it (ANY LENGTH).
+    pub length: ArgumentLength,
 }
 
 /// How a program gets an argument.

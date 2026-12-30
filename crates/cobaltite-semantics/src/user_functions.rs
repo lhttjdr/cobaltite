@@ -1345,6 +1345,14 @@ impl Unit<'_> {
         }
         let i = &owner.items[item];
         let record = &owner.items[owner.record_of(item)];
+        if is_taken && i.node.has_child("anyLengthClause") && !f.items[parameter].node.has_child("anyLengthClause") {
+            let text = format!(
+                "{own} has ANY LENGTH, and the parameter {} of {name} has not, which an argument BY REFERENCE needs (HRLHLHPDF620S004); MOVE it to an item described as the parameter, and give that",
+                q.name
+            );
+            self.wrong(a, ids::FUNCTIONS_ARGUMENT, text);
+            return None;
+        }
         if is_taken && !crate::prototypes::has_same_definition(self.model, (target.program, item), (function, parameter), true) {
             // What has no layout has an issue of its own.
             let text = format!(

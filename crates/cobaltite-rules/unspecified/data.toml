@@ -186,7 +186,7 @@ searched = "the page of LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 
 name = "unspecified.data.class-of-empty-group-mf"
 class = "unknown"
 scope = "MF"
-what = "whether a class condition of a group which has the length 0 is true"
+what = "whether a class condition of a group which has the length 0, or a parameter with ANY LENGTH, is true"
 searched = "Class Condition (HRLHLHPDF60H) tells that it is false without NOT and true with it, and that ZEROLENGTHFALSE reverses both; the page of ZEROLENGTHFALSE (HRCDRHCDIR7G) changes the way of class tests of items of length 0, and has all comparisons true without the directive and false with it, which conformance to ANSI needs: the two contradict each other in all versions here; docs/evidence/micro-focus.md#mf-class-of-empty-group"
 
 [UDT061]

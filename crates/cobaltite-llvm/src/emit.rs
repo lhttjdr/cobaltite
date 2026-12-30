@@ -170,6 +170,7 @@ declare void @cbl_code_of_function(ptr, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
+declare void @cbl_any_length(ptr, i32, ptr, i64, i1 zeroext, i64)
 declare void @cbl_came_back(ptr, i32)
 declare void @cbl_leave(ptr, i32)
 declare void @cbl_reverse(ptr, i64)
@@ -629,6 +630,10 @@ impl<'a> Gen<'a> {
         }
         if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
+        }
+        if let Some(p) = programs[0].any_lengths.first().filter(|_| self.first_starts) {
+            let name = programs[0].parameter_name(p.number);
+            self.refuse(format_args!("{} has the parameter {name} with ANY LENGTH, so it has to be called by another program (HRLHLHPDF403)", programs[0].name));
         }
         // [MF] The status which GOBACK of the first program cannot give (HRLHLHPDFC06, UCA041).
         let starts = self.first_starts;
@@ -3975,7 +3980,7 @@ impl<'a> Gen<'a> {
         let count = reached.len();
         let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
         for (i, a) in reached.into_iter().enumerate() {
-            let (ptr, len) = self.argument_range(a);
+            let (ptr, len, _) = self.argument_range(a);
             let (ps, ls) = (self.value(), self.value());
             self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
             self.line(format!("store ptr {ptr}, ptr {ps}"));
@@ -4178,7 +4183,10 @@ impl<'a> Gen<'a> {
             .iter()
             .map(|a| match a.passing {
                 Passing::Omitted => ("null".to_string(), "0".to_string()),
-                _ => self.argument(a),
+                _ => {
+                    let (p, l, _) = self.argument(a);
+                    (p, l)
+                }
             })
             .collect();
         let program = self.program;
@@ -4489,12 +4497,16 @@ impl<'a> Gen<'a> {
         // The item, where it is, and how many bytes it has now: with OCCURS DEPENDING ON not all.
         let mut settled: Option<(&Place, String, String)> = None;
         let mut places = Vec::new();
+        let mut own_lengths: Vec<(usize, String)> = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let given = omitted_value.as_ref().unwrap_or(a);
-            let (ptr, mut len) = match (&given.passing, addressed.filter(|_| omitted_value.is_none())) {
-                (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
-                (_, Some(addressed)) => addressed[i].clone(),
+            let (ptr, mut len, own) = match (&given.passing, addressed.filter(|_| omitted_value.is_none())) {
+                (Passing::Omitted, _) => ("null".to_string(), "0".to_string(), "0".to_string()),
+                (_, Some(addressed)) => {
+                    let (p, l) = addressed[i].clone();
+                    (p, l, "0".to_string())
+                }
                 (_, None) => self.argument(given),
             };
             match cobaltite_ir::passed(by_value, callee, values, i, given, !matches!(given.passing, Passing::Omitted)) {
@@ -4506,6 +4518,21 @@ impl<'a> Gen<'a> {
                     len = size.to_string();
                 }
                 Err(text) => return self.fail(&text),
+            }
+            if let Some(entry) = callee.any_length_parameter(i) {
+                let own = if matches!(given.passing, Passing::Omitted) {
+                    "0".to_string()
+                } else {
+                    match &given.length {
+                        cobaltite_ir::ArgumentLength::OfPlace => own,
+                        cobaltite_ir::ArgumentLength::Of(place) => {
+                            let at = self.place(place);
+                            at.len
+                        }
+                        cobaltite_ir::ArgumentLength::NotTold(_) => "0".to_string(),
+                    }
+                };
+                own_lengths.push((entry.count, own));
             }
             let (ps, ls) = (self.value(), self.value());
             self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {i}"));
@@ -4569,6 +4596,10 @@ impl<'a> Gen<'a> {
             }
         };
         self.enter_program(id);
+        let little = callee.rules.is_little_endian;
+        for (count, own) in own_lengths {
+            self.line(format!("call void @cbl_any_length(ptr %ctx, i32 {id}, ptr @m{id}, i64 {count}, i1 {little}, i64 {own})"));
+        }
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
         let declarative = entry.map_or(-1, entries::entering_value);
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 {declarative})"));
@@ -4849,7 +4880,7 @@ impl<'a> Gen<'a> {
 
     /// What a program which is called gets for an argument BY REFERENCE: the address of the
     /// item, and how many bytes it can use from there, up to the end of its record.
-    fn argument(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
+    fn argument(&mut self, a: &cobaltite_ir::Argument) -> (String, String, String) {
         // A program for CICS can pass on a COMMAREA which is not there, as the interpreter's
         // `is_missing`; for GnuCOBOL what has no address is the same as nothing.
         let is_for_cics = self.programs[self.program].cics.is_some() && a.place.part.is_none();
@@ -4894,7 +4925,7 @@ impl<'a> Gen<'a> {
             return self.argument_range(a);
         }
         self.start(&have);
-        let (ptr, len) = self.argument_range(a);
+        let (ptr, len, own) = self.argument_range(a);
         let from = self.label();
         self.line(format!("br label %{from}"));
         self.start(&from);
@@ -4902,10 +4933,11 @@ impl<'a> Gen<'a> {
         self.start(&none);
         self.line(format!("br label %{join}"));
         self.start(&join);
-        let (p, l) = (self.value(), self.value());
+        let (p, l, o) = (self.value(), self.value(), self.value());
         self.line(format!("{p} = phi ptr [ {ptr}, %{from} ], [ null, %{none} ]"));
         self.line(format!("{l} = phi i64 [ {len}, %{from} ], [ 0, %{none} ]"));
-        (p, l)
+        self.line(format!("{o} = phi i64 [ {own}, %{from} ], [ 0, %{none} ]"));
+        (p, l, o)
     }
 
     /// The argument which passes on the formal parameter `n` of this program, or is the copy of it, as `passes_omitted` of
@@ -4914,13 +4946,13 @@ impl<'a> Gen<'a> {
     /// instead. A null address which SET ADDRESS gave a parameter which was there: [GC] null; [MF] as it is, which ends the
     /// run as the record has no address. [MF] One which was omitted and which SET ADDRESS gave an address: refused there,
     /// as HRLHLHPDF60L tells only of its condition.
-    fn passed_on_argument(&mut self, a: &cobaltite_ir::Argument, n: usize, refused: Option<String>) -> (String, String) {
+    fn passed_on_argument(&mut self, a: &cobaltite_ir::Argument, n: usize, refused: Option<String>) -> (String, String, String) {
         let program = self.program;
         let is_gnucobol = self.programs[program].gnucobol_omitted;
         let based = self.programs[program].based.iter().position(|b| b.parameter == Some(n));
         let present = self.parameter_if_present(n).2;
         let has = based.map(|b| self.has_address(program, b));
-        let mut ends: Vec<(String, String, String)> = Vec::new();
+        let mut ends: Vec<(String, String, String, String)> = Vec::new();
         let join = self.label();
         let (have, none) = (self.label(), self.label());
         self.line(format!("br i1 {}, label %{have}, label %{none}", has.as_deref().unwrap_or(present.as_str())));
@@ -4937,12 +4969,12 @@ impl<'a> Gen<'a> {
             ));
             self.start(&ok);
         }
-        let (ptr, len) = self.argument_range(a);
+        let (ptr, len, own) = self.argument_range(a);
         let from = self.label();
         self.line(format!("br label %{from}"));
         self.start(&from);
         self.line(format!("br label %{join}"));
-        ends.push((ptr, len, from));
+        ends.push((ptr, len, own, from));
         self.start(&none);
         if has.is_some() {
             // It has no address now: it was there, and SET ADDRESS made it null, or it was omitted.
@@ -4951,14 +4983,14 @@ impl<'a> Gen<'a> {
             self.start(&was);
             if is_gnucobol {
                 self.line(format!("br label %{join}"));
-                ends.push(("null".into(), "0".into(), was));
+                ends.push(("null".into(), "0".into(), "0".into(), was));
             } else {
-                let (ptr, len) = self.argument_range(a);
+                let (ptr, len, own) = self.argument_range(a);
                 let from = self.label();
                 self.line(format!("br label %{from}"));
                 self.start(&from);
                 self.line(format!("br label %{join}"));
-                ends.push((ptr, len, from));
+                ends.push((ptr, len, own, from));
             }
             self.start(&omitted);
         }
@@ -4969,16 +5001,18 @@ impl<'a> Gen<'a> {
             Some(text) => self.fail(&text),
             None => {
                 self.line(format!("br label %{join}"));
-                ends.push(("null".into(), "0".into(), last));
+                ends.push(("null".into(), "0".into(), "0".into(), last));
             }
         }
         self.start(&join);
-        let (p, l) = (self.value(), self.value());
-        let ptrs: Vec<String> = ends.iter().map(|(p, _, b)| format!("[ {p}, %{b} ]")).collect();
-        let lens: Vec<String> = ends.iter().map(|(_, l, b)| format!("[ {l}, %{b} ]")).collect();
+        let (p, l, o) = (self.value(), self.value(), self.value());
+        let ptrs: Vec<String> = ends.iter().map(|(p, _, _, b)| format!("[ {p}, %{b} ]")).collect();
+        let lens: Vec<String> = ends.iter().map(|(_, l, _, b)| format!("[ {l}, %{b} ]")).collect();
+        let owns: Vec<String> = ends.iter().map(|(_, _, o, b)| format!("[ {o}, %{b} ]")).collect();
         self.line(format!("{p} = phi ptr {}", ptrs.join(", ")));
         self.line(format!("{l} = phi i64 {}", lens.join(", ")));
-        (p, l)
+        self.line(format!("{o} = phi i64 {}", owns.join(", ")));
+        (p, l, o)
     }
 
     /// How many bytes there are from the item `to` after RETURNING on, which is at `address`, to the end of its record, or of the storage
@@ -4991,8 +5025,9 @@ impl<'a> Gen<'a> {
         Some(v)
     }
 
-    fn argument_range(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
+    fn argument_range(&mut self, a: &cobaltite_ir::Argument) -> (String, String, String) {
         let address = self.place(&a.place);
+        let own = address.len.clone();
         let len = match (a.end, &address.known) {
             (Some(end), _) => {
                 let v = self.value();
@@ -5006,7 +5041,7 @@ impl<'a> Gen<'a> {
             }
             (None, None) => address.len.clone(),
         };
-        (address.ptr, len)
+        (address.ptr, len, own)
     }
 
     // -- the whole module -------------------------------------------------------

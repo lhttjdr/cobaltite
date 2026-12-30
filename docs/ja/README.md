@@ -60,6 +60,7 @@
 - [`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE`](using/initialize-depending.md)：どの方言が拒否するか、ほかの方言がいくつの反復を設定するか、書き方や設定。
 - [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、表を持つ集団項目の長さ、書き方や設定。
 - [最大回数のない表 `OCCURS UNBOUNDED`](using/occurs-unbounded.md)：使える方言、記憶域の与え方、拒否されたときの書き方。
+- [`ANY LENGTH`：長さが引数の長さになる仮引数](using/any-length.md)：使える人、拒否されるもの、書き換え方。
 - [ファイルの `SORT` や `MERGE` でプログラムが止まる場合](using/sort-files.md)：どこに書けないか、`USING` や `GIVING` のファイルのエラーで何が起きるか、書き方。
 - [Micro Focus：添え字が表の外にある場合](using/table-bounds.md)：`BOUND`、`NOBOUND`、`BOUNDOPT` の働きと、先へ進むようになるプログラム。
 - [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。

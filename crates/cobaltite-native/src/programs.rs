@@ -553,6 +553,16 @@ pub unsafe extern "C" fn cbl_local(ctx: &mut Ctx, id: u32, memory: *mut u8) -> *
     }
 }
 
+/// [MF] The length of the argument for a parameter `ANY LENGTH` of program `id`: into its hidden
+/// count of 8 bytes at `address` in the memory of this call, which `cbl_activation` put as at first.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_any_length(ctx: &mut Ctx, id: u32, memory: *mut u8, address: u64, is_little: bool, length: i64) {
+    let local = cbl_local(ctx, id, memory);
+    let at = local.add(address as usize);
+    let bytes = if is_little { (length as u64).to_le_bytes() } else { (length as u64).to_be_bytes() };
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), at, 8);
+}
+
 /// The program starts: whether it has to be made anew first, as it is INITIAL, in one, or was
 /// cancelled.
 #[no_mangle]

@@ -2026,3 +2026,38 @@ fn the_page_of_other_results_has_the_message_of_files_1030() {
         assert!(page.contains(&format!("`{told}`")), "{told}");
     }
 }
+
+/// `docs/using/any-length.md`: a parameter `PIC X ANY LENGTH` of Micro Focus takes the length of the argument of each
+/// CALL (HRLHLHPDF403); run and compiled programs execute the example, and Java refuses it with the message there.
+#[test]
+fn any_length_as_the_guide_tells_hrlhlhpdf403() {
+    let (pages, source) = guide("any-length.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("any-length-guide-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let told = |text: &str| assert!(pages.iter().all(|p| p.contains(&format!("`{text}`"))), "{text}");
+    for text in [
+        "not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it",
+        "S has the parameter P with ANY LENGTH, so it has to be called by another program (HRLHLHPDF403)",
+        "P, ANY LENGTH, cannot be passed on by CALL (HRLHLHPDF804): MOVE it to an item of your own and pass that",
+        "not supported: P, ANY LENGTH, passed to a section, which Cobaltite does not take yet: MOVE it to an item with a length and pass that",
+        "not supported: T as the argument for P of S, which has ANY LENGTH: its length depends on an OCCURS DEPENDING ON, and it is not settled which of its lengths counts; pass a part with a length, as T (1:n)",
+        "not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet",
+    ] {
+        told(text);
+    }
+    let out = "length 0007: [1234567]\nlength 0003: [abc]\n";
+    fs::write(work.join("shows.cbl"), &source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--format", "FREE", "shows.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == out, "run: {}", shown(&o));
+    if let Ok(options) = native::options() {
+        let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--dialect", "MF", "--format", "FREE"]).args(options).args(["-o", "program", "shows.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(made.status.success(), "compile: {}", shown(&made));
+        let o = Command::new(work.join("program")).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == out, "compiled: {}", shown(&o));
+    }
+    let refused = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "--format", "FREE", "-o", "made", "shows.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(refused.status.code() == Some(1) && refused.stdout.is_empty(), "java: {}", shown(&refused));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it"), "java: {}", shown(&refused));
+    let _ = fs::remove_dir_all(&work);
+}

@@ -60,6 +60,11 @@ pub fn passed(rule: ByValue, called: &Program, values: &[Option<Place>], i: usiz
 
 /// The same with what the parameter is: `wanted` is `None` for an argument which no parameter takes.
 pub(crate) fn passed_as(rule: ByValue, called: &Program, i: usize, wanted: Option<Option<&Place>>, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
+    if has_storage {
+        if let Some(text) = not_told_for(called, i, a) {
+            return Err(text);
+        }
+    }
     let text = |how: &str, wants: &str| Err(format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, called.name, called.parameter_name(i)));
     match (&a.passing, wanted) {
         (Passing::Value(_), Some(Some(to))) if has_storage => by_value(rule, a, to),
@@ -124,12 +129,12 @@ pub fn with_giving(rule: ByValue, called: &Program, arguments: &[Argument], retu
     }
     let omitted = || {
         let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
-        Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false }
+        Argument { length: ArgumentLength::OfPlace, place, passing: Passing::Omitted, end: None, is_copy: false, null: false, below_01: false }
     };
     let mut out = arguments.to_vec();
     out.resize_with(using, omitted);
     out.push(match returning {
-        Some(Returning::Item(place)) => Argument { place: place.clone(), passing: Passing::Reference, end: None, is_copy: false, null: false, below_01: false },
+        Some(Returning::Item(place)) => Argument { length: ArgumentLength::OfPlace, place: place.clone(), passing: Passing::Reference, end: None, is_copy: false, null: false, below_01: false },
         _ => omitted(),
     });
     Ok(out)
@@ -1116,7 +1121,7 @@ impl Lowerer<'_> {
         let why = address_untold(&format!("{}, whose length or contents depend on the size of a pointer", place.name));
         self.untold_arguments.push((name, crate::syntax::position(s), why));
         let place = self.with_length(place, Length::Passed, &node)?;
-        Ok(Some(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false }))
+        Ok(Some(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false }))
     }
 
     /// `size` is that of SIZE, which only follows something BY VALUE.
@@ -1129,13 +1134,13 @@ impl Lowerer<'_> {
                 // previously in force and the omitted parameter is treated as if the program had specified BY VALUE 0"
                 // (HRLHLHPDF804): see `omitted_value`.
                 let place = Place { name: "OMITTED".into(), ..self.number_to_pass(Decimal::new(0, 0), 1, (false, true), None, a, s)? };
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: true, null: false, below_01: false });
             }
             if by == By::Value {
                 return unsupported(a);
             }
             let place = self.temporary("OMITTED", 0);
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: false, below_01: false });
+            return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: false, below_01: false });
         }
         let node = only(a)?;
         if crate::pointers::is_null(&node) {
@@ -1191,7 +1196,7 @@ impl Lowerer<'_> {
             }
             Some(NullArguments::NullAddress) => {
                 let place = self.temporary("NULL", 0);
-                Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: true, below_01: false })
+                Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: true, below_01: false })
             }
             Some(NullArguments::PointerByValue) if by == By::Value => {
                 self.needs("run.by-value", node)?;
@@ -1202,7 +1207,7 @@ impl Lowerer<'_> {
                     None => return error(node, format!("not supported: NULL BY VALUE, as the length of addresses is not known, and {platforms}")),
                 }
                 let place = self.passed_address(node, Address::Null, s)?;
-                Ok(Argument { end: self.end_of(&place), place: place.clone(), passing: Passing::Value(Operand::Item(place)), is_copy: true, null: false, below_01: false })
+                Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place: place.clone(), passing: Passing::Value(Operand::Item(place)), is_copy: true, null: false, below_01: false })
             }
             Some(NullArguments::PointerByValue) => error(
                 node,
@@ -1255,14 +1260,17 @@ impl Lowerer<'_> {
             let how = if by == By::Reference { "REFERENCE" } else { "CONTENT" };
             return error(node, address_untold(&format!("RETURN-CODE as an argument BY {how}")));
         }
+        let mut length = ArgumentLength::OfPlace;
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
+                let length = self.argument_length(&place, false);
                 let place = self.with_length(place, Length::Passed, node)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false });
+                return Ok(Argument { length, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false });
             }
             // Its bytes as they are. [MF] The copy of a part which goes beyond its item is as long as that. Where only the run knows how
             // long it is, the copy has the size of the item, and the part has to end within it.
             Operand::Item(mut p) => {
+                length = self.argument_length(&p, true);
                 let mut size = p.size;
                 let known = p.known_size();
                 if let Some(part) = p.part.as_mut().filter(|part| part.can_leave_item) {
@@ -1278,7 +1286,7 @@ impl Lowerer<'_> {
                 // Only the integers of GnuCOBOL are in the order of the machine: the others have the highest byte first (`number_to_pass`).
                 if self.rules.passes_integers() { self.needs("run.by-value", node)? } else { self.has_rule("run.by-value", node)? }
                 let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
             // Micro Focus: an integer of 32 bits, in COMP-X if it is not negative and in COMP if
             // it is, without the decimal point (HRLHLHPDF804 of Visual COBOL and Enterprise
@@ -1292,7 +1300,7 @@ impl Lowerer<'_> {
                 let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), 4) };
                 self.for_the_call(&place);
                 self.add(Operation::Move { from: Operand::Number(Decimal::new(n.value, 0), 9), to: vec![place.clone()] }, s);
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
             Operand::Number(n, digits) if is_hitachi && !is_length => {
                 if n.scale != 0 || digits > 9 {
@@ -1305,7 +1313,9 @@ impl Lowerer<'_> {
             }
             _ => return unsupported(node),
         };
-        Ok(self.copied(node, size, Rc::new(Kind::Text), from, Passing::Reference, s))
+        let mut argument = self.copied(node, size, Rc::new(Kind::Text), from, Passing::Reference, s);
+        argument.length = length;
+        Ok(argument)
     }
 
     /// With a copy for the program.
@@ -1314,7 +1324,7 @@ impl Lowerer<'_> {
         self.for_the_call(&place);
         self.copies_parameter(&place, &from);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
-        Argument { end: self.end_of(&place), place, passing, is_copy: true, null: false, below_01: false }
+        Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing, is_copy: true, null: false, below_01: false }
     }
 
     /// [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
@@ -1363,11 +1373,11 @@ impl Lowerer<'_> {
             // For cobc it does not.
             (Address::In(_) | Address::Of(_), _) => {
                 let place = self.passed_address(node, at, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
             _ => return unsupported(node),
         };
-        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01 })
+        Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01  })
     }
 
     /// A numeric literal or the length of an item, as the number which a program gets: for
@@ -1477,7 +1487,7 @@ impl Lowerer<'_> {
                 _ => Place { name: text.clone(), ..self.passed_address(node, at.clone(), s)? },
             };
             let place = self.passed_address(node, at, s)?;
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(Operand::Item(from)), is_copy: true, null: false, below_01: false });
+            return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Value(Operand::Item(from)), is_copy: true, null: false, below_01: false });
         }
         let Value::Operand(operand) = value else { return unsupported(node) };
         let given = match operand {
@@ -1487,7 +1497,7 @@ impl Lowerer<'_> {
         let (size, kind, from) = match &given {
             Operand::Number(n, digits) => {
                 let place = self.number_to_pass(*n, *digits, (is_length, true), size, node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true, null: false, below_01: false });
             }
             Operand::Item(p) if self.rules.by_value == ByValue::SystemArea => {
                 let area = self.address_size().unwrap_or(0);

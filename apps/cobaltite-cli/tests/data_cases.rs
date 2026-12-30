@@ -32,7 +32,7 @@ use graph_items::{Item, Nodes};
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 5] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports")];
+const TABLES: [(&str, &str); 6] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports"), ("any_length_cases", "mf-any-length")];
 /// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
 const WARNED: &str = "--- warned ";
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
@@ -1269,6 +1269,11 @@ fn bytes_not_told_before_a_missing_parameter() {
     }
 }
 
+#[test]
+fn any_length_cases() {
+    each_in_every_way("any_length_cases");
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -1417,4 +1422,133 @@ fn rows_of(file: &str, table: &str) {
     // A row which only another test holds yet has no program here.
     rows.retain(|_, row| row[7] == format!("apps/cobaltite-cli/tests/data_cases.rs::{file}"));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
+}
+
+// -- ANY LENGTH: tests of their own (design/mf-any-length.md, Tests) ----------------------------------
+
+fn any_length_case(id: &str) -> Case {
+    cases("any_length_cases").into_iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no case {id}"))
+}
+
+fn any_length_dir(name: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("any-length-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn any_length_command(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(dir).stdin(Stdio::null()).output().unwrap()
+}
+
+fn any_length_json(o: &Output) -> serde_json::Value {
+    serde_json::from_slice(&o.stdout).unwrap_or_else(|_| panic!("not json: {:?} {:?}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
+}
+
+/// ANL-022: the programs of ANL-001 in two source files of one run.
+#[test]
+fn any_length_two_sources() {
+    let case = any_length_case("ANL-001");
+    let split = case.source[case.source.find("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.").unwrap()..].to_string();
+    let m = case.source[..case.source.len() - split.len()].to_string();
+    let dir = any_length_dir("022");
+    fs::write(dir.join("M.cbl"), &m).unwrap();
+    fs::write(dir.join("S.cbl"), &split).unwrap();
+    let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "M.cbl", "S.cbl"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), format!("{}\n", case.out), "{}", String::from_utf8_lossy(&o.stderr));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-049: ACCEPT from the standard input `xyzuv`, and FROM DATE.
+#[test]
+fn any_length_accept_input_and_date() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nACCEPT P DISPLAY \"[\" P \"]\" ACCEPT P FROM DATE DISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = any_length_dir("049");
+    fs::write(dir.join("M.cbl"), source).unwrap();
+    fs::write(dir.join("in.toml"), "format = 1\naccept = ['xyzuv']\nnow = 2024-05-17T10:00:00Z\n").unwrap();
+    let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "--input", "in.toml", "M.cbl"]);
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "[xyz]\n240\n");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-131: plain `check` and `lint` of the programs of ANL-030 to ANL-049 say nothing about P.
+#[test]
+fn any_length_check_and_lint_silent() {
+    let dir = any_length_dir("131");
+    let mut all: Vec<(String, String)> = cases("any_length_cases").into_iter().filter(|c| {
+        let n: u32 = c.id[4..].parse().unwrap_or(0);
+        (30..=49).contains(&n)
+    }).map(|c| (c.id, c.source)).collect();
+    all.sort();
+    let source_049 = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 REC.\n 05 A PIC X(3) VALUE \"ABC\".\n 05 B PIC X(7) VALUE \"1234567\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nACCEPT P DISPLAY \"[\" P \"]\" ACCEPT P FROM DATE DISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    all.push(("ANL-049".into(), source_049.into()));
+    let mentions_p = |text: &str| {
+        text.contains("ANY LENGTH") || text.contains("cut to 1 character")
+            || text.split(|c: char| !c.is_alphanumeric() && c != '-').any(|w| w == "P")
+    };
+    for (id, source) in all {
+        fs::write(dir.join("M.cbl"), &source).unwrap();
+        for cmd in ["check", "lint"] {
+            let o = any_length_command(&dir, &[cmd, "--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+            let json = any_length_json(&o);
+            for d in json["diagnostics"].as_array().unwrap() {
+                let text = d["text"].as_str().unwrap_or_default();
+                assert!(!mentions_p(text), "{id} {cmd}: {d}");
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-133: `check --for run,compile` says nothing about P; `--for java` says it once at P.
+#[test]
+fn any_length_check_for() {
+    let case = any_length_case("ANL-001");
+    let dir = any_length_dir("133");
+    fs::write(dir.join("M.cbl"), &case.source).unwrap();
+    let message = "not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it";
+    let o = any_length_command(&dir, &["check", "--json", "--for", "run,compile", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+    let json = any_length_json(&o);
+    assert_eq!(json["for"]["run"]["refused"], 0, "{json}");
+    assert_eq!(json["for"]["compile"]["refused"], 0, "{json}");
+    let o = any_length_command(&dir, &["check", "--json", "--for", "java", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+    let json = any_length_json(&o);
+    let texts: Vec<&str> = json["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["text"].as_str()).collect();
+    assert_eq!(texts.iter().filter(|t| **t == message).count(), 1, "{json}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-134: GnuCOBOL and IBM refuse ANY LENGTH as today, once.
+#[test]
+fn any_length_other_dialects() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(3) VALUE \"ABC\".\nPROCEDURE DIVISION.\nCALL \"S\" USING A\nDISPLAY \"AFTER\"\nSTOP RUN.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X ANY LENGTH.\nPROCEDURE DIVISION USING P.\nDISPLAY P\nGOBACK.\nEND PROGRAM S.\n";
+    let dir = any_length_dir("134");
+    fs::write(dir.join("M.cbl"), source).unwrap();
+    for dialect in ["GC", "IBM"] {
+        let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", dialect, "M.cbl"]);
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert_ne!(o.status.code(), Some(0), "{dialect}: {err}");
+        assert!(o.stdout.is_empty(), "{dialect}: {}", String::from_utf8_lossy(&o.stdout));
+        let wanted = "not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet";
+        assert_eq!(err.matches(wanted).count(), 1, "{dialect}: {err}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// ANL-135: the programs of ANL-031, 033, 038 and 043 take their time and memory as with PIC X(3).
+#[test]
+fn any_length_time_and_memory() {
+    let dir = any_length_dir("135");
+    for id in ["ANL-031", "ANL-033", "ANL-038", "ANL-043"] {
+        let case = any_length_case(id);
+        fs::write(dir.join("M.cbl"), &case.source).unwrap();
+        let started = std::time::Instant::now();
+        let o = any_length_command(&dir, &["run", "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+        assert_eq!(o.status.code(), Some(0), "{id}: {}", String::from_utf8_lossy(&o.stderr));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), format!("{}\n", case.out), "{id}");
+        assert!(started.elapsed().as_secs() < 30, "{id} took {:?}", started.elapsed());
+    }
+    let _ = fs::remove_dir_all(&dir);
 }
