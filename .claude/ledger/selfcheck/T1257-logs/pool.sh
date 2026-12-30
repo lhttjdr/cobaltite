@@ -7,6 +7,11 @@ C='cargo test --locked --no-fail-fast -p cobaltite-cli --test'
 SHS=SHS-141,SHS-142,SHS-143,SHS-144,SHS-145,SHS-146,SHS-147,SHS-148,SHS-149,SHS-150
 HIT=HIT-199,HIT-200,HIT-201,HIT-202,HIT-203,HIT-204
 FIL=$(seq -s, -f 'FILES-%g' 1300 1321)
+# On edba63e37 the runtime of Java does not compile, so every case with Java is red: a join left isAlphanumeric twice in CobolSql.java.
+# The PM takes 88eeb9a61 (t1227-calls) into the branch, or joins the branches, first.
+if [ "$(grep -c 'boolean isAlphanumeric(int' "$W/crates/cobaltite-java/src/CobolSql.java")" != 1 ]; then
+  echo "first: git -C $W cherry-pick 88eeb9a61" >&2; exit 1
+fi
 case ${1:-} in
 tests)
   # The whole tables of the two areas, as the code of all areas and of each WRITE changed; 117 new cases are in them: 46 SHS, 9 HIT,

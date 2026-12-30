@@ -65,3 +65,23 @@ j/l-var-where-oracle:11.2-MF java-run +000000000/
 j/l-var-where-oracle:11.2-IBM java-run 000000000/
 j/l-var-where-oracle:11.2-GC java-run +000000000/
 j/l-arraylen-oracle:11.2-MF java-run X/
+j/l-arraylen-oracle:11.2-IBM java-run X/
+j/l-arraylen-oracle:11.2-GC java-run X/
+j/l-cursor-oracle:11.2-MF java-run X+000000000/
+j/l-cursor-oracle:11.2-IBM java-run X000000000/
+j/l-cursor-oracle:11.2-GC java-run X+000000000/
+j/l-type-group-oracle:11.2-MF java-run [ABCDEFGH]+000000000/
+j/l-type-group-oracle:11.2-IBM java-run [ABCDEFGH]000000000/
+j/l-type-group-oracle:11.2-GC java-run [ABCDEFGH]+000000000/
+j/l-same-as-oracle:11.2-MF java-run [ABCDEFGH]+000000000/
+j/l-same-as-oracle:11.2-IBM java-run [ABCDEFGH]000000000/
+j/l-same-as-oracle:11.2-GC java-run [ABCDEFGH]+000000000/
+j/l-type-item-oracle:11.2-MF java-run [ABCDEFGH]+000000000/
+j/l-type-item-oracle:11.2-IBM java-run [ABCDEFGH]000000000/
+j/l-type-item-oracle:11.2-GC java-run [ABCDEFGH]+000000000/
+j/l-v49-no-option-oracle:11.2-MF java-run [AB   ]+0002/
+j/l-v49-no-option-oracle:11.2-IBM java-run [AB   ]0002/
+j/l-v49-no-option-oracle:11.2-GC java-run [AB   ]+0002/
+j/l-var-contained-oracle:11.2-MF java-run [ABCDEFGH]/
+j/l-var-contained-oracle:11.2-IBM java-run [ABCDEFGH]/
+j/l-var-contained-oracle:11.2-GC java-run [ABCDEFGH]/

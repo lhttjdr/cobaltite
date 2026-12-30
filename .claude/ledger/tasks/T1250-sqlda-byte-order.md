@@ -2,7 +2,7 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ claims: []
 branch: t1250-sqlda
 batch: 304
 progress: 75
-updated: 2026-12-30 20:17
+updated: 2026-12-30 20:53
 ---
 
 ## Brief
@@ -25,7 +25,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:12 → 2026-12-30 19:14 feasibility-checker (second return; T1260 and T1250 in this time)
 - 2026-12-30 19:16 → 2026-12-30 20:07 procobol engineer (51 min, code)
-- 2026-12-30 20:17 → (open) procobol engineer (code, return 1)
+- 2026-12-30 20:17 → 2026-12-30 20:53 procobol engineer (36 min, code, return 1; about 25 of them in the queue of local-run)
 
 ## Log
 
@@ -36,34 +36,37 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 19:20 review, binding for the code: the row "without a warning" of "Who is affected" (address taken by a program without an SQLDA) speaks only of the number; add the indicator (OSD-046 sends NULL there), en, zh, ja.
 - 2026-12-30 19:54 procobol engineer: code, tests, docs and design written, not run (no pool). The Java runtime compiles with javac; for the crates see the next line. 70 % by: code, rows and docs done, unit run open.
 - 2026-12-30 20:07 procobol engineer: all crates and tests compile without a warning (selfcheck/T1250-logs/check.txt); docs 11 of 11, unspecified and unspecified_sql 73 of 73 (docs.txt, rules.txt); precheck.py text finds nothing. No program was run with the new code.
+- 2026-12-30 20:53 procobol engineer: return 1 done, P22 to P30; base is ec4e3d472 (24a158179 with the pick of 6fa19ec44). 267 programs, rows OSD-047 to 051 new. All crates compile without a warning, the Java runtime too; docs 11 of 11. unspecified tests not run again (registry unchanged). No program run with the new code.
+- 2026-12-30 20:53 procobol engineer: DESIGN QUESTION, not settled by the code. P30 found the HiRDB 10 UAP guide on the web: it tells the order of the bytes (8.2.11, little-endian without -Xb, big-endian with it) and has data codes of its own (one byte, 240 INTEGER, 244 SMALLINT, 192 VARCHAR; Appendix B.1). So "no manual of HiRDB is at hand", in USQ142, its messages, the guide and the design, is false, and 500, 496, 492, 448 and 456 are no codes of HiRDB at all. The code still refuses HiRDB by USQ142, as designed. Record: docs/evidence/sql.md#sqlda-order-of-bytes; pages: ~/.cobaltite/scratch-moved/T1250/hirdb.
 
 ## Pool
 
 After the code review, on one machine (after midnight, UTC+9). R = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-t1250-sqlda. In this order; each output into a file.
 
 1. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-runtime pointer && cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified --test unspecified_sql --test docs_contents --test manual_pages --test design_cases && cargo test --locked --no-fail-fast -p cobaltite-semantics ids'`
-2. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test openesql_sqlda -- --nocapture'` (249 programs, three ways; grep `kipped`; one: `COBALTITE_CASES=OSD-029`)
+2. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test openesql_sqlda -- --nocapture'` (267 programs, three ways, and the project file, the rule file and the JSON; grep `kipped`; one: `COBALTITE_CASES=OSD-029`)
 3. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql -- descri sqlda method_4'`
 4. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified --test sql'`
 5. ODBC, once (OSD-006, OSD-014): `$R any $W 'bash tools/odbc-test.sh'`; grep `order_of_bytes_behind_an_sqlda_through_odbc` and `kipped`
-6. Committed, once: `$R any $W 'tools/dev/precheck.sh 24a158179'`
+6. Committed, once: `$R any $W 'tools/dev/precheck.sh ec4e3d472'`
 
 If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made by a script from those of USQ128 and USQ135; `COBALTITE_WRITE_UNSPECIFIED=1` writes them.
 
 ## Result
 
-Uncommitted in koopa-rs-t1250-sqlda on 24a158179; the same as a patch: ~/.cobaltite/scratch-moved/T1250/code/t1250.patch. All 46 rows have a test: 249 programs three ways (`apps/cobaltite-cli/tests/openesql_sqlda.rs`), one test through ODBC, one for check, lint and graph, one for the guide.
+Uncommitted in koopa-rs-t1250-sqlda on ec4e3d472; the same as a patch: ~/.cobaltite/scratch-moved/T1250/code/t1250.patch. All 51 rows have a test: 267 programs three ways (`apps/cobaltite-cli/tests/openesql_sqlda.rs`), one test through ODBC, one for check, lint and graph, one for the guide.
 
 What the design did not say, and the code has; the page tells it now, and it needs a reviewer:
 
 1. The model did not know Db2. `Options::db2` and `Model::db2` bring it from `--sql db2`, the project file, the backend and Java.
 2. NULL which is sent is no reason for USQ142 or USQ143, whatever integer or length stands there: no number is sent.
-3. A parameter of a prepared call of OpenESQL which comes back (OUT, INOUT) with SQLTYPE 448 or 456 is refused as a FETCH is. No row has it.
+3. A parameter of a prepared call of OpenESQL which comes back (OUT, INOUT) with SQLTYPE 448 or 456 is refused as a FETCH is: OSD-047 to OSD-051.
 4. The words of USQ142 for a length name Db2 alone as the precompiler, as OpenESQL leads to USQ143.
 5. `SqldaOrder` has `HiRdb` beside `Open`, for the words of the message.
 
 ## Notes for others
 
-- 24a158179 does not compile in Java: `isAlphanumeric(int)` stands twice in CobolSql.java, from the join of T1192. Taken out here and in koopa-rs-t1194-sql, the same one of the two. At 19:50 it was still twice in the trees b302two, b303try, t1187, t1188, t1191, t1192, t1193 (two trees), t1226, t1236, t1254, t1256, t1257, t1261, t1268, t1269.
+- Corrected by 6fa19ec44, picked here: 24a158179 does not compile in Java: `isAlphanumeric(int)` stands twice in CobolSql.java, from the join of T1192. Taken out here and in koopa-rs-t1194-sql, the same one of the two. At 19:50 it was still twice in the trees b302two, b303try, t1187, t1188, t1191, t1192, t1193 (two trees), t1226, t1236, t1254, t1256, t1257, t1261, t1268, t1269.
 - Files which T1194 and T1260 change too: crates/cobaltite-description/src/sql.rs, crates/cobaltite-interp/tests/sql/cases.rs, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/tests/sql.rs, docs/dialects/compatibility/README.md and docs/using/input/sql.md, both in en, zh, ja. Other functions and paragraphs.
-- The web was searched in English only for USQ142 and USQ143; docs/evidence/sql.md says so.
+- each_lowered and java.rs name every field of cobaltite_semantics::Options now: a task which adds a field has to give it there.
+- 2026-12-30 20:54 PM: HiRDB: T1250 keeps its refusal for little-endian (USQ142) and big-endian as today, with true words: HiRDB has codes of its own (UAP guide, App. B.1, 8.2.11), its SQLDA is not executed yet (T1284). No 'no manual at hand'.

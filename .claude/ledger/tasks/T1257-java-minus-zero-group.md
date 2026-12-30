@@ -12,7 +12,7 @@ batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
 progress: 70
-commits: []
+commits: [e4c661a90, 99ec5466e, 0fe593559]
 updated: 2026-12-30 20:06
 ---
 
@@ -32,9 +32,11 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 - 2026-12-30 18:39: study: two roots. assigned.rs:122 (field by its value loses the sign; also `000000+` for `000000-` without an edited item) and areas.rs:301 (group with an unused REDEFINES in it loses a VALUE that is no number, MF, IBM, GC). Not cured by 302/303. 1 h, one slice with T1258. Decision D1. studies/T1257.md, selfcheck/T1257-points.md, T1257-matrix.tsv.
 - 2026-12-30 19:24: study passed (section 9). Design: design/shared-storage.md "Java: which numbers need the bytes of their VALUE", SHS-141 to 145, HIT-200 to 204; programs selfcheck/T1257-programs.txt, results of today selfcheck/T1257-logs. Two commits, the lost data first. For the code: the lines `told` and `control` of selfcheck/T1257-design.tsv.
 - 2026-12-30 20:00: round 2: P12 to P14: third case, a redefinition longer than the first description (SHS-146 to 150), found and bounded by 747 programs x 3 dialects, no fourth; three commits for the code, 1.5 h.
-- 2026-12-30 20:44: code, cases, tables, design, guide (en, zh, ja) written; three commits 8e4b160b0, f4c1b1f1e, d315aaa4f on edba63e37, the lost data first. Nothing of the new code has run. Here: docs tests ok (design_cases 5, docs_contents 3, manual_pages 3), precheck commit and text ok, all 55 new cases by `run` of the binary of main as they have it but the two which have to differ (selfcheck/T1257-logs/cases-by-run.log). Two points for the review: the exception for spaces asks for the value of run.data-without-value (DEFAULTBYTE"0" at level 01: page and run X"00", Java of main spaces), and holds for level 77 too.
+- 2026-12-30 20:44: code, cases, tables, design, guide (en, zh, ja) written; three commits e4c661a90, 99ec5466e, 0fe593559 on edba63e37, the lost data first. Nothing of the new code has run. Here: docs tests ok (design_cases 5, docs_contents 3, manual_pages 3), precheck commit and text ok, all 55 new cases by `run` of the binary of main as they have it but the two which have to differ (selfcheck/T1257-logs/cases-by-run.log). Two points for the review: the exception for spaces asks for the value of run.data-without-value (DEFAULTBYTE"0" at level 01: page and run X"00", Java of main spaces), and holds for level 77 too.
 
 ## Result
+
+The base edba63e37 has isAlphanumeric twice in CobolSql.java, so no Java program of this branch compiles: 88eeb9a61 of t1227-calls takes one out. Before the run: `git -C /home/demo/Workspaces/koopa-rs-t1257-code cherry-pick 88eeb9a61`, or join the branches. pool.sh says so and does not start before.
 
 Run after midnight (UTC+9), for T1257 and T1258 together, once the code review has passed:
 
@@ -45,7 +47,7 @@ Run after midnight (UTC+9), for T1257 and T1258 together, once the code review h
 ```
 
 - `tests`: call_cases (shared_storage_cases), hitachi_cases, file_cases, the guides in data_cases and arithmetic_cases, all of cobaltite-runtime and cobaltite-java. Log: selfcheck/T1257-logs/tests.log, copied to T1258-logs.
-- `controls`: one build of a copy (~/.cobaltite/scratch-moved/T1257) with controls.patch, 14 conditions behind MUT; each has to be red but MUT=2 if only the text of Java tells it. Log: controls.log.
+- `controls`: one build of a copy (~/.cobaltite/scratch-moved/T1257) with controls.patch, 14 conditions behind MUT; each has to be red, but MUT=13 (RELEASE), which FILES-1313 decides: green means that the condition only says what holds anyway. Log: controls.log.
 - `precheck` against edba63e37. Log: precheck.log.
 - Both branches of this batch add blocks to docs/using/other-results.md: arithmetic_cases.rs::the_guide_on_other_results takes them by position. A merge has to keep the `_` of each.
 
