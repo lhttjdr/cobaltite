@@ -1688,6 +1688,11 @@ final class CobolSql {
             return h.value.isItem() ? isThere(h.value.item) : isThere(h.value.length) && isThere(h.value.text);
         }
 
+        /** And of its indicator. */
+        boolean isThereIndicator(Host h) {
+            return isThere(h.indicator);
+        }
+
         /** `Memory::at_address`: the place with so many bytes at the address which the pointer at `pointer` has. */
         Place atAddress(Place pointer, int size, CobolDescription.Kind kind, String name) {
             byte[] bytes = bytes(pointer);
@@ -2982,6 +2987,10 @@ final class CobolSql {
         String database;
         /** `Open::query`: OpenESQL, the text by which the answer of its OPEN was found, with its AT; null after GET NEXT RESULT SET. */
         String query;
+        /** `Session::called_cursors`: OpenESQL, the host variables of USING of the OPEN of a prepared call of a stored procedure, for its CLOSE; null for another cursor. */
+        List<Host> called;
+        /** And which of them get a value back. */
+        List<Boolean> calledBack;
         /** `Open::connection`: OpenESQL, its connection, or KNOWN_NOT. */
         String connection = KNOWN_NOT;
         /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
@@ -8959,11 +8968,17 @@ final class CobolSql {
                 }
             }
             boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isPlsqlBlock(other);
+            // A call of a stored procedure in dynamic SQL gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0). One
+            // which gives something back needs an answer, which tells what.
+            boolean callsDynamically = s.openEsql != null && (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isDynamicCall(other)
+                    && (answer != null ? !answer.sets.isEmpty() : givesBack(other).contains(true));
+            Open closing0 = s.action.is("Close") && s.openEsql != null ? session.open.get(cursorKey()) : null;
+            List<Host> called = closing0 == null ? null : closing0.called;
             if (answer != null) {
                 CobolDescription.Answer a = answer;
                 // CLOSE of the cursor of a stored procedure of OpenESQL gives what comes back (HRDBRHESQL0L of Visual COBOL 11.0).
-                boolean closesCall = s.action.is("Close") && s.openEsql != null && cursor().query.text != null && isOpenEsqlCall(cursor().query.text);
-                if (!a.sets.isEmpty() && !s.action.is("Call") && !dynamicBlock && !closesCall) {
+                boolean closesCall = s.action.is("Close") && s.openEsql != null && (called != null || cursor().query.text != null && isOpenEsqlCall(cursor().query.text));
+                if (!a.sets.isEmpty() && !s.action.is("Call") && !dynamicBlock && !callsDynamically && !closesCall) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has `sets`, which is only for CALL: " + shortly(s.text));
                 }
                 if (!a.opens.isEmpty() && !s.action.is("Call")) {
@@ -9021,6 +9036,10 @@ final class CobolSql {
                     open.query = s.openEsql == null || other == null ? null : this.at == null ? other : this.at[0] + " " + other;
                     open.resultSets = new ArrayDeque<>(a.resultSets);
                     open.releases = releases(s);
+                    if (s.openEsql != null && c.query.prepared != null && other != null && isDynamicCall(other)) {
+                        open.called = s.uses.stream().map(m::kept).toList();
+                        open.calledBack = givesBack(other);
+                    }
                     session.closed.remove(key);
                     session.open.put(key, open);
                     return only(a.ending);
@@ -9288,7 +9307,10 @@ final class CobolSql {
                 case "Close": {
                     if (answer != null && !answer.sets.isEmpty()) {
                         Sql ofCall = s.copy();
-                        ofCall.uses = cursor().query.uses;
+                        if (called != null) {
+                            callStorage(closing0, s.text);
+                        }
+                        ofCall.uses = called != null ? givenFirst(called, closing0.calledBack) : cursor().query.uses;
                         if (!setByCall(ofCall, answer)) {
                             return nullWithoutIndicator(s);
                         }
@@ -9331,6 +9353,18 @@ final class CobolSql {
                     return only(a.ending);
                 }
                 return returned(s, a, description);
+            }
+            if (callsDynamically) {
+                CobolDescription.Answer a = required(answer, error);
+                if (a.rows != null) {
+                    throw wrong("the answer in line " + a.line + " of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: " + shortly(s.text));
+                }
+                Sql ordered = s.copy();
+                ordered.uses = givenFirst(s.uses, givesBack(other));
+                if (!setByCall(ordered, a)) {
+                    return nullWithoutIndicator(s);
+                }
+                return only(a.ending);
             }
             if ((s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && dynamicBlock) {
                 CobolDescription.Answer a = required(answer, error);
@@ -14191,6 +14225,50 @@ final class CobolSql {
             String t = query.stripLeading();
             List<String> w = CobolDescription.words(t);
             return t.startsWith(":") || !w.isEmpty() && (w.get(0).equals("CALL") || w.get(0).equals("EXECSP"));
+        }
+
+        /** `odbc::dynamic_call`: whether a text of dynamic SQL is a call of a stored procedure, with or without its braces. */
+        static boolean isDynamicCall(String text) {
+            List<String> w = CobolDescription.words(text);
+            int i = !w.isEmpty() && w.get(0).equals("{") ? 1 : 0;
+            return w.size() > i && w.get(i).equals("CALL") || w.size() > i + 2 && w.get(i).equals("?") && w.get(i + 1).equals("=") && w.get(i + 2).equals("CALL");
+        }
+
+        /** `odbc::gives_back`: for each parameter marker of such a call, whether it gets a value back. */
+        static List<Boolean> givesBack(String text) {
+            List<String> w = CobolDescription.words(text);
+            int first = !w.isEmpty() && w.get(0).equals("{") ? 1 : 0;
+            List<Boolean> back = new ArrayList<>();
+            for (int i = 0; i < w.size(); i++) {
+                if (w.get(i).equals("?")) {
+                    String next = i + 1 < w.size() ? w.get(i + 1) : "";
+                    back.add(i == first && next.equals("=") || List.of("OUT", "OUTPUT", "INOUT").contains(next));
+                }
+            }
+            return back;
+        }
+
+        /** `given_first`: the host variables, those which get a value back before the others, as an answer names what it sets. */
+        private static List<Host> givenFirst(List<Host> uses, List<Boolean> back) {
+            List<Host> first = new ArrayList<>();
+            List<Host> others = new ArrayList<>();
+            for (int i = 0; i < uses.size(); i++) {
+                (i < back.size() && back.get(i) ? first : others).add(uses.get(i));
+            }
+            first.addAll(others);
+            return first;
+        }
+
+        /** `Executing::call_storage`: refuses CLOSE of the cursor of a prepared call before it gives a value to storage which is gone. */
+        private void callStorage(Open open, String text) {
+            for (int i = 0; i < open.called.size() && i < open.calledBack.size(); i++) {
+                Host h = open.called.get(i);
+                if (open.calledBack.get(i) && !(m.isThere(h) && m.isThereIndicator(h))) {
+                    throw wrong("not supported: CLOSE of the cursor " + cursorKey().name() + ", as its OPEN kept the address of " + h.name
+                            + " for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: "
+                            + shortly(text));
+                }
+            }
         }
 
         /** `result_of_call`: the name of the host variable which gets the result of such a call, or null. */

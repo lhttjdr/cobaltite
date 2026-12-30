@@ -301,7 +301,7 @@ pub struct Session<P = ()> {
     /// After GET DIAGNOSTICS, which leaves the SQLCODE of the statement before it: why it is not known whether WHENEVER acts
     /// again on what that statement met ([`Session::outcome`]).
     odbc_kept: Option<String>,
-    /// OpenESQL through ODBC: the host variables of USING of the last OPEN of each cursor of a prepared call of a stored
+    /// OpenESQL: the host variables of USING of the last OPEN of each cursor of a prepared call of a stored
     /// procedure, for its CLOSE.
     called_cursors: HashMap<(usize, String), CalledCursor<P>>,
     /// With a database: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text. The cursors are
@@ -675,6 +675,13 @@ pub fn take_warnings() -> Vec<&'static str> {
 /// how often each was given.
 pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iterator<Item = String> + 'a {
     description.sql.iter().zip(given).filter(|(_, n)| **n == 0).map(|(a, _)| format!("the answer in line {}", a.line))
+}
+
+/// The host variables `uses`, those which get a value back (`back`) before the others: an answer names what it sets, and of an item
+/// which stands for two parameters the one which comes back is meant, with its indicator.
+fn given_first<P: Clone>(uses: &[Host<P>], back: &[bool]) -> Vec<Host<P>> {
+    let of = |wanted: bool| uses.iter().enumerate().filter(move |(i, _)| back.get(*i).copied().unwrap_or(false) == wanted).map(|(_, h)| h.clone());
+    of(true).chain(of(false)).collect()
 }
 
 /// See [`Session::called_cursors`].
@@ -4724,19 +4731,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
                 Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
                 Query::Text { .. } => None,
-                // Through ODBC: into the host variables of USING of its OPEN.
+                // Into the host variables of USING of its OPEN.
                 Query::Prepared(_) => {
                     let key = self.cursor_key();
-                    self.session.called_cursors.remove(&key).map(|c| c.uses)
+                    if by_answer && answer.as_ref().is_ok_and(|a| a.sets_hosts()) {
+                        self.call_storage(&key, &s.text)?;
+                    }
+                    self.session.called_cursors.remove(&key).map(|c| if by_answer { given_first(&c.uses, &c.back) } else { c.uses })
                 }
             },
             _ => None,
         };
-        // A call of a stored procedure in dynamic SQL through ODBC gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0).
-        let calls_dynamically = !by_answer
-            && s.open_esql.is_some()
+        // A call of a stored procedure in dynamic SQL gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0).
+        // One which gives something back needs an answer, which tells what.
+        let calls_dynamically = s.open_esql.is_some()
             && matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. })
-            && other.is_some_and(|t| odbc::dynamic_call(t).is_some());
+            && other.is_some_and(|t| odbc::dynamic_call(t).is_some() && match &answer {
+                Ok(a) => a.sets_hosts(),
+                Err(_) => odbc::gives_back(t).contains(&true),
+            });
         self.code_told = by_answer && answer.as_ref().is_ok_and(|a| a.tells_code);
         if let Ok(a) = &answer {
             // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
@@ -4745,7 +4758,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): {text}", a.line));
             }
-            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
+            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && !calls_dynamically && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
@@ -4795,6 +4808,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 });
                 let open = Open { text, statement, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, closed: false, unsettled: false, stopped: false, database, query, connection, result_sets, nationals: None, executed: false, stale: false, releases: self.releases(s) };
                 self.session.closed.remove(&key);
+                // A database through ODBC has kept them (`from_odbc`).
+                if by_answer && s.open_esql.is_some() {
+                    self.session.called_cursors.remove(&key);
+                    if let Some(text) = other.filter(|t| matches!(self.cursor().query, Query::Prepared(_)) && odbc::dynamic_call(t).is_some()) {
+                        let back = odbc::gives_back(text);
+                        let uses = s.uses.iter().map(|h| self.lasting_host(h)).collect::<Done<Vec<_>>>()?;
+                        self.session.called_cursors.insert(key.clone(), CalledCursor { uses, back });
+                    }
+                }
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -5092,7 +5114,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if calls_dynamically => {
                 let a = answer?;
-                if a.sets_hosts() && !self.set_by_call(s, a)? {
+                if a.rows.is_some() {
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
+                }
+                // Those of a database through ODBC are by their places.
+                let ordered = Sql { uses: given_first(&s.uses, &odbc::gives_back(other.unwrap_or_default())), ..s.clone() };
+                if !self.set_by_call(if by_answer { &ordered } else { s }, a)? {
                     return self.null_without_indicator(s);
                 }
                 only(&a.ending)
@@ -9266,6 +9293,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         Ok(None)
+    }
+
+    /// Refuses CLOSE of the cursor `key` of a prepared call before it gives a value to storage which is gone.
+    fn call_storage(&self, key: &(usize, String), text: &str) -> Done<()> {
+        let Some(c) = self.session.called_cursors.get(key) else { return Ok(()) };
+        match c.uses.iter().zip(&c.back).find(|(h, back)| **back && !self.host_is_there(h)) {
+            None => Ok(()),
+            Some((h, _)) => wrong(format!(
+                "not supported: CLOSE of the cursor {}, as its OPEN kept the address of {} for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: {}",
+                key.1,
+                h.name,
+                short(text)
+            )),
+        }
     }
 
     /// Whether the storage of a host variable which stays ([`Self::lasting_host`]) is still there.

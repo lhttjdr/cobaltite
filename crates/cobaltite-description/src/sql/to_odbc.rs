@@ -700,13 +700,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return self.closed_call(s, &cursor, &uses, &of);
                     }
                 }
+                self.call_storage(&k, &s.text)?;
                 if let Some(c) = self.session.called_cursors.get(&k) {
-                    if let Some((h, _)) = c.uses.iter().zip(&c.back).find(|(h, back)| **back && !self.host_is_there(h)) {
-                        return wrong(format!(
-                            "not supported: CLOSE of the cursor {}, as its OPEN kept the address of {} for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: {text}",
-                            k.1, h.name
-                        ));
-                    }
                     let uses = c.uses.clone();
                     return self.closed_call(s, &cursor, &uses, &(0..uses.len()).collect::<Vec<_>>());
                 }

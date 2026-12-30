@@ -3044,6 +3044,39 @@ fn a_table_of_tables_is_no_host_table() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A host variable or an indicator with a subscript is refused before anything runs, by `run`, `compile` and `java`: "subscripting is not
+/// allowed in SQL statements" of OpenESQL (iwu1742952492283 of Visual COBOL 12.0), and Db2 has none either (SC27-8845-02, p. 290).
+/// OES-060 and OES-061 of design/cases/opentp1-openesql.tsv.
+#[test]
+fn a_subscript_in_sql_is_refused_iwu1742952492283() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-subscript-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (sql, statement, told) in [
+        ("openesql", "EXECUTE S1 USING :T(2)", "as the host variable :T(2) has a subscript or is a part of an item, and in OpenESQL \"subscripting is not allowed in SQL statements\""),
+        ("openesql", "INSERT INTO TT VALUES (:A:T(2))", "as the host variable :T(2) has a subscript"),
+        ("db2", "INSERT INTO TT VALUES (:T(2))", "as the host variable :T(2) has a subscript or is a part of an item, and no precompiler which it can be for takes that"),
+    ] {
+        let source = work.join("a.cbl");
+        let lines = [
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 SQLCODE PIC S9(9) COMP-5.", "01 A PIC S9(4) COMP-5.",
+            "01 TT.", " 02 T PIC S9(4) COMP-5 OCCURS 2.", "PROCEDURE DIVISION.", "    DISPLAY \"BEFORE\"", &format!("    EXEC SQL {statement} END-EXEC"), "    STOP RUN.",
+        ];
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let refuses = |command: &str, more: &[&str]| {
+            let o = cobaltite().arg(command).args(["--dialect", "MF", "--sql", sql]).args(more).arg("a.cbl").current_dir(&work).output().unwrap();
+            assert!(!o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("BEFORE"), "{command} {statement}: {}", shown(&o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{command} {statement}: {}", shown(&o));
+        };
+        refuses("run", &[]);
+        refuses("java", &["-o", "java"]);
+        if let Ok(options) = native::options() {
+            let options: Vec<&str> = options.iter().map(String::as_str).chain(["-o", "program"]).collect();
+            refuses("compile", &options);
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
 /// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
 /// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it

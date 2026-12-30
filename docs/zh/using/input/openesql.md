@@ -66,6 +66,7 @@
 | `:R = CALL P(:A OUT)` 或 `EXECSP` 的游标的 `CLOSE` | `sets`，给出返回的参数和结果（`R`），它们由 `CLOSE` 给出（OPEN，HRDBRHESQL0L）；`OPEN` 不读取 `R` |
 | SQL 指令的 `INIT` | `CONNECT USING 'DSN=...;UID=...;PWD=...'` 的答案，由 `DB` 和 `PASS` 构成（ibk1742952485065） |
 | `GET NEXT RESULT SET FOR C` | 不需要：第一个之后的结果集写在 `OPEN` 的答案的 `result-sets` 中 |
+| 已准备的 `{call P(?, ? out)}` 的 `EXECUTE`，以及其游标的 `CLOSE` | `sqlcode` 和 `sets`，后者给出 `USING` 中得到值的宿主变量：带 `OUT`、`OUTPUT` 或 `INOUT` 的标记，以及 `{? = call F(?)}` 的结果（cdz1742952471651）。这时 `EXECUTE` 需要答案，因为 `other-sql` 不说明返回什么；只发送值的调用不需要 |
 | 带表的 `FOR :N CALL P(:A, :B)` | 一个答案，与带表的 `INSERT` 相同：`with` 给出元素（`"A(1)"`），`sets` 给出它所针对的行的元素 |
 
 ```toml
@@ -111,6 +112,23 @@ columns = [
 **受影响的程序**：含有 `DESCRIBE CURSOR` 的程序；没有这项支持时整个程序被拒绝。这些程序可以运行，并需要带 `columns` 的答案。
 
 测试：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`；编译：`sql-describe-cursor-mf.cbl`。经数据库的情况见[下文](#通过-odbc-连接数据库)。
+
+## 带下标的宿主变量
+
+带下标的或只是数据项一部分的宿主变量及其指示变量，如 `:QTY(2)`、`:QTY-ONE:QTY-IND(2)`、`:NAME(1:2)`，在程序运行之前被拒绝，解释执行、编译和 Java 都一样。"subscripting is not allowed in SQL statements"（Visual COBOL 12.0 的 iwu1742952492283），编译器对此有错误 COBES0124（10.0 的 njz1743377762425）。对 Db2 也是如此："Do not use ... reference modification, and subscripts within SQL statements"（Application Programming and SQL Guide 12，SC27-8845-02，p. 290）。NetCOBOL 也一样："A host variable cannot be reference modified or subscripted in an SQL statement"（V11.1 Language Reference，B1WD-3304-05ENZ0，8.3.5）。
+
+- 消息为 `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`。
+- 不带下标的表是它的全部元素，组可以有指示变量的表，如 `:G:QTY-IND`。`CALL :NAME (:N)` 没有下标。
+
+```cobol
+MOVE QTY(I) TO QTY-ONE.
+MOVE QTY-IND(I) TO IND-ONE.
+EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
+```
+
+**哪些程序受影响**：OpenESQL、Db2、HiRDB 和 NetCOBOL 中有这种宿主变量的程序。在 `VALUES`、`WHERE`、`SET`、`USING` 和 `CALL` 中，它们用整个表代替该元素，用第一个指示变量代替所写的那个。用描述的答案运行、而 `{call P(? out)}` 只有 `other-sql` 的程序在 `EXECUTE` 处停止，需要带 `sets` 的答案：宿主变量当时保留旧值。
+
+测试：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
 
 ## 连接、游标和 other-sql
 

@@ -20615,6 +20615,138 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
     }
 }
 
+/// No host variable has a subscript, nor its indicator, and none is a part of an item: "subscripting is not allowed in SQL
+/// statements" of OpenESQL (iwu1742952492283 of Visual COBOL 12.0), whose compiler has COBES0124 for it (njz1743377762425 of
+/// 10.0), and Db2 has "Do not use ... reference modification, and subscripts within SQL statements" (Application Programming and SQL
+/// Guide 12, SC27-8845-02, p. 290), NetCOBOL "A host variable cannot be reference modified or subscripted in an SQL statement"
+/// (V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5). Refused before the program runs, in every place of a host variable: without it `:NUMS(2)` in
+/// USING would stand for the whole table, and `:N:INDS(2)` for the first indicator. What looks like one runs. Rows OES-060 to OES-065.
+#[test]
+fn no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425() {
+    let places = |h: &str| {
+        [
+            format!("INSERT INTO T VALUES ({h})"), format!("UPDATE T SET V = {h}"), format!("DELETE FROM T WHERE V = {h}"), format!("SELECT V INTO :NAME FROM T WHERE V = {h}"),
+            format!("SELECT V INTO {h} FROM T"), format!("SELECT V, W INTO :NAME, {h} FROM T"), format!("EXECUTE S1 USING {h}"), format!("EXECUTE S1 USING :NAME, {h}"),
+            format!("DECLARE C1 CURSOR FOR SELECT V FROM T WHERE V = {h} END-EXEC. EXEC SQL OPEN C1"),
+            format!("DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL OPEN C1 USING {h}"),
+            format!("DECLARE C1 CURSOR FOR S1 END-EXEC. EXEC SQL FETCH C1 INTO {h}"), format!("CALL P({h})"),
+        ]
+    };
+    let of_open_esql = |h: &str| [format!("CALL P(:NAME, {h} OUT)"), format!("EXECSP P {h}"), format!("{h} = CALL P(:NAME)")];
+    let told = |h: &str| format!("as the host variable {h} has a subscript or is a part of an item, and ");
+    let remedy = "; MOVE it to or from an item without OCCURS, and use that";
+    // The host variable, and which part of it the message names.
+    for (host, named) in [(":NAMES(1)", ":NAMES(1)"), (":NUMS(I)", ":NUMS(I)"), (":N:INDS(2)", ":INDS(2)"), (":NUMS(1):NUM-INDS(1)", ":NUMS(1)"), (":NAME(1:2)", ":NAME(1:2)")] {
+        // What the grammar does not read of OPEN is told as such.
+        let is_unread = |statement: &str, errors: &[String]| host == ":NAME(1:2)" && statement.contains("OPEN C1 USING") && errors.iter().any(|e| e == "not understood: (1:2)");
+        for statement in places(host).into_iter().chain(of_open_esql(host)) {
+            let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
+            assert!(errors.iter().any(|e| e.contains(&format!("{}in OpenESQL \"subscripting is not allowed in SQL statements\" (iwu1742952492283", told(named))) && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+        }
+        for statement in places(host) {
+            let errors = lowered(&source(&format!("SQL{{{statement}}}."))).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(&told(named)) && e.contains("SC27-8845-02, p. 290") && e.contains("B1WD-3304-05ENZ0, 8.3.5") && e.ends_with(remedy)) || is_unread(&statement, &errors), "{statement}: {errors:?}");
+        }
+    }
+    HIRDB.with(|h| h.set(true));
+    let errors = lowered(&source("SQL{INSERT INTO T VALUES (:NAMES(1))}.")).map(|_| ()).unwrap_err();
+    HIRDB.with(|h| h.set(false));
+    assert!(errors.iter().any(|e| e.contains("and what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)") && e.ends_with(remedy)), "{errors:?}");
+    for statement in ["FOR :NUMS(1) INSERT INTO T VALUES (:NAMES)", "PREPARE S1 FROM :NAMES(1)", "EXECUTE IMMEDIATE :NAMES(1)", "CONNECT TO :NAMES(1)"] {
+        let errors = refused_with_directive("SQL", &format!("SQL{{{statement}}}."));
+        assert!(errors.iter().any(|e| e.contains("has a subscript or is a part of an item, and in OpenESQL") && e.ends_with(remedy)), "{statement}: {errors:?}");
+    }
+    for statement in [
+        "INSERT INTO T VALUES (:NAMES, :NUMS)", "SELECT K, V INTO :G-ONE:INDS FROM T", "DELETE FROM T WHERE V = SUBSTR(:NAME, 1)", "DELETE FROM T WHERE K IN (:N, :I)", "DELETE FROM T WHERE K = :N - (K)",
+        "DELETE FROM T WHERE V = ':NAMES(1)'", "DELETE FROM T WHERE V = CAST(:NAME AS CHAR(3))", "CALL :NAME (:N)",
+    ] {
+        let program = format!("$SET SQL\n{}", source(&format!("SQL{{{statement}}}.")).replace(SQLCA, OPEN_ESQL_SQLCA)).replace("01 DT PIC", "01 G-ONE. 05 G-K PIC S9(4) COMP. 05 G-V PIC X(3). 01 DT PIC");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let result = lowered(&program);
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert!(result.is_ok(), "{statement}: {:?}", result.err());
+    }
+    // A cast of PostgreSQL, which the grammar does not read, is told as that and not as a subscript.
+    let errors = refused_with_directive("SQL", "SQL{UPDATE T SET V = W::NUMERIC(9, 3)}.");
+    assert!(errors.iter().any(|e| e.starts_with("not understood: ::NUMERIC(9, 3)")) && !errors.iter().any(|e| e.contains("has a subscript")), "{errors:?}");
+}
+
+/// The example of the guide for an element of a table in SQL runs as it is written there: the value and the indicator of the element.
+#[test]
+fn guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283() {
+    let page = include_str!("../../../../docs/using/input/openesql.md").replace('\r', "");
+    let example = page.split("```").find(|b| b.starts_with("cobol\n") && b.contains("MOVE QTY(I) TO QTY-ONE")).expect("the example").strip_prefix("cobol\n").unwrap();
+    let procedure = format!("MOVE 2 TO I. MOVE 11 TO QTY(1). MOVE 22 TO QTY(2). MOVE 0 TO QTY-IND(1). MOVE -1 TO QTY-IND(2). SQL{{PREPARE S1 FROM 'DELETE FROM STOCK WHERE QTY = ?'}}.\n{example}\nDISPLAY SQLCODE.");
+    let toml = ["other-sql = { sqlcode = -1 }\n".to_string(), answer("PREPARE S1 FROM ...", "sqlcode = 0"), answer("DELETE FROM STOCK WHERE QTY = ?", "with = { QTY-ONE = { null = true } }\nsqlcode = 7")].concat();
+    let more = "01 STOCK-T. 05 QTY PIC S9(4) COMP OCCURS 3. 05 QTY-IND PIC S9(4) COMP OCCURS 3. 01 QTY-ONE PIC S9(4) COMP. 01 IND-ONE PIC S9(4) COMP.";
+    assert_eq!(odbc_with_braces("SQL", more, &toml, &procedure), ("+0000000007\n".into(), Ok(0)));
+}
+
+/// A call of a stored procedure in dynamic SQL with the answers of a description: OUT, OUTPUT and INOUT behind a marker are as in a
+/// static CALL (CALL Statements, cdz1742952471651 of Visual COBOL 12.0), so `sets` of the answer gives the host variables of USING
+/// their values, at EXECUTE, also for the rows of tables, and at CLOSE of a cursor (HRDBRHESQL0L of 11.0) into those which its OPEN
+/// had. A call which gives something back needs an answer, as `other-sql` does not tell what; one which only sends does not. Rows
+/// OES-066 to OES-072, OES-074.
+#[test]
+fn answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l() {
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let run = |answers: &[String], procedure: &str| odbc_with_braces("SQL", "LINKAGE SECTION. 01 L PIC S9(4) COMP.", &[&[other.to_string()], answers].concat().concat(), procedure);
+    let prepare = |text: &str| format!("MOVE '{text}' TO Q. SQL{{PREPARE S1 FROM :Q}}");
+    let p = prepare("<<call P(?, ? out)>>");
+    let given = answer("{call P(?, ? out)}", "with = { N = 4 }\nsqlcode = 0\nsets = { NAME = \"AB\" }");
+    assert_eq!(run(std::slice::from_ref(&given), &format!("{p} MOVE 4 TO N. MOVE 'Q' TO NAME. SQL{{EXECUTE S1 USING :N, :NAME}} DISPLAY SQLCODE ' ' NAME.")), ("+0000000000 AB   \n".into(), Ok(0)));
+    // One item for both markers: the one which comes back is set, with its indicator.
+    let twice = answer("{call P(?, ? out)}", "sqlcode = 0\nsets = { N = 5 }");
+    let both = format!("{p} MOVE 4 TO N. MOVE 0 TO I. MOVE -1 TO V-L. SQL{{EXECUTE S1 USING :N:I, :N:V-L}} DISPLAY N I V-L. SQL{{DECLARE C2 CURSOR FOR S1}} MOVE 1 TO I. MOVE -1 TO V-L.");
+    let of_cursor = [twice.clone(), answer("{call P(?, ? out)}", "rows = []"), answer("CLOSE C2", "sqlcode = 0\nsets = { N = 6 }")];
+    assert_eq!(run(&of_cursor, &format!("{both} SQL{{OPEN C2 USING :N:I, :N:V-L}} SQL{{CLOSE C2}} DISPLAY N I V-L.")), ("+0005+0000+0000\n+0006+0001+0000\n".into(), Ok(0)));
+    let result = answer("{? = call F(?)}", "sqlcode = 0\nsets = { N = 9 }");
+    assert_eq!(run(&[result], &format!("{} MOVE 1 TO I. SQL{{EXECUTE S1 USING :N, :I}} DISPLAY N.", prepare("<<? = call F(?)>>"))), ("+0009\n".into(), Ok(0)));
+    let rows = answer("{call P(?, ? out)}", "sqlcode = 0\nsets = { \"NAMES(1)\" = \"A\", \"NAMES(2)\" = \"B\" }");
+    assert_eq!(
+        run(&[rows], &format!("{p} MOVE 1 TO NUMS(1) NUMS(2) NUMS(3). MOVE ALL '-' TO NAMES(1) NAMES(2) NAMES(3). MOVE 2 TO N. SQL{{FOR :N EXECUTE S1 USING :NUMS, :NAMES}} DISPLAY SQLCODE ' ' NAMES(1) NAMES(2) NAMES(3).")),
+        ("+0000000000 A  B  ---\n".into(), Ok(0))
+    );
+    // Only sent: `other-sql` is enough, for EXECUTE IMMEDIATE too.
+    assert_eq!(run(&[], &format!("{} MOVE 4 TO N. SQL{{EXECUTE S1 USING :N}} DISPLAY SQLCODE. SQL{{EXECUTE IMMEDIATE '<<call P(4)>>'}} DISPLAY SQLCODE.", prepare("<<call P(?)>>"))), ("+0000000000\n+0000000000\n".into(), Ok(0)));
+    for text in ["<<call P(?, ? out)>>", "<<call P(?, ? OUTPUT)>>", "<<call P(?, ? inout)>>", "<<? = call F(?)>>"] {
+        let (out, result) = run(&[], &format!("{} MOVE 4 TO N. DISPLAY 'BEFORE'. SQL{{EXECUTE S1 USING :N, :NAME}} DISPLAY 'AFTER'.", prepare(text)));
+        assert!(out == "BEFORE\n" && result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer") && e.contains("EXECUTE S1 USING :N, :NAME")), "{text}: {out}{result:?}");
+    }
+    let (out, result) = run(&[answer("{call P(?, ? out)}", "rows = [[1]]\nsets = { NAME = \"AB\" }")], &format!("{p} MOVE 4 TO N. SQL{{EXECUTE S1 USING :N, :NAME}} DISPLAY 'AFTER'."));
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`")), "{out}{result:?}");
+    // A cursor: the storage which OPEN had, also after another PREPARE and with another address of the item.
+    let opened = answer("{call P(? inout)}", "rows = [[7]]");
+    let closed = answer("CLOSE C1", "sqlcode = 0\nsets = { L = 6 }");
+    let cursor = format!(
+        "{} SQL{{DECLARE C1 CURSOR FOR S1}} MOVE 5 TO NUMS(1) NUMS(2). SET ADDRESS OF L TO ADDRESS OF NUMS(1). SQL{{OPEN C1 USING :L}} SQL{{FETCH C1 INTO :N}} DISPLAY N NUMS(1).
+        SET ADDRESS OF L TO ADDRESS OF NUMS(2). SQL{{PREPARE S1 FROM 'SELECT K FROM T'}} SQL{{CLOSE C1}} DISPLAY SQLCODE NUMS(1) NUMS(2).",
+        prepare("<<call P(? inout)>>")
+    );
+    assert_eq!(run(&[opened.clone(), closed.clone()], &cursor), ("+0007+0005\n+0000000000+0006+0005\n".into(), Ok(0)));
+    // The cursor opened for a query: its CLOSE sets nothing.
+    let query = format!("{cursor} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY 'AFTER'.");
+    let (out, result) = run(&[opened, closed, answer("SELECT K FROM T", "rows = [[1]]"), answer("CLOSE C1", "sqlcode = 0\nsets = { L = 6 }")], &query);
+    assert!(out.ends_with("+0006+0005\n") && result.as_ref().is_err_and(|e| e.contains("has `sets`, which is only for CALL")), "{out}{result:?}");
+}
+
+/// CLOSE of the cursor of a prepared call whose answer gives a value to LOCAL-STORAGE of a call which ended is refused (OPEN,
+/// HRDBRHESQL0L of Visual COBOL 11.0), as through ODBC. Row OES-073.
+#[test]
+fn answer_for_storage_of_a_call_in_dynamic_sql_which_is_gone_hrdbrhesql0l() {
+    let toml = ["other-sql = { sqlcode = 0 }\n".to_string(), answer("{call P(? out)}", "rows = []"), answer("CLOSE C1", "sqlcode = 0\nsets = { LB = 6 }")].concat();
+    let sub = source("IF W = 1 SQL{DECLARE C1 CURSOR FOR S1} MOVE '<<call P(? OUT)>>' TO Q SQL{PREPARE S1 FROM :Q} SQL{OPEN C1 USING :LB} DISPLAY SQLCODE ELSE SQL{CLOSE C1} DISPLAY 'AFTER' END-IF. GOBACK.")
+        .replace("PROGRAM-ID. P.", "PROGRAM-ID. S.")
+        .replace("PROCEDURE DIVISION.", "LOCAL-STORAGE SECTION. 01 LB PIC S9(4) COMP VALUE 1. LINKAGE SECTION. 01 W PIC 9. PROCEDURE DIVISION USING W.");
+    let main = source("MOVE 1 TO VAR-N. CALL 'S' USING VAR-N. MOVE 2 TO VAR-N. CALL 'S' USING VAR-N.");
+    let ready = |s: &str| format!("$SET SQL\n{}", s.replace(SQLCA, OPEN_ESQL_SQLCA)).replace("<<", "{").replace(">>", "}");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = ran(&[model_with(&ready(&main), None), model_with(&ready(&sub), None)], true, Some(&description(&toml)));
+    MICRO_FOCUS.with(|m| m.set(false));
+    let failed = result.unwrap_err();
+    assert!(out == "+0000000000\n" && failed.contains("not supported: CLOSE of the cursor C1, as its OPEN kept the address of :LB for what the stored procedure gives back, whose storage is gone"), "{out}{failed}");
+}
+
 /// As `odbc_with_data`, but `more` is behind the data of the tests, and with `<<` and `>>` for the braces of a call of a stored procedure in dynamic SQL, which `source` would
 /// take for END-EXEC.
 fn odbc_with_braces(directive: &str, more: &str, toml: &str, procedure: &str) -> (String, Result<i32, String>) {

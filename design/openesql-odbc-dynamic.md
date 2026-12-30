@@ -4,7 +4,7 @@ Cases: [cases/openesql-odbc-dynamic.tsv](cases/openesql-odbc-dynamic.tsv), `ODY-
 
 ## Purpose and limits
 
-`PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE` and the cursor of a prepared statement take a call of a stored procedure, and an `UPDATE` or `DELETE` with `WHERE CURRENT OF`, with a database through ODBC. It runs with `run`. Compiled programs have no driver for ODBC, and Java refuses the ODBC kinds. With the answers of a description nothing changes: an answer for `EXECUTE` has no `sets`.
+`PREPARE`, `EXECUTE`, `EXECUTE IMMEDIATE` and the cursor of a prepared statement take a call of a stored procedure, and an `UPDATE` or `DELETE` with `WHERE CURRENT OF`, with a database through ODBC. It runs with `run`. Compiled programs have no driver for ODBC, and Java refuses the ODBC kinds. With the answers of a description a call in dynamic SQL takes `sets`, in every way of running (`OES-066` to `OES-073` of [cases/opentp1-openesql.tsv](cases/opentp1-openesql.tsv)): `gives_back` tells which markers get a value, and a call with one needs an answer.
 
 Only PostgreSQL is checked. The call for the other servers is the escape sequence of ODBC, as of a static `CALL`.
 
@@ -29,7 +29,7 @@ No page says what a `CALL` without braces gives, so it is refused.
 | `to_odbc.rs`, `dynamic_call_allowed` | What is refused at `PREPARE` and `EXECUTE IMMEDIATE` |
 | `to_odbc.rs`, `called_procedure`, `receiving`, `closed_call` | One way for static and dynamic calls. They take the place of the host variable of each parameter: by the order of its appearances in the text for a static statement (`places_of`), by its position in `USING` for a dynamic call. `Answer::back` gives the values back by these places, not by names, as one item can stand for two parameters with an indicator each |
 | `Odbc::call_discarding` | A call of `EXECUTE IMMEDIATE`: no parameter needs a host variable, and only the row of a function which returns a set (`pg_proc.proretset`) is a result set |
-| `sql.rs`, `Session::called_cursors` | The host variables of `OPEN ... USING` of a call, for `CLOSE` |
+| `sql.rs`, `Session::called_cursors` | The host variables of `OPEN ... USING` of a call, for `CLOSE`; with the answers of a description too. Java: `Open.called` |
 
 ## Decisions
 

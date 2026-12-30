@@ -278,7 +278,7 @@ impl<'a> Finder<'a> {
         let mut prepared: HashMap<String, bool> = HashMap::new();
         for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
             let StepKind::Statement(n) = &s.kind else { continue };
-            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e)) {
+            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e, options.pro_cobol)) {
                 *prepared.entry(name).or_default() |= gives;
             }
         }
@@ -816,8 +816,9 @@ impl<'a> Finder<'a> {
             None => vec![place.step],
         };
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
-        // Pro*COBOL: the prepared statement tells which way the values go (Programmer's Guide 10.2, 9-22).
-        let may_give = self.options.pro_cobol && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        // The prepared statement tells which way the values go: of Pro*COBOL (Programmer's Guide 10.2, 9-22), and of OpenESQL, a call of a
+        // stored procedure with OUT or INOUT behind a parameter marker (cdz1742952471651 of Visual COBOL 12.0).
+        let may_give = (self.options.pro_cobol || open_esql) && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
         for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
             if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
                 (n.access, n.in_out) = (Access::Any, true);

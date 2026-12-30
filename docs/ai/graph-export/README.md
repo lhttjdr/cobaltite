@@ -472,7 +472,9 @@ How the edges are made:
     - an argument which is an expression, as in `P(:A + 1)`, and the index of a host table are `read`;
     - the host variables of `EXECUTE ... USING` are `update` if the prepared text can give them a value (Pro*COBOL Programmer's
       Guide 10.2, 9-22): a block of PL/SQL, a CALL, RETURNING, or a text which is not a literal in the file. Else they are `read`,
-      and always for Db2 and OpenESQL;
+      and always for Db2. For OpenESQL only a call with `OUT`, `OUTPUT`, `INOUT` or `? =` gives a value (cdz1742952471651 of Visual
+      COBOL 12.0), or a text which is not a literal in the file. What `CLOSE` of the cursor of such a call gives to the host
+      variables of `OPEN ... USING` is not shown;
     - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
       output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
@@ -1079,7 +1081,7 @@ Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#
 
 | In the source | Graph of format 22 | Graph of format 23 |
 | --- | --- | --- |
-| `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
+| `EXECUTE ... USING :A` of Pro*COBOL and OpenESQL | `read` | `update`, unless the prepared text only reads it |
 | data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
 | WITH DATA with a digit in the name of a class | the inherited data missing, or that of another class | the data of the class named; `inherited-data` in `unknown` where it is not known |
 | statements after GETTER or SETTER | missing | in the graph, with an entry for each |

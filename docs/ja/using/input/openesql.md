@@ -63,6 +63,7 @@
 | `:R = CALL P(...)` | `CALL ... INTO` と同じ：1 行の `rows` と、パラメーターの `sets` |
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
+| 準備済みの `{call P(?, ? out)}` の `EXECUTE` と、そのカーソルの `CLOSE` | `sqlcode` と、値を受け取る `USING` のホスト変数の `sets`。`OUT`、`OUTPUT`、`INOUT` のあるマーカーと、`{? = call F(?)}` の結果です（cdz1742952471651）。`other-sql` は何が返るかを示さないので、このとき `EXECUTE` には答えが要ります。送るだけの呼び出しには要りません |
 | 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
 | `:R = CALL P(:A OUT)` か `EXECSP` のカーソルの `CLOSE` | `sets` に、戻ってくるパラメーターと結果（`R`）。`CLOSE` が与えます（OPEN、HRDBRHESQL0L）。`OPEN` は `R` を読みません |
 | SQL 指令の `INIT` | `DB` と `PASS` から作る `CONNECT USING 'DSN=...;UID=...;PWD=...'` の答え（ibk1742952485065） |
@@ -111,6 +112,23 @@ columns = [
 **影響を受けるプログラム**：`DESCRIBE CURSOR` を持つプログラム。この対応がなければプログラム全体が拒否されます。これらのプログラムは動き、`columns` を持つ答えが要ります。
 
 テスト：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`。コンパイル：`sql-describe-cursor-mf.cbl`。データベースを使う場合は[下](#odbc-を通したデータベース)を参照。
+
+## 添字の付いたホスト変数
+
+添字の付いた、または項目の一部であるホスト変数とその標識、たとえば `:QTY(2)`、`:QTY-ONE:QTY-IND(2)`、`:NAME(1:2)` は、プログラムを実行する前に拒否します。インタープリター、コンパイル、Java のどれでも同じです。"subscripting is not allowed in SQL statements"（Visual COBOL 12.0 の iwu1742952492283）で、コンパイラーにはそのためのエラー COBES0124 があります（10.0 の njz1743377762425）。Db2 でも同じです："Do not use ... reference modification, and subscripts within SQL statements"（Application Programming and SQL Guide 12、SC27-8845-02、p. 290）。NetCOBOL でも同じです："A host variable cannot be reference modified or subscripted in an SQL statement"（V11.1 Language Reference、B1WD-3304-05ENZ0、8.3.5）。
+
+- メッセージは `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that` です。
+- 添字のない表は、そのすべての要素です。集団には、`:G:QTY-IND` のように標識の表を付けられます。`CALL :NAME (:N)` に添字はありません。
+
+```cobol
+MOVE QTY(I) TO QTY-ONE.
+MOVE QTY-IND(I) TO IND-ONE.
+EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
+```
+
+**影響を受けるプログラム**：このようなホスト変数を持つ OpenESQL、Db2、HiRDB、NetCOBOL のプログラムです。`VALUES`、`WHERE`、`SET`、`USING`、`CALL` では、要素の代わりに表全体を、書いた標識の代わりに最初の標識を使って動いていました。記述の答えで動き、`{call P(? out)}` に `other-sql` しかないプログラムは `EXECUTE` で停止し、`sets` のある答えが要ります。ホスト変数は古い値のままでした。
+
+テスト：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
 
 ## 接続、カーソルと other-sql
 

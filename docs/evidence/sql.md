@@ -494,6 +494,15 @@ Searched without result (2026-12-23):
 - NULL: wyi1742952484157 (`FETCH`) has the SQLCODE, the SQLSTATE and `SQLWARN2`. Searched without result, in all pages of 12.0 with "null" or "indicator": what the host variable has then, a NULL in `SELECT INTO` (ahi1742952516498), and the text of -19425.
 - Without `ANSI92ENTRY` no page tells what a `FETCH` or a `CLOSE` of a cursor which is not open gives. The examples of `OPEN`, `CLOSE`, `FETCH` and `DELETE (Positioned)` do not show it.
 
+## A host variable with a subscript
+
+No precompiler whose manual is at hand takes one, so it is refused.
+
+- **OpenESQL**: Host Variable Groups and Indicator Arrays (iwu1742952492283 of Visual COBOL 12.0; the same text in `dbedb2.htm` of Net Express and Server Express): "subscripting is not allowed in SQL statements". COBES0124 (njz1743377762425 of Visual COBOL 10.0, GUID-F6FF1760 of 3.0 to 8.0, HRDBRHSQLE01): "should not be defined in EXEC SQL statement using a subscript", of the host and the indicator variable. No page has an example with a subscript in EXEC SQL.
+- **Db2 12 for z/OS**: Application Programming and SQL Guide (SC27-8845-02), p. 290: no figurative constants, symbolic characters, reference modification and subscripts in SQL statements.
+- **NetCOBOL**: Language Reference V11.1 (B1WD-3304-05ENZ0), 8.3.5, rule 4: "A host variable cannot be reference modified or subscripted in an SQL statement"; the same in B1WD-3304-01ENZ0 and B1WD-3477-04ENZ0.
+- **HiRDB**: its UAP Development Guide is not in `reference/`; see [HiRDB: binary host variables](#hirdb-binary-host-variables). Refused, and the message says so.
+
 ## OpenESQL: a number for a host variable of characters
 
 No page tells what a `PIC X` host variable gets from a number, so it is refused ([openesql.md](../using/input/openesql.md)).

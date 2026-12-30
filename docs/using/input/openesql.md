@@ -62,6 +62,7 @@ Their answers are those of the table above:
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
 | `CLOSE` of a cursor of `:R = CALL P(:A OUT)` or `EXECSP` | `sets` with the parameters which come back and the result (`R`), which `CLOSE` gives (OPEN, HRDBRHESQL0L); `OPEN` does not read `R` |
+| `EXECUTE` of a prepared `{call P(?, ? out)}`, `CLOSE` of a cursor of one | `sqlcode`, and `sets` for the host variables of `USING` which get a value: those of a marker with `OUT`, `OUTPUT` or `INOUT`, and the result of `{? = call F(?)}` (cdz1742952471651). `EXECUTE` needs an answer then, as `other-sql` does not tell what comes back; a call which only sends does not |
 | `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
 | `INIT` of the SQL directive | the answer of `CONNECT USING 'DSN=...;UID=...;PWD=...'`, made of `DB` and `PASS` (ibk1742952485065) |
 | `FOR :N CALL P(:A, :B)` with tables | one answer, as `INSERT` with tables: `with` gives the elements (`"A(1)"`), and `sets` elements of the rows which it is for |
@@ -111,6 +112,23 @@ columns = [
 **Who is affected**: programs with `DESCRIBE CURSOR`, which are refused as a whole without it. They run, and need the answer with `columns`.
 
 Tests: `describe_cursor_of_open_esql_elf1742952514882`, `answers_for_describe_cursor_elf1742952514882_qez1742952484255`, `describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`, `describe_cursor_example_of_the_guide_elf1742952514882`; compiled: `sql-describe-cursor-mf.cbl`. Through a database see [below](#a-database-through-odbc).
+
+## Host variables with a subscript
+
+A host variable, or its indicator, with a subscript or a part of an item, `:QTY(2)`, `:QTY-ONE:QTY-IND(2)` or `:NAME(1:2)`, is refused before the program runs, interpreted, compiled and in Java. "Subscripting is not allowed in SQL statements" (iwu1742952492283 of Visual COBOL 12.0), and the compiler has the error COBES0124 for it (njz1743377762425 of 10.0). So it is for Db2: "Do not use ... reference modification, and subscripts within SQL statements" (Application Programming and SQL Guide 12, SC27-8845-02, p. 290). And for NetCOBOL: "A host variable cannot be reference modified or subscripted in an SQL statement" (V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5).
+
+- The message is `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`.
+- A table without a subscript is all of its elements, and a group can have a table of indicators, `:G:QTY-IND`. `CALL :NAME (:N)` has no subscript.
+
+```cobol
+MOVE QTY(I) TO QTY-ONE.
+MOVE QTY-IND(I) TO IND-ONE.
+EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
+```
+
+**Who is affected**: programs of OpenESQL, Db2, HiRDB and NetCOBOL with such a host variable. In `VALUES`, `WHERE`, `SET`, `USING` and `CALL` they ran with the whole table in place of the element, and with the first indicator in place of the one named. Programs with the answers of a description whose `{call P(? out)}` had only `other-sql` stop at `EXECUTE`, and need an answer with `sets`: the host variable kept its old value.
+
+Tests: `no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`, `answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`.
 
 ## Connections, cursors and other-sql
 
