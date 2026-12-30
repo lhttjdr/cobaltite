@@ -2,7 +2,7 @@
 id: T1227
 title: "run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796)"
 short: "GC 程序调用 IBM 程序时 run 崩溃"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2.5
@@ -44,6 +44,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
 - 2026-12-30 20:12 → 2026-12-30 21:11 runtime-engineer (59 min, about 35 of them waiting for the local queue)
+- 2026-12-30 21:14 → (open) runtime-engineer (round 2 of the code)
 
 ## Log
 
