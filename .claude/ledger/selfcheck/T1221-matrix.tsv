@@ -607,6 +607,30 @@ edge or procedure	first section of the program	not known	any	a statement behind 
 edge or procedure	first section of the program	not known	any	the first behind it not executed	COV-042
 edge or procedure	first section of the program	not known	any	the first behind it not known or without Java code	COV-042
 edge or procedure	first section of the program	not known	any	none behind it	COV-042
+edge or procedure	section named by a GO TO which ALTER changes	its statement or start executed	any	a statement behind it executed	COV-134
+edge or procedure	section named by a GO TO which ALTER changes	its statement or start executed	any	the first behind it not executed	COV-134
+edge or procedure	section named by a GO TO which ALTER changes	its statement or start executed	any	the first behind it not known or without Java code	COV-134
+edge or procedure	section named by a GO TO which ALTER changes	its statement or start executed	any	none behind it	COV-134
+edge or procedure	section named by a GO TO which ALTER changes	not executed	any	a statement behind it executed	none: a statement behind it is in it, so it is executed too
+edge or procedure	section named by a GO TO which ALTER changes	not executed	any	the first behind it not executed	COV-039
+edge or procedure	section named by a GO TO which ALTER changes	not executed	any	the first behind it not known or without Java code	COV-039
+edge or procedure	section named by a GO TO which ALTER changes	not executed	any	none behind it	COV-039
+edge or procedure	section named by a GO TO which ALTER changes	not known	any	a statement behind it executed	none: then its statement is executed
+edge or procedure	section named by a GO TO which ALTER changes	not known	any	the first behind it not executed	COV-042
+edge or procedure	section named by a GO TO which ALTER changes	not known	any	the first behind it not known or without Java code	COV-042
+edge or procedure	section named by a GO TO which ALTER changes	not known	any	none behind it	COV-042
+edge or procedure	empty section or paragraph	its statement or start executed	any	a statement behind it executed	COV-135
+edge or procedure	empty section or paragraph	its statement or start executed	any	the first behind it not executed	COV-135
+edge or procedure	empty section or paragraph	its statement or start executed	any	the first behind it not known or without Java code	COV-135
+edge or procedure	empty section or paragraph	its statement or start executed	any	none behind it	COV-135
+edge or procedure	empty section or paragraph	not executed	any	a statement behind it executed	none: a statement behind it is in it, so it is executed too
+edge or procedure	empty section or paragraph	not executed	any	the first behind it not executed	COV-135
+edge or procedure	empty section or paragraph	not executed	any	the first behind it not known or without Java code	COV-135
+edge or procedure	empty section or paragraph	not executed	any	none behind it	COV-135
+edge or procedure	empty section or paragraph	not known	any	a statement behind it executed	none: then its statement is executed
+edge or procedure	empty section or paragraph	not known	any	the first behind it not executed	COV-042
+edge or procedure	empty section or paragraph	not known	any	the first behind it not known or without Java code	COV-042
+edge or procedure	empty section or paragraph	not known	any	none behind it	COV-042
 run	run and compiled	any	any	any	none: each is counted as control comes to it; nothing is concluded
 run	SIGKILL	any	any	any	COV-104
 run	two whole runs	any	any	any	COV-105
@@ -616,6 +640,7 @@ run	STOP RUN 3000 calls deep	any	any	any	COV-110
 run	test suite	any	any	any	COV-044
 run	the file of the property is no record	any	any	any	COV-113
 run	property without the agent	any	any	any	COV-114
+run	the text of the class written anew	any	any	any	COV-136
 run	no property	any	any	any	COV-118
 run	an exception class without a trace	any	any	any	COV-117
 run	place of two programs	any	any	any	COV-100

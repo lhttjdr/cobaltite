@@ -1,4 +1,4 @@
-# T1221, design 1007b862a, round 4
+# T1221, design f1d39771e, round 5
 cause	second return: the rules reasoned about blocks of the lowered program, the evidence is lines of Java; now all is lines of Java	design/coverage.md
 cause	third return: each conclusion from a recorded line to its neighbours, or from one statement to another kind, had a case nobody had looked at. They are gone: a recorded line tells of itself only; edges are concluded for IF and EVALUATE only; a section only from its own start. The model has every kind now and 18000 zeros, so that such a case shows before the hand-over	design/coverage.md ; selfcheck/T1221-logs/model4.log
 reader	P1, P10: what leaves a line, by kind; halt is not called	crates/cobaltite-java/src/Cobol.java:15025 ; crates/cobaltite-java/src/Cobol.java:3197 ; crates/cobaltite-java/src/hexadecimal.rs:445
@@ -16,3 +16,6 @@ told	P4, P5: message by reason, guide with an example (COV-063); docs/ai/ai-loop
 told	P2, P3, P6: T1248	studies/T1221.md ; design/cases/coverage.tsv
 control	each condition of the model dropped: lines 8 wrong, TEST AFTER 3, section by a paragraph 156, first statement behind other edges 12, PERFORM of a section with TIMES 8, last way out for every statement 22. One more condition (nothing recorded in the IF) made none wrong and is taken out of the design	selfcheck/T1221-logs/model4-controls.log ; selfcheck/T1221-logs/model4m.py
 question	P7: --nocapture and the count of Skipped in the log of the code; COV-132 is handed over with all programs once	selfcheck/T1211-logs/tests.log
+cause	fourth return: the generator of the model had neither ALTER nor empty sections, so the model could not show them. Both are in it now	selfcheck/T1221-logs/gen12.py ; selfcheck/T1221-logs/model5.log
+valid	review 4, points 1 and 2: 120 more programs with ALTER and empty sections and paragraphs (118 ran): 20641 told 0, 4152 told 1, none wrong; without the condition on ALTER 10 wrong, without that on empty ones 6	selfcheck/T1221-logs/model5.log ; selfcheck/T1221-logs/model5m.py
+when	review 4, points 3 and 4: in the design (COBOL_LINES against the SMAP, the name as the program resolves it) and binding for the code; COV-136	design/coverage.md ; design/cases/coverage.tsv

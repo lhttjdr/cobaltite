@@ -10,7 +10,7 @@ depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a]
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e]
 actual_min: 60
 progress: 30
 batch: 303

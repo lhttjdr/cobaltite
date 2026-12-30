@@ -1,5 +1,6 @@
 # DRAFT, not handed in: the last code was not compiled in the pool
 reader	P1, P14: every place which looks before a statement: check_all, check_known, check_places, check_known_places, condition, calls_routine, given_back (run); check_used, check_known, if_there, is_routine_called, check_known_given, before_condition, forget (compiled); turns_of (Java)	crates/cobaltite-interp/src/files.rs crates/cobaltite-interp/src/unknown.rs crates/cobaltite-llvm/src/emit/undefined.rs crates/cobaltite-llvm/src/emit/library.rs crates/cobaltite-java/src/looks.rs
+reader	Each place which forgets marks before a statement: forget_places (run), forget (compiled), definesIfFound (Java, where it forgot all too: CHK-142, 143 went on in the old build)	crates/cobaltite-interp/src/files.rs crates/cobaltite-llvm/src/emit/undefined.rs crates/cobaltite-java/src/Cobol.java
 reader	P11: one function first_at_turn, and receivers beside it, asked by run, compiled and Java; Late of shared.rs held to it by a unit test	crates/cobaltite-ir/src/when.rs (first_at_turn, a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02)
 reader	T1127, T1141 in batch302: if_there, range_if_there, cbl_ask, cbl_asked are used, no second form; sent.rs of batch 301 is merged	crates/cobaltite-java/src/sent.rs ; 55d83e377
 valid	Rows which run today still run: 32 of the 104 programs were right before the change and stay so	selfcheck/T1125-logs/code-old-run.txt ; selfcheck/T1125-logs/code-run1.log
@@ -21,4 +22,5 @@ control	random not put back: CHK-087	NOT RUN YET: tomorrow/controls.sh
 control	name of the CALL as before: CHK-075	NOT RUN YET: tomorrow/controls.sh
 control	Compute inline in spite of a turn: CHK-031 compiled	NOT RUN YET: tomorrow/controls.sh
 control	mqNever: CHK-137; mqAlways: CHK-136	NOT RUN YET: tomorrow/controls.sh
-question	A look which passes over a place, and what then forgets marks by the same place: missing in the design (UNSTRING, CALL, SET of pointers)	CHK-079, 138, 139, 140; design/checks-of-operations.md, Known limits
+question	A place passed over, and the marks which are forgotten by it: only its own; decided by the PM on 2026-12-30	design/checks-of-operations.md, section 5; CHK-079, 138, 141, 142, 143
+control	forget (all marks go for a place which is not there): CHK-141, 142, 143; noPut (a stored pointer keeps its mark): CHK-143	NOT RUN YET: tomorrow/controls.sh

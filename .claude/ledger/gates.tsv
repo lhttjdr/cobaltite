@@ -1011,3 +1011,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:28	T1221	submit	design	T1189-author	1007b862a in t1221-jacoco: the smaller rules, edges by kind, section apart; rows COV-066 up are COV-100 up; matrix 625 lines; model of all rules: 18422 zeros and 2917 ones, none wrong, with controls	
 2026-12-30 16:29	T1221	return	design	design-reviewer	round 4: only the row section: GO TO changed by ALTER tells a false 1 (shown), an empty section a false 0 by the words; selfcheck/T1221-review-4.md has the words; all else passes	
 2026-12-30 16:47	T1213	submit	design	feasibility-checker	round 2, tip of t1213-debugging: P22 to P26; the end of the clause is found by the name of its program instead of a count; matrix 1552 cells	
+2026-12-30 16:48	T1217	submit	design	feasibility-checker	round 2, tip of t1217-plain-write: P26 to P30, the narrow rule (table Asked in design/files.md), 60 rows; matrix 506 cells	
+2026-12-30 16:48	T1221	submit	design	T1189-author	f1d39771e in t1221-jacoco: the two sentences of the row section, COV-134 to 136; model with ALTER and empty sections: 20641 zeros, 4152 ones, none wrong; the code of the record is begun	

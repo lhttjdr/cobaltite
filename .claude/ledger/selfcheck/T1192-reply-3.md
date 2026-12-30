@@ -12,7 +12,7 @@ Worktree koopa-rs-t1192-passwords on b3038e6fc; the same as ~/.cobaltite/patches
 
 More is hidden than before, by the rule: what is joined beside a password (`:U` in `'ALTER USER '||:U||' IDENTIFIED BY '||:P`), all values of a procedure sp_... of the program itself. Expectations changed for it in tests which are on main: passwords_in_host_variables_of_dynamic_statements, passwords_of_statements_of_oracle_and_what_is_none (core), passwords_of_statements_of_oracle_are_not_shown (interp: the user's name in a block is hidden too).
 
-Run here: reader alone 15/15; Rust against Java on 110211 texts, the same; controls (controls-return3.log); docs tests; cargo check of cobaltite-java. NOT run with this code: interp, Java, json, graph, precheck. wip-run-2.log and precheck.log are of earlier code.
+Run here: reader alone 15/15; Rust against Java on 110211 texts, the same; controls (controls-return3.log); docs tests; core compiled without warnings. NOT run with this code: cargo check of the other crates (the queue here was full), interp, Java, json, graph, precheck. wip-run-2.log and precheck.log are of earlier code.
 
 ## Tomorrow
 1. `cd /home/demo/Workspaces/koopa-rs-t1192-passwords && git add -A && git commit`, message "Passwords of SQL Server and Db2: in doubt a value is hidden", trailer Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
