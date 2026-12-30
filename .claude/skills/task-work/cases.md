@@ -530,3 +530,8 @@ Every line comes from a review return. Go through the common part and the part o
 - A stage which counts words before COPY and REPLACE: the same words inside pseudo-text of REPLACE and COPY REPLACING, and text which REPLACE takes away, not only what it makes (T1213, 2026-12-30).
 - A cell "none, as run refuses it": check, lint and graph read the program all the same and need their own answer (T1213, 2026-12-30).
 - A rule by the format of a file: every clause, directive and dialect which makes that format, and an EXTERNAL file whose programs give two formats (T1217, 2026-12-30).
+- 2026-12-30 T1242, valid: a wrong kind of an operand corrected ("a part is alphanumeric"): not only refusals go, others come. Run every statement with every kind of element in the wrong form and in the plain one, and list both directions (refused today and runs after; runs today and is refused after) before "none that runs stops" is written.
+- 2026-12-30 T1242, reader: "has it a function in it": three places, the subscript, the argument and the operand's own reference modification (`W (FUNCTION NUMVAL (Q):3)`, `W (1:LENGTH OF P)`); a row for each.
+- 2026-12-30 T1203, claim: a script which writes rows and first removes its own by a prefix (`CALLS-15`) removes those of others: compare the sorted ids with the base, `comm -23`, before the commit.
+- 2026-12-30 T1203, valid: a crash turned into a refusal "for all dialects": ask cobc first whether GnuCOBOL runs the program, and run `check` in every dialect that `check` takes, not only in those with run rules.
+- 2026-12-30 T1203, refusal: a page number for a list: the item of the list can be on the page after the sentence which begins it.

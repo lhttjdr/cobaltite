@@ -17,3 +17,16 @@ P12 Slice 2: USING, RETURNING and ENTRY with an item of LINKAGE of the container
 P13 Slice 2: every reader of `Declared::item` and of the map in `headers` is listed; the same mistake (`Target { definition, .. }` without its program) is searched in calls.rs, given.rs, prototypes.rs and forbidden.rs.
 P14 Guide and tables: `docs/dialects/compatibility/README.md` and `design/calls.md` say it, en, zh, ja; no page still says that a contained program cannot have RETURNING.
 P15 ANY LENGTH after RETURNING of a contained program is still refused by name (ANL-077), with one message.
+
+## Design round 1 (design-reviewer, 2026-12-30): RETURN. Programs: ~/.cobaltite/scratch-moved/T1203/review (gl.cbl, gl2.cbl, gl3.cbl, both.cbl, gw.cbl, rmg.cbl, rmg2.cbl, proto.cbl, first.cbl)
+
+Missing dimensions of the matrix: **what each dialect says of an item of the container in USING** (cobc was not asked), and **how the CALL knows the program** (call prototype).
+
+P16 (claim) f84d2c9df deletes ten rows of others, CALLS-150 to CALLS-159 (all `ok`, with tests). The page and the message do not tell it. Take them back; compare the sorted ids with the base before each hand-over.
+P17 (valid, when) GnuCOBOL takes USING R, R GLOBAL in the LINKAGE SECTION of the container: cobc 3.2 compiles and runs it, default, -std=ibm and -std=mf: 042; called twice, as second parameter (002 00003, 003 00004), two levels (008), and where M has R as its own parameter ("002 005"). CALLS-1500, 1502 and 1508 refuse it for GC as `ours`. The result is certain by measurement: carry it out, or "not yet" with the measurement in the row, not "describe R in S". K in WORKING-STORAGE is refused by cobc: "'K' is not in LINKAGE SECTION" (row for GC, measured).
+P18 (when) "For all dialects", but the rows have MF, IBM, GC. `check` panics with gl.cbl in RM, ACU, FUJITSU and HITACHI too, and in RM with `GIVING R` of the header (rmg2.cbl). `CHAINING R` panics as well (first.cbl). Rows for check in these, and for GIVING of RM.
+P19 (valid) A contained program with RETURNING and a call prototype of it in the source (proto.cbl), refused today by the same line: no cell, no row.
+P20 (refusal, claim) "Nested programs" is printed p. 264, PDF p. 292; p. 263 is PDF p. 291, where the sentence begins. The message, CALLS-1542 and the self-check ("PDF p. 292, printed p. 263") are wrong: "pp. 263-264".
+P21 (refusal) MF: HRLHLHDPF602 does not say whose Linkage Section. The study says "not told" and searched for RETURNING only. A refusal for a silent page needs the search in docs/evidence/README.md, for USING with a GLOBAL item.
+P22 (told) CALLS-1501: nothing tells that what S does with A is not known: check and lint are silent and the graph has no PASSES (an-using-in). By testing.md the graph says `unknown`; say where, or why not.
+P23 (claim) States: CALLS-1542 is `no-test`, but its words change: `defect`. CALLS-1538 has java `yes`, but Java refuses in the translation, not yet: `no`, as in 1521, 1535, 1536. The cell RECURSIVE of a contained program names CALLS-1531, which has LOCAL-STORAGE only: a row for it, as HRLHLHPDFX02 forbids RECURSIVE there.

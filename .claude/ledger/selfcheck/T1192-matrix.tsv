@@ -910,3 +910,32 @@ all	other meaning of a word: CREATE, BACKUP, CALL: column of a query	'...'	run, 
 all	other meaning of a word: PASSWORD, SECRET: column	'...'	run, Java	-	PWD-020 PWD-033 PWD-038
 all	other meaning of a word: SWIFT: table; sp_password: value, object of GRANT	'...'	run, Java	-	PWD-020
 all	other meaning of a word: IDENTIFIED BY: words of a person in a literal	'...'	run, Java	-	PWD-038: hidden
+SQL Server, Db2	way to run a text: EXEC (text)	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXEC (text)	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text)	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text)	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC (text, values) AT	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: sp_executesql	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: sp_executesql	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_executesql	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_executesql	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: sp_prepexec	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: sp_prepexec	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_prepexec	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_prepexec	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXECUTE IMMEDIATE ... USING	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-040
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: a function: CONCAT, REPLACE, STUFF, FORMATMESSAGE	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: joined with a variable or a host variable	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: OPEN C FOR text USING	text: a variable: one assignment, several	run, Java	the password and the other values hidden	PWD-034
+SQL Server, Db2	way to run a text: EXEC @P	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: EXEC :P	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+SQL Server, Db2	way to run a text: sp_... which is not known	text: one literal, or literals joined	run, Java	the password and the other values hidden	PWD-041
+all	a comment: of the statement itself	'...'	every output but Java	not in it	PWD-023
+all	a comment: within a literal or a value	'...'	every output	shown, a limit told in the guide	PWD-043

@@ -1,7 +1,7 @@
-Rust and Java show the same, compared byte for byte on the final reader (2026-12-30 16:19)
-all combinations and cut texts: 80925 SAME
+Rust and Java show the same, compared byte for byte on the final reader (2026-12-30 16:26)
+all combinations and cut texts: 81372 SAME
 behind everything and the texts of the review, whole and cut: 28688 SAME
 42778d6e6b8d7cfdbd2e8db6daf6e3ccd32debbbe997d35f4e503921e7743ac8  crates/cobaltite-core/src/password.rs
-eda1b2c80d6434b76e67a7af3de0aee3bffe60c51c907da3716b21daace0b230  crates/cobaltite-core/src/password/rows.rs
+36681f3fc04b0805815986515a1c7ff95b2c1f47b29b7332bd84326264feea96  crates/cobaltite-core/src/password/rows.rs
 c9bde72c4ea23f1c9b5b71881219bfb09f2f6a1fb1bb79f5a5d96648051c5b7d  crates/cobaltite-core/src/password/rows.txt
-b9671705982b42f920216963bccbf981c73a77e4bcfe2d1d43c8c4af85ca0c2d  crates/cobaltite-java/src/CobolSql.java
+7d2b4e9aa7ca4a12b84f6ef5a6be97022a6b6d4d458121929f1a73d65bc91045  crates/cobaltite-java/src/CobolSql.java

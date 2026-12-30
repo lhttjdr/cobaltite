@@ -1,6 +1,6 @@
-68862 texts
+69207 texts
 
-== against e01cda0fa : texts where only more is hidden: 16078 ; not aligned: 0
+== against e01cda0fa : texts where only more is hidden: 16168 ; not aligned: 0
 1036	no value: the prefix of a literal, a word, a comment or a sign between two literals (c)
 	old CALL sp_addlogin('L', /* a /* b */ *** */ '***')
 	new CALL sp_addlogin('L', /* a /* b */ c */ '***')
@@ -9,10 +9,10 @@
 	old SET ENCRYPTION PASSWORD = /* a /* b */ *** */ 'Secret9'
 	new SET ENCRYPTION PASSWORD = /* a /* b */ c */ '***'
 818	no value: the prefix of a literal, a word, a comment or a sign between two literals (U&)
-	old CONNECT TO D USER U USING ***'
-	new CONNECT TO D USER U USING U&'
 	old SET ENCRYPTION PASSWORD = ***'
 	new SET ENCRYPTION PASSWORD = U&'
+	old CONNECT TO D USER U USING ***'
+	new CONNECT TO D USER U USING U&'
 	old SET ENCRYPTION PASSWORD = ***'p
 	new SET ENCRYPTION PASSWORD = U&'***
 778	no value: the prefix of a literal, a word, a comment or a sign between two literals (u&)
@@ -62,15 +62,15 @@
 	new EXEC ('CALL sp_addlogin(''L'', QUOTENAME(''***'', ''''''''))')
 	old EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', ''***'')')
 	new EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', '''''''')')
-	old EXEC ('EXEC sp_addlogin ''L'', QUOTENAME(''***'', ''***''), ''D''')
-	new EXEC ('EXEC sp_addlogin ''L'', QUOTENAME(''***'', ''''''''), ''D''')
-134	narrow form: the query of a cursor
+	old EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', ''***'')')
+	new EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', '''''''')')
+135	narrow form: the query of a cursor
 	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***
 	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x
-	old open c for select a from t where password = '***'
-	new open c for select a from t where password = 'x'
 	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
 	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
+	old open c for select a from t where password = '***'
+	new open c for select a from t where password = 'x'
 63	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''' + '''')
 	old EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''''')')
 	new EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''' + ''''***'''''')')
@@ -97,8 +97,8 @@
 	new EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''''''''''''''))'')')
 	old EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
 	new EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
-	old EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
-	new EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
+	old EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', ''''***'''')'')')
+	new EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', '''''''''''''''')'')')
 31	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
 	old E q'[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
 	new E q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
@@ -154,14 +154,11 @@
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (ENC)
 	old DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ***
 	new DECLARE C CURSOR FOR SELECT A FROM T WHERE PASSWORD = ENC
-1	NOT EXPLAINED zzz
-	old EXEC\n /* PASSWORD = 1 */ SQL\n /* PASSWORD = 1 */ AT\n /* PASSWORD = 1 */ D1\n /* PASSWORD = 1 */ DECLARE\n /* PASSWORD = 1 */ C\n /* PASSWORD = 1 */ CURSOR\n /* PASSWORD = 1 */ FOR\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ A\n /* PASSWORD = 1 */ FROM\n
-	new EXEC\n /* PASSWORD = 1 */ SQL\n /* PASSWORD = 1 */ AT\n /* PASSWORD = 1 */ D1\n /* PASSWORD = 1 */ DECLARE\n /* PASSWORD = 1 */ C\n /* PASSWORD = 1 */ CURSOR\n /* PASSWORD = 1 */ FOR\n /* PASSWORD = 1 */ SELECT\n /* PASSWORD = 1 */ A\n /* PASSWORD = 1 */ FROM\n
 1	in a comment in a comment
 	old CREATE\n /* PASSWORD = 1 */ LOGIN\n /* PASSWORD = 1 */ L\n /* PASSWORD = 1 */ WITH\n /* PASSWORD = 1 */ /*\n /* PASSWORD = 1 */ old:\n /* PASSWORD = 1 */ PASSWORD\n /* PASSWORD = 1 */ =\n /* PASSWORD = 1 */ '***'\n /* PASSWORD = 1 */ */\n /* PASSWORD = 1 */ PA
 	new CREATE\n /* PASSWORD = 1 */ LOGIN\n /* PASSWORD = 1 */ L\n /* PASSWORD = 1 */ WITH\n /* PASSWORD = 1 */ /*\n /* PASSWORD = 1 */ old:\n /* PASSWORD = 1 */ PASSWORD\n /* PASSWORD = 1 */ =\n /* PASSWORD = 1 */ 'Secret9'\n /* PASSWORD = 1 */ */\n /* PASSWORD = 1 *
 
-== against b3038e6fc : texts where only more is hidden: 3669 ; not aligned: 0
+== against b3038e6fc : texts where only more is hidden: 3753 ; not aligned: 0
 36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
 	old SET @PWD = *** W
 	new SET @PWD = CASE W
@@ -219,7 +216,7 @@
 	old update t set @b = *** = 'secret9'; exec sp_addlogin 'l', @b
 	new update t set @b = a = '***'; exec sp_addlogin 'l', @b
 
-== against r2 : texts where only more is hidden: 1010 ; not aligned: 0
+== against r2 : texts where only more is hidden: 1077 ; not aligned: 0
 156	narrow form: one plain statement by its first word
 	old UPDATE T SET A = 1, T.PASSWORD = '***
 	new UPDATE T SET A = 1, T.PASSWORD = 'z
