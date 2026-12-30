@@ -59,4 +59,3 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 ## Hand-over
 
 Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own pass). DL/I part: 5200ce6c9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review.
-- 2026-12-30 pm: DLI-194 (L and F are disregarded at the root level, IMS13 pp. 218, 220; store.rs:424) is corrected here, in the DL/I part.

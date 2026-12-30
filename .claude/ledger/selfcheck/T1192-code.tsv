@@ -51,8 +51,6 @@ control	return 1, quotes written twice in the literal: dropped alone, red: passw
 control	return 1, an empty value: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
 control	return 1, literals opened by their place: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none passwords_of_statements_of_oracle_and_what_is_none	selfcheck/T1192-logs/controls-return1.log
 control	return 1: OPEN MASTER KEY, ADD SIGNATURE, VALUES behind BY, ; within parentheses, ]] in a literal, Statement before another part: no test turned red, so these conditions were taken out	selfcheck/T1192-logs/controls-return1.log
-control	not in a query (is_of_rows): dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
-control	WITH PASSWORD is no query: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	@ before a parameter: dropped alone, red: each_row_of_the_list_hides_its_argument passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	a named argument has no place: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	semicolon parts: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log
@@ -66,9 +64,7 @@ control	not before a literal: dropped alone, red: passwords_of_sql_server_and_db
 control	no value: argument: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	hash in a function: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	no value: after =: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
-control	joined pieces once: dropped alone, no test red: it only saves reading a joined literal twice, the places are the same	selfcheck/T1192-logs/controls.log
 control	quote by CHAR(39): dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
-control	quotes given to a function: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	a quote written twice: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables passwords_of_sql_server_and_db2_and_what_is_none each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log
 control	QUOTENAME puts quotes around: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	function needs a parenthesis: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
@@ -77,7 +73,6 @@ control	schema before a procedure: dropped alone, red: a_text_which_ends_anywher
 control	a name in '...' is a value: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	all one host variable: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
 control	comments /* */: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
-control	prefix N: dropped alone, red: each_statement_of_sql_server_and_db2_hides_its_password a_text_which_ends_anywhere_is_read passwords_of_sql_server_and_db2_and_what_is_none	selfcheck/T1192-logs/controls.log
 control	+ ends a host name: dropped alone, red: passwords_of_sql_server_and_db2_in_host_variables	selfcheck/T1192-logs/controls.log
 control	URL needs @: dropped alone, red: each_row_of_the_list_hides_its_argument passwords_of_sql_server_and_db2_and_what_is_none passwords_of_sql_server_and_db2_in_host_variables each_statement_of_sql_server_and_db2_hides_its_password	selfcheck/T1192-logs/controls.log
 control	both found the same: dropped alone, red: passwords_of_sql_server_and_db2_and_what_is_none a_text_which_ends_anywhere_is_read	selfcheck/T1192-logs/controls.log

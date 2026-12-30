@@ -34,3 +34,4 @@ literals opened by their place => passwords_of_sql_server_and_db2_and_what_is_no
 a password before a statement => GREEN 
 JOINED: read once => GREEN 
 JOINED: a value read once => GREEN 
+JOINED: quotes of an inner function only => GREEN 
