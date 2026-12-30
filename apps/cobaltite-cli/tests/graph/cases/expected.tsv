@@ -1876,10 +1876,12 @@ ok	DFL914	uses 4=w:EX ir:EX
 ok	DFL914	reach 4:EX<3
 ok	DFL914	uses 7=w:FR ir:FR
 ok	DFL914	reach 7:FR<6
-ok	DFL915	uses 2=w:X ir:X
-ok	DFL915	uses 3=w:X ir:X
-ok	DFL915	uses 4=w:X ir:X r:J
-ok	DFL915	reach 2:X<1
+ok	DFL915	uses 2=w:X
+ok	DFL915	reach 2:X<
+ok	DFL915	reach 3:X<
+ok	DFL915	reach 4:X<
+ok	DFL915	uses 5=u:X
+ok	DFL915	reach 5:X<1,2,3,4
 ok	DFL916	uses 3=w:OG ir:OG ir:OC
 ok	DFL916	reach 3:OG<2
 ok	DFL916	reach 3:OC<1
@@ -1895,3 +1897,16 @@ ok	DFL926	uses 2=w:X ir:X r:I
 ok	DFL926	reach 2:X<1
 ok	DFL927	uses 2=u:X iw:CS
 ok	DFL927	reach 2:X<1
+ok	DFL928	uses 2=w:X ir:X
+ok	DFL928	uses 3=w:X ir:X
+ok	DFL928	uses 4=w:X ir:X
+ok	DFL928	uses 6=w:A ir:A
+ok	DFL928	uses 7=w:X ir:X r:J
+ok	DFL928	reach 2:X<1
+ok	DFL928	reach 6:A<5
+defect	DFL930	reach 3:X<1
+defect	DFL930	reach 6:T1<5
+ok	DFL931	uses 2=w:X ir:X r:Y
+ok	DFL931	reach 2:X<1
+ok	DFL932	uses 2=w:X ir:X iw:CS
+ok	DFL932	uses 3=u:Y iw:CS

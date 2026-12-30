@@ -24,7 +24,7 @@
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G 中的所有项都算已赋值 | 只有该类别的项算（HRLHLHPDF90B）：从未赋值的其他项有 `DAT003` |
 | `FUNCTION LENGTH(X)` | X 算被使用 | 只用到长度（HRLHLHPDF70O），与 `LENGTH OF X` 相同：X 的值别处都不使用时为 `DAT001`，仅因该函数不会有 `DAT003` |
 | Micro Focus：`SPECIAL-NAMES` 中 `CURSOR IS` 的项，而程序的每个 `ACCEPT` 都不使用屏幕，如 `ACCEPT X` | 没有提示 | 该项得到值时为 `DAT001`：只有从屏幕输入的 `ACCEPT` 使用它（HRLHLHPDF801） |
-| Micro Focus：从屏幕输入而没有 `UPDATE` 的 `ACCEPT` 的项，如 `ACCEPT X AT 0101` | 别处都不使用它时为 `DAT001` | 没有提示：该语句会显示项中的内容。在它之前有别的语句在 X 没有值时使用 X（如 `ADD 1 TO X`）时，对那条语句为 `DAT002`（[示例](#减少的提示从屏幕输入的-accept)） |
+| Micro Focus：从屏幕输入而没有 `UPDATE`、`SECURE` 和 `NO-ECHO` 的 `ACCEPT` 的项，如 `ACCEPT X AT 0101` | 别处都不使用它时为 `DAT001` | 没有提示：该语句会显示项中的内容。在它之前有别的语句在 X 没有值时使用 X（如 `ADD 1 TO X`）时，对那条语句为 `DAT002`（[示例](#减少的提示从屏幕输入的-accept)） |
 | RM/COBOL：`CALL` 的 `GIVING` 之后的项 | 别处都不使用它时为 `DAT001` | 没有提示：程序得到该项及其值 |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A`，SUB 的程序头中没有 `RETURNING`，并且使用了它的形参 | 部分版本没有提示，其他版本为 `DAT002` | A 在 `CALL` 之前没有值时为 `DAT002` |
 
@@ -265,6 +265,7 @@
 
 - **在输入任何内容之前，字段先显示 "Tokyo"**，`form` 则显示 "Ginza"：默认情况下，字段在 "before any data entry is allowed" 时就已显示（HRLHLHPDF801；Server Express 4.0 SP2 的 uiadcf）。所以，只由从屏幕输入的 `ACCEPT` 显示的值算作已使用；输入之后别处都不使用的项也没有提示。
 - **没有值的项在 `ACCEPT` 处不会多出提示。** 有 `UPDATE` 时仍为 `DAT003`。
+- **使用 `SECURE` 或 `NO-ECHO` 且没有 `UPDATE` 时与以前相同**：只显示空格（HRLHLHPDF50Q），所以写成 `accept city at 0101 with secure` 时，`city` 仍为 `DAT001`。
 - **使用指令 `MS` 且没有 `UPDATE` 时与以前相同**：字段从空格开始（HRLHLHDMSO01U909）。[不是从屏幕输入](#新的提示cursor-is-的项)的 `ACCEPT`（如 `accept city`）也与以前相同。
 - 如果您的 ADISCTRL 关闭了 `ACCEPT` 之前的显示，该值不会显示，但同样没有提示：Cobaltite 不读取这个文件。
 

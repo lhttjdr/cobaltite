@@ -24,7 +24,7 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | all items in G were taken as given a value | only those of the category (HRLHLHPDF90B): `DAT003` for another one which never gets a value |
 | `FUNCTION LENGTH(X)` | X was taken as used | only its length is (HRLHLHPDF70O), as for `LENGTH OF X`: `DAT001` if the value of X is not used elsewhere, and no `DAT003` for the function alone |
 | Micro Focus: the item of `CURSOR IS` in `SPECIAL-NAMES`, if each `ACCEPT` of the program is without the screen, as `ACCEPT X` | nothing | `DAT001` if the item gets a value: only an `ACCEPT` from the screen uses it (HRLHLHPDF801) |
-| Micro Focus: the item of an `ACCEPT` from the screen without `UPDATE`, as `ACCEPT X AT 0101` | `DAT001` if nothing else used it | nothing: the statement shows what is in the item. `DAT002` for another statement before it which uses X without a value, as `ADD 1 TO X` ([example](#fewer-remarks-accept-from-the-screen)) |
+| Micro Focus: the item of an `ACCEPT` from the screen without `UPDATE`, `SECURE` and `NO-ECHO`, as `ACCEPT X AT 0101` | `DAT001` if nothing else used it | nothing: the statement shows what is in the item. `DAT002` for another statement before it which uses X without a value, as `ADD 1 TO X` ([example](#fewer-remarks-accept-from-the-screen)) |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
 | Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 
@@ -265,6 +265,7 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 
 - **The field shows "Tokyo" before anything is typed**, and `form` shows "Ginza": by default the fields are shown "before any data entry is allowed" (HRLHLHPDF801; uiadcf of Server Express 4.0 SP2). So a value which only an `ACCEPT` from the screen shows is used, and there is no remark for an item which is typed and used nowhere else.
 - **An item without a value has no new remark at the `ACCEPT`.** With `UPDATE` it still has `DAT003`.
+- **As before with `SECURE` or `NO-ECHO`** and without `UPDATE`: only spaces are shown (HRLHLHPDF50Q), so `accept city at 0101 with secure` leaves `DAT001` for `city`.
 - **As before with the directive `MS`** and without `UPDATE`: the field starts as spaces (HRLHLHDMSO01U909). And for an `ACCEPT` which is [not from the screen](#new-remarks-the-item-of-cursor-is), as `accept city`.
 - If your ADISCTRL turns the display before an `ACCEPT` off, the value is not shown, and there is no remark all the same: Cobaltite does not read that file.
 

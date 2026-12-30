@@ -933,11 +933,15 @@ impl<'a> Finder<'a> {
 
     /// Whether an ACCEPT without UPDATE shows what is in the item which it names here, before anything is typed. [MF] From the screen
     /// "the display of initial data is a configuration option" (HRLHLHPDF801), by default "Predisplay of all fields before any data
-    /// entry is allowed" (uiadcf of Server Express 4.0 SP2). With MS the field starts as spaces (HRLHLHDMSO01U909).
+    /// entry is allowed" (uiadcf of Server Express 4.0 SP2). With MS the field starts as spaces (HRLHLHDMSO01U909), and with SECURE or
+    /// NO-ECHO "only spaces and the cursor appear" (HRLHLHPDF50Q), unless the item of CONTROL may take that off (HRLHLHPDF509). No
+    /// other option leaves the contents out. The pages are not about a source of another dialect for which the rules stand in.
     fn shows_old_contents(&self, node: &Rc<Tree>) -> bool {
         let settings = &self.model.programs[self.id].settings;
-        let is_micro_focus = settings.rules.run.screens == Some(cobaltite_rules::Screens::MicroFocus);
-        is_micro_focus && !settings.ms && path(node).get(1).is_some_and(|format| format.is_node_named("acceptScreenFormat") && self.is_on_screen(format))
+        let is_micro_focus = settings.rules.run.screens == Some(cobaltite_rules::Screens::MicroFocus) && settings.rules.source_is_of_micro_focus();
+        let is_hidden = |format: &Rc<Tree>| options(format).any(|o| o.is_node_named("securePhrase")) && !options(format).any(|o| o.is_node_named("controlPhrase"));
+        let shows = |format: &Rc<Tree>| format.is_node_named("acceptScreenFormat") && self.is_on_screen(format) && !is_hidden(format);
+        is_micro_focus && !settings.ms && path(node).get(1).is_some_and(shows)
     }
 
     /// The use of an index-name by a statement which names it.
@@ -1009,6 +1013,15 @@ impl<'a> Finder<'a> {
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
         self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
     }
+}
+
+/// The options of an ACCEPT itself, not of a statement in its ON EXCEPTION.
+fn options(format: &Rc<Tree>) -> impl Iterator<Item = Rc<Tree>> {
+    format.children_named("screenEntryPhrase").into_iter().flat_map(|e| e.children())
+}
+
+fn has_option(format: &Rc<Tree>, name: &str, word: &str) -> bool {
+    options(format).any(|o| o.is_node_named(name) && says(&o, word))
 }
 
 /// Whether a use is the read of what an ACCEPT shows before anything is typed (`Finder::shows_old_contents`). It is implicit, but has
@@ -1275,7 +1288,7 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
         ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
         ("acceptStatement", "acceptFromOther") if path.get(2).is_some_and(|n| keywords_before(&path[1], n).contains(" FROM")) => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
-        ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,
+        ("acceptStatement", "acceptScreenFormat") if has_option(&path[1], "updatePhrase", "UPDATE") => ReadWrite,
         ("acceptStatement", "acceptFromWindow") => Any,
         ("acceptStatement", _) => Write,
         ("displayStatement", "identifier") => Read,

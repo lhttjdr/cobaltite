@@ -154,4 +154,5 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
 | `screens` | The items of a screen |
 | `accept-old-contents` | The old contents which ACCEPT shows, for GnuCOBOL |
+| `accept-hidden` | Nothing: the run takes the item of an ACCEPT with SECURE to keep what is not typed over, and shows spaces (HRLHLHPDF50Q) |
 | `signs-in-the-source` | That MOVE makes a wrong sign of its source valid (GnuCOBOL) |

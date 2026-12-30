@@ -743,9 +743,9 @@ fn storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04() {
 /// DFL-921 to 923. The remarks of `check` and `lint` about an item of ACCEPT: from the screen it shows the old contents (HRLHLHPDF801; uiadcf of
 /// Server Express 4.0 SP2), in format 1 and with MS and no UPDATE it does not (HRLHLHDMSO01U909).
 #[test]
-fn old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_uiadcf_hrlhlhdmso01u909() {
+fn old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_hrlhlhpdf50q_hrlhlhdmso01u909() {
     const UNUSED: (&str, &str) = ("[DAT001]", "A is given a value, but it is never used");
-    let of: [(&str, &str, &[(&str, &str)]); 13] = [
+    let of: [(&str, &str, &[(&str, &str)]); 18] = [
         ("", "MOVE 1 TO A. ACCEPT A AT 0101.", &[]),
         ("", "MOVE 1 TO A. ACCEPT A WITH HIGHLIGHT.", &[]),
         ("", "MOVE 1 TO A. ACCEPT A FROM CRT.", &[]),
@@ -756,6 +756,12 @@ fn old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_uiadcf_hrlhlhdmso01u909
         ("", "ADD 1 TO A. ACCEPT A AT 0101.", &[("[DAT002]", "A is used before it is given a value")]),
         ("", "MOVE 1 TO A B. ACCEPT A AT 0101.", &[("[DAT001]", "B is given a value, but it is never used")]),
         ("", "MOVE 1 TO A. ACCEPT A.", &[UNUSED]),
+        ("CONSOLE", "MOVE 1 TO A. ACCEPT A.", &[]),
+        // Only spaces are shown (HRLHLHPDF50Q).
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH SECURE.", &[UNUSED]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH NO-ECHO.", &[UNUSED]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH SECURE UPDATE.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 ON EXCEPTION ACCEPT B AT 0201 WITH SECURE UPDATE END-ACCEPT END-ACCEPT.", &[("[DAT003]", "B is used, but never given a value")]),
         ("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101.", &[UNUSED]),
         ("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101 WITH UPDATE.", &[]),
         ("$SET MS\n$SET NOMS\n", "MOVE 1 TO A. ACCEPT A AT 0101.", &[]),
@@ -764,8 +770,9 @@ fn old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_uiadcf_hrlhlhdmso01u909
     std::fs::create_dir_all(&work).unwrap();
     let file = work.join("t.cbl");
     for (directives, statements, expected) in of {
-        let head = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\nPROCEDURE DIVISION.\n";
-        std::fs::write(&file, format!("{directives}{head}{statements} STOP RUN.\n")).unwrap();
+        let (directives, names) = if directives == "CONSOLE" { ("", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. CONSOLE IS CRT.\n") } else { (directives, "") };
+        let head = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\nPROCEDURE DIVISION.\n";
+        std::fs::write(&file, format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{names}{head}{statements} STOP RUN.\n")).unwrap();
         for command in ["check", "lint"] {
             let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF", "--format", "free"]).arg(&file).output().unwrap();
             let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
@@ -796,8 +803,11 @@ fn accept_from_the_screen_as_the_guide_tells_hrlhlhpdf801_hrlhlhdmso01u909() {
         from.iter().zip(to).fold(programs[0].to_string(), |p, (f, t)| p.replace(f, t))
     };
     let accepts = ["accept city at 0101", "accept field at 0201"];
-    let of: [(String, &[&str]); 5] = [
+    let secure = "accept city at 0101 with secure";
+    assert!(sections.iter().all(|s| s.contains(&format!("`{secure}`"))));
+    let of: [(String, &[&str]); 6] = [
         (programs[0].to_string(), &[]),
+        (changed(&accepts[..1], &[secure]), &[city]),
         // Neither has a value: no remark, also not for the CALL.
         (changed(&["           move \"Tokyo\" to city\n", "           move \"Ginza\" to street\n"], &["", ""]), &[]),
         (changed(&accepts, &["accept city", "accept field"]), &[city, street]),

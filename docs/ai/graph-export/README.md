@@ -555,7 +555,7 @@ How the edges are made:
   - both read the items of the other clauses, as LINE and COLUMN.
 - An ACCEPT from the screen without UPDATE writes its item, and in Micro Focus programs also has a `read` of it with `implicit`: the field
   shows what is there before anything is typed (HRLHLHPDF801; by default, uiadcf of Server Express 4.0 SP2). With UPDATE it is `update`. Not with
-  the directive MS, where the field starts as spaces (HRLHLHDMSO01U909). A setting of ADISCTRL which shows no field first is not read, so
+  the directive MS, where the field starts as spaces (HRLHLHDMSO01U909), nor with SECURE or NO-ECHO, which show only spaces (HRLHLHPDF50Q). A setting of ADISCTRL which shows no field first is not read, so
   the `read` is there too.
 - The item of CRT STATUS is written by an ACCEPT from the screen (HRLHLHPDF205). In Micro Focus programs that is one of a screen, one with
   a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801). The AT of `F1 AT P1`, P1 a pointer, is no position (la9sNSuv1cVrJ577_SFSKA).
@@ -1074,7 +1074,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | --- | --- | --- |
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
-| `ACCEPT X AT 0101` without UPDATE, and each other ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
+| `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
 | `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |

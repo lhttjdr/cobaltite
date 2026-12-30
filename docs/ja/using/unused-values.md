@@ -24,7 +24,7 @@
 | `INITIALIZE G REPLACING NUMERIC DATA BY 5` | G の中のすべての項目が値を受け取るとみなした | その項類の項目だけ（HRLHLHPDF90B）：値を受け取らない他の項目には `DAT003` |
 | `FUNCTION LENGTH(X)` | X は使われたとみなした | `LENGTH OF X` と同じく長さだけを使う（HRLHLHPDF70O）：X の値がほかで使われなければ `DAT001`、この関数だけでは `DAT003` は出ない |
 | Micro Focus：`SPECIAL-NAMES` の `CURSOR IS` の項目で、プログラムのどの `ACCEPT` も `ACCEPT X` のように画面を使わない場合 | 指摘なし | 項目が値を得れば `DAT001`：この項目を使うのは画面からの `ACCEPT` だけ（HRLHLHPDF801） |
-| Micro Focus：画面からの `ACCEPT` で `UPDATE` がないものの項目（`ACCEPT X AT 0101` など） | ほかで使われなければ `DAT001` | 指摘なし：この文は項目の内容を表示する。その前に、値のない X を使う別の文（`ADD 1 TO X` など）があれば、その文に `DAT002`（[例](#減る指摘画面からの-accept)） |
+| Micro Focus：画面からの `ACCEPT` で `UPDATE`、`SECURE`、`NO-ECHO` がないものの項目（`ACCEPT X AT 0101` など） | ほかで使われなければ `DAT001` | 指摘なし：この文は項目の内容を表示する。その前に、値のない X を使う別の文（`ADD 1 TO X` など）があれば、その文に `DAT002`（[例](#減る指摘画面からの-accept)） |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 | Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
 
@@ -265,6 +265,7 @@
 
 - **何かを入力する前に、欄には "Tokyo" が表示されます。**`form` では "Ginza" です。既定では、欄は "before any data entry is allowed" の時点で表示されます（HRLHLHPDF801、Server Express 4.0 SP2 の uiadcf）。そのため、画面からの `ACCEPT` が表示するだけの値も使われたものとします。入力した後ほかで使われない項目にも、指摘はありません。
 - **値のない項目でも、`ACCEPT` に新しい指摘は出ません。**`UPDATE` があれば、これまでどおり `DAT003` です。
+- **`SECURE` か `NO-ECHO` があり `UPDATE` がないときは以前と同じです**：空白だけが表示されます（HRLHLHPDF50Q）。そのため `accept city at 0101 with secure` と書くと、`city` の `DAT001` は残ります。
 - **指令 `MS` があり `UPDATE` がないときは以前と同じです**：欄は空白で始まります（HRLHLHDMSO01U909）。[画面からの入力ではない](#新しい指摘cursor-is-の項目) `ACCEPT`（`accept city` など）も以前と同じです。
 - ADISCTRL で `ACCEPT` の前の表示を止めている場合、値は表示されませんが、やはり指摘はありません。Cobaltite はこのファイルを読みません。
 
