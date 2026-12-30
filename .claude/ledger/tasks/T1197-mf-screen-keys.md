@@ -9,7 +9,7 @@ estimate_h: 3
 depends: []
 claims: []
 branch: t1197-screen-keys
-commits: [b76721fae, 4315c2eb7, 0d633e669, 6a84a586f, afdd02700]
+commits: [b76721fae, 4315c2eb7, 0d633e669, 6a84a586f, afdd02700, 34d5afdc7]
 progress: 80
 batch: 302
 updated: 2026-12-30 16:50
@@ -30,6 +30,7 @@ Slice 1 of studies/T0900.md (A1 to A7), pages and places there. Two tests of tod
 - 2026-12-30 16:50 Code after review 1 handed over: 6a84a586f on 0d633e669. The 11 points are answered; compiled (cargo check of console, interp and cli) and docs tests green here; no test which executes a program has run on it, no machine.
 - 2026-12-30 16:50 One command for all when a machine is up: `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1197-screen-keys 'tools/dev/precheck.sh; cargo test --locked --no-fail-fast -p cobaltite-interp --test screens --test screens_gnucobol --test screens_time_out --test unspecified_screens; cargo test --locked --no-fail-fast -p cobaltite-cli --test screen_cases; COBALTITE_CASES=screens-accept-mf,screens-section-gc cargo test --locked -p cobaltite-cli --test compile -- compiled_programs_do_what_run_does; cargo test --locked -p cobaltite-cli --test three_ways -- selection; until [ -e /run/oracle-ready ]; do sleep 2; done; COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol'`
 - 2026-12-30 16:57 After the correction of the PM: afdd02700. ZZZ.99 with zero: the decimal point is a place while all digits before it are suppressed, for CURSOR, Up and Down (SCR-202, SCR-210); the amount does not change. The collected command above holds for this commit.
+- 2026-12-30 17:09 After review 2 of the code: 34d5afdc7, the three points and the half sentence on ZZZV99. The collected command above holds for it.
 
 ## Time
 - 2026-12-30 14:17 → 2026-12-30 16:01 coder T1197 (with the wait of the usage limit)

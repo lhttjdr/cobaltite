@@ -2,7 +2,7 @@
 id: T1205
 title: "Micro Focus: DISPLAY of SIGN LEADING, of COMP-3 with a sign and of COMP-X"
 short: "Micro Focus：DISPLAY 带符号 COMP-3 等被拒绝"
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2.5
@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 90
 batch: 302
-updated: 2026-12-30 16:05
+updated: 2026-12-30 17:09
 ---
 
 ## Brief
@@ -58,6 +58,7 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 - 2026-12-30 13:45 → 2026-12-30 13:57 internal-designer, review 1 of the design
 - 2026-12-30 14:10 → 2026-12-30 15:20 coder (70 min)
 - 2026-12-30 15:59 → 2026-12-30 16:05 coder, after the break
+- 2026-12-30 16:09 → 2026-12-30 17:09 coder, return of the code (much of it waiting for a local place)
 
 ## Log
 - 2026-12-30 13:40 design finished, not submitted yet (gate.py: the study waits for its review): 5a3ed2a81 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11 (selfcheck/T1205-logs/design-docs.log); no code.
@@ -72,3 +73,8 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
   `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1205-display-signs tools/dev/precheck.sh > ~/.cobaltite/scratch-moved/T1205/precheck.log 2>&1`
   If T0377 is in main by then, merge main first (it merges without a conflict of text, tried with git merge-tree) and do the points of "After T0377" before it.
 - 2026-12-30 16:05 coder, After T0377 (3371a7131 read, not merged): (1) `run::assumed` gets the programs already: put its `unsettled` in there, so `java` tells by use too. (2) can_show, arm `Wrapped`: X or 99 COMP-X of one byte is not `uses_unsettled("run.display-comp-5")`, only more bytes (mzy1742953323607). (3) arm `Zoned`: with `MicroFocusAsStored` an included sign rests on the release notes of 3.0: not told; `mf_page_places_included_sign` is false there. (4) COMP-3 with a sign stays told as display-numbers (MDN-063, 064). (5) design/three-ways.md: its new sentence "`cobaltite java` does not tell it" is wrong again; RAD-070 to 073: java `yes` with a test. (6) options_dump/hashes.tsv and Unspecified.java are written anew.
+- 2026-12-30 17:09 coder, return of the code, points 1 to 7: e915fbdd8, a second commit in the branch t1205-return-1 (on 015a6d457; the worktree is on it). Written, not run in the pool. Here: rules green, docs green, check of semantics and cli without warnings, precheck commit and text ok (selfcheck/T1205-logs/local-return-1.log).
+- 2026-12-30 17:09 coder: the ONE command which is left, in place of the one of 16:05 (whole precheck of both commits, all mdn programs, and the suites which the change meets):
+  `~/.cobaltite/scratch-moved/T1205/after.sh`
+  Exit code 0 only if all is green; whole log in after.log beside it. After it: `git branch -f t1205-display-signs t1205-return-1`.
+- 2026-12-30 17:09 coder, found and left, one task: `COMP (4)`, `BINARY (4)`, `COMP-5 (4)` are not known to other tests of the usage: a text item in a group with `COMP (4)` is refused where one in a group with `COMP` is DISPLAY (build.rs 2310; seen with the build of main); a user function with such a parameter is refused as not yet (user_functions.rs 584); sizes of a call prototype (semantics/prototypes.rs 1253, ir/prototypes.rs 193), types.rs 1853 and calls.rs 1146, 509 tell nothing of them; bitwise operators refuse a level 66 of a COMP-5 item (bitwise.rs, by reading).
