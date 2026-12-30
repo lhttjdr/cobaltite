@@ -70,7 +70,7 @@ pub(crate) struct Addresses {
     used: HashSet<(ProgramId, ItemId)>,
     /// Those of them which are used otherwise than by a statement which sets their address.
     used_but_set: HashSet<(ProgramId, ItemId)>,
-    /// For each program, the storage which a statement gives to another program, a method, a function or a section, by its first item
+    /// For each program, the storage which a statement gives to another program, a method or a section, by its first item
     /// (`cobaltite_semantics::given::reachable`).
     pub given_away: Vec<BTreeSet<ItemId>>,
 }

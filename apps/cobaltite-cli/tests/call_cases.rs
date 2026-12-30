@@ -195,7 +195,7 @@ fn linkage_part_cases() {
 
 /// [IBM, MF] A statement stops for two operands which share storage only if both are there, and an operand which is not there is told only
 /// if the statement comes to it: the rows of design/cases/shared-storage.tsv which name this test (HRLHLHDPF60RU031; Enterprise COBOL 6.4
-/// Language Reference, PDF p. 487).
+/// Language Reference, PDF p. 327, for STRING p. 487).
 #[test]
 fn shared_storage_cases() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/shared-storage.tsv")).unwrap();

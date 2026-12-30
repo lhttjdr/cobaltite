@@ -189,7 +189,7 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
 
 ## 自分の項目がパラメータとして戻る場合
 
-プログラムは、自分の `WORKING-STORAGE SECTION` や `FILE SECTION` の項目を、別の名前で受け取ることがあります。自分自身、または自分を呼ぶプログラムを呼んだときのパラメータとして、または項目を受け取ったプログラムが残したアドレスによってです。そのとき 2 つの名前は 1 つの記憶域なので、両者の間の文でプログラムが止まります。`CALL`、`BY REFERENCE` のパラメータを持つ節の `PERFORM`、`COMMAREA` のある `EXEC CICS LINK` と `XCTL`、Pro\*COBOL の `EXEC SQL WHENEVER … DO CALL`、Micro Focus の `INVOKE` に当てはまります。パラメータが別の項目の場合、引数を `BY CONTENT` または `BY VALUE` で渡した場合、呼び出しごとに新しくなる `LOCAL-STORAGE SECTION` の項目の場合は止まりません。
+プログラムは、自分の `WORKING-STORAGE SECTION` や `FILE SECTION` の項目を、別の名前で受け取ることがあります。自分自身、または自分を呼ぶプログラムを呼んだときのパラメータとして、または項目を受け取ったプログラムが残したアドレスによってです。そのとき 2 つの名前は 1 つの記憶域なので、両者の間の文でプログラムが止まります。`CALL`、`BY REFERENCE` のパラメータを持つ節の `PERFORM`、Pro\*COBOL の `EXEC SQL WHENEVER … DO CALL`、Micro Focus の `INVOKE` に当てはまります。パラメータが別の項目の場合、引数を `BY CONTENT` または `BY VALUE` で渡した場合、呼び出しごとに新しくなる `LOCAL-STORAGE SECTION` の項目の場合は止まりません。`EXEC CICS LINK` や `XCTL` が起動するプログラムは、同じプログラムでも自分の `WORKING-STORAGE SECTION` を持つので、続きます。そのプログラムが `COMMAREA` で返したアドレスだけが、元の項目につながります。
 
 このプログラムは `MOVE` で止まります。
 

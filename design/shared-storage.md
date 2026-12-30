@@ -2,7 +2,7 @@
 
 One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when a statement reads and changes the same storage](../docs/using/overlapping-operands.md).
 
-State: the design is written, the code is not. Slices 1 and 2 were compared with main after batches 297 and 298; the rest of section 2 has the lines of the older tree. What the parts do today is in section 2, and what is wrong today is `defect` in the table.
+State: slices 1a and 1b of section 12 are in the code, the others are not. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
 
 ## 1. Purpose and limits
 
@@ -145,9 +145,8 @@ Each level asks the one below first and can only make `Maybe` narrower.
 - is GLOBAL or EXTERNAL, or of a GLOBAL or EXTERNAL file;
 - has its address taken: `ADDRESS OF` in any statement, also in a command of CICS;
 - is an argument by reference of a CALL, or for Micro Focus of an INVOKE, or stands after RETURNING of one (SHS-001, 068). `OB::M(A)` gives its argument away too, but is not executed yet. An INVOKE of IBM passes `BY VALUE` only (Enterprise COBOL 6.4 Language Reference, "BY VALUE phrase", p. 363);
-- is an argument of a user function which is an item (SHS-069);
 - is an argument of PERFORM for a parameter `BY REFERENCE` of a section (SHS-066);
-- is the COMMAREA of LINK or XCTL (SHS-067). START and RETURN pass a copy.
+- is the COMMAREA of LINK or XCTL. The program started has WORKING-STORAGE of its own, also if it is the same one, so the pair with DFHCOMMAREA is asked and answered no (SHS-067, 132, 136). An address which it gives back in the COMMAREA leads to the item (SHS-133). START and RETURN pass a copy.
 - is a parameter of `EXEC SQL WHENEVER … DO CALL` of Pro\*COBOL, for which the precompiler writes a CALL that passes it by reference (Programmer's Guide 10.2, 8-13; SHS-131). It counts where it is written, whether or not a statement of SQL comes to it. `reachable` takes it from the names themselves, as `walk` passes by embedded statements; remarks and the graph do not have it yet.
 
 No other embedded statement gives storage away: `DO PERFORM` and `GOTO` stay in the program, `EXEC SQL CALL` sends values, and `HANDLE` of CICS has labels or a program, but no item for it.
@@ -214,7 +213,7 @@ Tried on main with every own item taken for given away, MF and IBM. `find_shared
     - a pointer can: `can_overlap_by_pointer(x, y)`, also one which another program set (SHS-110, 111).
   - Each argument stands with its own bytes, also two occurrences of one item (SHS-130), as the parameter of a section cannot reach behind it: a part which would is refused. Whether a byte is shared is asked in the run too: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
   - Nothing is refused by the translation for it.
-- **A user function** is not translated to Java yet: the program is refused, whatever it gives away (SHS-069).
+- **A user function** brings nothing back: it can neither call a program nor take an address, not yet, and is refused before the run (SHS-069). `collect` lists its arguments all the same, for the remarks.
 - **"which can be one storage and are not in areas"** stays an error of the translation. `is_viewed` has to hold for both sides wherever `can_touch` says yes; that is tried and not proved. SHS-066, 068, 103, 106, 107 and 109 to 111 try it and do not reach it: a section, two of them in a row, a section which gets a parameter of the program or a record at an address, a method which calls the program again, a method which gets an item of its object, and an occurrence.
 
 ## 5. LINKAGE items and addresses
@@ -335,7 +334,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
-| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 131 | programs which ran to the end stop with URR061 |
+| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 136 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |

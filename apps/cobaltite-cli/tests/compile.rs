@@ -1034,13 +1034,14 @@ fn storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031() {
     let input = work.join("input.toml");
     fs::write(&input, "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n").unwrap();
     fs::write(work.join("KEPTS.cpy"), "       01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n").unwrap();
-    for (name, given, shows) in [("kept", "KEPT", None), ("other", "OTHER", Some("345678GH\n"))] {
+    for (name, condition, given, shows) in [("kept", "SQLERROR", "KEPT", None), ("other", "SQLERROR", "OTHER", Some("345678GH\n")), ("not-called", "NOTFOUND", "KEPT", Some("ABCDEFGH\n"))] {
+        let on = format!("       EXEC SQL WHENEVER {condition}");
         let whenever = format!("         DO CALL \"AGAIN\" USING {given} END-EXEC");
         let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 FIRST-ONE PIC X(8).", "PROCEDURE DIVISION.",
             "    CALL \"AGAIN\" USING FIRST-ONE", "    STOP RUN.", "END PROGRAM T.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. AGAIN RECURSIVE.", "DATA DIVISION.",
             "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "    COPY KEPTS.", "01 OTHER PIC X(8) VALUE \"12345678\".", "01 DEPTH PIC 9 VALUE 0.",
             "LOCAL-STORAGE SECTION.", "01 L PIC X.", "LINKAGE SECTION.", "01 GIVEN PIC X(8).", "PROCEDURE DIVISION USING GIVEN.", "    ADD 1 TO DEPTH", "    IF DEPTH = 1",
-            "       EXEC SQL WHENEVER SQLERROR", &whenever, "       EXEC SQL COMMIT END-EXEC", "       DISPLAY KEPT", "    ELSE", "       MOVE GIVEN(3:6) TO KEPT(1:6)", "    END-IF", "    GOBACK.", "END PROGRAM AGAIN."];
+            &on, &whenever, "       EXEC SQL COMMIT END-EXEC", "       DISPLAY KEPT", "    ELSE", "       MOVE GIVEN(3:6) TO KEPT(1:6)", "    END-IF", "    GOBACK.", "END PROGRAM AGAIN."];
         let source = work.join(format!("{name}.cbl"));
         fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
         for dialect in ["IBM", "MF"] {
@@ -1060,6 +1061,55 @@ fn storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031() {
                     assert!(expected.is_some() || errors.contains("MOVE with GIVEN and KEPT, which share storage"), "{errors}");
                 }
             }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// [IBM] A program which LINK or XCTL started has WORKING-STORAGE of its own, so its COMMAREA is another item than W, also if it is the same program
+/// (CICS TS 5.3 Application Programming Reference, SC34-7402, p. 391). An address which it gives back is that of the item of the caller, and
+/// the MOVE between both is the point URR061 (Enterprise COBOL 6.4 Language Reference, PDF p. 327).
+#[test]
+fn a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("commarea-given-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[cics]\n").unwrap();
+    let itself = |command: &str| {
+        let start = format!("       EXEC CICS {command} PROGRAM('T')");
+        ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 W PIC X(8) VALUE \"ABCDEFGH\".", "LINKAGE SECTION.", "01 DFHCOMMAREA PIC X(8).",
+            "PROCEDURE DIVISION.", "    IF EIBCALEN = 0", "       MOVE \"12345678\" TO W", &start, "         COMMAREA(W) END-EXEC", "       DISPLAY \"AFTER \" W", "    ELSE",
+            "       MOVE DFHCOMMAREA(3:6) TO W(1:6)", "       DISPLAY \"IN \" W \" \" DFHCOMMAREA", "    END-IF", "    EXEC CICS RETURN END-EXEC."].map(|l| format!("       {l}\n")).concat()
+    };
+    let back = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/probes/shared-storage/back.cbl")).unwrap();
+    let not_yet = "is used in a program which LINK started, while its storage has the COMMAREA of a link level";
+    let all = [
+        ("link", itself("LINK"), None, Some("IN 345678GH 12345678\nAFTER 12345678\n"), Err(not_yet)),
+        ("xctl", itself("XCTL"), None, Some("IN 345678GH 12345678\n"), Ok(())),
+        ("back", back.clone(), None, None, Ok(())),
+        ("back-accepted", back, Some("URR061=unguaranteed"), Some("CDEFGHGH\n"), Ok(())),
+    ];
+    for (name, text, level, shows, compiles) in all {
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, text).unwrap();
+        let mut language = vec!["--dialect", "ibm"];
+        language.extend(level.iter().flat_map(|l| ["--unspecified", l]));
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(&language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(&language).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", executed)] {
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            if let (Err(words), "compiled") = (compiles, way) {
+                assert!(!o.status.success() && errors.contains(words), "{name} {way}: {}", shown(&o));
+                continue;
+            }
+            assert_eq!((o.status.success(), out.as_ref()), (shows.is_some(), shows.unwrap_or_default()), "{name} {way}: {}", shown(&o));
+            assert_eq!(errors.contains("URR061"), name.starts_with("back"), "{name} {way}: {errors}");
         }
     }
     fs::remove_dir_all(&work).unwrap();

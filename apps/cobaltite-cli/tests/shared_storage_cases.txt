@@ -343,7 +343,7 @@ end program M.
 --- out
 SIZE
 [0007]
-=== shs-061-ibm COMPUTE after a division by zero does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-061-ibm COMPUTE after a division by zero does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled stops java yes
 --- not yet (compiled) M is used, but it has no address
 identification division.
@@ -389,7 +389,7 @@ end program M.
 --- out
 --- told
 M is used, but it has no address
-=== shs-061-reached-ibm COMPUTE after a division by zero does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-061-reached-ibm COMPUTE after a division by zero does not come to an item without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -434,7 +434,7 @@ end program M.
 --- out
 SIZE
 [0007]
-=== shs-061-divide-ibm DIVIDE by zero does not come to the REMAINDER (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-061-divide-ibm DIVIDE by zero does not come to the REMAINDER (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -479,7 +479,7 @@ end program M.
 --- out
 --- told
 M is used, but it has no address
-=== shs-061-divide-reached-ibm DIVIDE by zero does not come to the REMAINDER: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-061-divide-reached-ibm DIVIDE by zero does not come to the REMAINDER: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -611,7 +611,7 @@ procedure division using q.
 end program RDG.
 --- out
 END
-=== shs-064-ibm READ INTO at the end does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-064-ibm READ INTO at the end does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -871,7 +871,7 @@ end program SUBY.
 --- out
 SIZE
 [0007]
-=== shs-092-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-092-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -942,7 +942,7 @@ end program SUBY.
 --- out
 --- told
 a subscript of LE is 0, and has to be from 1 to 3
-=== shs-092-reached-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-092-reached-ibm a sender with a subscript 0, after a division by zero, OWN was passed to a CALL: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1004,7 +1004,7 @@ end program M.
 --- out
 SIZE
 [0007]
-=== shs-093-ibm the same, the address of OWN is taken (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-093-ibm the same, the address of OWN is taken (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1057,7 +1057,7 @@ end program M.
 --- out
 --- told
 a subscript of LE is 0, and has to be from 1 to 3
-=== shs-093-reached-ibm the same, the address of OWN is taken: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-093-reached-ibm the same, the address of OWN is taken: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1110,7 +1110,7 @@ end program M.
 --- out
 SIZE
 [0007]
-=== shs-123-ibm a sender which is not there, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-123-ibm a sender which is not there, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1162,7 +1162,7 @@ end program M.
 --- out
 --- told
 a subscript of LE is 0, and has to be from 1 to 3
-=== shs-123-reached-ibm a sender which is not there, and a receiver which an earlier one numbers: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-123-reached-ibm a sender which is not there, and a receiver which an earlier one numbers: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1935,7 +1935,7 @@ end program M.
 --- out
 --- told
 a subscript of TE is 8, and has to be from 1 to 4
-=== shs-117-ibm ADD: a receiver which an earlier one puts out of range is told by the ADD (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-117-ibm ADD: a receiver which an earlier one puts out of range is told by the ADD (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -1974,7 +1974,7 @@ end program M.
 --- out
 --- told
 a subscript of TE is 0, and has to be from 1 to 4
-=== shs-118-ibm MOVE of a part of a table to itself: the operands which are always used tell their place (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-118-ibm MOVE of a part of a table to itself: the operands which are always used tell their place (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2070,7 +2070,7 @@ procedure division.
 end program M.
 --- out
 0203040001
-=== shs-124-ibm the variable of a loop is a subscript of an operand (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-124-ibm the variable of a loop is a subscript of an operand (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2116,7 +2116,7 @@ procedure division.
 end program M.
 --- out
 0101010001
-=== shs-124-index-ibm the same with an index-name (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-124-index-ibm the same with an index-name (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2162,7 +2162,7 @@ procedure division.
 end program M.
 --- out
 0101000001
-=== shs-124-after-ibm the same with AFTER, in both operands (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-124-after-ibm the same with AFTER, in both operands (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2208,7 +2208,7 @@ procedure division.
 end program M.
 --- out
 0102000001
-=== shs-124-late-ibm the same, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-124-late-ibm the same, and a receiver which an earlier one numbers (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2252,7 +2252,7 @@ procedure division.
 end program M.
 --- out
 SIZE
-=== shs-125-ibm two items with a common byte in a record without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-125-ibm two items with a common byte in a record without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled stops java yes
 --- not yet (compiled) L is used, but it has no address
 identification division.
@@ -2295,7 +2295,7 @@ end program M.
 --- out
 --- told
 L is used, but it has no address
-=== shs-125-reached-ibm two items with a common byte in a record without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-125-reached-ibm two items with a common byte in a record without an address: control comes to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -2339,7 +2339,7 @@ end program M.
 --- out
 SIZE
 0007
-=== shs-126-ibm the same record with an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-126-ibm the same record with an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 identification division.
 program-id. M.
@@ -2389,7 +2389,7 @@ end program M.
 --- out
 SIZE
 [0007]
-=== shs-127-ibm a function in a subscript fails, and control does not come to it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-127-ibm a function in a subscript fails, and control does not come to it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled stops java yes
 --- not yet (compiled) is not a valid argument of the function
 identification division.
@@ -2450,7 +2450,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM REC2.
 --- out
 [CDEFGHGH]
-=== shs-002-ibm the same (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-002-ibm the same (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2483,7 +2483,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM REC2.
 --- out
 [CDEFGHGH]
-=== shs-002-right-ibm the same, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-002-right-ibm the same, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2516,7 +2516,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM REC2.
 --- out
 [ABABABAB]
-=== shs-003-ibm an item at the address which a program got as a parameter and gave back, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-003-ibm an item at the address which a program got as a parameter and gave back, to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2574,7 +2574,7 @@ PROCEDURE DIVISION USING P PT.
 END PROGRAM GIVE.
 --- out
 [CDEFGHGH]
-=== shs-004-ibm the same, to the left (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-004-ibm the same, to the left (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2724,7 +2724,7 @@ END PROGRAM LSR.
 --- out
 (CDEFGHGH)
 [ABCDEFGH]
-=== shs-007-ibm an item of LOCAL-STORAGE is another one in each call (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-007-ibm an item of LOCAL-STORAGE is another one in each call (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2796,7 +2796,7 @@ PROCEDURE DIVISION USING R.
 END PROGRAM ORT.
 --- out
 [12345678][5678ghGH]
-=== shs-008-ibm a program gives its own item away, and its parameters are other items (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-008-ibm a program gives its own item away, and its parameters are other items (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2867,7 +2867,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM CON2.
 --- out
 [CDEFGHGH]
-=== shs-009-ibm the parameter is a copy (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-009-ibm the parameter is a copy (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2900,7 +2900,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM CON2.
 --- out
 [CDEFGHGH]
-=== shs-010-ibm the GLOBAL item of its container is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-010-ibm the GLOBAL item of its container is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2947,7 +2947,7 @@ END PROGRAM M.
 --- out
 --- told
 BYTE-MODE-MOVE
-=== shs-011-ibm an EXTERNAL item is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-011-ibm an EXTERNAL item is the parameter too (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3000,7 +3000,7 @@ END PROGRAM EXTS.
 --- out
 --- told
 BYTE-MODE-MOVE
-=== shs-012-ibm two records at one address, without and with a common byte (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-012-ibm two records at one address, without and with a common byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status stops dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3365,7 +3365,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM ARR.
 --- out
 [0012]
-=== shs-091-ibm numbers: MOVE between the item and the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-091-ibm numbers: MOVE between the item and the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3430,7 +3430,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM R.
 --- out
 no
-=== shs-100-ibm INITIALIZE REPLACING BY the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-100-ibm INITIALIZE REPLACING BY the parameter (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3493,7 +3493,7 @@ procedure division using p.
 end program R.
 --- out
 [CDEFGHGH][CDEFGHxx]
-=== shs-101-ibm MOVE to several items, the storage of the parameter among them (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-101-ibm MOVE to several items, the storage of the parameter among them (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 identification division.
 program-id. M.
@@ -3559,7 +3559,7 @@ procedure division using p.
 end program R.
 --- out
 [345678GH][345678xx]
-=== shs-101-other-ibm the same where the parameter is another item (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-101-other-ibm the same where the parameter is another item (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
@@ -3622,7 +3622,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM R.
 --- out
 no
-=== shs-103-packed-ibm COMP-3 (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-103-packed-ibm COMP-3 (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3682,7 +3682,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM R.
 --- out
 0013
-=== shs-103-added-ibm a zoned item which is added to (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-103-added-ibm a zoned item which is added to (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3742,7 +3742,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM R.
 --- out
 no
-=== shs-103-group-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-103-group-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3804,7 +3804,7 @@ END PROGRAM R.
 abcd
 --- told
 URR061
-=== shs-103-table-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-103-table-ibm the same: both start at one byte (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3867,7 +3867,7 @@ PROCEDURE DIVISION USING P.
 END PROGRAM R.
 --- out
 345678gh
-=== shs-104-ibm the item is given to a CALL which is not reached (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-104-ibm the item is given to a CALL which is not reached (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3960,7 +3960,7 @@ END PROGRAM SLX.
 1
 2
 3
-=== shs-105-ibm a list, whose pointer was given to a program (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-105-ibm a list, whose pointer was given to a program (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4179,7 +4179,7 @@ END PROGRAM REC2.
 [CDEFGHGH]
 --- told
 URR061
-=== shs-086-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-086-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4245,7 +4245,7 @@ END PROGRAM GIVE.
 [CDEFGHGH]
 --- told
 URR061
-=== shs-086-address-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-086-address-ibm the point accepted: a warning, and the steps in order (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4358,7 +4358,7 @@ END PROGRAM M.
 [CDEFGHGH]
 --- told
 URR061
-=== shs-087-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-087-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4393,7 +4393,7 @@ END PROGRAM REC2.
 [ABABABAB]
 --- told
 URR061
-=== shs-087-address-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-087-address-ibm the same to the right (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4456,7 +4456,7 @@ procedure division using p.
 end program R.
 --- out
 [CDEFGHGH]
-=== shs-128-ibm the item is given under the name which redefines it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-128-ibm the item is given under the name which redefines it (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 identification division.
 program-id. M.
@@ -4526,7 +4526,7 @@ procedure division using p.
 end program R.
 --- out
 [ABCDFGHH]
-=== shs-129-ibm a longer record of a file is given, and the bytes behind the first one are shared (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+=== shs-129-ibm a longer record of a file is given, and the bytes behind the first one are shared (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
 --- status 0 dialect IBM compiled yes java yes unspecified URR061
 identification division.
 program-id. M.
@@ -4586,3 +4586,266 @@ S1 SECTION (REFERENCE H AS TD).
 ABCDBCDH
 --- told
 URR061
+=== shs-020-gc the same in GnuCOBOL (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(4) VALUE 0.
+PROCEDURE DIVISION.
+    CALL "VAS" USING I I
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. VAS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) VALUE 0.
+LINKAGE SECTION.
+01 K PIC 9(4).
+01 M PIC 9(4).
+PROCEDURE DIVISION USING K M.
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 9
+       ADD 1 TO N
+       ADD 2 TO M
+    END-PERFORM
+    DISPLAY N " " K
+    GOBACK.
+END PROGRAM VAS.
+--- out
+0003 0010
+=== shs-101-behind-mf the same, and one item starts behind the parameter (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 v pic x(8) value "xxxxxxxx".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1 call "R" using w
+    else move p(1:6) to v(1:6) w(3:6)
+    end-if
+    goback.
+end program R.
+--- out
+--- told
+BYTE-MODE-MOVE
+=== shs-105-kept-mf the same list, whose pointer nothing takes (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-105-kept-ibm the same list, whose pointer nothing takes (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N1. 05 V1 PIC 9 VALUE 1. 05 Q1 USAGE POINTER.
+01 N2. 05 V2 PIC 9 VALUE 2. 05 Q2 USAGE POINTER.
+01 N3. 05 V3 PIC 9 VALUE 3. 05 Q3 USAGE POINTER.
+01 P USAGE POINTER.
+01 H USAGE POINTER.
+LINKAGE SECTION.
+01 NODE. 05 V PIC 9. 05 NEXT-P USAGE POINTER.
+PROCEDURE DIVISION.
+    SET Q3 TO NULL
+    SET P TO ADDRESS OF N3
+    SET ADDRESS OF NODE TO ADDRESS OF N2
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N2
+    SET ADDRESS OF NODE TO ADDRESS OF N1
+    SET NEXT-P OF NODE TO P
+    SET P TO ADDRESS OF N1
+    PERFORM UNTIL P = NULL
+       SET ADDRESS OF NODE TO P
+       DISPLAY V
+       SET P TO NEXT-P OF NODE
+    END-PERFORM
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SLX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 PX USAGE POINTER.
+PROCEDURE DIVISION USING PX.
+    GOBACK.
+END PROGRAM SLX.
+--- out
+1
+2
+3
+=== shs-069-mf a function of the user which calls the program again (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 FP PIC X(8).
+01 FR PIC X.
+PROCEDURE DIVISION USING FP RETURNING FR.
+    CALL "AGAIN" USING FP
+    MOVE "Y" TO FR
+    GOBACK.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(8).
+PROCEDURE DIVISION.
+    CALL "AGAIN" USING Z
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AGAIN RECURSIVE.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY. FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE "ABCDEFGH".
+01 R PIC X.
+01 D PIC 9 VALUE 0.
+LOCAL-STORAGE SECTION.
+01 LO PIC X.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO D
+    IF D = 1
+       MOVE FUNCTION F(W) TO R
+       DISPLAY W
+    ELSE
+       MOVE P(3:6) TO W(1:6)
+    END-IF
+    GOBACK.
+END PROGRAM AGAIN.
+--- out
+--- told
+has CALL; do it in the program
+=== shs-134-mf after CANCEL and another CALL the item is given anew (HRLHLHDPF60RU031)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "first".
+procedure division.
+    call "R" using z
+    cancel "R"
+    move "second" to z
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+01 u pic x(8) value "12345678".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+procedure division using p.
+    add 1 to d
+    if d = 1
+      if p = "first" call "R" using u display w else call "R" using w end-if
+    else move p(3:6) to w(1:6)
+    end-if
+    goback.
+end program R.
+--- out
+345678GH
+--- told
+URR061
+=== shs-135-mf the item comes back as a parameter of ENTRY (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no unspecified URR061
+--- not yet not supported in Java yet: ENTRY RE with USING
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z pic x(8) value "--------".
+procedure division.
+    call "R" using z
+    goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 d pic 9 value 0.
+01 w pic x(8) value "ABCDEFGH".
+local-storage section.
+01 lo pic x.
+linkage section.
+01 p pic x(8).
+01 q pic x(8).
+procedure division using p.
+    add 1 to d
+    call "RE" using w
+    display w
+    goback.
+    entry "RE" using q
+    move q(3:6) to w(1:6)
+    goback.
+end program R.
+--- out
+CDEFGHGH
