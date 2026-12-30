@@ -182,7 +182,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
 - **When a number is taken is another question than whether there is such a place.** STRING evaluates subscripts and parts once at the beginning, so that none of its results changes them (Enterprise COBOL 6.4, PDF p. 487). A number is taken then where the STRING could change it (`held.rs`), and one in an item which is not there ends the run (SHS-116). Elsewhere nobody can see when it is taken. Whether the table has that occurrence, or the item that part, is asked where the operand is used (SHS-065, 112, 115, 119).
-- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for STRING and UNSTRING in Java and for COMPUTE in compiled programs, see below).
+- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for COMPUTE in compiled programs, see below).
 
 How it is done:
 
@@ -198,7 +198,7 @@ How it is done:
     - A lambda of Java cannot read a variable which the head of a `for` changes: `read_by_looks` makes a field of each subscript of a pair (SHS-124). A place which is always there (`can_be_nowhere`, `areas_in_place`) has its question as it is.
     - A first operand which is asked later is in local variables; finding them does not end the run (`place_if_there`, SHS-123). If it is not there, the question does not come: the statement uses that operand before it changes a receiver.
     - A pair of a MOVE from a copy (`Allows::Copy`, `Fill`) is asked as it is: a MOVE uses both operands in any case, so it ends with the same words (SHS-118).
-    - **STRING and UNSTRING of Java read each sender and find each receiver before the statement begins**, with a pair or without one. So SHS-058 to 060 and 065 stop in Java after 1a too, by that read and not by the pair. They stay `defect` in the column of Java; reading each operand when the statement comes to it is a rule of its own and not part of the slices here. SHS-061, 064, 092 and 093 run in Java.
+    - **STRING and UNSTRING of Java look for an operand which can be missing when they come to it**, with a pair or without one ([string-subscripts.md](string-subscripts.md#an-operand-which-is-not-there)): SHS-058 to 060, 065, 112, 115, 119 to 121.
   - `checks.rs` of the lowering keeps its line for `Operation::Shares`: it has only the numbers which a place of the pair depends on, which the operation looks at too, and a subscript with undefined bytes has to be told before the pair is asked.
 - **A copy of a MOVE** (`filled`, `sent_at`) whose pair was dropped goes on as for an item which is apart.
 

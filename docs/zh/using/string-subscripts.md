@@ -132,3 +132,38 @@
 - 使用 `IBM`、`ISO:1985` 和 `MF` 时，语句所改变的下标、位置或长度，其数据项的 `PICTURE` 带 `P` 或超过 18 位数字。
 
 **两个参数被当作两个不同的数据项。** 如果 `CALL` 为两者传递了同一个数据项，上述 `GC` 和 `RM` 的拒绝不会发现这一点，结果可能与编译器不同。请为每个参数传递各自的数据项。
+
+## 不存在的操作数
+
+**`STRING` 和 `UNSTRING` 只有执行到某个操作数时，才因它不存在而停止。** 这适用于超出范围的下标、部分引用或出现次数，以及 `LINKAGE SECTION` 中没有地址的数据项。以下操作数是语句执行不到的：
+
+- `STRING` 溢出之后的发送项和分隔符；`POINTER` 不在目标之内时，所有发送项和分隔符；
+- `UNSTRING` 中没有分到文本段的接收项，以及它的 `DELIMITER IN` 和 `COUNT IN`；
+- `POINTER` 不在文本之内时，`UNSTRING` 的分隔符、接收项和 `TALLYING IN` 的数据项。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NO-ROOM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  TEXT-IN PIC X(6) VALUE "abcdef".
+       01  K PIC 9 VALUE 0.
+       01  ALL-PARTS VALUE "pqr".
+           05  PART PIC X OCCURS 3 TIMES.
+       01  R PIC X(3).
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           STRING TEXT-IN PART(K) DELIMITED BY SIZE INTO R
+               ON OVERFLOW DISPLAY "NO ROOM " R
+           END-STRING
+           UNSTRING TEXT-IN DELIMITED BY "," INTO R PART(K)
+           DISPLAY R " " ALL-PARTS
+           STOP RUN.
+```
+
+使用 `IBM`、`ISO:1985`、`MF` 和 `GC` 时，它显示 `NO ROOM abc` 和 `abc pqr`：没有空间放 `PART(K)`，也没有文本段给它。如果 `R` 有七个字符，语句就会执行到 `PART(K)`，运行停止，消息是 `a subscript of PART is 0, and has to be from 1 to 3`。
+
+- **哪些程序受影响：** 用旧版 `cobaltite java` 翻译的这四种方言的程序。它们在这样的语句处停止，消息如上，或者是 `a record is used, but it has no address`。请重新翻译：程序会继续运行，与 `run` 和编译后的程序相同。为此不需要在语句之前写 `IF K > 0` 这样的判断。
+- **函数在开始时计算**：使用 `IBM`、`ISO:1985` 和 `MF` 时，溢出之后的函数也是如此，所以 `STRING TEXT-IN FUNCTION UPPER-CASE(PART(K)) DELIMITED BY SIZE INTO R` 会停止，除非 `POINTER` 不在目标之内。使用 `GC` 时，函数在轮到它时才计算。
+- **使用 `GC` 时尚未做到**的情况：有些字节的内容未知，例如[输入描述](input/README.md)中有 `rest = "unknown"`。这时 `run` 会停止，因为它在语句之前查看所有操作数。
+- **`STRING` 的目标和 `UNSTRING` 的发送项在任何情况下都必须存在**，即使 `POINTER` 不在文本之内。

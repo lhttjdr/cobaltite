@@ -503,8 +503,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 字符串
 
-- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。GnuCOBOL 依次计算它们，因此下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。
-- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。语句只计算一次的下标是它之前的局部变量。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
+- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。GnuCOBOL 依次计算它们，因此下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。可能使运行停止的数据项、分隔符或函数，例如下标在数据项中的，如果语句不一定执行到它（在可能的溢出之后，或带有 `POINTER`），也这样逐项放入，写在 `if (!string.overflows())` 中。
+- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。语句只计算一次的下标是它之前的局部变量。可能使运行停止的接收项写在 `if (pieces.hasNext())` 中；带有 `POINTER` 时，这样的分隔符也是如此。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字（只允许区位十进制数）的 `REPLACING` 和 `CONVERTING` 改变它的数字并保留符号，即使变成零也一样，与 `Number::put_characters` 相同；放入非数字字符时程序结束。Java 的数字没有负零，所以这个数字保留它的字符：它在 `Cobol.Area` 中（`items_with_any_characters`），由 `Cobol.fieldDigits` 和 `Cobol.putDigits` 读取和设置。
 - **PICTURE 中带 `P` 的数字**：`DISPLAY` 显示它的数字，加上 `P` 代表的零或其前面的小数点，与运行库 `moves.rs` 的 `display` 相同（`Cobol.showScaled`）。把带 `P` 的编辑项 `MOVE` 到数字时，取它显示的数，包括 `P` 代表的零（`Cobol.deEdit`，标度为负）。按 Micro Focus 的规则（`run.display-numbers = "micro-focus"`），`DISPLAY` 只显示存储的数字，不加 `P` 代表的零，也没有小数点：其他数字也同样转换为 USAGE DISPLAY（HRLHLHPDF80D），而 `P` 不是该项的字符（HRLHLHPDF40G）；`moves.rs` 的 `display_as` 也是如此。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。

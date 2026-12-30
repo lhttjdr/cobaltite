@@ -237,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **`cobaltite java` で変換したプログラムは、`cobaltite run` と同じ文で、同じ理由で止まります。ただし、[run が止まり Java が続くところ](#where-run-stops-and-java-goes-on)の場合を除きます。** 1 つの文に誤りが 2 つあるときは、どちらも先に来るほうを示します。たとえば `MOVE E(I) TO T` の添字です。添字では言葉も同じで、`a subscript of E is 0, and has to be from 1 to 3` です。ほかでは違うことがあります。`LINAGE` では Java は文字が数ではないと示し、項目も位置も示しません。
 
-**添字や部分参照が正しくない項目に `STRING` や `UNSTRING` が達せず、その項目が最初のプログラムのパラメーターの中にない場合、`run` は続きますが、Java は止まります（未修正）。** たとえば `K` が 0 のとき、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` と、`UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` にコンマがない）の文字の受け取り側 `E(K)` です。メッセージは `a subscript of E is 0, and has to be from 1 to 3` です。文の前に `IF` で `K` を調べてください。
+**存在しない項目に `STRING` や `UNSTRING` が達しない場合、Java は `run` と同じく続きます。** たとえば `K` が 0 のときの、`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` は 3 文字）の `E(K)` です。以前に変換したプログラムはそこで止まりました。変換し直してください（[どの作用対象か、例付き](string-subscripts.md#存在しない作用対象)）。
 
 **`run` とコンパイルしたプログラムでは、メッセージが 1 つ変わります。** `LINAGE` と `FOOTING` の項目にどちらも数が入っていないとき、以前は `FOOTING` の項目を示しましたが、今は `LINAGE` の項目を示します。`OPEN` の前に両方に値を入れてください。
 

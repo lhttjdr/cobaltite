@@ -1,0 +1,2953 @@
+=== calls-1221-mf STRING: E(K) behind an overflow, K is 0 (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string 'abcdef' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+=== calls-1221-ibm STRING: E(K) behind an overflow, K is 0 (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string 'abcdef' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+=== calls-1221-gc STRING: E(K) behind an overflow, K is 0 (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string 'abcdef' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+=== calls-1222-mf UNSTRING: E(K) for which there is no piece, K is 0 (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+display b
+goback.
+--- out
+abcd
+=== calls-1222-ibm UNSTRING: E(K) for which there is no piece, K is 0 (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+display b
+goback.
+--- out
+abcd
+=== calls-1222-gc UNSTRING: E(K) for which there is no piece, K is 0 (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+display b
+goback.
+--- out
+abcd
+=== calls-1720-mf STRING: a sender behind an overflow (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w e(k + 5) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(n:1) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(one:n) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w en(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w o delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+
+goback.
+--- out
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+=== calls-1720-ibm STRING: a sender behind an overflow (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w e(k + 5) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(n:1) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(one:n) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w en(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w o delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+
+goback.
+--- out
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+=== calls-1720-gc STRING: a sender behind an overflow (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w e(k + 5) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(n:1) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(one:n) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w en(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w o delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+
+goback.
+--- out
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+=== calls-1720-national-ibm STRING: a national sender behind an overflow (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic n(3).
+01 nt. 05 ne pic n(2) occurs 3.
+01 z pic 9 value 0.
+procedure division.
+move n'xyz' to a
+string n'abcd' ne(z) delimited by size into a on overflow display 'ov' end-string
+if a = n'abc' display 'eq' else display 'ne' end-if
+goback.
+--- out
+ov
+eq
+=== calls-1720-iso STRING: a sender behind an overflow (X3.23-1985, VI-133)
+--- status 0 dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w e(k + 5) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(n:1) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w b(one:n) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w en(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+ move '---' to a
+string w o delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+
+goback.
+--- out
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+ov
+[abc]
+=== calls-1720-figurative-ibm STRING: figurative constants fill a national target before the sender (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 nt. 05 ne pic n(2) occurs 3.
+01 nb pic n(2) value n'yy'.
+procedure division.
+string space space space ne(k) delimited by size into nb on overflow display 'ov' end-string
+if nb = spaces display 'eq' else display 'ne' end-if
+goback.
+--- out
+ov
+eq
+=== calls-1720-beyond-mf STRING: a part of an item in LINKAGE which is longer than the item fills the target before the sender (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(2).
+procedure division.
+set address of l to address of w
+move 6 to n
+string l(1:n) e(k) delimited by size into a on overflow display 'ov' end-string
+display '[' a ']'
+goback.
+--- out
+ov
+[abc]
+=== calls-1721-mf STRING: a delimiter behind an overflow, without ON OVERFLOW (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w delimited by size w delimited by e(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by e(k + 5) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(n:1) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(one:n) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by en(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by o into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+=== calls-1721-ibm STRING: a delimiter behind an overflow, without ON OVERFLOW (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w delimited by size w delimited by e(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by e(k + 5) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(n:1) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(one:n) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by en(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by o into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+=== calls-1721-gc STRING: a delimiter behind an overflow, without ON OVERFLOW (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move '---' to a
+string w delimited by size w delimited by e(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by e(k + 5) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(n:1) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by b(one:n) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by en(k) into a
+display '[' a ']'
+ move '---' to a
+string w delimited by size w delimited by o into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+[abc]
+=== calls-1722-mf STRING with POINTER 0: a sender, a delimiter, a function (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string e(k + 5) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(n:1) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(one:n) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string en(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string o delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+string w delimited by e(k) into a with pointer ptr
+display '[' a ']'
+string function trim(e(k)) delimited by size into a with pointer ptr
+display '[' a ']'
+display ptr
+goback.
+--- out
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+[---]
+[---]
+00
+=== calls-1722-ibm STRING with POINTER 0: a sender, a delimiter, a function (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string e(k + 5) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(n:1) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(one:n) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string en(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string o delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+string w delimited by e(k) into a with pointer ptr
+display '[' a ']'
+string function trim(e(k)) delimited by size into a with pointer ptr
+display '[' a ']'
+display ptr
+goback.
+--- out
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+[---]
+[---]
+00
+=== calls-1722-gc STRING with POINTER 0: a sender, a delimiter, a function (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string e(k + 5) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(n:1) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string b(one:n) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string en(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+ string o delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+display '[' a ']'
+string w delimited by e(k) into a with pointer ptr
+display '[' a ']'
+string function trim(e(k)) delimited by size into a with pointer ptr
+display '[' a ']'
+display ptr
+goback.
+--- out
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+ov
+[---]
+[---]
+[---]
+00
+=== calls-1722-behind-mf STRING and UNSTRING with a POINTER behind the text (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 9 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by e(k) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][09]
+=== calls-1722-behind-ibm STRING and UNSTRING with a POINTER behind the text (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 9 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by e(k) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][09]
+=== calls-1722-behind-gc STRING and UNSTRING with a POINTER behind the text (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 9 to ptr
+string e(k) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by e(k) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][09]
+=== calls-1722-count-mf STRING and UNSTRING with POINTER 0: a function with a group whose number of occurrences is wrong (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function trim(o) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by function trim(o) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][00]
+=== calls-1722-count-ibm STRING and UNSTRING with POINTER 0: a function with a group whose number of occurrences is wrong (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function trim(o) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by function trim(o) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][00]
+=== calls-1722-count-gc STRING and UNSTRING with POINTER 0: a function with a group whose number of occurrences is wrong (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function trim(o) delimited by size into a with pointer ptr
+ on overflow display 'ov' end-string
+unstring w delimited by function trim(o) into b with pointer ptr
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+ov
+ov
+[---][zz  ][00]
+=== calls-1723-mf UNSTRING: a receiver for which there is no piece (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k + 5)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k) delimiter in e(k) count in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b en(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+
+goback.
+--- out
+all
+abcd
+all
+abcd
+all
+abcd
+all
+abcd
+=== calls-1723-ibm UNSTRING: a receiver for which there is no piece (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k + 5)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k) delimiter in e(k) count in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b en(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+
+goback.
+--- out
+all
+abcd
+all
+abcd
+all
+abcd
+all
+abcd
+=== calls-1723-gc UNSTRING: a receiver for which there is no piece (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k + 5)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k) delimiter in e(k) count in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b en(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+
+goback.
+--- out
+all
+abcd
+all
+abcd
+all
+abcd
+all
+abcd
+=== calls-1723-iso UNSTRING: a receiver for which there is no piece (X3.23-1985, VI-138)
+--- status 0 dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+unstring w delimited by ',' into b e(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k + 5)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b e(k) delimiter in e(k) count in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+unstring w delimited by ',' into b en(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display b
+
+goback.
+--- out
+all
+abcd
+all
+abcd
+all
+abcd
+all
+abcd
+=== calls-1724-mf UNSTRING with POINTER 0: a receiver, a delimiter, a function, TALLYING IN (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+unstring w delimited by ',' into e(k) with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k + 5) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(n:1) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(one:n) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by en(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by o into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a b with pointer ptr
+unstring w delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+[---][zz  ][0000][00]
+=== calls-1724-ibm UNSTRING with POINTER 0: a receiver, a delimiter, a function, TALLYING IN (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+unstring w delimited by ',' into e(k) with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k + 5) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(n:1) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(one:n) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by en(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by o into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a b with pointer ptr
+unstring w delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+[---][zz  ][0000][00]
+=== calls-1724-gc UNSTRING with POINTER 0: a receiver, a delimiter, a function, TALLYING IN (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+unstring w delimited by ',' into e(k) with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by e(k + 5) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(n:1) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by b(one:n) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by en(k) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by o into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a with pointer ptr
+ on overflow display 'ov' end-unstring
+unstring w delimited by function trim(e(k)) into a b with pointer ptr
+unstring w delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+ov
+[---][zz  ][0000][00]
+=== calls-1724-short-mf UNSTRING of a function which gives fewer characters than its argument has, with a POINTER behind them: TALLYING IN (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 4 to ptr
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+[---][0000][04]
+=== calls-1724-short-ibm UNSTRING of a function which gives fewer characters than its argument has, with a POINTER behind them: TALLYING IN (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 4 to ptr
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+[---][0000][04]
+=== calls-1724-short-gc UNSTRING of a function which gives fewer characters than its argument has, with a POINTER behind them: TALLYING IN (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 4 to ptr
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in tc(k)
+ on overflow display 'ov' end-unstring
+display '[' a '][' tcs '][' ptr ']'
+goback.
+--- out
+ov
+[---][0000][04]
+=== calls-1724-full-mf the same with a counter which holds more than its picture (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 full pic 9(4) comp-5. 01 ctr redefines full pic 99 comp-5.
+procedure division.
+move 4 to ptr move 200 to full
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in ctr
+ on overflow display 'ov' end-unstring
+if full = 200 display 'same' else display 'other' end-if
+display '[' a '][' ptr ']'
+goback.
+--- out
+ov
+same
+[---][04]
+=== calls-1724-full-gc the same with a counter which holds more than its picture (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 full pic 9(4) comp-5. 01 ctr redefines full pic 99 comp-5.
+procedure division.
+move 4 to ptr move 200 to full
+unstring function trim(b) delimited by ',' into a with pointer ptr tallying in ctr
+ on overflow display 'ov' end-unstring
+if full = 200 display 'same' else display 'other' end-if
+display '[' a '][' ptr ']'
+goback.
+--- out
+ov
+same
+[---][04]
+=== calls-1725-mf STRING: a function behind an overflow: evaluated at the beginning (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string w function trim(e(k)) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+
+--- told
+a subscript of E is 0
+=== calls-1725-ibm STRING: a function behind an overflow: evaluated at the beginning (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string w function trim(e(k)) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+
+--- told
+a subscript of E is 0
+=== calls-1726-gc STRING: a function behind an overflow: when its turn comes (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string w function trim(e(k)) delimited by size into a
+display '[' a ']'
+string w delimited by size w delimited by function trim(e(k)) into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+[abc]
+=== calls-1727-a-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-a-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-a-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' e(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-b-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'ab' e(1) e(k) delimited by size into b
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-b-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'ab' e(1) e(k) delimited by size into b
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-b-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'ab' e(1) e(k) delimited by size into b
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-c-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' b(n:1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+not within its 4 characters
+=== calls-1727-c-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' b(n:1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+not within its 4 characters
+=== calls-1727-c-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' b(n:1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+not within its 4 characters
+=== calls-1727-d-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' o delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+number of occurrences in O is 9
+=== calls-1727-d-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' o delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+number of occurrences in O is 9
+=== calls-1727-d-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' o delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+number of occurrences in O is 9
+=== calls-1727-e-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' delimited by size w delimited by e(k) into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-e-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' delimited by size w delimited by e(k) into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-e-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' delimited by size w delimited by e(k) into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-f-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string e(k) delimited by size into a with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-f-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string e(k) delimited by size into a with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-f-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string e(k) delimited by size into a with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-k-mf STRING comes to the operand (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' function trim(e(k)) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-k-ibm STRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' function trim(e(k)) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-k-gc STRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+string 'x' function trim(e(k)) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-g-mf UNSTRING comes to the operand (HRLHLHPDFC0B (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by 'c' into b e(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-g-ibm UNSTRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by 'c' into b e(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-g-gc UNSTRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by 'c' into b e(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-h-mf UNSTRING comes to the operand (HRLHLHPDFC0B (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by e(k) into a b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-h-ibm UNSTRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by e(k) into a b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-h-gc UNSTRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by e(k) into a b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-i-mf UNSTRING comes to the operand (HRLHLHPDFC0B (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by ',' into b with pointer ptr tallying in tc(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of TC is 0
+=== calls-1727-i-ibm UNSTRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by ',' into b with pointer ptr tallying in tc(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of TC is 0
+=== calls-1727-i-gc UNSTRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+unstring w delimited by ',' into b with pointer ptr tallying in tc(k)
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of TC is 0
+=== calls-1727-j-mf UNSTRING comes to the operand (HRLHLHPDFC0B (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+move 0 to ptr unstring e(k) delimited by ',' into b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-j-ibm UNSTRING comes to the operand (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+move 0 to ptr unstring e(k) delimited by ',' into b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-j-gc UNSTRING comes to the operand (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+display 'in'
+move 0 to ptr unstring e(k) delimited by ',' into b with pointer ptr
+display '[' a ']'
+
+goback.
+--- out
+in
+--- told
+a subscript of E is 0
+=== calls-1727-l-mf STRING finds its target also with POINTER 0: a part (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into a(n:1) with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+not within its 3 characters
+=== calls-1727-l-ibm STRING finds its target also with POINTER 0: a part (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into a(n:1) with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+not within its 3 characters
+=== calls-1727-l-gc STRING finds its target also with POINTER 0: a part (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into a(n:1) with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+not within its 3 characters
+=== calls-1727-m-mf STRING finds its target also with POINTER 0: an item without an address (HRLHLHPDFC07 (ED 2.1 en))
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division.
+if k = 5 set address of l to address of tcs end-if
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but it has no address
+=== calls-1727-m-ibm STRING finds its target also with POINTER 0: an item without an address (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division.
+if k = 5 set address of l to address of tcs end-if
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but it has no address
+=== calls-1727-m-gc STRING finds its target also with POINTER 0: an item without an address (as run)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+linkage section.
+01 l pic x(4).
+procedure division.
+if k = 5 set address of l to address of tcs end-if
+display 'in'
+move 0 to ptr
+string e(k) delimited by size into l with pointer ptr
+display 'on'
+goback.
+--- out
+in
+--- told
+L is used, but it has no address
+=== calls-1728-mf an item without an address: behind an overflow, no piece, POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+linkage section.
+01 l pic x(4).
+01 lg. 05 l1 pic x(2). 05 l2 pic x(2).
+procedure division.
+if k = 5 set address of l to address of tcs set address of lg to address of tcs end-if
+string w l delimited by size into a
+display '[' a ']'
+string w l2 delimited by size into a
+display '[' a ']'
+string w delimited by size w delimited by l into a
+display '[' a ']'
+unstring w delimited by ',' into b l
+unstring w delimited by ',' into b l2
+move 0 to ptr
+string l delimited by size into a with pointer ptr
+unstring w delimited by l into b with pointer ptr
+display b
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+abcd
+=== calls-1728-ibm an item without an address: behind an overflow, no piece, POINTER 0 (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+linkage section.
+01 l pic x(4).
+01 lg. 05 l1 pic x(2). 05 l2 pic x(2).
+procedure division.
+if k = 5 set address of l to address of tcs set address of lg to address of tcs end-if
+string w l delimited by size into a
+display '[' a ']'
+string w l2 delimited by size into a
+display '[' a ']'
+string w delimited by size w delimited by l into a
+display '[' a ']'
+unstring w delimited by ',' into b l
+unstring w delimited by ',' into b l2
+move 0 to ptr
+string l delimited by size into a with pointer ptr
+unstring w delimited by l into b with pointer ptr
+display b
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+abcd
+=== calls-1728-gc an item without an address: behind an overflow, no piece, POINTER 0 (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+linkage section.
+01 l pic x(4).
+01 lg. 05 l1 pic x(2). 05 l2 pic x(2).
+procedure division.
+if k = 5 set address of l to address of tcs set address of lg to address of tcs end-if
+string w l delimited by size into a
+display '[' a ']'
+string w l2 delimited by size into a
+display '[' a ']'
+string w delimited by size w delimited by l into a
+display '[' a ']'
+unstring w delimited by ',' into b l
+unstring w delimited by ',' into b l2
+move 0 to ptr
+string l delimited by size into a with pointer ptr
+unstring w delimited by l into b with pointer ptr
+display b
+goback.
+--- out
+[abc]
+[abc]
+[abc]
+abcd
+=== calls-1729-mf operands which are there, in a loop which counts the subscript (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 1. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+perform varying k from 1 by 1 until k > 3
+ move spaces to b string 'zz' e(k) e(k) 'y' delimited by size into b
+ on overflow display 'ov' b not on overflow display 'no' end-string
+end-perform
+perform varying k from 1 by 1 until k > 4
+ unstring w delimited by ',' into b e(k)
+end-perform
+perform varying k from 1 by 1 until k > 3
+ move 'zz,yy' to w unstring w delimited by ',' into b e(k)
+end-perform
+display b tb
+goback.
+--- out
+ovzzpq
+ovzzpq
+ovzzpq
+zz  yyyyyy
+=== calls-1729-ibm operands which are there, in a loop which counts the subscript (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 1. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+perform varying k from 1 by 1 until k > 3
+ move spaces to b string 'zz' e(k) e(k) 'y' delimited by size into b
+ on overflow display 'ov' b not on overflow display 'no' end-string
+end-perform
+perform varying k from 1 by 1 until k > 4
+ unstring w delimited by ',' into b e(k)
+end-perform
+perform varying k from 1 by 1 until k > 3
+ move 'zz,yy' to w unstring w delimited by ',' into b e(k)
+end-perform
+display b tb
+goback.
+--- out
+ovzzpq
+ovzzpq
+ovzzpq
+zz  yyyyyy
+=== calls-1729-gc operands which are there, in a loop which counts the subscript (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 1. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+perform varying k from 1 by 1 until k > 3
+ move spaces to b string 'zz' e(k) e(k) 'y' delimited by size into b
+ on overflow display 'ov' b not on overflow display 'no' end-string
+end-perform
+perform varying k from 1 by 1 until k > 4
+ unstring w delimited by ',' into b e(k)
+end-perform
+perform varying k from 1 by 1 until k > 3
+ move 'zz,yy' to w unstring w delimited by ',' into b e(k)
+end-perform
+display b tb
+goback.
+--- out
+ovzzpq
+ovzzpq
+ovzzpq
+zz  yyyyyy
+=== calls-1729-part-mf STRING into a part with a start which only the run knows (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 buf pic x(8) value '--------'.
+procedure division.
+move 2 to n move 1 to k
+string e(k) 'Z' delimited by size into buf(n:4) with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf ' ' ptr
+string w delimited by 'c' e(k) e(k) delimited by size into buf(n:4)
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf
+goback.
+--- out
+no
+-pqZ---- 04
+ov
+-abpq---
+=== calls-1729-part-ibm STRING into a part with a start which only the run knows (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 buf pic x(8) value '--------'.
+procedure division.
+move 2 to n move 1 to k
+string e(k) 'Z' delimited by size into buf(n:4) with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf ' ' ptr
+string w delimited by 'c' e(k) e(k) delimited by size into buf(n:4)
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf
+goback.
+--- out
+no
+-pqZ---- 04
+ov
+-abpq---
+=== calls-1729-part-gc STRING into a part with a start which only the run knows (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 buf pic x(8) value '--------'.
+procedure division.
+move 2 to n move 1 to k
+string e(k) 'Z' delimited by size into buf(n:4) with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf ' ' ptr
+string w delimited by 'c' e(k) e(k) delimited by size into buf(n:4)
+ on overflow display 'ov' not on overflow display 'no' end-string
+display buf
+goback.
+--- out
+no
+-pqZ---- 04
+ov
+-abpq---
+=== calls-1729-group-ibm STRING into a group with a number (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 g. 05 gn pic 9(4). 05 gt pic x(3).
+procedure division.
+move spaces to g move 1 to k
+string '12' '34' e(k) delimited by size into g with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display gn '|' gt '|' ptr
+move spaces to g
+string '12' '34' w e(k) delimited by size into g
+ on overflow display 'ov' not on overflow display 'no' end-string
+display gn '|' gt
+goback.
+--- out
+no
+1234|pq |07
+ov
+1234|abc
+=== calls-1729-group-gc STRING into a group with a number (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 g. 05 gn pic 9(4). 05 gt pic x(3).
+procedure division.
+move spaces to g move 1 to k
+string '12' '34' e(k) delimited by size into g with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display gn '|' gt '|' ptr
+move spaces to g
+string '12' '34' w e(k) delimited by size into g
+ on overflow display 'ov' not on overflow display 'no' end-string
+display gn '|' gt
+goback.
+--- out
+no
+1234|pq |07
+ov
+1234|abc
+=== calls-1729-national-ibm STRING into a national item (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 na pic n(4). 01 nt. 05 ne pic n(2) occurs 3.
+procedure division.
+move n'xyzw' to na move n'pq' to ne(1) move 1 to k
+string n'a' ne(k) delimited by size into na with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+if na = n'apqw' display 'eq' ptr else display 'ne' ptr end-if
+string n'ab' ne(k) ne(k) delimited by size into na
+ on overflow display 'ov' not on overflow display 'no' end-string
+if na = n'abpq' display 'eq' else display 'ne' end-if
+goback.
+--- out
+no
+eq04
+ov
+eq
+=== calls-1729-functions-mf functions and TALLYING IN with a POINTER in the text (HRLHLHPDFC0B (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 1 to k move 'abpqcd' to w
+unstring w delimited by function trim(e(k)) into a b with pointer ptr tallying in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+move 1 to ptr
+string function trim(e(k)) function trim(e(k)) delimited by size into a with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display '[' a '][' ptr ']'
+goback.
+--- out
+all
+[ab ][cd  ][0200][07]
+ov
+[pqp][04]
+=== calls-1729-functions-ibm functions and TALLYING IN with a POINTER in the text (Enterprise COBOL 6.4 Language Reference, p. 468)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 1 to k move 'abpqcd' to w
+unstring w delimited by function trim(e(k)) into a b with pointer ptr tallying in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+move 1 to ptr
+string function trim(e(k)) function trim(e(k)) delimited by size into a with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display '[' a '][' ptr ']'
+goback.
+--- out
+all
+[ab ][cd  ][0200][07]
+ov
+[pqp][04]
+=== calls-1729-functions-gc functions and TALLYING IN with a POINTER in the text (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+procedure division.
+move 1 to k move 'abpqcd' to w
+unstring w delimited by function trim(e(k)) into a b with pointer ptr tallying in tc(k)
+ on overflow display 'ov' not on overflow display 'all' end-unstring
+display '[' a '][' b '][' tcs '][' ptr ']'
+move 1 to ptr
+string function trim(e(k)) function trim(e(k)) delimited by size into a with pointer ptr
+ on overflow display 'ov' not on overflow display 'no' end-string
+display '[' a '][' ptr ']'
+goback.
+--- out
+all
+[ab ][cd  ][0200][07]
+ov
+[pqp][04]
+=== calls-1731-a-mf a function whose argument is wrong, with POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function char(k) delimited by size into a with pointer ptr
+unstring w delimited by function char(k) into b with pointer ptr
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+[---][zz  ][00]
+=== calls-1731-a-ibm a function whose argument is wrong, with POINTER 0 (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function char(k) delimited by size into a with pointer ptr
+unstring w delimited by function char(k) into b with pointer ptr
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+[---][zz  ][00]
+=== calls-1731-a-gc a function whose argument is wrong, with POINTER 0 (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+move 0 to ptr
+string function char(k) delimited by size into a with pointer ptr
+unstring w delimited by function char(k) into b with pointer ptr
+display '[' a '][' b '][' ptr ']'
+goback.
+--- out
+[---][zz  ][00]
+=== calls-1731-b-gc a function whose argument is wrong, behind an overflow (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string w function char(k) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[abc]
+=== calls-1732-mf functions which take any characters, and a number without digits (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string function trim(b) function upper-case(w) delimited by size into a
+display '[' a ']'
+string w function trim(b) delimited by size into a
+display '[' a ']'
+move 'xx' to tn string w en(1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[zzA]
+[abc]
+[abc]
+=== calls-1732-ibm functions which take any characters, and a number without digits (Enterprise COBOL 6.4 Language Reference, p. 460)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string function trim(b) function upper-case(w) delimited by size into a
+display '[' a ']'
+string w function trim(b) delimited by size into a
+display '[' a ']'
+move 'xx' to tn string w en(1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[zzA]
+[abc]
+[abc]
+=== calls-1732-gc functions which take any characters, and a number without digits (as run)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09. 01 one pic 9 value 1.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tn value '111111'. 05 en pic 9(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 o. 05 cnt pic 9 value 9. 05 oc pic x occurs 1 to 4 depending on cnt.
+procedure division.
+string function trim(b) function upper-case(w) delimited by size into a
+display '[' a ']'
+string w function trim(b) delimited by size into a
+display '[' a ']'
+move 'xx' to tn string w en(1) delimited by size into a
+display '[' a ']'
+
+goback.
+--- out
+[zzA]
+[abc]
+[abc]

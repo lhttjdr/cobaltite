@@ -237,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但[run 停止而 Java 继续之处](#where-run-stops-and-java-goes-on)中的情况除外。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
-**数据项的下标或部分引用无效，而 `STRING` 或 `UNSTRING` 执行不到该项，且该项不在首个程序的参数中时，`run` 继续运行，Java 却会停止，尚未改正。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`，以及 `UNSTRING W DELIMITED BY ',' INTO A E(K)`（`W` 中没有逗号）中的字符型接收项 `E(K)`。消息是 `a subscript of E is 0, and has to be from 1 to 3`。请在该语句之前用 `IF` 检查 `K`。
+**`STRING` 或 `UNSTRING` 执行不到某个不存在的数据项时，Java 与 `run` 一样继续运行。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`。以前翻译的程序会在那里停止：请重新翻译（[哪些操作数，附示例](string-subscripts.md#不存在的操作数)）。
 
 **`run` 和编译后的程序中有一条消息改变：** 如果 `LINAGE` 和 `FOOTING` 的数据项都没有数值，消息指出的是 `LINAGE` 的数据项，以前是 `FOOTING` 的。请在 `OPEN` 之前给两者赋值。
 

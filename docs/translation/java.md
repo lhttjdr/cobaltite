@@ -1253,7 +1253,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   pointer can be in the target, `Cobol.Stringing` puts one item there after the other, as the
   interpreter (`string_by_items`); no page tells what is right there. For GnuCOBOL, which
   evaluates them in turn, it is refused where a subscript, a length or an argument of a function is in the target by its name.
-- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. Subscripts which the statement evaluates once are local variables before it. **INSPECT** uses
+  An item, delimiter or function which can end the run, as one with a subscript in an item, is put there in the same way if the
+  statement need not come to it: behind a possible overflow, or with a `POINTER`. It stands in `if (!string.overflows())`.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. Subscripts which the statement evaluates once are local variables before it. A receiver which can end the run stands in `if (pieces.hasNext())`, and with a `POINTER` so do such delimiters. **INSPECT** uses
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does

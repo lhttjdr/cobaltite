@@ -428,7 +428,6 @@ A lambda reads only variables which are never set again. Hence:
 
 ### Not yet
 
-- Java evaluates a subscript of an item in WORKING-STORAGE before `STRING` and `UNSTRING`, also where its turn does not come (CALLS-1221, 1222).
 - The items of `INTO` in EXEC SQL are looked at before the statement, also where no row is found (CALLS-1229).
 - `run` looks for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. It asks within one operation, with the old subscript; from one operation to the next it is right. Java is right there. The guide tells both messages (CALLS-1249). Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369); new memory in them is not looked at.
 

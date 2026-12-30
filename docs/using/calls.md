@@ -230,7 +230,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 **A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for the cases under [Where run stops and Java goes on](#where-run-stops-and-java-goes-on).** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are the same, `a subscript of E is 0, and has to be from 1 to 3`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
-**Java stops where `run` goes on, not yet corrected, at an item with a subscript or part which is not valid and which `STRING` or `UNSTRING` does not come to, if it is not in a parameter of the first program.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters, and for a receiver `E(K)` with characters in `UNSTRING W DELIMITED BY ',' INTO A E(K)`, where `W` has no comma. The message is `a subscript of E is 0, and has to be from 1 to 3`. Test `K` with `IF` before the statement.
+**Where `STRING` or `UNSTRING` does not come to an item which is not there, Java goes on as `run` does.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters. A program translated earlier stopped there: translate it again ([which operands, with an example](string-subscripts.md#an-operand-which-is-not-there)).
 
 **In `run` and compiled programs one message changes:** if the items of `LINAGE` and `FOOTING` both have no number, it names the item of `LINAGE`, where it named that of `FOOTING`. Give both a value before `OPEN`.
 

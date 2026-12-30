@@ -10,6 +10,7 @@ use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
 use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, phrase, place};
+use crate::looks::can_be_nowhere;
 use crate::numbers::{counting_range, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::number_of;
 use crate::statements::Reach;
@@ -162,13 +163,12 @@ impl<'a> Translator<'a> {
 
     /// The value of a POINTER into a text of this size. If it can have a number which is no `int`, or which it could not
     /// be given as one it counts with, also the test whether it is in the text: only then it is set, see `set_pointer`.
-    /// `tested`: the test is needed in any case.
-    fn pointer(&mut self, p: &Place, size: usize, tested: bool) -> Result<(String, Option<String>)> {
+    fn pointer(&mut self, p: &Place, size: usize) -> Result<(String, Option<String>)> {
         let n = self.number(&Expression::Item(p.clone()))?;
         let (number, _, max) = self.type_of(p)?;
         let (_, highest) = counting_range(&number, max);
         // Characters which are no digits stay as they are where the pointer is not set.
-        let tested = tested || p.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
+        let tested = p.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
         if !tested && n.kind == Type::Int && (n.max <= highest || size as u128 + 1 <= highest) {
             return Ok((n.code, None));
         }
@@ -324,7 +324,7 @@ impl<'a> Translator<'a> {
             let code = self.set_text(into, &target, &code);
             self.method.line(code + ";");
         } else {
-            let (position, test) = pointer.as_ref().map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
+            let (position, test) = pointer.as_ref().map_or(Ok(("1".into(), None)), |p| self.pointer(p, room))?;
             if pointer.is_some() && has_phrases {
                 // The pointer does not stay as it is.
                 fits = self.method.names.add("fits");
@@ -347,20 +347,23 @@ impl<'a> Translator<'a> {
         self.branch(&overflows, &fits, failed.as_ref(), succeeded.as_ref())
     }
 
-    /// Whether STRING may not come to an item or a delimiter which needs a parameter that the first program can be called without: after
-    /// an overflow, or with a POINTER which is not in the target.
+    /// Whether STRING may not come to an item or a delimiter which can end the run (`can_fail`): after an overflow, or with a POINTER
+    /// which is not in the target.
     fn takes_in_turn(&self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> bool {
         // How many characters there can be before an item: not known with a function, and of no use if the room is not known.
         let mut before = (into.part.is_none() && into.cut.is_none()).then_some(0);
         for (item, delimiter) in items {
-            let needs = |o: &Operand| !self.areas_in_operand(o).is_empty();
+            // Without a POINTER a function which is evaluated once, at the beginning, is evaluated in any case.
+            let is_sure = |o: &Operand| matches!(o, Operand::Function(_)) && self.ir.rules.evaluates_string_once && pointer.is_none();
+            let needs = |o: &Operand| self.can_fail(o) && !is_sure(o);
             if (needs(item) || delimiter.as_ref().is_some_and(needs)) && (pointer.is_some() || before.is_none_or(|n| n > into.size)) {
                 return true;
             }
             before = match item {
-                Operand::Item(p) => before.map(|n| n + p.size),
+                // [MF] A part of an item in LINKAGE can be longer than the item.
+                Operand::Item(p) if p.part.as_ref().is_none_or(|part| !part.can_leave_item) => before.map(|n| n + p.size),
                 Operand::Text(t) => before.map(|n| n + t.len()),
-                Operand::Figurative(_) => before.map(|n| n + 1),
+                Operand::Figurative(_) => before.map(|n| n + if into.kind.is_wide() { 2 } else { 1 }),
                 _ => None,
             };
         }
@@ -395,13 +398,18 @@ impl<'a> Translator<'a> {
         let in_turn = self.takes_in_turn(items, into, pointer);
         self.target_is_first(items, into, pointer);
         let into = self.held_at(into)?;
+        // The interpreter finds the target in any case; here nothing is put there with a POINTER which is not in it.
+        if in_turn && can_be_nowhere(&into) {
+            let target = self.taken(&Operand::Item(into.clone()), 1)?.full;
+            self.method.line(format!("Cobol.inOrder({target});"));
+        }
         // Functions, and where the items are, before any of them is put there.
         let mut held = Vec::new();
-        // What needs a parameter which can be missing waits: a function up to where the POINTER is known, a place up to its turn.
+        // What can end the run waits: a function which is evaluated once up to where the POINTER is known, all else up to its turn.
         let mut late = Vec::new();
         for (item, delimiter) in items {
             let mut hold = |t: &mut Self, o: &'a Operand| {
-                if !in_turn || t.areas_in_operand(o).is_empty() {
+                if !in_turn || !t.can_fail(o) {
                     return t.held_operand(o);
                 }
                 if matches!(o, Operand::Function(_)) && t.ir.rules.evaluates_string_once {
@@ -414,7 +422,7 @@ impl<'a> Translator<'a> {
             let first = hold(self, item)?;
             held.push((first, delimiter.as_ref().map(|d| hold(self, d)).transpose()?));
         }
-        let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room, false))?;
+        let (position, test) = pointer.map_or(Ok(("1".into(), None)), |p| self.pointer(p, room))?;
         let string = self.method.names.add("string");
         self.method.line(format!("Cobol.Stringing {string} = new Cobol.Stringing({room}, {position});"));
         for (name, function) in late {
@@ -430,11 +438,8 @@ impl<'a> Translator<'a> {
             });
         }
         for (piece, (source, delimited)) in held.into_iter().zip(items) {
-            let needed: Vec<String> = match in_turn {
-                true => std::iter::once(source).chain(delimited).flat_map(|o| self.areas_in_operand(o)).collect(),
-                false => Vec::new(),
-            };
-            if !needed.is_empty() {
+            let waits = in_turn && std::iter::once(source).chain(delimited).any(|o| self.can_fail(o));
+            if waits {
                 self.method.open(&format!("if (!{string}.overflows())"));
                 let waiting = [&piece.0].into_iter().chain(&piece.1).filter_map(|h| if let Held::Operand(o) = h { Some(o.clone()) } else { None });
                 let waiting: Vec<Operand> = waiting.collect();
@@ -467,7 +472,7 @@ impl<'a> Translator<'a> {
             };
             let code = if self.is_wide { self.put_wide(&new, &into)? } else { self.moved_text(Text::known(new, room), &into)? };
             self.method.line(code + ";");
-            if !needed.is_empty() {
+            if waits {
                 self.method.close("");
             }
         }
@@ -574,8 +579,8 @@ impl<'a> Translator<'a> {
         if let Some(f) = into.iter().find(|f| f.to.is_float()) {
             return self.no(format!("UNSTRING into {}, which is in floating point", f.to.name));
         }
-        // One which needs a parameter that can be missing is not used if the position is not in the text.
-        let is_late = pointer.is_some() && delimiters.iter().any(|(d, _)| !self.areas_in_operand(d).is_empty());
+        // One which can end the run is not used if the position is not in the text.
+        let is_late = pointer.is_some() && delimiters.iter().any(|(d, _)| self.can_fail(d));
         self.reach_of_operands([from])?;
         self.reach_of_places(pointer)?;
         if !is_late {
@@ -592,33 +597,15 @@ impl<'a> Translator<'a> {
             true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(name)),
             false => format!("Cobol.split({})", text.full),
         };
-        // [GC] A function as delimiter is evaluated once, though the items are read again.
         let mut texts = Vec::new();
-        let mut searched = String::new();
-        for (d, all) in delimiters {
-            let text = match d {
-                Operand::Function(_) if self.ir.unstring_reads_again && into.len() > 1 => Some(self.held_operand(d)?),
-                _ => None,
-            };
-            let text = if let Some(Held::Text(name)) = text { Some(name) } else { None };
-            let method = if *all { "atAll" } else { "at" };
-            searched += &format!(".{method}({})", text.clone().map_or_else(|| self.taken(d, 1).map(|t| t.full), Ok)?);
-            texts.push(text);
-        }
         if !is_late {
+            let searched;
+            (searched, texts) = self.delimiters(delimiters, into.len())?;
             code += &searched;
         }
         let mut test = None;
-        // A counter which holds more than it can be given stays as it is, too, if the position is not in the text.
-        let is_full = match tally {
-            Some(t) => {
-                let (n, _, max) = self.type_of(t)?;
-                max > counting_range(&n, max).0
-            }
-            None => false,
-        };
         if let Some(p) = pointer {
-            let (position, inside) = self.pointer(p, text.size, is_full)?;
+            let (position, inside) = self.pointer(p, text.size)?;
             code += &format!(".from({position})");
             test = inside;
         }
@@ -628,6 +615,8 @@ impl<'a> Translator<'a> {
         if is_late {
             self.method.open(&format!("if ({pieces}.hasNext())"));
             self.reach_of_operands(delimiters.iter().map(|(d, _)| d))?;
+            let searched;
+            (searched, texts) = self.delimiters(delimiters, into.len())?;
             self.method.line(format!("{pieces}{searched};"));
         }
         // [GC] The sender and the delimiters are read again for each item: only the one before it can have changed them since. It has no
@@ -676,14 +665,17 @@ impl<'a> Translator<'a> {
             self.set_pointer(format!("{pieces}.position()"), text.size, p, test.as_deref())?;
         }
         if let Some(t) = tally {
-            let line = self.counted_on(&format!("{pieces}.count()"), into.len(), t)?;
-            let test = test.filter(|_| is_full);
-            if let Some(test) = &test {
-                self.method.open(&format!("if ({test})"));
+            // It stays as it is if the position is not in the text: then one which can end the run is not looked for, and one which holds
+            // more than it can be given is no error. The first item gets a piece in any other case.
+            let (n, _, max) = self.type_of(t)?;
+            let may_stay = pointer.is_some() && (self.place_can_fail(t) || max > counting_range(&n, max).0);
+            if may_stay {
+                self.method.open(&format!("if ({pieces}.count() > 0)"));
             }
             self.reach_of_places([t])?;
+            let line = self.counted_on(&format!("{pieces}.count()"), into.len(), t)?;
             self.method.line(line);
-            if test.is_some() {
+            if may_stay {
                 self.method.close("");
             }
         }
@@ -694,6 +686,23 @@ impl<'a> Translator<'a> {
         }
         let all = format!("{pieces}.isAtEnd()");
         self.branch(&format!("!{all}"), &all, failed.as_ref(), succeeded.as_ref())
+    }
+
+    /// The delimiters of UNSTRING, as calls of `Cobol.Pieces`, and the variables with those which are functions, if `items`, the number of
+    /// its items, needs them: [GC] a function is evaluated once, though the items are read again.
+    fn delimiters(&mut self, delimiters: &'a [(Operand, bool)], items: usize) -> Result<(String, Vec<Option<String>>)> {
+        let (mut code, mut texts) = (String::new(), Vec::new());
+        for (d, all) in delimiters {
+            let text = match d {
+                Operand::Function(_) if self.ir.unstring_reads_again && items > 1 => Some(self.held_operand(d)?),
+                _ => None,
+            };
+            let text = if let Some(Held::Text(name)) = text { Some(name) } else { None };
+            let method = if *all { "atAll" } else { "at" };
+            code += &format!(".{method}({})", text.clone().map_or_else(|| self.taken(d, 1).map(|t| t.full), Ok)?);
+            texts.push(text);
+        }
+        Ok((code, texts))
     }
 
     /// One of the items of UNSTRING, which stays as it is if there are no more
@@ -710,8 +719,8 @@ impl<'a> Translator<'a> {
         };
         let to = &f.to;
         // [MF] One which gets nothing keeps the mark of a RELATIVE KEY in doubt (UFI037), so it is not put there again.
-        // And one which needs a parameter that can be missing is not looked for then.
-        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to) || !self.areas_in_place(to).is_empty();
+        // And one which can end the run is not looked for then.
+        let may_stay = cobaltite_ir::undefined::is_number(self.ir, to) || self.place_can_fail(to);
         if is_plain(to) && !may_stay && !self.is_group(to) && !has_no_delimiters && f.delimiter.is_none() && f.count.is_none() {
             let target = self.path(to)?;
             let code = format!("Cobol.left({pieces}.next({target}), {})", to.size);

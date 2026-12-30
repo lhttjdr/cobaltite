@@ -1,6 +1,5 @@
 === shs-058-mf STRING does not come to an item without an address (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -24,8 +23,7 @@ end program M.
 OVER
 [ABCD]
 === shs-058-ibm STRING does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -97,8 +95,7 @@ end program M.
 --- told
 L is used, but it has no address
 === shs-059-mf the same, OWN was passed to a CALL (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -131,8 +128,7 @@ end program SUBX.
 OVER
 [ABCD]
 === shs-059-ibm the same, OWN was passed to a CALL (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -231,8 +227,7 @@ end program SUBX.
 --- told
 L is used, but it has no address
 === shs-060-mf UNSTRING with one piece does not come to an item without an address (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -253,8 +248,7 @@ end program M.
 --- out
 [    ]
 === shs-060-ibm UNSTRING with one piece does not come to an item without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) a record is used, but it has no address
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -649,8 +643,7 @@ end program RDG.
 --- out
 END
 === shs-065-mf STRING does not come to an item whose subscript is out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a subscript of TE is 0, and has to be from 1 to 4
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -673,8 +666,7 @@ end program M.
 OVER
 [ABCD]
 === shs-065-ibm STRING does not come to an item whose subscript is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) a subscript of TE is 0, and has to be from 1 to 4
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -743,8 +735,7 @@ end program M.
 --- told
 a subscript of TE is 0, and has to be from 1 to 4
 === shs-112-mf the same with a part which is out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) T(6:1) is not
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -767,8 +758,7 @@ end program M.
 OVER
 [ABCD]
 === shs-112-ibm the same with a part which is out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) T(6:1) is not
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1189,8 +1179,8 @@ end program M.
 --- told
 a subscript of LE is 0, and has to be from 1 to 3
 === shs-113-mf a parameter which the program was called without (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) Q is used, but the program was called without it
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
 identification division.
 program-id. M.
 data division.
@@ -1221,8 +1211,8 @@ end program S.
 OVER
 [ABCD]
 === shs-113-ibm a parameter which the program was called without (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) Q is used, but the program was called without it
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL of S with 1 of the 2 items which it uses
 identification division.
 program-id. M.
 data division.
@@ -1317,8 +1307,8 @@ end program S.
 --- told
 Q is used, but the program was called without it
 === shs-114-mf a parameter which is longer than its argument (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) Q goes up to byte 8, but the program was called with something of 4 bytes
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
 identification division.
 program-id. M.
 data division.
@@ -1349,8 +1339,8 @@ end program S.
 OVER
 [ABCD]
 === shs-114-ibm a parameter which is longer than its argument (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) Q goes up to byte 8, but the program was called with something of 4 bytes
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL with W, which is shorter than Q
 identification division.
 program-id. M.
 data division.
@@ -1445,8 +1435,7 @@ end program S.
 --- told
 Q goes up to byte 8, but the program was called with something of 4 bytes
 === shs-115-mf a group whose OCCURS DEPENDING ON has a number out of range (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) the number of occurrences in Q is 9
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1479,8 +1468,7 @@ end program S.
 OVER
 [ABCD]
 === shs-115-ibm a group whose OCCURS DEPENDING ON has a number out of range (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) the number of occurrences in Q is 9
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1643,8 +1631,7 @@ end program S.
 --- told
 K is used, but the program was called without it
 === shs-120-mf an item at an address which has fewer bytes than it (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a record is used up to byte 99
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1669,8 +1656,7 @@ end program M.
 OVER
 [ABCD]
 === shs-120-ibm an item at an address which has fewer bytes than it (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) a record is used up to byte 99
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1745,8 +1731,7 @@ end program M.
 --- told
 up to byte 99
 === shs-121-mf NOBOUND: a subscript which leads out of the record (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) a subscript of TE is 9
+--- status 0 dialect MF compiled yes java yes
 $set nobound
 identification division.
 program-id. M.
@@ -1996,8 +1981,7 @@ end program M.
 --- told
 a subscript of TE is 0, and has to be from 1 to 4
 === shs-119-mf an operand whose subscript has a number of other storage which is no number (HRLHLHDPF60RU031)
---- status 0 dialect MF compiled yes java stops
---- not yet (java) is not a number
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2022,8 +2006,7 @@ end program M.
 OVER
 [ABCD]
 === shs-119-ibm an operand whose subscript has a number of other storage which is no number (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
---- status 0 dialect IBM compiled yes java stops
---- not yet (java) is not a number
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.

@@ -130,3 +130,38 @@ Only the translation to Java refuses these; `run` and compiled programs execute 
 - With `IBM`, `ISO:1985` and `MF`, a subscript, a position or a length which the statement changes, if its item has `P` in its `PICTURE` or more than 18 digits.
 
 **Two parameters are taken for two items.** If a `CALL` gives the same item for both, the refusals above for `GC` and `RM` do not see it, and the result can differ from that of the compiler. Give each parameter an item of its own.
+
+## An operand which is not there
+
+**`STRING` and `UNSTRING` stop for an operand which is not there only when they come to it.** This holds for a subscript, a part or a number of occurrences which is out of range, and for an item of the `LINKAGE SECTION` without an address. The statement does not come to:
+
+- a sender or delimiter of `STRING` behind the overflow, and each one if the `POINTER` is not in the target;
+- a receiver of `UNSTRING` for which there is no piece, with its `DELIMITER IN` and `COUNT IN`;
+- the delimiters, the receivers and the item of `TALLYING IN` of `UNSTRING`, if the `POINTER` is not in the text.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NO-ROOM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  TEXT-IN PIC X(6) VALUE "abcdef".
+       01  K PIC 9 VALUE 0.
+       01  ALL-PARTS VALUE "pqr".
+           05  PART PIC X OCCURS 3 TIMES.
+       01  R PIC X(3).
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           STRING TEXT-IN PART(K) DELIMITED BY SIZE INTO R
+               ON OVERFLOW DISPLAY "NO ROOM " R
+           END-STRING
+           UNSTRING TEXT-IN DELIMITED BY "," INTO R PART(K)
+           DISPLAY R " " ALL-PARTS
+           STOP RUN.
+```
+
+It shows `NO ROOM abc` and `abc pqr` with `IBM`, `ISO:1985`, `MF` and `GC`: there is no room for `PART(K)`, and no piece for it. If `R` has seven characters, the statement comes to `PART(K)`, and the run stops with `a subscript of PART is 0, and has to be from 1 to 3`.
+
+- **Who is affected:** programs of these four dialects translated with an earlier `cobaltite java`. They stopped at such a statement, with the message above or with `a record is used, but it has no address`. Translate them again: they go on, as with `run` and as compiled programs do. A test such as `IF K > 0` before the statement is not needed for this.
+- **A function is evaluated at the beginning** with `IBM`, `ISO:1985` and `MF`, also behind an overflow: `STRING TEXT-IN FUNCTION UPPER-CASE(PART(K)) DELIMITED BY SIZE INTO R` stops, unless a `POINTER` is not in the target. With `GC` it is evaluated when its turn comes.
+- **Not yet with `GC`** where some bytes are not known, as with `rest = "unknown"` in the [description of the input](input/README.md): `run` stops, as it looks at all operands before the statement.
+- **The target of `STRING` and the sender of `UNSTRING` have to be there in any case**, also if the `POINTER` is not in the text.
