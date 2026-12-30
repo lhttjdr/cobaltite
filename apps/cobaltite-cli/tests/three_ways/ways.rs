@@ -370,7 +370,12 @@ impl Kit {
         let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
         let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
         let upper = case.sources[0].to_uppercase();
-        let (before_first, after) = upper.split_once("PROGRAM-ID").unwrap_or_default();
+        let (before_first, mut after) = upper.split_once("PROGRAM-ID").unwrap_or_default();
+        // A call prototype, `PROGRAM-ID. "f" IS EXTERNAL.`, is no program and has no class (HRLHLHDPF602, PGA-112).
+        let is_prototype = |entry: &str| entry.trim_start_matches(['.', ' ']).split(['.', '\n']).next().unwrap_or_default().split_whitespace().any(|w| w == "EXTERNAL");
+        while let Some((_, next)) = is_prototype(after).then(|| after.split_once("PROGRAM-ID")).flatten() {
+            after = next;
+        }
         let after = after.trim_start_matches(['.', ' ', '\n', '\'', '"']);
         // A first program without PROGRAM-ID, which ends before the first one, has the name of its file (HRLHLHPDFX01).
         let id = if before_first.contains("END PROGRAM") {

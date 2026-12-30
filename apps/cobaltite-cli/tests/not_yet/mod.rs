@@ -1,9 +1,10 @@
 //! `no` in the cases of a table (`refused` in those of `arithmetic_cases.txt` and `strings_cases.txt`): that way refuses, as not yet
 //! done, what the row has. The case has the words of its refusal in a line of its own, `--- not yet <words>`, or
 //! `--- not yet (java) <words>` where the ways refuse it with different ones. Refused is a program with these words in the message,
-//! the status 1 and nothing shown: a crash, or a refusal for another reason, fails the test. `java stops` in `directive_cases.txt` is a
-//! program whose run stops there, with the status 3 and these words.
+//! the status 1 and nothing shown: a crash, or a refusal for another reason, fails the test. `stops` is a program whose run stops that way,
+//! with the status 3 and these words, and what it shows before that is the beginning of `--- out`.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::process::Output;
@@ -25,12 +26,16 @@ struct Words {
     words: String,
 }
 
-pub struct NotYet(Vec<Words>);
+pub struct NotYet {
+    words: Vec<Words>,
+    /// What is behind `--- out` in each case which has such words.
+    out: BTreeMap<String, String>,
+}
 
 impl NotYet {
     /// Those of the cases of `tests/<file>` for each file. A line for a way which refuses nothing is one that was left.
     pub fn of(files: &[&str]) -> NotYet {
-        let mut all = Vec::new();
+        let (mut all, mut out) = (Vec::new(), BTreeMap::new());
         for text in files.iter().map(|f| text(f)) {
             for case in text.split("=== ").skip(1) {
                 let mut lines = case.lines();
@@ -46,11 +51,12 @@ impl NotYet {
                     let is_used = way.as_ref().map_or_else(|| ["run", "compiled", "java"].iter().any(|w| refuses(w)), |w| refuses(w));
                     assert!(is_used, "{id}: no way refuses it with \"{words}\"");
                     assert!(words.split_whitespace().count() > 1, "{id}: words which only this refusal has");
+                    out.entry(id.to_string()).or_insert_with(|| out_of(case));
                     all.push(Words { id: id.to_string(), way, words: words.to_string() });
                 }
             }
         }
-        NotYet(all)
+        NotYet { words: all, out }
     }
 
     /// Why this is not the refusal which the case has for the way, `None` if it is.
@@ -58,14 +64,17 @@ impl NotYet {
         self.ends_otherwise(id, way, o, o.status.code() == Some(1) && o.stdout.is_empty())
     }
 
-    /// The same for a program which is translated, and whose run stops, not yet.
+    /// The same for a program which is translated or compiled, and whose run stops, not yet: what it shows before that has to be right.
     #[allow(dead_code, reason = "Not every table has such cases.")]
     pub fn stops_otherwise(&self, id: &str, way: &str, o: &Output) -> Option<String> {
-        self.ends_otherwise(id, way, o, o.status.code() == Some(3))
+        self.ends_otherwise(id, way, o, o.status.code() == Some(3)).or_else(|| {
+            let shown = String::from_utf8_lossy(&o.stdout);
+            (!is_beginning(&shown, &self.out[id])).then(|| format!("{way} stops as in the case, and shows something else before that:\n{shown}"))
+        })
     }
 
     fn ends_otherwise(&self, id: &str, way: &str, o: &Output, is_its_end: bool) -> Option<String> {
-        let of_case = || self.0.iter().filter(|w| w.id == id);
+        let of_case = || self.words.iter().filter(|w| w.id == id);
         let words = of_case().find(|w| w.way.as_deref() == Some(way)).or_else(|| of_case().find(|w| w.way.is_none()));
         let told = String::from_utf8_lossy(&o.stderr);
         let why = match words {
@@ -77,4 +86,30 @@ impl NotYet {
         let shown = format!("{}{told}", String::from_utf8_lossy(&o.stdout));
         Some(format!("{way} is not yet done in the case, and {why}: {:?}\n{}", o.status.code(), shown.lines().take(30).collect::<Vec<_>>().join("\n")))
     }
+}
+
+/// The lines behind `--- out` of a case.
+fn out_of(case: &str) -> String {
+    let lines = case.lines().skip_while(|l| *l != "--- out").skip(1).take_while(|l| !l.starts_with("--- "));
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// Whether these are the first lines of the output of a case, all of them or none included.
+fn is_beginning(shown: &str, out: &str) -> bool {
+    let shown = shown.replace("\r\n", "\n");
+    let shown = shown.trim_end_matches('\n');
+    shown.is_empty() || out.strip_prefix(shown).is_some_and(|rest| rest.is_empty() || rest.starts_with('\n'))
+}
+
+#[test]
+fn what_is_shown_before_a_stop_is_the_beginning_of_the_output() {
+    let out = out_of("x-1 y (P)\n--- status 0 java stops\ndisplay 1\n--- out\n1\nP\n2\nX\n--- told\nz\n");
+    assert_eq!(out, "1\nP\n2\nX");
+    for shown in ["", "1\n", "1\r\nP\r\n2\r\n", "1\nP\n2\nX\n"] {
+        assert!(is_beginning(shown, &out), "{shown}");
+    }
+    for shown in ["9\n", "1\nQ\n", "P\n", "1\nP\n2\nX\nY\n", "\n1\n"] {
+        assert!(!is_beginning(shown, &out), "{shown}");
+    }
+    assert!(!is_beginning("1\n", "12"), "a part of a line");
 }
