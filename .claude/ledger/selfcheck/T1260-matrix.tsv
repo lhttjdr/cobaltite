@@ -1,0 +1,309 @@
+form	parameters	indicator	who executes	today	answer
+EXECUTE USING	IN	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-040, PCN-045
+EXECUTE USING	IN	with	interpreter beside a database	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	IN	with	database, run and compiled	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	IN	with	database, Java	dropped (read)	PCN-026
+EXECUTE USING	IN	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+EXECUTE USING	IN	with	answers, Java	sets refused (tried)	PCN-018
+EXECUTE USING	IN	with	mock with connect	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	IN	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-040, PCN-045
+EXECUTE USING	IN	without	interpreter beside a database	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	IN	without	database, run and compiled	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	IN	without	database, Java	dropped (read)	PCN-026
+EXECUTE USING	IN	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+EXECUTE USING	IN	without	answers, Java	sets refused (tried)	PCN-018
+EXECUTE USING	IN	without	mock with connect	dropped (read)	PCN-046, PCN-055
+EXECUTE USING	OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001
+EXECUTE USING	OUT	with	interpreter beside a database	dropped (read)	PCN-002
+EXECUTE USING	OUT	with	database, run and compiled	dropped (read)	PCN-002
+EXECUTE USING	OUT	with	database, Java	dropped (read)	PCN-002
+EXECUTE USING	OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003
+EXECUTE USING	OUT	with	answers, Java	sets refused (tried)	PCN-003
+EXECUTE USING	OUT	with	mock with connect	dropped (read)	PCN-020
+EXECUTE USING	OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001
+EXECUTE USING	OUT	without	interpreter beside a database	dropped (read)	PCN-002
+EXECUTE USING	OUT	without	database, run and compiled	dropped (read)	PCN-002
+EXECUTE USING	OUT	without	database, Java	dropped (read)	PCN-002
+EXECUTE USING	OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003
+EXECUTE USING	OUT	without	answers, Java	sets refused (tried)	PCN-003
+EXECUTE USING	OUT	without	mock with connect	dropped (read)	PCN-020
+EXECUTE USING	IN OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-004
+EXECUTE USING	IN OUT	with	interpreter beside a database	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	with	database, run and compiled	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	with	database, Java	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-004
+EXECUTE USING	IN OUT	with	answers, Java	sets refused (tried)	PCN-003, PCN-004
+EXECUTE USING	IN OUT	with	mock with connect	dropped (read)	PCN-020, PCN-004
+EXECUTE USING	IN OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-004
+EXECUTE USING	IN OUT	without	interpreter beside a database	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	without	database, run and compiled	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	without	database, Java	dropped (read)	PCN-002, PCN-004
+EXECUTE USING	IN OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-004
+EXECUTE USING	IN OUT	without	answers, Java	sets refused (tried)	PCN-003, PCN-004
+EXECUTE USING	IN OUT	without	mock with connect	dropped (read)	PCN-020, PCN-004
+EXECUTE USING	OUT, NULL	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-005
+EXECUTE USING	OUT, NULL	with	interpreter beside a database	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	with	database, run and compiled	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	with	database, Java	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-005
+EXECUTE USING	OUT, NULL	with	answers, Java	sets refused (tried)	PCN-003, PCN-005
+EXECUTE USING	OUT, NULL	with	mock with connect	dropped (read)	PCN-020, PCN-005
+EXECUTE USING	OUT, NULL	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-005
+EXECUTE USING	OUT, NULL	without	interpreter beside a database	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	without	database, run and compiled	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	without	database, Java	dropped (read)	PCN-002, PCN-005
+EXECUTE USING	OUT, NULL	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-005
+EXECUTE USING	OUT, NULL	without	answers, Java	sets refused (tried)	PCN-003, PCN-005
+EXECUTE USING	OUT, NULL	without	mock with connect	dropped (read)	PCN-020, PCN-005
+EXECUTE USING	OUT, number	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-006
+EXECUTE USING	OUT, number	with	interpreter beside a database	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	with	database, run and compiled	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	with	database, Java	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-006
+EXECUTE USING	OUT, number	with	answers, Java	sets refused (tried)	PCN-003, PCN-006
+EXECUTE USING	OUT, number	with	mock with connect	dropped (read)	PCN-020, PCN-006
+EXECUTE USING	OUT, number	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-006
+EXECUTE USING	OUT, number	without	interpreter beside a database	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	without	database, run and compiled	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	without	database, Java	dropped (read)	PCN-002, PCN-006
+EXECUTE USING	OUT, number	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-006
+EXECUTE USING	OUT, number	without	answers, Java	sets refused (tried)	PCN-003, PCN-006
+EXECUTE USING	OUT, number	without	mock with connect	dropped (read)	PCN-020, PCN-006
+EXECUTE USING	one item twice	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-012
+EXECUTE USING	one item twice	with	interpreter beside a database	dropped (read)	PCN-012
+EXECUTE USING	one item twice	with	database, run and compiled	dropped (read)	PCN-012
+EXECUTE USING	one item twice	with	database, Java	dropped (read)	PCN-012
+EXECUTE USING	one item twice	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-012
+EXECUTE USING	one item twice	with	answers, Java	sets refused (tried)	PCN-012
+EXECUTE USING	one item twice	with	mock with connect	dropped (read)	PCN-012
+EXECUTE USING	one item twice	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-012
+EXECUTE USING	one item twice	without	interpreter beside a database	dropped (read)	PCN-012
+EXECUTE USING	one item twice	without	database, run and compiled	dropped (read)	PCN-012
+EXECUTE USING	one item twice	without	database, Java	dropped (read)	PCN-012
+EXECUTE USING	one item twice	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-012
+EXECUTE USING	one item twice	without	answers, Java	sets refused (tried)	PCN-012
+EXECUTE USING	one item twice	without	mock with connect	dropped (read)	PCN-012
+OPEN USING	IN	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-040, PCN-045
+OPEN USING	IN	with	interpreter beside a database	dropped (read)	PCN-046, PCN-055
+OPEN USING	IN	with	database, run and compiled	dropped (read)	PCN-046, PCN-055
+OPEN USING	IN	with	database, Java	dropped (read)	PCN-026
+OPEN USING	IN	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+OPEN USING	IN	with	answers, Java	sets refused (tried)	PCN-018
+OPEN USING	IN	with	mock with connect	dropped (read)	PCN-046, PCN-055
+OPEN USING	IN	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-040, PCN-045
+OPEN USING	IN	without	interpreter beside a database	dropped (read)	PCN-046, PCN-055
+OPEN USING	IN	without	database, run and compiled	dropped (read)	PCN-046, PCN-055
+OPEN USING	IN	without	database, Java	dropped (read)	PCN-026
+OPEN USING	IN	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+OPEN USING	IN	without	answers, Java	sets refused (tried)	PCN-018
+OPEN USING	IN	without	mock with connect	dropped (read)	PCN-046, PCN-055
+OPEN USING	OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009
+OPEN USING	OUT	with	interpreter beside a database	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	with	database, run and compiled	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	with	database, Java	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009
+OPEN USING	OUT	with	answers, Java	sets refused (tried)	PCN-003, PCN-009
+OPEN USING	OUT	with	mock with connect	dropped (read)	PCN-020, PCN-009
+OPEN USING	OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009
+OPEN USING	OUT	without	interpreter beside a database	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	without	database, run and compiled	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	without	database, Java	dropped (read)	PCN-002, PCN-009
+OPEN USING	OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009
+OPEN USING	OUT	without	answers, Java	sets refused (tried)	PCN-003, PCN-009
+OPEN USING	OUT	without	mock with connect	dropped (read)	PCN-020, PCN-009
+OPEN USING	IN OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-004
+OPEN USING	IN OUT	with	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	with	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	with	database, Java	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-004
+OPEN USING	IN OUT	with	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-004
+OPEN USING	IN OUT	with	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-004
+OPEN USING	IN OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-004
+OPEN USING	IN OUT	without	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	without	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	without	database, Java	dropped (read)	PCN-002, PCN-009, PCN-004
+OPEN USING	IN OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-004
+OPEN USING	IN OUT	without	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-004
+OPEN USING	IN OUT	without	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-004
+OPEN USING	OUT, NULL	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	database, Java	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-005
+OPEN USING	OUT, NULL	with	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	database, Java	dropped (read)	PCN-002, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-005
+OPEN USING	OUT, NULL	without	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-005
+OPEN USING	OUT, number	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-006
+OPEN USING	OUT, number	with	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	with	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	with	database, Java	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-006
+OPEN USING	OUT, number	with	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-006
+OPEN USING	OUT, number	with	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-006
+OPEN USING	OUT, number	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-001, PCN-009, PCN-006
+OPEN USING	OUT, number	without	interpreter beside a database	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	without	database, run and compiled	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	without	database, Java	dropped (read)	PCN-002, PCN-009, PCN-006
+OPEN USING	OUT, number	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-003, PCN-009, PCN-006
+OPEN USING	OUT, number	without	answers, Java	sets refused (tried)	PCN-003, PCN-009, PCN-006
+OPEN USING	OUT, number	without	mock with connect	dropped (read)	PCN-020, PCN-009, PCN-006
+OPEN USING	one item twice	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-012
+OPEN USING	one item twice	with	interpreter beside a database	dropped (read)	PCN-012
+OPEN USING	one item twice	with	database, run and compiled	dropped (read)	PCN-012
+OPEN USING	one item twice	with	database, Java	dropped (read)	PCN-012
+OPEN USING	one item twice	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-012
+OPEN USING	one item twice	with	answers, Java	sets refused (tried)	PCN-012
+OPEN USING	one item twice	with	mock with connect	dropped (read)	PCN-012
+OPEN USING	one item twice	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-012
+OPEN USING	one item twice	without	interpreter beside a database	dropped (read)	PCN-012
+OPEN USING	one item twice	without	database, run and compiled	dropped (read)	PCN-012
+OPEN USING	one item twice	without	database, Java	dropped (read)	PCN-012
+OPEN USING	one item twice	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-012
+OPEN USING	one item twice	without	answers, Java	sets refused (tried)	PCN-012
+OPEN USING	one item twice	without	mock with connect	dropped (read)	PCN-012
+EXECUTE IMMEDIATE, no place-holder	none	-	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-010, PCN-011
+EXECUTE IMMEDIATE, no place-holder	none	-	interpreter beside a database	dropped (read)	PCN-010 (as today)
+EXECUTE IMMEDIATE, no place-holder	none	-	database, run and compiled	dropped (read)	PCN-010 (as today)
+EXECUTE IMMEDIATE, no place-holder	none	-	database, Java	dropped (read)	PCN-010 (as today)
+EXECUTE IMMEDIATE, no place-holder	none	-	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-019
+EXECUTE IMMEDIATE, no place-holder	none	-	answers, Java	sets refused (tried)	PCN-019
+EXECUTE IMMEDIATE, no place-holder	none	-	mock with connect	dropped (read)	PCN-010 (as today)
+descriptor	IN	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-017
+descriptor	IN	with	interpreter beside a database	dropped (read)	PCN-016
+descriptor	IN	with	database, run and compiled	dropped (read)	PCN-016
+descriptor	IN	with	database, Java	dropped (read)	PCN-016
+descriptor	IN	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	IN	with	answers, Java	sets refused (tried)	PCN-018
+descriptor	IN	with	mock with connect	dropped (read)	PCN-016
+descriptor	IN	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-017
+descriptor	IN	without	interpreter beside a database	dropped (read)	PCN-016
+descriptor	IN	without	database, run and compiled	dropped (read)	PCN-016
+descriptor	IN	without	database, Java	dropped (read)	PCN-016
+descriptor	IN	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	IN	without	answers, Java	sets refused (tried)	PCN-018
+descriptor	IN	without	mock with connect	dropped (read)	PCN-016
+descriptor	OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-015
+descriptor	OUT	with	interpreter beside a database	dropped (read)	PCN-015
+descriptor	OUT	with	database, run and compiled	dropped (read)	PCN-015
+descriptor	OUT	with	database, Java	dropped (read)	PCN-015
+descriptor	OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	OUT	with	answers, Java	sets refused (tried)	PCN-018
+descriptor	OUT	with	mock with connect	dropped (read)	PCN-015
+descriptor	OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-015
+descriptor	OUT	without	interpreter beside a database	dropped (read)	PCN-015
+descriptor	OUT	without	database, run and compiled	dropped (read)	PCN-015
+descriptor	OUT	without	database, Java	dropped (read)	PCN-015
+descriptor	OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	OUT	without	answers, Java	sets refused (tried)	PCN-018
+descriptor	OUT	without	mock with connect	dropped (read)	PCN-015
+descriptor	IN OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-015
+descriptor	IN OUT	with	interpreter beside a database	dropped (read)	PCN-015
+descriptor	IN OUT	with	database, run and compiled	dropped (read)	PCN-015
+descriptor	IN OUT	with	database, Java	dropped (read)	PCN-015
+descriptor	IN OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	IN OUT	with	answers, Java	sets refused (tried)	PCN-018
+descriptor	IN OUT	with	mock with connect	dropped (read)	PCN-015
+descriptor	IN OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-015
+descriptor	IN OUT	without	interpreter beside a database	dropped (read)	PCN-015
+descriptor	IN OUT	without	database, run and compiled	dropped (read)	PCN-015
+descriptor	IN OUT	without	database, Java	dropped (read)	PCN-015
+descriptor	IN OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-018
+descriptor	IN OUT	without	answers, Java	sets refused (tried)	PCN-018
+descriptor	IN OUT	without	mock with connect	dropped (read)	PCN-015
+host table	IN	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	IN	with	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	IN	with	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	IN	with	database, Java	dropped (read)	PCN-013, PCN-014
+host table	IN	with	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN	with	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN	with	mock with connect	dropped (read)	PCN-013, PCN-014
+host table	IN	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	IN	without	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	IN	without	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	IN	without	database, Java	dropped (read)	PCN-013, PCN-014
+host table	IN	without	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN	without	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN	without	mock with connect	dropped (read)	PCN-013, PCN-014
+host table	OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	OUT	with	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	OUT	with	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	OUT	with	database, Java	dropped (read)	PCN-013, PCN-014
+host table	OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	OUT	with	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	OUT	with	mock with connect	dropped (read)	PCN-013, PCN-014
+host table	OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	OUT	without	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	OUT	without	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	OUT	without	database, Java	dropped (read)	PCN-013, PCN-014
+host table	OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	OUT	without	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	OUT	without	mock with connect	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	IN OUT	with	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	with	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	with	database, Java	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN OUT	with	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN OUT	with	mock with connect	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-013, PCN-014
+host table	IN OUT	without	interpreter beside a database	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	without	database, run and compiled	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	without	database, Java	dropped (read)	PCN-013, PCN-014
+host table	IN OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN OUT	without	answers, Java	sets refused (tried)	none: refused when the program is read or by the answer, as a static CALL with tables
+host table	IN OUT	without	mock with connect	dropped (read)	PCN-013, PCN-014
+CALL F() INTO	IN	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	with	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN	without	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	with	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	OUT	without	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	with	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	interpreter without connect	not executed, SQLCODE 0 (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	interpreter beside a database	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	database, run and compiled	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	database, Java	dropped (read)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	answers, run and compiled	sets refused, other-sql taken (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	answers, Java	sets refused (tried)	PCN-007, PCN-008, PCN-057
+CALL F() INTO	IN OUT	without	mock with connect	dropped (read)	PCN-007, PCN-008, PCN-057
+DESCRIBE INPUT and BIND	any	-	all	right: INTO counts too (tried)	PCN-007
+SQLERRD(3)	any	-	all	USQ119 (tried)	PCN-021
+FETCH after OPEN	any	-	all	refused (tried)	PCN-022
+check, lint, graph	any	-	all	set or used, as a block (tried)	none: no reader of this question
+Db2, OpenESQL	any	-	all	own rules	PCN-024
+lower case, comment, literal	OUT	-	all	as EXECUTE USING (tried)	PCN-023
+executed twice	OUT	with	all	-	PCN-025

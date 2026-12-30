@@ -18,3 +18,5 @@ P13 PICX=CHARF, VAR IS VARCHAR2, CHAR, STRING, PIC N and numbers: unchanged, one
 P14 No sentence claims that Oracle Database Free proves what SQLLIB does; the reading is told as ours.
 P15 Guide sqlca.md (NULL in host variables) and design line 69 no longer say that with the interpreter an argument counts as returned, in en, zh and ja; the change of -1405 has who, old, new and what to do.
 P16 The prepared CALL which gives nothing back is not hidden by this change: its own task, or its own rows.
+P17 With an indicator of 0 an empty text to a parameter IN leaves it 0 (page 6-2 can be read otherwise): is it told as ours?
+P18 An inner block of EXECUTE IMMEDIATE does not overwrite the answer of the outer one.

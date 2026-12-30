@@ -1,0 +1,455 @@
+verb	RECORD VARYING	item T	record R	dialect and directive	today INTO, run	today the verb and MOVE R TO T	cobc INTO	shall INTO	Java	compiled	answered by
+READ	V	X8J	group	IBM	1234____	____1234		____1234	as run (hf.cbl, group, X8J)	not tried (no binary)	FILES-326
+READ	V	X8J	group	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-329
+READ	V	X8J	group	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-332
+READ	V	X8J	group	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	group	NOIOCONV	1234____	____1234		____1234	as run (hf.cbl, group, X8J)	not tried (no binary)	FILES-1273
+READ	V	X8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8J	X4	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	X4	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	X4	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	X4	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	X8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8J	9(4)	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9(4)	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9(4)	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9(4)	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9(4)	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	X8J	9(4)	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8J	9V9	IBM	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9V9	ISO	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9V9	MF	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9V9	HOSTFD	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X8J	9V9	NOIOCONV	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	X8J	9V9	GC	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X2J	group	IBM	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	group	ISO	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	group	MF	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	group	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	group	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	V	X2J	group	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X2J	X4	IBM	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	X4	ISO	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	X4	MF	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	X4	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	X4	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	V	X2J	X4	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X2J	9(4)	IBM	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9(4)	ISO	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9(4)	MF	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9(4)	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9(4)	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	V	X2J	9(4)	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X2J	9V9	IBM	12	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9V9	ISO	12	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9V9	MF	12	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9V9	HOSTFD	12	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	X2J	9V9	NOIOCONV	12	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1273
+READ	V	X2J	9V9	GC	34	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	A8J	group	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	group	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	group	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	group	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	group	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	A8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	A8J	X4	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	X4	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	X4	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	X4	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	A8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	A8J	9(4)	IBM	1234____	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9(4)	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9(4)	MF	1234____	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9(4)	HOSTFD	1234____	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9(4)	NOIOCONV	1234____	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	A8J	9(4)	GC	____1234	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	A8J	9V9	IBM	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9V9	ISO	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9V9	MF	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9V9	HOSTFD	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1270, 1271
+READ	V	A8J	9V9	NOIOCONV	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1273
+READ	V	A8J	9V9	GC	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	group	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	X4	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9(4)	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	IBM	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	ISO	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	MF	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	HOSTFD	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	NOIOCONV	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	X8	9V9	GC	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	group	GC	00001234	1234____	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	IBM	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	ISO	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	MF	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	HOSTFD	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	X4	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	IBM	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	ISO	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	MF	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	HOSTFD	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9(4)	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	IBM	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	ISO	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	MF	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	HOSTFD	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	NOIOCONV	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	V	9(8)	9V9	GC	00001234	00000123	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	group	IBM	____1234	____1234		as today	as run (hf.cbl, group, X8J)	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	group	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	group	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	group	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	group	NOIOCONV	1234____	____1234		____1234	as run (hf.cbl, group, X8J)	not tried (no binary)	FILES-1273
+READ	N	X8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	X4	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	X4	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	X4	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	X4	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	X8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9(4)	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9(4)	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9(4)	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9(4)	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9(4)	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	X8J	9(4)	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9V9	IBM	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9V9	ISO	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9V9	MF	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9V9	HOSTFD	____1234	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8J	9V9	NOIOCONV	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	X8J	9V9	GC	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	group	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	group	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	group	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	group	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	group	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	N	X2J	group	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	X4	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	X4	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	X4	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	X4	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	X4	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	N	X2J	X4	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9(4)	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9(4)	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9(4)	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9(4)	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9(4)	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+READ	N	X2J	9(4)	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9V9	IBM	34	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9V9	ISO	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9V9	MF	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9V9	HOSTFD	34	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X2J	9V9	NOIOCONV	12	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1273
+READ	N	X2J	9V9	GC	34	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	group	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	group	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	group	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	group	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	group	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	A8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	X4	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	X4	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	X4	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	X4	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	A8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9(4)	IBM	____1234	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9(4)	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9(4)	MF	____1234	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9(4)	HOSTFD	____1234	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9(4)	NOIOCONV	1234____	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	A8J	9(4)	GC	____1234	m.cbl:24:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9V9	IBM	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9V9	ISO	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9V9	MF	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9V9	HOSTFD	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	A8J	9V9	NOIOCONV	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1273
+READ	N	A8J	9V9	GC	____1234	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:24:11:_T_cannot_receive_	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	group	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	X4	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	X4	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	X4	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	X4	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9(4)	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9(4)	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9(4)	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9(4)	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9V9	MF	m.cbl:23:13:_T_cannot_receive_a_number_with_decimals	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9V9	HOSTFD	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9V9	NOIOCONV	1234____	m.cbl:24:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	X8	9V9	GC	1234____	m.cbl:24:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:24:11:_T_cannot_receiv	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	group	HOSTFD	00001234	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	group	GC	1234____	1234____	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	X4	MF	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	X4	HOSTFD	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	X4	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	X4	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9(4)	MF	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9(4)	HOSTFD	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9(4)	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9(4)	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9V9	MF	00000123	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9V9	HOSTFD	00001234	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9V9	NOIOCONV	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+READ	N	9(8)	9V9	GC	00001234	00000123	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8J	group	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	group	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	group	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	group	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	group	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8J	X4	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	X4	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	X4	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	X4	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8J	9(4)	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9(4)	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9(4)	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9(4)	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9(4)	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X8J	9(4)	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8J	9V9	IBM	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9V9	ISO	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9V9	MF	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9V9	HOSTFD	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X8J	9V9	NOIOCONV	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X8J	9V9	GC	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X2J	group	IBM	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	group	ISO	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	group	MF	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	group	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	group	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X2J	group	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X2J	X4	IBM	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	X4	ISO	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	X4	MF	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	X4	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	X4	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X2J	X4	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X2J	9(4)	IBM	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9(4)	ISO	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9(4)	MF	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9(4)	HOSTFD	12	34		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9(4)	NOIOCONV	12	34		34	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X2J	9(4)	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X2J	9V9	IBM	12	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9V9	ISO	12	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9V9	MF	12	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9V9	HOSTFD	12	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1272
+RETURN	V	X2J	9V9	NOIOCONV	12	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		34	not tried	not tried (no binary)	FILES-1273
+RETURN	V	X2J	9V9	GC	34	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	A8J	group	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	group	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	group	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	group	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	group	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	A8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	A8J	X4	IBM	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	X4	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	X4	MF	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	X4	HOSTFD	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	X4	NOIOCONV	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	A8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	A8J	9(4)	IBM	1234____	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9(4)	ISO	1234____	____1234		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9(4)	MF	1234____	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9(4)	HOSTFD	1234____	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9(4)	NOIOCONV	1234____	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	A8J	9(4)	GC	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	A8J	9V9	IBM	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9V9	ISO	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9V9	MF	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9V9	HOSTFD	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1272
+RETURN	V	A8J	9V9	NOIOCONV	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		____1234	not tried	not tried (no binary)	FILES-1273
+RETURN	V	A8J	9V9	GC	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	group	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	X4	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9(4)	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	IBM	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	ISO	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	MF	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	HOSTFD	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	NOIOCONV	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	X8	9V9	GC	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	ISO	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	group	GC	00001234	1234____	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	IBM	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	ISO	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	MF	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	HOSTFD	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	X4	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	IBM	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	ISO	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	MF	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	HOSTFD	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	NOIOCONV	1234____	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9(4)	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	IBM	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	ISO	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	MF	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	HOSTFD	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	NOIOCONV	1234____	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	V	9(8)	9V9	GC	00001234	00000123	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	NOIOCONV	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	NOIOCONV	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	NOIOCONV	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9(4)	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	IBM	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	ISO	____1234	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	MF	____1234	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	HOSTFD	____1234	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	NOIOCONV	____1234	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8J	9V9	GC	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	NOIOCONV	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	group	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	NOIOCONV	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	X4	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	IBM	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	ISO	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	MF	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	HOSTFD	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	NOIOCONV	34	34		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9(4)	GC	34	34	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	IBM	34	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	ISO	34	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	MF	34	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	HOSTFD	34	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	NOIOCONV	34	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X2J	9V9	GC	34	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	34	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	NOIOCONV	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	group	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	IBM	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	MF	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	HOSTFD	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	NOIOCONV	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	X4	GC	____1234	____1234	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	IBM	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	ISO	____1234	____1234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	MF	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	HOSTFD	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	NOIOCONV	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9(4)	GC	____1234	m.cbl:28:11:_R_is_numeric,_so_it_cannot_be_moved_to_T,_which_is_alphabetic	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	IBM	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	ISO	____1234	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	MF	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	HOSTFD	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	NOIOCONV	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	A8J	9V9	GC	____1234	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphabetic_m.cbl:28:11:_T_cannot_receive_	____1234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	group	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	group	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	group	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	group	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	X4	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	X4	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	X4	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	X4	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9(4)	MF	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9(4)	HOSTFD	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9(4)	NOIOCONV	1234____	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9(4)	GC	1234____	1234____	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9V9	MF	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9V9	HOSTFD	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9V9	NOIOCONV	1234____	m.cbl:28:11:_T_cannot_receive_a_number_with_decimals		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	X8	9V9	GC	1234____	m.cbl:28:11:_R_is_a_number_with_decimals,_so_it_cannot_be_moved_to_T,_which_is_alphanumeric_m.cbl:28:11:_T_cannot_receiv	1234____	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	group	MF	00001234	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	group	HOSTFD	00001234	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	group	NOIOCONV	00001234	1234____		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	group	GC	00001234	1234____	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	X4	MF	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	X4	HOSTFD	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	X4	NOIOCONV	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	X4	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9(4)	MF	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9(4)	HOSTFD	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9(4)	NOIOCONV	00001234	00001234		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9(4)	GC	00001234	00001234	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9V9	MF	00001234	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9V9	HOSTFD	00001234	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9V9	NOIOCONV	00001234	00000123		as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+RETURN	N	9(8)	9V9	GC	00001234	00000123	00001234	as today	not tried	not tried (no binary)	none: no group move, or no JUSTIFIED item, so nothing changes (FILES-303 to 325, T0948)
+WRITE FROM	N	R X(6) JUSTIFIED	S X(4)	NOIOCONV	0123__	__0123		__0123	as run (../T1254/o/a3.cbl)	not tried (no binary)	FILES-1274
+READ	V	T(2:5) of X8J	X4, 2 bytes read	IBM, HOSTFD, MF, ISO	?12___??	stops or left		as today	not tried	not tried (no binary)	FILES-1275
+READ	V, DEPENDING ON	X8J	X4, 2 bytes read	IBM, HOSTFD, MF, ISO	12______	no model: whole R		______12	not tried	not tried (no binary)	FILES-1276
+READ	V	X8J	two descriptions, 2 bytes read	IBM, HOSTFD, MF, ISO	12______	no model: whole R		______12	not tried	not tried (no binary)	FILES-1277
+READ	V	N(4) NATIONAL JUSTIFIED	group	IBM	1234____	1234____		as today	not tried	not tried (no binary)	none: what the MOVE of a group gives is open, a line in found.md
+REWRITE, RELEASE FROM; RETURN	N	JUSTIFIED	any	NOIOCONV	as MOVE			as today	not tried	not tried (no binary)	none: HRCDRHCDIR3U names READ INTO and WRITE FROM only (FILES-268)

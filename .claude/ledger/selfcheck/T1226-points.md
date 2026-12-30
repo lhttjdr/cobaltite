@@ -1,0 +1,15 @@
+# T1226 review points: a group move by INTO or FROM keeps JUSTIFIED
+
+Study: `studies/T1226.md`; table `T1226-matrix.tsv`. Pages: LR 6.5 pp. 203, 418; HRLHLHPDFA02; X3.23-1985 VI-105, IV-17.
+
+P1 Every caller of `as_group`: got_record and record_of. The sender does not become right-justified by it.
+P2 Records: group, X, 9(4), 9(3)V9, COMP-3, two descriptions: the bytes stay as they are, only the side changes; no conversion and no new refusal.
+P3 Items: X longer and shorter than the record, A, in a table, in a group. An item with reference modification stays left. Numbers and edited items stay as today (FILES-303 to 325).
+P4 Statements: READ sequential, relative, indexed; RETURN; NOIOCONV with READ INTO and WRITE FROM; REWRITE, RELEASE and RETURN with NOIOCONV convert as before.
+P5 A short record: 2 of 4 bytes give `······12`, with DEPENDING ON and with two descriptions, IBM, ISO:1985, MF, HOSTFD; no undefined byte is taken.
+P6 Line sequential files of MF with RECORD VARYING are no group move and stay right.
+P7 GnuCOBOL does not change (measured).
+P8 run, compiled, Java for each of these.
+P9 FILES-326, 329, 332: new expected result, and the page which carries it, not only READ.
+P10 Told: docs/using/read-into.md:16 and the example, en, zh, ja: who had the left side, old and new, remedy tried; `Changed-results:`.
+P11 A national or DBCS JUSTIFIED item: INTO gives what the MOVE of a group gives today; the open question is a line, not decided in passing.

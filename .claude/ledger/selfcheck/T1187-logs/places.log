@@ -1,0 +1,5 @@
+from statements 786 distinct keys 736 only justAName: 31
+312
+keys in trees 191 of them in the grammar list 182
+[('identifierAtom', '', 'identifier'), ('relationSubject', '', 'identifier'), ('relationObject', '', 'operand'), ('computeStatement', 'ROUNDED', 'qualifiedDataName'), ('conditionName', '', 'identifier'), ('classCondition', '', 'identifier'), ('tallyingAllLeadingOrTrailingPhrase', 'ALL', 'identifier'), ('replacingAllLeadingFirstOrTrailingPhrase', 'ALL', 'identifier'), ('replacingAllLeadingFirstOrTrailingPhrase', 'BY', 'identifier')]
+covered 182 of 736

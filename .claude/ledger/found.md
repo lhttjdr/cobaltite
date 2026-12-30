@@ -148,3 +148,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1192: a literal `jdbc:oracle:thin:U/password@//host` shows its password (no scheme://user:password@). Small addition to the reader, with the next change of it.
 - 2026-12-30 T1217: `/dev/stdout` through a link is compared by its name only. T1188: the words which Java gives for an operand without an address differ from run.
 - 2026-12-30 T1256: GnuCOBOL COMP-X in statements that take a number: see studies/T1256.md, with T1253.
+- 2026-12-30 T1194: a cursor variable of a strong type beside an empty or NULL text for a parameter IN: the question to the database does not compile (declared SYS_REFCURSOR), so the text counts as returned (blanks, or -1405). Rare; about 1.5 h.
+- 2026-12-30 T1260: values which a block or a CALL gives into a descriptor (Method 4, 9-23) are not done: a block is refused, a CALL too after T1260. A dynamic CALL of Db2 with `sets` in its answer is refused, "only for CALL".
+- 2026-12-30 T1250: DESCRIBE writes 502 for TINYINT, which FETCH refuses; OpenESQL reads the table flag in SQLNAME, which its page calls not used (fnw1742952544182).

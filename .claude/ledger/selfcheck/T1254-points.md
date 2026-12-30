@@ -1,0 +1,23 @@
+# T1254 review points: WRITE, REWRITE, RELEASE FROM is the written MOVE
+
+Study: `studies/T1254.md`; table `T1254-matrix.tsv`. The danger: a refusal of today is lost, or one of run, compiled and Java keeps the old way.
+
+P1 One way for the three statements: does `record_of` call the functions of a written MOVE, or a copy of some of them? Name each step of `move_statement` (bits, sent_value, object, address, index, check_moved, move_to_all) and what FROM does with it.
+P2 HOST-NUMMOVE: 1a2b in 9(4) into X, X JUSTIFIED, a group, a number, an edited record: the words of MOVE, before anything is written (the file has no record), for WRITE, REWRITE, RELEASE, in run, compiled and Java. With SPZERO: the words of MOVE.
+P3 HOST-NUMMOVE and a valid number still writes; a sender which is a group, a literal or a part is not asked.
+P4 TRUNC"ACU": 1234567 into S9(5) COMP-5 is 34567 in each verb, also from a function; a COMP-5 item in a group record is not cut (group move). Java says the words of MOVE.
+P5 URR061 with TRUNC"ACU": an item in the record itself is refused as today (`o/ov.cbl`), though the MOVE goes over a temporary. MOVE and INTO lose it (`o/ov2.cbl`): corrected with it or a task?
+P6 Java: a record without a field (`find_passing_records`) and one with a field; the guard stands in both, once, before the text goes out. No `unsupported` for a program which runs today.
+P7 The table in `check`: alphabetic, numeric, edited, alphanumeric-edited, index, for items and literals; the words name the statement ("WRITE FROM moves S as MOVE does") and the remedy, tried as written (PIC X).
+P8 Which dialects are asked, each with its page: IBM, MF, ISO:1985 (uncertain, as MOVE), GC (cobc), RM pp. 395, 438, Fujitsu PDF 415, Hitachi 3020-3-D45-Q0 PDF 502. `into-with-varying` is no condition here.
+P9 NOIOCONV: WRITE FROM stays a group move and is asked nothing by the table; REWRITE and RELEASE convert. JUSTIFIED by T1226.
+P10 Programs which stop from now on: the guide (en, zh, ja) names D1, D3, D4, D5 with message and remedy, with an example that a test runs; `Changed-results:` lines.
+P11 Object reference and index: refused in run, compiled and Java with the words of MOVE; Java no longer writes a class which does not compile.
+P12 A file which is not open: status 48 as today, also with HOSTFD and TRUNC"ACU" (`hostfd_implicit`); with HOST-NUMMOVE and a bad number the order of the two is said and has a row.
+P13 OCCURS DEPENDING ON in the record: `Length::Received` stays; ODOSLIDE; a sender with ODO; the undefined bytes which FROM carries (`carry`, `Cobol.carried`).
+P14 FDCLEAR, FILE STATUS, INVALID KEY, ADVANCING, LINAGE, WITH LOCK: more operations before the Write change nothing there (Java `write` takes them one by one).
+P15 `from_moves` crosses what `into_moves` does, and also literals, figurative constants, parts, subscripts, functions, LENGTH OF, RETURN-CODE; RETURN-CODE without a platform has its note and its refusal as MOVE.
+P16 The proof does not compare FROM with itself: the other program has a written MOVE, and one value of each of D1 to D7 stands in a row with its number.
+P17 Slice 3: bits into characters and a group, G and N literals with DBCS(3), numeric functions: GC runs, MF and IBM name the page.
+P18 Told: design/files.md:78 ("are the MOVE to the record already"), docs/using/floating-moves.md:29, semantic-rules.md:636, compatibility rows; en, zh, ja.
+P19 The other implicit moves of section 4 are tasks or lines of found.md, not half solved here.

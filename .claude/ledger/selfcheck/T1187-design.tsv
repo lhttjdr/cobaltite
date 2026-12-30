@@ -1,0 +1,33 @@
+# T1187: design/returning-item-flow.md (slice 1), dataflow.md "An item which the count moves" (slice 3), reads.md "Each place of a name in the grammar" (slice 4). Worktree koopa-rs-t1187-graph
+reader	P2, P4: search returning_is_first, returns_unknown, returns_elsewhere, .returned, has_returning, passes_returning in semantics, graph, ir, interp, llvm, java, lint, backend, lsp: the readers are in the table of the page; ir, interp, llvm and java have fields of their own names (Program::returning_is_first), not these	crates/cobaltite-semantics/src/calls.rs:1221 crates/cobaltite-semantics/src/return_code.rs:171 crates/cobaltite-graph/src/again.rs:115 crates/cobaltite-semantics/src/uses.rs:1840
+reader	P2: who knows the dialect of a source: Rules::source_is_of_micro_focus; passes_returning is true for ACU by the stand-in, tried	crates/cobaltite-rules/src/lib.rs:865 selfcheck/T1187-logs/design-trials.log
+reader	P8: who solves which write reaches which read: data.rs reaches and shared.rs reaches, both from events; again.rs runs the first a second time. No third (search share_storage, kills, ended)	crates/cobaltite-graph/src/data.rs:854 crates/cobaltite-graph/src/shared.rs:427
+reader	P8: an item which moves has no bytes today: shared::range	crates/cobaltite-graph/src/shared.rs:409
+reader	P9: which rules move what follows: layout.rs moves_what_follows, asked by counts.rs placing; the same is asked here	crates/cobaltite-semantics/src/layout.rs:1003 crates/cobaltite-semantics/src/counts.rs:150
+reader	P11, P12: decided and undecided; reads.rs sees lowered programs only; the grammar is read by cobaltite-kg parse_grammar into GrammarDef with a public body	crates/cobaltite-semantics/src/uses.rs:1249 crates/cobaltite-kg/src/loader.rs:100 selfcheck/T1187-logs/places.log
+reader	P15, P20: threadPointer and eventPointer are named in no source, only in the grammar; the diagram of WAIT has TP1, a plain word	crates/cobaltite-grammars/kg/Cobol.kg:10103
+reader	P13: SORT: Finder::role is the one place for items of clauses	crates/cobaltite-semantics/src/uses.rs:801
+valid	P2, P3, P5: RETURNING on both sides, one side, T(I), and an item twice, in IBM, RM, MF, GC, FUJITSU, HITACHI: what the graph has today	selfcheck/T1187-logs/design-graph.log
+valid	P4: USING A GIVING Q and GIVING Q USING A: no remark today, none after: RIF-068	selfcheck/T1187-logs/design-graph.log
+valid	P8, P9: ODO4 run with IBM, with MF and NOODOSLIDE, ODO5 with ODOSLIDE: 34 and c where the count moves the item, spaces and 3 where not	selfcheck/T1187-logs/design-trials.log
+refusal	none: this area refuses nothing	none
+claim	P2: IBM p. 323, RM pp. 190, 283, ILE pp. 241 to 323, FCD p. 419, Fujitsu p. 64, Hitachi PDF pp. 324, 326, ACU p. 6-116: each opened; the study had p. 69 for RM and only silence for IBM, corrected	studies/T1187.md
+claim	P13: HRLHLHPDFC04, HRLHLHPDFC0D, HRLHLHPDFA07, HRLHLHPDFA06, HRLHLHPDF806, HRLHLHPDFB07, HRLHLHPDFC0H, HRLHLHXMLS13, HRLHLHPDF40E opened in the English 2.1; RETRY has no page of Micro Focus which was found, so the FCD is cited; MESSAGE BOX none: any stays	studies/T1187.md
+claim	P11: about 740 places, 311 forms have about 180: counted by a model of the grammar in Python; 182 of the 191 keys of the trees are in its list, the other 9 are inside of conditions and expressions or behind a repetition, which the page now says how to walk. RDS-019 is the check of the real one	selfcheck/T1187-logs/places.log
+claim	P17: links are made from all summaries in each run; tried for MF, IBM and RM by reading: RIF-073	crates/cobaltite-graph/src/calls.rs:548
+claim	P14: check tells DAT001 for T in ODO3 today: DFL-1011, a defect which stays	selfcheck/T1187-logs/design-trials.log
+when	P2: way by the dialect of the source, in the table of returning-item-flow.md; a new dialect does not compile without a decision	RIF-053 to 065
+when	P8, P9: moves only where placing names a table and moves_what_follows holds; without a change of the count between the two nodes nothing is added	DFL-995, 997, 998, 999, 1007
+when	P13: WAIT and the arms by their levels in the grammar; SORT of GnuCOBOL reads the item of GIVING by the rule sort.records	DFL-1023
+told	P12, P14, P16: docs/ai/graph-export/README.md, units.md, arcadedb.md, speed.md (format 27), in en, zh, ja: lines 1, 7, 463 to 466 (RETURNING), 497 to 499 (what any means), 757 to 761 (PASSES by dialect), 1022 (parameter), 1076 to 1087 (table of older graphs, a row for each of: PASSES of RETURNING, behind the table, WAIT and the arms, any). The guide names as not yet: the actual length of IBM groups, USE FOR DEBUGGING, WRITE FILE, ON EXCEPTION of RM, forms in open-places.tsv, INVOKE	to be written with the code, in one commit
+told	P14: docs/using/lint.md or unused-values.md: DAT001 and DAT003 which come (WAIT, RETRY), CAL002 which comes and the false problem which goes for GIVING alone; design rows RIF-018, flow-trace.md and known.tsv lines corrected	RIF-018, RIF-066, DFL-1026
+control	P10, P11: each condition and its row: dialect of the source RIF-055; ways differ RIF-063; is an ENTRY RIF-069; one first RIF-064; ignored in RM RIF-057; GIVING by the word RIF-068	the rows named; one build with MUT at the code
+control	P8, P9: between for what is ended DFL-996, 997; between for what is seen DFL-998; rooms meet DFL-995 (T(1), A); after with the node itself DFL-1008; CALL with a GLOBAL count DFL-1005; next call DFL-1009; shared.rs DFL-1004; address DFL-1003	the rows named; one build with MUT at the code
+control	P11: a line taken out RDS-015, a new statement and a new operand RDS-014, an open place too many RDS-016	the rows named
+question	P1: each line of the matrix has rows; the study's "not tried" ones are RIF-070, 071, DFL-998; UNBOUNDED and REDEFINES are of the later slice 2	selfcheck/T1187-matrix.tsv
+question	P5: item of a program around, a group, T(I), also in USING	RIF-070, RIF-071; CALLS-1501 to 1516
+question	P6, P7: actual length: not in this cut (slices 1, 4 and 3 by the PM); stated in Known limits of dataflow.md	design/dataflow.md
+question	P18: known.tsv: after-a-table goes, SORT gets write, returning stays with its cause	design/reads.md, Decisions
+question	P19: which places may be open: none of a statement of Micro Focus or IBM which run executes, nor SORT and MERGE	design/reads.md, Each place of a name
+question	P20: golden full once at the code, with the diagrams of WAIT; the open forms (qualified), (subscripted) of HRLHLHPDFC46IMG and 47 can then get rows	DFL-1014; design/open-forms/threads.txt
+question	cases.md, a new field in a summary: a base without it: format 28	design/returning-item-flow.md

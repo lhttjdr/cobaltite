@@ -5,12 +5,13 @@ short: "索引：把够不到的内含程序记成已知调用"
 state: running
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 2.5
 depends: []
 claims: []
 batch: 304
-progress: 10
-updated: 2026-12-30 18:25
+branch: t1187-graph
+progress: 30
+updated: 2026-12-30 18:48
 ---
 
 ## Brief
@@ -20,7 +21,9 @@ studies/found-2026-12-30.md section 2, No. 5, with G7 (section 4).
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:25 task-investigator (T1187 and T1191 in one session, 13 min in all)
+- 2026-12-30 18:26 → 2026-12-30 18:48 feasibility-checker and design (T1187 and T1191 in one session)
 
 ## Log
 
 - 2026-12-30 18:25: study in studies/T1191.md; `known` is right as documented, `found`, external.csv and find path are wrong; semantics already has the answer (calls::within); 2 slices, 2.5 h against 2; draft of the points.
+- 2026-12-30 18:48: study checked (section 9) and passed; design in 9ba84f44b (t1187-graph): index.md, cases/index.tsv, 30 rows; found: a new column makes export refuse the folder of an earlier version (Made::Shape).

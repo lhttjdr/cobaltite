@@ -184,3 +184,10 @@
 | OES | 090 | B302 it |
 | CALLS | 1548 to 1551 | T1203 |
 | OWP | 001 to 095 | T1242 |
+| RIF | 053 to 078 | T1187 |
+| DFL | 993 to 1026 | T1187 |
+| RDS | 012 to 019 | T1187 |
+| IDX | 001 to 030 (new table index) | T1191 |
+| PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
+| OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
+| USQ | 142, 143 (points) | T1250 |

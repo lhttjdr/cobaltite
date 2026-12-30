@@ -17,3 +17,5 @@ P12 The IR has a new field: Java reads it, compiled programs too, and no other m
 P13 Each point (Db2, length at level 49) is refused where it happens, before anything is sent or fetched, at the default and at another level, and names what was searched.
 P14 Tests which run with COMP items in an SQLDA stay as they are; if one is changed, the page says why.
 P15 Guide, compatibility row and evidence say the same in en, zh and ja; openesql.md on USING DESCRIPTOR tells the flags.
+P16 `--sql hirdb` and no `--sql`: the same point as Db2, with the remedy to name OpenESQL.
+P17 The warning: never for an item which is not certain (REDEFINES, computed address), and the guide says where it cannot come.

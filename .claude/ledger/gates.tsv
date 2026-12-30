@@ -1060,3 +1060,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:41	T1190	submit	study	task-investigator	studies/T1190.md: REPLACE done by T1175, JUSTIFIED forbidden up to 11.2 only; 1 slice, 1.5 h; points and matrix	
 2026-12-30 18:43	T1256	submit	study	task-investigator	studies/T1256.md, selfcheck/T1256-matrix.tsv, T1256-points.md: 400 pairs of programs with and without the size; slices A to F	
 2026-12-30 18:43	T1253	submit	study	task-investigator	studies/T1256.md section 9, selfcheck/T1256-matrix.tsv slice F: cobc 3.2.0 measured in 14 programs	
+2026-12-30 18:44	T1236	pass	study	feasibility-checker	study section 9: slice 0 tried in 35 forms x MF, IBM, GC, run beside check; items with letters in 11 forms; also hides true errors; two neighbours found; points P1 to P14 stand	
+2026-12-30 18:44	T1223	pass	study	feasibility-checker	study section 9: A2 proved for run, compiled, Java (CALLS-1356, 1357 and tries); first program of the file only (cycomp); CALL and CANCEL only; 30 layouts run, those which change or stop listed; new slice 2c	
+2026-12-30 18:46	T1261	submit	study	task-investigator	studies/T1256.md sections 3 E and 8 E: the size of a group also goes to items with a USAGE of their own in RM and with DIALECT"RM" (build.rs:2338)	
+2026-12-30 18:48	T1187	submit	design	feasibility-checker	9ba84f44b in koopa-rs-t1187-graph: returning-item-flow.md, dataflow.md, reads.md; rows RIF-053..078, DFL-993..1026, RDS-012..019; matrix 909 cells; docs tests green	
+2026-12-30 18:48	T1191	submit	design	feasibility-checker	9ba84f44b in koopa-rs-t1187-graph: design/index.md, IDX-001..030; matrix 33 cells; docs tests green	
