@@ -2,7 +2,7 @@
 id: T0931
 title: Pool - tasks share compiled code, new image with the tools and a warm cache
 short: 机器池：减少重复编译
-state: done
+state: merged
 priority: high
 owner: ec2-runner
 worktree:

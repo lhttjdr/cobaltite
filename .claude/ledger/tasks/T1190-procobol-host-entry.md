@@ -11,7 +11,7 @@ depends: [T1176]
 claims: [crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-rules/src/oracle.rs, apps/cobaltite-cli/tests/host_variable_cases.rs]
 branch: t1190-host
 worktree: ../koopa-rs-t1190-host
-batch: 304
+batch: 305
 commits: [4c42c7bf3, f8501f036, 35af99222]
 progress: 100
 updated: 2026-12-31 00:07

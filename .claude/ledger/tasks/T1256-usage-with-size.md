@@ -10,7 +10,7 @@ depends: [T1205]
 branch: t1261-rm
 commits: [ed662c579, 480b7ce95, 210f25755, 5e62adbfb]
 claims: []
-batch: 304
+batch: 305
 actual_min: 268
 progress: 100
 updated: 2026-12-31 04:08

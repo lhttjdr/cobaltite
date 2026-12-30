@@ -9,7 +9,7 @@ estimate_h: 2
 depends: []
 claims: []
 branch: t1194-sql
-batch: 304
+batch: 305
 progress: 100
 actual_min: 339
 commits: [46136c306, 8132114d8, c77d9bfe9]
