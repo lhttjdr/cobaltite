@@ -16,3 +16,10 @@ P11 The address itself: equal to that of `TO ENTRY` for the same program (009, 0
 P12 Left out and refused, not half done: USING in every phrase, GIVING, EVALUATE P WHEN, prototype, national item, function (042, 043, 052, 062 to 065, 093, 098, 105). `value_argument` refuses before it asks for the kind. Each says "not supported" with the form, none "is not defined".
 P13 Java: one `case` for each name and none twice (javac), also with two separate programs S and a contained one (085); the address behind a contained name is refused (021, 022) and not NULL; the list of run-time routines is generated from the Rust list, with a test that both agree.
 P14 STR-165, STR-166 and the lists of open forms change with the code; graph `call-target` unknown (070), DAT003 for the name (068), CAL003 once per place (069). Grammar change: golden full. The section "Where the code is" leaves the page, as it says itself.
+
+## Unit review, 2026-12-30 09:38 (a9f61cc449423208f, RETURN)
+U1 Warnings promised by rows compared by no test: PGA-011 (S2), 032 (CBL_TOUPPER), 072 (X"91"), 112 (prototype "f"), 116 (end of the run); "no warning" of 033, 075. Rows 015-017, 019, 020, 024, 030, 046, 048, 049, 071, 078, 079, 102, 106, 107 do not name the test which compares theirs.
+U2 PGA-117: HRLHLHPDF804 "become invalid and must not be used": F is ours, state unsettled; the design says why the run goes on without a word. Control 24: a CALL P after CANCEL of a program which nothing calls.
+U3 PGA-035: Java's "no" is not run.
+U4 PGA-042 quotes a message which differs; control 22 names no red row; the golden log has no number of files.
+P15 (code review) HRLHLHCLANU045F012 allows an alphanumeric or NATIONAL literal. The corrected PGA-005 has a DBCS literal in its place, so N"S" with NSYMBOL"NATIONAL" and NX"0053", which Micro Focus has refused everywhere, are in no row, not in "Known limits" and not in the guide's "Not yet". And the row names HRLHLHDBCS12, a page about CALL: what lets the form have a DBCS literal is HRLHLHDBCS01S014: "All DBCS literals can be used wherever nonnumeric literals can be used".

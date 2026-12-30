@@ -20,6 +20,7 @@ batch: 300
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 09:32 runtime-engineer: code of slices 1 and 2 begun: main merged, the design compared with batches 297 and 298. selfcheck/T1127-points.md is not there yet: no code before it.
 - 2026-12-30 00:28 Round 4 of the design: slice 1 in 8f1fc9b37 (a pair with a place which is not there is dropped; no turns), slice 2 in 3857a3d90 (SHS-098, 099: LEADING of GnuCOBOL without shared storage).
 - 2026-12-30 00:25 Round 3 of the design, commit 554b1a9db: a pair whose places are found is asked at the start, others wait; LEADING measured (10,000 statements with cobc 3.2), a phrase behind LEADING refused where it reads a changed counter. SHS-062, 063 corrected, 092 to 097 new.
 - 2026-12-30 00:14 Round 2 of the design: the nine points and the PM's decisions are in the page and the table (SHS-058 to 091). Commit 073bd4e2e. Tried with cobaltite.296 (run, check) and cobc 3.2; Java and compiled only read.
@@ -28,6 +29,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
+- 2026-12-30 09:32 → (open) runtime-engineer (code)
 - 2026-12-30 00:27 → 2026-12-30 00:28 runtime-engineer (design, round 4)
 - 2026-12-30 00:17 → 2026-12-30 00:25 runtime-engineer (design, round 3)
 - 2026-12-30 00:04 → 2026-12-30 00:14 runtime-engineer (design, round 2)

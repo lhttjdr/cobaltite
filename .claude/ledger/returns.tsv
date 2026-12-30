@@ -656,3 +656,5 @@ batch	task	first review	cause of each return
 299	T1172	return	unit: a defect row without a test; a row which says more than its program; the log of the table older than the commit
 299	T1172	return	code: a name gets qualifiers it did not have; an option which counts them (EXTEND) not looked at
 299	T1170	return	code: a rule corrected for one word, its neighbours in the same match left
+299	T1108	return	unit: warnings promised by rows compared by no test; an expected value the page leaves open
+299	T1108	return	code: words and rows only; a form of the page without a row

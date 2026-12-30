@@ -820,3 +820,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 08:38 pm: batch 298 pushed (998d853e3); day 18.3 USD at the end of the full test.
 ## Note
 - 2026-12-30 09:36 pm: T0665 was in main since batch 296, closed late.
+- 2026-12-30 09:36 pm: second machine again (load 107 on one).

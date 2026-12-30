@@ -1,1 +1,58 @@
 pool-run: took i-0381f257f85a7946d (4 other runs there)
+clippy   ok       31 s
+rules    ok       11 s
+results  ok      174 s
+
+precheck of 455bcde1d against c594d2891: FAILED: commit (226 s)
+  commit FAILED, text ok, check ok, clippy ok, rules ok, results ok
+  without the tests of the changed crates (--no-tests)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 46626 programs, 45150 of them in the list, 632 changed, 1 vary by the list, in 152 s
+  run results: 584 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::a_move_which_stops_at_every_level_hrlhlhpdfa02: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::cases_in_every_way: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::no_hidden_item_is_told_hrlhlhdpfa02: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::rm_cobol_finds_the_sender_once: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::the_messages_of_the_guide: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::the_variable_of_a_loop_is_a_field_where_a_look_reads_it_hrlhlhpdfa02_hrlhlhexam04: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: crates/cobaltite-semantics/tests/uses.rs::operands_which_share_storage_hrlhlhdpf60ru031: 20 gone, 20 new, 20 programs before and 20 now: other texts
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 9 new, 99 programs before and 99 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus_prototypes.rs::examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004: 9 gone, 15 new, 136 programs before and 148 now: other texts
+  run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus.rs::constant_expressions: 2 gone, 2 new, 4 programs before and 4 now: other texts
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.txt: 1 gone, 3 new, 640 programs before and 640 now: other texts
+  run results: apps/cobaltite-cli/tests/directive_cases.txt: 1 gone, 1 new, 717 programs before and 717 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus.rs::length_of_an_item_in_a_picture_hrlhlhpdf40r: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus_p64.rs::without_a_platform_refused_where_the_size_shows_wxl1742952461947: 1 gone, 1 new, 17 programs before and 17 now: other texts
+  run results: crates/cobaltite-java/tests/markup.rs::refused_are_tests: 1 gone, 1 new, 2 programs before and 2 now: other texts
+  run results: crates/cobaltite-java/tests/micro_focus.rs::constants_of_level_78: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-java/tests/micro_focus.rs::length_of_an_item_in_a_picture_hrlhlhpdf40r: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: 19 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 12 programs of FUJITSU64 (455bcde1d)
+  run gives another result, as told: 24 programs of HITACHI64 (455bcde1d)
+  run gives another result, as told: 295 programs of FUJITSU (455bcde1d)
+  run gives another result, as told: 291 programs of HITACHI (455bcde1d)
+  run gives another result, as told: 10 programs of MF (bc5e0c5ef, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-121 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-211 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-212 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-273 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-274 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-356 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-357 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-358 (MF)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes (MF)
+    crates/cobaltite-semantics/tests/options.rs::external_names_of_a_program_differ_hrlhlhpdf409 (MF)
+==== MUTANTS A
+ crates/cobaltite-ir/src/externals.rs    | 2 +-
+ crates/cobaltite-ir/src/lower.rs        | 2 +-
+ crates/cobaltite-semantics/src/calls.rs | 4 ++--
+ 3 files changed, 4 insertions(+), 4 deletions(-)
+test external_names_of_a_program_differ_hrlhlhpdf409 ... FAILED
+thread 'external_names_of_a_program_differ_hrlhlhpdf409' (2156682) panicked at crates/cobaltite-semantics/tests/options.rs:679:9:
+  left: []
+ right: ["R2 has the external name R1, as R1 has, but those of a program have to differ (HRLHLHPDF409)"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.08s
+error: test failed, to rerun pass `-p cobaltite-semantics --test options`
+error: 1 target failed:
