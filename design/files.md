@@ -112,6 +112,18 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **An equal key in sequential `OUTPUT` or `EXTEND`** is 21, as each has to be greater than those before it (HRFLRHEXFH1N, NOSEQCHECK; FILES-103, 978).
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
 
+### A record which OCCURS DEPENDING ON makes shorter
+
+**In a file whose records have one length, `WRITE` and `REWRITE` give all of the record area to the file, whatever length the record has now.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E, ED 2.1 en). For IBM, `RECORD CONTAINS integer-3` is "the number of bytes contained in each record" (Enterprise COBOL 6.4 Language Reference, p. 187); that the bytes behind are those of the area is ours there. Rows `FILES-1300` to `FILES-1313`; not yet in Java, which writes spaces.
+
+- `run` and compiled programs ask it with the length of now: `connection::record_bytes`.
+- Java asks when it translates, in `writes_whole_area` (`files.rs`): its question `record.size < f.smallest` becomes `(record.size < f.smallest || record.cut.is_some())`. The other conditions stay: no length by `RECORD VARYING ... DEPENDING ON`, `f.smallest == f.record.size`, and neither a line sequential file nor one of the organization `Print`.
+- With a record as long as the area nothing changes, as the text is the same. `area_text` has all occurrences, whether the record is a class or a `Cobol.Area`.
+- It is for each organization, for `FROM` (the `MOVE` comes first), and for `EXTERNAL`, as `write` is the only caller. `RELEASE` is not asked, and stays.
+- Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (below); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
+
+Who is affected: translated programs of Micro Focus, IBM and ISO 1985 with such a record; translate them again. A file which had spaces behind the record has what the area has there. Who wants spaces moves them to the record with the largest number of occurrences first (FILES-1311).
+
 ## Refusals
 
 - What the lowering does not know is refused with its place in the source before the program starts. The rows with `no` in the table are such refusals.
