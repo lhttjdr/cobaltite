@@ -111,7 +111,7 @@
 | `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` が、`cobaltite.toml` がファイルに指定するエンコーディングと違う。ファイルは `cobaltite.toml` のエンコーディングで読まれる。該当するファイルごとに 1 件で、ファイル名はテキストにある |
 | `check.program.none` | プログラムもクラスもほかのソース単位も見つからないソース（[何も実行しないソース](source-units.md)） |
-| `check.program.lost-text` | Micro Focus で、属するプログラムやクラスの見出しより前にある部。何もしない独立したプログラムになる。`run`、`compile`、`java` は実行を始めるソースでは拒否し、ほかのソースではこの ID で警告する（種類は `uncertain`） |
+| `check.program.lost-text` | Micro Focus で、属するプログラムやクラスの見出しより前にある部。何もしない独立したプログラムになるか、その PROGRAM-ID を取り込む。次のプログラムの PROGRAM-ID を取り込むプログラムも含む。`run`、`compile`、`java` は実行を始めるソースでは拒否し、ほかのソースではこの ID で警告する（種類は `uncertain`） |
 | `check.program.not-executed` | PROGRAM-ID がなくプログラムではないテキスト、または文だけのプログラム。実行されない |
 | `check.program.does-nothing` | 手続き部のない Micro Focus のプログラムで、名前がないもの、別のプログラムを含むもの、または別のプログラムの前にあるもの |
 | `check.names.undefined` | 定義されていない名前 |

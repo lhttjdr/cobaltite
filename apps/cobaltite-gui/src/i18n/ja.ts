@@ -1,18 +1,5 @@
 import type { Messages } from "./en";
 
-// Where the text before a program goes: `source_units.rs` of cobaltite-semantics.
-const remedy = (text: string): string => {
-  const division = (d: string) => ({ Identification: "見出し部", Environment: "環境部", Data: "データ部" })[d] ?? d;
-  return text
-    .replace("leave it out", "消してください")
-    .replace(/, without its header IDENTIFICATION DIVISION$/, "（その見出し IDENTIFICATION DIVISION は除きます）")
-    .replace(/, which has each header and paragraph once/, "（見出しと段落はそれぞれ一度だけです）")
-    .replace(/put its paragraphs into the Environment Division of (\S+ [^\s（,]+)/, "その段落を $1 の環境部に入れてください")
-    .replace(/put its entries into the Data Division of (\S+ [^\s（,]+)/, "その記述を $1 のデータ部に入れてください")
-    .replace(/put (it|its (Environment|Data) Division) behind the (\w+) Division of (\S+ [^\s（,]+)/g, (_, what, d, place, n) => `${what === "it" ? "" : `その${division(d)}を `}${n} の${division(place)}の後ろに置いてください`)
-    .replace(/, and /g, "。");
-};
-
 /** What the backend calls the types of items. */
 const types: Record<string, string> = {
   "a group": "集団項目",
@@ -452,8 +439,9 @@ export const ja: Messages = {
     [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}: ${d} にはない構文です(${rule})`],
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} は ${d} の予約語です`],
     [/^there is no program; if this is a copybook, .+$/, () => "プログラムがありません。これが copybook なら、そのフォルダーを -I、または cobaltite.toml の [copybooks] の paths で指定してください"],
-    [/^the text before (.+) takes it in, so that the program has no name: .+?(?:; (leave it out|put .+))?$/, (b, r) => `${b} の前のテキストがそれを取り込むため、プログラムに名前がありません：部の順序は見出し部、環境部、データ部、手続き部です${r ? `。${remedy(r)}` : ""}`],
-    [/^the text before (.+) is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: .+?(?:; (leave it out|put .+))?$/, (b, r) => `${b} の前のテキストは、PROGRAM-ID も PROCEDURE DIVISION もない独立したプログラムになり、何もしません：部の順序は見出し部、環境部、データ部、手続き部です（HRLHLHPDF101）${r ? `。${remedy(r)}` : ""}`],
+    [/^(.+) takes in (.+), as it has no END PROGRAM before that: a source unit before another one has its end marker(?: \((.+)\))?; write END PROGRAM (.+)\. before .+$/, (a, b, page, n) => `${a} が ${b} を取り込んでいます。その前に END PROGRAM がないためです：別のソース単位の前にあるソース単位には終わり標識が必要です${page ? `（${page}）` : ""}。${b} の前に END PROGRAM ${n}. を書いてください`],
+    [/^the text before (.+) takes it in, so that the program has no name: .+?(?:; (leave it out|write it behind (.+), each part in the division it belongs to, which is there once))?$/, (b, r, n) => `${b} の前のテキストがそれを取り込むため、プログラムに名前がありません：部の順序は見出し部、環境部、データ部、手続き部です${r ? `。${r === "leave it out" ? "消してください" : `${n} の後ろに、それぞれが属する部に書いてください。部はそれぞれ一度だけです`}` : ""}`],
+    [/^the text before (.+) is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: .+?(?:; (leave it out|write it behind (.+), each part in the division it belongs to, which is there once))?$/, (b, r, n) => `${b} の前のテキストは、PROGRAM-ID も PROCEDURE DIVISION もない独立したプログラムになり、何もしません：部の順序は見出し部、環境部、データ部、手続き部です（HRLHLHPDF101）${r ? `。${r === "leave it out" ? "消してください" : `${n} の後ろに、それぞれが属する部に書いてください。部はそれぞれ一度だけです`}` : ""}`],
     [/^a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing \((.+)\)$/, (page) => `PROGRAM-ID も PROCEDURE DIVISION もないプログラムで、何もしません（${page}）`],
     [/^(.+) has neither a PROCEDURE DIVISION nor END PROGRAM before (.+), so it does nothing: a source unit before another one has its end marker \((.+)\)$/, (n, b, page) => `${n} には ${b} の前に PROCEDURE DIVISION も END PROGRAM もないので、何もしません：別のソース単位の前にあるソース単位には終わり標識が必要です（${page}）`],
     [/^(.+) has no PROCEDURE DIVISION, so it does nothing, and (.+) in it is not executed: a program contains others only in its Procedure Division \((.+)\)$/, (n, b, page) => `${n} には PROCEDURE DIVISION がないので何もせず、その中の ${b} も実行されません：プログラムがほかのプログラムを含めるのは手続き部の中だけです（${page}）`],

@@ -3859,7 +3859,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-207 OBJECT SECTION with CLASS-CONTROL before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 OBJECT SECTION.
@@ -3872,7 +3872,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-208 ENVIRONMENT DIVISION before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 ENVIRONMENT DIVISION.
@@ -3883,7 +3883,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-209 SPECIAL-NAMES before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
@@ -3894,7 +3894,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-210 REPOSITORY before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 REPOSITORY. CLASS K AS "k".
@@ -3905,7 +3905,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-211 DATA DIVISION before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 DATA DIVISION.
@@ -3918,7 +3918,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-212 the header of the Identification Division twice is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -3940,7 +3940,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID M takes it in, so that the program has no name: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID M
+the text before PROGRAM-ID M takes it in, so that the program has no name: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
 === STR-214 CLASS-CONTROL before CLASS-ID is refused with the cause (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 CLASS-CONTROL.
@@ -3949,7 +3949,7 @@ CLASS-ID. C INHERITS FROM K.
 END CLASS C.
 --- out
 --- told
-the text before CLASS-ID C is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of CLASS-ID C
+the text before CLASS-ID C is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind CLASS-ID C, each part in the division it belongs to, which is there once
 === STR-215 ENVIRONMENT DIVISION before FUNCTION-ID is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 ENVIRONMENT DIVISION.
@@ -3967,7 +3967,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before FUNCTION-ID F is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of FUNCTION-ID F
+the text before FUNCTION-ID F is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind FUNCTION-ID F, each part in the division it belongs to, which is there once
 === STR-216 ENVIRONMENT DIVISION before a call prototype is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 ENVIRONMENT DIVISION.
@@ -3980,7 +3980,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID P is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID P
+the text before PROGRAM-ID P is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID P, each part in the division it belongs to, which is there once
 === STR-217 ENVIRONMENT DIVISION between two programs is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -3996,7 +3996,7 @@ DISPLAY "A"
 GOBACK.
 --- out
 --- told
-the text before PROGRAM-ID N is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); put it behind the Identification Division of PROGRAM-ID N
+the text before PROGRAM-ID N is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID N, each part in the division it belongs to, which is there once
 === STR-218 CLASS-CONTROL behind PROGRAM-ID, where the message of STR-206 puts it (opexcl of Server Express 2.0; HRLHLHOOXT04 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.

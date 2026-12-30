@@ -13,7 +13,8 @@ Micro Focus 的程序以前以状态 0 结束却没有任何输出，现在被�
 | 同一源程序的两个程序之间的文本；写在需要它的类之前的 `CLASS-CONTROL` | Micro Focus | 被拒绝，但消息没有说明原因 | 被拒绝；消息说明原因 | [把这段文本放到消息所说的位置](#text-before-the-program) |
 | 程序之前的文本位于运行的另一个源程序中（`run MAIN.cbl LIB.cbl` 中的 `LIB.cbl`），并且不属于以前就被拒绝的情况 | Micro Focus | 运行继续；按文件名执行的 `CALL`（`LIB`）会找到这段文本，什么都不做 | 运行继续，并有警告。对 `CALL` 来说没有程序 `LIB`：执行 `ON EXCEPTION`，或者运行停在那里。`check` 和 `lint` 报告问题，状态 1 | 同上。与以前一样，只有当文本后面的程序没有 `IDENTIFICATION DIVISION` 头时，其他源程序中的 `CALL` 才能找到它；有这个头时，它被包含在文本之中 |
 | 同样的情况，使用 `--rules MF` | 其他方言，例如 `--dialect IBM` | 与 Micro Focus 相同 | 与 Micro Focus 相同；消息中没有页面 | 同上 |
-| 程序 `SHOW` 没有过程部，也没有 `END PROGRAM`，后面还有另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 如果它本来就什么都不做，写上 `END PROGRAM SHOW.`；否则写上它的 `PROCEDURE DIVISION` |
+| 程序 `SHOW` 没有 `END PROGRAM`，以环境部的节或段、`FILE SECTION` 或 `SCREEN SECTION` 结尾，紧接着就是下一个程序的 `PROGRAM-ID` | Micro Focus | 被拒绝，但消息没有说明原因；对于 `FILE SECTION` 和 `SCREEN SECTION`，`check` 什么都不说 | 被拒绝；消息说明原因 | 在那个 `PROGRAM-ID` 之前写上 `END PROGRAM SHOW.` |
+| 其他没有过程部、也没有 `END PROGRAM` 的程序 `SHOW`，后面还有另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | 如果它本来就什么都不做，写上 `END PROGRAM SHOW.`；否则写上它的 `PROCEDURE DIVISION` |
 | 程序 `SHOW` 没有过程部，却包含另一个程序 | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | 在被包含的程序之前写上它的 `PROCEDURE DIVISION` |
 | 只有环境部或数据部，或者它带有自己的 `END PROGRAM` | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | 如果是 copybook，无需修改；否则给程序写上 `PROGRAM-ID` 和 `PROCEDURE DIVISION` |
 | 最后一个 `END PROGRAM` 之后还有语句，或者另一个程序的文本没有 `PROGRAM-ID` | 全部 | `run` 拒绝；`check` 和 `lint` 什么都不说 | `check`、`lint` 和 `analyze` 也会报告 | 给程序写上 `PROGRAM-ID`，或删除这段文本 |
@@ -41,10 +42,10 @@ cobaltite run --dialect MF SHOW.cbl
 ```
 
 ```text
-SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID SHOW
+SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID SHOW, each part in the division it belongs to, which is there once
 ```
 
-- **办法：** 按消息所说，把这段文本放到标识部之后。这样 `SHOW.cbl` 会显示 `shown`：
+- **办法：** 按消息所说，把这段文本写到 `PROGRAM-ID` 之后。这样 `SHOW.cbl` 会显示 `shown`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -56,9 +57,9 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
            GOBACK.
 ```
 
-- **如果程序本身已有这个部**，消息会说 `put its paragraphs into the Environment Division of …` 或 `put its entries into the Data Division of …`：每个部以及其中的每个头只出现一次。去掉这段文本的头，把其余内容放到程序中相应的头之下。
+- **每个部以及其中的每个头只出现一次。** 如果程序本身已有这个部，去掉这段文本的头，把其余内容写到程序中相应的头之下。`DATA DIVISION` 放在环境部之后。
 
-- 如果有环境部，`DATA DIVISION` 放在它之后。第二个 `IDENTIFICATION DIVISION` 头应当删除。
+- 第二个 `IDENTIFICATION DIVISION` 头应当删除。
 - 在标识部之后也可以不写 `ENVIRONMENT DIVISION` 头，厂商的例子就是这样。
 - 注释、指令（`$SET`、`$IF`）和 `REPLACE` 可以写在程序之前。
 - 如果文本在 copybook 中，消息给出的是 copybook 的行。

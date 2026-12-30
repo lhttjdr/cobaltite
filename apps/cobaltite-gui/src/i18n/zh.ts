@@ -1,18 +1,5 @@
 import type { Messages } from "./en";
 
-// Where the text before a program goes: `source_units.rs` of cobaltite-semantics.
-const remedy = (text: string): string => {
-  const division = (d: string) => ({ Identification: "标识部", Environment: "环境部", Data: "数据部" })[d] ?? d;
-  return text
-    .replace("leave it out", "请删除它")
-    .replace(/, without its header IDENTIFICATION DIVISION$/, "，并去掉其中的 IDENTIFICATION DIVISION 头")
-    .replace(/, which has each header and paragraph once/, "，其中每个头和段只出现一次")
-    .replace(/put its paragraphs into the Environment Division of (\S+ [^\s，,]+)/, "请把其中的段放进 $1 的环境部")
-    .replace(/put its entries into the Data Division of (\S+ [^\s，,]+)/, "请把其中的条目放进 $1 的数据部")
-    .replace(/put (it|its (Environment|Data) Division) behind the (\w+) Division of (\S+ [^\s，,]+)/g, (_, what, d, place, n) => `请把${what === "it" ? "它" : `其中的${division(d)}`}放到 ${n} 的${division(place)}之后`)
-    .replace(/, and /g, "，");
-};
-
 /** What the backend calls the types of items. */
 const types: Record<string, string> = {
   "a group": "集团项",
@@ -452,8 +439,9 @@ export const zh: Messages = {
     [/^(.+): (.+) does not have this (.+)\.$/, (w, d, rule) => `${w}：${d} 没有这种语法（${rule}）`],
     [/^(.+) is a reserved word of (.+)\.$/, (w, d) => `${w} 是 ${d} 的保留字`],
     [/^there is no program; if this is a copybook, .+$/, () => "没有程序；如果这是 copybook，请用 -I 或 cobaltite.toml 中 [copybooks] 的 paths 指定它的文件夹"],
-    [/^the text before (.+) takes it in, so that the program has no name: .+?(?:; (leave it out|put .+))?$/, (b, r) => `${b} 之前的文本把它吞没，程序因此没有名字：各部的顺序是标识部、环境部、数据部、过程部${r ? `；${remedy(r)}` : ""}`],
-    [/^the text before (.+) is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: .+?(?:; (leave it out|put .+))?$/, (b, r) => `${b} 之前的文本自成一个既没有 PROGRAM-ID 也没有 PROCEDURE DIVISION 的程序，什么都不做：各部的顺序是标识部、环境部、数据部、过程部（HRLHLHPDF101）${r ? `；${remedy(r)}` : ""}`],
+    [/^(.+) takes in (.+), as it has no END PROGRAM before that: a source unit before another one has its end marker(?: \((.+)\))?; write END PROGRAM (.+)\. before .+$/, (a, b, page, n) => `${a} 吞没了 ${b}，因为在那之前没有 END PROGRAM：位于另一个源单元之前的源单元要有结束标记${page ? `（${page}）` : ""}；请在 ${b} 之前写上 END PROGRAM ${n}.`],
+    [/^the text before (.+) takes it in, so that the program has no name: .+?(?:; (leave it out|write it behind (.+), each part in the division it belongs to, which is there once))?$/, (b, r, n) => `${b} 之前的文本把它吞没，程序因此没有名字：各部的顺序是标识部、环境部、数据部、过程部${r ? `；${r === "leave it out" ? "请删除它" : `请把它写到 ${n} 之后，各部分写进所属的部，每个部只出现一次`}` : ""}`],
+    [/^the text before (.+) is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: .+?(?:; (leave it out|write it behind (.+), each part in the division it belongs to, which is there once))?$/, (b, r, n) => `${b} 之前的文本自成一个既没有 PROGRAM-ID 也没有 PROCEDURE DIVISION 的程序，什么都不做：各部的顺序是标识部、环境部、数据部、过程部（HRLHLHPDF101）${r ? `；${r === "leave it out" ? "请删除它" : `请把它写到 ${n} 之后，各部分写进所属的部，每个部只出现一次`}` : ""}`],
     [/^a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing \((.+)\)$/, (page) => `没有 PROGRAM-ID 和 PROCEDURE DIVISION 的程序，什么都不做（${page}）`],
     [/^(.+) has neither a PROCEDURE DIVISION nor END PROGRAM before (.+), so it does nothing: a source unit before another one has its end marker \((.+)\)$/, (n, b, page) => `${n} 在 ${b} 之前既没有 PROCEDURE DIVISION 也没有 END PROGRAM，因此什么都不做：位于另一个源单元之前的源单元要有结束标记（${page}）`],
     [/^(.+) has no PROCEDURE DIVISION, so it does nothing, and (.+) in it is not executed: a program contains others only in its Procedure Division \((.+)\)$/, (n, b, page) => `${n} 没有 PROCEDURE DIVISION，因此什么都不做，其中的 ${b} 也不会执行：程序只能在过程部中包含其他程序（${page}）`],

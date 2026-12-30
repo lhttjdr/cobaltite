@@ -117,7 +117,7 @@ not by the text.
 | `check.dialect.cobcpy-replaced` | COBCPY of the directives from outside the source, which counts in place of the folders given; of no file |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` is not the encoding which the `cobaltite.toml` gives a file; the file is read in that of the `cobaltite.toml`. One for each such file, which the text names |
 | `check.program.none` | a source in which no program is found, nor a class or another source unit ([sources which execute nothing](source-units.md)) |
-| `check.program.lost-text` | divisions of Micro Focus before the header of the program or class they are for, which are a program of their own that does nothing. `run`, `compile` and `java` refuse them in the source which starts; in another one they warn of them with this ID, kind `uncertain` |
+| `check.program.lost-text` | divisions of Micro Focus before the header of the program or class they are for, which are a program of their own that does nothing, or take in its PROGRAM-ID; and a program which takes in the PROGRAM-ID of the next one. `run`, `compile` and `java` refuse them in the source which starts; in another one they warn of them with this ID, kind `uncertain` |
 | `check.program.not-executed` | text without a PROGRAM-ID which is no program, or a program of sentences alone, which are not executed |
 | `check.program.does-nothing` | a program of Micro Focus without a Procedure Division which has no name, or contains or precedes another one |
 | `check.names.undefined` | a name which is not defined |

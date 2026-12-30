@@ -126,11 +126,15 @@ fn the_rows_of_the_table() {
         let (status, out, err) = f.command(&["run", "--dialect", "MF", "SHOW.cbl", "LIB.cbl"], &main(call));
         assert_eq!((status, &*out), expected, "{header}{call}: {err}");
     }
-    // The program has the division itself: the words of the guide.
-    for (text, own, words) in [("SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n", "ENVIRONMENT DIVISION.\n", "put its paragraphs into the Environment Division of …"), ("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n", "DATA DIVISION.\n", "put its entries into the Data Division of …")] {
-        assert!(PAGES.iter().all(|p| p.contains(&format!("`{words}`"))), "{words}");
-        let (status, _, err) = f.command(&run, &source(&format!("{text}{head}{own}PROCEDURE DIVISION.\nGOBACK.\n")));
-        assert!(status == Some(1) && tells(&err, words), "{err}");
+    // A program which takes in the next one, and its remedy.
+    for text in ["ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n", "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n", "DATA DIVISION.\nFILE SECTION.\n", "DATA DIVISION.\nSCREEN SECTION.\n"] {
+        let both = format!("{head}{text}{}", program("N", ""));
+        for command in ["run", "check", "lint"] {
+            let (status, out, err) = f.command(&[command, "--dialect", "MF", "SHOW.cbl"], &source(&both));
+            assert!(status == Some(1) && format!("{out}{err}").contains("PROGRAM-ID SHOW takes in PROGRAM-ID N"), "{command} {text}: {out} {err}");
+        }
+        let (status, _, err) = f.command(&run, &source(&both.replace("PROGRAM-ID. N.", "END PROGRAM SHOW.\nPROGRAM-ID. N.")));
+        assert_eq!(status, Some(0), "{text}: {err}");
     }
     let behind = source(&format!("{head}{own}END PROGRAM SHOW.\nDISPLAY \"more\".\n"));
     for dialect in ["MF", "IBM", "GC"] {

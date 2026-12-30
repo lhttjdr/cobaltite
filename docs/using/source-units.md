@@ -13,7 +13,8 @@ Related: [which program a CALL finds](program-names.md) · [JSON output](json.md
 | Text between two programs of a source; `CLASS-CONTROL` before the class which needs it | Micro Focus | refused, with a message which did not tell the cause | refused; the message tells the cause | [Put the text where the message says](#text-before-the-program) |
 | Text before the program in another source of the run, `LIB.cbl` in `run MAIN.cbl LIB.cbl`, if it is not one of those which were refused before | Micro Focus | the run went on; a `CALL` by the name of the file, `LIB`, found the text and did nothing | the run goes on, with a warning. For a `CALL` there is no program `LIB`: `ON EXCEPTION` is executed, or the run stops there. `check` and `lint` report a problem, status 1 | The same. As before, a `CALL` from another source finds the program behind the text only if that has no header `IDENTIFICATION DIVISION`; with the header it is contained in the text |
 | The same with `--rules MF` | another dialect, as `--dialect IBM` | as with Micro Focus | as with Micro Focus; the messages have no page | The same |
-| A program `SHOW` without a Procedure Division and without `END PROGRAM`, and another one behind it | Micro Focus | status 0, nothing executed | the same, with a warning: `SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | Write `END PROGRAM SHOW.` if it is to do nothing; otherwise its `PROCEDURE DIVISION` |
+| A program `SHOW` without `END PROGRAM`, which ends in a section or paragraph of the Environment Division, in `FILE SECTION` or in `SCREEN SECTION`, directly before the `PROGRAM-ID` of the next one | Micro Focus | refused, with a message which did not tell the cause; `check` said nothing for `FILE SECTION` and `SCREEN SECTION` | refused; the message tells the cause | Write `END PROGRAM SHOW.` before that `PROGRAM-ID` |
+| Any other program `SHOW` without a Procedure Division and without `END PROGRAM`, and another one behind it | Micro Focus | status 0, nothing executed | the same, with a warning: `SHOW has neither a PROCEDURE DIVISION nor END PROGRAM before …, so it does nothing` | Write `END PROGRAM SHOW.` if it is to do nothing; otherwise its `PROCEDURE DIVISION` |
 | A program `SHOW` without a Procedure Division which contains another one | Micro Focus | status 0, nothing executed | the same, with a warning: `SHOW has no PROCEDURE DIVISION, so it does nothing, and … in it is not executed` | Write its `PROCEDURE DIVISION` before the contained program |
 | An Environment or Data Division alone, or with an `END PROGRAM` of its own | Micro Focus | status 0, nothing executed | the same, with a warning: `a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | Nothing if it is a copybook; otherwise give the program its `PROGRAM-ID` and `PROCEDURE DIVISION` |
 | Statements behind the last `END PROGRAM`, or text of another program without `PROGRAM-ID` | all | `run` refused it; `check` and `lint` said nothing | `check`, `lint` and `analyze` tell it too | Give the program a `PROGRAM-ID`, or remove the text |
@@ -41,10 +42,10 @@ cobaltite run --dialect MF SHOW.cbl
 ```
 
 ```text
-SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); put it behind the Identification Division of PROGRAM-ID SHOW
+SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID SHOW, each part in the division it belongs to, which is there once
 ```
 
-- **Remedy:** put the text behind the Identification Division, as the message says. `SHOW.cbl` then shows `shown`:
+- **Remedy:** write the text behind `PROGRAM-ID`, as the message says. `SHOW.cbl` then shows `shown`:
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -56,9 +57,9 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
            GOBACK.
 ```
 
-- **If the program has that division itself**, the message says `put its paragraphs into the Environment Division of …` or `put its entries into the Data Division of …`: each division, and each header in it, is there once. Take the headers of the text away and put the rest under those of the program.
+- **Each division, and each header in it, is there once.** If the program has the division itself, take the headers of the text away and write the rest under those of the program. `DATA DIVISION` goes behind the Environment Division.
 
-- `DATA DIVISION` goes behind the Environment Division, if there is one. A second header `IDENTIFICATION DIVISION` is left out.
+- A second header `IDENTIFICATION DIVISION` is left out.
 - The header `ENVIRONMENT DIVISION` can stay away behind the Identification Division too, as in examples of the vendor.
 - Comments, directives (`$SET`, `$IF`) and `REPLACE` may stand before a program.
 - In a copybook, the message names the line of the copybook.
