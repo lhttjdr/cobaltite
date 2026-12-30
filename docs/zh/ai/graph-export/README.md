@@ -402,6 +402,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 不跟踪 N 的值，只看该项可能在的位置；
     - 在一条改变 N 的语句内，只知道 MOVE、SET、INITIALIZE 和算术语句的接收项以及只取一次的发送项的先后；使用 CORRESPONDING 时和对其他操作数不知道；
     - 对 GLOBAL 和 EXTERNAL 的项不看语句的先后：文件中对 N 的每次改变都算在每次写和读上；
+    - 记录中有 SYNCHRONIZED、假定大小的项或布局未知时，不计算被移动项的 room，仍为 ANYWHERE，所以表之前的写仍能到达表后的项；REDEFINES 不增加存储，从被重定义的项的位置开始，所以仍计算 room。
     - 多条路径汇合处（如 IF 之后或循环中），以及一条记录中有多个这样的次数时。
   - 该项在组内而组只接收值时不读：此时使用组的最大长度。
   - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
@@ -439,7 +440,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 增删一条语句会给同一段落里其后的语句重新编号，所以含其中某个写的集合都得到新 ID；写全在它之前的集合保留原 ID（两种情况都有测试，`--jobs 1` 和 `--jobs 4`）。
   - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
 
-旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 什么都不说明、没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；GnuCOBOL 与 1985 年的标准在旧图中对 `GIVING Q` 单独不读（ISO:1985）或不读。
+旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 什么都不说明、没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；GnuCOBOL 与 1985 年的标准在旧图中对 `GIVING Q` 单独不读（ISO:1985）或不读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
 
 
     ```cypher
@@ -473,7 +474,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **CALL：**
   - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
-  - `PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的相应项连接，`order` 为 0，`passing` 为 `returning`。返回什么由源程序的方言决定，即使用另一种方言的规则代替时也是如此：
+  - `PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的相应项连接，`order` 为 0，`passing` 为 `returning`。返回什么由源程序的方言决定；头部的项是否 `returning` 由设置的规则决定：源程序是 Micro Focus 而以另一种方言的规则代替时，`result_of_call` 为 Storage 但没有 `returning`，所以没有 `PASSES`，而有 `parameter`（RIF-107）：
 
     | 方言 | `PASSES` | 头部没有这样的项时 |
     | --- | --- | --- |
@@ -482,7 +483,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     | IBM、ILE COBOL、Fujitsu、Hitachi、2002 年起的标准 | 只从程序指向 CALL，带 `back: true`（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 323 页） | 没有，CALL 的 `unknown` 中有 `parameter` |
     | GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准 | 没有，并有 `parameter`：没有资料说明返回什么 | 相同 |
 
-    - 以下情况没有这种边，并有 `parameter`：两个程序的方言做法不同；Micro Focus 的调用约定不同，或约定为 1024 而只有一方有 RETURNING；带 RETURNING 的 ENTRY。
+    - 源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时没有这种边，并有 `parameter`，因为这时没有 `returning`；以下情况也没有这种边，并有 `parameter`：两个程序的方言做法不同；Micro Focus 的调用约定不同，或约定为 1024 而只有一方有 RETURNING；带 RETURNING 的 ENTRY。
     - 被调程序的工作存储节或文件节中的项不是其连接节的记录：没有 `PASSES`，CALL 的 `unknown` 中有 `parameter`。
     - 首部是缺失的 COPY 时没有 `PASSES`；CALL 带 RETURNING 或 GIVING 之后的项或数据项实参时，`unknown` 中有 `parameter`；两者都没有，或只有字面量时，什么都不写。
     - GOBACK 没有对头部该项的 `USES`：边从该项开始。INVOKE 尚没有这种 `PASSES`，因为方法没有与其 INVOKE 连接。
@@ -688,7 +689,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 形参，或首部 RETURNING、GIVING 之后的项，不是被调程序连接节的记录 | 没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter` |
 | 两个程序的方言做法不同的 `CALL ... RETURNING` 或 `GIVING`，以及 Micro Focus 中双方不一致时 | 该项没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter`（见“程序之间的边”） |
 | 首部只有 `GIVING Q`，`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | Q 与 A 之间有 `PASSES`；`check`：“SUB uses 4 bytes of Q, but A has only 1 byte”，状态 1 | 没有；CAL002，备注，状态 0 |
-| 首部只有 `GIVING Q`，`CALL "SUB" GIVING R` 或 `CALL "SUB"` | 同上 | `check`：“SUB uses its parameter Q, which is not given”，状态 1 | 什么都不说明，状态 0 |
+| 首部只有 `GIVING Q`，`CALL "SUB" GIVING R` 或 `CALL "SUB"` | 同上 | `check`：“SUB uses its parameter Q, which is not given”，状态 1 | `check` 什么都不说明，状态 0；`CALL "SUB" GIVING R` 的 PASSES 同上，GnuCOBOL 和 1985 年的标准还有 `parameter`；`CALL "SUB"` 图中什么都不说明 |
 | 首部只有 RETURNING，工作存储节的项在两次调用之间保留 | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | `next-call` | 从一次调用到下一次调用的边 |
 | 首部只有 GIVING，同上 | 所有方言 | 有这些边 | 有这些边 |
 | 首部有 RETURNING，或有 USING 和 GIVING；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年的标准，以及以 Micro Focus 或 IBM 规则代替的同上 | 不读 RETURN-CODE | 读取，并有到它的 `REACHES` |
@@ -697,6 +698,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 首部只有 `GIVING Q`；同上 | RM/COBOL、GnuCOBOL | 读取 | 读取 |
 | 首部只有 `GIVING Q`；同上 | 1985 年的标准，以及以 Micro Focus 规则代替的 RM/COBOL、GnuCOBOL、ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
 
+| 不写 RETURN-CODE 的程序，其中 CALL 可能设置它，用 GOBACK 或在程序末尾结束 | 首部带 RETURNING Q 的 RM/COBOL、GnuCOBOL、1985 年的标准，以及以 IBM 规则代替的 ACUCOBOL-GT、NonStop COBOL | `hands_on_return_code` 为假 | 真 |
+| 同上 | 首部带 GIVING Q 的 IBM、Fujitsu、Hitachi、ISO:2002、ISO:2014、ISO:2023，以及以 IBM 规则代替的 ILE | 真 | 假 |
+| 同上 | 首部带 GIVING Q 的 RM/COBOL、GnuCOBOL、1985 年的标准；首部带 GIVING Q 且以 IBM 规则代替的 ACUCOBOL-GT、NonStop COBOL | 真 | 真 |
 NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的行适用于 EXIT PROGRAM。GnuCOBOL 接受首部的 RETURNING，但不接受 GIVING（cobc 3.2：“syntax error, unexpected GIVING”）：Cobaltite 会读取，所以 GnuCOBOL 的首部带 GIVING 的行所对应的是 cobc 拒绝的源程序。
 
 结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 28 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
