@@ -232,6 +232,8 @@
 | MDR | 629 to 642 | T1150 slice 1 |
 | GRF | 143 to 146 | T1150 slice 1 |
 | CALLS | 1785 to 1792 | T1286 |
-| UAR | 013 to 024 | T1155 slice 1 |
-| UXJ | 002 to 006 | T1155 slice 1 |
-| USQ | 146 to 152 | T1155 slice 3 |
+| UAR | 028 to 040 | T1155 slice 1 |
+| UXJ | 043 to 047 | T1155 slice 1 |
+| USQ | 146 to 150 | T1155 slice 3 |
+| USQ | 151 to 159 | T0955 slices |
+| USQ | 160, 161 (points: CUR-VNAMEL cut; DESCRIBE OUTPUT above MAX) | T0955 |
