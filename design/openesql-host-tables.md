@@ -115,18 +115,31 @@ options in the directive wins, as the options parser sets it); `ansi92_entry` on
 
 Both helpers return a fresh `Ending`: `Ending::default()` with `code`, `state` and `warnings` set. Every
 other field is its default: `message`, `message_chars`, `rows`, `rowid`, `offset`, `offset_in`,
-`rows_not_known` and `message_not_known` are `None`, `from_database` is `false`. In the answers path the
-answer has no `sqlcode` (`!a.tells_code`) and so no ending fields to keep. In the ODBC path the caller keeps
-`from_database` from the answer `self.called` made (`Answer::of_database` has it `true`):
-`Ending { from_database: answer.ending.from_database, ..ending }`, so `Executing::by_database` (line 3203),
-`giver()`, the message of a value error and the SQLSTATE of a code without one still say "the database".
-The driver's row count and message of `called` are not kept: the page's SQLCODE, SQLSTATE and SQLWARN4
-replace them, and SQLERRD(3) is the count from `Result2.count` (n). The records of the fetch of the kept
-rows are still collected with `d.of_row(k)` for `k < n` and stay in `session.odbc_records` (through
-`self.called`) as today; the answer ending built from them is replaced, so they are not in the SQLCA (a cut
-in a kept row is seen by `self.cells` and `with_cut`, which is `USQ084` when the ending has a code or
-warning). In Java the helper returns an `Ending` with `code`, `state` and `warnings` and all other fields
-default.
+`rows_not_known` and `message_not_known` are `None`, `from_database` is `false`.
+
+**Decision for the answers path (and Java).** An answer without `sqlcode` (`!a.tells_code`) can still carry
+other ending keys: `sqlstate`, `message`, `row-count`, `rowid`, `parse-offset` and `sqlwarn` (`Ending::set`
+of `crates/cobaltite-description/src/lib.rs`; tried: `rows = 3` without `sqlcode`, `sqlstate = "21000"`,
+`message`, `row-count = 9`, `sqlwarn = [2]` into three elements prints SQLSTATE `21000`, SQLWARN0 W and
+SQLERRD(3) 9). The decision is the one of [opentp1-openesql.md](opentp1-openesql.md): an answer tells the
+ending only by its `sqlcode`. So when the rule sets the ending (more rows without `sqlcode`, with
+`open_esql_tables_more`; 1..n-1 rows accepted at `unguaranteed`, with `open_esql_tables_fewer`) the fresh
+`Ending` replaces all of the answer's ending fields: `state`, `warnings`, `message`, `message_chars`, `rows`,
+`rowid`, `offset`, `offset_in`, `rows_not_known`, `message_not_known` and `from_database` (false); none of
+them is kept. An answer with `sqlcode` (`a.tells_code`) keeps its ending fields as today (the answer wins).
+With n rows the ending is the answer's as today (the example above keeps `21000`, W and SQLERRD(3) 9); with
+0 rows only `code` becomes 100 where it was 0, the other fields of the answer as today.
+
+In the ODBC path the caller keeps `from_database` from the answer `self.called` made (`Answer::of_database`
+has it `true`): `Ending { from_database: answer.ending.from_database, ..ending }`, so
+`Executing::by_database` (line 3203), `giver()`, the message of a value error and the SQLSTATE of a code
+without one still say "the database". The driver's row count and message of `called` are replaced like the
+answer's keys above: the page's SQLCODE, SQLSTATE and SQLWARN4 replace them, and SQLERRD(3) is the count
+from `Result2.count` (n). The records of the fetch of the kept rows are still collected with `d.of_row(k)`
+for `k < n` and stay in `session.odbc_records` (through `self.called`) as today; the answer ending built
+from them is replaced, so they are not in the SQLCA (a cut in a kept row is seen by `self.cells` and
+`with_cut`, which is `USQ084` when the ending has a code or warning). In Java the helper returns an `Ending`
+with `code`, `state` and `warnings` and all other fields default, replacing the answer's fields likewise.
 
 `open_esql_tables_fewer(s, given, n, text)` returns an `Ending` of 0, `00000`, no warning and notes the
 notice of `USQ086=unguaranteed`; at the default and at `measured` it refuses. Its place text is the one
@@ -158,9 +171,9 @@ and that no warning is set. `USQ085` moves to `[retired]` with the pages which s
        OpenESQL it returns `None`.
      - OpenESQL `SELECT` or `WITH` (`s.open_esql.is_some()` and the first word of `s.text` is `SELECT` or
        `WITH`, as in `selected_anyway`): if the answer has no `sqlcode` (`!a.tells_code`), the ending is
-       `open_esql_tables_more(s)`; if it has one, the
-       ending is the answer's (the decision of [opentp1-openesql.md](opentp1-openesql.md): an answer which
-       tells the SQLCODE decides it). The rows are the first `n`; `count` is `Some(n)` when the ending has
+       `open_esql_tables_more(s)` (which replaces all the answer's ending fields, per the decision above);
+       if it has one, the ending is the answer's (the decision of [opentp1-openesql.md](opentp1-openesql.md):
+       an answer which tells the SQLCODE decides it). The rows are the first `n`; `count` is `Some(n)` when the ending has
        no error or the answer had no `sqlcode` (the directive -811 and -1 still put n rows into the
        tables, and SQLERRD(3) is "the number of rows affected"); otherwise as today. Return `Result2`
        here. The extra rows are not looked at, so no value of them is checked or cut.
@@ -168,8 +181,9 @@ and that no warning is set. `USQ085` moves to `[retired]` with the pages which s
        rows, but this statement gets n: ...`.
    - `a.rows` has at most `n` rows:
      - OpenESQL `SELECT` or `WITH`, `1 <= rows.len() < n` and `!a.tells_code`: ending =
-       `open_esql_tables_fewer(s, rows.len(), n, &short(&s.text))?`. The refusal is returned here, before
-       `put_row` sets any host variable.
+       `open_esql_tables_fewer(s, rows.len(), n, &short(&s.text))?` (replacing all the answer's ending
+       fields, per the decision above). The refusal is returned here, before `put_row` sets any host
+       variable.
      - Else where `rows.len() < n && !a.tells_code`: `ending.code = not_found(description, s)` (0 rows
        give 100; state as today gives 02000).
      - `count`: `ending.code >= 0 || s.oracle.is_some() && a.rows.is_some() || s.open_esql.is_some() &&
