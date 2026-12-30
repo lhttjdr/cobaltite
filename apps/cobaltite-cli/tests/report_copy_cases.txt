@@ -754,3 +754,372 @@ rd r1 control is c.
 T000042
 --- items
 A=4
+=== REPORT-180 the RD in a copybook has SOURCE and SUM V OF D1, D1 is also an EXTERNAL record AS "det" of WORKING-STORAGE, and S changes it through AS "det" before each GENERATE D1 OF R1 (HRLHLHRWRI0Q, HRLHLHRWRI10, HRLHLHRWRI17, HRLHLHCLANU005 (ED 2.1 en))
+--- options --preprocess --rules ../unix.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 d1 external as "det".
+ 05 v pic 9(6).
+report section.
+copy "list.cpy".
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1.
+    move 0 to v of d1.
+    call "S".
+    generate d1 of r1.
+    call "S".
+    generate d1 of r1.
+    terminate r1
+    close f
+    open input i
+    move 0 to e
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9(6) value 0.
+01 q pic 9(6) external as "det".
+procedure division.
+    add 7 to n
+    move n to q
+    goback.
+end program S.
+--- file list.cpy
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 v column 2 pic 9(6) source v of d1.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum v of d1.
+--- file unix.toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+--- out
+D000007
+D000014
+T000021
+--- items
+V=6
+=== REPORT-181 the same with AS "DET" in S, which is another record (HRLHLHRWRI0Q, HRLHLHRWRI10, HRLHLHRWRI17, HRLHLHCLANU005 (ED 2.1 en))
+--- options --preprocess --rules ../unix.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 d1 external as "det".
+ 05 v pic 9(6).
+report section.
+copy "list.cpy".
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1.
+    move 0 to v of d1.
+    call "S".
+    generate d1 of r1.
+    call "S".
+    generate d1 of r1.
+    terminate r1
+    close f
+    open input i
+    move 0 to e
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9(6) value 0.
+01 q pic 9(6) external as "DET".
+procedure division.
+    add 7 to n
+    move n to q
+    goback.
+end program S.
+--- file list.cpy
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 v column 2 pic 9(6) source v of d1.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum v of d1.
+--- file unix.toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+--- out
+D000000
+D000000
+T000000
+--- items
+V=6
+=== REPORT-182 a copybook with SET P TO ADDRESS OF PROGRAM N, CALL P USING A and GENERATE D1 is copied twice, one copy behind the other, and the RD is in a copybook: each statement is executed once (HRLHLHRWRI10, HRLHLHCLANU045F012 (ED 2.1 en))
+--- options --preprocess --rules ../unix.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 a pic 9(6) value 0.
+01 p usage procedure-pointer.
+01 n pic x(8) value "S".
+report section.
+copy "list.cpy".
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1.
+    copy "ag.cpy".
+    copy "ag.cpy".
+    terminate r1
+    close f
+    open input i
+    move 0 to e
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9(6).
+procedure division using x.
+    add 1 to x
+    display "S"
+    goback.
+end program S.
+--- file list.cpy
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+--- file ag.cpy
+    set p to address of program n
+    call p using a
+    generate d1.
+--- file unix.toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+--- out
+S
+S
+D000001
+D000002
+T000003
+--- items
+A=6
+=== REPORT-183 the same with the name of no program in N and IF P NOT = NULL before the CALL (HRLHLHRWRI10, HRLHLHCLANU045F012 (ED 2.1 en))
+--- options --preprocess --rules ../unix.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 a pic 9(6) value 0.
+01 p usage procedure-pointer.
+01 n pic x(8) value "NOWHERE".
+report section.
+copy "list.cpy".
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1.
+    copy "ag.cpy".
+    copy "ag.cpy".
+    terminate r1
+    close f
+    open input i
+    move 0 to e
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9(6).
+procedure division using x.
+    add 1 to x
+    display "S"
+    goback.
+end program S.
+--- file list.cpy
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+--- file ag.cpy
+    set p to address of program n
+    if p not = null call p using a end-if
+    generate d1.
+--- file unix.toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+--- out
+D000000
+D000000
+T000000
+--- items
+A=6
+=== REPORT-184 a copybook with JSON GENERATE, whose SUPPRESS leaves nothing, ADD and GENERATE D1 OF R1 is copied twice, and the RD is in a copybook: the GENERATE of JSON adds nothing to the total (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en); HRLHLHRWRI10, HRLHLHRWRI17 (ED 2.1 en))
+--- options --preprocess --rules ../unix.toml
+--- status 0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select i assign to "r.txt" organization line sequential.
+data division.
+file section.
+fd f report is r1.
+fd i.
+01 l pic x(7).
+working-storage section.
+01 c pic 9 value 1.
+01 e pic 9 value 0.
+01 G.
+ 05 a pic 9(6) value 0.
+01 t pic x(40).
+01 n pic 99.
+report section.
+copy "list.cpy".
+procedure division.
+s section.
+p.
+    open output f
+    initiate r1.
+    copy "jg.cpy".
+    copy "jg.cpy".
+    terminate r1
+    close f
+    open input i
+    move 0 to e
+    perform until e = 1
+      read i at end move 1 to e
+        not at end if l not = spaces display l end-if
+      end-read
+    end-perform
+    close i
+    stop run.
+end program M.
+--- file list.cpy
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+--- file jg.cpy
+    json generate t from g count in n suppress a
+    display t(1:n)
+    add 1 to a
+    generate d1 of r1.
+--- file unix.toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+--- out
+{"G":{}}
+{"G":{}}
+D000001
+D000002
+T000003
+--- items
+A=6

@@ -186,6 +186,7 @@ Not yet, and refused before the run:
 - the form as an argument of `CALL`, BY VALUE and BY CONTENT: a step of its own, as each way of passing has its own place; as an argument of `INVOKE` it is parsed without a phrase and BY REFERENCE, and refused with `not supported: INVOKE …`, and not parsed BY VALUE and BY CONTENT;
 - after `GIVING` of `GOBACK`, `EXIT PROGRAM` and `STOP RUN`;
 - `EVALUATE P WHEN ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF60E allows the comparison there;
+- `INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF90B takes there what a `SET` can send (PGA-134). An item with the address is taken: `SET Q TO ADDRESS OF PROGRAM "S"`, then `BY Q`;
 - a program prototype, whose externalized name can be another one after AS;
 - the name as a function, as `FUNCTION TRIM(N)`, and an item or a literal of category national (`N"S"` with `NSYMBOL"NATIONAL"`, `NX"0053"`), which HRLHLHCLANU045F012 allows, and `CALL` and `TO ENTRY` do not take either: Cobaltite has national items and literals for IBM alone (PGA-042, 118, 121). A DBCS literal is taken, as wherever a nonnumeric one can stand (HRLHLHDBCS01S014; PGA-005);
 - what the table of refusals has for Java.

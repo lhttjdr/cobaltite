@@ -310,3 +310,54 @@ fn a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol() {
 fn the_id_is_one() {
     assert_eq!(cobaltite_semantics::ids::RUN_NOT_GIVEN, cobaltite_runtime::programs::NOT_GIVEN);
 }
+
+/// PGA-135: a program without a Procedure Division has an address, and does nothing when it is called (HRLHLHPDF601); a function has none; a program without
+/// PROGRAM-ID has that of its file (HRLHLHPDFX01), as it is written with CASE (HRCDRHCDIR1R); and the text before a program is found by no name, so the
+/// address is NULL with its warning (HRLHLHPDF101, STR-253). Java refuses the function, and does the same without it.
+#[test]
+fn addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101() {
+    let function = "IDENTIFICATION DIVISION.\nFUNCTION-ID. F2.\nDATA DIVISION.\nLINKAGE SECTION.\n01 R PIC 9.\nPROCEDURE DIVISION RETURNING R.\nMOVE 1 TO R\nGOBACK.\nEND FUNCTION F2.\n";
+    let nil = "IDENTIFICATION DIVISION.\nPROGRAM-ID. NIL.\nEND PROGRAM NIL.\n";
+    let of_function = "IF ADDRESS OF PROGRAM \"F2\" = NULL DISPLAY \"none\" END-IF\n";
+    for (case, plain, text) in [("", "PLAIN", "TEXT"), ("$SET CASE\n", "plain", "text")] {
+        for has_function in [true, false] {
+            let (first, asks) = if has_function { (function, of_function) } else { ("", "") };
+            let source = format!("{case}{first}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE PROCEDURE-POINTER.\nPROCEDURE DIVISION.\nSET P TO ADDRESS OF PROGRAM \"NIL\"\nIF P NOT = NULL DISPLAY \"is\" END-IF\nCALL P\nDISPLAY \"back\"\n{asks}\
+                                  SET P TO ADDRESS OF PROGRAM \"{plain}\"\nCALL P\nSET P TO ADDRESS OF PROGRAM \"{text}\"\nIF P = NULL DISPLAY \"no text\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n{nil}");
+            let f = Folder::with(&format!("hardly-{plain}-{has_function}"), &source);
+            std::fs::write(f.0.join("plain.cbl"), format!("{case}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nDISPLAY \"plain\"\nGOBACK.\n")).unwrap();
+            std::fs::write(f.0.join("text.cbl"), format!("{case}ENVIRONMENT DIVISION.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"T\"\nGOBACK.\n")).unwrap();
+            let given = ["--format", "FREE", "--dialect", "MF", "M.cbl", "plain.cbl", "text.cbl"];
+            let expected = format!("is\nback\n{}plain\nno text\n", if has_function { "none\n" } else { "" });
+            let errors = |o: &Output| String::from_utf8_lossy(&o.stderr).to_string();
+            let holds = |way: &str, told: String, o: &Output| {
+                assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).replace('\r', "")), (Some(0), expected.clone()), "{way}: {told}");
+                let warnings: Vec<&str> = told.lines().filter(|l| l.contains("warning: ADDRESS OF PROGRAM")).collect();
+                let wanted: Vec<String> = has_function.then(|| "\"F2\"".to_string()).into_iter().chain([format!("\"{text}\"")]).collect();
+                assert!(warnings.len() == wanted.len() && wanted.iter().all(|w| warnings.iter().any(|l| l.contains(w.as_str()))), "{way}: {told}");
+            };
+            let ran = f.cobaltite(&[&["run"], &given[..]].concat());
+            holds("run", errors(&ran), &ran);
+            match native::options() {
+                Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+                Ok(options) => {
+                    let options: Vec<&str> = options.iter().map(|o| &**o).collect();
+                    let made = f.cobaltite(&[&["compile", "-o", "program"], &options[..], &given[..]].concat());
+                    assert!(made.status.success(), "{}", errors(&made));
+                    let ran = Command::new(f.0.join("program")).current_dir(&f.0).output().unwrap();
+                    holds("compiled", errors(&made) + &errors(&ran), &ran);
+                }
+            }
+            let made = f.cobaltite(&[&["java", "-o", "j"], &given[..]].concat());
+            if has_function {
+                assert!(!made.status.success() && errors(&made).contains("not supported yet: the user function F2 in Java"), "{}", errors(&made));
+            } else {
+                assert!(made.status.success(), "{}", errors(&made));
+                let ran = f.java(None);
+                holds("java", errors(&made) + &errors(&ran), &ran);
+            }
+            let checked = f.json(&[&["check", "--json"], &given[..]].concat());
+            assert!(!checked["diagnostics"].as_array().unwrap().iter().any(|d| d["id"] == "check.program.does-nothing" && d["position"]["file"] == "M.cbl"), "{checked}");
+        }
+    }
+}

@@ -1111,3 +1111,28 @@ fn points_which_a_project_can_name() {
         }
     }
 }
+
+/// JNU-127: a program at 3.0 and one at 4.0 in one project (GUID-EA039140 of Visual COBOL 3.0 and 4.0): each writes what its own release writes where SUPPRESS
+/// leaves nothing, and their EXTERNAL records AS "rec" and AS "REC" are two by both (HRLHLHCLANU005).
+#[test]
+fn json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005() {
+    let program = |name: &str, record: &str, first: &str, last: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(3) EXTERNAL AS \"{record}\".\n01 G.\n   05 A PIC X(3) VALUE SPACES.\n01 T PIC X(60).\n01 N PIC 99.\nPROCEDURE DIVISION.\n{first}JSON GENERATE T FROM G COUNT IN N SUPPRESS A WHEN SPACES\nDISPLAY T(1:N) \" \" N\n{last}GOBACK.\n");
+    let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsyntax = \"MF:VC-3.0\"\nrules = [\"MF\"]\n[[override]]\nfiles = \"sub/**\"\nsyntax = \"MF:VC-4.0\"\n";
+    let main = program("M", "rec", "MOVE \"abc\" TO R\nCALL \"S\"\n", "DISPLAY R\n");
+    let called = program("S", "REC", "MOVE \"xyz\" TO R\n", "");
+    let f = Folder::new("two-releases", &[("M.cbl", &main), ("sub/S.cbl", &called), ("cobaltite.toml", settings)]);
+    let sources = ["M.cbl", "sub/S.cbl"];
+    let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat())];
+    match compile_options() {
+        Ok(options) => {
+            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(f.output(&mut Command::new(f.0.join("program"))));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    all.push(f.java(&sources, "M"));
+    for o in &all {
+        assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), "{\"G\":{}} 08\n{\"G\":null} 10\nabc\n"), "{}", shown(o));
+    }
+}

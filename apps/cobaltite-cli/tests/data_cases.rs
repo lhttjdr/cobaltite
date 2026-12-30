@@ -965,6 +965,147 @@ fn on_terminal(folder: &Path, arguments: &[&str]) -> Vec<(&'static str, String)>
     commands.into_iter().map(shows).collect()
 }
 
+/// What a way made of a program and what that did: `is_made` tells whether there is something which runs, `told` has first what was told when it was made.
+struct Way {
+    name: &'static str,
+    is_made: bool,
+    status: Option<i32>,
+    out: String,
+    told: String,
+}
+
+/// `run`, `compile` with its program, and `java` with its classes for `M.cbl` in free format and the files beside it.
+fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("j")).unwrap();
+    files.iter().for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+    let cobaltite = |way: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way[0]).args(["--format", "FREE"]).args(options).arg("M.cbl").args(&way[1..]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace('\r', "");
+    let of = |name, made: Option<&Output>, ran: Option<&Output>| {
+        let last = ran.or(made).unwrap();
+        let told = [made, ran].into_iter().flatten().map(|o| text(&o.stderr)).collect();
+        Way { name, is_made: made.is_none_or(|m| m.status.success()), status: last.status.code(), out: text(&last.stdout), told }
+    };
+    let mut all = vec![of("run", None, Some(&cobaltite(&["run"])))];
+    match native::options() {
+        Ok(native) => {
+            let made = cobaltite(&[&["compile", "-o", "program"], &native.iter().map(|o| &**o).collect::<Vec<_>>()[..]].concat());
+            let ran = made.status.success().then(|| Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+            all.push(of("compiled", Some(&made), ran.as_ref()));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let made = cobaltite(&["java", "-o", "j"]);
+    let ran = made.status.success().then(|| {
+        let files: Vec<PathBuf> = fs::read_dir(folder.join("j")).unwrap().map(|e| e.unwrap().path()).collect();
+        let classes = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "j"]).args(&files).current_dir(&folder).output().unwrap();
+        assert!(classes.status.success(), "{}", shown(&classes));
+        Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    });
+    assert!(made.status.success() || fs::read_dir(folder.join("j")).unwrap().next().is_none(), "{name}: java wrote something");
+    all.push(of("java", Some(&made), ran.as_ref()));
+    fs::remove_dir_all(&folder).unwrap();
+    all
+}
+
+/// The diagnostics of `check --json` for the same.
+fn checked(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<serde_json::Value> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-check-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    files.iter().for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--format", "FREE"]).args(options).arg("M.cbl").current_dir(&folder).output().unwrap();
+    fs::remove_dir_all(&folder).unwrap();
+    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    all["diagnostics"].as_array().unwrap().clone()
+}
+
+fn files_of(case: &Case) -> Vec<(&str, &str)> {
+    [("M.cbl", case.source.as_str())].into_iter().chain(case.files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).collect()
+}
+
+const WITH_COPYBOOKS: [&str; 5] = ["--dialect", "MF", "--preprocess", "--rules", "unix.toml"];
+
+/// REPORT-183: a name in an item which is no program, asked for by a statement of a copybook which is copied twice: one warning at the end of the run,
+/// for both (HRLHLHCLANU045F012; ours: told as what is reached in a run, PGA-103).
+#[test]
+fn one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012() {
+    let case = cases("report_copy_cases").into_iter().find(|c| c.id == "REPORT-183").unwrap();
+    for way in in_each_way("copied-twice", &files_of(&case), &WITH_COPYBOOKS) {
+        let warnings: Vec<&str> = way.told.lines().filter(|l| l.contains("warning: ADDRESS OF PROGRAM")).collect();
+        assert!(way.status == Some(0) && warnings.len() == 1 && warnings[0].contains("NOWHERE") && warnings[0].contains("(reached 2 times)"), "{}: {}", way.name, way.told);
+    }
+}
+
+/// REPORT-180 to 184: `check` has no word of the items which these share with the report: V, D1 and Q (HRLHLHRWRI0Q, HRLHLHCLANU005), the name of the
+/// program in N (HRLHLHCLANU045F012), and what JSON GENERATE uses.
+#[test]
+fn check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q() {
+    let all = cases("report_copy_cases");
+    for (id, names) in [("REPORT-180", &["V", "D1", "Q"][..]), ("REPORT-181", &["V", "D1", "Q"]), ("REPORT-182", &["N", "A"]), ("REPORT-183", &["N", "A"]), ("REPORT-184", &["T", "N", "G", "A", "D1", "JSON", "GENERATE"])] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let found = checked(id, &files_of(case), &WITH_COPYBOOKS);
+        let of_names = |d: &&serde_json::Value| d["text"].as_str().unwrap().split(|c: char| !c.is_ascii_alphanumeric() && c != '-').any(|w| names.iter().any(|n| w.eq_ignore_ascii_case(n) && (w.len() > 1 || w == *n)) && w != "a");
+        let told: Vec<_> = found.iter().filter(of_names).collect();
+        assert!(told.is_empty(), "{id}: {told:?}");
+    }
+}
+
+/// PGA-130, 131: K is only read as the name of a program (HRLHLHCLANU045F012), so nothing is told of its CONSTANT (bfc1742953038379), nor of an address
+/// which is set (UDT073).
+#[test]
+fn nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012() {
+    for case in cases("program_address_cases").iter().filter(|c| ["PGA-130", "PGA-131"].contains(&c.id.as_str())) {
+        let mut all: Vec<String> = in_each_way(&format!("address-constant-{}", case.id), &files_of(case), &["--dialect", "MF"]).into_iter().map(|w| w.told).collect();
+        all.extend(checked(&case.id, &files_of(case), &["--dialect", "MF"]).iter().map(|d| d["text"].to_string()));
+        assert!(all.iter().all(|t| !t.contains("CONSTANT") && !t.contains("UDT073") && !t.contains("the address of K")), "{}: {all:?}", case.id);
+    }
+}
+
+/// JNU-126: rules with neither `external-record-names` (HRLHLHCLANU005) nor `json-all-suppressed` (GUID-EA039140), as in a rule file of a user from before
+/// both. A program which needs both is refused in each way before it runs or anything is written, with both messages, each once and at its place; one
+/// which needs one of them has only that; `check --for` tells the same. With the two lines of the guide it runs.
+#[test]
+fn a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140() {
+    let calls = [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")];
+    let json = [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")];
+    let needed = ["there is no rule for run.external-record-names", "there is no rule for run.json-all-suppressed"];
+    let with = |line: &str| format!("format = 1\nname = 'with'\n{line}");
+    let (of_names, of_json) = (with(&block_of(calls, "toml", "external-record-names")), with(&block_of(json, "toml", "json-all-suppressed")));
+    let without = "format = 1\nname = 'without'\nextends = ['MF']\n[run]\nexternal-record-names = 'unknown'\njson-all-suppressed = 'unknown'\n";
+    let source = |clause: &str, suppress: &str| with_items(&format!("01 G {clause}.\n   05 B PIC X.\n01 H.\n   05 A PIC X VALUE \"a\".\n01 T PIC X(40).\n01 N PIC 99."), &format!("MOVE \"b\" TO B\nJSON GENERATE T FROM H COUNT IN N {suppress}\nDISPLAY T(1:N)"));
+    let (literal, name) = ("EXTERNAL AS \"rec\"", "EXTERNAL");
+    let mut wrong = Vec::new();
+    // Whether the lines of the guide are given, how often each message is there, and what is shown.
+    for (n, (clause, suppress, has_lines, times, shows)) in [
+        (literal, "SUPPRESS A", false, [1, 1], ""),
+        (literal, "", false, [1, 0], ""),
+        (name, "SUPPRESS A", false, [0, 1], ""),
+        (name, "", false, [0, 0], "{\"H\":{\"A\":\"a\"}}\n"),
+        (literal, "SUPPRESS A", true, [0, 0], "{\"H\":{}}\n"),
+    ].into_iter().enumerate() {
+        let text = source(clause, suppress);
+        let files = [("M.cbl", text.as_str()), ("without.toml", without), ("names.toml", &of_names), ("json.toml", &of_json)];
+        let more: &[&str] = if has_lines { &["--rules", "names.toml", "--rules", "json.toml"] } else { &[] };
+        let options = [&["--dialect", "MF", "--rules", "without.toml"], more].concat();
+        let (at_literal, at_json) = (1 + text.lines().position(|l| l.starts_with("01 G ")).unwrap(), 1 + text.lines().position(|l| l.starts_with("JSON ")).unwrap());
+        let is_refused = times != [0, 0];
+        for way in in_each_way(&format!("two-rules-{n}"), &files, &options) {
+            let found = needed.map(|m| way.told.matches(m).count());
+            let places = [at_literal, at_json].iter().zip(needed).zip(times).all(|((line, m), times)| times == 0 || way.told.lines().any(|l| l.contains(m) && l.contains(&format!("M.cbl:{line}:"))));
+            if found != times || !places || way.out != shows || (way.status == Some(0)) == is_refused || is_refused && way.name != "run" && way.is_made {
+                wrong.push(format!("{n} {}: {:?} {}{}", way.name, way.status, way.out, way.told));
+            }
+        }
+        let found = checked(&format!("two-rules-{n}"), &files, &[&["--for", "run,compile,java"], &options[..]].concat());
+        let of_check = needed.map(|m| found.iter().any(|d| d["text"].as_str().unwrap().contains(m)));
+        if of_check != times.map(|t| t > 0) {
+            wrong.push(format!("{n} check: {found:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

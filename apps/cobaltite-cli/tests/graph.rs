@@ -1870,6 +1870,91 @@ fn incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071() {
     }
 }
 
+/// The graph and the links of a folder.
+fn whole_graph(folder: &Path) -> Vec<serde_json::Value> {
+    ["graph.ndjson", "links.jsonl"].iter().flat_map(|f| json_lines(&folder.join(f))).collect()
+}
+
+/// A run with `--base`: the base with its changes has the vertices and edges of a run without `--base`, which goes into `whole`.
+fn layer_is_as_whole(root: &Path, base: &Path, whole: &Path, name: &str) -> serde_json::Value {
+    let upper = outside(root, name);
+    analyze_with(root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let key = |v: &serde_json::Value| match v["type"].as_str() {
+        Some("node") => v["id"].as_str().unwrap().to_string(),
+        _ => v["properties"]["id"].as_str().map_or_else(|| format!("{} {} {}", v["start"]["id"], v["label"], v["end"]["id"]).replace('"', ""), String::from),
+    };
+    let mut all: std::collections::BTreeMap<String, serde_json::Value> = whole_graph(base).into_iter().map(|v| (key(&v), v)).collect();
+    for d in json_lines(&upper.join("delete.jsonl")) {
+        match (d["unit"].as_str(), d["id"].as_str()) {
+            (Some(unit), _) => all.retain(|_, v| v["properties"]["unit"] != unit),
+            (None, Some(id)) => drop(all.remove(id)),
+            _ => panic!("{d}"),
+        }
+    }
+    all.extend(json_lines(&upper.join("upsert.jsonl")).into_iter().map(|v| (key(&v), v)));
+    analyze(root, whole);
+    let expected: std::collections::BTreeSet<String> = whole_graph(whole).iter().map(key).collect();
+    let found: std::collections::BTreeSet<String> = all.into_keys().collect();
+    assert_eq!(found.symmetric_difference(&expected).collect::<Vec<_>>(), Vec::<&String>::new(), "{name}");
+    let manifest = manifest_in(&upper);
+    let _ = std::fs::remove_dir_all(upper);
+    manifest
+}
+
+/// DFL-896: EXTERNAL records AS "rec" and AS "REC" of two programs of a source (HRLHLHCLANU005): when the letters become the same the flow between them
+/// comes, and it goes again; between two sources it is not followed, and that is told (docs/ai/graph-export/README.md). And a report whose RD is in a copybook (HRLHLHRWRI10): when only that changes its program is analysed again,
+/// and GENERATE reads the other item. Each run with `--base` has the graph of one without.
+#[test]
+fn incremental_letters_of_external_records_and_a_report_in_a_copybook_hrlhlhclanu005_hrlhlhrwri10() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-and-report-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n").unwrap();
+    let head = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\n");
+    let called = |letters: &str| format!("{}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X EXTERNAL AS \"{letters}\".\nPROCEDURE DIVISION.\nMOVE 'x' TO Q.\nGOBACK.\nEND PROGRAM SX.\n", head("SX"));
+    let list = |item: &str| format!("RD R1 CONTROL IS C.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC 9(4) SOURCE {item}.\n01 TYPE CONTROL FOOTING C LINE PLUS 1.\n 02 COLUMN 1 PIC 9(4) SUM {item}.\n");
+    let main = format!("{}DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X EXTERNAL AS \"rec\".\nPROCEDURE DIVISION.\nMOVE 'a' TO R.\nCALL 'SX'.\nDISPLAY R.\nSTOP RUN.\nEND PROGRAM MX.\n", head("MX"));
+    let both = |letters: &str| format!("{main}{}", called(letters));
+    std::fs::write(root.join("src/mx.cbl"), both("REC")).unwrap();
+    std::fs::write(root.join("src/rx.cbl"), format!("{}ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'r.txt' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R1.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 1.\n01 A PIC 9(4) VALUE 1.\n01 B PIC 9(4) VALUE 2.\nREPORT SECTION.\nCOPY LISTR.\nPROCEDURE DIVISION.\nOPEN OUTPUT F.\nINITIATE R1.\nGENERATE D1.\nTERMINATE R1.\nCLOSE F.\nSTOP RUN.\n", head("RX"))).unwrap();
+    std::fs::write(root.join("copy/LISTR.cpy"), list("A")).unwrap();
+    // Whether what SX moves gets to the DISPLAY of MX, and the items which GENERATE reads.
+    let flows = |folder: &Path| {
+        let all = whole_graph(folder);
+        let into: Vec<&serde_json::Value> = all.iter().filter(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:SX//#1").map(|v| &v["end"]["id"]).collect();
+        let comes = all.iter().any(|v| v["label"] == "REACHES" && v["end"]["id"] == "statement:MX//#3" && into.contains(&&v["start"]["id"]));
+        let generate = all.iter().find(|v| v["properties"]["verb"] == "GENERATE").expect("a GENERATE")["id"].clone();
+        let reads: std::collections::BTreeSet<&str> = all.iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == generate).filter_map(|v| v["end"]["id"].as_str()).filter(|d| ["data:RX/A", "data:RX/B"].contains(d)).collect();
+        (comes, reads.into_iter().collect::<Vec<_>>().join(" "))
+    };
+    let folders = ["first", "same", "other", "report"].map(|n| outside(&root, &format!("whole-{n}")));
+    analyze(&root, &folders[0]);
+    assert_eq!(flows(&folders[0]), (false, "data:RX/A".to_string()));
+    for (n, (file, text, changed, comes, reads)) in [
+        ("src/mx.cbl", both("rec"), "src/mx.cbl", true, "data:RX/A"),
+        ("src/mx.cbl", both("REC"), "src/mx.cbl", false, "data:RX/A"),
+        ("copy/LISTR.cpy", list("B"), "src/rx.cbl", false, "data:RX/B"),
+    ].into_iter().enumerate() {
+        std::fs::write(root.join(file), text).unwrap();
+        let manifest = layer_is_as_whole(&root, &folders[n], &folders[n + 1], &format!("layer-{n}"));
+        assert_eq!(manifest["analyzed"], serde_json::json!([changed]), "{n}");
+        assert_eq!(warnings_of(&manifest), warnings_of(&manifest_in(&folders[n + 1])), "{n}");
+        assert_eq!(flows(&folders[n + 1]), (comes, reads.to_string()), "{n}");
+    }
+    // In two sources what the other one does is not followed, and both items tell it, whatever the letters.
+    std::fs::write(root.join("src/mx.cbl"), &main).unwrap();
+    std::fs::write(root.join("src/sx.cbl"), called("rec")).unwrap();
+    let apart = outside(&root, "whole-apart");
+    layer_is_as_whole(&root, &folders[3], &apart, "layer-apart");
+    let graph = whole_graph(&apart);
+    assert!(["data:MX/R", "data:SX/Q"].iter().all(|id| graph.iter().any(|v| v["id"] == *id && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "external")))));
+    assert!(!flows(&apart).0);
+    for folder in folders.iter().chain([&root, &apart]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
