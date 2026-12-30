@@ -834,3 +834,39 @@ fn other_dialects_and_parenthesized_usages_keep_the_text_of_before() {
         assert!(status == Some(1) && found.iter().any(|(s, t)| s == "error" && t.contains(&told)), "MF {usage}: {status:?} {found:?}");
     }
 }
+
+/// P7, return: a rule file extending MF with `storage.binary given-bytes = false`, or with syntax MF and no such rule, has no
+/// number of bytes. BINARY (4) and COMP (4) stay unknown as written (`the rules of own do not tell the size of USAGE BINARY (4)`),
+/// check exits 0, and 17, S or a name keep `not supported: USAGE ..., with its number of bytes`; no COBCH1804 for COMP (4).
+#[test]
+fn a_rule_file_without_the_number_of_bytes_keeps_the_text_of_before_hrlhlhpdf40q() {
+    let false_rule = "format = 1\nname = 'own'\nextends = ['MF']\n[storage.binary]\ngiven-bytes = false\n";
+    let none_rule = "format = 1\nname = 'odd'\nsyntax = 'MF'\n";
+    let cases = [
+        ("own.toml", false_rule, "01 N PIC 9(4) BINARY (4).", "the rules of own do not tell the size of USAGE BINARY (4)"),
+        ("own.toml", false_rule, "01 N PIC 9(4) COMP (4).", "the rules of own do not tell the size of USAGE COMP (4)"),
+        ("own.toml", false_rule, "01 N PIC 9(4) BINARY (17).", "not supported: USAGE BINARY (17), with its number of bytes"),
+        ("own.toml", false_rule, "01 N PIC 9(4) BINARY (S).", "not supported: USAGE BINARY (S), with its number of bytes"),
+        ("odd.toml", none_rule, "01 N PIC 9(4) BINARY (4).", "the rules of odd do not tell the size of USAGE BINARY (4)"),
+    ];
+    for (i, (file, rules, items, told)) in cases.iter().enumerate() {
+        let at = folder(&format!("given-bytes-false-{i}"));
+        fs::write(at.join(file), rules).unwrap();
+        let source = program(items, "    DISPLAY N");
+        fs::write(at.join("M.cbl"), &source).unwrap();
+        let options = ["--format", "FREE", "--dialect", "MF", "--rules", file];
+        // The rule file with no extends has no rules for a run: its check message is compared alone.
+        if *file == "own.toml" {
+            for way in ways_in(&at, &options, true) {
+                assert!(way.refused_with(told), "{items} {}: {}{}", way.name, way.out, way.told);
+            }
+        }
+        fs::write(at.join("M.cbl"), &source).unwrap();
+        let o = cobaltite(&at, &[&["check", "--json"][..], &options, &["M.cbl"]].concat());
+        assert_eq!(o.status.code(), Some(0), "{items}: {}", text(&o.stderr));
+        let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{items}: {e}: {}", text(&o.stderr)));
+        let found: Vec<(&str, &str)> = all["diagnostics"].as_array().unwrap().iter().map(|d| (d["severity"].as_str().unwrap_or_default(), d["text"].as_str().unwrap_or_default())).collect();
+        assert!(found.iter().all(|(s, _)| *s != "error") && found.iter().any(|(_, t)| t.contains(told)), "{items}: {found:?}");
+        fs::remove_dir_all(&at).unwrap();
+    }
+}

@@ -263,7 +263,10 @@ fn size_of_named(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, s
             // dialect, or a rule set which turns it off, keeps the USAGE as written and the text of before.
             let mf = rules.has_micro_focus_bits();
             let rm = rules.syntax.as_deref() == Some("RM");
-            if !(mf || rm) {
+            // A dialect without the number of bytes, or a rule set which turns it off (given-bytes = false), keeps the
+            // USAGE as written and the text of before: unknown for 1 to 16, not supported for the rest.
+            let has_number_rule = matches!(s.given_binary_bytes, Some(GivenBytes::Exact | GivenBytes::NextWord));
+            if !(mf || rm) || !has_number_rule {
                 let valid = number.parse::<u64>().ok().filter(|n| (1..=16).contains(n));
                 let Some(bytes) = valid.and_then(|n| given_binary_size(n, rules)) else {
                     return match valid {

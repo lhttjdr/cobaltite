@@ -2480,7 +2480,8 @@ impl DataBuilder<'_> {
         // keep their text, and `size_of` tells why its size is not known (as before), e.g. IBM BINARY (4).
         let rules = &self.p.settings.rules;
         let mf_or_rm = rules.has_micro_focus_bits() || rules.syntax.as_deref() == Some("RM");
-        if !mf_or_rm {
+        let has_number_rule = matches!(rules.storage.given_binary_bytes, Some(cobaltite_rules::GivenBytes::Exact | cobaltite_rules::GivenBytes::NextWord));
+        if !(mf_or_rm && has_number_rule) {
             return (Usage::Other(text.to_string()), None);
         }
         // COMP is not binary with COMP"DISPLAY", "PACKED" and "UNPACKED", which DIALECT"RM" sets too, nor with MS, where it is DISPLAY
@@ -2503,13 +2504,8 @@ impl DataBuilder<'_> {
         });
         let integer = integer.or_else(|| resolved.as_deref().and_then(|v| self.hexadecimal_number(v.trim())).map(|n| n.to_string()));
         match integer {
-            Some(n) if n.parse::<i128>().is_ok_and(|n| (1..=16).contains(&n)) => {
-                // A rule set which turns the number of bytes off (given-bytes = false) keeps the written text, as before.
-                match crate::storage::given_binary_size(n.parse().unwrap_or_default(), rules) {
-                    None => (Usage::Other(text.to_string()), None),
-                    Some(_) if is_binary || !is_comp => (Usage::from_text(text), n.parse().ok()),
-                    Some(_) => (Usage::Other(format!("{word} ({n})")), None),
-                }
+            Some(n) if n.parse::<i128>().is_ok_and(|n| (1..=16).contains(&n)) && (is_binary || !is_comp) => {
+                (Usage::from_text(text), n.parse().ok())
             }
             Some(n) => (Usage::Other(format!("{word} ({n})")), None),
             None => (Usage::Other(text.to_string()), None),
