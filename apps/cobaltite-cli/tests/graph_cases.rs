@@ -1508,3 +1508,116 @@ fn reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlh
         assert!(writes_a_file(&graph, &generates[n]), "{n}");
     }
 }
+
+/// A project of src/m.cbl and the others: what `run` shows first, the names in the errors of `check` on the size of an argument, and the programs to which the
+/// CALLs of the graph go. The caller passes 2 bytes, and each program uses 5. `toml`: what stands behind the settings of the project, in Micro Focus.
+fn joined_in_project(name: &str, toml: &str, sources: &[String]) -> (String, BTreeSet<String>, BTreeSet<String>) {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-joined-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{toml}")).unwrap();
+    let files: Vec<String> = (0..sources.len()).map(|i| format!("src/s{i}.cbl")).collect();
+    for (file, source) in files.iter().zip(sources) {
+        std::fs::write(root.join(file), source).unwrap();
+    }
+    let does = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(&files).current_dir(&root).output().unwrap();
+    let run = does(&["run", "--project", "."]);
+    let errors = String::from_utf8_lossy(&run.stderr).to_string();
+    let first = String::from_utf8_lossy(&run.stdout).lines().next().map(str::to_string);
+    let shown = match first {
+        Some(first) => first,
+        None if errors.contains("UCA082 unspecified") => "UCA082".to_string(),
+        // The program was found, but the run stops there: for a program of another dialect the size of its RETURN-CODE is not known.
+        None if errors.to_uppercase().contains("THE SIZE OF THE SYSTEM AREA OF SUB IS NOT KNOWN") => "found".to_string(),
+        None => errors,
+    };
+    let check = does(&["check", "--json", "--project", "."]);
+    let document: serde_json::Value = serde_json::from_slice(&check.stdout).unwrap_or_else(|e| panic!("{name}: {e}: {}", String::from_utf8_lossy(&check.stderr)));
+    let of_size = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.calls.size");
+    let told = of_size.map(|d| d["text"].as_str().unwrap().split(' ').next().unwrap().to_string()).collect();
+    let graph = graph_of(&root, &format!("joined-{name}"));
+    let calls = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| v["end"]["id"].as_str().unwrap().trim_start_matches("program:").to_string() + if v["properties"]["ambiguous"] == true { "?" } else { "" }).collect();
+    let _ = std::fs::remove_dir_all(&root);
+    (shown, told, calls)
+}
+
+/// M passes 2 bytes in the CALL of `name`, with ON EXCEPTION if it has a `phrase`.
+fn passes_two(first: &str, name: &str, phrase: bool) -> String {
+    let phrase = if phrase { " ON EXCEPTION DISPLAY \"none\" END-CALL" } else { "" };
+    format!("{first}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(2) VALUE \"ab\".\nPROCEDURE DIVISION.\nCALL {name} USING A{phrase}.\nSTOP RUN.\n")
+}
+
+fn uses_five(first: &str, name: &str, shows: &str) -> String {
+    format!("{first}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION USING L.\nDISPLAY \"{shows}\".\nMOVE L TO X.\nGOBACK.\n")
+}
+
+const CASE: &str = "$set case\n";
+
+/// CALLS-1431, GRF-122 (HRCDRHCDIR1R, HRLHLHCLANU005; Enterprise COBOL 6.4 Programming Guide, "PGMNAME"; cobc 3.2): files of two dialects, each with the names of
+/// its own rules, as `run` has them: IBM in capitals, GnuCOBOL and CASE as written. A program of IBM finds an ENTRY of Micro Focus by the letters of the file with it.
+#[test]
+fn letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005() {
+    let other = |file: usize, dialect: &str| format!("\n[[override]]\nfiles = \"src/s{file}.cbl\"\ndialect = \"{dialect}\"\n");
+    let entry = |name: &str| format!("{CASE}IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"{name}\" USING L.\nDISPLAY \"entry\".\nMOVE L TO X.\nGOBACK.\n");
+    let after_p = |source: String| source.replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\nCALL \"P\".\n");
+    let mut wrong = Vec::new();
+    for (n, (toml, main, sub, shown, told, calls)) in [
+        (other(1, "ibm"), passes_two(CASE, "\"sub\"", true), uses_five("", "SUB", "sub"), "none", "", ""),
+        (other(1, "ibm"), passes_two(CASE, "\"SUB\"", true), uses_five("", "sub", "sub"), "found", "SUB", "SUB"),
+        (other(1, "gc"), passes_two(CASE, "\"SUB\"", true), uses_five("", "sub", "sub"), "none", "", ""),
+        (other(1, "gc"), passes_two(CASE, "\"sub\"", true), uses_five("", "sub", "sub"), "found", "SUB", "SUB"),
+        (other(0, "ibm"), passes_two("", "\"sub\"", true), uses_five(CASE, "\"sub\"", "sub"), "none", "", ""),
+        (other(0, "ibm"), passes_two("", "\"sub\"", true), uses_five(CASE, "\"SUB\"", "sub"), "sub", "SUB", "SUB"),
+        (other(0, "gc"), passes_two("", "\"SUB\"", true), uses_five(CASE, "\"sub\"", "sub"), "none", "", ""),
+        (other(0, "gc"), passes_two("", "\"sub\"", true), uses_five("$set nocase\n", "sub", "sub"), "none", "", ""),
+        (other(0, "ibm"), after_p(passes_two("", "\"E\"", true)), entry("e"), "none", "", "P"),
+        (other(0, "ibm"), after_p(passes_two("", "\"e\"", true)), entry("e"), "entry", "E", "P"),
+    ].into_iter().enumerate() {
+        let found = joined_in_project(&format!("dialects-{n}"), &toml, &[main.clone(), sub.clone()]);
+        if found != (shown.to_string(), set_of(told), set_of(calls)) {
+            wrong.push(format!("{n}: {found:?}, not {shown} {told} {calls}{toml}\n{main}\n{sub}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// CALLS-1432, GRF-123 (HRCDRHCDIR1R): with UCA082 at `unguaranteed` the name is as it is written, also for check and the graph, where the run goes on without a
+/// program. A CALL without a phrase which only the name in capitals finds is still made, as the run would end by the other.
+#[test]
+fn letters_of_an_accepted_name_hrcdrhcdir1r() {
+    let accepted = "\n[unspecified]\nrules = { UCA082 = \"unguaranteed\" }\n";
+    let small = || uses_five(CASE, "sub", "small");
+    let two = || vec![small(), uses_five(CASE, "\"SUB\"", "capitals")];
+    for (n, (toml, name, phrase, others, shown, told, calls)) in [
+        ("", "\"SUB\"", true, vec![small()], "UCA082", "SUB", "SUB"),
+        (accepted, "\"SUB\"", true, vec![small()], "none", "", ""),
+        (accepted, "\"sub\"", true, vec![small()], "small", "SUB", "SUB"),
+        (accepted, "\"SUB\"", false, vec![small()], "small", "SUB", "SUB"),
+        ("", "\"SUB\"", true, two(), "UCA082", "", "SUB@src/s1.cbl? SUB@src/s2.cbl?"),
+        (accepted, "\"SUB\"", true, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
+        (accepted, "\"SUB\"", false, two(), "capitals", "SUB", "SUB@src/s2.cbl"),
+    ].into_iter().enumerate() {
+        let sources: Vec<String> = [passes_two(CASE, name, phrase)].into_iter().chain(others).collect();
+        let found = joined_in_project(&format!("accepted-{n}"), toml, &sources);
+        assert_eq!(found, (shown.to_string(), set_of(told), set_of(calls)), "{n}: {name} {phrase}");
+    }
+    // The routine has the name too, so the run goes on by the name as it is written: the program does not get the CALL.
+    let source = passes_two(CASE, "\"CBL_OR\"", false);
+    let (_, told, calls) = joined_in_project("accepted-routine", accepted, &[source, uses_five(CASE, "cbl_or", "small")]);
+    assert!(told.is_empty() && !calls.contains("CBL_OR"), "{told:?} {calls:?}");
+}
+
+/// CALLS-1433 (ours: as `cobaltite run`; the pages give no order, HRLHLHPDF804): check compares a CALL with a program and not with an ENTRY of its name in another
+/// one, as the graph does (GRF-110), whatever the order of the files.
+#[test]
+fn check_takes_a_program_before_an_entry_as_run() {
+    for case in ["$set nocase\n", CASE] {
+        let entry = format!("{case}IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(2).\nPROCEDURE DIVISION.\nGOBACK.\nENTRY \"SUB\" USING L.\nDISPLAY L.\nGOBACK.\n");
+        let main = passes_two(case, "\"SUB\"", true);
+        let program = uses_five(case, "\"SUB\"", "program");
+        for (n, sources) in [[main.clone(), entry.clone(), program.clone()], [main, program, entry]].iter().enumerate() {
+            let found = joined_in_project(&format!("before-entry-{n}"), "", sources);
+            assert_eq!(found, ("program".to_string(), set_of("SUB"), set_of("SUB")), "{case}{n}");
+        }
+    }
+}

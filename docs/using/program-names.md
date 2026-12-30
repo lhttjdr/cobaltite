@@ -329,9 +329,11 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 ```
 
 - Of two programs `"sub"` and `"SUB"` the one with the letters of the `CALL` counts.
-- A program without quotation marks, `PROGRAM-ID. sub.`, counts for `CALL "sub"` and `CALL "SUB"`.
-- The graph of `cobaltite analyze` joins by the same rule: `LETTERS.cbl` has no edge `CALLS`, its `CALL` has `unknown` with `not-found`, and the missing program is `missing:SUB`. With `CALL "sub"` the edge goes to `program:SUB`: ids are in capitals. Nothing is to be changed in the source; an index made from an older graph has to be made anew.
-- Not yet: a name in an item. `check`, `lint` and the graph do not know its letters and take a program in any letters, so they can tell of arguments which no program gets. The same holds for the letters of names in GnuCOBOL and with `PGMNAME(LONGMIXED)` of IBM.
+- A program without quotation marks, `PROGRAM-ID. sub.`, counts for `CALL "sub"` and `CALL "SUB"`. With `UCA082` at `unguaranteed` its name is `sub`: `CALL "SUB"` with `ON EXCEPTION` then finds no program, as in the run.
+- Between a file of Micro Focus and one of another dialect each name goes by the rules of its own file: with `CASE`, `CALL "sub"` does not find `PROGRAM-ID. SUB.` of an IBM file.
+- A program counts before an `ENTRY` of the same name in another program, as in the run, also with `NOCASE`: the arguments are now compared with the program, where nothing was told before.
+- The graph of `cobaltite analyze` joins by the same rule: `LETTERS.cbl` has no edge `CALLS`, its `CALL` has `unknown` with `not-found`, and the missing program is `missing:SUB`. With `CALL "sub"` the edge goes to `program:SUB`: ids are in capitals. Nothing is to be changed in the source; an index made from an older graph has to be made anew, and an older base layer is refused: write a new one with `analyze -o`.
+- Not yet: a name in an item. `check`, `lint` and the graph do not know its letters and take a program in any letters, so they can tell of arguments which no program gets. The same holds for the letters of names between files of GnuCOBOL and of IBM with `PGMNAME(LONGMIXED)`.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

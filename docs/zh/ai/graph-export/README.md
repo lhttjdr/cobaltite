@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 25）
+# 图导出：控制流与数据流的 JSON lines（格式 26）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 25。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 26。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -465,7 +465,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
   - WORKING-STORAGE 或 FILE SECTION 中的参数是一份副本（Micro Focus），所以即使是 BY REFERENCE，也没有带 `back: true` 的边；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
-  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY，与 `cobaltite run` 相同：手册允许 CALL 使用这两种名字（HRLHLHPDF804），但没有说明先后。Micro Focus 使用 `CASE`（HRCDRHCDIR1R）时，独立的程序或 ENTRY 只有大小写与 CALL 相同才会连接，与 `cobaltite run` 相同；id 仍用大写。不带引号的 PROGRAM-ID，其名字可能是原样，也可能是大写（`UCA082`），两种读法找到的都会连接。数据项里的名字不知道大小写：所有同名的都会连接，程序旁边的 ENTRY 也是，带 `ambiguous`。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
+  - 名字指哪个程序按名字的作用域决定，与 `cobaltite run` 相同（HRLHLHCLANU008、HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference, pp. 86, 87）：先是调用方所含的程序，再由内向外是外围各程序所含的程序，最后是独立的程序和 ENTRY 名；对于 Micro Focus，只有没有程序叫该名字时才算 ENTRY，与 `cobaltite run` 相同：手册允许 CALL 使用这两种名字（HRLHLHPDF804），但没有说明先后。Micro Focus 使用 `CASE`（HRCDRHCDIR1R）时，独立的程序或 ENTRY 只有大小写与 CALL 相同才会连接，与 `cobaltite run` 相同；id 仍用大写。不带引号的 PROGRAM-ID，其名字可能是原样，也可能是大写（`UCA082`），两种读法找到的都会连接；把这一点设为 `unguaranteed` 时，名字按原样。Micro Focus 与其他方言之间，每个名字按自己文件的规则。数据项里的名字不知道大小写：所有同名的都会连接，程序旁边的 ENTRY 也是，带 `ambiguous`。外围程序所含的程序只有带 COMMON、或就是调用方自身时才算；对于 Micro Focus，嵌套程序自身及其内部的程序只有在它是递归程序时才能找到它；GnuCOBOL 总能找到（cobc 3.2）；Enterprise COBOL 不允许嵌套程序递归（p. 102）。因此，别的文件里的嵌套程序不会从其容器之外被调用，也不会与同名的独立程序一起成为 `ambiguous`。CICS 的 LINK 和 XCTL 只到独立的程序；
   - 所有单元里都没有的、或调用方不能引用其名字的被调程序，是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
   - 同一作用域中不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名，或 Micro Focus 以外的一个程序和一个 ENTRY），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
@@ -641,14 +641,17 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-| 源程序中 | 格式 24 的图 | 格式 25 的图 |
+最后一行是格式 26 新增的，其余是格式 25 新增的。
+
+| 源程序中 | 旧的图 | 格式 26 的图 |
 | --- | --- | --- |
 | 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
 | 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
 | 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
 | `INVOKE A AS C "m"`，A 不是对象引用（Micro Focus） | `read` | `update`；A 同时是实参或 RETURNING 的项时，`unknown` 中有 `alias` |
+| 有 `CASE` 或两种方言的文件，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同（Micro Focus） | 有指向它的 `CALLS` 和 `PASSES` | 没有，语句带 `not-found`；`"sub"` 和 `"SUB"` 中只连接运行时调用的那个 |
 
-结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 25 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
+结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 26 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |

@@ -329,9 +329,11 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 ```
 
 - `"sub"` と `"SUB"` の二つがあるときは、大文字と小文字が `CALL` と同じプログラムと比べます。
-- 引用符のない `PROGRAM-ID. sub.` は、`CALL "sub"` にも `CALL "SUB"` にも当てはまります。
-- `cobaltite analyze` のグラフも同じ規則でつなぎます。`LETTERS.cbl` には辺 `CALLS` がなく、その `CALL` の `unknown` に `not-found` があり、見つからないプログラムは `missing:SUB` です。`CALL "sub"` にすると、辺は `program:SUB` に向かいます。id は大文字です。ソースの変更は不要ですが、以前のグラフから作った索引は作り直してください。
-- 未対応：項目に入っている名前。`check`、`lint`、グラフはその大文字と小文字を知らないので、どの書き方のプログラムとも比べます。そのため、どのプログラムも受け取らない引数について知らせることがあります。GnuCOBOL と IBM の `PGMNAME(LONGMIXED)` の名前の大文字と小文字も同じです。
+- 引用符のない `PROGRAM-ID. sub.` は、`CALL "sub"` にも `CALL "SUB"` にも当てはまります。`UCA082` を `unguaranteed` にすると名前は `sub` になり、`ON EXCEPTION` のある `CALL "SUB"` では、実行時と同じくプログラムが見つかりません。
+- Micro Focus のファイルとほかの方言のファイルの間では、それぞれの名前が自分のファイルの規則に従います。`CASE` では、`CALL "sub"` は IBM のファイルの `PROGRAM-ID. SUB.` を見つけません。
+- プログラムは、別のプログラムにある同じ名前の `ENTRY` より先に見つかります。これは実行時と同じで、`NOCASE` でも同じです。以前は何も知らせませんでしたが、引数をそのプログラムと比べるようになりました。
+- `cobaltite analyze` のグラフも同じ規則でつなぎます。`LETTERS.cbl` には辺 `CALLS` がなく、その `CALL` の `unknown` に `not-found` があり、見つからないプログラムは `missing:SUB` です。`CALL "sub"` にすると、辺は `program:SUB` に向かいます。id は大文字です。ソースの変更は不要ですが、以前のグラフから作った索引は作り直してください。以前の下層は拒否されるので、`analyze -o` で新しく書いてください。
+- 未対応：項目に入っている名前。`check`、`lint`、グラフはその大文字と小文字を知らないので、どの書き方のプログラムとも比べます。そのため、どのプログラムも受け取らない引数について知らせることがあります。GnuCOBOL のファイルどうし、`PGMNAME(LONGMIXED)` を使う IBM のファイルどうしの名前の大文字と小文字も同じです。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

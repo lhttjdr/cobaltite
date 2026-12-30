@@ -48,6 +48,7 @@ pub mod invoked;
 pub mod hirdb;
 pub mod ids;
 mod layout;
+pub mod letters;
 mod never;
 mod no_rewind;
 mod number_clauses;

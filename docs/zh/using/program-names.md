@@ -329,9 +329,11 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 ```
 
 - 有 `"sub"` 和 `"SUB"` 两个程序时，以大小写与 `CALL` 相同的那个为准。
-- 不带引号的程序 `PROGRAM-ID. sub.` 对 `CALL "sub"` 和 `CALL "SUB"` 都算数。
-- `cobaltite analyze` 的图按同样的规则连接：`LETTERS.cbl` 没有 `CALLS` 边，它的 `CALL` 的 `unknown` 含有 `not-found`，缺少的程序是 `missing:SUB`。改成 `CALL "sub"` 后，边指向 `program:SUB`：id 都用大写。源程序无需修改；用旧的图建立的索引需要重新建立。
-- 尚未支持：数据项中的名字。`check`、`lint` 和图不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 和 IBM 的 `PGMNAME(LONGMIXED)` 的名字大小写也是如此。
+- 不带引号的程序 `PROGRAM-ID. sub.` 对 `CALL "sub"` 和 `CALL "SUB"` 都算数。把 `UCA082` 设为 `unguaranteed` 时，它的名字是 `sub`：带 `ON EXCEPTION` 的 `CALL "SUB"` 找不到程序，与运行时相同。
+- 在 Micro Focus 的文件与其他方言的文件之间，每个名字按自己文件的规则：使用 `CASE` 时，`CALL "sub"` 找不到 IBM 文件中的 `PROGRAM-ID. SUB.`。
+- 程序优先于另一个程序中同名的 `ENTRY`，与运行时相同，`NOCASE` 时也是如此：现在参数会与该程序比较，以前不作任何提示。
+- `cobaltite analyze` 的图按同样的规则连接：`LETTERS.cbl` 没有 `CALLS` 边，它的 `CALL` 的 `unknown` 含有 `not-found`，缺少的程序是 `missing:SUB`。改成 `CALL "sub"` 后，边指向 `program:SUB`：id 都用大写。源程序无需修改；用旧的图建立的索引需要重新建立；旧的基础层会被拒绝，请用 `analyze -o` 重新写。
+- 尚未支持：数据项中的名字。`check`、`lint` 和图不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 的文件之间，以及使用 `PGMNAME(LONGMIXED)` 的 IBM 文件之间，名字的大小写也是如此。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则
