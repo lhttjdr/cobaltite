@@ -197,10 +197,9 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
         // Before the program is analysed, and so also by the graph.
         let is_of_stage = case["told"].as_str().is_some_and(|t| t.starts_with(": ") || t.starts_with("not supported: COPY"));
         let mut faults = Vec::new();
-        // What `check` says of these programs without OLDCOPY too, not yet right: of DEPENDING ON with a qualified name it takes the group
-        // for the number, and it reads debugging lines as comments, also WITH DEBUGGING MODE.
-        let known = [("OLC-022", "PAYROLL, the number of occurrences of D, must not be"), ("OLC-082b", "OLD is not defined")];
-        let known = known.into_iter().find(|k| k.0 == id).map(|k| k.1);
+        // What `check` says of this program without OLDCOPY too, not yet right: it reads debugging lines as comments, also WITH
+        // DEBUGGING MODE.
+        let known = (id == "OLC-082b").then_some("OLD is not defined");
         // lint has no --unspecified.
         for command in ["check", "lint"].into_iter().filter(|c| *c == "check" || !options.contains(&"--unspecified")) {
             let o = cobaltite(&[&[command, "a.cbl", "--dialect", "MF", "--preprocess", "-I", "."], &options[..]].concat());

@@ -61,7 +61,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 
 | Code | Name | Default | Source | What | Basis |
 |---|---|---|---|---|---|
-| `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
+| `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (not one with nothing but `EXIT`, `CONTINUE`, `GO TO`, `NEXT SENTENCE`, `GOBACK`, `STOP RUN`, or `EXEC CICS` `RETURN`, `XCTL` or `ABEND` without `RESP` and `NOHANDLE`: these are often there for the form) | flow analysis of `check` |
 | `DAT001` | `lint.data.never-used` | warning | check | A value given to an item and never used after. Micro Focus: with `, unless it is reached through A, which T gets` behind it if a program can reach the item [beside an item which it gets](unused-values.md#words-in-a-remark-storage-which-is-passed-to-a-program); so for `DAT002` and `DAT003` | data flow of `check` |
 | `DAT002` | `lint.data.used-before-set` | warning | check | An item used before any statement gives it a value, and without `VALUE`. Not told if one CALL passes the item at several places and the program gives any of them a value: the order in the program is not looked at. The value that a program without `RETURNING` in its header gives the item after `RETURNING` comes when the program is done, so it does not count (`CALL 'SUB' USING A RETURNING A`). In a procedure of `XML PARSE`, a value which one event leaves counts for the next one: `DISPLAY A. MOVE 1 TO A.` there is not reported (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 491, 493) | data flow of `check` |
 | `DAT003` | `lint.data.never-set` | warning | check | An item used, which nothing gives a value | data flow of `check` |
@@ -69,7 +69,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `DAT005` | `lint.data.never-equal` | warning | check | A comparison for equality with a literal which the item can never hold | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | A value which is not a number, for a numeric item | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence. Not where all occurrences are meant, as in `LENGTH OF`, `SEARCH`, the phrases `NAME`, `TYPE`, `SUPPRESS` and `CONVERTING` of JSON and XML, and `COUNT OF` of RM/COBOL | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | A `CALL` whose programs are not all known | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | Arguments which may not fit the parameters of the program called, as far as is known. Not for a program with `EXEC CICS` and no `USING`: the translator of CICS gives it the parameters `DFHEIBLK` and `DFHCOMMAREA`, which its source does not show, so its arguments count as read and written | `check` |
@@ -302,6 +302,72 @@ What to write, in the same change:
   `--json` a finding has the code of the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
+
+## Findings on names with their groups, and on sections used as functions
+
+**`FIL001` finds the `FILE STATUS` item also where it is named by `::`, as `G::ST`, so a `lint` which reports it as an error can fail for such a program.** This concerns Micro Focus from level 9.0 on. Example, `SHOW.cbl`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+Test the status after the `OPEN`, or turn the rule off with `--rule FIL001=off`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+Other points:
+
+| Program | What Cobaltite does |
+| --- | --- |
+| `DEPENDING ON N OF G` or `G::N`, N before its table in G | no message; it runs with `ODOSLIDE` too |
+| `MOVE RETURN-CODE TO N OF G` without a platform | runs; only a group itself is refused as the receiver |
+| `SET G::C TO TRUE` in a user function | runs |
+| the same names in `cobaltite analyze` | the statement reads N, and not G; `SEARCH G::T` uses the index of T |
+| `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
 
 ## Validation on MF, Pro*COBOL and CICS code
 

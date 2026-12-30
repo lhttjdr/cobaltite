@@ -47,7 +47,7 @@
 
 | コード | 名前 | 既定 | 出典 | 内容 | 根拠 |
 |---|---|---|---|---|---|
-| `FLW001` | `lint.flow.never-executed` | warning | check | どの経路からも到達しない段落、節、文（`EXIT` だけの段落は除く） | `check` の制御フロー解析 |
+| `FLW001` | `lint.flow.never-executed` | warning | check | どの経路からも到達しない段落、節、文（`EXIT`、`CONTINUE`、`GO TO`、`NEXT SENTENCE`、`GOBACK`、`STOP RUN`、または `RESP` も `NOHANDLE` もない `EXEC CICS` の `RETURN`、`XCTL`、`ABEND` だけのものは除く。形式上置かれることが多いため） | `check` の制御フロー解析 |
 | `DAT001` | `lint.data.never-used` | warning | check | 項目に与えた後、使われない値。Micro Focus：プログラムが、受け取った項目から[隣のこの項目に届く](unused-values.md#指摘に付く語句プログラムに渡した記憶域)ことがあれば、後に `, unless it is reached through A, which T gets` が付く。`DAT002` と `DAT003` も同じ | `check` のデータフロー |
 | `DAT002` | `lint.data.used-before-set` | warning | check | どの文も値を与える前に使われ、`VALUE` もない項目。1 つの CALL が同じ項目を複数の位置で渡し、呼ばれるプログラムがそのどれかに値を与える場合は報告しない（プログラム内の順序は調べない）。見出しに `RETURNING` のないプログラムが `RETURNING` の後の項目に値を与えるのは終了時なので、これは数えない（`CALL 'SUB' USING A RETURNING A`）。`XML PARSE` の処理手続きでは、あるイベントが残した値は次のイベントで有効である。そこにある `DISPLAY A. MOVE 1 TO A.` は報告しない（Enterprise COBOL 6.4 Language Reference SC27-8713-03、491、493 ページ） | `check` のデータフロー |
 | `DAT003` | `lint.data.never-set` | warning | check | 使われるが、何も値を与えない項目 | `check` のデータフロー |
@@ -55,7 +55,7 @@
 | `DAT005` | `lint.data.never-equal` | warning | check | 項目が決して持ちえない定数との等価比較 | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | 行き先で符号、小数、上位の桁または文字を失う値 | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | 数字項目に対する、数でない値 | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある。すべての出現を指すところでは出さない：`LENGTH OF`、`SEARCH`、JSON と XML の `NAME`、`TYPE`、`SUPPRESS`、`CONVERTING` の各句、RM/COBOL の `COUNT OF` | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 呼ぶプログラムがすべては分からない `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数。`EXEC CICS` があり `USING` のないプログラムは報告しない。CICS のトランスレーターが、ソースには見えないパラメーター `DFHEIBLK` と `DFHCOMMAREA` を付けるので、渡した引数は読まれも書かれもするものとして扱う | `check` |
@@ -235,6 +235,72 @@ lint = { rules = { FLW003 = "off" } }
 - **文書、同じコミットで：** `docs/using/lint.md`、`docs/zh/using/lint.md`、`docs/ja/using/lint.md` の[ルール](#ルール)の表に行を加えます：`| `CODE` | `name` | 既定 | 出典 | 内容 | 根拠 |`。`the_docs_have_the_rules` が名前、既定値、出典を `RULES` と比べ、`every_remark_has_a_rule` と `codes_and_sources` が名前とコードの形と一意性を調べます。[設定](#設定) にオプションを書きます。
 - **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、名前、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルールのコード、`kind` が `"lint"`、位置は `check --json` と同じです。
 - **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
+
+## 集団で修飾した名前と、関数として使う節
+
+**`FILE STATUS` の項目を `G::ST` のように `::` で書いても `FIL001` は見つけるので、これを error とする `lint` はそのプログラムで失敗することがあります。** Micro Focus の 9.0 以降のレベルが対象です。例 `SHOW.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+`OPEN` の後で状態を調べるか、`--rule FIL001=off` でルールを止めます：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+ほかの点：
+
+| プログラム | Cobaltite の動作 |
+| --- | --- |
+| `DEPENDING ON N OF G` または `G::N`、N は G の中で表の前にある | メッセージなし。`ODOSLIDE` でも実行する |
+| プラットフォームの指定がない `MOVE RETURN-CODE TO N OF G` | 実行する。受け取り側が集団そのものの場合だけ拒否する |
+| ユーザー関数の中の `SET G::C TO TRUE` | 実行する |
+| `cobaltite analyze` での同じ名前 | 文が読むのは N で、G ではない。`SEARCH G::T` は T の指標を使う |
+| どの経路からも到達しない `STOP "WAIT FOR TAPE"` | `FLW001` を出す。文字列を表示して続行する文だから |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`、PLUS は節 | PLUS は実行されるものと数える。`FLW001` は出さず、その中の文には `DAT003` などほかの remark を出す |
 
 ## MF、Pro*COBOL、CICS のコードでの検証
 

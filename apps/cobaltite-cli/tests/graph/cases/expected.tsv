@@ -2013,3 +2013,10 @@ ok	DFL953	reach 4:N<3
 ok	DFL953	reach 5:N<
 ok	DFL953	reach 6:N<
 defect	DFL954	reach 2:N<
+ok	DFL955	uses 3=r:X ir:N w:Y
+ok	DFL955	reach 2:G<
+ok	DFL955	reach 3:G<
+ok	DFL955	reach 3:N<2
+ok	DFL956	uses 2=r:TE r:T1 r:IX iu:IX
+ok	DFL956	reach 4:IX<1,2
+ok	DFL988	reach M1.2:Z<M1.3

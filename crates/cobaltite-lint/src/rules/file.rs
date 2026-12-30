@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{text_of, Access, Definition, ItemId, Model, Outcome, Program, Reference, Target};
+use cobaltite_semantics::{own_name, text_of, Access, Definition, ItemId, Model, Outcome, Program, Reference, Target};
 
 use crate::Settings;
 
@@ -46,7 +46,7 @@ fn io_verb(node: &Rc<Tree>) -> Option<&'static str> {
 /// The data item of the `FILE STATUS` clause of a `SELECT` statement, if it is of this program.
 fn status_item(p: &Program, id: usize, select: &Rc<Tree>) -> Option<ItemId> {
     let clause = first_below(select, "fileStatusClause")?;
-    let name = first_below(&clause, "dataName")?;
+    let name = own_name(&clause)?;
     let item_of = |t: &Target| match (t.program == id, t.definition) {
         (true, Definition::Item(i)) => Some(i),
         _ => None,

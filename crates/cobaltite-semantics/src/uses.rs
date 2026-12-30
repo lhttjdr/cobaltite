@@ -270,7 +270,8 @@ impl<'a> Finder<'a> {
         let (mut steps, mut rounds, mut opened) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, s) in p.flow.steps.iter().enumerate() {
             if let StepKind::Round(of) = s.kind {
-                rounds.insert(of, i);
+                // The first is that of a PERFORM itself: those after a function in it come later.
+                rounds.entry(of).or_insert(i);
             }
             if let StepKind::Statement(n) = &s.kind {
                 steps.insert(Rc::as_ptr(n), i);
@@ -973,7 +974,7 @@ impl<'a> Finder<'a> {
     /// The index-name which a SEARCH uses for its table: the first one of the table, or that after VARYING if it is one of the
     /// table (HRLHLHPDFC01), where `but_named` gives none, as the statement names it itself.
     fn searched_index(&self, search: &Rc<Tree>, but_named: bool) -> Option<(ProgramId, usize)> {
-        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&first_below(n, "dataName")?)) {
+        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&own_name(n)?)) {
             Some(Outcome::Resolved(t)) => Some(*t),
             _ => None,
         };
@@ -998,7 +999,7 @@ impl<'a> Finder<'a> {
         let Some(search) = path.first().filter(|s| s.is_node_named("searchStatement")) else { return };
         let is_table = path.get(1).is_some_and(|n| n.is_node_named("identifier") && !keywords_before(search, n).contains(" VARYING"));
         // Not one of its subscripts.
-        let is_named = || first_below(&path[1], "dataName").is_some_and(|n| Rc::ptr_eq(&n, node));
+        let is_named = || own_name(&path[1]).is_some_and(|n| Rc::ptr_eq(&n, node));
         if !is_table || !is_named() || !matches!(t.definition, Definition::Item(_)) {
             return;
         }
