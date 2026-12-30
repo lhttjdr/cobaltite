@@ -21,10 +21,13 @@ user sees: [openesql.md](../docs/using/input/openesql.md) in the three languages
 
 Pages read (`reference/micro-focus`):
 
-- `ahi1742952516498` (VC 11.0 en and VC 12.0 en), `HRDBRHESQL0T` (VC 11.0 ja, ED 12.0 en), `lld1742952467952`
-  (Host Arrays, VC 12.0 en), `dbhost.htm` of SE 4.0 SP2 and SE 5.1 WP2, `iaf1742952518103` (The SQLCA Data
-  Structure, VC 12.0 en), `HRDBRHSQLO0B` (CHECKSINGLETON, VC 11.0 ja), `HRDBRHSQLO05` (ANSI92ENTRY, VC 11.0
-  ja), `HRDBRHESQL0I` (FETCH, VC 11.0 ja), `hqm1742952528237` and `fne1742952527671` (VCM 12.0 en).
+- `ahi1742952516498` (VC 11.0 en and VC 12.0 en: the table without a DIALECT=MAINFRAME row; ED 11.0 en and ED
+  12.0 en: with DIALECT=MAINFRAME -811, 21000, W), `HRDBRHESQL0T` (VC 11.0 ja: no DIALECT row; ED 11.0 ja:
+  with the DIALECT=MAINFRAME row), `lld1742952467952` (Host Arrays, VC 12.0 en), `dbhost.htm` of SE 4.0 SP2
+  and SE 5.1 WP2, `iaf1742952518103` (The SQLCA Data Structure, VC 12.0 en), `HRDBRHSQLO0B` (CHECKSINGLETON,
+  ED 11.0 ja), `HRDBRHSQLO05` (ANSI92ENTRY, ED 11.0 ja), `HRDBRHESQL0I` (FETCH, VC 11.0 ja),
+  `hqm1742952528237` and `fne1742952527671` (VCM 12.0 en). `withSelectStatement` in the lowering
+  (`crates/cobaltite-ir/src/sql.rs`) takes host tables in `WITH ... SELECT ... INTO` as `SELECT` does.
 
 Sentences the design rests on:
 
@@ -33,14 +36,16 @@ Sentences the design rests on:
   more rows from the database than the statement in the application is able to accept, OpenESQL returns the
   following for each of the specified directives": CHECKSINGLETON SQLCODE = -811 SQLSTATE = 21000 SQLWARN4 =
   W; NOCHECKSINGLETON 0, 00000, space; DIALECT=MAINFRAME -811, 21000, W; ANSI92ENTRY -1, 21000, W; with none
-  of them: SQLCODE = +1, SQLSTATE = 21000, SQLWARN4 = W.
+  of them: SQLCODE = +1, SQLSTATE = 21000, SQLWARN4 = W. (The table with the DIALECT=MAINFRAME row is in ED
+  11.0/12.0 en; VC 11.0/12.0 en has the same table without that row.)
 - `lld1742952467952`: "If the number of rows available is more than the number of rows defined in an
   array, a SELECT statement returns the number of rows defined in the array, and an SQLCODE message is
   issued to indicate that the additional rows could not be returned."
 - `dbhost.htm` (SE 4.0 SP2, array example with `display sqlerrd(3)`): "In this example, up to 25 rows (the
   size of the array) can be returned by the SELECT statement. If the SELECT statement could return more than
   25 rows, then 25 rows will be returned and SQLCODE will be set to indicate that more rows are available but
-  could not be returned." `HRDBRHESQL0T` (VC 11.0 ja): the same array sentence and the same directive table.
+  could not be returned." `HRDBRHESQL0T` (VC 11.0 ja, and ED 11.0 ja with the DIALECT row): the same array
+  sentence and the same directive table.
 - `HRDBRHSQLO0B` and `HRDBRHSQLO05`: ANSI92ENTRY gives -1, 21000 and SQLWARN4 W only when neither
   CHECKSINGLETON nor NOCHECKSINGLETON is specified; with NOCHECKSINGLETON it stays 0, 00000, nothing; with
   CHECKSINGLETON -811, 21000, W.
@@ -59,15 +64,21 @@ smaller of the size of the tables and `FOR` (`row_count`). So:
   of n;
 - the row `DIALECT=MAINFRAME` is not reached: `DIALECT` is an option of Enterprise Developer (HCOSS, HCOPG)
   and `SQL(DIALECT=...)` is refused when the program is lowered, as an option which OpenESQL does not have
-  (`HRDBRHSQLO03`). This slice adds no `DIALECT` option.
+  (`HRDBRHSQLO03`). This slice adds no `DIALECT` option; `DIALECT=MAINFRAME` is the ED 11.0/12.0 row of
+  `ahi1742952516498` and of ED 11.0 ja `HRDBRHESQL0T`, and is not reached.
+- `WITH ... SELECT ... INTO` host tables is accepted by the lowering (`withSelectStatement`) and is a
+  `SELECT` of OpenESQL; it gets the same rule as `SELECT`, in every path (the first word is `SELECT` or
+  `WITH`, as `selected_anyway` already takes them).
 
 `USQ086`: no page gives the SQLCODE of a `SELECT INTO` host tables which finds some rows, but fewer than
 the elements it is for. Checked: all the pages above (they speak of more rows or of the rows filled, not of
 a shorter count), the SQLCODE list `hqm1742952528237` (+100 is for no row only), `HRDBRHESQL0I` (100 when
 there are no more rows), `dbhost.htm` of SE 4.0 SP2 and 5.1 WP2, and the web searches recorded in
-[docs/evidence/README.md](../docs/evidence/README.md): 2026-12-25 (Yahoo! JAPAN) and 2026-12-30 (the threads
-of community.rocketsoftware.com; thread 13632 is the code of the OpenESQL Assistant, which takes rows only
-while SQLSTATE is below 02000, and has no SQLCODE for a shorter batch). The decision D5 gives 0 and 00000 at
+[docs/evidence/README.md](../docs/evidence/README.md): 2026-12-25 (Yahoo! JAPAN), 2026-12-30 (the threads of
+community.rocketsoftware.com; thread 13632 is the code of the OpenESQL Assistant, which takes rows only while
+SQLSTATE is below 02000, and has no SQLCODE for a shorter batch) and 2026-12-31 with headless Firefox (Bing
+en and zh, Yahoo! JAPAN ja and zh; Google timed out and DuckDuckGo gave a challenge; no page or run gives the
+SQLCODE of a shorter batch). The decision D5 gives 0 and 00000 at
 `unguaranteed`, with no warning. Zero rows stays 100 and 02000, and n rows stays 0, 00000, no warning.
 
 ## Parts
@@ -102,6 +113,21 @@ The ending of `open_esql_tables_more(s)`:
 options in the directive wins, as the options parser sets it); `ansi92_entry` only counts when
 `check_singleton` is `None`. This is the same match as `single_row`, which stays as it is.
 
+Both helpers return a fresh `Ending`: `Ending::default()` with `code`, `state` and `warnings` set. Every
+other field is its default: `message`, `message_chars`, `rows`, `rowid`, `offset`, `offset_in`,
+`rows_not_known` and `message_not_known` are `None`, `from_database` is `false`. In the answers path the
+answer has no `sqlcode` (`!a.tells_code`) and so no ending fields to keep. In the ODBC path the caller keeps
+`from_database` from the answer `self.called` made (`Answer::of_database` has it `true`):
+`Ending { from_database: answer.ending.from_database, ..ending }`, so `Executing::by_database` (line 3203),
+`giver()`, the message of a value error and the SQLSTATE of a code without one still say "the database".
+The driver's row count and message of `called` are not kept: the page's SQLCODE, SQLSTATE and SQLWARN4
+replace them, and SQLERRD(3) is the count from `Result2.count` (n). The records of the fetch of the kept
+rows are still collected with `d.of_row(k)` for `k < n` and stay in `session.odbc_records` (through
+`self.called`) as today; the answer ending built from them is replaced, so they are not in the SQLCA (a cut
+in a kept row is seen by `self.cells` and `with_cut`, which is `USQ084` when the ending has a code or
+warning). In Java the helper returns an `Ending` with `code`, `state` and `warnings` and all other fields
+default.
+
 `open_esql_tables_fewer(s, given, n, text)` returns an `Ending` of 0, `00000`, no warning and notes the
 notice of `USQ086=unguaranteed`; at the default and at `measured` it refuses. Its place text is the one
 `selected_into_tables` has today:
@@ -130,8 +156,9 @@ and that no warning is set. `USQ085` moves to `[retired]` with the pages which s
    - `a.rows` has more than `n` rows:
      - `selected_anyway` (Pro*COBOL `SELECT_ERROR=NO` with `ORDER BY`) is asked first, as today; for
        OpenESQL it returns `None`.
-     - OpenESQL `SELECT` (`s.open_esql.is_some()` and the first word of `s.text` is `SELECT`): if the answer
-       has no `sqlcode` (`!a.tells_code`), the ending is `open_esql_tables_more(s)`; if it has one, the
+     - OpenESQL `SELECT` or `WITH` (`s.open_esql.is_some()` and the first word of `s.text` is `SELECT` or
+       `WITH`, as in `selected_anyway`): if the answer has no `sqlcode` (`!a.tells_code`), the ending is
+       `open_esql_tables_more(s)`; if it has one, the
        ending is the answer's (the decision of [opentp1-openesql.md](opentp1-openesql.md): an answer which
        tells the SQLCODE decides it). The rows are the first `n`; `count` is `Some(n)` when the ending has
        no error or the answer had no `sqlcode` (the directive -811 and -1 still put n rows into the
@@ -140,7 +167,7 @@ and that no warning is set. `USQ085` moves to `[retired]` with the pages which s
      - Otherwise the harness error stays: `the answer in line N of the description of the input has X
        rows, but this statement gets n: ...`.
    - `a.rows` has at most `n` rows:
-     - OpenESQL `SELECT`, `1 <= rows.len() < n` and `!a.tells_code`: ending =
+     - OpenESQL `SELECT` or `WITH`, `1 <= rows.len() < n` and `!a.tells_code`: ending =
        `open_esql_tables_fewer(s, rows.len(), n, &short(&s.text))?`. The refusal is returned here, before
        `put_row` sets any host variable.
      - Else where `rows.len() < n && !a.tells_code`: `ending.code = not_found(description, s)` (0 rows
@@ -158,15 +185,18 @@ and that no warning is set. `USQ085` moves to `[retired]` with the pages which s
 
 1. `n`, `db.open(SELECTED, t, p)`, `as_doubles`, fetch up to `n + 1` rows (unchanged).
 2. `db.close`, the driver's error goes to `self.called(s, Err(e), None)` (unchanged).
-3. `more = rows.len() > n`: if so, `rows.truncate(n)`. The row `n + 1` only told that there are more; it is
-   not fitted and its warnings are not kept.
+3. In the fetch loop, the records of a fetched row `k` (from 0) are added to `warnings` with `d.of_row(k)`
+   only while `k < n`; the row `n + 1` (k = n) only tells that there are more and has no records collected.
+   Then `more = rows.len() > n`: if so, `rows.truncate(n)`. The extra row is dropped before the cells are
+   fitted, so its values are not checked and no cut of it is looked at.
 4. If `1 <= rows.len() < n`: `open_esql_tables_fewer(s, rows.len(), n, &text)?` before the cells are fitted
    (the refusal of the default, and of `measured`, comes before the values of the rows are looked at;
    through ODBC the driver has run the query and fetched its rows, as today's refusal does).
 5. Fit the cells of the kept rows (`self.cells`, which may refuse `USQ088` or a value error as today).
-6. `let mut answer = self.called(s, Ok(called), Some(cells))?;` then set the ending:
-   - `more`: `answer.ending = open_esql_tables_more(s);`
-   - fewer accepted: `answer.ending = ending from step 4;`
+6. `let mut answer = self.called(s, Ok(called), Some(cells))?;` then set the ending (keeping the answer's
+   `from_database`, `true` for `Answer::of_database`):
+   - `more`: `answer.ending = Ending { from_database: answer.ending.from_database, ..open_esql_tables_more(s) };`
+   - fewer accepted: `answer.ending = Ending { from_database: answer.ending.from_database, ..ending from step 4 };`
    - else if `found == 0 && answer.ending.code == 0`: `answer.ending.code = 100;` (unchanged).
 7. `with_cut` as today: a cut in a kept row together with a non-zero code or warning is the point `USQ084`
    (refused at the default, as for single-row SELECT INTO with +1, 21000 and SQLWARN4); with
@@ -197,13 +227,18 @@ already. Java has no ODBC path.
   its rows are cut to the first n and SQLERRD(3) is n. It is the existing decision of OpenESQL answers
   ([opentp1-openesql.md](opentp1-openesql.md), Decisions).
 - **`USQ085` is retired and its code is not reused**; the old long name is in `retired-names` (P8). A
-  project or command line which still names either is refused when the policy is read, with "is no longer a
-  point, so remove this setting: <reason>".
+  project or command line which still names either is refused when the policy is read, with
+  `<the code or name written> is no longer a point, so remove this setting: <reason>` (`code_of` prints
+  `{key}`, the code for a setting by code and the old long name for one by name).
 - **No new refusal stops a valid program**: every valid program of these rows runs, with the warning of the
   accepted point where one applies.
 - **Single-row `SELECT INTO` does not change** (P3): with CHECKSINGLETON or ANSI92ENTRY and more than one
   row it is still refused, as the pages do not say what the host variables get then; Pro*COBOL `SELECT INTO`
   tables keeps `SELECT_ERROR=NO`, 1403 and SQLERRD(3) unchanged.
+- **`WITH ... SELECT ... INTO` host tables is a `SELECT`** for this rule: the lowering takes it
+  (`withSelectStatement`) and its rows reach `several_rows`; the guard is the first word `SELECT` or `WITH`,
+  in the answers path, Java and ODBC alike, so one program has one answer in every path. Other statements
+  with INTO tables (FETCH, which calls `several_rows` too) stay outside the guard.
 
 ## Refusals
 
@@ -212,8 +247,9 @@ already. Java has no ODBC path.
   accepted with the notice of the registry.
 - A retired setting: `USQ085=...` or `unspecified.sql.openesql-select-into-tables-more-rows=...`, in
   `cobaltite.toml` (`[unspecified] rules`) or `--unspecified`, ends before the run with
-  `USQ085 is no longer a point, so remove this setting: <reason>` (the old name with its own name in the
-  message).
+  `USQ085 is no longer a point, so remove this setting: <reason>` or, for the old name,
+  `unspecified.sql.openesql-select-into-tables-more-rows is no longer a point, so remove this setting:
+  <reason>`.
 - Kept: single-row `SELECT INTO` with CHECKSINGLETON (-811) or ANSI92ENTRY (-1) without `sqlcode` in the
   answer; Pro*COBOL `needs `sqlcode`` at fewer rows without it and the harness error at more rows without
   `SELECT_ERROR=NO`; `USQ084` at a cut with another warning through ODBC; `USQ089` for FETCH into tables;
@@ -225,8 +261,9 @@ already. Java has no ODBC path.
 ## What changes for programs (Affected)
 
 - **A project or command line which sets `USQ085` or its old name stops before the run** with the
-  retired-point message; remove the setting. Today the setting is accepted (the point had no value; it was
-  refused only where it was reached). The guide tells this with an example to copy.
+  retired-point message (`USQ085 is no longer a point, ...` or `unspecified.sql.openesql-select-into-tables-more-rows
+  is no longer a point, ...`); remove the setting. Today the setting is accepted (the point had no value; it
+  was refused only where it was reached). The guide tells this with an example to copy.
 - `SELECT INTO` host tables with more rows than its elements runs (with +1, 21000, SQLWARN4, SQLERRD(3) n at
   the default; -811, 0 or -1 with the directives), where today answers of a description end with the harness
   error and ODBC refuses `USQ085`.
@@ -242,8 +279,9 @@ Answers path (`run` and Java, `crates/cobaltite-interp/tests/sql/cases.rs`):
 
 - `select_into_host_tables_open_esql_ahi1742952516498`: default more rows (4 into 3; 30 into 25), n rows,
   0 rows, table of one element (0, 1, 2 rows), `FOR m < n` and `FOR` larger than the tables, `SELECT ... WHERE`
-  with no row; DISPLAY of SQLCODE, SQLSTATE, SQLWARN0, SQLWARN4, SQLERRD(3) and the elements; an answer
-  which tells `sqlcode` with more rows; cuts in the answers path as today.
+  with no row, `WITH ... SELECT ... INTO` with 4 and with 2 rows into 3; DISPLAY of SQLCODE, SQLSTATE,
+  SQLWARN0, SQLWARN4, SQLERRD(3) and the elements; an answer which tells `sqlcode` with more rows; cuts in
+  the answers path as today.
 - `select_into_host_tables_directives_hrdbrhsqlo0b_hrdbrhsqlo05`: CHECKSINGLETON (-811, 21000, W, n),
   NOCHECKSINGLETON (0, 00000, space, n), ANSI92ENTRY (-1, 21000, W, n), ANSI92ENTRY with NOCHECKSINGLETON
   (0, 00000, space), CHECKSINGLETON with ANSI92ENTRY (-811, 21000, W) on 4 rows into 3 and 30 into 25.
@@ -254,11 +292,13 @@ Answers path (`run` and Java, `crates/cobaltite-interp/tests/sql/cases.rs`):
   `sqlcode = 0` and 2 rows (runs at the default as today).
 - `select_into_host_tables_of_pro_cobol_unchanged_7_6`: Pro*COBOL tables: more rows without
   `SELECT_ERROR=NO` (harness error), with `SELECT_ERROR=NO` and `ORDER BY` (first n, 0, SQLERRD(3) n),
-  fewer rows without `sqlcode` (`needs `sqlcode``) and with it (runs).
+  fewer rows without `sqlcode` (`needs `sqlcode``) and with it (runs); OpenESQL `FETCH` into tables with 4
+  rows into 3 keeps the answer harness error `has 4 rows, but this statement gets 3` (the first-word guard).
 - `host_tables_through_odbc_hrdbrhesql0k` (updated): through ODBC with PostgreSQL: default more rows
   (4 into 3; 30 into 25 keeps 25 and SQLERRD(3) 25), n rows, 0 rows, table of one element, `FOR m < n`,
   `FOR` larger than the tables, the three directives with 4 into 3 and 30 into 25, fewer rows (2 of 3) at the
-  default and at `unguaranteed`, cut with more rows (USQ084).
+  default and at `unguaranteed`, cut with more rows (USQ084), `WITH ... SELECT ... INTO` with 4 into 3 and 2
+  into 3.
 - `examples_of_host_tables_of_the_guide_ahi1742952516498`: the COBOL and TOML example blocks of
   `docs/using/input/openesql.md`, zh and ja, are equal and run (default more rows and `USQ086=unguaranteed`).
 
@@ -284,26 +324,33 @@ Other ways and places:
 
 ## Docs which change with the code
 
-- `docs/using/input/openesql.md`, zh and ja: the bullet "Host tables of INSERT, ... SELECT INTO ...":
-  SELECT INTO into tables with more rows (the table of directives and SQLERRD(3)), with fewer rows (the
-  point `USQ086`, `unguaranteed` 0 and 00000, an answer which tells `sqlcode`), 0 rows 100, the retired
-  `USQ085` setting; a guide example (COBOL and the answer TOML) to copy, run by
-  `examples_of_host_tables_of_the_guide_ahi1742952516498`; the points list removes `USQ085`/`USQ086` from
-  the refused points.
+- `docs/using/input/openesql.md`, zh and ja:
+  - The bullet "Host tables of INSERT, ... SELECT INTO ..." (en 563-567, zh 555-559, ja 555-559):
+    SELECT INTO into tables with more rows (the table of directives and SQLERRD(3)), with fewer rows (the
+    point `USQ086`, `unguaranteed` 0 and 00000, an answer which tells `sqlcode`), 0 rows 100, `WITH ...
+    SELECT ... INTO`, the retired `USQ085` setting with its message; a guide example (COBOL and the answer
+    TOML) to copy, run by `examples_of_host_tables_of_the_guide_ahi1742952516498`; the points list removes
+    `USQ085`/`USQ086` from the refused points.
+  - Narrow the two paragraphs which say a `SELECT ... INTO` with CHECKSINGLETON or ANSI92ENTRY and more than
+    one row is refused to **single-row** SELECT INTO (host tables follow USQ-151/USQ-152): "Where OpenESQL
+    differs from Db2" en 370-373 (zh 369, ja 369) and "SELECT INTO" through ODBC en 601 (zh 593, ja 593).
+    Without "single-row" both would be false for host tables after this change.
 - `docs/unspecified-behaviour.md`, zh and ja: the table loses the `USQ085` row and shows `USQ086` as
   `refuse, unguaranteed`; the summary paragraph (line 1231) and the `USQ081` to `USQ088` section; the
   retired list names `USQ085`. `docs/unspecified-inventory.tsv`: `USQ085` retired, `USQ086` with its value.
 - `docs/dialects/compatibility/README.md`, zh and ja: footnote 19 of OpenESQL, the list of points of host
   tables (`USQ085` retired, `USQ086` with a value).
 - `docs/evidence/README.md` and `docs/evidence/sql.md`: the joining reading of `USQ085` and the search of
-  `USQ086`, with the web records of 2026-12-25 and 2026-12-30 (English only; the copies of evidence in
-  zh and ja are not changed).
+  `USQ086`, with the web records of 2026-12-25, 2026-12-30 and 2026-12-31 (headless Firefox; Bing and
+  Yahoo! JAPAN, English, Japanese and Chinese; Google timed out, DuckDuckGo gave a challenge; English
+  only, the copies of evidence in zh and ja are not changed).
 - `design/cases/openesql-host-tables.tsv`: the rows `USQ-151` to `USQ-155` get their tests and state `ok` /
   `refused` with the code.
 
 ## Known limits
 
-- `DIALECT=MAINFRAME` of the directive table is not reached (the option is refused at lowering).
+- `DIALECT=MAINFRAME` of the directive table (ED 11.0/12.0 en `ahi1742952516498`, ED 11.0 ja
+  `HRDBRHESQL0T`) is not reached: the option is refused at lowering in every dialect.
 - Java has no ODBC; compiled programs have no ODBC driver.
 - Driver prefetch is not assumed: `selected_into_tables` fetches one row more than `n` and closes the
   statement, as today.
