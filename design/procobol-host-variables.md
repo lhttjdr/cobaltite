@@ -113,6 +113,18 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
   - The graph has a `USES` edge with access `read` to a group in VALUES and to its group of indicators, as the statement names them, and to the host variable of FOR. A write of an item of the group reaches the statement, as the graph counts storage (the same test).
   - lint has one rule here, the literal in FOR (`a_literal_in_for_is_a_remark_7_13_e_40`).
 
+### JUSTIFIED, by release
+
+**Up to release 11.2 an item with JUSTIFIED is no host variable; from 12.1 on it is one.** PCB-00214, "JUSTIFIED clause not allowed for host variable": "A variable declared with a JUSTIFIED clause was used in a SQL statement or embedded PL/SQL block" (Database Error Messages 8.0.5, 8.1.5 to 9.2, 10.2 and 11.2). The release notes of 12.1 have "Pro\*COBOL non longer returns PCB-S-00214 when JUSTFIED clause is used with host variables (9266470)", as those of 12.2 to 23 do.
+
+- **Where**: `refuse_justified_host_variables(model, release)` of `semantics/src/pro_cobol.rs`, called behind `refuse_host_variables_in_copybooks` where 805 ≤ release < 1201, so that run, compiled programs, Java, check and lint tell it before anything runs. `ir/src/sql.rs` has no rule.
+- **Which names**: each reference with `is_host_variable`, in any SQL statement or block. An item is refused if its own entry has `justifiedClause` (JUSTIFIED or JUST, with RIGHT or without). For a group, each item one level below which is a value of its own ("the semantics of substituting the group item with elementary items", 11.2, 4-17): not one which redefines another (2-13), and not the two items of a VARCHAR. Each name and item is told once, at its first use.
+- **The message**: `A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item without the clause in the SQL statement, as A-SQL PIC X(5) VARYING, and MOVE A-SQL-ARR (1:A-SQL-LEN) TO A`. The release is that of the settings. For an item in a group: `C in :G …`.
+- **One reason at a time**: where USR013 or a COPY refuses the entry already, this says nothing, as the precompiler does not read the clause then (PHV-431).
+- **Not refused**: an item no SQL uses; one in a group of which the SQL uses another item; a level 66 over such an item and an item of a type with the clause, whose own entries do not have it; OpenESQL, Db2 and HiRDB; release 1.8, whose messages do not have it (Oracle7 Server Messages 7.3, chapter 4, "Precompiler Messages").
+- **From 12.1 on** the text is at the left of the item with blanks behind it (PHV-137). The release notes allow the clause; the place of the text is inferred from 4-4 and 4-24.
+- **A MOVE alone does not put a text at the right**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks too. With VARYING only the text is moved (PHV-428).
+
 ### Valid programs which look like a refused one
 
 They go on running; each has a row "must go on".
