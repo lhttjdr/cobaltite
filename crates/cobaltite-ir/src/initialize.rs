@@ -49,7 +49,7 @@ impl Step {
             Step::Point { to, at, node: _ } => {
                 let from = match at {
                     Address::In(p) | Address::Of(p) => Some(p),
-                    Address::Null | Address::Program(_) => None,
+                    Address::Null | Address::Program(_) | Address::Outermost(_) => None,
                 };
                 (from, to.iter_mut().collect())
             }
