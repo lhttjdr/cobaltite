@@ -402,6 +402,7 @@ impl Machine<'_> {
         match (returning, returns) {
             (Some(Returning::Item(to)), Some(value)) => {
                 let range = self.memory.during(RETURNING, || self.range_at(to, &held))?;
+                self.defines(&range);
                 self.give_in_source(&to.name, &to.kind, range, value)?
             }
             (Some(_), _) => {}

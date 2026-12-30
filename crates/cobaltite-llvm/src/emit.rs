@@ -3942,6 +3942,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.check_behind_answered(name, length, arguments);
         // What is not of the run uses its arguments, as the interpreter's `call` has it.
         self.check_known_given(name, length, literal, arguments);
         self.library_call(name, length, literal, arguments, returning, then);
@@ -4482,7 +4483,9 @@ impl<'a> Gen<'a> {
         // [MF] With the call convention 1024 the item of RETURNING of the CALL is the first argument, and nothing is given
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
-        let mut settled: Option<(&Place, String)> = None;
+        // The item, where it is, and how many bytes it has now: with OCCURS DEPENDING ON not all.
+        let mut settled: Option<(&Place, String, String)> = None;
+        let mut places = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
             let given = omitted_value.as_ref().unwrap_or(a);
@@ -4507,8 +4510,9 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
             if is_first && i == 0 {
-                settled = Some((&a.place, ptr));
+                settled = Some((&a.place, ptr.clone(), a.place.size.to_string()));
             }
+            places.push((ptr, len));
         }
         for ask in taken.iter().flat_map(|t| &t.asks) {
             if !self.asks_for_storages(ask, passed, &callee.name, is_literal) {
@@ -4518,6 +4522,10 @@ impl<'a> Gen<'a> {
         // What it reads of the EIB which it may get as an argument has to be known.
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
+        }
+        // Not of a method, whose arguments were looked at before with their whole records.
+        if addressed.is_none() {
+            self.check_behind(id, arguments, &places);
         }
         // After the arguments, as the interpreter's `enter_program_at`.
         self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));
@@ -4543,7 +4551,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
                 self.line(format!("store i64 {len}, ptr {ls}"));
-                settled = Some((to, ptr));
+                settled = Some((to, ptr, to.size.to_string()));
                 let count = if callee.entry_parameters.is_empty() { n + 1 } else { arguments.len().max(n + 1) };
                 (count.to_string(), Some(&Returning::Nothing))
             }
@@ -4630,7 +4638,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) if is_area => {
                 if callee.follows_statuses {
@@ -4640,14 +4648,14 @@ impl<'a> Gen<'a> {
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) => {
                 let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
@@ -4679,12 +4687,12 @@ impl<'a> Gen<'a> {
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
-        if let Some((to, ptr)) = settled {
+        if let Some((to, ptr, len)) = settled {
             self.returned_to(to, &ptr);
             // [MF] The result of a function of the user keeps the marks of what the function gave no value.
             let is_function = matches!(callee.unit, Unit::Function);
             if !is_function && self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
-                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {len})"));
             }
         }
         self.line(format!("br label %{then}"));

@@ -7,15 +7,18 @@ use std::collections::HashSet;
 use cobaltite_ir::programs::findings;
 use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
-use cobaltite_ir::undefined::{self, At};
+use cobaltite_ir::undefined::{self, At, Reach};
 use cobaltite_ir::unknown;
-use cobaltite_ir::{Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
+use cobaltite_ir::{Argument, Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
 
 use super::Gen;
 
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_used(ptr, ptr, i64, i32, i32)
+declare void @cbl_used_behind(ptr, ptr, i64, i64, i32, i32, i32)
+declare zeroext i1 @cbl_answered(ptr, i32, ptr, i64)
+declare void @cbl_used_by_answer(ptr, ptr, i64, ptr, i64, i32)
 declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
 declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
@@ -66,13 +69,66 @@ impl Gen<'_> {
         if places.is_empty() {
             return;
         }
+        let on = self.looks_at_undefined();
+        places.iter().for_each(|p| each(self, p));
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// Before the program `called` is entered: READ must not have left undefined what is after an argument, as far as that reaches with its
+    /// parameter ([`undefined::reach_behind`]). `at` are where the arguments are, and the bytes from there to the ends of their records.
+    pub(super) fn check_behind(&mut self, called: usize, arguments: &[Argument], at: &[(String, String)]) {
+        let programs = self.programs;
+        if !undefined::can_leave_short(programs) {
+            return;
+        }
+        let (caller, callee) = (&programs[self.program], &programs[called]);
+        let asked: Vec<_> = (arguments.iter().zip(at).enumerate()).filter_map(|(n, (a, at))| Some((n, a, at, undefined::reach_behind(caller, a, callee, n)?))).collect();
+        if asked.is_empty() {
+            return;
+        }
+        let on = self.looks_at_undefined();
+        for (n, a, (ptr, len), reach) in asked {
+            let bytes = match reach {
+                Reach::Bytes(size) => size as i64,
+                Reach::ToEnd => -1,
+            };
+            let (argument, name, parameter) = (self.text(&a.place.name), self.text(&callee.name), self.text(&callee.parameters[n]));
+            self.line(format!("call void @cbl_used_behind(ptr %ctx, ptr {ptr}, i64 {len}, i64 {bytes}, i32 {argument}, i32 {name}, i32 {parameter})"));
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// The same for a CALL of the name at `name`, which no program has, if something else answers it ([`undefined::reach_of_answer`]).
+    pub(super) fn check_behind_answered(&mut self, name: &str, length: &str, arguments: &[Argument]) {
+        let programs = self.programs;
+        let (which, caller) = (self.program, &programs[self.program]);
+        let asked: Vec<&Argument> = arguments.iter().filter(|a| undefined::reach_of_answer(caller, a).is_some()).collect();
+        if !undefined::can_leave_short(programs) || asked.is_empty() {
+            return;
+        }
+        let on = self.looks_at_undefined();
+        let answered = self.call("i1", "cbl_answered", &format!("ptr %ctx, i32 {which}, ptr {name}, i64 {length}"));
+        let find = self.label();
+        self.line(format!("br i1 {answered}, label %{find}, label %{on}"));
+        self.start(&find);
+        for a in asked {
+            let (ptr, len) = self.argument_range(a);
+            let argument = self.text(&a.place.name);
+            self.line(format!("call void @cbl_used_by_answer(ptr %ctx, ptr {name}, i64 {length}, ptr {ptr}, i64 {len}, i32 {argument})"));
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// What comes next is only done if there are bytes which are undefined. Gives the label after it.
+    fn looks_at_undefined(&mut self) -> String {
         let some = self.call("i1", "cbl_some_undefined", "ptr %ctx");
         let (look, on) = (self.label(), self.label());
         self.line(format!("br i1 {some}, label %{look}, label %{on}"));
         self.start(&look);
-        places.iter().for_each(|p| each(self, p));
-        self.line(format!("br label %{on}"));
-        self.start(&on);
+        on
     }
 
     /// The marks of these places are forgotten.
@@ -202,13 +258,13 @@ impl Gen<'_> {
             self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
             self.line(format!("br label %{on}"));
             self.start(&program);
-            self.check_used(&undefined::end_uses(&self.programs[self.program], end));
+            self.check_used(&undefined::end_uses_before_call(&self.programs[self.program], end));
             self.forget_called(end);
             self.line(format!("br label %{on}"));
             self.start(&on);
             return;
         }
-        self.check_used(&undefined::end_uses(&self.programs[self.program], end));
+        self.check_used(&undefined::end_uses_before_call(&self.programs[self.program], end));
         if undefined::called(end).is_some() {
             self.forget_called(end);
         } else if !undefined::end_is_followed(end) {
@@ -249,7 +305,7 @@ impl Gen<'_> {
     /// The marks of what the program called can fill.
     fn forget_called(&mut self, end: &End) {
         let program = &self.programs[self.program];
-        self.forget(&undefined::call_forgotten(program, end));
+        self.forget(&undefined::call_forgotten_before(program, end));
     }
 
     /// Where all marks of READ and ACCEPT are forgotten: those of the program's own storage, which

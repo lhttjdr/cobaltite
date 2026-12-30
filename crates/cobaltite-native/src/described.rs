@@ -542,7 +542,7 @@ pub unsafe extern "C" fn cbl_described_given(ctx: &mut Ctx, to: *mut u8, len: u6
     let kind = ctx.kind(kind).clone();
     // SAFETY: the item of the program which calls.
     let target = bytes_mut(to, len);
-    ctx.undefined.knows(to, len);
+    ctx.undefined.defines(to, len);
     if let Err(w) = given::give_in(&ctx.meta.texts[name as usize], &kind, target, &value, ctx.meta.source_encoding.as_deref()) {
         ctx.fail(&text_of(w));
     }

@@ -1316,7 +1316,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   `Cobol.used` for what a statement uses, checked at its start, `Cobol.defined` in a condition,
   `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
   interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
-  a `MOVE` to a part of such an item puts only that part.
+  a `MOVE` to a part of such an item puts only that part. A `CALL` with a part of such a record is not yet
+  as with `run`: it uses the whole record, whatever the program called describes, and the item of `RETURNING` is defined
+  from the `CALL` on, also in `ON EXCEPTION` ([the guide](../using/other-results.md#a-call-with-a-part-of-a-shorter-record)).
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it. `READ` fills it also where the program only names the record of
   another of the files. Also those of a `SORT` file. The area is declared before the

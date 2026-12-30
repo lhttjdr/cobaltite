@@ -45,6 +45,8 @@
 | Java：由对组的 `MOVE` 或被调用的程序放入组内数值项的[非数字字符](#非数字字符) | 变成了数字 | 保持不变，与 `run` 相同 | 重新翻译 |
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |
 | IBM 大型机方言：在指针比较、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE` 中，或作为 `RELATIVE KEY`、`LINK` 与 `XCTL` 的程序名，使用[较短的记录留下的未定义数据项](#较短的记录留下的未定义数据项) | 用这些字节里原有的内容继续运行 | 运行在该处停止 | 先检查记录的长度 |
+| IBM 大型机方言，`run` 和编译后的程序：以 `BY REFERENCE` [用 `CALL` 传递较短记录的一部分](#用-call-传递较短记录的一部分) | 运行在每个这样的 `CALL` 处停止，消息为 `F is used` | 继续运行，只有形式参数比实际参数长并且包含未定义字节时才停止 | 无需处理，或使形式参数与实际参数等长 |
+| IBM 大型机方言，`run` 和编译后的程序：`RETURNING` 之后的数据项因记录较短而未定义，并[在 `ON EXCEPTION`](#用-call-传递较短记录的一部分) 或 `ON OVERFLOW` 中使用 | 用这些字节里原有的内容继续运行 | 运行在使用该数据项处停止 | 先在该短语中向数据项写入值 |
 | Java，且[输入描述](input/README.md)没有说明参数的全部内容：`GO TO … DEPENDING ON` 的数字或 `CALL` 的名称[在没有说明的部分中](#描述没有说明的数字和名称) | `GO TO` 继续执行下一条语句；`CALL` 停止，消息中没有可读的程序名 | 运行在该处停止，与 `run` 相同 | 在描述中给该数据项一个值，并重新翻译 |
 | `run`，且[输入描述](input/README.md)没有说明参数的全部内容：对该部分中[含有 `FILLER` 的组执行 `INITIALIZE`](#initialize-不改变的-filler)，然后使用整个组 | 用没有人给出的字节继续运行 | 运行在该处停止，与 Java 相同 | 在 `INITIALIZE` 之前向该组传送内容，或在描述中给出其余部分 |
 | `run`，且有这样的描述：对该部分中的指针执行 `SET`，或对其中的数据项执行 `ACCEPT`，然后使用它 | 运行停止，因为该数据项未知 | 运行继续，因为该数据项已有值 | 无需处理 |
@@ -508,6 +510,83 @@ N is used, but READ left it undefined
 ```
 
 使用这样的数据项之前先检查记录的长度，如程序中对 `L` 的检查，或者在 `READ` 之后向该数据项写入内容。
+
+## 用 CALL 传递较短记录的一部分
+
+**使用 IBM 大型机方言时，`CALL` 可以传递所读记录的一部分，即使该记录比其他记录短。** 参数本身必须已经读到。记录中参数之后的内容，只有在被调用程序的形式参数更长时才有关系：两者 "must describe the same number of character positions"（Enterprise COBOL 6.4 的 Language Reference，第 320 页）。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PASSPART.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.
+       01 R.
+          05 K PIC X(3).
+          05 N PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 L PIC 9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'ABC123' TO R
+           MOVE 3 TO L
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CALL 'SHOWKEY' USING K
+           CALL 'NOTTHERE' RETURNING N
+              ON EXCEPTION DISPLAY 'NOT THERE'
+           END-CALL
+           CALL 'SHOWALL' USING K
+           GOBACK.
+       END PROGRAM PASSPART.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWKEY.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(3).
+       PROCEDURE DIVISION USING A.
+           DISPLAY 'KEY ' A
+           GOBACK.
+       END PROGRAM SHOWKEY.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWALL.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 B PIC X(6).
+       PROCEDURE DIVISION USING B.
+           DISPLAY 'ALL ' B '|'
+           GOBACK.
+       END PROGRAM SHOWALL.
+```
+
+用 `--dialect IBM` 时，前两个 `CALL` 显示如下，最后一个使运行停止：
+
+```text
+KEY ABC
+NOT THERE
+```
+
+消息：
+
+```text
+what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+```
+
+- **形式参数更长：** 使它与实际参数等长，或在 `READ` 之后填充其余部分。在最后一个 `CALL` 之前加上 `MOVE SPACES TO N`，程序就显示 `ALL ABC   |`。只看形式参数的长度，不看被调用程序如何使用它。
+- **形式参数中的 `OCCURS DEPENDING ON`** 按最多出现次数计算。自身含有这种表的记录按最大长度传递（第 206 页），因此读到较短的记录之后，其 `CALL` 都会停止。请以 `BY CONTENT` 传递它。
+- **`RETURNING` 与不存在的程序：** 该数据项 "is not changed"（第 323 页），因此在 `ON EXCEPTION` 中 `N` 仍是未定义的，`DISPLAY N` 使运行在该处停止。请先写入值，例如在该短语中写 `MOVE SPACES TO N`。
+- **由输入描述中的 `[[calls]]`、DL/I 或 MQ** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
+- **在 Java 中**，以上各点都尚未实现：
+  - 凡是 `CALL` 传递这类记录的一部分，运行都在该处停止，长度一致时也一样：`F is used, but READ left it undefined`。请在 `READ` 之后填充其余部分。
+  - 形式参数更长，并且用字面量指定程序：如果被调用程序使用该形式参数，在翻译程序时就被拒绝：`CALL with K, which is shorter than B`。如果不使用，`CALL` 与长度一致时相同。
+  - 形式参数更长，并且用数据项中的名字或指针指定程序：运行在 `CALL` 处停止，消息中有 `cannot be called here`，填充了其余部分也一样。请使形式参数与实际参数等长。
+  - `ON EXCEPTION` 中的 `DISPLAY N` 显示未定义字节中的内容，不会停止。
 
 ## PICTURE 后面的逗号
 

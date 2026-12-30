@@ -345,15 +345,21 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 - 追跡されず、何を変更するかもわからない文は、そのプログラム自身の記憶域の印だけを忘れます。その印を付けるのはそのプログラムだけです。そのため、呼ばれたプログラムの `CANCEL` は、呼び出し元のレコードの未定義のバイトを未定義のまま残します。
 - `CALL` は引数を使うので、未定義のバイトを渡すことがエラーで、`CALL` で報告されます。
   - 根拠：`BY REFERENCE` ではその項目は "occupies the same storage area as the data item in the called program" で、`BY CONTENT` では呼ばれたプログラムがその値を受け取ります（"CALL statement"、pp. 320、321）。呼ばれたプログラムは `LINKAGE` 項目の内容を検査しないので、印を運べません。
-  - 呼ばれたプログラムはもっと多くに届くので、そのときはレコード全体を使ったものとします：`BY REFERENCE` では引数のレコードの残り（そのアドレスを通しても。`ADDRESS OF` はレコード領域には取れないため、"ADDRESS OF"、p. 19）、および含まれるプログラムが自分のものとして使う `GLOBAL` ファイルのレコードです。そのため、そのようなレコードの一部を `BY REFERENCE` で渡すことや、`GLOBAL` のレコードに未定義のバイトがあるときの呼び出しもエラーです。
+  - `BY REFERENCE` の引数の後ろにあるレコードの残りは、呼ばれたプログラムの仮引数のほうが長いときだけ使われます：両者は "must describe the same number of character positions" です（p. 320）。
+    - 仮引数がそこの未定義のバイトを含むなら、プログラムに入る前に `CALL` で実行が止まります。最も長い記述で決まります：仮引数を再定義するレコードと、`OCCURS DEPENDING ON` の最大の反復回数です。`OCCURS UNBOUNDED` はレコードの終わりまで届きます。
+    - さらに渡される仮引数は、それを渡す `CALL` で検査します。
+    - 記述の `[[calls]]`、DL/I、MQ が `CALL` に応えるときは、どれだけ使うかがわからないため、レコードの残りを使うものとします。
+    - 存在しないプログラムは何も使いません：`ON EXCEPTION` を実行するか、そのプログラムがないとして実行を終えます。
+    - Java はまだそうしません：レコード全体を使うものとし、未定義のバイトがあるレコードの一部を渡す `CALL` ごとに止まります。
+  - 何を呼ぶ場合でも、`CALL` は `GLOBAL` ファイルのレコードも使います。含まれるプログラムがそれを自分のものとして使うためです。そのため、`GLOBAL` のレコードに未定義のバイトがあるときの呼び出しもエラーです。
   - 実行単位のプログラムが `LINKAGE` 項目のアドレスを取るか設定し、かつ `CALL` がそのようなレコードの項目を `BY REFERENCE` で渡す場合は、実行前に拒否します：呼ばれたプログラムがそのアドレスを保持し、後の呼び出しでレコードを読むことができ、それは追跡できないためです。
   - 追跡するのはプログラム自身のファイルのレコード領域だけです。内部プログラムが外側のプログラムの `GLOBAL` ファイルを、または `EXTERNAL` ファイルを `READ` して短いレコードを得た場合は、未サポートとして実行を終えます；レコード領域と同じ長さのレコードは通常どおり読みます。
-  - `INVOKE` と、`COMMAREA` 付きの `EXEC CICS LINK`・`XCTL` も呼び出しです。`INVOKE` は引数を `BY VALUE` で渡す（p. 363）ので、引数は使用され、その印は一つも忘れません；`COMMAREA` は `BY REFERENCE` として渡される（LINK、CICS TS 5.3 Application Programming Reference の 391 ページ）ので、使用され、`LINK` の後にその印を忘れ、上記の保持されたアドレスの拒否にも数えます。
+  - `INVOKE` と、`COMMAREA` 付きの `EXEC CICS LINK`・`XCTL` も呼び出しです。`INVOKE` は引数を `BY VALUE` で渡す（p. 363）ので、引数は使用され、その印は一つも忘れません；`COMMAREA` は `BY REFERENCE` として渡される（LINK、CICS TS 5.3 Application Programming Reference の 391 ページ）ので、それを含むレコード全体とともに使用され、`LINK` の後にその印を忘れ、上記の保持されたアドレスの拒否にも数えます。自分の `DFHCOMMAREA` をさらに渡すプログラムは、`LENGTH` が示すだけのバイトを使います。
   - その他の `EXEC CICS` コマンド、`EXEC DLI`、`EXEC SQL` もデータを渡すので、送る内容を引数と同様に検査します。どれも前もって印を忘れません：CICS、DL/I、SQL が記憶域に入れた内容は、入れた場所でだけ印を失います。
     - `EXEC CICS`：項目にある名前や数値はコマンドの前に、コマンドがデータ域から送るバイトは取り出す場所で、送るバイトちょうどを検査します：`INTO` 以外のすべてのデータ域（`WRITEQ TS` の `FROM`、「the data to be written to temporary storage」、CICS TS 5.3 Application Programming Reference の 864 ページ；ほかに `WRITEQ TD`、`START`、`SEND`、`WEB SEND`、`PUT CONTAINER`、`WRITE`、`REWRITE`、`RETURN COMMAREA`、`RIDFLD`、`DOCUMENT` のデータ、`SYMBOLLIST` と `VALUE`、`URL`、`HTTPHEADER`）。`LENGTH`、`FLENGTH`、`FROMLENGTH` があると、送るバイトは項目より少ないことも、項目を越えてレコードの終わりまで続くこともあり、添字や部分参照で位置が動きます。`INTO` はデータの長さだけのバイトを受け取り、`QIDERR`、`ITEMERR`、`NOTFND` の後は何も受け取りません；残りは印を保ちます。`SET` とコマンドが設定する `LENGTH` は、受け取ったバイトの印を失います。`cics.mapsets` がないとき、`SEND MAP FROM` はシンボリック・マップのうち名前があり LOW-VALUES でないフィールドだけを送るので（dfhp4_sendmap）、検査するのはそれらのバイトだけで、`FILLER` は検査しません。
     - `EXEC DLI`：名前や数値はコマンドの前に、送るバイトは取り出す場所でちょうどを検査します：`ISRT`、`REPL`、`DLET`、`LOAD` の入出力域にあるセグメント（`SEGLENGTH` がなければ項目を越えることがあります）、`KEYS`、`LOG`、`CHKP`、`SYMCHKP` の域。`INTO` と `KEYFEEDBACK` は受け取りで、`GE` の後は何も入りません。
     - `EXEC SQL`、文が読む場所で：入力ホスト変数とその標識変数（「to pass data to the database」、Pro*COBOL Programmer's Guide 10.2、2-5）、`OPEN` が開くカーソルのホスト変数、`PREPARE` と `EXECUTE IMMEDIATE` のテキスト、`FOR`、`ABSOLUTE`、LOB バッファ、記述子、SQLDA；ホスト表は送る行ごとに `FOR` の行数まで。`VARCHAR` の入力値は長さが覆う文字だけを検査し、動的な文のテキストを持つホスト変数は `VARCHAR` でも全体を検査します。出力ホスト変数は検査せず、何も受け取らないホスト変数（`NULL`、`NOT FOUND`、`COMMIT`）は印を保ちます。
-  - `CALL` の後は、`BY REFERENCE` の引数と `RETURNING` の項目の印だけを忘れます：一部だけ渡されたレコードの残りは未定義のままです。
+  - `CALL` では `BY REFERENCE` の引数の印だけを忘れます：一部だけ渡されたレコードの残りは未定義のままです。`RETURNING` の項目は、値を受け取ったときに定義されます。`ON EXCEPTION` や `ON OVERFLOW` では "is not changed"（p. 323）なので、未定義のままです。Java ではそこで定義されたものとされ、まだ `run` と同じではないので、そのバイトが表示されます。
   - `GLOBAL` や `EXTERNAL` のレコード、`GLOBAL` のファイルのレコード、文がアドレスを取るレコードの印も、ほかのプログラムが変更できるとしても残ります：後でその未定義のバイトを使うと、通さずに拒否します。
   - `CALL` を持つプログラムは、引き続き `MOVE` で印を運びません。
   - 呼ばれたプログラムが引数の終わりより後ろ、レコードの残りに入れたものは印を保ちます：後でそのバイトを使うと拒否されます。
