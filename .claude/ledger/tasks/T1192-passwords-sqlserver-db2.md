@@ -2,7 +2,7 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -28,6 +28,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 15:04 → 15:24 and 15:57 → 2026-12-30 16:04 author of T1192, return 2
 - 2026-12-30 16:11 → 2026-12-30 16:39 author of T1192, round 3
 - 2026-12-30 16:41 → 2026-12-30 17:51 author of T1192, round 4 and code review 1
+- 2026-12-30 17:54 → (open) author of T1192, round 5 and code review 2
 
 ## Log
 
