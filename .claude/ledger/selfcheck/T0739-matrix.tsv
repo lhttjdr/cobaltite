@@ -193,52 +193,52 @@ cursor of a prepared call	yes	INOUT	yes	table	sent	cobaltite-ir declared_cursor;
 cursor of a prepared call	yes	INOUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
 SQLDA (prepared, and its cursor)	no	IN	no	scalar	sent	in_sqlda -> using_params, by position	ODY-012
 SQLDA (prepared, and its cursor)	no	IN	no	scalar	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
-SQLDA (prepared, and its cursor)	no	IN	no	table	sent	in_sqlda -> using_params, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	IN	no	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	no	IN	no	table	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
 SQLDA (prepared, and its cursor)	no	IN	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077
 SQLDA (prepared, and its cursor)	no	IN	yes	scalar	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
-SQLDA (prepared, and its cursor)	no	IN	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	IN	yes	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	no	IN	yes	table	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
 SQLDA (prepared, and its cursor)	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
 SQLDA (prepared, and its cursor)	no	OUT	no	scalar	given back	back, by position	ODY-012
 SQLDA (prepared, and its cursor)	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
-SQLDA (prepared, and its cursor)	no	OUT	no	table	given back	back, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	OUT	no	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
 SQLDA (prepared, and its cursor)	no	OUT	yes	scalar	given back	back, by position	ODY-077
 SQLDA (prepared, and its cursor)	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
-SQLDA (prepared, and its cursor)	no	OUT	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	OUT	yes	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	no	INOUT	no	scalar	sent	in_sqlda -> using_params, by position	ODY-012
 SQLDA (prepared, and its cursor)	no	INOUT	no	scalar	given back	back, by position	ODY-012
-SQLDA (prepared, and its cursor)	no	INOUT	no	table	sent	in_sqlda -> using_params, by position	ODY-010
-SQLDA (prepared, and its cursor)	no	INOUT	no	table	given back	back, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	INOUT	no	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	no	INOUT	no	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	no	INOUT	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077
 SQLDA (prepared, and its cursor)	no	INOUT	yes	scalar	given back	back, by position	ODY-077
-SQLDA (prepared, and its cursor)	no	INOUT	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
-SQLDA (prepared, and its cursor)	no	INOUT	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	INOUT	yes	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	no	INOUT	yes	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	yes	IN	no	scalar	sent	in_sqlda -> using_params, by position	ODY-004
 SQLDA (prepared, and its cursor)	yes	IN	no	scalar	given back	back, by position	ODY-004
-SQLDA (prepared, and its cursor)	yes	IN	no	table	sent	in_sqlda -> using_params, by position	ODY-010
-SQLDA (prepared, and its cursor)	yes	IN	no	table	given back	back, by position	ODY-010
-SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
-SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
-SQLDA (prepared, and its cursor)	yes	IN	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
-SQLDA (prepared, and its cursor)	yes	IN	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	IN	no	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	yes	IN	no	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077
+SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	given back	back, by position	ODY-077
+SQLDA (prepared, and its cursor)	yes	IN	yes	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	yes	IN	yes	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
 SQLDA (prepared, and its cursor)	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
 SQLDA (prepared, and its cursor)	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
-SQLDA (prepared, and its cursor)	yes	OUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	OUT	no	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
 SQLDA (prepared, and its cursor)	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
 SQLDA (prepared, and its cursor)	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
-SQLDA (prepared, and its cursor)	yes	OUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	OUT	yes	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
 SQLDA (prepared, and its cursor)	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
-SQLDA (prepared, and its cursor)	yes	INOUT	no	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
-SQLDA (prepared, and its cursor)	yes	INOUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	no	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	yes	INOUT	no	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SQLDA (prepared, and its cursor)	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
 SQLDA (prepared, and its cursor)	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
-SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
-SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	sent	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	given back	in_sqlda: only FETCH, and EXECUTE with FOR n ROWS of Db2, take arrays there	refused
 SELECT INTO	-	-	yes	scalar	sent	params (places_of; INTO is not in the text of the driver)	ODY-075
 SELECT INTO	-	-	yes	scalar	given back	cells, by the column -> s.into	ODY-075
 SELECT INTO	-	-	yes	table	sent	cobaltite-ir sql_rows	tables are not sent there: refused
@@ -254,5 +254,5 @@ query of a prepared cursor, FETCH	-	-	yes	table	given back	cells -> s.into	ODY-0
 INSERT, UPDATE, DELETE, static	-	-	yes	scalar	sent	params	ODY-064, ODY-076
 INSERT, UPDATE, DELETE, static	-	-	yes	table	sent	params	ODY-064, ODY-076
 INSERT, UPDATE, DELETE, prepared	-	-	yes	scalar	sent	using_params	ODY-076
-INSERT, UPDATE, DELETE, prepared	-	-	yes	table	sent	using_params	by position as ODY-076; tables once: execute_with_host_tables; twice by the same using_params (ODY-074)
+INSERT, UPDATE, DELETE, prepared	-	-	yes	table	sent	using_params	ODY-076
 static CALL and its cursor, prepared call and its cursor, with the answers of a description	both	OUT, INOUT	yes	both	given back	sql.rs answered_uses, static_gives_back; CobolSql.java alike	OES-074, 076 to 078 (T1212)

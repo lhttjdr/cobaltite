@@ -20,3 +20,6 @@ P12 The end of the PERFORM is reached from condition-1, before condition-2: `...
 P13 X goes up from behind condition-2, not from behind the BY of Y: `AFTER Y FROM Z BY 1 UNTIL S1(3) = 4 MOVE 1 TO Z`, S1 sets Z: FROM reads Z of the MOVE before the PERFORM and of S1, not of the body.
 P14 A row reads the items behind the PERFORM too, for each phrase of VARYING and AFTER, test before and after.
 P15 withdrawn by the reviewer: `PERFORM S1(3) VARYING X` does not parse, so no such program is there. No answer needed but this line.
+
+Round 4 (bb453a063):
+P16 design/format-lint.md, Known limits, "at the start of each round": not WITH TEST AFTER in line, where the round goes back to the statements: the section is in the flow once, before the first round (`PERFORM WITH TEST AFTER VARYING X FROM 1 BY 1 UNTIL S1(3) = 4 MOVE 1 TO Z END-PERFORM. DISPLAY Z.`, S1 sets Z: Z < the body alone).

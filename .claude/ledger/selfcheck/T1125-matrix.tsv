@@ -89,7 +89,9 @@ EXEC CICS	subscript	INTO, then LENGTH and the other options, RESP	old known, new
 EXEC CICS	subscript	INTO	old not found	MF, IBM	new memory	run, compiled	CHK-132 (K = 0)
 EXEC DLI	subscript	INTO, then KEYFEEDBACK	any	MF, IBM	any	run, compiled	CHK-133
 CALL of the MQI	subscript	MsgDesc, options, buffer, then the length	old known, new unknown	MF, IBM	any	run (compiled finds all first)	CHK-134
-CALL of the MQI, OpenTP1	subscript	none	old not found	any	any	run, compiled	CHK-134, 135: all arguments are asked for first, ends the run
+CALL of the MQI, OpenTP1	-	none	old not found	MF, IBM	none: no undefined or unknown byte	run	CHK-136: nothing is asked, as today
+CALL of the MQI, OpenTP1	subscript	an argument before it, or none	old not found	MF, IBM	not known: each argument; undefined: those which are watched	run	CHK-137: look of today kept, ends the run
+CALL of the MQI	-	none	old not found	MF, IBM	any or none	compiled	none: all arguments are found first in any case, as today (emit/mq.rs); OpenTP1 is not compiled
 CALL of OpenTP1	subscript	an argument before it	any	MF	any	run	CHK-135
 CALL of a program, a routine of the library, a described one, CBLTDLI	subscript	none: all arguments are found before anything is stored (library.rs:117, dli.rs:90, described.rs:390, entries.rs)	old not found	all	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-070, 071, 073, 075, 098
 CALL RETURNING, GIVING	any	any	any	any	any	run, compiled, Java	none here: not in the list, CHK-027

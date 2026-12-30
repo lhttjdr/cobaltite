@@ -15,3 +15,4 @@ updated: 2026-12-30 14:38
 ## Brief
 
 Split off T1196 (commit f9ea78265, in_perform in registers.rs; branch kept as t1196-in-perform). Serves only programs which run refuses. Review 3 of T1196: condition-1 goes to the end or to condition-2, condition-2 to the statements or to X going up (HRLHLHPDFB01); rows behind a PERFORM with AFTER; a section in a subscript of the varied item (P12 to P14 of selfcheck/T1196-points.md). DFL-957, 958, 970 to 987.
+- `PERFORM WITH TEST AFTER` in line: the section is in the flow only once, before the first round (t1.cbl, t3.cbl of the T1196 review); it belongs to this task.

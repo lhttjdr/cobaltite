@@ -6,3 +6,9 @@ P4 What is not known is told by `coverage jacoco` and `coverage report` (number 
 P5 The guide with an example before and after (en, zh, ja); who is affected (percentages).
 P6 A statement lowered more than once without COPY (parameterized sections): is_copied.
 P7 The log with --nocapture and a grep for Skipped.
+
+Added by the design review, round 1 (they could have been named before):
+P8 A certain result told as not known: PERFORM A. PERFORM B. with STOP RUN in B: A is covered only if it came back, so B was executed (~/.cobaltite/scratch-moved/T1221-review/line/k.cbl).
+P9 How a run ended when it did not end: killed, dumped while it runs, several runs in one jacoco.exec of which one failed or was started by another class.
+P10 What ends the run without `throw new` in the generated class: StopRun.ofLibrary, ComesBack, a called program whose source is not given.
+P11 How much of a program is known after a run-time error, as a number, and why the runtime does not record the lines which an exception leaves.
