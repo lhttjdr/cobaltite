@@ -149,8 +149,16 @@ impl Program {
         picture.filter(has_sign).map(|x| self.sign_with_blank(name, &x, &clause))
     }
 
-    /// The entries of the Report and Screen Sections, which are no items. `counts_below`: the clause of a group counts
-    /// for the items in it.
+    /// Whether BLANK WHEN ZERO "would be allowed" in the description of an item of the screen with this picture, which is in the
+    /// group with the clause (HRLHLHPDF501): it is numeric without S, or numeric-edited (HRLHLHPDF506), and has no `*` where
+    /// NOBWZSTAR rejects the clause for it (HRCDRHCDIR1L). For any other item the clause of the group does nothing.
+    pub fn takes_blank_when_zero_of_group(&self, picture: &Picture, clause: &Rc<Tree>) -> bool {
+        let is_rejected = picture.text.contains('*') && !self.settings_at(clause).flags.bwz_star;
+        is_number(picture) && !has_sign(picture) && !is_rejected
+    }
+
+    /// The entries of the Report and Screen Sections, which are no items. `counts_below`: by the rules of Micro Focus the clause of
+    /// a group counts for the items in it, see [`Program::takes_blank_when_zero_of_group`].
     fn wrong_entries(&self, entries: &[Rc<Tree>], name_of_entry: &str, counts_below: bool, out: &mut Vec<Wrong>) {
         let level = |e: &Rc<Tree>| e.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()).unwrap_or_default();
         let string = |e: &Rc<Tree>| e.child_named("pictureClause").and_then(|c| first_below(&c, "pictureString"));
@@ -165,16 +173,19 @@ impl Program {
                 continue;
             }
             let Some(clause_of_entry) = clause(entry).filter(|c| !self.has_star_told(c)) else { continue };
-            let below = entries[i + 1..].iter().take_while(|e| level(e) > level(entry)).collect::<Vec<_>>();
-            if !below.is_empty() && counts_below {
-                // [MF] The clause of a group on the screen counts for the items in it which can have it (HRLHLHPDF501).
-                let can_have_it = |e: &&Rc<Tree>| clause(e).is_none() && picture(e).is_some_and(|x| is_number(&x) && !has_wrong_sign(&x) && !has_sign(&x));
-                if below.iter().any(|e| can_have_it(e)) {
-                    let text = format!("not yet: BLANK WHEN ZERO of the screen group {name}, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)");
-                    out.push(Wrong { id: ids::DATA_BLANK_WHEN_ZERO, node: clause_of_entry, text, page: Page::InText });
+            let has_items = entries.get(i + 1).is_some_and(|e| level(e) > level(entry));
+            if has_items {
+                if !counts_below {
+                    out.push(of_group(&name, &clause_of_entry));
+                } else if !self.settings.rules.source_is_of_micro_focus() {
+                    let below = entries[i + 1..].iter().take_while(|e| level(e) > level(entry));
+                    let can_have_it = |e: &Rc<Tree>| clause(e).is_none() && picture(e).is_some_and(|x| self.takes_blank_when_zero_of_group(&x, &clause_of_entry));
+                    if below.into_iter().any(can_have_it) {
+                        let text = format!("not yet: BLANK WHEN ZERO of the screen group {name}, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)");
+                        out.push(Wrong { id: ids::DATA_BLANK_WHEN_ZERO, node: clause_of_entry, text, page: Page::InText });
+                    }
                 }
-            } else if !below.is_empty() {
-                out.push(of_group(&name, &clause_of_entry));
+                // [MF] Else the lowering of the screen hands it down to the items (HRLHLHPDF501), so nothing is wrong with it.
             } else if let Some(x) = picture_of_entry {
                 if !is_number(&x) {
                     out.push(of_no_number(&name, &format!("its picture {}", x.text), &clause_of_entry));

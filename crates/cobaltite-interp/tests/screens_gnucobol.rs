@@ -331,6 +331,8 @@ fn measured_points_of_gnucobol_usc() {
         "u01a", "u01b", "u01c", "u01d", "u02a", "u07a", "u07b", "u07c", "u07d", "u07e", "u09a", "u09b", "u09c", "u10a", "u10b", "u10c", "u10d",
         "u10e", "u11a", "u11b", "u12a", "u12b", "u12c", "u13b", "u13c", "u14a", "u14b", "u14c", "u14d", "u14e", "u14f", "u27a", "u27b", "u27c", "u27d", "u28a",
         "u28b", "u28c", "u28d", "u28e",
+        // Clauses at a group which only Micro Focus refuses there (USC051, USC052).
+        "v01a", "v01b", "v01c",
     ];
     for name in executed {
         assert!(matches!(of(name), Outcome::Same), "{name} is not as cobc shows it");

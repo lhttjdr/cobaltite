@@ -3393,3 +3393,20 @@ Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
 - cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
 
 Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.
+
+<a id="mf-screen-group-clauses"></a>
+## Micro Focus: BELL, ERASE, BLANK LINE and SIGN at a group of the Screen Section
+
+Question: what these clauses do at a group. Two pages do not agree, so they are the points `USC051` and `USC052`.
+
+- HRLHLHPDF501 of Enterprise Developer 2.1: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed."
+- The page of each clause: "allowed only with elementary items" (HRLHLHPDF504, `BELL`; HRLHLHPDF50R, `SIGN`; HRLHLHPDF50S, `SIZE`), "only for elementary items" (HRLHLHPDF50A, `ERASE`; HRLHLHPDF505, `BLANK LINE`, where `BLANK SCREEN` "can be specified in any screen description entry").
+- The other clauses say that they apply to the items at group level (HRLHLHPDF502, 503, 507, 509, 50B, 50D to 50F, 50H, 50J, 50L, 50N to 50Q, 50U), or say nothing of groups (`BLANK WHEN ZERO`, HRLHLHPDF506; `JUSTIFIED`, HRLHLHPDF50G; `ZERO-FILL`, HRLHLHPDF50Y), so that HRLHLHPDF501 decides.
+
+Searched without an answer:
+
+- The same chapter in Object COBOL 4.1 (lrpdf5), COBOL for UNIX 5.0 (language-reference-39 to 41), Net Express 3.0 to 4.0, Server Express 1.0 to 4.0, Mainframe Express 2.5 and 3.0, Enterprise Developer 2.1 to 7.0, English and Japanese: the same sentences.
+- The messages of the compiler (emsynt of Server Express 1.0 to 4.0 SP2): none on such a clause at a group.
+- Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
+- The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
+- X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).

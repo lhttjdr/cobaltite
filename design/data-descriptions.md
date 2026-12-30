@@ -6,7 +6,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 
 - Cases: [cases/data-descriptions.tsv](cases/data-descriptions.tsv). Each row is a program in `apps/cobaltite-cli/tests/data_cases.txt`; `data_cases` runs it with `run`, compiled and in Java, asks `check --json --for run,compile,java` for what is refused, and looks for the items and their lengths in the graph of `analyze`; `rows_and_programs` keeps table and programs the same.
 - The pages are those of Enterprise Developer 2.1 in English, unless another edition is named.
-- Not here: what MOVE, arithmetic and editing do with the items ([move-arithmetic.md](move-arithmetic.md)), the order of operators of level 78 ([mf-level-78.md](mf-level-78.md)), tables in the Linkage Section ([tables-and-linkage.md](tables-and-linkage.md)), records of files ([files.md](files.md)), entries of screens and reports, and items of classes.
+- Not here: what MOVE, arithmetic and editing do with the items ([move-arithmetic.md](move-arithmetic.md)), the order of operators of level 78 ([mf-level-78.md](mf-level-78.md)), tables in the Linkage Section ([tables-and-linkage.md](tables-and-linkage.md)), records of files ([files.md](files.md)), entries of screens and reports but for BLANK WHEN ZERO and [the clauses of a screen group](#clauses-of-a-group-on-the-screen-of-micro-focus), and items of classes.
 
 ## Parts
 
@@ -103,7 +103,7 @@ The first values are computed in the lowering (`cleared_value`, `initial_value_o
 | 0 | As above | as above |
 | 1 | As above | nothing more |
 | 3 | It is a group; not in the Screen Section of Micro Focus | as above |
-| 3 | It is a group in the Screen Section of Micro Focus, where the clause counts for the items in it which can have it (HRLHLHPDF501), and an entry in it, at any depth, has a PICTURE of `Numeric` or `NumericEdited`, no clause of its own, and none of the orders 0, 4 and 6. Without such an entry the clause changes nothing, and the program runs | `not yet: BLANK WHEN ZERO of the screen group X, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)` |
+| 3 | It is a group in the Screen Section with the rules of Micro Focus | nothing for a source of Micro Focus: the clause counts for its items, [below](#clauses-of-a-group-on-the-screen-of-micro-focus). For a source of another dialect, if an item in it could get the clause and has none of its own: `not yet: BLANK WHEN ZERO of the screen group X, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)` |
 | 4, 6 | As above | as above |
 
 - The USAGE needs no look: the grammar, or the lowering, takes only DISPLAY there.
@@ -115,7 +115,7 @@ The first values are computed in the lowering (`cleared_value`, `initial_value_o
 
 ### Pages and certainty
 
-The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_value`, `which` being `Clause`, `Sign` or `EditedSign`. With a page the issue is `Sure`; without one it is `Unsure`, and the words have no brackets. With a gap in the program (`Program::gaps`) all are `Unsure`, as those of `pictures_of_groups`: the lost text can be a clause or a level. The "not yet" for a screen group of Micro Focus is `Sure`.
+The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_value`, `which` being `Clause`, `Sign` or `EditedSign`. With a page the issue is `Sure`; without one it is `Unsure`, and the words have no brackets. With a gap in the program (`Program::gaps`) all are `Unsure`, as those of `pictures_of_groups`: the lost text can be a clause or a level.
 
 **`Program::doubt` leaves `check.data.blank-when-zero` alone.** `analyze` compares with a second model without the rules which are assumed or open, and makes unsure what that one does not have. With ISO:1985 all storage rules are open, so there the picture by VALUE is missing. The clause is wrong with and without it: without it the item has no PICTURE at all. So an issue with this ID stays sure, `UDT072` included.
 
@@ -484,11 +484,61 @@ Programs of the tests which had such forms by accident have the entry in its val
 - What a CONSTANT is after a place of the table above which runs has changed it, such as a CALL BY REFERENCE: no page tells it. It is changed.
 - Not yet: CONSTANT with `REENTRANT"2"` (DAT-506), which the page forbids. The settings do not keep the value of the directive; the result is the same with and without it.
 
+## Clauses of a group on the screen of Micro Focus
+
+"A clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed", and of the same clause given twice "the lowest level" counts (HRLHLHPDF501). The lowering does it, in `crates/cobaltite-ir/src/screens.rs`: `describe_screens` goes through the entries and keeps for each group around an entry what it hands down (`Handed`), its own clauses over those from outside. An entry of a lower or the same level number ends a group. `run` and compiled programs get the same pieces; Java refuses every screen. `check`, `lint` and `analyze` have no rule of their own: `check --for` asks the lowering, and the graph does not depend on these clauses.
+
+| Clause at a group | What an item gets |
+| --- | --- |
+| BLANK WHEN ZERO | It counts if `Program::takes_blank_when_zero_of_group` allows it: the picture is `Numeric` without S or `NumericEdited` (HRLHLHPDF506), and has no `*` where NOBWZSTAR holds at the clause (HRCDRHCDIR1L). This function of `number_clauses.rs` is the only owner of the question |
+| JUSTIFIED | It counts for the categories `Alphabetic` and `Alphanumeric`: "the normal rules for MOVE" (HRLHLHPDF50G) have it neither for numeric nor for edited items (HRLHLHPDF40B). `kind_by_picture` leaves it out there |
+| AUTO, FULL, REQUIRED, SECURE, PROMPT, ZERO-FILL, colours, HIGHLIGHT or LOWLIGHT, BLINK, REVERSE-VIDEO, UNDERLINE, CONTROL | The clause itself, in `Handed::options`, before those of the item, so that the item's own wins. Those for input do nothing at an output or literal field. PROMPT at an item takes that of a group around it away, so that one without a character has none |
+| BLANK SCREEN | Not handed down, [below](#when-blank-screen-clears) |
+| BELL, ERASE, BLANK LINE | `USC051`, `only_for_items`: refused, or with `unguaranteed` once, when the group itself is displayed |
+| SIGN | `USC052`, the same function: refused, or with `unguaranteed` left out |
+| LINE, COLUMN | The place of the group's entry, from which the next entry counts |
+| USAGE DISPLAY | Nothing. Any other USAGE, SIZE, OCCURS, GLOBAL, GRID, LEFTLINE and OVERLINE are refused at a group as at an item |
+
+- **BELL, ERASE, BLANK LINE and SIGN have two readings.** Their pages allow them "only with elementary items", so at a group they are an error; or "a clause that appears in the description of a group screen item applies to all the elementary subordinate items in that group in whose descriptions it would be allowed", and in those of elementary items they are allowed, so they count for each of them. Neither page names the other. No example has one at a group ([evidence](../docs/evidence/micro-focus.md#mf-screen-group-clauses)).
+- **The rows**: DAT-690 to 727 and DAT-740 to 749. Each option handed down is compared with the same one at the item (DAT-722), for the pieces of the lowering, which `run` and compiled programs share; DAT-712, DAT-718 to 720 and DAT-740 to 749 run in both, DAT-747 with colours.
+- **A zero in the field with the cursor is shown**: BLANK WHEN ZERO "has no effect when the cursor is in the field" (HRLHLHPDF506). `FieldOptions::shows_zero`, which `typed_screen` sets, has `Field` of `crates/cobaltite-runtime/src/screen.rs` edit without the clause; `left` and `changed` give the spaces when the cursor is elsewhere and for the item. An item of the data with the clause (ACCEPT at a place) keeps its spaces: the page is that of the Screen Section.
+- **SIZE at a group has no point**: its page has the same words (HRLHLHPDF50S), but every entry with SIZE is refused as not yet done, so no reading runs and no level could accept one.
+- **Only for a source of Micro Focus** (`Lowerer::is_by_pages`, `Rules::source_is_of_micro_focus`). With `--dialect ACU --rules MF`, and so for RM and GC, the options are handed down, JUSTIFIED and SIGN of a group are left out, BELL, ERASE and BLANK LINE act once, BLANK SCREEN clears when its turn comes, and BLANK WHEN ZERO of a group with a number is refused as not yet done (DAT-707, DAT-727; RM and GC: `groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501`).
+- **One remedy for each refusal**: the first elementary item with its LINE and COLUMN for BELL, ERASE and BLANK LINE, as the first item can be a group and an entry of its own begins at another place; SIGN with SEPARATE for SIGN, as SIGN without it is not done at an item. DAT-706 runs them.
+- **GnuCOBOL** goes through `describe_entry` too; nothing of the above but the options is done for it.
+
+### When BLANK SCREEN clears
+
+DISPLAY of a screen item clears the screen once, before anything of it is shown ("no matter where it appears", HRLHLHPDF505), **if BLANK SCREEN takes effect for at least one elementary entry which is shown**, whether the statement names the whole, a group or one item. For an elementary entry:
+
+1. The BLANK clause is its own, else that of the nearest group with one, as a clause of a group applies to the elementary items in it and "the lowest level" counts (HRLHLHPDF501). BLANK LINE and BLANK SCREEN are two forms of one clause in the diagram, so BLANK LINE at the item takes away BLANK SCREEN of the group.
+2. Its CONTROL is its own, else that of a group around it; there is never a second one, as CONTROL "must not be nested" (HRLHLHPDF509) and is refused. Its words "override any statically defined attributes" (HRLHLHPDF509), so what takes effect is by this table, in which "none" is no BLANK clause at the item or at a group around it:
+
+   | Word in the item of CONTROL | Own BLANK SCREEN | Own BLANK LINE | BLANK SCREEN of a group | none |
+   | --- | --- | --- | --- | --- |
+   | no such word, as with spaces | SCREEN | LINE | SCREEN | nothing |
+   | BLANK SCREEN | SCREEN | SCREEN | SCREEN | SCREEN |
+   | BLANK LINE | LINE | LINE | LINE | LINE |
+   | NO BLANK SCREEN | nothing | LINE | nothing | nothing |
+   | NO BLANK LINE | SCREEN | nothing | SCREEN | nothing |
+
+   - A word without NO replaces the clause, as the two are forms of one. A word with NO takes away only the form which it names; the page does not say more of NO than its place in the diagram, so this is the plain reading of the two words.
+   - Several words count one after another. BLANK or NO BLANK without LINE or SCREEN, which the diagram has, ends the run as not supported.
+   - BLANK LINE of a group is not in the table: it is `USC051`, and with `unguaranteed` it acts once for the group.
+   - HIGHLIGHT and LOWLIGHT, UPPER and LOWER, ERASE EOS and ERASE EOL are pairs of the same kind, and one function, `change` of `crates/cobaltite-description/src/screens.rs`, does all four: the word gives its form, NO takes away only the form it names (DAT-800 to 804). They count at the item alone.
+   - The words of CONTROL are read in this way for every source with the screens of Micro Focus, also of ACU, RM and GC with its rules.
+
+So one item with NO BLANK SCREEN does not keep the screen when another one shown has BLANK SCREEN, which clears all of it; if no item is left with it, nothing is cleared. This follows from the pages, which give the clause to the items and not to the group (DAT-710 to 712, DAT-740 to 746, DAT-748, DAT-749).
+
+- `Piece::clearing` has it (`crates/cobaltite-runtime/src/screen/program.rs`): `clearing_of` of the lowering names for each elementary entry the pieces with its clause and its CONTROL, and `clear_first` of `crates/cobaltite-description/src/screens.rs` reads the words. A group shown has `ByItems`, and one around what is shown has a piece of its own, `Around`, for its colours. GnuCOBOL and the other dialects keep `InTurn`.
+- The colours are those of the entry which has the clause, else of the one which has the CONTROL. Of several the last one counts: they hold "until either another screen item with this combination of options is displayed (whether in the same DISPLAY statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
+- After the window syntax it ends the run with `USC038`, as any clearing of a part of the screen (DAT-713).
+
 ## Refusals
 
 | What | Where |
 | --- | --- |
-| BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in items, reports and screens, in every dialect; of a screen group of Micro Focus with a number in it, and of a screen item of GnuCOBOL which shows a number without PICTURE: not yet | `crates/cobaltite-semantics/src/number_clauses.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero`; the last one in `crates/cobaltite-ir/src/screens/gnucobol.rs`; `UDT072` for S with ISO:1985 |
+| BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in items, reports and screens, in every dialect; but not of a screen group of Micro Focus; of a screen item of GnuCOBOL which shows a number without PICTURE: not yet | `crates/cobaltite-semantics/src/number_clauses.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero`; the last one in `crates/cobaltite-ir/src/screens/gnucobol.rs`; `UDT072` for S with ISO:1985 |
 | S in a picture with other symbols than 9, V and P | the same file, order 0, `check.data.picture` |
 | Any sure issue of a data description or of a type | `lower_as` of `crates/cobaltite-ir/src/lower.rs`: the lowering ends [before a first value is computed](#where-the-lowering-stops) |
 | CONSTANT, REDEFINES and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
@@ -518,7 +568,10 @@ Programs of the tests which had such forms by accident have the entry in its val
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
-- Not yet: BLANK WHEN ZERO of a group of the Screen Section of Micro Focus with a number in it, which counts for that number (HRLHLHPDF501), and of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. They are refused.
+- Not yet: BLANK WHEN ZERO of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. It is refused.
+- CONTROL with the word JUSTIFY does nothing, at an item too, though HRLHLHPDF509 lists it.
+- Not yet: SIZE and OCCURS in the Screen Section, at a group too, and every screen in Java.
+- GnuCOBOL: cobc 3.2 refuses JUSTIFIED at a group of the screen and hands SIGN down to the items (`design/probes/screen-group/cobc-3.2.txt`); here both are left out at a group (DAT-728, DAT-729).
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
 - PROPERTY, CUSTOM-ATTRIBUTE, VOLATILE, the class forms of USAGE and the entries of classes are on the list of open forms.

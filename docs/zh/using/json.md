@@ -151,7 +151,7 @@
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
-| `check.data.blank-when-zero` | 组项的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
+| `check.data.blank-when-zero` | 组项（Micro Focus 屏幕的组项除外）的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
 | `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
