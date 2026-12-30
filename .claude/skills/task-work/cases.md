@@ -580,3 +580,7 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1187, question: each row of the table is run against the rule as a model before the hand-over: the own row DFL-997 refuted the rule after three rounds of review.
 - The default of a directive on its page: does the list of the default DIALECT set it to another value, and what does the page of the statement in the same product say? A default taken from one page alone is no reason to change results. (T1195, 2026-12-30)
 - A list "these programs stop now" is made by running every form of every entry, with and without NO, at two releases, not from the trials at hand. (T1195, 2026-12-30)
+- A text is replaced by another one in generated Java: which checks stood in the old one (number of occurrences, subscript, no number)? Try the values which stop the run today. (T1258, 2026-12-30)
+- OCCURS DEPENDING ON: the count in the record itself, outside of it; above, below, no number. (T1258, 2026-12-30)
+- REDEFINES: the redefinition shorter, equal, LONGER than the first description, by the kind of the first one. (T1257, 2026-12-30)
+- What a record area holds behind a short record can be of an earlier record: does the guide say so, and is the remedy tried with two records? (T1258, 2026-12-30)

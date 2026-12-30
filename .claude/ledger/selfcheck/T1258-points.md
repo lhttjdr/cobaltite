@@ -13,3 +13,16 @@ P10 Bytes never set (FDCLEAR, records with undefined marks, HOSTFD): what does t
 P11 Guide in en, zh, ja with the remedy tried; design/files.md has the sentence once.
 P12 Control: drop the cut from the condition; which row turns red?
 P13 The line sequential file of IBM and ISO 1985 keeps the short record.
+
+## Design review, round 1 (676064dba, 2026-12-30): RETURN. Programs in ~/.cobaltite/scratch-moved/T1258/review
+
+P14 (cause: reader; missing dimension: the VALUE of the count) The number of occurrences is looked at only in the text which the design takes away: `r.text().substring(0, Cobol.occurrences(n, ...))`. With `area_text` alone the look is gone. Tried by changing the Java as the design says: N9 (N = 9 of 8), NSP (N no number), N0 with IBM (N = 0 of 1 to 8, URR060): run and Java of today stop with a message and write nothing; after the change all three WRITE, status 00, and go on. So a stop is lost and a wrong record is written without a word. `check_counts` (texts.rs:228) is there for it: before the WRITE, and behind the MOVE of FROM; also for REWRITE, and for a table in a table (`within`). Rows: N above, below (MF 1 to 8 with 0 is allowed, 2 to 8 with 0 is not), no number; URR060 at its default and accepted; WRITE, FROM, REWRITE; that nothing was written; the order beside a file which is not open.
+   So A1 and A2 of the study ("the whole condition", proved) are not right: its programs had only valid counts. The trial `patched-*.tsv` has the same gap.
+P15 (cause: question; missing dimension: where the count is) No program has N in the record itself, before the table, which is the most common form. IN1: `N PIC 9` in R, run `2xxxxxxx 2qqzzzzz 1p`, Java today spaces: WRITE FROM moves the greatest length then, so what is behind is that of the sender. A row for WRITE, FROM and REWRITE.
+P16 (cause: told) The guide has to say what happens to the user's data, not only the bytes:
+   - What stands behind the short record is often of an EARLIER record: LK writes `SECRET12`, then `AA` as `AACRET12`. Who gives the file to others has to know it.
+   - The remedy is needed before EACH record is filled, not once (FILES-1311 has one WRITE): a row with two records in a loop. For REWRITE after READ it wipes what was read: say in which order (keep what is needed, spaces with the largest N, N, fill).
+   - Files already written keep their spaces; a file which is extended or rewritten has both kinds; a comparison with an old file differs. Nobody has to write them again unless the end is read with a larger N.
+   - RECORD CONTAINS, RECORDING MODE F, and for MF no clause at all: how a reader sees that it is about his file. Not affected: variable format, line sequential, GnuCOBOL, `run` and compiled programs.
+   - The line of other-results.md on a record which is too short (status 44) stands beside it: say which of the two is for whom.
+P17 Wording, binding: MF line sequential has no cell with a result (it stopped at a point): one with the point accepted. `patched` took `r.text()`, the design `area_text`: a row where the first record of the FD which is used is not the one written (FILES-1306 a has it if the 8-byte record is named first).

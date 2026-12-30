@@ -894,3 +894,5 @@ batch	task	first review	cause of each return
 304	T1190	return	design round 1: the remedy not run with NULL and empty text; cells claimed without a log
 304	T1193	pass	design round 1
 304	T1195	return	design round 1: a default taken from one page where three others say otherwise; forms which stop not in the guide
+304	T1257	return	design round 1: length of the redefinition
+304	T1258	return	design round 1: only valid counts tried; the replaced text also held the check

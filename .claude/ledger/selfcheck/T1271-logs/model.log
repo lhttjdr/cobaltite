@@ -1,1 +1,51 @@
 Wed Dec 30 07:34:22 PM JST 2026
+DFL-993, 994, 1007: statement 6 reads TAIL: [3, 4] expected [3, 4] ok
+DFL-995: statement 4 reads T[3]: [2] expected [2] ok
+DFL-995: statement 5 reads T[1]: [] expected [] ok
+DFL-995: statement 6 reads A: [] expected [] ok
+DFL-996: statement 6 reads TAIL: [2, 4] expected [2, 4] ok
+DFL-997: statement 4 reads TAIL: [3] expected [3] ok
+DFL-997: statement 6 reads TAIL: [3] expected [3] ok
+DFL-998: statement 4 reads TAIL: [3] expected [3] ok
+DFL-998: statement 5 reads T[3]: [1] expected [1] ok
+DFL-1000: statement 4 reads TAIL: [2] expected [2] ok
+DFL-1001: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1002: statement 5 reads TAIL: [4] expected [4] ok
+DFL-1003: statement 3 reads TAIL: [1] expected [1] ok
+DFL-1006: statement 4 reads K[1]: [2] expected [2] ok
+DFL-1006: statement 6 reads C[2, 1]: [2] expected [2] ok
+DFL-1008: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1009: the count changes on the way to the next call: statement 1 reads TAIL: [2] expected [2] ok
+DFL-1010: statement 5 reads G: [2, 4] expected [2, 4] ok
+DFL-1028: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1035: statement 3 reads T[3]: [] expected [] ok
+DFL-1036, 1037, 1038: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1039: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1040: statement 3 reads TAIL: [] expected [] ok
+DFL-1029, own record: statement 5 reads TAIL: [4] expected [4] ok
+DFL-1029, TAIL2 is moved by both: statement 5 reads TAIL2: [2, 4] expected [2, 4] ok
+DFL-1030: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1042: statement 5 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1043: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1044: statement 3 reads TAIL: [2, 3] expected [2, 3] ok
+DFL-1045: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1046: statement 3 reads TAIL: [2] expected [2] ok
+DFL-1047: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1048: statement 4 reads TAIL: [2] expected [2] ok
+DFL-1049: statement 3 reads TAIL: [] expected [] ok
+B1, R10: the subscript of a later receiver: statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+E5: a later group of SET: statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+B2: ADVANCING TAIL of WRITE R FROM TAIL2: statement 3 reads TAIL: [2] expected [2] ok
+B2: ADVANCING TAIL of WRITE R FROM TAIL2: statement 3 reads TAIL2: [] expected [] ok
+DFL-1041, 1004: DFL-1028: statement 3 reads T[3]: [2] expected [2] ok
+DFL-1041: DFL-1029: statement 5 reads TAIL: [2, 4] expected [2, 4] ok
+DFL-1041: DFL-1029, N has only its VALUE: statement 4 reads TAIL: [3] expected [3] ok
+DFL-1041: DFL-1030: statement 4 reads TAIL: [2, 3] expected [2, 3] ok
+36 programs of rows, 0 wrong
+one count, statements in order: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (19721 edges): lost in 0, too much in 0 flows (0 edges) [39 s]
+one count, no order in some statements: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [24 s]
+one count which is in the group: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [22 s]
+two counts, statements in order: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (17559 edges): lost in 0, too much in 0 flows (0 edges) [24 s]
+two counts, no order in some statements: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [25 s]
+a table in the elements of a table: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0; against each way on its own (21902 edges): lost in 0, too much in 0 flows (0 edges) [39 s]
+the same, no order in some statements: 4000 flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: 0 [32 s]

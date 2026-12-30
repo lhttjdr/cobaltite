@@ -47,8 +47,36 @@ ISO 1985	IBM	-5	CRASH	with DYNAM: 64511, WRONG	-5	-5	CALLS-1740
 IBM	GC	-5, item in front in WORKING-STORAGE	CRASH	with DYNAM: -1025, two bytes overwritten	right	it stays	CALLS-1740
 GC	IBM, which calls GC	12, then 13	CRASH	not tried	right	right	CALLS-1744
 GC	GC, byte-order big-endian by a rule file	7	117440512, WRONG	117440512, WRONG	7	7	CALLS-1748
-GC	MF	header with RETURNING S9(9) COMP-5, CALL without	7	0	refused at the translation	stops at the CALL	CALLS-1749
-GC	IBM	header with RETURNING S9(9) COMP-5, CALL without	117440512, WRONG	0	refused at the translation	stops at the CALL	CALLS-1749
-GC	MF	header with RETURNING S9(4) COMP, CALL without	CRASH	0	refused at the translation	stops at the CALL	CALLS-1749
-GC	IBM	header with RETURNING X(4), CALL without	538976311, WRONG	0	refused at the translation	stops at the CALL	CALLS-1749
 IBM, GC, MF	each other	EXEC CICS LINK	RETURN-CODE of the caller stays	not tried: the levels of LINK are apart (native/cics.rs)	refused: EXEC CICS	as today	none: no RETURN-CODE goes back, right today
+ISO 1985	RM	7	CRASH	not tried: the copy is that of the pair with GC	refused: signs in digits	7 in run	CALLS-1743
+IBM	RM	7	right	right	refused: signs in digits	as today	CALLS-1743
+ISO 1985	MF	70007	right	right	right	as today	CALLS-1745
+MF	ISO 1985	7	stops: the size of the system area is not known	the same stop	runs, 7	the stop of run	CALLS-1746
+MF	RM	7	stops: the size of the system area is not known	the same stop	refused: signs in digits	the stop of run	CALLS-1746
+RM	IBM	7	refused: URR042	not tried: the same lowering	refused: URR042	as today	none: refused before the CALL by URR042, no level accepts it
+RM	MF	7	refused: URR042	not tried: the same lowering	refused: URR042	as today	none: refused before the CALL by URR042, no level accepts it
+RM	ISO 1985	7	refused: URR042	not tried: the same lowering	refused: URR042	as today	none: refused before the CALL by URR042, no level accepts it
+GC	IBM	7, called by a name in an item	CRASH	1792, WRONG	right	7	CALLS-1750
+IBM	GC	7, called by a name in an item	CRASH	1792, WRONG, two bytes overwritten	right	7	CALLS-1750
+GC	MF	header with RETURNING S9(4) COMP, called by a name in an item	CRASH	0, as by a literal: one place	stops: B cannot be called here	run: the stop with words	CALLS-1749
+GC	IBM	7, called by a procedure-pointer	CRASH	1792, WRONG	right	7	CALLS-1751
+IBM	GC	7, called by a procedure-pointer	CRASH	1792, WRONG, two bytes overwritten	right	7	CALLS-1751
+GC	MF	header with RETURNING S9(4) COMP, called by a procedure-pointer	CRASH	0, as by a literal: one place	stops: B cannot be called here	run: the stop with words	CALLS-1749
+GC, IBM	MF	7 by an ENTRY	right	right	right	as today	CALLS-1752
+any	GC, IBM	ENTRY	refused: entry	refused: entry	refused: entry	as today	none: the lowering refuses ENTRY there
+GC	MF	ENTRY ... RETURNING	refused (HRLHLHPDF902)	refused	refused	as today	none: the lowering refuses it
+GC	MF	header with RETURNING S9(9) COMP-5, looked at	7	0	refused at the translation	7	CALLS-1753
+ISO 1985	MF	header with RETURNING S9(9) COMP-5, looked at	7	0	refused at the translation	7	CALLS-1753
+GC	IBM	header with RETURNING S9(9) COMP-5, looked at	117440512, WRONG	0	refused at the translation	not known	CALLS-1754
+GC	IBM	header with RETURNING X(4), looked at	538976311, WRONG	0	refused at the translation	not known	CALLS-1754
+GC	MF	header with RETURNING S9(4) COMP, looked at	CRASH	0	refused at the translation	run: the stop with words	CALLS-1749
+GC	MF	header with RETURNING S9(9) COMP-5, nobody looks	goes on	goes on	refused at the translation	goes on; run with 2 bytes: the stop with words	CALLS-1755
+ISO 1985	MF	header with RETURNING S9(9) COMP-5, nobody looks	goes on	goes on	refused at the translation	goes on; run with 2 bytes: the stop with words	CALLS-1755
+GC	IBM	header with RETURNING X(4), nobody looks	goes on	goes on	refused at the translation	goes on; run with 2 bytes: the stop with words	CALLS-1755
+GC	MF	header with RETURNING S9(4) COMP, nobody looks	CRASH	goes on	refused at the translation	goes on; run with 2 bytes: the stop with words	CALLS-1755
+GC	IBM	header with RETURNING X(2), nobody looks	CRASH	goes on	refused at the translation	goes on; run with 2 bytes: the stop with words	CALLS-1755
+GC	MF	header with RETURNING S9(9) COMP-5, the CALL has it with a number	right	right	refused at the translation	as today	CALLS-1756
+GC	MF	header with RETURNING S9(4) COMP, the CALL has it with a number	right	right	right	as today	CALLS-1756
+GC	IBM	header with RETURNING S9(9) COMP-5, the CALL has it with a number	right	right	refused at the translation	as today	CALLS-1756
+GC	IBM	header with RETURNING S9(4) COMP, the CALL has it with a number	right	right	right	as today	CALLS-1756
+GC	IBM	header with RETURNING X(4), X(2), the CALL has it with a number	right	right	refused at the translation	as today	CALLS-1756
