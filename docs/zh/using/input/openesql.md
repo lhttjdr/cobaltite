@@ -67,6 +67,8 @@
 | SQL 指令的 `INIT` | `CONNECT USING 'DSN=...;UID=...;PWD=...'` 的答案，由 `DB` 和 `PASS` 构成（ibk1742952485065） |
 | `GET NEXT RESULT SET FOR C` | 不需要：第一个之后的结果集写在 `OPEN` 的答案的 `result-sets` 中 |
 | 已准备的 `{call P(?, ? out)}` 的 `EXECUTE`，以及其游标的 `CLOSE` | `sqlcode` 和 `sets`，后者给出 `USING` 中得到值的宿主变量：带 `OUT`、`OUTPUT` 或 `INOUT` 的标记，以及 `{? = call F(?)}` 的结果（cdz1742952471651）。这时 `EXECUTE` 需要答案，因为 `other-sql` 不说明返回什么；只发送值的调用不需要 |
+| 一个数据项用于两个参数的调用，`CALL P(:N:IA, :N:IB OUT)` | `N` 的 `sets`：指带 `OUT`、`OUTPUT` 或 `INOUT` 的参数，并设置它的指示变量。若两个都返回，运行停止，因为答案不说明指哪一个：请为每个参数用一个宿主变量。`N` 的 `with` 是所发送的值；若它被发送两次而值不同（例如其中一次按指示变量为 NULL），或组中两个 `FILLER` 的值不同，运行也停止：请为每次使用各用一个有自己名称的数据项 |
+| 带有组的调用，`CALL P(:G:IND, :N OUT)` | 各数据项的 `with` 和 `sets`，写作 `"G.GA"` |
 | 带表的 `FOR :N CALL P(:A, :B)` | 一个答案，与带表的 `INSERT` 相同：`with` 给出元素（`"A(1)"`），`sets` 给出它所针对的行的元素 |
 
 ```toml
@@ -119,6 +121,8 @@ columns = [
 
 - 消息为 `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`。
 - 不带下标的表是它的全部元素，组可以有指示变量的表，如 `:G:QTY-IND`。`CALL :NAME (:N)` 没有下标。
+- `CALL` 或 `EXECSP` 中的组依次代表它的各个数据项，每项带有指示变量表中对应的元素，以及组的 `OUT` 或 `INOUT`（iwu1742952492283）。用于带名称的参数（`K = :G`）或结果（`:G = CALL F(:N)`）时，有多个数据项的组在程序运行之前被拒绝：请分别写出各数据项。
+- `CALL` 和 `EXECSP` 的参数后面可以写 `IN`、`INPUT`、`INOUT`、`OUT` 或 `OUTPUT`；不写时只发送（iaq1742951816041；Net Express 5.1 的 dbesql.htm 对两种语句都列出这些词；`EXECSP` 的页面 gmc1742952483983 只有 `OUT` 和 `OUTPUT`）。`CALL` 和预备的调用还可以写用于 Oracle 的 `CURSOR`（cdz1742952471651）。其他词或第二个词被拒绝：静态调用在程序运行之前，预备的调用在 `EXECUTE` 或 `OPEN` 处，通过 ODBC 时在 `PREPARE` 处。
 
 ```cobol
 MOVE QTY(I) TO QTY-ONE.
@@ -126,9 +130,9 @@ MOVE QTY-IND(I) TO IND-ONE.
 EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
 ```
 
-**哪些程序受影响**：OpenESQL、Db2、HiRDB 和 NetCOBOL 中有这种宿主变量的程序。在 `VALUES`、`WHERE`、`SET`、`USING` 和 `CALL` 中，它们用整个表代替该元素，用第一个指示变量代替所写的那个。用描述的答案运行、而 `{call P(? out)}` 只有 `other-sql` 的程序在 `EXECUTE` 处停止，需要带 `sets` 的答案：宿主变量当时保留旧值。
+**哪些程序受影响**：OpenESQL、Db2、HiRDB 和 NetCOBOL 中有这种宿主变量的程序。在 `VALUES`、`WHERE`、`SET`、`USING` 和 `CALL` 中，它们用整个表代替该元素，用第一个指示变量代替所写的那个。用描述的答案运行、而 `{call P(? out)}` 只有 `other-sql` 的程序在 `EXECUTE` 处停止，需要带 `sets` 的答案：宿主变量当时保留旧值。静态 `CALL P(:N:IA, :N:IB OUT)` 的答案给出 `N` 时，原来设置第一个参数的指示变量 `IA`，现在设置 `IB`。在 `K = :G` 或 `:G = CALL F(...)` 中使用多数据项组的程序原来可以运行，现在被拒绝。答案的 `with` 所写的数据项被发送两次而值不同时，原来与第一次使用比较，现在停止：请为每次使用各用一个有自己名称的数据项。`EXECSP P :N INOUT, :M` 原来不被理解，现在可以运行。`CALL P(:N FOO)` 原来当作没有 `FOO` 运行，现在被拒绝：请改正或去掉该词。宿主变量后面的条件或时区，如 `CALL P(:N IS NULL)` 或 `CALL P(:N AT TIME ZONE 'UTC')`，同样被拒绝，因为参数是宿主变量或字面量：请在调用之前把值放入数据项。
 
-测试：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
+测试：`answers_for_one_item_twice_in_a_static_call_iaq1742951816041_gmc1742952483983`、`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`、`answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983`、`a_group_for_one_parameter_with_a_name_or_the_result_is_refused_iwu1742952492283_iaq1742951816041`、`with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041`、`cursor_of_a_call_of_a_procedure_named_by_a_host_variable_iaq1742951816041`、`a_group_in_every_statement_through_odbc_iwu1742952492283_iaq1742951816041`、`with_for_two_filler_of_a_group_iwu1742952492283`、`answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041`、`every_word_behind_a_parameter_dbesql_iaq1742951816041_cdz1742952471651`、`another_word_behind_a_parameter_is_refused_dbesql_cdz1742952471651`。
 
 ## 连接、游标和 other-sql
 

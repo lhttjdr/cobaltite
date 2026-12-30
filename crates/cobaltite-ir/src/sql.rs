@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, HostWay, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda, SqlForm, SqlFormKind};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{sqlca, Category, DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
@@ -1610,7 +1610,7 @@ impl Lowerer<'_> {
         }
         // "Host tables must not be subscripted in SQL statements" (G 7-3): the whole table is the host variable. In a block `:T(1)` is an element of a
         // table of PL/SQL (6-11).
-        match subscripted_host(s, None) {
+        match subscripted_host(s, &[]) {
             None => Ok(()),
             Some(h) => error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS, and use that", text_of(s))),
         }
@@ -1620,8 +1620,29 @@ impl Lowerer<'_> {
     /// parentheses beside the host variable, which would stand for its whole table, and the indicator for its first element.
     /// `CALL :NAME (...)`, a procedure whose name a host variable has, is no subscript.
     fn no_subscript(&self, s: &Rc<Tree>) -> Result<()> {
-        let procedure = s.child_named("hostParameterSpecification").filter(|_| s.is_node_named("callStatement"));
-        let Some(h) = subscripted_host(s, procedure.as_ref()) else { return Ok(()) };
+        self.subscript_refused(s, s).map_or(Ok(()), |(_, why)| error(s, why))
+    }
+
+    /// Why what the grammar does not read of a statement is refused, where that is the subscript of a host variable or the part of an
+    /// item, as `(1:2)` in OPEN USING; `None` for all else, and for Pro*COBOL.
+    pub(crate) fn unread_subscript(&self, n: &NotUnderstood) -> Option<String> {
+        let exec = if n.within.is_node_named("execSQLStatement") { n.within.clone() } else { n.within.ancestor("execSQLStatement")? };
+        if self.oracle.is_some() {
+            return None;
+        }
+        let bare = |t: &str| t.split_whitespace().collect::<String>();
+        let (h, why) = self.subscript_refused(&exec, &statement(&exec).unwrap_or_else(|_| exec.clone()))?;
+        let (h, unread) = (bare(&h), bare(&n.text()));
+        (h.ends_with(&unread) || unread.contains(&h)).then_some(why)
+    }
+
+    /// The host variable with a subscript in `s`, whose statement is `statement`, and why that is refused.
+    fn subscript_refused(&self, s: &Rc<Tree>, statement: &Rc<Tree>) -> Option<(String, String)> {
+        // Also in the query of DECLARE CURSOR.
+        let mut calls = nodes_named(statement, "callStatement");
+        calls.extend(statement.is_node_named("callStatement").then(|| statement.clone()));
+        let procedures: Vec<Rc<Tree>> = calls.iter().filter_map(|c| c.child_named("hostParameterSpecification")).collect();
+        let h = subscripted_host(s, &procedures)?;
         const OPEN_ESQL: &str = "\"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0)";
         const DB2: &str = "\"Do not use ... reference modification, and subscripts within SQL statements\" (Db2 12 Application Programming and SQL Guide SC27-8845-02, p. 290)";
         const NET_COBOL: &str = "\"A host variable cannot be reference modified or subscripted in an SQL statement\" (NetCOBOL V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5)";
@@ -1630,7 +1651,10 @@ impl Lowerer<'_> {
             _ if self.hirdb => "what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)".to_string(),
             _ => format!("no precompiler which it can be for takes that: {DB2}; {NET_COBOL}; {OPEN_ESQL}"),
         };
-        error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that", text_of(s)))
+        let text = text_of(s);
+        let text = text.strip_prefix("EXEC SQL ").map_or(text.as_str(), |t| t.trim_end_matches("END-EXEC").trim_end());
+        let why = format!("not allowed: {text}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that");
+        Some((h, why))
     }
 
     /// FOR of Pro*COBOL is for INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (Programmer's Guide 10.2, 7-12) and the statements of descriptors
@@ -1727,8 +1751,9 @@ impl Lowerer<'_> {
 
     /// See [`Sql::substituted`](cobaltite_runtime::sql::Sql::substituted): the text with the items of each group in its place, without its
     /// indicators, which the host variables have, and with each name in one piece: the source can have `:G.` and `K` on two lines.
+    /// The word for the way of a parameter which is a group is behind each of its items.
     fn with_items(&self, s: &Rc<Tree>) -> Result<Option<String>> {
-        if self.oracle.is_none() {
+        if self.oracle.is_none() && self.open_esql.is_none() {
             return Ok(None);
         }
         let mut parts: Vec<Rc<Tree>> = Vec::new();
@@ -1737,8 +1762,9 @@ impl Lowerer<'_> {
             // Some forms have the name alone for it.
             if spec.has_child("hostParameterName") {
                 if let Some(items) = self.items_of_group(&spec)? {
+                    let way = ["callArgument", "execspArgument"].iter().find_map(|a| spec.ancestor(a)).and_then(|a| a.child_named("argumentMode"));
                     parts.push(spec);
-                    instead.push(items);
+                    instead.push(way.map_or(items.clone(), |w| items.replace(", ", &format!(" {}, ", upper(&w)))));
                     continue;
                 }
             }
@@ -2151,7 +2177,7 @@ impl Lowerer<'_> {
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In }))
             }
             // The quotes can be left out (G E-32, E-55); PREPARE of another precompiler has no such text.
             "unquotedText" if self.oracle.is_none() && (s.is_node_named("prepareStatement") || ["DECLARE", "BEGIN"].contains(&upper(n).split_whitespace().next().unwrap_or_default())) => unsupported(n),
@@ -2684,7 +2710,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), substituted: None, uses: names.into_iter().map(one).collect() },
@@ -2805,8 +2831,11 @@ impl Lowerer<'_> {
                     Some(more) => format!("{} {}", text_of(&query), text_of(more)),
                     None => text_of(&query),
                 };
-                // `moreQueries` is only of OpenESQL, which has nothing to put together.
-                let substituted = self.with_items(&query)?;
+                let substituted = match (self.with_items(&query)?, more.as_ref().map(|m| self.with_items(m)).transpose()?.flatten(), &more) {
+                    (None, None, _) => None,
+                    (first, _, None) => first,
+                    (first, second, Some(more)) => Some(format!("{} {}", first.unwrap_or_else(|| text_of(&query)), second.unwrap_or_else(|| text_of(more)))),
+                };
                 Query::Text { text, substituted, uses }
             }
         };
@@ -2868,8 +2897,72 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "cursorVariable" | "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" | "callResult" | "connectReturning" => self.hosts(&c, true, uses, into)?,
+                // The way of a parameter is that of each host variable in it, the items of a group too; "a host variable group" stands for
+                // each of them in turn (iwu1742952492283 of Visual COBOL 12.0).
+                "callArgument" | "execspArgument" => {
+                    if c.has_child("argumentKeyword") {
+                        self.no_group_for_one(&c, "the parameter which it is for has a name, and one name is for one parameter; write each item with the name of its parameter")?;
+                    }
+                    self.no_unread_way(node, &c)?;
+                    let from = uses.len();
+                    self.hosts(&c, is_target, uses, into)?;
+                    // A word behind an expression, which only sends, says nothing of the host variables in it.
+                    let is_host = argument_host(&c).is_some();
+                    let way = match c.child_named("argumentMode").filter(|_| is_host).map(|m| upper(&m)).as_deref() {
+                        Some("OUT" | "OUTPUT") => HostWay::Out,
+                        Some("INOUT") => HostWay::InOut,
+                        _ => HostWay::In,
+                    };
+                    uses[from..].iter_mut().for_each(|h| h.way = way);
+                }
+                "callResult" => {
+                    self.no_group_for_one(&c, "the result of a stored procedure is one value; write the item which gets it")?;
+                    let from = into.len();
+                    self.hosts(&c, true, uses, into)?;
+                    into[from..].iter_mut().for_each(|h| h.way = HostWay::Result);
+                }
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" | "connectReturning" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// Refuses a word which is none of the ways of a parameter behind the host variable `argument` of the call `call` of OpenESQL, which
+    /// would go as IN without a word. CURSOR is one of the words of CALL, for Oracle (cdz1742952471651 of Visual COBOL 12.0, "the same as
+    /// ... in static SQL"); no page has it behind a parameter of EXECSP.
+    fn no_unread_way(&self, call: &Rc<Tree>, argument: &Rc<Tree>) -> Result<()> {
+        let Some(host) = argument_host(argument).filter(|_| self.open_esql.is_some()) else { return Ok(()) };
+        // What EXECSP has behind its last parameter is not read as a part of it.
+        let is_last = call.is_node_named("execspStatement") && nodes(call).iter().rfind(|n| n.is_node_named("execspArgument")).is_some_and(|n| Rc::ptr_eq(n, argument));
+        let unread = argument.child_named("unknown").or_else(|| call.child_named("unknown").filter(|_| is_last));
+        let word = unread.map(|u| text_of(&u).trim().to_string()).unwrap_or_default();
+        let words = upper(argument.child_named("argumentMode").as_ref().unwrap_or(argument));
+        match word.to_uppercase().as_str() {
+            "" => Ok(()),
+            "CURSOR" if call.is_node_named("callStatement") && !argument.has_child("argumentMode") => Ok(()),
+            _ => error(argument, format!(
+                "not supported: {word} behind {} in {}, as the words there are {}; correct it, or leave it out",
+                if argument.has_child("argumentMode") { format!("{} {words}", text_of(&host)) } else { text_of(&host) },
+                text_of(call),
+                match call.is_node_named("callStatement") {
+                    true => "IN, INPUT, INOUT, OUT, OUTPUT (iaq1742951816041 of Visual COBOL 12.0) and CURSOR (cdz1742952471651), one of them",
+                    false => "IN, INPUT, INOUT, OUT and OUTPUT, one of them (dbesql.htm of Net Express 5.1)",
+                }
+            )),
+        }
+    }
+
+    /// Refuses a group of several items below `s` where OpenESQL has one host variable: a parameter with its name, or the result of a call
+    /// (CALL, iaq1742951816041, EXECSP, gmc1742952483983, of Visual COBOL 12.0), as a group is "each of these variables in turn"
+    /// (iwu1742952492283).
+    fn no_group_for_one(&self, s: &Rc<Tree>, why: &str) -> Result<()> {
+        if self.open_esql.is_none() {
+            return Ok(());
+        }
+        for spec in nodes_named(s, "hostParameterSpecification") {
+            if self.items_of_group(&spec)?.is_some_and(|items| items.contains(", ")) {
+                return error(&spec, format!("not supported: the group {} in {}, as a group stands for each of its items in turn (iwu1742952492283 of Visual COBOL 12.0), and {why}", host_name(&spec), text_of(s)));
             }
         }
         Ok(())
@@ -3136,7 +3229,7 @@ impl Lowerer<'_> {
             self.group_allowed(spec, &out, main_is_table)?;
         }
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form, shares_indicator: false }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary, form: e.form, shares_indicator: false, way: HostWay::In }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
@@ -3170,6 +3263,7 @@ impl Lowerer<'_> {
             binary: e.binary,
             form: e.form,
             shares_indicator: false,
+            way: HostWay::In,
         };
         if main_is_group && ind_is_group {
             // A group of indicators for a group, whose nullable fields are the first ones
@@ -4002,14 +4096,21 @@ fn nodes_named(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
     out
 }
 
+/// The host variable which a parameter of CALL or EXECSP is, if it is no expression.
+fn argument_host(argument: &Rc<Tree>) -> Option<Rc<Tree>> {
+    argument.child_named("hostParameterSpecification").or_else(|| {
+        let value = argument.child_named("extendedValueExpression")?;
+        nodes_named(&value, "hostParameterSpecification").into_iter().next().filter(|h| text_of(h) == text_of(&value))
+    })
+}
+
 /// The first host variable with something in parentheses after it, but for `but`, which may have them: `:T(1)`,
 /// `:V:TI (J)`, `:V(1:2)`. The outer join `:N (+)` is none, nor is what comes after the colon of JSON, `'id' : UPPER(NAME)`: only what the
 /// grammar has as a host variable counts, and in what it does not read, a colon with a name right after it.
-fn subscripted_host(s: &Rc<Tree>, but: Option<&Rc<Tree>>) -> Option<String> {
+fn subscripted_host(s: &Rc<Tree>, but: &[Rc<Tree>]) -> Option<String> {
+    let but: Vec<Rc<Tree>> = but.iter().flat_map(|b| nodes_named(b, "hostParameterName")).collect();
     let mut names = nodes_named(s, "hostParameterName");
-    if let Some(but) = but.map(|b| nodes_named(b, "hostParameterName")) {
-        names.retain(|n| !but.iter().any(|b| Rc::ptr_eq(b, n)));
-    }
+    names.retain(|n| !but.iter().any(|b| Rc::ptr_eq(b, n)));
     let unread = nodes_named(s, "unknown");
     let parts: Vec<Rc<Tree>> = names.iter().chain(&unread).cloned().collect();
     let (text, places) = text_with_places(s, &parts);

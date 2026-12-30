@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Codes, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, HostWay, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlForm, SqlFormKind, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
@@ -677,10 +677,10 @@ pub fn unused<'a>(description: &'a Description, given: &'a [usize]) -> impl Iter
     description.sql.iter().zip(given).filter(|(_, n)| **n == 0).map(|(a, _)| format!("the answer in line {}", a.line))
 }
 
-/// The host variables `uses`, those which get a value back (`back`) before the others: an answer names what it sets, and of an item
+/// The host variables `uses`, those which get a value back by their `ways` before the others: an answer names what it sets, and of an item
 /// which stands for two parameters the one which comes back is meant, with its indicator.
-fn given_first<P: Clone>(uses: &[Host<P>], back: &[bool]) -> Vec<Host<P>> {
-    let of = |wanted: bool| uses.iter().enumerate().filter(move |(i, _)| back.get(*i).copied().unwrap_or(false) == wanted).map(|(_, h)| h.clone());
+fn given_first<P: Clone>(uses: &[Host<P>], ways: &[HostWay]) -> Vec<Host<P>> {
+    let of = |wanted: bool| uses.iter().enumerate().filter(move |(i, _)| ways.get(*i).is_some_and(|w| w.comes_back()) == wanted).map(|(_, h)| h.clone());
     of(true).chain(of(false)).collect()
 }
 
@@ -688,8 +688,8 @@ fn given_first<P: Clone>(uses: &[Host<P>], back: &[bool]) -> Vec<Host<P>> {
 struct CalledCursor<P> {
     /// With places which stay ([`Memory::lasting`]).
     uses: Vec<Host<P>>,
-    /// Which of them get a value back.
-    back: Vec<bool>,
+    /// The way of each.
+    ways: Vec<HostWay>,
 }
 
 struct Open {
@@ -2969,11 +2969,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::Execute => words(to_database::without_for(&s.text)).first().is_some_and(|w| ["SELECT", "INSERT", "UPDATE", "DELETE"].contains(&w.as_str())),
                 _ => false,
             };
+        if let Some(text) = self.dynamic_call_of(s).filter(|_| s.open_esql.is_some() && !executes_none) {
+            self.ways_are_read(&text, &short(&s.text))?;
+        }
         let mut values = match through_odbc && matches!(s.action, SqlAction::Call) {
-            true => self.call_values(s, used)?,
+            true => self.call_values(&s.uses, used)?,
             false if executes_none => Vec::new(),
             false => match self.dynamic_call_of(s).filter(|_| through_odbc) {
                 Some(text) => self.dynamic_call_values(&text, &s.uses, used)?,
+                None if s.open_esql.is_some() => self.host_values(&Self::asked_uses(&s.uses, &self.ways_of(s)), used)?,
                 None => self.host_values(&s.uses, used)?,
             },
         };
@@ -3002,13 +3006,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
                         // parameters with OUT; with the answers the result, as `with` can have the parameters.
                         let is_call = s.open_esql.is_some() && to_odbc::is_open_esql_call(text);
-                        values.extend(match to_odbc::result_of_call(text) {
-                            _ if is_call && through_odbc => self.call_values_of(text, uses)?,
-                            Some(result) if is_call => {
-                                let others: Vec<_> = uses.iter().filter(|h| !h.name.trim_start_matches(':').eq_ignore_ascii_case(result)).cloned().collect();
-                                self.host_values(&others, None)?
+                        // The result is known by its place: the same item can be a parameter too.
+                        values.extend(match is_call {
+                            true if through_odbc => self.call_values(uses, None)?,
+                            true => {
+                                let others: Vec<_> = uses.iter().filter(|h| h.way != HostWay::Result).cloned().collect();
+                                let ways: Vec<_> = others.iter().map(|h| h.way).collect();
+                                self.host_values(&Self::asked_uses(&others, &ways), None)?
                             }
-                            _ => self.host_values(uses, None)?,
+                            false => self.host_values(uses, None)?,
                         });
                         other = Some(text.clone());
                     }
@@ -4729,7 +4735,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // "when the cursor of a call of a stored procedure is closed".
         let closes_call = match (&s.action, s.open_esql) {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
-                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
+                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => match &answer {
+                    Ok(a) if by_answer => Some(self.answered_uses(a, uses, &uses.iter().map(|h| h.way).collect::<Vec<_>>(), &s.text)?),
+                    _ => Some(uses.clone()),
+                },
                 Query::Text { .. } => None,
                 // Into the host variables of USING of its OPEN.
                 Query::Prepared(_) => {
@@ -4737,7 +4746,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if by_answer && answer.as_ref().is_ok_and(|a| a.sets_hosts()) {
                         self.call_storage(&key, &s.text)?;
                     }
-                    self.session.called_cursors.remove(&key).map(|c| if by_answer { given_first(&c.uses, &c.back) } else { c.uses })
+                    match (self.session.called_cursors.remove(&key), &answer) {
+                        (Some(c), Ok(a)) if by_answer => Some(self.answered_uses(a, &c.uses, &c.ways, &s.text)?),
+                        (c, _) => c.map(|c| c.uses),
+                    }
                 }
             },
             _ => None,
@@ -4748,7 +4760,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             && matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. })
             && other.is_some_and(|t| odbc::dynamic_call(t).is_some() && match &answer {
                 Ok(a) => a.sets_hosts(),
-                Err(_) => odbc::gives_back(t).contains(&true),
+                Err(_) => odbc::marker_ways(t).iter().any(|w| w.comes_back()),
             });
         self.code_told = by_answer && answer.as_ref().is_ok_and(|a| a.tells_code);
         if let Ok(a) = &answer {
@@ -4812,9 +4824,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if by_answer && s.open_esql.is_some() {
                     self.session.called_cursors.remove(&key);
                     if let Some(text) = other.filter(|t| matches!(self.cursor().query, Query::Prepared(_)) && odbc::dynamic_call(t).is_some()) {
-                        let back = odbc::gives_back(text);
+                        let ways = odbc::marker_ways(text);
                         let uses = s.uses.iter().map(|h| self.lasting_host(h)).collect::<Done<Vec<_>>>()?;
-                        self.session.called_cursors.insert(key.clone(), CalledCursor { uses, back });
+                        self.session.called_cursors.insert(key.clone(), CalledCursor { uses, ways });
                     }
                 }
                 self.session.open.insert(key, open);
@@ -5103,7 +5115,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if a.sets_hosts() && !self.set_by_call(s, a)? {
+                let ordered = match by_answer && s.open_esql.is_some() && !a.sets.is_empty() {
+                    true => Some(Sql { uses: self.answered_uses(a, &s.uses, &self.ways_of(s), &s.text)?, ..s.clone() }),
+                    false => None,
+                };
+                if a.sets_hosts() && !self.set_by_call(ordered.as_ref().unwrap_or(s), a)? {
                     return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
@@ -5118,7 +5134,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
                 // Those of a database through ODBC are by their places.
-                let ordered = Sql { uses: given_first(&s.uses, &odbc::gives_back(other.unwrap_or_default())), ..s.clone() };
+                let ordered = Sql { uses: self.answered_uses(a, &s.uses, &self.ways_of(s), &s.text)?, ..s.clone() };
                 if !self.set_by_call(if by_answer { &ordered } else { s }, a)? {
                     return self.null_without_indicator(s);
                 }
@@ -6296,7 +6312,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Err(why) => return wrong(why),
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
-                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In };
                             self.descriptor_value(&h)?.unwrap_or_else(|| HostSent::of_text(String::new()))
                         }
                     })
@@ -6599,7 +6615,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false, way: HostWay::In });
         }
         Ok(out)
     }
@@ -8790,6 +8806,10 @@ fn find_answer<'d, P>(
                 let text = s_text.clone();
                 return wrong(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
             };
+            // Pro*COBOL takes the first use.
+            if s.oracle.is_none() && values.iter().any(|(n, v)| is_name(n) && v != value) {
+                return wrong(format!("not supported: the answer in line {} of the description of the input has {name} in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: {s_text}", a.line));
+            }
             is_it &= is_value(wanted, value);
         }
         if is_it { found.push((i, a)) } else { other_values += 1 }
@@ -9295,10 +9315,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(None)
     }
 
+    /// The way of each host variable of a call of OpenESQL: of a static one as the lowering found it, of EXECUTE USING and OPEN USING of a
+    /// prepared one as its text has it.
+    fn ways_of(&self, s: &Sql<M::Place>) -> Vec<HostWay> {
+        match self.dynamic_call_of(s) {
+            Some(text) => odbc::marker_ways(&text),
+            None => s.uses.iter().map(|h| h.way).collect(),
+        }
+    }
+
     /// Refuses CLOSE of the cursor `key` of a prepared call before it gives a value to storage which is gone.
     fn call_storage(&self, key: &(usize, String), text: &str) -> Done<()> {
         let Some(c) = self.session.called_cursors.get(key) else { return Ok(()) };
-        match c.uses.iter().zip(&c.back).find(|(h, back)| **back && !self.host_is_there(h)) {
+        match c.uses.iter().zip(&c.ways).find(|(h, way)| way.comes_back() && !self.host_is_there(h)) {
             None => Ok(()),
             Some((h, _)) => wrong(format!(
                 "not supported: CLOSE of the cursor {}, as its OPEN kept the address of {} for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: {}",

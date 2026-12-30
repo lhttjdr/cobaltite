@@ -468,6 +468,35 @@ pub struct Host<P> {
     /// not for each column (Pro*COBOL Programmer's Guide 10.2, 7-16): the point USQ139.
     #[serde(default)]
     pub shares_indicator: bool,
+    /// Which way its value goes in a call of a stored procedure of OpenESQL. It belongs to the use, not to the item: one item can
+    /// stand for two parameters, each with a way and an indicator of its own; the items of a group have that of the group.
+    #[serde(default)]
+    pub way: HostWay,
+}
+
+/// See [`Host::way`]: the word behind the parameter, IN or INPUT without one (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP,
+/// gmc1742952483983).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HostWay {
+    #[default]
+    In,
+    /// OUT and OUTPUT.
+    Out,
+    InOut,
+    /// The host variable before `=`, which gets the result.
+    Result,
+}
+
+impl HostWay {
+    /// Whether it gets a value back.
+    pub fn comes_back(self) -> bool {
+        self != HostWay::In
+    }
+
+    /// Whether its value before the call is sent.
+    pub fn is_sent(self) -> bool {
+        matches!(self, HostWay::In | HostWay::InOut)
+    }
 }
 
 /// See [`Host::form`]. The pages are those of Visual COBOL 12.0.
@@ -517,6 +546,7 @@ impl<P: Occurrence> Host<P> {
             binary: self.binary,
             form: self.form,
             shares_indicator: self.shares_indicator,
+            way: self.way,
         }
     }
 }
@@ -1224,6 +1254,7 @@ impl<P> Host<P> {
             binary: self.binary,
             form: self.form,
             shares_indicator: self.shares_indicator,
+            way: self.way,
         }
     }
 }

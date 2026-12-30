@@ -585,6 +585,8 @@ final class CobolSql {
         boolean formIsLittle;
         /** `Host::shares_indicator`: its indicator is the one table of a table of groups (Pro*COBOL Programmer's Guide 10.2, 7-16). */
         boolean sharesIndicator;
+        /** `Host::way`, by its name in serde: In, Out, InOut or Result. */
+        String way = "In";
 
         /** `SqlFormKind::is_record` */
         boolean isRecord() {
@@ -605,6 +607,7 @@ final class CobolSql {
             h.form = form;
             h.formIsLittle = formIsLittle;
             h.sharesIndicator = sharesIndicator;
+            h.way = way;
             return h;
         }
 
@@ -621,6 +624,7 @@ final class CobolSql {
             h.form = form;
             h.formIsLittle = formIsLittle;
             h.sharesIndicator = sharesIndicator;
+            h.way = way;
             return h;
         }
     }
@@ -1241,6 +1245,7 @@ final class CobolSql {
                 h.formIsLittle = bool(f.get("is_little"));
             }
             h.sharesIndicator = m.get("shares_indicator") != null && bool(m.get("shares_indicator"));
+            h.way = m.get("way") == null ? "In" : (String) m.get("way");
             return h;
         }
 
@@ -2989,8 +2994,8 @@ final class CobolSql {
         String query;
         /** `Session::called_cursors`: OpenESQL, the host variables of USING of the OPEN of a prepared call of a stored procedure, for its CLOSE; null for another cursor. */
         List<Host> called;
-        /** And which of them get a value back. */
-        List<Boolean> calledBack;
+        /** And the way of each. */
+        List<String> calledWays;
         /** `Open::connection`: OpenESQL, its connection, or KNOWN_NOT. */
         String connection = KNOWN_NOT;
         /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
@@ -6681,7 +6686,12 @@ final class CobolSql {
             } else {
                 used = rowCount(s, null);
             }
-            List<CobolDescription.Pair<String, String>> values = executesNone ? new ArrayList<>() : hostValues(s.uses, used);
+            String called = executesNone || s.openEsql == null ? null : preparedCall(s);
+            String unread = called == null ? null : unreadWay(called);
+            if (unread != null) {
+                throw wrong("not supported: a call of a stored procedure with " + unread + " behind a parameter marker, as the words there are IN, INPUT, INOUT, OUT, OUTPUT and CURSOR, one of them (cdz1742952471651 of Visual COBOL 12.0); correct it, or leave it out: " + shortly(s.text));
+            }
+            List<CobolDescription.Pair<String, String>> values = executesNone ? new ArrayList<>() : hostValues(s.openEsql == null ? s.uses : askedUses(s.uses, waysOf(s)), used);
             String other = null;
             switch (s.action.kind) {
                 case "ExecuteImmediate" -> other = dynamic;
@@ -6721,10 +6731,11 @@ final class CobolSql {
                         textNotKnown = p.notKnown();
                     } else if (own.isEmpty()) {
                         List<Host> read = q.uses;
-                        // The result of a stored procedure of OpenESQL, which only comes back, is not read.
-                        String result = s.openEsql != null && isOpenEsqlCall(q.text) ? resultOfCall(q.text) : null;
-                        if (result != null) {
-                            read = q.uses.stream().filter(h -> !sameIgnoringCase(withoutColons(h.name), result)).toList();
+                        // The result of a stored procedure of OpenESQL, which only comes back, is not read. It is known by its place: the same item can
+                        // be a parameter too.
+                        if (s.openEsql != null && isOpenEsqlCall(q.text)) {
+                            read = q.uses.stream().filter(h -> !h.way.equals("Result")).toList();
+                            read = askedUses(read, staticWays(read));
                         }
                         values.addAll(hostValues(read, null));
                         other = q.text;
@@ -8971,7 +8982,7 @@ final class CobolSql {
             // A call of a stored procedure in dynamic SQL gives its values back as a static one (cdz1742952471651 of Visual COBOL 12.0). One
             // which gives something back needs an answer, which tells what.
             boolean callsDynamically = s.openEsql != null && (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isDynamicCall(other)
-                    && (answer != null ? !answer.sets.isEmpty() : givesBack(other).contains(true));
+                    && (answer != null ? !answer.sets.isEmpty() : markerWays(other).stream().anyMatch(CobolSql.Executing::comesBack));
             Open closing0 = s.action.is("Close") && s.openEsql != null ? session.open.get(cursorKey()) : null;
             List<Host> called = closing0 == null ? null : closing0.called;
             if (answer != null) {
@@ -9038,7 +9049,7 @@ final class CobolSql {
                     open.releases = releases(s);
                     if (s.openEsql != null && c.query.prepared != null && other != null && isDynamicCall(other)) {
                         open.called = s.uses.stream().map(m::kept).toList();
-                        open.calledBack = givesBack(other);
+                        open.calledWays = markerWays(other);
                     }
                     session.closed.remove(key);
                     session.open.put(key, open);
@@ -9310,7 +9321,9 @@ final class CobolSql {
                         if (called != null) {
                             callStorage(closing0, s.text);
                         }
-                        ofCall.uses = called != null ? givenFirst(called, closing0.calledBack) : cursor().query.uses;
+                        List<Host> ofOpen = called != null ? called : cursor().query.uses;
+                        ofCall.uses = s.openEsql == null ? ofOpen
+                                : answeredUses(answer, ofOpen, called != null ? closing0.calledWays : staticWays(ofOpen), s.text);
                         if (!setByCall(ofCall, answer)) {
                             return nullWithoutIndicator(s);
                         }
@@ -9345,7 +9358,12 @@ final class CobolSql {
                 if (a.rows != null && s.into.isEmpty()) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but CALL needs `sets`");
                 }
-                if (!a.sets.isEmpty() && !setByCall(s, a)) {
+                Sql byAnswer = s;
+                if (s.openEsql != null && !a.sets.isEmpty()) {
+                    byAnswer = s.copy();
+                    byAnswer.uses = answeredUses(a, s.uses, staticWays(s.uses), s.text);
+                }
+                if (!a.sets.isEmpty() && !setByCall(byAnswer, a)) {
                     return nullWithoutIndicator(s);
                 }
                 openVariables(s, a);
@@ -9360,7 +9378,7 @@ final class CobolSql {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but a call of a stored procedure in dynamic SQL gives its values back with `sets`: " + shortly(s.text));
                 }
                 Sql ordered = s.copy();
-                ordered.uses = givenFirst(s.uses, givesBack(other));
+                ordered.uses = answeredUses(a, s.uses, markerWays(other), s.text);
                 if (!setByCall(ordered, a)) {
                     return nullWithoutIndicator(s);
                 }
@@ -14234,26 +14252,119 @@ final class CobolSql {
             return w.size() > i && w.get(i).equals("CALL") || w.size() > i + 2 && w.get(i).equals("?") && w.get(i + 1).equals("=") && w.get(i + 2).equals("CALL");
         }
 
-        /** `odbc::gives_back`: for each parameter marker of such a call, whether it gets a value back. */
-        static List<Boolean> givesBack(String text) {
+        /** `odbc::marker_ways`: the way of each parameter marker of such a call, as `Host::way`. */
+        static List<String> markerWays(String text) {
             List<String> w = CobolDescription.words(text);
-            int first = !w.isEmpty() && w.get(0).equals("{") ? 1 : 0;
-            List<Boolean> back = new ArrayList<>();
+            List<String> ways = new ArrayList<>();
             for (int i = 0; i < w.size(); i++) {
                 if (w.get(i).equals("?")) {
-                    String next = i + 1 < w.size() ? w.get(i + 1) : "";
-                    back.add(i == first && next.equals("=") || List.of("OUT", "OUTPUT", "INOUT").contains(next));
+                    ways.add(switch (i + 1 < w.size() ? w.get(i + 1) : "") {
+                        case "=" -> "Result";
+                        case "OUT", "OUTPUT" -> "Out";
+                        case "INOUT" -> "InOut";
+                        default -> "In";
+                    });
                 }
             }
-            return back;
+            return ways;
+        }
+
+        /** `HostWay::comes_back` */
+        static boolean comesBack(String way) {
+            return !way.equals("In");
+        }
+
+        private static List<String> staticWays(List<Host> uses) {
+            return uses.stream().map(h -> h.way).toList();
+        }
+
+        /** `Executing::ways_of`: the way of each host variable of a call, of a prepared one as its text has it. */
+        private List<String> waysOf(Sql s) {
+            String text = preparedCall(s);
+            return text != null ? markerWays(text) : staticWays(s.uses);
+        }
+
+        /** `Executing::dynamic_call_of`: the text of the prepared call which EXECUTE, or OPEN of its cursor, takes; null for another statement. */
+        private String preparedCall(Sql s) {
+            String name = s.action.is("ExecutePrepared") ? s.action.name : s.action.is("Open") ? cursor().query.prepared : null;
+            Prepared p = name == null ? null : session.prepared.get(new Key(program.source, name));
+            return p != null && isDynamicCall(p.text()) ? p.text() : null;
+        }
+
+        /** `odbc::unread_way`: the word behind a parameter marker of a call which is no way, or a second one; null without one. */
+        static String unreadWay(String text) {
+            List<String> w = CobolDescription.words(text);
+            int depth = 0;
+            for (int i = 0; i < w.size(); i++) {
+                String x = w.get(i);
+                if (x.equals("(")) {
+                    depth++;
+                } else if (x.equals(")")) {
+                    depth--;
+                } else if (x.equals("?") && depth == 1 && isWord(w, i + 1)
+                        && (List.of("(", ",", "=").contains(w.get(i - 1)) || i > 1 && w.get(i - 2).equals("=") && w.get(i - 1).equals(">"))) {
+                    if (!List.of("IN", "INPUT", "INOUT", "OUT", "OUTPUT", "CURSOR").contains(w.get(i + 1))) {
+                        return w.get(i + 1);
+                    }
+                    if (isWord(w, i + 2)) {
+                        return w.get(i + 2);
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static boolean isWord(List<String> w, int i) {
+            if (i >= w.size() || w.get(i).isEmpty()) {
+                return false;
+            }
+            int c = w.get(i).codePointAt(0);
+            return Character.isLetterOrDigit(c) || c == '_' || c == '"' || c == '\'';
+        }
+
+        /** `Executing::asked_uses`: those whose values `with` of an answer can ask for: not one which only comes back where the same item is sent too. */
+        private static List<Host> askedUses(List<Host> uses, List<String> ways) {
+            List<Host> asked = new ArrayList<>();
+            for (int i = 0; i < uses.size(); i++) {
+                boolean isSent = i >= ways.size() || ways.get(i).startsWith("In");
+                for (int j = 0; j < uses.size() && !isSent; j++) {
+                    if ((j >= ways.size() || ways.get(j).startsWith("In")) && sameIgnoringCase(uses.get(j).name, uses.get(i).name)) {
+                        break;
+                    }
+                    isSent = j == uses.size() - 1;
+                }
+                if (isSent) {
+                    asked.add(uses.get(i));
+                }
+            }
+            return asked;
+        }
+
+        /** `Executing::answered_uses`: the host variables of a call in the order in which an answer finds them by their names. */
+        private static List<Host> answeredUses(CobolDescription.Answer a, List<Host> uses, List<String> ways, String text) {
+            for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
+                CobolDescription.ItemName item = set.first;
+                int count = 0;
+                for (int i = 0; i < uses.size() && i < ways.size(); i++) {
+                    String name = withoutColons(uses.get(i).name);
+                    if (comesBack(ways.get(i)) && (sameIgnoringCase(name, withoutColons(item.text)) || uses.get(i).occurs != null && item.groups.isEmpty() && sameIgnoringCase(name, item.name))) {
+                        count++;
+                    }
+                }
+                if (count > 1) {
+                    throw wrong("not supported: an answer which sets " + item.text + ", which stands for " + count
+                            + " parameters which come back, as an answer names the host variable and not the parameter; use a host variable for each: " + shortly(text));
+                }
+            }
+            return givenFirst(uses, ways);
         }
 
         /** `given_first`: the host variables, those which get a value back before the others, as an answer names what it sets. */
-        private static List<Host> givenFirst(List<Host> uses, List<Boolean> back) {
+        private static List<Host> givenFirst(List<Host> uses, List<String> ways) {
             List<Host> first = new ArrayList<>();
             List<Host> others = new ArrayList<>();
             for (int i = 0; i < uses.size(); i++) {
-                (i < back.size() && back.get(i) ? first : others).add(uses.get(i));
+                (i < ways.size() && comesBack(ways.get(i)) ? first : others).add(uses.get(i));
             }
             first.addAll(others);
             return first;
@@ -14261,30 +14372,14 @@ final class CobolSql {
 
         /** `Executing::call_storage`: refuses CLOSE of the cursor of a prepared call before it gives a value to storage which is gone. */
         private void callStorage(Open open, String text) {
-            for (int i = 0; i < open.called.size() && i < open.calledBack.size(); i++) {
+            for (int i = 0; i < open.called.size() && i < open.calledWays.size(); i++) {
                 Host h = open.called.get(i);
-                if (open.calledBack.get(i) && !(m.isThere(h) && m.isThereIndicator(h))) {
+                if (comesBack(open.calledWays.get(i)) && !(m.isThere(h) && m.isThereIndicator(h))) {
                     throw wrong("not supported: CLOSE of the cursor " + cursorKey().name() + ", as its OPEN kept the address of " + h.name
                             + " for what the stored procedure gives back, whose storage is gone (CANCEL, or the end of the call which it was of), and no page says what an address which leads nowhere gives; close the cursor before: "
                             + shortly(text));
                 }
             }
-        }
-
-        /** `result_of_call`: the name of the host variable which gets the result of such a call, or null. */
-        static String resultOfCall(String query) {
-            String t = query.stripLeading();
-            if (t.regionMatches(true, 0, "EXECSP", 0, 6)) {
-                t = t.substring(6).stripLeading();
-            }
-            if (!t.startsWith(":")) {
-                return null;
-            }
-            int end = 1;
-            while (end < t.length() && (Character.isLetterOrDigit(t.charAt(end)) || t.charAt(end) == '-' || t.charAt(end) == '_')) {
-                end++;
-            }
-            return t.substring(1, end);
         }
 
         /** `Executing::set_by_call`: what a stored procedure sets. `false` if a NULL ends it with ORA-01405, see `give_back`. */
@@ -18209,6 +18304,13 @@ final class CobolSql {
                 }
                 if (value == null) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has " + name + " in `with`, which this does not use: " + sText);
+                }
+                for (CobolDescription.Pair<String, String> v : values) {
+                    if (s.oracle == null && sameIgnoringCase(withoutColons(v.first), name) && !java.util.Objects.equals(v.second, value.second)) {
+                        throw wrong("not supported: the answer in line " + a.line + " of the description of the input has " + name
+                                + " in `with`, which stands for several uses whose values differ, as `with` does not tell which it means; use an item with a name of its own for each: "
+                                + sText);
+                    }
                 }
                 isIt &= isValue(w.second, value.second);
             }

@@ -1588,7 +1588,8 @@ impl<'a> Lowerer<'a> {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
             });
-            self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}{}", n.text(), n.advice()) });
+            let text = self.unread_subscript(n).unwrap_or_else(|| format!("not understood: {}{}", n.text(), n.advice()));
+            self.fail(Error { position: at.unwrap_or_default(), text });
         }
         for e in crate::syntax::errors_of_gaps(self.program) {
             self.fail(e);
