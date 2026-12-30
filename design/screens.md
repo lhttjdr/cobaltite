@@ -86,13 +86,13 @@ Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 i
 - After the last place of a text or number was typed and the cursor could not go on, it is on that last character (BKCICIADCFS023, VC 11.0 ja, "End of field effects"). That it was typed is kept (`position` is behind the end), but for Backspace alone, which then does not move first (function 14). Left goes to the character before the last one, and ClearToEnd takes the last one.
 - In a numeric edited field with a decimal point the cursor is on the point while the digits before it are typed, and at the start if all of them are suppressed (uiadis, OC 4.1). The point is the character before the last decimal digit places, if it is the decimal point of the program. Without a point character, as in `9(3)V99`, it is on the first decimal digit. In `ZZ9` the place of the point is behind the last digit (HRLHLHPDF50D): the cursor is shown on the last digit, and while places are free Left goes to the last digit, as it does from a point. Once all places are filled the cursor is on the last digit, and Left goes to the one before.
 
-**A place of `CURSOR` in a number** which is on a suppressed digit, the decimal point or an inserted character is at "the first available character to the right" (BKCICIADISS018, VC 11.0 ja): the first digit there which is not suppressed, so in `ZZZ.99` with zero the first decimal digit. With no digit to the right it is the next field. So the start of an `ACCEPT` without `CURSOR` and one with `CURSOR` at the start of the field can differ: without it the cursor is on the decimal point there.
+**A place of `CURSOR` in a number** which is on a suppressed digit or an inserted character is at "the first available character to the right" (BKCICIADISS018, VC 11.0 ja). That is the first digit there which is not suppressed: in `ZZ9.99` with 12.34 the decimal point is an inserted character, and the place is the digit behind it. While all digits before the point are suppressed, the point is a place itself: the examples of uiadis (OC 4.1) show the cursor on it, and a digit typed there comes before it. So in `ZZZ.99` with zero it is the first available character, for `CURSOR` as for an `ACCEPT` without it, and for Up and Down. With nothing to the right it is the next field.
 
 **First character** of a field: that of a text, or the first digit which is not suppressed, or the decimal point if all before it are.
 
 **Last character** of a field: that of a text, or the last digit. With `PROMPT` see below.
 
-**Protected places** are insertion characters, the decimal point, signs and suppressed digits. Left and Right pass over them. Up and Down onto one go to the first digit to the right of it in the field, or else to its last digit (functions 5 and 6).
+**Protected places** are insertion characters, the decimal point, signs and suppressed digits. Left and Right pass over them. Up and Down onto one go to the first digit to the right of it in the field, or else to its last digit (functions 5 and 6); while all digits before the decimal point are suppressed the point counts as `CURSOR` has it above.
 
 **What the field was** (for Undo): contents, digits, sign and whether something was typed. It is kept when the `ACCEPT` starts and after each key which brought the cursor into another field, or into another line of its field. A field which is left is first changed as when it is left (`JUSTIFIED`, `ZERO-FILL`).
 
@@ -220,7 +220,7 @@ Examples, with fields X(5) at the start of lines 1 and 2, and Enter at the end; 
 | Ctrl+T at a terminal, GnuCOBOL | passed over | the bell |
 | Insert at a terminal of UNIX, Micro Focus | changes the mode of typing | passed over; Ctrl+T changes the mode |
 | what `CURSOR` gets after digits were typed into a number up to its decimal point | the column behind the point | the column of the point |
-| `CURSOR` which has the decimal point of a number, or a suppressed digit where all before the point are | what was typed came before the point | it comes behind it |
+| `CURSOR` on the decimal point of a number with a digit before it | what was typed came before the point | it comes behind it |
 
 The guide ([docs/using/screens.md](../docs/using/screens.md#where-the-keys-go)) tells who is affected, these examples, both warnings, how to choose `refuse`, and the keys which are not there yet; [other-results.md](../docs/using/other-results.md) has a row for Micro Focus and one for GnuCOBOL.
 

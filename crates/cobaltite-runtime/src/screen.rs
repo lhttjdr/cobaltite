@@ -812,12 +812,13 @@ impl Field {
         (self.suppressed()..before.len()).map(|i| (false, i)).chain((0..after.len()).map(|i| (true, i))).collect()
     }
 
-    /// Where Up and Down come to at this offset: in a number from a protected place to the first digit to the right of it, or else to the last
-    /// one (functions 5 and 6 of BKCICIADISS043).
+    /// Where Up and Down come to at this offset, and CURSOR in a number: from a protected place to the first digit to the right of it, or else to
+    /// the last one (functions 5 and 6 of BKCICIADISS043; BKCICIADISS018). While all digits before the decimal point are suppressed the cursor can
+    /// stand on the point (uiadis of Object COBOL 4.1), so the point counts then, and what is typed there comes before it.
     fn place_at(&self, offset: usize) -> Place {
         match self.shape {
             Shape::Text => (false, self.character_start(offset.min(self.end_of_text()))),
-            Shape::Number { .. } => self.digits().into_iter().find(|p| self.offset(*p) >= offset).unwrap_or(self.last()),
+            Shape::Number { .. } => [self.first()].into_iter().chain(self.digits()).find(|p| self.offset(*p) >= offset).unwrap_or(self.last()),
         }
     }
 
@@ -878,7 +879,7 @@ impl Field {
     }
 
     /// Goes to the character which is so far into the field, for CURSOR: the first place there or behind it, else the last one. From a suppressed
-    /// digit or an inserted character of a number, the decimal point too, it is "the first available character to the right" (BKCICIADISS018).
+    /// digit or an inserted character of a number, it is "the first available character to the right" (BKCICIADISS018), see [`Field::place_at`].
     pub fn go_to(&mut self, offset: usize) {
         let place = match &self.shape {
             Shape::Text => {
@@ -1964,10 +1965,10 @@ mod tests {
             keys.iter().for_each(|k| _ = f.key(*k));
             assert_eq!(after_keys(&mut f, &[c('5')]), ("  5.00".into(), 3, Reaction::Done), "{keys:?}");
         }
-        // CURSOR on a suppressed digit, on the point or on the first decimal digit: the first digit there or to the right (BKCICIADISS018).
+        // CURSOR: the first digit there or to the right (BKCICIADISS018), or the point while all digits before it are suppressed.
         for (picture, content, at, typed, cursor) in [
-            ("ZZZ.99", "   .00", 0, "   .50", 5), ("ZZZ.99", "   .00", 3, "   .50", 5), ("ZZZ.99", "   .00", 4, "   .50", 5),
-            ("ZZ9.99", " 12.34", 0, " 52.34", 2), ("ZZ9.99", " 12.34", 3, " 12.54", 5), ("ZZZV99", "   00", 0, "   50", 4), ("99/99/99", "00/00/00", 2, "00/50/00", 4),
+            ("ZZZ.99", "   .00", 0, "  5.00", 3), ("ZZZ.99", "   .00", 3, "  5.00", 3), ("ZZZ.99", "   .00", 4, "   .50", 5),
+            ("ZZ9.99", " 12.34", 0, " 52.34", 2), ("ZZ9.99", " 12.34", 3, " 12.54", 5), ("ZZZV99", "   00", 0, "  500", 3), ("99/99/99", "00/00/00", 2, "00/50/00", 4),
         ] {
             let digits = picture.bytes().filter(|b| b"Z9".contains(b)).count() as u32;
             let mut f = form(&edited(picture, digits, if picture.contains(['.', 'V']) { 2 } else { 0 }), content);

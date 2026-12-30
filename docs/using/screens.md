@@ -114,7 +114,7 @@ With `PROMPT`, which each item of the Screen Section has, a text ends for the ke
 
 What to do: read the `keys` in your descriptions with one of these keys, and change them where you want the old result, as `{BackTab}{BackTab}` for the field before from the middle of a field.
 
-`CURSOR` gets the column of the decimal point after digits before it were typed into a number, and not the column behind it. Where `CURSOR` has the decimal point of a number before the `ACCEPT`, or a suppressed digit and all before the point are suppressed, as in `ZZZ.99` with zero, what is typed comes behind the point (BKCICIADISS018); without `CURSOR` it comes before it.
+`CURSOR` gets the column of the decimal point after digits before it were typed into a number, and not the column behind it. Where `CURSOR` has the decimal point of a number before the `ACCEPT`, and a digit is shown before the point, as in `ZZ9.99` with 12.34, what is typed comes behind the point (BKCICIADISS018). An earlier Cobaltite put it before the point.
 
 At a terminal Ctrl+Home and Ctrl+End are no longer Home and End. With Micro Focus they do nothing. With GnuCOBOL they and Ctrl+T ring the bell, as with cobc 3.2.
 

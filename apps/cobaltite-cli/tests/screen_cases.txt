@@ -1318,7 +1318,7 @@ procedure division.
     display "X=[" at 1201 X "]"
     display "C=[" at 1301 C "]"
     stop run.
---- SCR-202 | 5{Enter} | X=   .50;C=0106
+--- SCR-202 | 5{Enter} | X=  5.00;C=0104
 === SCR-203 D+cursor
 --- dialect MF accept
 identification division.
@@ -1337,3 +1337,19 @@ procedure division.
     display "C=[" at 1301 C "]"
     stop run.
 --- SCR-203 | 4{Enter} | X=00/40/00;C=0105
+=== SCR-210 Tez
+--- dialect MF accept
+identification division.
+program-id. t.
+data division.
+working-storage section.
+01 G.
+ 02 A pic x(6).
+ 02 filler pic x(74).
+ 02 B pic zzz.99.
+procedure division.
+    move 0 to B accept G at 0101
+    display "A=[" at 1201 A "]"
+    display "B=[" at 1301 B "]"
+    stop run.
+--- SCR-210 | {Down}5{Enter} | A=;B=  5.00
