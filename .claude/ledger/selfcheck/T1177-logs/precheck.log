@@ -1,15 +1,17 @@
-pool-run: took i-0d1bd53cba1272875 (0 other runs there)
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
 pool-run: t1177-fix starts from the build of none
-9e9d19dde6ea0447d384cf6ca509f36f44873d0f
+d9c1e369383c1286161d9c01bf721d806c0b47ee
 commit   ok        0 s
 text     ok        0 s
-check    ok       85 s
-clippy   ok       23 s
-rules    ok       13 s
-tests    ok      150 s
+check    ok       27 s
+clippy   ok       24 s
+rules    ok       12 s
+tests    ok       48 s
 
-precheck of 9e9d19dde against e486a8ef9: ok (271 s)
+precheck of d9c1e3693 against 9e9d19dde: ok (111 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test directive_cases --test table_cases --test three_ways: 39 passed, 0 failed, 1 ignored (3 binaries)
-pool-run: sccache: Compile requests 1153 Cache hits 590 Cache misses 12 Non-cacheable calls 534 
+  cargo test -p cobaltite-cli --test three_ways: 29 passed, 0 failed, 1 ignored (1 binaries)
+pool-run: sccache: Compile requests 1151 Cache hits 602 Cache misses 0 Non-cacheable calls 532 

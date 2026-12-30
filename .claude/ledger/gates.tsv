@@ -813,3 +813,11 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:59	T0614	submit	design	internal-designer	5f460529e in t0614-hitachi-run: design/hitachi-execution.md, design/cases/hitachi.tsv (144 rows), selfcheck/T0614-design.tsv; docs tests 11/11	
 2026-12-30 14:00	T1070	submit	design	java-engineer	small: one author; design/move-arithmetic.md, NUM-710 to 719; c85bab757 in t1070-t1089	
 2026-12-30 14:00	T1089	submit	design	java-engineer	small: one author; design/source-characters.md, SRL-010 to 021, FML-017; 632f64092 in t1070-t1089	
+2026-12-30 14:00	T1189	submit	design	T1189-author	small: 4ae9d4cdb in t1189-search-all (SEARCH ALL alone); COV-001 to 004, 010, 011, 024; coverage 14/14, no Skipped, precheck ok	
+2026-12-30 14:01	T1127	submit	code	aaa8f7169513172cf	309255ec1: pages only	
+2026-12-30 14:01	T1127	pass	code	ad6a90d13f0eec17c	309255ec1: C1 to C5 answered, pages read and right (its message of 14:10)	
+2026-12-30 14:01	T1127	submit	unit	aaa8f7169513172cf	309255ec1, tests.log, unit.log	
+2026-12-30 14:01	T1127	pass	unit	a9807be5a78f734f0	round 3 at c9de6c91d; unit.log for the 6 lines after it	
+2026-12-30 14:01	T1177	submit	design	runtime-engineer	small: design/README.md and design/three-ways.md in t1177-fix, with d9c1e3693 (point 6, P7)	
+2026-12-30 14:01	T0702	return	design	design-reviewer	OPEN OUTPUT joins the store of a SELECT which reads: a program that copies an indexed file onto itself (IBM, ISO:1985) runs right today and would lose all records with 00; its page p. 194 says the contrary for create. Also 39 for the same alternate keys in another order; two answers in run and Java (FBR-161); Windows 0.2 s wrong for INPUT; new behaviour in no-test rows without a named test	
+2026-12-30 14:02	T0948	submit	design	runtime-engineer	670ead4d7 in t0948-into, after return 1: diff 633505258..670ead4d7, FILES-1042 to 1118, selfcheck/T0948-design.tsv (P11 to P14); docs tests 11 of 11	
