@@ -28,3 +28,4 @@ Found by T0702. Table: each pair of dialects, run, compiled, Java; and Java's nu
 
 - 2026-12-30 18:39: study: also compiled programs give a wrong number (1792 for 7) and write 4 bytes into 2 (IBM with DYNAM). lib.rs:1832, emit.rs:4703, calls.rs:2419. The null error of Java is cured by T0702 (batch 303). 2 h. Decisions D1 to D3. studies/T1227.md, selfcheck/T1227-points.md, T1227-matrix.tsv.
 - 2026-12-30 19:24: study passed (section 9). Design: design/calls.md step 2, CALLS-1740 to 1749; programs selfcheck/T1227-programs.txt, results of today selfcheck/T1227-logs. CALLS-1748 (byte order) and 1749 (header with RETURNING) are beyond the study: same copy of bytes. For the code: the lines `told` and `control` of selfcheck/T1227-design.tsv.
+- 2026-12-30 19:26 PM: yes to CALLS-1749 (stop with the remedy RETURNING in the CALL); the MF case with S9(9) COMP-5 which gives 7 today is told in Affected.
