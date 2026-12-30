@@ -210,7 +210,7 @@ lint = { rules = { FLW003 = "off" } }
   - 2 設定かコマンド行が誤り。
   - 3 ファイルが読めない。
 
-  重大度 info の結果も、プログラムのないソースのように `check` が確かとしないものも、終了コードを変えません。
+  重大度 info の結果も、プログラムのないソースのように `check` が確かとしないものも、[単独で読めない copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) も、終了コードを変えません。
 
 ## 実装の場所
 

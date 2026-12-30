@@ -1,10 +1,10 @@
 # A source which executes nothing
 
-What to do when a program of Micro Focus ended with status 0 and showed nothing, and is refused now, or when `check` says that there is no program.
+What to do when a program of Micro Focus ended with status 0 and showed nothing, and is refused now, or when `check` says that there is no program; and how to check a copybook which is only a part of an entry.
 
 Related: [which program a CALL finds](program-names.md) · [JSON output](json.md) · [the graph export](../ai/graph-export/units.md) · [all docs](../README.md)
 
-**Newly refused is only text before the program: a division, or a part of one, before the header of the program or class with which the run starts.** Micro Focus executed it as a program of its own, which did nothing, and the program behind it never started. **Other sources end as before, except that a `CALL` by the name of a file no longer finds such text; some have a new warning.**
+**Newly refused is only text before the program: a division, or a part of one, before the header of the program or class with which the run starts.** Micro Focus executed it as a program of its own, which did nothing, and the program behind it never started. **Other sources end as before, except that a `CALL` by the name of a file no longer finds such text; some have a new warning.** A copybook which is only a part of an entry is no error any more.
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Related: [which program a CALL finds](program-names.md) · [JSON output](json.md
 | No program: an empty file, comments, data entries alone | all | `run` refused it; `check`, `lint` and `analyze` said nothing | `check`, `lint` and `analyze` warn: `there is no program; if this is a copybook, …`; the status stays 0 | Nothing for a copybook: name it with an extension of copybooks (`.cpy`), or give its folder with `-I` or in `paths` of `[copybooks]`, and nothing is told. A member of `EXEC SQL INCLUDE` named `.cob` needs that too |
 | A copybook which is only a part of an entry or a statement, as `PIC X(20).`, checked itself or with its folder | all | `check` and `lint` refused it: `Could not parse NAMEPIC.cpy`, status 1 | nothing is told, status 0; `--json` has it as `info` | [Check the programs with their copybooks](#a-copybook-which-is-a-part-of-an-entry) |
 
-A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks or lints a source with text before the program. A run with such a text in another source can stop at a `CALL` which did nothing before. The status of `check` and `lint` for a folder with a copybook which is only a part of an entry was 1 and is 0, if nothing else is wrong. Nothing else changes the status.
+A script which ran a source of the first row and saw status 0 now sees 1, and so does one which checks or lints a source with text before the program. A run with such a text in another source can stop at a `CALL` which did nothing before. The status of `check`, `lint`, `format`, `unknown` and `detect` for a folder with a copybook which is only a part of an entry was 1 and is 0, if nothing else is wrong. Nothing else changes the status.
 
 <a id="text-before-the-program"></a>
 ## Text before the program
