@@ -32,3 +32,5 @@ quotes written twice in the literal => passwords_of_sql_server_and_db2_and_what_
 an empty value => passwords_of_sql_server_and_db2_and_what_is_none 
 literals opened by their place => passwords_of_sql_server_and_db2_and_what_is_none passwords_of_statements_of_oracle_and_what_is_none 
 a password before a statement => GREEN 
+JOINED: read once => GREEN 
+JOINED: a value read once => GREEN 

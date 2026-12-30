@@ -914,3 +914,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:33	T0739	submit	code	ab75db6a48a1b1bdd	small: 4d02d21a0	
 2026-12-30 14:33	T1211	submit	design	T1189-author	small: c486444a7, 99e678d3c, d45418477, 84a30568e in t1211-ids; review 1: one sentence for every pair of phrases (en, zh, ja, design), READ, STRING, ADD with NOT first in the test and COV-019; coverage 16/16, precheck ok	
 2026-12-30 14:34	T0739	return	code	code-reviewer	4d02d21a0: one point: cursor of ':N:IB = CALL F(:N:IA)': the lowering puts the result last in uses, places_of gets results=0, so parameter and result swap their indicators (sent and given back); review points 1 (rest), 2, 3, 4 are right	
+2026-12-30 14:34	T1160	submit	study	a954f5851301780bf	studies/T1160.md, section 2 corrected	

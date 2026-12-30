@@ -1959,3 +1959,19 @@ test object_references_after_returning_of_call_as_hrlhlhpdf620s008_hrlhlhpdfc03 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
 pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.22s
+  Executable tests/format_corpus.rs (/home/ubuntu/t/debug/build/cobaltite-cli/311aa2fbb72cd0b4/out/format_corpus-311aa2fbb72cd0b4)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/format_corpus.rs (/home/ubuntu/t/debug/build/cobaltite-cli/311aa2fbb72cd0b4/out/format_corpus-311aa2fbb72cd0b4)
+
+running 1 test
+test a_small_corpus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.21s
+
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)

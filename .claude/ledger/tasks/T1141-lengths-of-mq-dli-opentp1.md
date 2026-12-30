@@ -23,6 +23,8 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 
 ## Log
 
+- 2026-12-30 14:34 internal-designer: words of the design corrected after the coder's findings, commit af35e0a2a. DLI-022: 001AAA is right by IMS13 218 and 220 (F and L disregarded at the root level); 002BBB of the program is W6 of studies/T0902.md (T1183), now row DLI-194, defect; the two programs dli-022-*-codes expect 002BBB and should not use L.
+
 - 2026-12-30 14:27 runtime-engineer: code f9e78bfc1 handed over. precheck ok (selfcheck/T1141-logs/precheck.log), 371 programs of 133 rows run and compiled (tests.log), 22 controls. The design is untouched but for state, ways and test of its rows; four of its statements are wrong, see Result.
 
 - 2026-12-30 14:02 runtime-engineer: code begun; main merged into the branch.
@@ -44,6 +46,7 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 - 2026-12-30 13:08 → 13:15 task-investigator (correction of the study, 7 min)
 - 2026-12-30 13:19 → 13:45 internal-designer (design of slice A, 26 min)
 - 2026-12-30 13:52 → 13:57 internal-designer (correction after review 1)
+- 2026-12-30 14:28 → 14:34 internal-designer (words corrected)
 - 2026-12-30 14:02 → 14:27 runtime-engineer (code of slice A, 25 min)
 
 ## Result
