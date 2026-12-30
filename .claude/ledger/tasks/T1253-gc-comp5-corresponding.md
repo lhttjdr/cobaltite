@@ -33,3 +33,4 @@ From the code review of T1143. Ask every statement that takes a number, not only
 - 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P10 to P15; needs T1270 first; GCX-026 to 029, 047, 060 to 087. Not yet though cobc runs them: VALUE of characters, DISPLAY of TRIM, MAX and MIN with characters
 - 2026-12-30 20:00 PM: VALUE 'AB', DISPLAY FUNCTION TRIM (N), MAX/MIN with characters: what runs today with the result of cobc goes on; only what is refused or wrong today may be 'not yet', each with its row.
 - 2026-12-30 20:44 feasibility-checker: design round 3 handed over: 36d27bc33, P16 to P19, 77 rows, T1253-rules.log. Findings: FUNCTION LENGTH of a part, FUNCTION MEAN of one item (GCX-099, defect)
+- 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.

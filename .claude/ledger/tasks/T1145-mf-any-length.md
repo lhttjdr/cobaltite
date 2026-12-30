@@ -39,3 +39,4 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 
 This task: slice 1, outermost programs from 5.0 on; ENTRY and OCCURS DEPENDING ON arguments stay refused. Rest: T1202.
 - 2026-12-30 pm: design passed (4b32f2448); coded after T0048. For the coder: the NOODOSLIDE paragraph belongs to item 1 of the NotTold list; add the ODO part BY CONTENT to ANL-123.
+- 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.

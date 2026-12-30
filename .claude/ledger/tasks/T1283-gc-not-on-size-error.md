@@ -17,3 +17,4 @@ updated: 2026-12-30 20:47
 ## Brief
 
 Rule 3 of the design of T1270 and the part of rule 1 with this phrase (67fad53ba in t1256-usage): NUM-759, NUM-760, that part of NUM-748. Also COMPUTE, MULTIPLY, DIVIDE; a line of its own in the guide.
+- 2026-12-30 21:01 PM: no new work is begun (user): after what runs now it waits.

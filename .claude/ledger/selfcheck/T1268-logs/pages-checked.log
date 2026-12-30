@@ -148,12 +148,12 @@ found DFL-1019 MF:HRLHLHXMLS11 | updates the in-memory representation of the ele
 found DFL-1020 IBM:446 | SET +LENGTH OF
 found DFL-1020 MFvc12:djy1776928851455 | added characters are initialized to spaces
 found DFL-1021 MF:C04 | undefined
-found DFL-1021 MF:C04 | regardless of the contents
+found DFL-1021 MF:C04 | regardless of the content
 found DFL-1021 MF:A01 | undefined
-MISS DFL-1021 MF:A01 | regardless of the contents
+found DFL-1021 MF:A01 | regardless of the content
 found DFL-1022 MF:40E | LINAGE
-MISS DFL-1022 IBM:189 | as if an OPEN|OUTPUT phrase
-found DFL-1022 IBM:453 | OUTPUT
+found DFL-1022 IBM:190 | OPEN statement with the OUTPUT phrase
+found DFL-1022 IBM:453 | as if an OPEN statement with the OUTPUT
 found DFL-1023 IBM:188 | as if an? ?.{0,40}|variable|DEPENDING
 found DFL-1023 IBM:453 | WRITE
 found DFL-1023 IBM:452 | USING
@@ -183,4 +183,13 @@ found DFL-1066 IBM:383 | IGNORING|NULL
 found DFL-1066 IBM:479 | SUPPRESS
 found DFL-1067 MF:B01 | procedure-name
 found DFL-1067 MF:804 | Mnemonic-name
-50 phrases found in the text of their page, 2 not, 6 read in a picture, 0 ours
+found DFL-1073 MF:801 | mnemonic-name in Format 1 must be associated with a function-name
+found DFL-1073 RM:251 | nemonic-name
+found DFL-1073 ACU:6-69 | FROM mnemonic-name
+found DFL-1074 ACU:6-56 | HANDLE or PIC X\(10\) data item that contains a valid
+found DFL-1074 ACU:6-137 | UPON new-window
+found DFL-1074 ACU:6-139 | New-window is a USAGE HANDLE
+found DFL-1075 HPE:340 | Establish the association between file-mnemonic and the operating system file name in the SPECIAL
+found DFL-1076 ILE:440 | INDICATORS phrase
+found DFL-1076 ILE:519 | which indicators are to be used when a data record is written
+61 phrases found in the text of their page, 0 not, 8 read in a picture, 0 ours

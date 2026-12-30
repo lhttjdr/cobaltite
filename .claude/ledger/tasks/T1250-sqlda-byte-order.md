@@ -26,6 +26,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 19:12 → 2026-12-30 19:14 feasibility-checker (second return; T1260 and T1250 in this time)
 - 2026-12-30 19:16 → 2026-12-30 20:07 procobol engineer (51 min, code)
 - 2026-12-30 20:17 → 2026-12-30 20:53 procobol engineer (36 min, code, return 1; about 25 of them in the queue of local-run)
+- 2026-12-30 20:54 → 2026-12-30 21:01 procobol engineer (words on HiRDB)
 
 ## Log
 
@@ -38,6 +39,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 20:07 procobol engineer: all crates and tests compile without a warning (selfcheck/T1250-logs/check.txt); docs 11 of 11, unspecified and unspecified_sql 73 of 73 (docs.txt, rules.txt); precheck.py text finds nothing. No program was run with the new code.
 - 2026-12-30 20:53 procobol engineer: return 1 done, P22 to P30; base is ec4e3d472 (24a158179 with the pick of 6fa19ec44). 267 programs, rows OSD-047 to 051 new. All crates compile without a warning, the Java runtime too; docs 11 of 11. unspecified tests not run again (registry unchanged). No program run with the new code.
 - 2026-12-30 20:53 procobol engineer: DESIGN QUESTION, not settled by the code. P30 found the HiRDB 10 UAP guide on the web: it tells the order of the bytes (8.2.11, little-endian without -Xb, big-endian with it) and has data codes of its own (one byte, 240 INTEGER, 244 SMALLINT, 192 VARCHAR; Appendix B.1). So "no manual of HiRDB is at hand", in USQ142, its messages, the guide and the design, is false, and 500, 496, 492, 448 and 456 are no codes of HiRDB at all. The code still refuses HiRDB by USQ142, as designed. Record: docs/evidence/sql.md#sqlda-order-of-bytes; pages: ~/.cobaltite/scratch-moved/T1250/hirdb.
+- 2026-12-30 21:01 procobol engineer: the question on HiRDB is decided by the PM: nothing changes in what is executed; its codes are T1284. Words corrected in USQ142 (sql.toml, Unspecified.java), the messages of Rust and Java with their 21 cases, guide and point in en, zh, ja, design page and table, evidence. The entry on the web search of USQ142 and USQ143 has Japanese and Chinese too.
 
 ## Pool
 
@@ -70,3 +72,4 @@ What the design did not say, and the code has; the page tells it now, and it nee
 - Files which T1194 and T1260 change too: crates/cobaltite-description/src/sql.rs, crates/cobaltite-interp/tests/sql/cases.rs, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/tests/sql.rs, docs/dialects/compatibility/README.md and docs/using/input/sql.md, both in en, zh, ja. Other functions and paragraphs.
 - each_lowered and java.rs name every field of cobaltite_semantics::Options now: a task which adds a field has to give it there.
 - 2026-12-30 20:54 PM: HiRDB: T1250 keeps its refusal for little-endian (USQ142) and big-endian as today, with true words: HiRDB has codes of its own (UAP guide, App. B.1, 8.2.11), its SQLDA is not executed yet (T1284). No 'no manual at hand'.
+- "HiRDB: its manual could not be read" stands in places of other tasks too, and the manual can be read now: crates/cobaltite-ir/src/sql.rs:1651 and 3425 with the test in cases.rs:20833, docs/using/input/sql.md:365 (zh, ja 333), docs/evidence/sql.md#hirdb-binary-host-variables, design/mf-long-binary-items.md:30, OES-075. itpfdoc.hitachi.co.jp leaves out its intermediate certificate: fetch the one which its certificate names (cacerts.digicert.com), add it to the system roots, and give both to curl with --cacert; it then verifies (~/.cobaltite/scratch-moved/T1250/hirdb/bundle.pem).
