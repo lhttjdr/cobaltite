@@ -29,7 +29,7 @@ In this order, before slices 3 to 12:
 
 ## Time
 
-- 2026-12-31 07:22 → 07:35 task-investigator (loop 0 study, 13 min)
+- 2026-12-31 07:22 → 07:45 task-investigator (loop 0 study and PM corrections, 23 min)
 
 ## Log
 
@@ -37,4 +37,4 @@ In this order, before slices 3 to 12:
 
 ## Where it stands
 
-Committed: none (ledger only). Study: studies/T1181.md. Next: PM decides section 8 (D1 boundary with T1251, D2 depends T1251, D7 row ids) and sends to feasibility-checker. Blocked: nothing.
+Committed: none (ledger only). Study: studies/T1181.md (97 lines), updated for PM decisions D1-D4, D6, D7. Next: study review, then feasibility-checker. Open: D5 (CALL scope) and D8 (numeric functions) for the PM; row conflict HIT 200-204 (T1257 vs T1181). Blocked: nothing.
