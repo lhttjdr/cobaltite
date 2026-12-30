@@ -18712,13 +18712,19 @@ final class CobolSql {
         return a.line == 0 ? a.ending.rows != null : a.rows != null && a.ending.rows == null;
     }
 
-    /** `open_esql_select`: whether `s` is a SELECT or WITH ... SELECT of OpenESQL, which the rule of its SELECT INTO host tables applies to. */
+    /** `open_esql_select`: whether `s` is a SELECT or WITH ... SELECT of OpenESQL (after FOR :n, which is the maximum number of elements processed), which the rule of its SELECT INTO host tables applies to. */
     static boolean openEsqlSelect(Sql s) {
         if (s.openEsql == null) {
             return false;
         }
         List<String> words = CobolDescription.words(s.text);
-        return !words.isEmpty() && (words.get(0).equals("SELECT") || words.get(0).equals("WITH"));
+        if (words.isEmpty()) {
+            return false;
+        }
+        if (words.get(0).equals("FOR")) {
+            return words.stream().skip(1).anyMatch(w -> w.equals("SELECT") || w.equals("WITH"));
+        }
+        return words.get(0).equals("SELECT") || words.get(0).equals("WITH");
     }
 
     /** `open_esql_tables_more`: how a SELECT INTO host tables of OpenESQL ends when it finds more rows than the elements it is for. */

@@ -8664,9 +8664,18 @@ fn has_rows_before(a: &Answer) -> bool {
 }
 
 /// Whether `s` is a `SELECT` or `WITH ... SELECT` of OpenESQL, which the rule of its SELECT INTO host tables applies to
-/// (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0/12.0; `WITH ... SELECT ... INTO` host tables is a SELECT).
+/// (SELECT INTO, ahi1742952516498 of Visual COBOL 11.0/12.0; `WITH ... SELECT ... INTO` host tables is a SELECT; `FOR :n`
+/// before it is the maximum number of elements processed, ホスト配列 BKDBDBHOSTU002). `None` for FETCH and the others.
 fn open_esql_select<P>(s: &Sql<P>) -> bool {
-    s.open_esql.is_some() && words(&s.text).first().is_some_and(|w| w == "SELECT" || w == "WITH")
+    if s.open_esql.is_none() {
+        return false;
+    }
+    let all = words(&s.text);
+    if all.first().is_some_and(|w| w == "FOR") {
+        all.iter().skip(1).any(|w| w == "SELECT" || w == "WITH")
+    } else {
+        all.first().is_some_and(|w| w == "SELECT" || w == "WITH")
+    }
 }
 
 /// How a SELECT INTO host tables of OpenESQL ends when it finds more rows than the elements it is for: the row of the
