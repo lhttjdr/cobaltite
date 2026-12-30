@@ -546,3 +546,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1125, valid: a rule for "the place is not there" (marks, looks): the same program with the place there, and the statement then fills another one or nothing (K = 1 beside K = 0, ON EXCEPTION).
 - A mark, lock or flag taken away before a statement: is it taken where the statement really stores, or where the item was before; and what if it stores nothing? "This run holds it" is not "nobody else holds it" (T1125, T0702, 2026-12-30).
 - A rule moved from the text to the tree: try each word of the page, and see what the grammar leaves as unknown (T1212, 2026-12-30).
+- 2026-12-30 T1125, claim: a table "which statement does what" is made from the arms of the match in the code (also those of the END of a block: XML PARSE, PERFORM of a section with parameters), and each `None` arm is a line of it.
