@@ -509,3 +509,46 @@ fn external_floating_point_pictures() {
     }
     assert_eq!(found_with(data, "DISPLAY F1.", Options::of(Dialect::GnuCobol)), Vec::<String>::new());
 }
+
+/// FML-053, 126, 127: a name after NAME, TYPE and SUPPRESS of JSON and XML is of all occurrences: it "cannot be reference modified or
+/// subscripted" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 376, 377, 388, 389, 484, 485). So are the items of
+/// CONVERTING, INDICATING and IGNORING: those of INDICATING have "the same dimension" (p. 387). The items which the statement
+/// itself reads and writes need their subscripts.
+#[test]
+fn names_of_json_and_xml_without_subscripts() {
+    let data = "01 J PIC X(99).\n01 G.\n 02 T OCCURS 2.\n  03 A PIC X.\n  03 B PIC X.\n 02 C PIC X.";
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        let of = |statement: &str| found_with(data, statement, Options::of(dialect));
+        for statement in [
+            "JSON GENERATE J FROM G NAME OF T IS 'tt' A OF T IS 'aa'.",
+            "JSON GENERATE J FROM G SUPPRESS A T WHEN SPACE.",
+            "JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING 'a'.",
+            "JSON GENERATE J FROM G INDICATING B IS JSON NULL USING 'a' IN A.",
+            "JSON PARSE J INTO G NAME OF T IS 'tt'.",
+            "JSON PARSE J INTO G NAME OF G IS OMITTED A IS 'aa' SUPPRESS B T.",
+            "JSON PARSE J INTO G CONVERTING A FROM JSON BOOLEAN USING 'a' AND 'b'.",
+            "JSON PARSE J INTO G IGNORING JSON NULL FOR B.",
+            "XML GENERATE J FROM G NAME OF T IS 'tt' TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN SPACE.",
+        ] {
+            assert!(!of(statement).iter().any(|t| t.contains("subscript")), "{dialect:?} {statement}: {:?}", of(statement));
+        }
+        for (statement, name) in [("JSON GENERATE J FROM T.", "T"), ("JSON GENERATE A FROM G.", "A"), ("JSON PARSE A INTO G.", "A"), ("JSON PARSE J INTO T SUPPRESS A.", "T"), ("XML GENERATE J FROM T.", "T")] {
+            assert!(of(statement).contains(&format!("~{name} needs 1 subscript, but has none")), "{dialect:?} {statement}: {:?}", of(statement));
+        }
+    }
+}
+
+/// FML-054, 128: COUNT, COUNT-MAX and COUNT-MIN are of a table, whose "subscripting is prohibited in this context" (RM/COBOL Language
+/// Reference Manual, second edition, pp. 14, 516), also of a table in a table. HIGHEST-VALUE and the others are of an item.
+#[test]
+fn counts_of_a_table_in_rm_pp_14_516() {
+    let data = "01 N PIC 9(4).\n01 G.\n 02 T OCCURS 2.\n  03 I PIC 9 OCCURS 3.";
+    let of = |statement: &str| found_with(data, statement, Options::of(Dialect::Rm));
+    for register in ["COUNT", "COUNT-MAX", "COUNT-MIN"] {
+        for name in ["OF T", "IN T", "OF T OF G", "OF I", "OF I IN T"] {
+            assert_eq!(of(&format!("MOVE {register} {name} TO N.")), [""; 0], "{register} {name}");
+        }
+    }
+    assert_eq!(of("MOVE HIGHEST-VALUE OF I TO N."), ["~I needs 2 subscripts, but has none"]);
+    assert_eq!(of("MOVE I TO N."), ["~I needs 2 subscripts, but has none"]);
+}

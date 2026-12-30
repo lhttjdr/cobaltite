@@ -1822,14 +1822,34 @@ fn is_whole_table(name: &Rc<Tree>) -> bool {
         "unknown",
         "debugDeclarative",
     ];
+    // These say how JSON and XML have an item of a group, in all its occurrences: a name of NAME, TYPE and SUPPRESS "cannot be
+    // reference modified or subscripted" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 376, 377, 388, 389, 484, 485), and
+    // the two items of INDICATING have "the same dimension" (p. 387).
+    const OF_MARKUP: [&str; 6] = ["naming", "typing", "suppression", "converting", "indicating", "ignoring"];
     let mut at = name.clone();
     while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
+        if OF_MARKUP.iter().any(|n| parent.is_node_named(n)) || is_suppressed(&parent, &at) || is_counted(&parent) {
+            return true;
+        }
         if PLACES.iter().any(|n| parent.is_node_named(n)) || parent.has_child("corresponding") {
             return true;
         }
         at = parent;
     }
     false
+}
+
+/// An item after SUPPRESS of JSON PARSE, which "can reference an entire table" (Enterprise COBOL 6.4 Language Reference SC27-8713-03,
+/// p. 389): all the identifiers of the statement itself but the two of the text and of INTO.
+fn is_suppressed(statement: &Rc<Tree>, identifier: &Rc<Tree>) -> bool {
+    statement.is_node_named("jsonParseStatement") && statement.children_named("identifier").iter().skip(2).any(|i| Rc::ptr_eq(i, identifier))
+}
+
+/// [RM] COUNT, COUNT-MAX and COUNT-MIN of a table: "such subscripting is prohibited in this context" (RM/COBOL Language Reference 12,
+/// pp. 14, 516). INITIAL-VALUE and the others are of an item, which can have subscripts.
+fn is_counted(register: &Rc<Tree>) -> bool {
+    let word = || text_of(register).split_whitespace().next().map(str::to_uppercase);
+    register.is_node_named("rmSpecialRegister") && word().is_some_and(|w| ["COUNT", "COUNT-MAX", "COUNT-MIN"].contains(&w.as_str()))
 }
 
 /// `None` for what we do not know enough about.

@@ -55,7 +55,7 @@
 | `DAT005` | `lint.data.never-equal` | warning | check | 項目が決して持ちえない定数との等価比較 | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | 行き先で符号、小数、上位の桁または文字を失う値 | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | 数字項目に対する、数でない値 | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある。すべての出現を指すところでは出さない：`LENGTH OF`、`SEARCH`、JSON と XML の `NAME`、`TYPE`、`SUPPRESS`、`CONVERTING` の各句、RM/COBOL の `COUNT OF` | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 呼ぶプログラムがすべては分からない `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数。`EXEC CICS` があり `USING` のないプログラムは報告しない。CICS のトランスレーターが、ソースには見えないパラメーター `DFHEIBLK` と `DFHCOMMAREA` を付けるので、渡した引数は読まれも書かれもするものとして扱う | `check` |

@@ -55,7 +55,7 @@
 | `DAT005` | `lint.data.never-equal` | warning | check | 与数据项永远不可能相等的字面量做相等比较 | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | 值在去处丢失符号、小数、高位数字或字符 | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | 给数值项的值不是数字 | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | 表中数据项的下标少于所需，有的编译器当作第一个元素 | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | 表中数据项的下标少于所需，有的编译器当作第一个元素。指全部元素的地方不报：`LENGTH OF`、`SEARCH`、JSON 和 XML 的 `NAME`、`TYPE`、`SUPPRESS`、`CONVERTING` 短语，以及 RM/COBOL 的 `COUNT OF` | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 常量条件之后未定义的名字，cobc 对此只给警告 | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 所调用的程序不全已知的 `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 就已知的部分看，可能与被调程序参数不符的实参。带 `EXEC CICS` 而没有 `USING` 的程序不报告：CICS 的翻译程序会给它加上参数 `DFHEIBLK` 和 `DFHCOMMAREA`，源程序中看不到，所以传给它的实参按既被读取又被写入处理 | `check` |

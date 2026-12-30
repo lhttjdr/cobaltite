@@ -53,6 +53,7 @@ Nothing is written when a step refuses.
 - **What a name stands for is asked of the name itself, never of the first reference in the operand**: the groups of `N OF G` and `G::N` have references of their own, which come before it. `own_name` (`syntax.rs` of cobaltite-semantics) gives the name, for `DEPENDING ON`, the receiver of `RETURN-CODE`, `SEARCH`, `SET` in a user function and `FILE STATUS`.
 - **A section used as a function is in the flow as a PERFORM** of the statement which uses it (`registers::call_functions`), before `FLW001` is told; check, lint, `flow` and the graph have the same flow.
 - `FLW001` leaves out paragraphs and statements which only end or leave something (`flow::only_ends`): they are often there for the form.
+- `DAT008` leaves out the places where a table, or an item of one, is meant in all its occurrences (`is_whole_table` of `types.rs`).
 - A condition-name of `SQLCODE`, `SQLSTATE` or a FILE STATUS item is a test of it.
 - `POP HANDLE` is not reported by `CIC002` and `CIC004`: it has INVREQ only without a `PUSH HANDLE` before it.
 - `FIL001` and `SQL005` take a MOVE of the status, `SQLCODE` or `SQLSTATE` to an item which some condition of the program tests as a test: common error paragraphs get it so. They can miss a copy which is tested for another statement only.
@@ -73,6 +74,6 @@ Nothing is written when a step refuses.
 
 ## 7. Known limits
 
-- The rows `defect` are findings of `check` (`FLW001`, `DAT008`) which are not right yet.
+- `check`, `lint` and `analyze` read debugging lines as comments, also `WITH DEBUGGING MODE`, where `run` takes them as text (OLC-082).
 - The translator of CICS gives a program without `USING` exactly two parameters, but they are taken as not known. So `CAL002` does not report a `CALL` of it with more than two arguments, nor one with arguments of another size.
 - Level numbers below 01 are not indented by their depth: all begin at the same column.

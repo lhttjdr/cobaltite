@@ -69,7 +69,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `DAT005` | `lint.data.never-equal` | warning | check | A comparison for equality with a literal which the item can never hold | `check` |
 | `DAT006` | `lint.data.truncated` | warning | check | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
 | `DAT007` | `lint.data.not-a-number` | warning | check | A value which is not a number, for a numeric item | `check` |
-| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence. Not where all occurrences are meant, as in `LENGTH OF`, `SEARCH`, the phrases `NAME`, `TYPE`, `SUPPRESS` and `CONVERTING` of JSON and XML, and `COUNT OF` of RM/COBOL | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | A `CALL` whose programs are not all known | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | Arguments which may not fit the parameters of the program called, as far as is known. Not for a program with `EXEC CICS` and no `USING`: the translator of CICS gives it the parameters `DFHEIBLK` and `DFHCOMMAREA`, which its source does not show, so its arguments count as read and written | `check` |
