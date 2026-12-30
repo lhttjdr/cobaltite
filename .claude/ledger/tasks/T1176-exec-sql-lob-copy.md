@@ -39,3 +39,6 @@ EXEC SQL LOB COPY :P FROM ... TO ... gives 'Could not parse COPY :P TO :P END-EX
 
 ## Notes for others
 - EJECT and SKIP1 alone on a line of a block are lines of the compiler with OpenESQL and Db2: SKIP1 is lost from the SQL without a word, EJECT as a column is refused with "not understood: :P". Which is right was not searched.
+
+## Web search for OpenESQL (PM, 2026-12-30 13:20)
+Standard engine, English and Japanese: no page tells whether a COPY statement may stand between EXEC SQL and END-EXEC. Near: Server Express, "exec sql include filename end-exec are permitted and are processed in exactly the same way as the statement: copy filename" (sx10/books/dbedb2.htm: the DB2 module, not OpenESQL); COBOL-IT CitOESQL guide (citoesql.pdf): the preprocessor expands copybooks, or the COBOL compiler with -preprocess does. So `ours`, on HRLHLHCOMP02; no registered point: nothing contradicts it.

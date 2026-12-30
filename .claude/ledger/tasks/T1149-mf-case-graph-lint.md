@@ -21,7 +21,11 @@ Slice 2 of studies/T0997.md: with CASE they link CALL "s" to S today. Ids of the
 
 ## Log
 
+- 2026-12-30 12:48 started slice 1 (code); slice 2 after it
+
 ## Time
+
+- 2026-12-30 12:48 → (open) runtime-engineer
 
 ## Result
 
