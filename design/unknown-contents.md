@@ -14,7 +14,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter, and that the item of RETURNING stays undefined when ON EXCEPTION is done.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter, and that the item of RETURNING stays undefined when ON EXCEPTION is done, both not in Java yet.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
@@ -81,6 +81,8 @@ EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check the
 
 A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe). A program of Micro Focus has none of them, and nothing changes for it.
 
+**Run and compiled programs do what this section says. Java does not yet:** it asks for the arguments and for the whole record of each argument BY REFERENCE before the CALL, whatever is called (`F is used`), and forgets the marks of the item of RETURNING there. So Java stops at each CALL with a part of a shorter record, also where the other two go on.
+
 **What the pages say** (Enterprise COBOL 6.4 Language Reference, SC27-8713-03):
 
 - BY REFERENCE "the corresponding data item in the calling program occupies the same storage area as the data item in the called program" (p. 320).
@@ -93,9 +95,19 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 | Question | Asked | By |
 | --- | --- | --- |
 | Are the bytes of the arguments defined, and what finds them; with a GLOBAL file, its whole record | before the statement, when it is not known yet what is called | `call_uses`, as `Check::Given` |
-| Are the bytes after an argument defined, as far as what is called reaches | when it is known what is called and where each argument is, and before it is entered | `reach_behind` |
+| Run and compiled: are the bytes after an argument defined, as far as what is called reaches | when it is known what is called and where each argument is, and before it is entered | `reach_behind` |
 
-`call_uses` adds the record of an argument BY REFERENCE only for LINK, XCTL, INVOKE and a function of the user. For `End::Call` it does not. Its other condition, the record of a GLOBAL file, is apart from that and stays for each CALL, as a contained program uses that record as its own.
+`call_uses` tells the record of an argument BY REFERENCE of a CALL as a kind of its own, `Check::Behind`; for LINK, XCTL, INVOKE and a function of the user it stays `Check::Given`. Its other condition, the record of a GLOBAL file, is apart from that and stays `Given` for each CALL, as a contained program uses that record as its own. Who takes which:
+
+| List | Has | Taken by |
+| --- | --- | --- |
+| `end_uses` | `Defined`, `Given` and `Behind`, as before | Java (`undefined.rs`, `looks.rs`), HOSTFD (`end_files`) |
+| `end_uses_before_call` | the same without `Behind` | run (`next`, and there the list for `Memory::listed`), compiled (`before_end`) |
+| `end_uses_of_routine` | neither `Given` nor `Behind`, as before | all three |
+| `call_forgotten` | the arguments BY REFERENCE and the item of RETURNING, as before | Java (`undefined.rs`, and `looks.rs`, where it also tells which variables of loops become fields) |
+| `call_forgotten_before` | the same without the item of RETURNING of a CALL, in a program with a file which `tracks` | run and compiled (`forget_called`) |
+
+No list which Java reads changes, so what Java translates, and what it does, stays as it is.
 
 **How far something reaches**, from the start of the argument, never past the end of its record:
 
@@ -114,10 +126,12 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 
 `None` is "no most": a record with OCCURS UNBOUNDED (`is_unbounded`) or without a layout. It reaches the end of the record.
 
+`USING A A` is one parameter (`header` puts an item into `parameters` once), so there is one size, that of A, and both names take number 0 (`Takes::numbers`). `taken` gives it the last argument of the two. An argument which no name takes comes behind it, with number 1: there is no such parameter, and it reaches nothing. So `CALL 'SUB' USING S R3 R3` asks for the second argument by the size of A, and for the third not at all.
+
 **`reach_behind(caller, argument, called, n) -> Option<Reach>`** in `cobaltite_ir::undefined`, with `Reach::Bytes(usize)` or `Reach::ToEnd`, is the one place that decides whether there is anything to ask. `None` (nothing to ask) if one of these holds:
 
 1. The argument is not BY REFERENCE, or is a copy made for the CALL (`is_copy`), or is OMITTED.
-2. Its area is neither `Area::Own`, in the record of a file which `tracks`, nor `Area::Parameter` or `Area::OuterParameter`. Marks of READ are only in such records, and a program called sees them only through its parameters.
+2. Its area is neither `Area::Own`, in the record of a file which `tracks`, nor `Area::Parameter` or `Area::OuterParameter`. Marks of READ are only in the records of files: a MOVE carries them to other storage only in a program without a CALL (`carries_marks`, as the end of a CALL tells no `end_forgotten`). A program called sees them only through its parameters. An `Area::Based` needs no question: a parameter is one only where its address is taken or set, and such a run is refused before it starts (`refused_calls`).
 3. The called program has no parameter *n*.
 4. The size is told and is not more than `known_size()` of the argument. With a length which only the run tells (`R(1:N)`) it is asked.
 
@@ -127,38 +141,34 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 
 **A parameter which is passed on** is asked for at the CALL which passes it on, in the program which does so. The marks are kept by address, so it does not matter whose storage it is. SUB with 3 bytes which passes them to SUB2 with 6 stops at the CALL of SUB2, and only if it gets there. No chain of programs is followed in advance, so a program which calls itself with `A(2:)` needs no limit.
 
-**In each way:**
+**In run and compiled programs:**
 
 | Way | A program is called | Something else answers |
 | --- | --- | --- |
 | run | the end of `arguments_for` (`entries.rs`), for both of its results: with the arguments as `taken` and `without_eib` give them, and the ranges it found, which go to the end of the record. So a CALL by literal, item and pointer and a function of the user pass there | `call` (`lib.rs`), in `Callable::Described`, after `counts_prototype`: if `answers` and not `is_routine`, each argument by `argument_range` |
 | compiled | `call_found_to` (`emit.rs`), after the loop over `taken.asks` and before `cbl_eib_arguments`, for `CallArguments::Arguments`, with the pointers and lengths of the loop over the arguments | the start of `described` (`emit.rs`), which literals, items and pointers use |
-| Java | `call_one` (`calls.rs`), after the loop which calls `check_occurrence` and before the parameters get their values | nothing to do: Java refuses `[[calls]]`, DL/I and MQ, and the routines of SQLLIB ask themselves |
 
 - Compiled programs call two functions of the runtime, both behind `cbl_some_undefined`: `cbl_used_behind(ctx, ptr, len, reach, argument, called, parameter)`, with -1 for `ToEnd`, and `cbl_used_by_answer(ctx, program, name, name_len, ptr, len, argument)`, which asks `Ctx::answers` and that it is no routine (`cbl_calls_routine`) itself. A null pointer, for OMITTED, has the length 0.
-- Java has `Cobol.usedBehind(Area argument, Area record, int reach, String before, String after)`: from the offset of the argument to the smaller of `reach` and the end of the record, in the same root. The record is that of the file (`watched_area` of it). `looks.rs` lists that record for a CALL for which `reach_behind` gives something, as it does what `end_uses` has, so that a loop keeps the area as a field.
-- **Java and a parameter passed on.** Java copies most parameters, so a program called has no marks of its caller. A longer parameter which the program uses is refused when Java translates, or at the CALL of a name in an item ("cannot be called here"). Only one which no statement uses is left. So `call_one` asks one thing more where `reach_behind` gives nothing for an argument in a record of its own: whether the program called, or one which it can call (`World::reached`), has a CALL for whose argument, a parameter, `reach_behind` gives something. Then the rest of the record is asked for up to its end, with the text of Java below.
 - LINK and XCTL: `link` and `transfer` of run (`cics.rs`) and of the native runtime (`cics.rs`) check the bytes of the COMMAREA for marks of READ as soon as `commarea_in` has them, exactly as many as LENGTH tells, with the words of `sent`. LENGTH can be more than the parameter has, and the program started does not look for marks. Bytes which are not known (`Unknown`) go on with LINK as they did.
 
 **Order.** All before is as it was: the name of the program, the arguments with their own undefined bytes, the marks which are forgotten, RETURNING and the number of parameters. The question about the rest comes last before the program is entered; nothing of the called program has run and none of its storage is made. What a program displayed before it passes its parameter on has been displayed.
 
-**After the CALL** (`call_forgotten`): the marks of the arguments BY REFERENCE go before it, as the program called can change them. Those after an argument stay; if the program could reach them, there were none. The item of RETURNING of a program with a file which `tracks` is not told there any more (as a RELATIVE KEY is not): it loses its marks where it gets the value, and keeps them when nothing is called. If it lost them before, the question about the rest would find none in `CALL 'SUB' USING R3 RETURNING R2`.
+**After the CALL** (`call_forgotten_before`): the marks of the arguments BY REFERENCE go before it, as the program called can change them. Those after an argument stay; if the program could reach them, there were none. The item of RETURNING loses its marks where it gets the value, and keeps them when nothing is called. If it lost them before, the question about the rest would find none in `CALL 'SUB' USING R3 RETURNING R2`.
 
 | Where the item gets the value | Its marks go |
 | --- | --- |
 | run, a program came back | `leave` (`self.defines`), there already |
 | compiled, a program came back | `cbl_move_to`, there already |
 | run and compiled, `returning` of `[[calls]]` | new: `defines` in `call_described` before `give_in_source`; `cbl_described_given` calls `defines` in place of `knows` |
-| Java | new: `defines` in `call_one` after the value is stored, for the place with the subscripts it was stored by |
 | DL/I, MQ and routines of SQLLIB, which give none (`returning_from`) | they stay |
 
-LINK, XCTL, INVOKE and functions keep `call_forgotten` as it is.
+For LINK, XCTL, INVOKE and functions both lists are the same.
 
 ### Programs that carry marks
 
 A MOVE carries `Marks` only in a program in which every statement tells what it changes (`carries_marks`), and only into its own storage that no other program uses (`carries`). Otherwise the MOVE itself is the use. The reason: where all marks have to be forgotten, a carried one would be lost, and the bytes would be read in silence.
 
-### The programs of the rows UKC-070 to UKC-127
+### The programs of the rows UKC-070 to UKC-131
 
 Each row tells what differs from this pair. `S` is the FILE STATUS, `NM` an item with the name `SUB`. "Full" is the same program with `MOVE 'GHIJKL' TO R WRITE R`: it shows that a program is right apart from the shorter record.
 
@@ -228,6 +238,7 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 - **The rest of a record is asked for where the program called is known**, and not before the CALL. Asked there, each CALL with a part of a shorter record would stop, also where both programs describe the same bytes, as p. 320 has it.
 - **What a parameter describes counts, not what the program does with it.** A longer parameter is against p. 320 already, and what a program does with the bytes of an item is not worked out before it runs.
 - **A parameter passed on is asked for where it is passed on.** Ruled out: how far each parameter reaches through all programs, worked out in advance. For a name in an item it would take the longest parameter of every program of the run, and for a CALL behind an IF the program which is not called, and so stop programs which use no undefined byte.
+- **ENTRY needs no question**: ENTRY with parameters is refused for IBM before the run.
 - **It costs compiled programs nothing where lengths agree.** Code is made only in a run with such a file, and there only for an argument which is shorter than its parameter, or whose length only the run tells. Inlined arithmetic stays as it is: `has_tracked` does not change.
 - **No value is guessed.** No IBM manual from 1983 to 6.4 tells what the rest of the area holds ([the search](../docs/evidence/README.md#ibm-rest-of-area)), and the vendors' compilers are not measured.
 - **HOSTFD is a point for each question.** HRCDRHCDIR8S says that the area is allocated at OPEN. The errors COBRT203 and COBRT114 (HRERRHRERR4D, HRERRHRERR2B) name a missing record area only as a possible cause. So neither the error outside OPEN (UFI039) nor the content after OPEN (UFI040) is settled, nor what is after a shorter record (UFI041). Micro Focus may not be measured, so there is no level `measured`.
@@ -249,10 +260,9 @@ The READ goes on with 9/068, and the item is marked; the next use of it is stopp
 | READ of a GLOBAL file of an outer program or of an EXTERNAL file gives a shorter record | the READ | none (not yet: only the program's own storage is followed) |
 | CALL: a program called has a longer parameter, and the rest of the record is undefined | the CALL, before the program is entered: `what is after R3 in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter (…)` | none, an error of the program |
 | CALL: something else than a program answers | the CALL: `what is after R3 in its record can be used by SUB, which is no program of the run, but READ left it undefined, as the record of F was shorter (…)` | the same |
-| Java: a program called passes its parameter on to a longer one | the CALL: `not supported in Java: what is after R3 in its record can be used by a program which SUB passes its parameter on to, but READ left it undefined, as the record of F was shorter (…)` | none (not yet: Java copies parameters) |
 | CALL that passes a record that can be shorter BY REFERENCE, when a program of the run takes the address of a LINKAGE item | before the run | none (not yet) |
 
-`(…)` is the source which the text of a use has too: `cobaltite_runtime::undefined` makes the three texts beside `text`, and all ways take them from there (Java writes them out, with the name of the file from the mark). `SUB` is `Program::name`, or for an answer the name as `no_program` shows it; `A` is `Program::parameters[n]`.
+`(…)` is the source which the text of a use has too: `cobaltite_runtime::undefined` makes the two texts beside `text`, for run and compiled programs. `SUB` is `Program::name`, or for an answer the name as `no_program` shows it; `A` is `Program::parameters[n]`.
 
 What helps, for the first two: describe the parameter with the length of the argument, or fill the rest after the READ (`MOVE SPACES TO R2`).
 
@@ -260,6 +270,7 @@ What helps, for the first two: describe the parameter with the length of the arg
 
 - A parameter with OCCURS DEPENDING ON or OCCURS UNBOUNDED counts with the most it can have, though the program called perhaps stays within the number of occurrences: where it raises the number is not looked for. A record with such a table can be passed BY CONTENT, which copies the occurrences there are.
 - A CALL in a program with a GLOBAL file whose record has undefined bytes stops, whatever it calls: also a program which is not contained, and one which is not there.
+- Java does not ask yet how far a program called reaches ("CALL" above). It stops with other words, or where the others go on. The item of RETURNING is taken as defined there when ON EXCEPTION is done. The tests which compare the three ways name each such program with this cause (`three_ways/differences.tsv`, for the words `three_ways/messages.tsv`).
 - LINK and XCTL with a part of such a record stop in the program which has the file, whatever the program started describes.
 - A program called again before it came back can read a shorter record into storage which another program still has as its parameter; that program is not stopped where it uses those bytes.
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.
