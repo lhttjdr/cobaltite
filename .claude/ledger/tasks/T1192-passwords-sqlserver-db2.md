@@ -2,7 +2,7 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -24,6 +24,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 
 - 2026-12-30 13:05 → 2026-12-30 14:04 author of T1192
 
+- 2026-12-30 14:11 → (open) author of T1192, return 1
 ## Log
 
 - 2026-12-30 13:12 Read; pages fetched (sql-docs 28064c4c, Db2 11.5 PDF, Db2 for z/OS 12 in reference/). All outputs but `parse` and `query` go through cobaltite_core::password. Design: a second reader beside `Secrets`, driven by rows.txt.

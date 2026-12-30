@@ -30,6 +30,7 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 - 2026-12-30 12:48 → 13:02 feasibility-checker
 - 2026-12-30 13:03 → 13:57 internal-designer (design of slice 1, 54 min)
 - 2026-12-30 14:06 → 14:12 internal-designer (review 1)
+- 2026-12-30 14:13 → (open) runtime-engineer, code of slice 1
 
 ## Log
 - 2026-12-30 14:12 internal-designer: review 1 answered, 6c226762c: Java as today, own lists for run and compiled, rows UKC-128 to 131 (128: RETURNING in Java, open for T1232), reasons for areas, ENTRY and USING A A; docs tests 11/11, proof whole.
