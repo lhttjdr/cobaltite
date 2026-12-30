@@ -158,7 +158,14 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 3. Does it touch no common place that would need the whole full test again, and no other task's rows?
 4. Can the owner work on it now (agent alive, not busy elsewhere) and can the corrected tree be rerun in the pool before the sprint's time-box ends?
 5. Is this its first repair round in this sprint (a second red on the same point goes out)?
-A task taken out keeps the red, its cause and the command to reproduce it in its task file, so the next sprint starts from it. The sprint has a hard stop (time-box, hours, never a day): what is not green by then is carried over, whatever the reason. A window opens when about 5 tasks are through, when the oldest ready task has waited about a day, or when machines are up anyway (a few ready tasks ride along). No new study or design is given out while more than 5 tasks wait for their push.
+A task taken out keeps the red, its cause and the command to reproduce it in its task file, so the next sprint starts from it. The sprint has a hard stop (time-box, hours, never a day): what is not green by then is carried over, whatever the reason.
+
+**Size, length and completion of a sprint** (user, 2026-12-31):
+- Length: one merge window, time-boxed to about 4 to 6 hours (never a day); a sprint that is still red at the box ends there.
+- Size: the scope fixed at opening holds at most about 15 tasks (what one full test on the machines can carry and the integration designer can cover).
+- Completion: merged tasks ÷ scope, reported to the user with every sprint. The aim is 4 in 5 or more first time.
+- Carry-over is limited, not automatic for all: from the unfinished tasks only those in `score.py` order up to half of the next sprint's size, preferring those one red or about an hour from done; the rest go back to the backlog (open, with the red and its cause in the task file) and are picked again by priority later.
+- After a sprint below 60 % the next sprint takes no new work beyond its carry-over (same rule as the burn chart: more added than closed, no new work), and the retrospective names the constraint. A window opens when about 5 tasks are through, when the oldest ready task has waited about a day, or when machines are up anyway (a few ready tasks ride along). No new study or design is given out while more than 5 tasks wait for their push.
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
