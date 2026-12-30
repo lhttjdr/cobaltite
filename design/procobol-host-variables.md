@@ -133,19 +133,22 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 - **From 12.1 on** the text is at the left of the item with blanks behind it (PHV-137). The release notes allow the clause; the place of the text is inferred from 4-4 and 4-24.
 - **Not yet**: a VARCHAR of two items of level 49, with VARCHAR=YES and JUSTIFIED at its text, is refused as `not supported: A` in every release, also from 12.1 on (`varchar` of `sql.rs`; PHV-429).
 
-**What to do**, each form run in MF, IBM and GnuCOBOL. `A` is `PIC X(5) JUSTIFIED`:
+**What to do**, each form run in MF, IBM and GnuCOBOL. `A` is `PIC X(5) JUSTIFIED`. The indicator is that of the program: it stays as it is, and where there is none, none is added.
 
 | The SQL | Item for it | Before | After |
 | --- | --- | --- | --- |
-| reads A: VALUES, WHERE, IN, USING, PREPARE FROM (PHV-434) | `A-SQL PIC X(5)` | `MOVE A TO A-SQL`: the same characters as A has, blanks in front included. The indicator is that of before | |
-| CONNECT (PHV-434) | `A-SQL PIC X(5) VARYING` | the text of A without the blanks in front, and its length | |
-| fills A: INTO of SELECT and FETCH (PHV-428) | `A-SQL PIC X(5) VARYING`, `A-IND PIC S9(4) COMP` | | with SQLCODE 0: spaces to A, then, if A-IND is not below 0 and A-SQL-LEN is above 0, `MOVE A-SQL-ARR (1:A-SQL-LEN) TO A` |
-| a block or CALL (PHV-435) | the same | `MOVE A TO A-SQL-ARR`, `MOVE 5 TO A-SQL-LEN`, `MOVE 0 TO A-IND`: the length is to be set before a block (11.2, 6-1) | the same |
-| a host table (PHV-436) | a table of it, and one of indicators | for each element | for each element up to SQLERRD(3) |
-| a group (PHV-437) | a second group, whose item in the place of A has no clause | MOVE of each item | MOVE of each item |
+| reads A: VALUES, WHERE, IN, USING, PREPARE FROM, CONNECT, also in a block or CALL (PHV-434, 435) | `A-SQL PIC X(5)` | `MOVE A TO A-SQL`: the same characters, blanks in front included, and the same datatype, so a CHAR column is compared blank-padded as before (4-23, 4-24). For a cursor before the OPEN | |
+| fills A: INTO of SELECT and FETCH (PHV-428, 439) | `A-SQL PIC X(5) VARYING` | | with SQLCODE 0: spaces to A, then, if the indicator is not below 0 and A-SQL-LEN is above 0, `MOVE A-SQL-ARR (1:A-SQL-LEN) TO A` |
+| a block or CALL which fills A, or an IN OUT parameter (PHV-435) | the same | `MOVE A TO A-SQL-ARR`, `MOVE 5 TO A-SQL-LEN`: the length is to be set before a block (11.2, 6-1) | the same |
+| reads A in one place and fills it in another | one item for each | as each | as each |
+| a host table (PHV-436) | a table of it | for each element | for each element of the rows which came: up to SQLERRD(3) after a SELECT; after a FETCH SQLERRD(3) less its value after the last FETCH of the same cursor, 0 after the OPEN, as it counts all rows of that cursor (7-6) |
+| a group (PHV-437) | a second group, whose item in the place of A has no clause | MOVE of each item, also before INTO, so that one which gets a NULL keeps its value | MOVE of each item |
 
-- **What A has then**: a text at the right; one of full length whole; for an empty text and for NULL spaces, also behind a row with a text; without a row what it had.
-- **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
+- **What A has then**: a text at the right; one of full length whole; for an empty text spaces; without a row, after an error, and where a block or CALL leaves it, what it had. A NULL without an indicator is SQLCODE -1405, as before.
+- **A NULL with an indicator is the one value for which A differs from before**: spaces, where the item itself kept its text with PICX=CHARF, the default, and got blanks with PICX=VARCHAR2 (4-4, 4-8). A program which needs the old text puts the indicator into the first test, `IF SQLCODE = 0 AND A-IND NOT < 0` (PHV-439).
+- **A CHAR column comes with its blanks**: A-SQL-LEN is 5 for "AB   ", and the text stays at the left. `RTRIM` in the query takes them away.
+- **What is said of A elsewhere goes to the new item**: `EXEC SQL VAR` and `ARRAYLEN`, and the Declare Section with DECLARE_SECTION=YES.
+- **Why VARYING**: `MOVE A-SQL TO A` of two items of 5 characters moves the blanks behind the text too, and the text stays at the left. It is not for what is only read: a VARCHAR is compared without padding. **Why the tests**: a MOVE by the length alone stops for a NULL, an empty text and without a row, as `A-SQL-ARR (1:0)` is no part, and behind a NULL it has the text of the row before.
 
 ### Valid programs which look like a refused one
 
