@@ -1,6 +1,6 @@
 # The programs which an item can name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1600 to CALLS-1645, and [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv), GRF-137 to GRF-141. Which program a name finds: [mf-names-of-programs.md](mf-names-of-programs.md), [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1600 to CALLS-1655, and [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv), GRF-137 to GRF-141. Which program a name finds: [mf-names-of-programs.md](mf-names-of-programs.md), [calls.md](calls.md).
 
 ## Purpose and limits
 
@@ -13,39 +13,52 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1600 to CALLS-1645, and [cases/
 
 | Part | Where |
 | --- | --- |
-| The values of an item | `item_values`, `leaf_values`, `table_values`, `leaves_of` in `crates/cobaltite-semantics/src/calls.rs` |
+| What an item can hold | `held` in `crates/cobaltite-semantics/src/calls.rs` |
 | The names from them | `names_in_items` and `in_item` for `CALL`, `addressed` for the two others, there |
 | The place of a part | `part` in `crates/cobaltite-semantics/src/texts.rs`: start and length as numbers, `None` for others and for a part which leaves the item |
 | Who takes them | `uses.rs` puts them into `Call::to`, `candidates`, `unknown` and `wanted`; `Linker` in `calls.rs`; `crates/cobaltite-graph/src/calls.rs`; `crates/cobaltite-lint/src/rules/scope.rs`; `crates/cobaltite-backend/src/index.rs` |
 
-## A MOVE to a part of the item
+## What an item can hold
 
-"The content of the data item" is the name (HRLHLHPDF804), so after `MOVE "B" TO I (4:1)` it is what `I` had with a `B` in byte 4, and never `B`.
+One function answers it, `held(item, bytes)` in `calls.rs`, for an item, a group, a part of a storage and an entry of a table: names, each as wide as the bytes, and a reason if they are not all known. It takes the place of `item_values`, `leaf_values`, `leaves_of` and the inner part of `table_values`, which built a name from the values of each elementary item on its own: so `MOVE "XYZB" TO G` gave `SUBB` too.
 
-`leaf_values` finds the receiver of a use as `texts.rs` does: the `identifier` of the MOVE in which the name of the use stands (`is_within`), and its own part (`own_part`, not one in a subscript). The first line which fits counts:
+**The start.** The bytes by the VALUE clauses: of the item, of the items in it, or of a group around it. A byte without one is *unset*. Space is not assumed.
 
-| # | The receiver `at` (the item, or a group around it) | What it does |
-| --- | --- | --- |
-| 1 | has no part, or its part has all bytes of `at`: `(1:)`, `(1:8)` of 8 | a **whole value**, as without a part |
-| 2 | `part` gives nothing: a variable, an expression, a part over the end | reason: `{at} is given a value in a part whose place is not known here` |
-| 3 | the part and the item have no byte in common | nothing |
-| 4 | the item is an unsigned integer (`Kind::Digits`) | reason: `{at} is given a value in a part` |
-| 5 | else | a **part value**: the text cut or filled with spaces to the length of the part, then the bytes of it which are in the item, with their place there |
+**The gifts.** Each MOVE to the item, to one in it or to a group around it is a text for a range of the bytes:
 
-The text is that of the sender as for a whole value: a literal, a constant, `SPACES` for the length of the part, each value of an item. A sender without a known text gives its reason of today, before line 2.
+- The receiver of a use is the `identifier` of the MOVE in which its name stands (`is_within`, as in `texts.rs`). Its own part (`own_part`, not one in a subscript) gives the range with `part` of `texts.rs`; without one the range is the whole receiver. `(1:)` and `(1:8)` of 8 bytes are the whole receiver.
+- The text is the sender, cut or filled with spaces to the length of the receiver or its part; then only what lies in the bytes asked for. A gift with no byte there is none.
+- The sender is a literal, a constant, `SPACES`, or each name which `held` gives for an item or an entry of a table.
+- A whole unsigned integer gets its digits as today.
 
-After all uses, with the whole values `W` and the part values `P`, each once:
+**Not all names are known** for the reasons of today: another statement, a CALL which gets the item, `LINKAGE`, `EXTERNAL` and `GLOBAL`, an item in it which is neither characters nor an unsigned integer, a table or an `OCCURS DEPENDING ON` in it, a REDEFINES through which it is set, a sender without a known text. And if one of these holds:
+
+| Reason, behind the name of the receiver | When |
+| --- | --- |
+| `is given a value in a part whose place is not known here` | `part` gives nothing: a variable, an expression, a part over the end |
+| `is given a value in a part` | the part is of an unsigned integer |
+| `is given the value of J, and J has bytes without a value` | the start of the sender is unset in some bytes and not in all |
+| `is given its own value through J` | the item is in a circle of MOVEs in which one has a part or goes to an item of another length. Through itself: `through itself` |
+| `is given values in parts` | the table below says so |
+| `is given a value only in a part` | the same, and there is no whole name |
+
+**From the start and the gifts.** `W` are the texts which fill all bytes. `B` is `W`, and the start if no byte of it is unset. `P` are the others. The first line which fits counts:
 
 | # | | Known | Names |
 | --- | --- | --- | --- |
-| 1 | each `p` of `P` put into each `w` of `W` gives a value of `W`, and `W` is not empty | yes | `W` |
-| 2 | one `w` and one `p` | yes | `w`, and `w` with `p` |
-| 3 | `W` is empty | no | none; reason: `{item} is given a value only in a part` |
-| 4 | else | no | `W`; reason: `{item} is given values in parts` |
+| 1 | `B` is not empty; each of `P` put into each of `B` gives one of `B`; and either no byte of the start is unset, or `P` is empty, or `P` leaves an unset byte unset | yes | `B` |
+| 2 | `W` is not empty | no | `B` |
+| 3 | all of `P` have the same range, and put into the start they leave no byte unset | yes | `B`, and the start with each of `P` |
+| 4 | each of `P` has another range, no two have a byte in common, all their bytes are unset in the start, and together they leave none unset | yes | the start with all of `P` |
+| 5 | else | no | `B` |
 
-- Line 4: with two whole values or two parts the order tells which combinations there are, and it is not looked at. A combination which the program never makes would be a false certain name.
-- A reason from another use stays: then the names are told as those which it can have.
-- Items of a group are combined as today. A MOVE to a whole group of several items can give a certain name which the item never has: CALLS-1622, not yet.
+Before line 3 a `p` which changes nothing in the start goes, unless it has a byte in common with one which does.
+
+- Why not more: with a whole text beside a part, two values without a VALUE to begin with, or parts of two places, the order of the statements decides which names there are. A name which the item holds at no time would fail a valid program (CALLS-1612, 1614, 1622, 1629, 1648).
+- **Items moved to each other** are solved together. Those with the reason of a circle have, from the beginning and for good, their start and the literals which fill all of them. All others begin without a name and without a reason of the tables, and both are worked out again from the round before until nothing changes. An item is never left out because it was looked at before. If something still changes after 64 rounds, those items have the reason of a circle. More than 64 names for one item: the reason of today.
+- An item to which nothing gives a name, and without a reason, has none, as today: no remark.
+- With a reason the names are those which the item can have besides; they go into `candidates`.
+- An entry of a table is asked by its own bytes; with a subscript which is not a number each entry by itself, with the reason of today.
 
 What is told is the remark `CAL001` in its two forms of today, with these reasons.
 
@@ -54,7 +67,7 @@ What is told is the remark `CAL001` in its two forms of today, with these reason
 For Micro Focus with `CASE` the letters of the content count as those of a literal (HRLHLHPDF804, HRCDRHCDIR1R).
 
 - `in_item` and `names_in_items` give each name with its letters; the capitals are made where `Call::to`, `Call::candidates` and `Addressed::names` are filled. These stay in capitals, each once: they are the keys of the linker, the graph and the index.
-- **A name in a table goes through the same step.** It is left in its letters today, so that `"sub"` in a table finds nothing in any dialect (CALLS-1632).
+- **A name in a table goes through the same step, in every dialect.** It is left in its letters today, so that `"sub"` in a table finds nothing for Micro Focus, IBM and GnuCOBOL (CALLS-1632, 1654).
 - `letters_in` gives a constant `X"737562"` with its letters, in place of `name_in`.
 - `Call::wanted` and `Addressed::wanted` have **a pair for each spelling**: `"sub"` and `"SUB"` in one item are two pairs with the key `SUB`, unless `ProgramNames::referenced` (or `pointed`) makes them the same. `written` is the spelling, `readings` that of a literal in the same statement (`readings_of`). `wanted_by_items` and its test for names whose letters do not count go.
 - For a command of CICS there is no pair: any letters.
@@ -70,12 +83,15 @@ For Micro Focus with `CASE` the letters of the content count as those of a liter
 | the graph, `Scopes::reached` | the targets of all pairs; `ambiguous` only where one pair finds several |
 
 - A contained program is found in any letters, before the pairs: once, not once for each (HRLHLHPDFX02).
-- The words "it can name …" have the letters of the item where they count (`referenced` of the name differs from that of its small letters), else capitals as today. The same text is in check, lint, JSON and the graph.
+- The words "it can name …" have the letters of the item only in a file of Micro Focus where they count (`referenced` of the name differs from that of its small letters). Else they are capitals as today, also for GnuCOBOL and for IBM with `PGMNAME(LONGMIXED)`, whose letters nothing else here knows (CALLS-1655). The same text is in check, lint, JSON and the graph.
 - Between two files which are both not of Micro Focus the letters are not looked at (CALLS-1426, GRF-119).
 
 **Summaries of the graph:** `wanted` of a `CALL` has under a key an object as today, or a list of them for several pairs. `FORMAT` goes up by one: an older base has `null` there, which would join in any letters, so `--base` refuses it as in GRF-124.
 
 ## Known limits
+
+- **The order of the statements is not looked at.** `MOVE "SUBA" TO J. MOVE J TO I. MOVE "SUBB" TO J`: `I` is taken to have SUBB too, which it never has (CALLS-1623). Not yet, as it needs the way of `texts.rs` for every item.
+- A name built from two items which both get values by MOVE, a prefix and a suffix, is not known: the graph has no `CALLS` for it (CALLS-1648).
 
 - The index, `find`, `export` and the language server know a name in capitals: not yet, as `ProgramEntry` and `CallEntry` have no letters. `find` takes any letters in its argument.
 - `SCP003` and `SCP004` compare in capitals: not yet, as they ask `Call::to` and not the linker.
