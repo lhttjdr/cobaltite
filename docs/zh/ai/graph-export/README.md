@@ -660,6 +660,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |
 | Db2 或 OpenESQL 的 EXEC SQL 中的 SQLDA | `any`，不带冒号时没有 `USES` | DESCRIBE 和 PREPARE 为 `update`；OPEN、FETCH 和 EXECUTE 为 `read`，`unknown` 中有 `address`；不带冒号时相同 |
+| OpenESQL 的 `EXECUTE ... USING :A` | `read` | 文本能给出值时为 `update`：带 `OUT`、`OUTPUT`、`INOUT` 或 `? =` 的调用，或不是字面量的文本（[见上文](#数据流)） |
 | 带 INTO 的 `SELECT`、`FETCH` 或 `RETURNING`，目标是定位符或 SQL-ROWID（Pro\*COBOL） | `write` | `update` |
 | 没有 UPDATE、SECURE 和 NO-ECHO 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
 | `FUNCTION SUM(T(ALL))`，T 有 DEPENDING ON，以及 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的 T（Micro Focus） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
@@ -674,7 +675,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
-| Pro*COBOL 和 OpenESQL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
+| Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
 | 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
 | WITH DATA，且类名中有数字 | 缺少继承的数据，或是另一个类的数据 | 所写名字的类的数据；得不到时 `unknown` 中有 `inherited-data` |
 | GETTER 或 SETTER 之后的语句 | 缺失 | 在图中，各有一个入口 |

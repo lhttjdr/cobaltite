@@ -1085,6 +1085,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
+| `EXECUTE ... USING :A` of OpenESQL | `read` | `update` where the text can give a value: a call with `OUT`, `OUTPUT`, `INOUT` or `? =`, or a text which is not a literal ([above](#data-flow)) |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
 | `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
 | `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
@@ -1099,7 +1100,7 @@ Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#
 
 | In the source | Graph of format 22 | Graph of format 23 |
 | --- | --- | --- |
-| `EXECUTE ... USING :A` of Pro*COBOL and OpenESQL | `read` | `update`, unless the prepared text only reads it |
+| `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
 | data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
 | WITH DATA with a digit in the name of a class | the inherited data missing, or that of another class | the data of the class named; `inherited-data` in `unknown` where it is not known |
 | statements after GETTER or SETTER | missing | in the graph, with an entry for each |

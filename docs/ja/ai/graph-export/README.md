@@ -660,6 +660,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | ソースにあるもの | 古い版の Cobaltite | 現在 |
 | --- | --- | --- |
 | Db2 か OpenESQL の EXEC SQL の SQLDA | `any`、コロンがなければ `USES` なし | DESCRIBE と PREPARE は `update`、OPEN、FETCH、EXECUTE は `read` と `unknown` の `address`。コロンがなくても同じ |
+| OpenESQL の `EXECUTE ... USING :A` | `read` | テキストが値を与えうるときは `update`：`OUT`、`OUTPUT`、`INOUT`、`? =` のある呼び出し、またはリテラルでないテキスト（[上文](#データフロー)） |
 | INTO の先がロケーターか SQL-ROWID の `SELECT`、`FETCH`、`RETURNING`（Pro\*COBOL） | `write` | `update` |
 | UPDATE、SECURE、NO-ECHO のない `ACCEPT X AT 0101` と、画面から項目に入力するほかの ACCEPT（Micro Focus） | `write` | `write` と、`implicit` の付いた `read` とその `REACHES`。前の呼び出しが値を残しうるときは、プログラムに `next-call` |
 | `FUNCTION SUM(T(ALL))`（T に DEPENDING ON がある）と、JSON GENERATE と JSON PARSE で最後の添字を省いた T（Micro Focus） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
@@ -674,7 +675,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 | ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
-| Pro*COBOL と OpenESQL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
+| Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
 | クラスやオブジェクトのデータ | メソッドの間に `REACHES` がない | `REACHES` がある。ほかのクラスが使えるものは `unknown` に `external` |
 | WITH DATA があり、クラス名に数字がある | 受け継いだデータがない、または別のクラスのデータ | 書かれた名前のクラスのデータ。わからないときは `unknown` に `inherited-data` |
 | GETTER または SETTER の後の文 | 欠けている | グラフにあり、それぞれに入口がある |
