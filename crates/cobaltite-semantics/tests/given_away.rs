@@ -544,3 +544,22 @@ fn mfu_assert_fail_guid_4f11d926() {
         assert_eq!(of(arguments), unless(unused, "QA, which MFU_ASSERT_FAIL gets"), "{arguments}");
     }
 }
+
+/// CALLS-1429 (HRCDRHCDIR1R): with CASE a program "cbl_toupper" is not the one which a CALL of CBL_TOUPPER gets to: the routine stays in its argument, so
+/// nothing reaches the item beside it. One with the letters of the CALL gets the storage.
+#[test]
+fn routine_beside_a_program_in_other_letters_hrcdrhcdir1r() {
+    let of = |directive: &str, name: &str| {
+        let options = || {
+            let directives = std::sync::Arc::new(Directives { outside: vec![directive.into()], ..Default::default() });
+            Options { directives, ..Options::of(Dialect::MicroFocus) }
+        };
+        let main = with_q("MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE 1 DISPLAY QA GOBACK.");
+        told_with(&options, &["QD"], &[&main, &called(name, "DISPLAY K."), &t()])
+    };
+    let unused = "QD is given a value, but it is never used";
+    assert_eq!(of("CASE", "'cbl_toupper'"), [unused]);
+    for (directive, name) in [("CASE", "'CBL_TOUPPER'"), ("CASE", "cbl_toupper"), ("NOCASE", "'cbl_toupper'")] {
+        assert_eq!(of(directive, name), unless(unused, "QA, which CBL_TOUPPER gets"), "{directive} {name}");
+    }
+}

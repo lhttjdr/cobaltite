@@ -29,6 +29,8 @@
 | 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
 | 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
 | 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA082`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
+| 有 `CASE`，`PROGRAM-ID. "sub".` 带引号，而语句是 `CALL "SUB"` | Micro Focus，`check` 和 `lint` | 参数与 `sub` 的参数比较，命令可能因此失败 | 不对参数作任何提示，因为运行时不会调用任何程序 | [无需处理](#arguments-with-case) |
+| 有 `CASE`，两个程序的名字只差大小写：`"sub"` 和 `"SUB"` | Micro Focus，`check` 和 `lint` | 不对参数作任何提示 | 与运行时调用的程序的参数比较，可能报错 | [改正参数](#arguments-with-case) |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 | 规则文件既没有 `extends`，也没有 `finding-programs` | 全部 | 程序会执行 | 带有嵌套程序的源程序被拒绝 | [补上这条规则](#a-rule-file-without-the-rule) |
 
@@ -286,6 +288,48 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。
 - `cobaltite check --json --for run,compile` 会在运行之前指出这些语句，ID 为 `run.program.letters`。
 - 要接受按原样书写的名字，把 `UCA082` 设为 `unguaranteed`。转换为 Java 时会拒绝这个级别。
+
+<a id="arguments-with-case"></a>
+### check 和 lint 中的参数
+
+**`check` 和 `lint` 按名字的大小写，把 `CALL` 的参数与运行时调用的程序比较。** `LETTERS.cbl` 运行时显示 `none`，所以不对 `A` 作任何提示：
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+改成 `CALL "sub"` 后会调用该程序，命令失败并显示：
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- 有 `"sub"` 和 `"SUB"` 两个程序时，以大小写与 `CALL` 相同的那个为准。
+- 不带引号的程序 `PROGRAM-ID. sub.` 对 `CALL "sub"` 和 `CALL "SUB"` 都算数。
+- 尚未支持：数据项中的名字。`check` 和 `lint` 不知道它的大小写，会接受任何大小写的程序，因此可能提示实际上没有程序接收的参数。GnuCOBOL 和 IBM 的 `PGMNAME(LONGMIXED)` 的名字大小写也是如此。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

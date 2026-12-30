@@ -83,6 +83,23 @@ pub struct Call<P = Rc<Tree>> {
     /// [MF] The arguments, by their places, in which the routine of the library that it names is proved to stay, by the table of
     /// `cobaltite_rules::libraries`. `None` if the table does not have the routine, or if the run refuses the CALL.
     pub(crate) stays_in: Option<Vec<usize>>,
+    /// [MF] The letters which it looks for, by the name in [`Call::to`] or [`Call::candidates`]. A name which is not here is found in any
+    /// letters: that of a CALL of another dialect or of CICS, and one in an item whose letters count.
+    pub letters: Vec<(String, Letters)>,
+}
+
+/// [MF] The name of a separate program or an ENTRY, or the one which a statement looks for, with the letters that count (HRCDRHCDIR1R), by
+/// the two readings of a name without quotation marks (UCA082, [`open_capitals`]). Both are the same where nothing is open.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Letters {
+    pub as_written: String,
+    pub in_capitals: String,
+}
+
+impl Letters {
+    fn new(as_written: String, in_capitals: Option<String>) -> Letters {
+        Letters { in_capitals: in_capitals.unwrap_or_else(|| as_written.clone()), as_written }
+    }
 }
 
 /// A program whose address SET ... TO ENTRY or [MF] ADDRESS OF PROGRAM takes.
@@ -98,6 +115,8 @@ pub struct Addressed<P = Rc<Tree>> {
     pub statement: &'static str,
     /// As [`Call::tells_library`].
     pub tells_library: bool,
+    /// As [`Call::letters`]. A name can be here more than once: any of them is enough.
+    pub letters: Vec<(String, Letters)>,
 }
 
 /// What [`link`] tells of a CALL of a routine which is executed, if no program has the name.
@@ -233,8 +252,8 @@ pub struct Passed {
 
 /// The programs which can be called from any file, without what is in them:
 /// each says itself what others do for it. By whether CICS calls them, and by
-/// name. Names which several have are not in it.
-pub type Settled = HashMap<(bool, String), Unit<()>>;
+/// name in capitals: more than one where several have it, also in other letters.
+pub type Settled = HashMap<(bool, String), Vec<Unit<()>>>;
 
 #[derive(Clone, Debug)]
 pub struct Parameter {
@@ -272,6 +291,8 @@ pub struct Entry {
     /// The containers which it changes, as in [`Taken`], so that what it passes on is
     /// not what it got. `None` if not all are known. Only for CICS.
     pub changes: Option<Vec<(Option<String>, String)>>,
+    /// [MF] The name by which a CALL finds it, if its program is not in another one. `None` for another dialect and for CICS: any letters.
+    pub letters: Option<Letters>,
 }
 
 /// A remark about an item which is only right if the programs which are
@@ -359,6 +380,7 @@ impl Unit {
             asks_size: c.asks_size,
             misused: c.misused.clone(),
             stays_in: c.stays_in.clone(),
+            letters: c.letters.clone(),
         };
         let pending = |r: &Pending| Pending {
             place: place(&r.place),
@@ -383,7 +405,7 @@ impl Unit {
             can_leave: self.can_leave,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
-            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library }).collect(),
+            addressed: self.addressed.iter().map(|a| Addressed { names: a.names.clone(), text: a.text.clone(), place: place(&a.place), statement: a.statement, tells_library: a.tells_library, letters: a.letters.clone() }).collect(),
             pending: self.pending.iter().map(pending).collect(),
         }
     }
@@ -407,6 +429,8 @@ pub(crate) struct Header {
     pub is_unsettled: bool,
     /// The name with its letters as they are written, see [`outside_letters`].
     pub letters: String,
+    /// Its other name, if that is open: see [`open_capitals`].
+    pub in_capitals: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -433,8 +457,10 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let Some(name) = call.child_named("programName") else { continue };
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
         // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
-        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.as_ref().map(|name| name.to_uppercase()));
-        let to: Vec<String> = literal.and_then(|l| name_in(p, &text_of(&l))).or_else(by_prototype).into_iter().collect();
+        let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| Some((x.program.clone()?, x.program_in_capitals.clone())));
+        let written = literal.and_then(|l| letters_in(p, &text_of(&l))).map(|name| (name, None)).or_else(by_prototype);
+        let letters = written.iter().filter_map(|(name, in_capitals)| Some((name.to_uppercase(), wanted(p, name, in_capitals.as_deref())?))).collect();
+        let to: Vec<String> = written.into_iter().map(|(name, _)| name.to_uppercase()).collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
@@ -448,7 +474,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let (keeps_offset, asks_size) = (flags.is_some_and(|b| b != 128), flags == Some(128));
         let is_refused = misused.iter().any(|m| m.certainty == Certainty::Sure);
         let stays_in = to.first().filter(|_| !is_refused).zip(arguments.as_deref()).and_then(|(name, all)| crate::given::stays_in(model, p.library(), &targets, name, all));
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, letters, step });
     }
     out
 }
@@ -625,7 +651,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, step })
+    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, letters: Vec::new(), step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -1228,10 +1254,10 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let name = outside_name(p).map(|n| n.to_uppercase()).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
-        let letters = outside_letters(p);
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone() });
+        let (letters, in_capitals) = (outside_letters(p), open_capitals(p));
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone() });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters, in_capitals });
         }
     }
     for (step, entry) in entries {
@@ -1254,7 +1280,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
             }
         }
         let is_unsettled = has_returning || result.is_some();
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters, in_capitals: None });
     }
     out
 }
@@ -1483,11 +1509,13 @@ pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
         for (place, statement) in places {
             let Some(name) = place.child_named("literal").or_else(|| place.child_named("identifier")) else { continue };
             let text = text_of(&name);
-            let names = match place.child_named("literal") {
-                Some(_) => name_in(p, &text).into_iter().collect(),
+            let written = place.child_named("literal").map(|_| letters_in(p, &text));
+            let names: Vec<String> = match &written {
+                Some(name) => name.iter().map(|name| name.to_uppercase()).collect(),
                 None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
             };
-            out.push(Addressed { names, text, place, statement, tells_library: true });
+            let letters = names.iter().flat_map(|name| pointed(p, written.as_ref().and_then(|w| w.as_deref()), name).into_iter().map(|l| (name.clone(), l))).collect();
+            out.push(Addressed { names, text, place, statement, tells_library: true, letters });
         }
     }
     out
@@ -1928,7 +1956,7 @@ pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<boo
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), letters: stored(p, header) }
 }
 
 impl Effect {
@@ -1975,6 +2003,20 @@ struct Linker<'a, P> {
     does: HashMap<(EntryId, usize), Does>,
 }
 
+/// By what a statement looks for a program.
+#[derive(Clone, Copy)]
+struct Asked<'a> {
+    by_cics: bool,
+    /// See [`Call::letters`].
+    letters: &'a [(String, Letters)],
+}
+
+impl<'a> Asked<'a> {
+    fn by<P>(call: &'a Call<P>) -> Self {
+        Asked { by_cics: call.by_cics, letters: &call.letters }
+    }
+}
+
 /// Checks the calls between the programs of some files, each with its units.
 /// Gives what there is to report for each of the files.
 pub fn link<P: Clone>(files: &[Vec<Unit<P>>]) -> Vec<Vec<Finding<P>>> {
@@ -1986,10 +2028,7 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
     let l = Linker::new(files);
     let can_leave = l.can_leave();
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u, can_leave)).collect()).collect();
-    let one = |(&(by_cics, name), ids): (&(bool, &str), &Vec<EntryId>)| {
-        if let [id] = ids[..] { Some(((by_cics, name.to_string()), l.settled(id))) } else { None }
-    };
-    let settled = l.public.iter().filter_map(one).collect();
+    let settled = l.public.iter().map(|(&(by_cics, name), ids)| ((by_cics, name.to_string()), ids.iter().map(|&id| l.settled(id)).collect())).collect();
     (findings, settled)
 }
 
@@ -2016,7 +2055,7 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
     let headers: Vec<Vec<Header>> = model.programs.iter().map(headers).collect();
     let of = |u: usize, c: &Call| {
         let names = if c.to.is_empty() { &c.candidates } else { &c.to };
-        let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, false, n)).collect();
+        let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, Asked::by(c), n)).collect();
         let to = found.iter().flatten().filter_map(|&(_, i, e)| Some((i, headers[i].get(e)?.step))).collect();
         let fails = match &model.programs[u].flow.steps[c.step].kind {
             StepKind::Statement(s) => ["onOverflow", "onException", "threadPhrase"].iter().any(|n| first_below(s, n).is_some()),
@@ -2097,6 +2136,40 @@ pub fn wanted_letters(p: &Program, call: &Call, name: &str) -> Option<String> {
     written.map(|w| of(&w)).or_else(|| Some(of(name)).filter(|w| *w == of(&name.to_lowercase())))
 }
 
+/// [MF] The rule for the letters of the names of a program, which is that of the run (`run.program-names`). `None` for another dialect, whose
+/// names are taken in any letters.
+fn rule_of_names(p: &Program) -> Option<cobaltite_rules::ProgramNames> {
+    p.settings.rules.run.program_names.filter(|_| p.gives_storage_around_items())
+}
+
+/// [`Entry::letters`].
+fn stored(p: &Program, header: &Header) -> Option<Letters> {
+    let names = rule_of_names(p).filter(|_| p.parent.is_none() && !header.by_cics)?;
+    Some(Letters::new(names.defined(&header.letters, true), header.in_capitals.clone()))
+}
+
+/// The letters which a CALL in a program looks for by a name, written so. `in_capitals`: the other name of a program prototype.
+fn wanted(p: &Program, written: &str, in_capitals: Option<&str>) -> Option<Letters> {
+    let names = rule_of_names(p)?;
+    Some(Letters::new(names.referenced(written, true, true), in_capitals.map(str::to_string)))
+}
+
+/// [`Call::letters`] of names in an item, which are in capitals here: only where the letters do not count.
+pub(crate) fn letters_of_items(p: &Program, names: &[String]) -> Vec<(String, Letters)> {
+    names.iter().filter_map(|name| Some((name.clone(), wanted(p, name, None).filter(|w| wanted(p, &name.to_lowercase(), None).as_ref() == Some(w))?))).collect()
+}
+
+/// The same for the name of a SET ... TO ENTRY or an ADDRESS OF PROGRAM ([`cobaltite_rules::ProgramNames::pointed`]), `written` if it is a
+/// literal, else `name` in capitals.
+fn pointed(p: &Program, written: Option<&str>, name: &str) -> Vec<Letters> {
+    let Some(names) = rule_of_names(p) else { return Vec::new() };
+    let of = |name: &str| names.pointed(name, true, true);
+    let is_known = written.is_some() || of(name) == of(&name.to_lowercase());
+    // The stored names which are put in capitals before they are compared are those in small letters.
+    let one = |x: cobaltite_rules::Pointed| Letters::new(if x.folds_program { x.name.to_ascii_lowercase() } else { x.name }, None);
+    of(written.unwrap_or(name)).into_iter().filter(|_| is_known).map(one).collect()
+}
+
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
 /// characters of the literal of AS or BY, or its own name in capitals (HRLHLHPDF409, HRLHLHCLANU005). Where capitals and small letters are
 /// the same (`run.external-record-names`), all of it is in capitals. A literal whose characters are not known here has its text.
@@ -2122,7 +2195,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let own: Vec<Unit<()>> = summarize(model).iter().map(|u| u.at(&|_| ())).collect();
     let names: HashSet<(bool, String)> =
         own.iter().flat_map(|u| &u.calls).flat_map(|c| c.to.iter().map(|n| (c.by_cics, n.clone()))).collect();
-    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).map(|u| vec![u.clone()]).collect();
+    let others: Vec<Vec<Unit<()>>> = names.iter().filter_map(|n| others.get(n)).flatten().map(|u| vec![u.clone()]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
@@ -2219,12 +2292,25 @@ impl<'a, P: Clone> Linker<'a, P> {
         &self.unit(id).entries[id.2]
     }
 
+    /// The separate programs and entry points which a name finds, by one of the readings of [`Letters`]: the one question whether letters
+    /// count. `name` is in capitals.
+    fn named(&self, asked: Asked, name: &str, reading: fn(&Letters) -> &String) -> Vec<EntryId> {
+        let wanted: Vec<&String> = asked.letters.iter().filter(|(n, _)| n == name).map(|(_, l)| reading(l)).collect();
+        let is_it = |id: &EntryId| wanted.is_empty() || self.entry(*id).letters.as_ref().is_none_or(|l| wanted.contains(&reading(l)));
+        self.public.get(&(asked.by_cics, name)).into_iter().flatten().copied().filter(is_it).collect()
+    }
+
+    /// Whether a separate program or entry point has the name by any reading.
+    fn is_public(&self, asked: Asked, name: &str) -> bool {
+        !self.named(asked, name, |l| &l.as_written).is_empty() || !self.named(asked, name, |l| &l.in_capitals).is_empty()
+    }
+
     /// The program with a name, as seen from another one. `None` if there is
-    /// none, or if it is not known which of several it is.
-    fn find(&self, f: usize, from: usize, by_cics: bool, name: &str) -> Option<EntryId> {
+    /// none, or if it is not known which of several it is. A contained one is found in any letters (HRLHLHPDFX02).
+    fn find(&self, f: usize, from: usize, asked: Asked, name: &str) -> Option<EntryId> {
         let units = &self.files[f];
         // CICS does not know the programs which are in others.
-        let mut scope = Some(from).filter(|_| !by_cics);
+        let mut scope = Some(from).filter(|_| !asked.by_cics);
         while let Some(s) = scope {
             // As `is_in_scope` of `cobaltite_runtime::programs` (HRLHLHCLANU008).
             let is_inside = |i: usize| std::iter::successors(Some(from), |&j| units[j].parent).any(|j| j == i);
@@ -2238,18 +2324,35 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
             scope = units[s].parent;
         }
-        match self.public.get(&(by_cics, name))?.as_slice() {
+        let one = |found: &[EntryId]| match found {
             [one] => Some(*one),
             several => {
                 let mut here = several.iter().filter(|id| id.0 == f);
                 here.next().copied().filter(|_| here.next().is_none())
             }
+        };
+        // As `Look::one` of `cobaltite_runtime::letters`: what both readings find, or the only one which finds something.
+        let (written, capitals) = (self.named(asked, name, |l| &l.as_written), self.named(asked, name, |l| &l.in_capitals));
+        match (written.is_empty(), capitals.is_empty()) {
+            (_, true) => one(&written),
+            (true, _) => one(&capitals),
+            _ => one(&written).filter(|id| one(&capitals) == Some(*id)),
+        }
+    }
+
+    /// The name of a program in what is told of it: with its letters where others have the same one in other letters.
+    fn shown(&self, id: EntryId) -> &'a str {
+        let entry = self.entry(id);
+        let others = self.public.get(&(entry.by_cics, entry.name.as_str())).into_iter().flatten();
+        match &entry.letters {
+            Some(own) if others.filter_map(|&o| self.entry(o).letters.as_ref()).any(|l| l != own) => &own.as_written,
+            _ => &entry.name,
         }
     }
 
     /// The entries a call can go to, if all are known.
     fn targets(&self, f: usize, u: usize, call: &Call<P>) -> Option<Vec<EntryId>> {
-        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, call.by_cics, n)).collect();
+        let found: Option<Vec<EntryId>> = call.to.iter().map(|n| self.find(f, u, Asked::by(call), n)).collect();
         found.filter(|t| !t.is_empty())
     }
 
@@ -2295,7 +2398,7 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// any other one, and for one which is refused.
     fn of_routine(&self, f: usize, u: usize, call: &Call<P>, a: usize) -> Option<Does> {
         let [name] = &call.to[..] else { return None };
-        let is_given = self.find(f, u, call.by_cics, name).is_some() || self.public.contains_key(&(call.by_cics, name.as_str()));
+        let is_given = self.find(f, u, Asked::by(call), name).is_some() || self.is_public(Asked::by(call), name);
         let is_refused = call.returning_is_first != Some(false) || call.misused.iter().any(|m| m.certainty == Certainty::Sure);
         if call.by_cics || is_given || is_refused {
             return None;
@@ -2363,16 +2466,16 @@ impl<'a, P: Clone> Linker<'a, P> {
     }
 
     /// Whether a program with a name is in the files, also if it is not known which of several it is, and a CALL gets to it.
-    fn is_there(&self, f: usize, u: usize, by_cics: bool, name: &str) -> bool {
-        let is_routine = !by_cics && libraries::is_before_programs(self.files[f][u].library, name);
-        !is_routine && (self.find(f, u, by_cics, name).is_some() || self.public.contains_key(&(by_cics, name)))
+    fn is_there(&self, f: usize, u: usize, asked: Asked, name: &str) -> bool {
+        let is_routine = !asked.by_cics && libraries::is_before_programs(self.files[f][u].library, name);
+        !is_routine && (self.find(f, u, asked, name).is_some() || self.is_public(asked, name))
     }
 
     /// [MF] Whether something in the files can leave an item of LINKAGE, or gives storage to what is not in them and can do so
     /// (HRLHLHEXAM04). It is not looked for which of them a program reaches.
     fn can_leave(&self) -> bool {
         let goes_out = |f: usize, u: usize, c: &Call<P>| {
-            let is_out = c.to.is_empty() || c.to.iter().any(|name| !self.is_there(f, u, c.by_cics, name));
+            let is_out = c.to.is_empty() || c.to.iter().any(|name| !self.is_there(f, u, Asked::by(c), name));
             !c.is_transaction && is_out && !given::is_kept(c)
         };
         let of = |f: usize, u: usize, unit: &Unit<P>| unit.can_leave || unit.gives_storage_around_items && unit.calls.iter().any(|c| goes_out(f, u, c));
@@ -2382,11 +2485,11 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// `can_leave`: see [`Linker::can_leave`].
     fn findings(&self, f: usize, u: usize, can_leave: bool) -> Vec<Finding<P>> {
         let unit = &self.files[f][u];
-        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, &a.names, &a.text, a.statement, &a.place)).collect();
+        let mut out: Vec<Finding<P>> = unit.addressed.iter().filter(|a| a.tells_library).flat_map(|a| self.lacking(f, u, (&a.names, &a.letters), &a.text, a.statement, &a.place)).collect();
         for call in &unit.calls {
             out.extend(self.of_library(f, u, call));
             for name in &call.to {
-                match self.find(f, u, call.by_cics, name) {
+                match self.find(f, u, Asked::by(call), name) {
                     Some(t) if call.by_cics => {
                         self.compare_commarea(call, t, &mut out);
                         for parcel in &call.parcels {
@@ -2413,7 +2516,10 @@ impl<'a, P: Clone> Linker<'a, P> {
                 unused.insert(r.item);
             }
             // A routine which stays in its argument reaches nothing beside it, but a program of the files with its name can.
-            let reaches = |w: &&Way| w.kept_by.as_ref().is_none_or(|name| self.is_there(f, u, false, name));
+            // The CALL can be in another program of the file, if the item is GLOBAL.
+            let calls = || self.files[f].iter().flat_map(|unit| &unit.calls).filter(|c| !c.by_cics);
+            let is_reached = |name: &String| calls().any(|c| c.to.contains(name) && self.is_there(f, u, Asked::by(c), name));
+            let reaches = |w: &&Way| w.kept_by.as_ref().is_none_or(is_reached);
             let unless = if can_leave { given::unless(r.unless.iter().filter(reaches)) } else { String::new() };
             out.push(Finding { id: r.rule, place: r.place.clone(), certainty: Certainty::Remark, text: format!("{}{unless}", r.text) });
         }
@@ -2422,13 +2528,13 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// The routines of the library among `names`, written as `text` in a CALL or SET ... TO ENTRY, which Cobaltite does not
     /// have, as far as no program of the files has the name.
-    fn lacking(&self, f: usize, u: usize, names: &[String], text: &str, statement: &str, place: &P) -> Vec<Finding<P>> {
+    fn lacking(&self, f: usize, u: usize, (names, letters): (&[String], &[(String, Letters)]), text: &str, statement: &str, place: &P) -> Vec<Finding<P>> {
         let library = self.files[f][u].library;
         // The case of a literal is as it is written; that of a name in an item is not known here.
         let written = written_name(text);
         let told = names.iter().filter_map(|name| {
             let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
-            let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
+            let is_given = self.find(f, u, Asked { by_cics: false, letters }, &name.to_uppercase()).is_some();
             if is_given && !libraries::is_before_programs(library, name) {
                 return None;
             }
@@ -2446,8 +2552,8 @@ impl<'a, P: Clone> Linker<'a, P> {
         }
         let names = if call.to.is_empty() { &call.candidates } else { &call.to };
         let is_refused_there = !call.to.is_empty() && call.to.iter().any(|name| libraries::has_functions(name));
-        let told = if call.tells_library && !is_refused_there { self.lacking(f, u, names, &call.text, "CALL", &call.place) } else { Vec::new() };
-        let is_given = call.to.iter().any(|name| self.find(f, u, false, name).is_some());
+        let told = if call.tells_library && !is_refused_there { self.lacking(f, u, (names, &call.letters), &call.text, "CALL", &call.place) } else { Vec::new() };
+        let is_given = call.to.iter().any(|name| self.find(f, u, Asked::by(call), name).is_some());
         let misused = call.misused.iter().filter(|_| !is_given);
         told.into_iter().chain(misused.map(|m| Finding { id: m.id, place: call.place.clone(), certainty: m.certainty, text: m.text.clone() })).collect()
     }
@@ -2459,7 +2565,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             return;
         }
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
-        let name = &entry.name;
+        let name = self.shown(to);
         let mut report = |place: &P, id, certainty, text| out.push(Finding { id, place: place.clone(), certainty, text });
         if arguments.len() > parameters.len() {
             let text = format!("{name} has only {}, but gets {}", many(parameters.len() as u64, "parameter"), many(arguments.len() as u64, "argument"));
@@ -2555,7 +2661,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 continue; // It may be something else from here on.
             }
             for call in unit.calls.iter().filter(|c| c.channel.as_ref() == Some(channel) || c.passes_current) {
-                for next in call.to.iter().filter_map(|n| self.find(id.0, id.1, call.by_cics, n)) {
+                for next in call.to.iter().filter_map(|n| self.find(id.0, id.1, Asked::by(call), n)) {
                     if seen.insert(next) {
                         self.compare_parcel(parcel, next, Some(id), out);
                         open.push(next);

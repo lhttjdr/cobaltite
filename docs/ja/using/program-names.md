@@ -29,6 +29,8 @@
 | `CASE` があり、呼び出しプロトタイプが `"f"` で、文が `CALL "F"` である | Micro Focus | プロトタイプが効いた | 効かない | 大文字と小文字をそろえる |
 | ファイルごとに `CASE` と `NOCASE` が違い、`ENTRY` を `CALL` する | Micro Focus | `ENTRY` のあるファイルの規則で探した | `CALL` のあるファイルの規則で探す | 両方のファイルに同じ指令を指定する |
 | `CASE` のない `FOLD-CALL-NAME"LOWER"` で、`SET … TO ENTRY` の名前に大文字がある | Micro Focus | プログラムが見つかった | その文で `UCA082` として拒否する。この指令はその名前に影響しない（HRCDRHCDIR3F） | 名前を小文字で書く |
+| `CASE` があり、`PROGRAM-ID. "sub".` を引用符で囲み、文が `CALL "SUB"` である | Micro Focus、`check` と `lint` | 引数を `sub` の引数と比べ、コマンドが失敗することがあった | 実行時にどのプログラムも呼び出さないので、引数については何も知らせない | [何もしない](#arguments-with-case) |
+| `CASE` があり、大文字と小文字だけが違う二つのプログラム `"sub"` と `"SUB"` がある | Micro Focus、`check` と `lint` | 引数については何も知らせなかった | 実行時に呼び出すプログラムの引数と比べ、エラーになることがある | [引数を直す](#arguments-with-case) |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
@@ -286,6 +288,48 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - `ON EXCEPTION` のない `CALL` は、プログラムが見つかれば実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使うので、大文字と小文字の違う `CALL` ではプログラムが見つかりません。
 - `cobaltite check --json --for run,compile` は、これらの文を実行前に ID `run.program.letters` で知らせます。
 - 書いたとおりの名前を受け入れるには、`UCA082` を `unguaranteed` にします。Java への変換はこの水準を拒否します。
+
+<a id="arguments-with-case"></a>
+### check と lint での引数
+
+**`check` と `lint` は、名前の大文字と小文字に従って、`CALL` の引数を実行時に呼び出すプログラムと比べます。** `LETTERS.cbl` は実行すると `none` を表示するので、`A` については何も知らせません。
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+`CALL "sub"` にするとプログラムが呼び出され、コマンドは次のメッセージで失敗します。
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- `"sub"` と `"SUB"` の二つがあるときは、大文字と小文字が `CALL` と同じプログラムと比べます。
+- 引用符のない `PROGRAM-ID. sub.` は、`CALL "sub"` にも `CALL "SUB"` にも当てはまります。
+- 未対応：項目に入っている名前。`check` と `lint` はその大文字と小文字を知らないので、どの書き方のプログラムとも比べます。そのため、どのプログラムも受け取らない引数について知らせることがあります。GnuCOBOL と IBM の `PGMNAME(LONGMIXED)` の名前の大文字と小文字も同じです。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

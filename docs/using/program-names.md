@@ -29,6 +29,8 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `CASE`, and a call prototype `"f"` with `CALL "F"` | Micro Focus | the prototype counted | it does not count | Write the same letters |
 | `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
 | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
+| `CASE`, `PROGRAM-ID. "sub".` in quotation marks, and `CALL "SUB"` | Micro Focus, `check` and `lint` | the arguments were compared with those of `sub`, which could make the command fail | nothing is told of the arguments, as the run calls no program | [Nothing](#arguments-with-case) |
+| `CASE`, and two programs whose names differ only in their letters, `"sub"` and `"SUB"` | Micro Focus, `check` and `lint` | nothing was told of the arguments | they are compared with those of the program which the run calls, which can be an error | [Correct the arguments](#arguments-with-case) |
 | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 | A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
 
@@ -286,6 +288,48 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
 - To accept the name as it is written, set `UCA082` to `unguaranteed`. The translation to Java refuses that level.
+
+<a id="arguments-with-case"></a>
+### Arguments in check and lint
+
+**`check` and `lint` compare the arguments of a `CALL` with the program that the run calls, by the letters of its name.** `LETTERS.cbl` shows `none` when it runs, so nothing is told of `A`:
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+With `CALL "sub"` the program is called, and the command fails with:
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- Of two programs `"sub"` and `"SUB"` the one with the letters of the `CALL` counts.
+- A program without quotation marks, `PROGRAM-ID. sub.`, counts for `CALL "sub"` and `CALL "SUB"`.
+- Not yet: a name in an item. `check` and `lint` do not know its letters and take a program in any letters, so they can tell of arguments which no program gets. The same holds for the letters of names in GnuCOBOL and with `PGMNAME(LONGMIXED)` of IBM.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

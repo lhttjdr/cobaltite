@@ -1,13 +1,13 @@
 # Micro Focus: the letters of a program name
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359 and CALLS-1410 to CALLS-1430. Their programs are in `design/probes/names-of-programs`, each named in brackets in its row. How a CALL works otherwise: [calls.md](calls.md).
 
 ## Purpose and limits
 
 Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a program whose name has other letters (`sub`, `SUB`), and whether a `CALL` has a prototype of such a name, for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
 
 - `ADDRESS OF PROGRAM` asks for the letters of its name here; the rest of it and its rows are in [mf-program-address.md](mf-program-address.md).
-- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and names in the graph and lint, which are joined in any letters ([below](#check-lint-and-graph)).
+- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of a name in an item in check, lint and graph ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
 
@@ -173,7 +173,7 @@ If nothing answers, the arguments are not used and the mark says nothing.
 - `pp` without `AS` calls `pp` by one reading and `PP` by the other. A `PROGRAM-ID. pp.` is found by both, so the halves agree and nothing is settled (CALLS-1349). A `PROGRAM-ID. "pp".` is found by one (CALLS-1350).
 - `REPOSITORY … PROGRAM pp AS "sub"` is compared with the name of the prototype with its letters.
 
-The graph and `check` take `Prototyped::program` in capitals, as they take all names (`semantics/src/calls.rs`).
+`check` and lint take both names of `Prototyped::program` too ([below](#check-lint-and-graph)); the graph takes it in capitals.
 
 ### 4. Order at a statement
 
@@ -237,7 +237,16 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
   - for `Doubt::NameOfSet`.
 - A `CALL` without a phrase which only one half finds has no warning.
 - It is a warning, as a `CALL` before can settle the reading (CALLS-1284). It is silent where the policy of the file accepts the point. A name in an item has no warning.
-- `check` compares a `CALL` with its prototype by step 3, as the run does. `check` for sizes and numbers of arguments of a program, lint and graph take the names in capitals, with `CASE` too. They then join `CALL "SUB"` with `PROGRAM-ID. "sub"` (CALLS-1334), and the check of sizes stays right for an open program (CALLS-1333).
+- `check` compares a `CALL` with its prototype by step 3, as the run does. The graph still takes the names in capitals, with `CASE` too, so it joins `CALL "SUB"` with `PROGRAM-ID. "sub"` (CALLS-1334).
+
+**check, lint and the data flow inside a file join a `CALL` with what the run calls** (`Linker::named` and `find` of `crates/cobaltite-semantics/src/calls.rs`): arguments, what is done with them, and routines of the library which a program of the name answers.
+
+- `Letters` has a name by the two readings of UCA082, twice the same where nothing is open. `Entry::letters` is the stored name of a program or an `ENTRY` (`ProgramNames::defined`), `Call::letters` what the `CALL` looks for (`referenced`), and `Addressed::letters` what a `SET … TO ENTRY` does (`pointed`). Each is made by the rules of its own file, so files with different directives are compared as in the run (CALLS-1415, 1416).
+- A name finds the entries which have it by a reading. If both readings find one, and the same, or only one of them finds something, that is the program, as `Look::one` of the run; else it is not known which one it is, as for `sub` beside `"SUB"` and `CALL "SUB"` (CALLS-1413). An open program counts by either name (CALLS-1333, 1412).
+- No letters, `None`, means any letters: programs of other dialects, CICS `LINK` and `XCTL`, and a name in an item whose letters count, as the values of items are kept in capitals (CALLS-1422, not yet). Contained programs are looked for first, in any letters (CALLS-1420).
+- What finds no program is a `CALL` of a program which is not known: nothing is said of its arguments (CALLS-1410, 1427).
+- The text names a program in capitals, and with its letters where another one has the name in other letters (CALLS-1411).
+- What is kept of other files for the editor (`Settled`) has all programs of a name in capitals, and `passed` chooses among them in the same way (CALLS-1430).
 
 ## Refusals
 
@@ -352,4 +361,5 @@ Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is 
 - All tests which the unit test runner executes in one process are one run, so a `CALL` in one test settles the reading for the next.
 - `check` does not see a name in an item, and cannot tell which statement comes first.
 - A `CALL` whose prototype counts by one reading only is refused as not yet if the run has settled the other one (CALLS-1345).
-- Not yet: lint and graph join names in any letters with `CASE` too. Where letters count, the graph only keeps an ENTRY of the name beside the program, `ambiguous` ([graph-and-dataflow.md](graph-and-dataflow.md), GRF-111).
+- Not yet: the letters of a name in an item. check and lint join it with a program in any letters (CALLS-1422).
+- Not yet: the graph joins names in any letters with `CASE` too. Where letters count, the graph only keeps an ENTRY of the name beside the program, `ambiguous` ([graph-and-dataflow.md](graph-and-dataflow.md), GRF-111).
