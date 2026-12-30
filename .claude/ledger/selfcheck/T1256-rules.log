@@ -1,0 +1,56 @@
+row	rule of the page	member of its family in the row	evidence	like the rule
+UBY-020	The number gives the bytes and nothing else	The pair test: each program of tests/usage-bytes with COMP (4), COMPUTATIONAL (4), COMP-4 (4), COMPUTATIONAL-4	T1256-logs/family.log "number = bytes"; places.log; key.log; today.log r26, r36	yes
+UBY-021	Step 4: texts in a group; X(4) at the item	A group with COMP (4), with BINARY (4) and with COMP-4 (4): a number, PIC X(3), A(3), ZZ9 and XX/XX in it, eac	T1256-logs/family.log "texts in a group", "X(4) at the item"	yes; with the number refused today, without it the result of the row
+UBY-022	Step 4: texts in a group; X(4) at the item	A group with COMP-5 (4): a number, A(3), ZZ9 and XX/XX in it	T1256-logs/family.log "texts in a group", "X(4) at the item"	yes; with the number refused today, without it the result of the row
+UBY-023	Step 4: texts in a group; X(4) at the item	PIC X(2) in a group with COMP-5 (4), used; PIC X(4) COMP-5 (4), used	T1256-logs/family.log "texts in a group", "X(4) at the item"	yes; with the number refused today, without it the result of the row
+UBY-024	Step 4: texts in a group; X(4) at the item	PIC X(4) COMP (4), used and not used	T1256-logs/family.log "texts in a group", "X(4) at the item"	yes; with the number refused today, without it the result of the row
+UBY-025	Step 4: texts in a group; X(4) at the item	S9(9) COMP-X in a group with COMP-5 (8)	T1256-logs/family.log "texts in a group", "X(4) at the item"	yes; with the number refused today, without it the result of the row
+UBY-026	The number gives the bytes and nothing else	01 G COMP (4). 05 H COMP (2). 10 N PIC S9(4). 05 M PIC S9(4) COMP.	T1256-logs/family.log "number = bytes"; places.log; key.log; today.log r26, r36	yes
+UBY-027	One description: word, and bytes of the layout	A program prototype with the parameter COMP (4); the item is COMP(4), BINARY (4), COMPUTATIONAL (4), COMP of 9	~/.cobaltite/scratch-moved/T1256/hand.json; today.log r96	yes
+UBY-028	One description: word, and bytes of the layout	The same prototype and an item of COMP (8), BY REFERENCE	~/.cobaltite/scratch-moved/T1256/hand.json; today.log r96	yes
+UBY-029	Who asks: prototypes, header, function, GEN-SQLCA	Call prototype, BY VALUE S9(4) COMP-5 (2) for the parameter S9(9) COMP-5, and the other way round; after RETUR	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-030	Who asks: prototypes, header, function, GEN-SQLCA	CALL ... AS the header, BY CONTENT S9(4) DISPLAY for the parameter S9(9) COMP (4), and COMP-5 (4)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-031	Who asks: prototypes, header, function, GEN-SQLCA	A user function with a parameter and a result of COMP (4)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-032	Who asks: prototypes, header, function, GEN-SQLCA	GEN-SQLCA with an own SQLCODE of S9(9) COMP-5 (4), BINARY (4); of COMP-5 (8)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-033	Step 2: constants, 1 to 16	COMP (S), COMP-4 (S), BINARY (S), COMP-5 (S), and a group with each, S a level 78 with 4 before the entry; a c	T1256-logs/family.log "1 to 16, constant"	yes; the message and the constant are new
+UBY-034	Step 2: constants, 1 to 16	COMP (S), S not defined; S a level 78 with "A"	T1256-logs/family.log "1 to 16, constant"	yes; the message and the constant are new
+UBY-035	Step 2: constants, 1 to 16	0, 17 and -1 behind each of COMP, COMP-4, BINARY, COMP-5; BINARY (17) with RM/COBOL	T1256-logs/family.log "1 to 16, constant"	yes; the message and the constant are new
+UBY-036	The number gives the bytes and nothing else	S9(9) COMP (16) and COMP-5 (16): MOVE, ADD, DISPLAY	T1256-logs/family.log "number = bytes"; places.log; key.log; today.log r26, r36	yes
+UBY-050	Who asks: check, lint, initialize, can_hold	check: MOVE 'ab' and 99999999999 to N, IF N = 'abc', IF N = 99999999999, N S9(9) COMP (4), COMP-5 (4)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-051	Who asks: check, lint, initialize, can_hold	check: an item of COMP (4) which gets a value that nobody uses, and one used without a value, also in STRING, 	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-052	Who asks: check, lint, initialize, can_hold	check: CALL of a program whose parameter has decimals, COMP-3 or S9(4), with N COMP (4), and the other way rou	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-053	Who asks: check, lint, initialize, can_hold	CBL_ALLOC_MEM with a mem-size of S9(7)V99 COMP (4)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-054	Who asks: check, lint, initialize, can_hold	INITIALIZE G REPLACING NUMERIC DATA BY 7, N in G with COMP (4)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-055	Who asks: check, lint, initialize, can_hold	check: 9(5) moved to S9(9) COMP (2)	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-070	Decision COBSQL, USQ144	PREPROCESS(cobsql) with S9(9) COMP (4), BINARY (4), COMP-4 (4), at the item, in a group, in a copybook, at the	T1256-logs/today.log zcq*; areas.log "own item"	yes; the levels are new
+UBY-081	Decision COBSQL, USQ144	The same with USQ144=unguaranteed	T1256-logs/today.log zcq*; areas.log "own item"	yes; the levels are new
+UBY-082	Decision COBSQL, USQ144	PREPROCESS(cobsql) with S9(9) COMP and COMP (4) in one program, at both levels	T1256-logs/today.log zcq*; areas.log "own item"	yes; the levels are new
+UBY-083	Decision COBSQL, USQ144	check of UBY-070, UBY-081, UBY-072 and UBY-084	T1256-logs/today.log zcq*; areas.log "own item"	yes; the levels are new
+UBY-071	Decision COBSQL, USQ144	PREPROCESS(cobsql) with S9(9) COMP-5 (4), the remedy of UBY-070; the fields of a SQLCA with COMP-5	T1256-logs/today.log zcq*; areas.log "own item"	yes; the levels are new
+UBY-072	Decision SQLADR, USQ145	CALL "SQLADR" with a buffer which begins with S9(4) COMP (2), BINARY (2), COMP-4 (2), at the default	T1256-logs/family.log "SQLADR buffer"; today.log	yes; the levels are new
+UBY-084	Decision SQLADR, USQ145	The same with USQ145=unguaranteed	T1256-logs/family.log "SQLADR buffer"; today.log	yes; the levels are new
+UBY-085	Decision SQLADR, USQ145	CALL "SQLADR" with S9(4) COMP in front, with USQ145=unguaranteed	T1256-logs/family.log "SQLADR buffer"; today.log	yes; the levels are new
+UBY-073	Decision SQLADR, USQ145	CALL "SQLADR" with COMP-5 (2), the remedy of UBY-072	T1256-logs/family.log "SQLADR buffer"; today.log	yes; the levels are new
+UBY-074	Refusals: UDT079	COMP"DISPLAY", COMP"UNPACKED", COMP"PACKED" and MS, each with S9(4) COMP (2) and COMPUTATIONAL (2), at the ite	T1256-logs/family.log "directive"	yes; the refusal is new
+UBY-075	Refusals: UDT079	The same four with BINARY (2), COMP-4 (2), COMP-5 (2), at the item and at a group, and COMP without a number	T1256-logs/family.log "directive"	yes; the refusal is new
+UBY-076	Refusals: UDT079	DIALECT"RM" at 4.0 and later: COMP (2) and BINARY (2) in check and layout	T1256-logs/family.log "directive"	yes; the refusal is new
+UBY-077	pro_cobol asks usage_bytes first	Pro*COBOL with COMP5=YES: an item of COMP (2), COMP-4 (2), BINARY (2); of COMP-5 (2)	T1256-logs/family.log "COMP5=YES"	yes
+UBY-078	graph: usage and ids	The graph: usage of COMP (4), BINARY (4), COMP-5 (4)	crates/cobaltite-graph/src/data.rs:202, ids.rs:293, by reading	yes
+UBY-079	graph: usage and ids	The graph: a class with two methods M whose parameters are S9(9) COMP (4) and S9(9) COMP (8); a method with S9	crates/cobaltite-graph/src/data.rs:202, ids.rs:293, by reading	yes
+UBY-080	Boundary as without the number	SYNCHRONIZED with COMP (3), COMP-5 (2), without a directive, with IBMCOMP; COMP (9) with IBMCOMP	~/.cobaltite/scratch-moved/T1256/hand.json; UBY-058 by reading layout.rs:878	yes
+UBY-056	Who asks: is_alike chooses the advice	VALUE 5 at B alone, which redefines A of the same bytes and picture: A and B each of COMP, COMP-4, BINARY, wit	crates/cobaltite-semantics/src/forbidden.rs:341, by reading	yes
+UBY-086	Decision COBSQL: SQLCA, ORACA, SQLDA as COMP	PREPROCESS(cobsql): the fields of a SQLCA and of an ORACA with COMP (4), COMP-4 (4), BINARY (4), read by value	T1256-logs/areas.log	yes
+UBY-087	Decision COBSQL: SQLCA, ORACA, SQLDA as COMP	The same: MOVE SQLCA TO X, DISPLAY SQLERRM, DISPLAY ORACA	T1256-logs/areas.log	yes
+UBY-088	Decision COBSQL: SQLCA, ORACA, SQLDA as COMP	The same: a SQLDA with COMP (4), named and not named	T1256-logs/areas.log	yes
+UBY-057	Who asks: check, lint, initialize, can_hold	check: STRING INTO a text with POINTER P 9(2) COMP (2) and COMP-5 (2), the text has 200 characters	~/.cobaltite/scratch-moved/T1256/hand.json	yes
+UBY-058	Boundary as without the number	SYNCHRONIZED and MFSYNC"8" with COMP (8), COMP-5 (3)	~/.cobaltite/scratch-moved/T1256/hand.json; UBY-058 by reading layout.rs:878	yes
+UBY-059	The number gives the bytes and nothing else	The item of UBY-020 in a record of a file, as RECORD KEY, as RELATIVE KEY, as key of an SD and of a table with	T1256-logs/family.log "number = bytes"; places.log; key.log; today.log r26, r36	yes
+UBY-060	The number gives the bytes and nothing else	The item of UBY-020 as the source of a field on the screen, in JSON GENERATE and XML GENERATE, with COUNT IN, 	T1256-logs/family.log "number = bytes"; places.log; key.log; today.log r26, r36	yes
+UBY-090	Controls: what the change could break	S9(9) COMP (2), and S9(9) COMP-5 (2) as a parameter that is used	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes
+UBY-091	Controls: what the change could break	RM/COBOL: an implicit integer (OCCURS DEPENDING ON a name without an entry), and COMP-1 with 9(5)	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes
+UBY-092	Controls: what the change could break	NOTRUNC: MOVE 12345 to S9(4) COMP (2) and COMP-5 (2)	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes
+UBY-093	Controls: what the change could break	TRUNC: the same	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes
+UBY-094	One description: word, and bytes of the layout	IBMCOMP: an item of COMP (3) and a parameter of COMP (4), by a program prototype	~/.cobaltite/scratch-moved/T1256/hand.json; today.log r96	yes
+UBY-095	Controls: what the change could break	MAKESYN "COMP-5" = "COMP" and S9(4) COMP (2), 12345	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes
+UBY-096	One description: word, and bytes of the layout	EXTERNAL items of two programs, one with COMP (4) and one with BINARY(4)	~/.cobaltite/scratch-moved/T1256/hand.json; today.log r96	yes
+UBY-097	Controls: what the change could break	BINARY (4) at Visual COBOL 2.2 and COMP (4) at 3.0	T1256-logs/today.log ov, ovn, ovm, r91; family.log "directive notrunc", "trunc"	yes

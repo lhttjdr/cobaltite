@@ -595,3 +595,6 @@ Every line comes from a review return. Go through the common part and the part o
 - A search for a line of a page ("$SET:"): the same line without the colon, and in the other language; what is "not found" is opened. (T1195, 2026-12-30)
 - A phrase which "does not count" for a rule measured with cobc: measure it for each usage of the receiver (COMP beside COMP-5) and each -std, not for one. (T1270, 2026-12-30)
 - 2026-12-30 T1256, T1270, T1253, claim: a rule for a family (all binary usages, all -std, all statements) is run with each member, not with one: COMP behaved otherwise than COMP-5 in the very case the rule named.
+- 2026-12-30 T1250, reader: a new field of `Options` or `Source`: every place which builds it with `..Default::default()` drops it without a warning of the compiler; search for the neighbouring field, and test through the command.
+- 2026-12-30 T1250, valid: REDEFINES at level 01 is a record of its own: a list made by record misses it.
+- 2026-12-30 T1250, claim: a warning counted by its text: does the text contain a value of the data?

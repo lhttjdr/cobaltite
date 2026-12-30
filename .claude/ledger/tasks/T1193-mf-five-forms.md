@@ -11,7 +11,7 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 40
+progress: 80
 updated: 2026-12-30 20:06
 ---
 
@@ -28,6 +28,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 19:51 parser-engineer: product code of slices 1 to 5 is written in the worktree, not committed, never compiled (the local check waited for a place and was cancelled); copy: ~/.cobaltite/scratch-moved/T1193/code-wip.patch. Missing: the words for 01 CONSTANT in resolve.rs, all tests and case programs, guide, compatibility, overview, T1193-code.tsv, P20 (matrix). Progress 40: product code but for one place, no tests or docs.
 - 2026-12-30 19:51 parser-engineer: PM decided: point 1 (a), points 2 to 8 as in the worktree; the pages are written in t1193-forms by the author of the design. Going on: words for 01 CONSTANT, tests, guide, tables, overview, local check.
 - 2026-12-30 20:06 feasibility-checker: **for the coder: fb16ea9b9 in t1193-forms has the eight points** (pages grammar-files, data-descriptions, opentp1-openesql; rows KGFILE-022, 024, DAT-910, OES-099, 101 to 105). `glued` as in the worktree, not through the name of another rule. Text sent unread: 44 statements run with an answer before and after, none that ran stops (selfcheck/T1193-logs/design-unread.log). No further change asked of the code.
+- 2026-12-30 20:15 parser-engineer: tests for every row, guide, compatibility and tables written; fb16ea9b9 taken, 6fa19ec44 cherry-picked (280117400). Own row OES-106 (CALL P :N FOO is refused, as with parentheses). gate proof whole, precheck text clean. Waiting for a place of local-run.sh check since 19:52.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -42,20 +43,31 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 
 **Decided by the PM, 2026-12-30 19:51:** 1 (a): the text is sent as today. 2 to 8: as the worktree does; each gets its row. The design pages follow (author of the design), the code goes on meanwhile.
 
-## Pool commands for the run after midnight, once the code is complete and read
-
-Golden full first (KGFILE-023); they are for later, as this tree has no tests yet:
+## Pool commands for the run after midnight (UTC+9), golden full first
 
 ```
 P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-t1193-code
-$P any $W 'COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture'
+# 1. KGFILE-023: golden files, the Koopa and NIST comparison, whole. A tree which differs beyond CALLS-1650 to 1653, PGA-180, 181 goes back to the design (P18).
+$P any $W 'COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture 2>&1; rm -rf ~/t/release'
+# 2. Core, grammars, parser, semantics, interpreter (OES rows: --test sql), description.
 $P any $W 'cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-kg -p cobaltite-grammars -p cobaltite-parser -p cobaltite-semantics -p cobaltite-interp -p cobaltite-description'
-$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases --test call_cases --test graph'
-$P any $W 'COBALTITE_WRITE_OVERVIEW=1 cargo test --locked -p cobaltite-parser --test diagrams syntax_diagram_overview'
-$P any $W tools/dev/precheck.sh
+# 3. The OES rows in Java.
+$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql -- parameters_with_and_without parentheses_of_an_expression a_call_without_parentheses another_word_behind'
+# 4. The rows of the task.
+$P any $W 'COBALTITE_CASES=DAT-542,DAT-637,DAT-638,DAT-910,DAT-911,DAT-912,DAT-913,DAT-914,DAT-915,DAT-916,DAT-918,DAT-919,DAT-920,DAT-921,DAT-922,DAT-923,DAT-924,DAT-925,DAT-926,DAT-927 cargo test --locked -p cobaltite-cli --test data_cases -- --exact data_cases'
+$P any $W 'COBALTITE_CASES=PGA-052,PGA-134,PGA-183,PGA-184,PGA-185,PGA-186,PGA-187,PGA-188,PGA-190,PGA-192,PGA-193,PGA-194,PGA-195,PGA-196 cargo test --locked -p cobaltite-cli --test data_cases -- --exact program_address_cases'
+$P any $W 'COBALTITE_CASES=CALLS-1054,CALLS-1650,CALLS-1651 cargo test --locked -p cobaltite-cli --test call_cases -- --exact call_cases'
+$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- guide_on_data_descriptions rows_and_programs a_literal_which_a_constant constants_of_iso_and_gnucobol'
+$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test program_address --test evaluate_when --test graph --test gui_texts --test guide_program_names'
+# 5. Through ODBC (needs unixODBC, see tools/odbc-test.sh).
+$P any $W 'tools/odbc-test.sh calls_through_odbc_iaq1742951816041; tools/odbc-test.sh refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651'
+# 6. The diagram overview; copy docs/{,zh/,ja/}dialects/syntax-diagrams{.md,/} back if it changed.
+$P any $W 'COBALTITE_WRITE_OVERVIEW=1 cargo test --locked -p cobaltite-parser --test diagrams'
+# 7. With everything committed.
+$P any $W 'tools/dev/precheck.sh fb16ea9b9'
 ```
 
-golden alone does not cover all of KGFILE-023: the case tables (free format) in GC and IBM and the runs in Hitachi, RM and ISO 85 need the comparison of trees of ~/.cobaltite/scratch-moved/T1193/core/all.py with a build of this tree.
+Golden does not cover all of KGFILE-023: the case tables (free format) in GC and IBM, and Hitachi, RM and ISO 85, are compared as XML of a build of fb16ea9b9 and of this tree with ~/.cobaltite/scratch-moved/T1193/core/all.py (corpus.py makes the files). KGFILE-023 stays `no-test` until this has run.
 
 ## Affected
 

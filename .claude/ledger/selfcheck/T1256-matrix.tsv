@@ -345,6 +345,30 @@ any statement	semantics/storage.rs:253	X(4) COMP-5 (4); X(2) in a group with COM
 storage	semantics/build.rs:2338	9(2) BINARY and a group COMP-4 in a group with BINARY (4)	in a group with it	RM; MF with DIALECT"RM"	n/a	n/a	DIFFERS: 4 bytes	by layout	by layout	DIFFERS: length	the configured bytes: the override is for items without a USAGE of their own (RM/COBOL LRM 12, p. 141; HRLHLHDRMF01U909)	UBY-001 to UBY-009 (T1261)
 storage	semantics/build.rs:2338	9(2) COMP-X in a group with COMP (4)	in a group with it	from 4.0	n/a	n/a	1 byte	by layout	by layout	n/a	open: "each binary data item subordinate"; COMP-X can have no size of its own: decision 4	UBY-001 to UBY-009 (T1261)
 releases before the form	grammar; semantics	BINARY (4), COMP-4 (4), COMP-5 (4) at 2.1 and 2.2; COMP (4) at 2.1 to 3.0	elementary	before 2.3 and 4.0	runs	runs	runs	runs	runs	n/a	refused (DAT-345 is `defect`)	UBY-097
+PREPROCESS(cobsql): SQLCA, a field by value	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): SQLCA, the bytes	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): SQLCA, a field by value	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): SQLCA, the bytes	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): SQLCA, a field by value	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): SQLCA, the bytes	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): SQLCA, a field by value	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-071, UBY-087
+PREPROCESS(cobsql): SQLCA, the bytes	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-071, UBY-087
+PREPROCESS(cobsql): ORACA, a field by value	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): ORACA, the bytes	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): ORACA, a field by value	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): ORACA, the bytes	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): ORACA, a field by value	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-086
+PREPROCESS(cobsql): ORACA, the bytes	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-087
+PREPROCESS(cobsql): ORACA, a field by value	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-071, UBY-087
+PREPROCESS(cobsql): ORACA, the bytes	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-071, UBY-087
+PREPROCESS(cobsql): SQLDA, a field by value	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, the bytes	semantics/cobsql.rs:63, 189	COMP (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, a field by value	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, the bytes	semantics/cobsql.rs:63, 189	COMP-4 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, a field by value	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, the bytes	semantics/cobsql.rs:63, 189	BINARY (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	as COMP	UBY-088
+PREPROCESS(cobsql): SQLDA, a field by value	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-088
+PREPROCESS(cobsql): SQLDA, the bytes	semantics/cobsql.rs:63, 189	COMP-5 (n)	a field of the area	from 4.0	as run	as run	see rows	as run	as run	read	runs, the SQLDA refused	UBY-088
 record of a file	by Kind and layout	COMP (n)	at the item; bytes of the number against its digits: as many bytes as the digits need	from 4.0	as without the size	as without the size	read	read	read	read	as an item of these bytes	UBY-059
 record of a file	by Kind and layout	COMP (n)	at the item; bytes of the number against its digits: more	from 4.0	as without the size	as without the size	read	read	read	read	as an item of these bytes	UBY-059, UBY-036
 record of a file	by Kind and layout	COMP (n)	at the item; bytes of the number against its digits: fewer	from 4.0	as without the size	as without the size	read	read	read	read	UDT046 where the number is used	UBY-090

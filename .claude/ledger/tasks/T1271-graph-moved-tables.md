@@ -4,7 +4,7 @@ title: "Data flow: tables which a count moves: before and after each single chan
 short: "数据流图：表里项目位移后读写配对"
 state: open
 priority: high
-branch: t1268-places
+branch: t1187-graph
 batch: 304
 size: M
 estimate_h: 3

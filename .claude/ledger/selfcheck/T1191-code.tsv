@@ -13,3 +13,4 @@ told	P10 P18: new guide page with the limits of IDX-032, 033, 034; compatibility
 control	parent of the program found: IDX-043; around not empty in Asked: IDX-018; file in Node: IDX-044; no answer for a call that reaches none: IDX-035; is_nested in called_from: IDX-025; line end of the first row: IDX-023; old rows: IDX-022. Named by reading, no control build	apps/cobaltite-cli/tests/contained_calls.rs
 question	P11 IDX-025, 026; P12 IDX-027; P13 IDX-024; P15 IDX-014, 016, 017; P17 IDX-035 to 037	design/cases/index.tsv
 question	--index and -o over files of the user: unchanged, WRF-030 to 034 go on	apps/cobaltite-cli/tests/written_files.rs
+control	the whole argument is a name too: IDX-042 (a program "A/B", in a file and in none, beside B in A); /INNER is no separate INNER: IDX-018	apps/cobaltite-cli/tests/contained_calls.rs

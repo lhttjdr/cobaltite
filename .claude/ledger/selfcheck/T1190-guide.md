@@ -30,7 +30,9 @@ ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変�
 A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
-**The SQL reads the item** (`VALUES`, `WHERE`, `USING`, `PREPARE FROM`): move it to an item without the clause first. The statement gets the same characters as before, and an indicator stays as it is.
+Keep the indicators as they are: use yours with the new item, and add none where there was none.
+
+**The SQL reads the item** (`VALUES`, `WHERE`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
 
 ```cobol
        01 A-SQL PIC X(5).
@@ -56,21 +58,24 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
            END-IF.
 ```
 
-- `A` has `   AB` for "AB", and spaces for an empty text and for NULL. Without a row it keeps what it had.
+- `A` has `   AB` for "AB", and spaces for an empty text and for NULL. Without a row and after an error it keeps what it had.
+- Without an indicator leave out `A-IND NOT < 0 AND`. A NULL is SQLCODE -1405 then, as before, and `A` keeps what it had.
+- With an indicator, `A` itself kept its text at a NULL (with `PICX=CHARF`, the default). If your program needs that, write `IF SQLCODE = 0 AND A-IND NOT < 0` in the first line.
+- A `CHAR` column comes with its blanks, so its text stays at the left: select `RTRIM(ENAME)`.
 - Leave none of the tests out: without them the `MOVE` stops the program at a NULL, an empty text or without a row, or moves the text of the row before.
 - `MOVE A-SQL TO A` of a plain `PIC X(5)` is no help: it moves the blanks too, and the text stays at the left.
 
-**A PL/SQL block or `CALL`** needs the length before it starts (11.2, 6-1). Put this in front, and the same `IF` behind it:
+**A PL/SQL block or `CALL` fills the item**, or it is an `IN OUT` parameter: the length has to be there before it starts (11.2, 6-1). Put this in front, and the same `IF` behind it. Do not use it for a block which only reads the item: a `VARCHAR` is compared with a `CHAR` column without padding.
 
 ```cobol
            MOVE A TO A-SQL-ARR.
            MOVE 5 TO A-SQL-LEN.
-           MOVE 0 TO A-IND.
 ```
 
-- **A host table:** give it a table without the clause, and one of indicators, and do the same for each element, after a `SELECT` up to `SQLERRD(3)`.
-- **A group:** describe a second group with such an item in the place of `A`, use it in the SQL, and move item by item.
-- **`CONNECT`:** give the text without the blanks in front, in an item with `VARYING`.
+- **Read in one place and filled in another** of the same statement: use one item for each.
+- **A host table:** give it a table without the clause and do the same for each element of the rows which came: up to `SQLERRD(3)` after a `SELECT`. After a `FETCH` take `SQLERRD(3)` less its value after the last `FETCH` of the same cursor, 0 after its `OPEN`, as it counts all rows of that cursor so far (7-6).
+- **A group:** describe a second group with such an item in the place of `A` and use it in the SQL. Move item by item, before the statement too, so that an item which gets a NULL keeps its value.
+- **`EXEC SQL VAR`, `ARRAYLEN` and a Declare Section** which name `A` have to name the new item.
 
 ### zh
 
@@ -90,7 +95,9 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
 A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
-**SQL 读取该数据项**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`）：先把它移到不带该子句的数据项。语句得到的字符与以前相同，指示变量不变。
+指示变量保持原样：新数据项用程序原有的指示变量；原来没有的，不要添加。
+
+**SQL 读取该数据项**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
 
 ```cobol
        01 A-SQL PIC X(5).
@@ -116,21 +123,24 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
            END-IF.
 ```
 
-- 文本为 "AB" 时，`A` 为 `   AB`；空文本和 NULL 时为空格；没有行时保持原值。
+- 文本为 "AB" 时，`A` 为 `   AB`；空文本和 NULL 时为空格；没有行或出错时保持原值。
+- 没有指示变量时，去掉 `A-IND NOT < 0 AND`。这时 NULL 与以前一样得到 SQLCODE -1405，`A` 保持原值。
+- 有指示变量时，以前 `A` 遇到 NULL 会保留原文本（`PICX=CHARF`，即默认值）。如果程序需要这样，请把第一行写成 `IF SQLCODE = 0 AND A-IND NOT < 0`。
+- `CHAR` 列的值带有后面的空格，所以文本仍然靠左：请查询 `RTRIM(ENAME)`。
 - 这些判断一个也不能省：省掉后，遇到 NULL、空文本或没有行时，`MOVE` 会使程序停止，或者移动上一行的文本。
 - 用普通的 `PIC X(5)` 再 `MOVE A-SQL TO A` 没有用：空格也会一起移动，文本仍然靠左。
 
-**PL/SQL 块或 `CALL`** 在开始之前就需要长度（11.2，6-1）。在它前面加上下面几行，后面用同样的 `IF`：
+**PL/SQL 块或 `CALL` 写入该数据项**，或它是 `IN OUT` 参数时：开始之前就要设好长度（11.2，6-1）。在它前面加上下面几行，后面用同样的 `IF`。只读取该数据项的块不要这样做：`VARCHAR` 与 `CHAR` 列比较时不补空格。
 
 ```cobol
            MOVE A TO A-SQL-ARR.
            MOVE 5 TO A-SQL-LEN.
-           MOVE 0 TO A-IND.
 ```
 
-- **宿主表：** 另设一个不带该子句的表和一个指示变量表，对每个元素做同样的处理；`SELECT` 之后处理到 `SQLERRD(3)` 为止。
-- **组：** 再描述一个组，在 `A` 的位置放这样的数据项，在 SQL 中使用它，然后逐项移动。
-- **`CONNECT`：** 用带 `VARYING` 的数据项给出去掉前面空格的文本。
+- **同一语句在一处读取、在另一处写入：** 各用一个数据项。
+- **宿主表：** 另设一个不带该子句的表，对取到的每一行的元素做同样的处理：`SELECT` 之后处理到 `SQLERRD(3)` 为止。`FETCH` 之后要用 `SQLERRD(3)` 减去同一游标上次 `FETCH` 之后的值（刚 `OPEN` 时为 0），因为它累计该游标到目前为止的所有行（7-6）。
+- **组：** 再描述一个组，在 `A` 的位置放这样的数据项，并在 SQL 中使用它。逐项移动，执行语句之前也要移动，这样得到 NULL 的数据项才能保持原值。
+- **`EXEC SQL VAR`、`ARRAYLEN` 和声明节**中写的 `A`，要改为新数据项。
 
 ### ja
 
@@ -150,7 +160,9 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
 A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
-**SQL が項目を読む場合**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`）：先に、この句のない項目に転記します。文に渡る文字は以前と同じで、標識変数もそのままです。
+標識変数はそのままにします。新しい項目には元の標識変数を使い、なかったところには付け加えないでください。
+
+**SQL が項目を読む場合**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
 
 ```cobol
        01 A-SQL PIC X(5).
@@ -176,21 +188,24 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
            END-IF.
 ```
 
-- "AB" なら `A` は `   AB`、空のテキストと NULL なら空白になります。行がなければ元の値のままです。
+- "AB" なら `A` は `   AB`、空のテキストと NULL なら空白になります。行がないときとエラーのときは元の値のままです。
+- 標識変数がなければ `A-IND NOT < 0 AND` を除きます。そのとき NULL は以前と同じく SQLCODE -1405 で、`A` は元の値のままです。
+- 標識変数があるとき、以前の `A` は NULL でもテキストを保っていました（既定の `PICX=CHARF`）。それが必要なら、最初の行を `IF SQLCODE = 0 AND A-IND NOT < 0` とします。
+- `CHAR` の列は後ろの空白も渡すので、テキストは左のままです。`RTRIM(ENAME)` を問い合わせてください。
 - どの判定も省かないでください。省くと、NULL、空のテキスト、行がない場合に `MOVE` でプログラムが止まるか、前の行のテキストが転記されます。
 - ふつうの `PIC X(5)` で受けて `MOVE A-SQL TO A` としても効果はありません。空白も転記され、テキストは左のままです。
 
-**PL/SQL ブロックと `CALL`** は、始まる前に長さが必要です（11.2、6-1）。前に次の行を置き、後ろに同じ `IF` を置きます：
+**PL/SQL ブロックや `CALL` が項目に入れる場合**、または `IN OUT` のパラメーターの場合は、始まる前に長さが必要です（11.2、6-1）。前に次の行を置き、後ろに同じ `IF` を置きます。項目を読むだけのブロックには使わないでください。`VARCHAR` は `CHAR` の列と空白を補わずに比較されます。
 
 ```cobol
            MOVE A TO A-SQL-ARR.
            MOVE 5 TO A-SQL-LEN.
-           MOVE 0 TO A-IND.
 ```
 
-- **ホスト表：** この句のない表と標識変数の表を用意し、要素ごとに同じことをします。`SELECT` の後は `SQLERRD(3)` までです。
-- **集団項目：** `A` の位置にこの句のない項目を置いた集団をもう一つ記述し、SQL ではそれを使い、項目ごとに転記します。
-- **`CONNECT`：** 前の空白を除いたテキストを、`VARYING` の付いた項目で渡します。
+- **一つの文が、ある所で読み、別の所で入れる場合：** それぞれに項目を用意します。
+- **ホスト表：** この句のない表を用意し、届いた行の要素ごとに同じことをします。`SELECT` の後は `SQLERRD(3)` までです。`FETCH` の後は、`SQLERRD(3)` から、同じカーソルの前回の `FETCH` の後の値（`OPEN` の直後は 0）を引いた数です。`SQLERRD(3)` はそのカーソルのそれまでの行をすべて数えるからです（7-6）。
+- **集団項目：** `A` の位置にこの句のない項目を置いた集団をもう一つ記述し、SQL ではそれを使います。項目ごとに転記し、文の前にも転記してください。そうすれば、NULL を受けた項目は元の値を保ちます。
+- **`EXEC SQL VAR`、`ARRAYLEN`、宣言節**に `A` があれば、新しい項目に書き換えます。
 
 ## The row "gets a text into a `JUSTIFIED` item" of the table (en 219, zh and ja 221)
 

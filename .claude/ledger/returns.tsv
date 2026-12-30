@@ -914,3 +914,5 @@ batch	task	first review	cause of each return
 304	T1190	return	design round 2: the remedy changes what is sent
 304	T1226	pass	design round 2 (after the coder)
 304	T1254	pass	design round 2
+304	T1271	pass	design round 2
+304	T1250	return	code round 1: a new field dropped by Default; level 01 redefinition; warning once for each value

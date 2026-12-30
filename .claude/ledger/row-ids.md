@@ -188,7 +188,7 @@
 | DFL | 993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063, 1068 to 1072 | T1271 |
 | DFL | 1012 to 1027, 1032 to 1034, 1050 to 1054, 1064 to 1067 | T1268 |
 | RDS | 012 to 030 | T1268 |
-| IDX | 001 to 037 (new table index) | T1191 |
+| IDX | 001 to 044 (new table index) | T1191 |
 | PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
 | OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
 | USQ | 142, 143 (points) | T1250 |
