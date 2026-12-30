@@ -1406,7 +1406,7 @@ Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (
 - **`USQ128`, more decimals than the format of a DECIMAL of an SQLDA:** the chapters on datatypes and Method 4 of 8.1.7 to 26, nothing more than the guides at hand.
 - **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
 - **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
-- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.
+- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL but fixed bugs in reading its syntax ([record](micro-focus.md#mf-replace-in-exec-sql)); what IBM says of its own precompiler is no evidence here.
 
 <a id="hirdb-binary-host-variables"></a>
 

@@ -253,6 +253,7 @@ AX は、オプションを指定しないと `X'0001'`、Intel で COMP5=YES �
 - **対象でない項目：** USAGE が COPY の登録集に書かれている項目。Pro\*COBOL は登録集を読まないためです（26、2.2.8、GUID-0499C071）。`COPY` の `REPLACING` に書かれた `USAGE COMP` も同じです。`EXEC SQL INCLUDE` のメンバーの項目は変換します。オプションによって変わると困る項目は、ソースで COMP-5 と宣言するか、COPY の登録集に置いてください。
 - **YES のとき拒否するもの：** `PIC S9(3)V99 COMP` のような小数桁を持つバイナリ項目。ページによって述べることが違うためです（10.2、4-13；wsr1742952511382）。また、指令（`COMP"DISPLAY"` など）やバイト数（`COMP-4 (2)` など）によって別の USAGE になる項目。COMP-5 と宣言してください。
 - **決まっておらず、受け入れない限り拒否するもの**（[`USQ141`](../../unspecified-behaviour.md)）：`COMP`、`COMP-4`、`BINARY`、`VARYING` の項目で、プリコンパイラがすべては読まないもの。SQL 文が使わない場合も含みます。`01 N COMP COPY P9.` や `01 N PIC S9(4) COMP COPY VAL.` のように記述項の中に `COPY` があるもの（`01 G COMP.` の下の `05 N COPY P9.` のように、`COMP` が集団項目にある場合も）と、`PIC S9(ML) COMP` のように `PICTURE` が登録集のレベル 78 を必要とするものです。Oracle が変換するのは「All COMP data items (if they are potential host variables)」（A96113-04、2-2）ですが、Micro Focus は「all COMP, BINARY or COMP-4 data items」（wsr1742952511382）と書いており、すべては読まない記述項をプリコンパイラが変更するかどうかを述べたページはありません。レベル 78 も含めて記述項の全体を書くか、項目を COMP-5 と宣言してください。`--unspecified USQ141=unguaranteed` では、以前の Cobaltite と同じく COMP-5 になります。
+- **`REPLACE` でも同じです**（[`USR013`](../../unspecified-behaviour.md)）：`USAGE` のある記述項、その項目の記述項、または `PICTURE` にあるレベル 78 の記述項を `REPLACE` が変える場合、たとえば `REPLACE ==UU== BY ==COMP==.` と `01 N PIC S9(4) UU.` では、プリコンパイラが読むのが変える前か後かを述べたページはありません。`==COMP== BY ==COMP-3==` のように `USAGE` や項目の全体を取り除く場合も同じです。`VALUE` だけの変更と `==COMP== BY ==COMP-5==` は数えません。最終的な内容で記述項を書くか、項目を COMP-5 と宣言してください。`--unspecified USR013=unguaranteed` では COMP-5 のままです（[ガイド](../replace.md#exec-sql-の中の-replace)）。
 - **NO は拒否します：** 「The precompiler ignores COMP-5 host variables」と「Precompiled files generally do not run on Intel platforms」からは、そのようなプログラムがどう動くのかがわかりません。このページが挙げる回避策は `MAKESYN "COMP-5" = "COMP"` です（[設定のしかた](#procobol-oracle-home)）。
 - **空の値**はエラーで、ファイルと行番号が付きます：`COMP5= is neither YES nor NO`。
 - **`EXEC ORACLE OPTION (COMP5=...)` は拒否します：** このオプションの説明は `pcbcfg.cfg` についてだけです。
@@ -347,6 +348,59 @@ COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブ�
   - Pro\*COBOL が読む記述項が二つ：あいまい、PCB-00224（Error Messages 9.2、A96525-01、p. 43-9）；
   - 登録集にしかない：上のとおり拒否します。入れ子のプログラムでは、外側のプログラムの GLOBAL 項目はその代わりになりません。DECLARE_SECTION=YES で宣言節に登録集の記述項しかない場合も拒否します。
   - 二つの推論で、どのページにも書かれていません：01 レベルの項目は修飾なしで生成される（例は集団項目しか示していない）、COPY の登録集にある集団項目は修飾の連なりに入らない（GUID-0499C071 から。宣言節の外の集団項目についてはバグ 634854 が同じことを示す）。
+
+<a id="procobol-exec-sql-in-replacing"></a>
+
+**一部だけが `COPY` のものであるブロックも拒否します。文字列が `REPLACING` にある場合も同じです。** Pro\*COBOL は登録集も `REPLACING` も読みません。以前の Cobaltite は、このようなブロックのあるプログラムを実行していました。`TOTAL.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 AMOUNT PIC X(5).
+       PROCEDURE DIVISION.
+           COPY STEP REPLACING ==ACTION== BY
+           ==EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC==.
+           DISPLAY AMOUNT.
+           GOBACK.
+```
+
+`STEP.cpy`：
+
+```cobol
+           ACTION.
+```
+
+`run`、`compile`、`java` は何かを実行したり書き出したりする前に拒否し、`check` と `lint` も次の文言で示します（ファイル名にはフォルダーが付きます）：
+
+```text
+not supported: EXEC SQL written by the COPY at TOTAL.cbl: line 8, which Pro*COBOL does not read
+```
+
+`COPY` の代わりにブロックの全体をプログラムに書くか、メンバー（ここでは `GETSUM.cpy`）に書いてください：
+
+```cobol
+           EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC.
+```
+
+そして `COPY` のあった場所にメンバーの名前を書きます：
+
+```cobol
+           EXEC SQL INCLUDE GETSUM.cpy END-EXEC.
+```
+
+| プログラムでの書き方 | メッセージ |
+| --- | --- |
+| `REPLACING` がブロックの全体、または先頭の `EXEC` か `EXEC SQL` を書く | `EXEC SQL written by the COPY at …` |
+| `COPY` が `EXEC` と `END-EXEC` の間にあるか、その文字列に `END-EXEC` がある。PL/SQL ブロックの中でも同じ | `EXEC SQL at …, which is partly in the COPY at …` |
+| `REPLACE` が登録集の語からブロックを作る | `EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at …)` |
+
+- どの種類のブロックでも同じです。`EXEC SQL INCLUDE`、`WHENEVER`、`DECLARE CURSOR`、`BEGIN DECLARE SECTION`、`EXEC ORACLE OPTION` も含みます。
+- `EXEC SQL INCLUDE` に `REPLACING` はありません。ブロックの変形ごとにメンバーを一つ書いてください。
+- 影響を受けないもの：`EXEC SQL` がリテラル、注記、または何にも一致しない句の中にだけある `REPLACING` と、プログラムのブロックの前や後に COBOL を書く `REPLACING`。
+- プログラム自身の文字列に対する `REPLACE` は別の問題で、点 `USR013` です：[EXEC SQL の中の REPLACE](../replace.md#exec-sql-の中の-replace)。
 
 <a id="procobol-host-partly-in-copy"></a>
 

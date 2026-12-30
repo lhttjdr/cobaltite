@@ -267,6 +267,7 @@ AX is `X'0001'` without the option and `X'0100'` with COMP5=YES on Intel. A also
 - **Which not:** items whose USAGE is written in a copybook of COPY, as Pro\*COBOL does not read it (26, 2.2.8, GUID-0499C071). The same holds for `USAGE COMP` in the `REPLACING` of a `COPY`. Those of an `EXEC SQL INCLUDE` member are converted. So declare an item COMP-5 in the source, or put it into a copybook of COPY, if it must not depend on the option.
 - **Refused with YES:** a binary item with a decimal point, such as `PIC S9(3)V99 COMP`, as the pages do not agree on it (10.2, 4-13; wsr1742952511382), and one whose USAGE a directive, such as `COMP"DISPLAY"`, or a number of bytes, as in `COMP-4 (2)`, makes another one. Declare it COMP-5.
 - **Not settled, and refused unless you accept it** ([`USQ141`](../../unspecified-behaviour.md)): an item with `COMP`, `COMP-4`, `BINARY` or `VARYING` of which the precompiler does not read all, also if no SQL statement uses it: a `COPY` stands in its entry, as `01 N COMP COPY P9.` or `01 N PIC S9(4) COMP COPY VAL.`, also where the `COMP` is that of its group (`05 N COPY P9.` below `01 G COMP.`), or its `PICTURE` needs a level 78 of a copybook, as `PIC S9(ML) COMP`. Oracle converts "All COMP data items (if they are potential host variables)" (A96113-04, 2-2), Micro Focus writes "all COMP, BINARY or COMP-4 data items" (wsr1742952511382), and no page tells whether the precompiler changes an entry of which it does not read all. Write the entry whole, with its level 78, or declare the item COMP-5; `--unspecified USQ141=unguaranteed` keeps COMP-5, which Cobaltite took before.
+- **The same with `REPLACE`** ([`USR013`](../../unspecified-behaviour.md)): where `REPLACE` changes the entry with the `USAGE`, the entry of the item or that of a level 78 in its `PICTURE`, as `REPLACE ==UU== BY ==COMP==.` with `01 N PIC S9(4) UU.`, no page tells whether the precompiler reads it before or after that. It is the same where `REPLACE` takes the `USAGE` or the whole item away, as `==COMP== BY ==COMP-3==`. A change of the `VALUE` alone does not count, nor `==COMP== BY ==COMP-5==`. Write the entry as it is to be, or declare the item COMP-5; `--unspecified USR013=unguaranteed` keeps COMP-5 ([guide](../replace.md#replace-in-exec-sql)).
 - **NO is refused:** "The precompiler ignores COMP-5 host variables" and "Precompiled files generally do not run on Intel platforms" do not say what such a program does. The page names `MAKESYN "COMP-5" = "COMP"` as the workaround ([how to set it](#procobol-oracle-home)).
 - **An empty value** is an error with the file and line: `COMP5= is neither YES nor NO`.
 - **`EXEC ORACLE OPTION (COMP5=...)` is refused:** the option is only told for `pcbcfg.cfg`.
@@ -361,6 +362,59 @@ A block of `EXEC SQL` (or ORACLE, TOOLS, IAF) in a copybook of COPY is refused, 
   - two entries Pro\*COBOL reads: ambiguous, PCB-00224 (Error Messages 9.2, A96525-01, p. 43-9);
   - only entries in copybooks: refused as above. In a nested program a GLOBAL item of the program around it does not stand in for them, and DECLARE_SECTION=YES with only the copybook's entry in a Declare Section is refused too.
   - Two inferences, which no page states: an item of level 01 is generated without qualifiers (the examples show groups only), and groups in copybooks of COPY are left out of the chain (from GUID-0499C071, as bug 634854 shows for groups outside the Declare Section).
+
+<a id="procobol-exec-sql-in-replacing"></a>
+
+**A block of which only a part is of a `COPY` is refused too, also where its text is in `REPLACING`.** Pro\*COBOL reads neither the copybook nor `REPLACING`. A program with such a block ran with an earlier Cobaltite. `TOTAL.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 AMOUNT PIC X(5).
+       PROCEDURE DIVISION.
+           COPY STEP REPLACING ==ACTION== BY
+           ==EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC==.
+           DISPLAY AMOUNT.
+           GOBACK.
+```
+
+`STEP.cpy`:
+
+```cobol
+           ACTION.
+```
+
+`run`, `compile` and `java` refuse it before anything runs or is written, and `check` and `lint` tell it, with these words (the file with its folder):
+
+```text
+not supported: EXEC SQL written by the COPY at TOTAL.cbl: line 8, which Pro*COBOL does not read
+```
+
+Write the whole block in the program in place of the `COPY`, or in a member, here `GETSUM.cpy`:
+
+```cobol
+           EXEC SQL SELECT A INTO :AMOUNT FROM ORDERS END-EXEC.
+```
+
+and name the member where `COPY` stood:
+
+```cobol
+           EXEC SQL INCLUDE GETSUM.cpy END-EXEC.
+```
+
+| In the program | Told as |
+| --- | --- |
+| `REPLACING` writes the whole block, or its first words, `EXEC` or `EXEC SQL` | `EXEC SQL written by the COPY at …` |
+| `COPY` stands between `EXEC` and `END-EXEC`, or its text has the `END-EXEC`; also in a block of PL/SQL | `EXEC SQL at …, which is partly in the COPY at …` |
+| `REPLACE` makes the block out of a word of a copybook | `EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at …)` |
+
+- It holds for each kind of block: `EXEC SQL INCLUDE`, `WHENEVER`, `DECLARE CURSOR`, `BEGIN DECLARE SECTION` and `EXEC ORACLE OPTION` as well.
+- `EXEC SQL INCLUDE` has no `REPLACING`: write one member for each variant of the block.
+- Not affected: `REPLACING` which has `EXEC SQL` only in a literal, in a comment or in a phrase which matches nothing, and one which writes COBOL before or behind a block of the program.
+- `REPLACE` over text of the program itself is another question, the point `USR013`: [REPLACE in EXEC SQL](../replace.md#replace-in-exec-sql).
 
 <a id="procobol-host-partly-in-copy"></a>
 

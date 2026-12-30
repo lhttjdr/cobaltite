@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, Replacing, SourceCharacters};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, Over, ProgramArea, Replacing, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -20,6 +20,7 @@ use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldC
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
+use cobaltite_rules::pro_cobol_text::{blocks_not_read, said_of_block};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
@@ -693,14 +694,25 @@ impl CobolParser {
         // where only the syntax of single sentences is asked for, whose names nothing defines.
         let only_syntax = self.dialect.is_some_and(|d| !d.layout_checks);
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().filter(|_| !only_syntax).map(|d| d.condition_problems().to_vec()).unwrap_or_default());
-        // REPLACE of text in EXEC SQL, which Pro*COBOL reads before the compiler does it, or after a preprocessor which does it.
+        // Text of EXEC SQL which Pro*COBOL does not read, or perhaps reads otherwise. When executing, the lines of copybooks where a
+        // block begins are among what `precompiler_problems` tells.
         if let Some(dialect) = self.dialect.filter(|d| d.pro_cobol.is_some()) {
-            let replaced = parse.source_mut().find_source::<Replacing>().and_then(|r| r.replaced_in_sql().first().cloned());
-            if let Some(t) = replaced {
+            let replaced = parse.source_mut().find_source::<Replacing>().map(|r| r.replaced_in_sql().to_vec()).unwrap_or_default();
+            let lines: Vec<_> = refused.iter().filter(|l| l.kind == "copybook").map(|l| (l.resource.as_deref(), l.line)).collect();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            let not_read = tree.and_then(|t| blocks_not_read(&t, &lines));
+            // Text which REPLACE took away, so that no block is left to tell it.
+            let taken = replaced.iter().find(|(_, over)| *over == Over::ProgramByCopybook || *over == Over::Copybook && lines.is_empty());
+            unclear.extend(not_read.or(taken.map(|(t, over)| match over {
+                Over::ProgramByCopybook => said_of_block(&format!("EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at {}", t.start()), true),
+                Over::Copybook | Over::Program => said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start()), false),
+            })));
+            // REPLACE over the text of the program: whether Pro*COBOL does it is told nowhere.
+            if let Some((t, _)) = replaced.iter().find(|(_, over)| *over == Over::Program) {
                 let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
                 match registry().decide("USR013", &Policy::all(dialect.level_of_condition_point("USR013"))) {
                     Decision::Refuse(r) => unclear.push(format!("not supported: {}", r.with(&place))),
-                    Decision::Accept { notice, .. } => parse.messages().warn(Some(t), format!("{place}: {}", notice.text)),
+                    Decision::Accept { notice, .. } => parse.messages().warn(Some(t.clone()), format!("{place}: {}", notice.text)),
                 }
             }
         }
