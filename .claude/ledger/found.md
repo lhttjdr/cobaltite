@@ -123,3 +123,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | graph, MF ACCEPT ... WITH UPDATE of T(1) or X(1:2) | the read counts for the whole item: one REACHES edge too much | - | T1123 | 1 | with slices 4 to 11 |
 | B | 2026-12-30 | IBM Report Writer: SUM and UPON of another report, SUM of a printed item | refused as "not supported" with a remedy | SC26-4301-03 pp. 167, 175, 282 | T1172 | 1 | a task to carry them out |
 | C | 2026-12-30 | IBM and GC, SUM of a group or of a name outside the REPORT SECTION | refused rightly, but with the remedy "write its SOURCE", which does not fit | - | T1172 | 1 | words |
+| C | 2026-12-30 | tests: three_ways with a selection which has library_file_cases.txt::mlf-087-item is red, whole it is not | the case says `java stops`, which counts as the same | - | batch 300 | 1 | harness: `stops` of java alone is a difference that is known |
