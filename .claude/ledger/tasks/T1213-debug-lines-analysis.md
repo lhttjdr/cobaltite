@@ -8,9 +8,9 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 70
+progress: 75
 batch: 303
-updated: 2026-12-30 17:36
+updated: 2026-12-30 17:54
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
 ---
@@ -26,7 +26,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 16:23 → 16:48 feasibility-checker as internal-designer, round 2 (both tasks in one session)
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 - 2026-12-30 17:07 → 17:36 parser-engineer (code)
-- 2026-12-30 17:44 → (open) parser-engineer (code, round 2)
+- 2026-12-30 17:44 → 17:54 parser-engineer (code, round 2)
 
 ## Log
 
@@ -44,3 +44,4 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
   - G4 T2 for a copybook alone says "depends on the program" with Hitachi too, where the option decides.
 - 2026-12-30 17:36: differs from the design: the refusal stands in errors_of_gaps (syntax.rs) in place of check_debugging_lines, so prototypes and units without a PROCEDURE DIVISION tell it too; comment-entries are left out by the stage; row DBL-070 corrected (`uses` has the receiver of ADD as set alone). design/debugging-lines.md is changed with it and needs the look of the reviewer.
 - 2026-12-30 17:40: designer on G1 to G4, design files changed in the worktree, unstaged. G1: a line is of the unit of the last word of program text before it (DBL-048, 049, 091 to 093). G2: W4 names both causes, without the words of one kind (DBL-094; 044, 045, 054, 062). G3: methodDefinition is a unit too (DBL-095). G4: T3 for a copybook with Hitachi (DBL-096), T2 says "source". Programs: selfcheck/T1213-programs-2.txt. The coder's three changes are right.
+- 2026-12-30 17:54: code round 2, staged, NOT committed, nothing of the changed program has run. G1 to G4 as designed; review points 1 to 6. The stage counts a line when the next one is asked for, and COPY, -INC/++INCLUDE and EXEC SQL INCLUDE take the rest of their line out before the copybook (comes_again, before_copybook). DebuggingLines is made once for a file, so nothing is walked per method. Rows DBL-097 to 108 are mine (097 SQL comment in column 8; 098 to 101 rest of the line; 102, 103 comment-entry; 104 W4 behind END PROGRAM without a name; 105 to 108 $IF, >>IF); design lines: step 3, DebuggingLines, the list of changes. 92 programs in debugging_lines_cases.txt. cargo check --tests of 8 crates: no error, no warning; docs tests 11/11. Time of main: selfcheck/T1213-logs/time-main.log; that of the branch comes with the pool script (T1213-time.sh). Patch and pool script renewed.

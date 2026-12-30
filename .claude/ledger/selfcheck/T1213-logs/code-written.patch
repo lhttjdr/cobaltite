@@ -122,10 +122,10 @@ index 4b365621e..ff1883fcf 100644
              crate::reading::Shared::Project { project, grammars, settings } => {
 diff --git a/apps/cobaltite-cli/tests/debugging_lines.rs b/apps/cobaltite-cli/tests/debugging_lines.rs
 new file mode 100644
-index 000000000..a41b0c052
+index 000000000..ec6df1989
 --- /dev/null
 +++ b/apps/cobaltite-cli/tests/debugging_lines.rs
-@@ -0,0 +1,613 @@
+@@ -0,0 +1,634 @@
 +//! Debugging lines, the rows of `design/cases/debugging-lines.tsv` (design/debugging-lines.md): the same lines are text of the program for
 +//! `run`, compiled programs, Java, `check`, lint and the graph (HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 and HRLHLHPDF102 of
 +//! Enterprise Developer 2.1; HRLHLHCOMP02 and HRLHLHCOMP03; umx1742953017636 of Visual COBOL 12.0; X3.23-1985, VI-10 and VI-141).
@@ -695,6 +695,27 @@ index 000000000..a41b0c052
 +    }
 +}
 +
++/// DBL-097: a comment of SQL which begins in column 8 of a debugging line (Pro*COBOL Programmer's Guide 10.2, 2.2.6) is no line which was lost.
++#[test]
++fn sql_comments_in_column_8() {
++    for (i, line) in ["-- a note", "/* a note */", "--+ INDEX(T I)"].iter().enumerate() {
++        let source = format!(
++            "       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.\n       DATA DIVISION.\n\
++             \x20      WORKING-STORAGE SECTION.\n       EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 N PIC 9(4) VALUE 1.\n       PROCEDURE DIVISION.\n           EXEC SQL SELECT A\n\
++             \x20     D{line}\n                INTO :N FROM T END-EXEC\n           STOP RUN.\n"
++        );
++        let f = Folder::with(&format!("sql-comment-{i}"), &[("a.cbl", &source)]);
++        for dialect in ["MF", "IBM", "GC", "RM"] {
++            let options = ["a.cbl", "--dialect", dialect, "--sql", "oracle", "--preprocess"];
++            let (code, out, told) = cobaltite(&f.0, &[&["ir"], &options[..]].concat());
++            assert!(code == Some(0) && out.contains("SELECT A"), "{line} {dialect}: {out}{told}");
++            let (_, out, told) = cobaltite(&f.0, &[&["check"], &options[..]].concat());
++            let all = out + &told;
++            assert!(!all.contains("debugging line"), "{line} {dialect}: {all}");
++        }
++    }
++}
++
 +/// DBL-083, DBL-084, not yet as cobc 3.2 has them: `D` and a space in column 1 of free format is a debugging line here, and `>>D` in columns 7 to 9
 +/// of fixed format is not parsed.
 +#[test]
@@ -741,10 +762,10 @@ index 000000000..a41b0c052
 +}
 diff --git a/apps/cobaltite-cli/tests/debugging_lines_cases.txt b/apps/cobaltite-cli/tests/debugging_lines_cases.txt
 new file mode 100644
-index 000000000..d458cb528
+index 000000000..9d818bd2f
 --- /dev/null
 +++ b/apps/cobaltite-cli/tests/debugging_lines_cases.txt
-@@ -0,0 +1,1826 @@
+@@ -0,0 +1,2249 @@
 +The programs of design/cases/debugging-lines.tsv with what they shall give, written from the pages (not from an output of Cobaltite).
 +For each: dialects; options; status 0 or stops; the source as a.cbl; further files; out; told by run, compile and java where refused; check: what check and lint
 +have to tell (`17:text` a finding at that line, `10~text` one which is uncertain, `a.cbl:text` a message of preprocessing, `!text` not told; nothing else of kind
@@ -1788,11 +1809,11 @@ index 000000000..d458cb528
 +           GOBACK.
 +       END PROGRAM S.
 +--- told
-+not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++not supported: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +--- check
-+a.cbl:the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++a.cbl:the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +
-+=== DBL-044 FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes: the message names FUNCTION-ID and END FUNCTION (ours: as DBL-054)
++=== DBL-044 FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes (ours: as DBL-054)
 +--- dialects MF
 +--- options --preprocess
 +--- stops
@@ -1823,11 +1844,11 @@ index 000000000..d458cb528
 +           STOP RUN.
 +       END PROGRAM M.
 +--- told
-+not supported: the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++not supported: the debugging line in line 23 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +--- check
-+a.cbl:the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++a.cbl:the debugging line in line 23 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +
-+=== DBL-045 CLASS-ID with the clause, whose END CLASS REPLACE makes: the message names CLASS-ID and END CLASS (ours: as DBL-054)
++=== DBL-045 CLASS-ID with the clause, whose END CLASS REPLACE makes (ours: as DBL-054)
 +--- dialects MF
 +--- options --preprocess
 +--- stops
@@ -1855,9 +1876,9 @@ index 000000000..d458cb528
 +           GOBACK.
 +       END PROGRAM S.
 +--- told
-+not supported: the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++not supported: the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +--- check
-+a.cbl:the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++a.cbl:the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +
 +=== DBL-062 REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line (ours: as DBL-054)
 +--- dialects MF IBM ISO:1985 RM
@@ -1879,9 +1900,9 @@ index 000000000..d458cb528
 +           STOP RUN.
 +       END PROGRAM S.
 +--- told
-+not supported: the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++not supported: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +--- check
-+a.cbl:the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
++a.cbl:the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
 +
 +=== DBL-063 REPLACE takes the clause away (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 +--- dialects MF
@@ -2538,7 +2559,7 @@ index 000000000..d458cb528
 +           05 A PIC X.
 +      D    05 B PIC X.
 +--- check
-+ALONE.cpy:the debugging lines from line 3 on are read as comments: whether they are program text depends on the program which copies this file
++ALONE.cpy:the debugging lines from line 3 on are read as comments: whether they are program text depends on the source which copies this file
 +
 +=== DBL-059 check of a copybook alone without one: nothing is told (ours: nothing is unknown)
 +--- dialects MF IBM GC ISO:1985 RM
@@ -2571,6 +2592,429 @@ index 000000000..d458cb528
 +--- check
 +a.cbl:the debugging lines from line 8 on are read as comments: Hitachi takes them for program text by the option -DebugLine
 +--- statements 10 13 14 16
++
++=== DBL-048 MF, IBM, ISO 1985, RM: REPLACE makes the clause, and the only debugging line is behind the last statement of a program without END PROGRAM
++--- dialects MF IBM ISO:1985 RM
++--- options --preprocess
++--- stops
++       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC XM.
++       PROCEDURE DIVISION.
++           DISPLAY "M".
++      D    DISPLAY "D".
++--- told
++not supported: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
++--- check
++a.cbl:the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
++
++=== DBL-049 MF: the same in a contained program, and neither program has END PROGRAM
++--- dialects MF
++--- options --preprocess
++--- stops
++       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
++       PROGRAM-ID. M.
++       PROCEDURE DIVISION.
++           CALL "I"
++           STOP RUN.
++       PROGRAM-ID. I.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC XM.
++       PROCEDURE DIVISION.
++           DISPLAY "I".
++      D    DISPLAY "D".
++--- told
++not supported: the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
++--- check
++a.cbl:the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
++
++=== DBL-091 MF, IBM, GC, ISO 1985, RM: the clause can be in a copybook which was not read, and the only debugging line is behind the last statement, without END PROGRAM
++--- dialects MF IBM GC ISO:1985 RM
++--- options --preprocess
++--- stops
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       COPY CLA.
++       PROCEDURE DIVISION.
++           DISPLAY "M".
++      D    DISPLAY "D".
++--- told
++something is missing here: COPY CLA.
++--- check
++a.cbl:the debugging lines from line 7 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
++
++=== DBL-092 MF, IBM, GC, ISO 1985, RM: no clause, and a debugging line behind the last statement, without END PROGRAM
++--- dialects MF IBM GC ISO:1985 RM
++--- status 0
++       PROGRAM-ID. M.
++       PROCEDURE DIVISION.
++           DISPLAY "M".
++      D    DISPLAY "D".
++--- out
++M
++--- check
++!debugging
++--- statements 3
++
++=== DBL-093 MF, IBM, ISO 1985: REPLACE makes the clause, and the only debugging line is between END PROGRAM and the next PROGRAM-ID
++--- dialects MF IBM ISO:1985
++--- options --preprocess
++--- status 0
++       REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC XM.
++       PROCEDURE DIVISION.
++           DISPLAY "M".
++           STOP RUN.
++       END PROGRAM M.
++      D    DISPLAY "D".
++       PROGRAM-ID. S.
++       PROCEDURE DIVISION.
++           GOBACK.
++       END PROGRAM S.
++--- out
++M
++--- check
++!debugging
++--- statements 7 8 13
++
++=== DBL-094 MF, IBM, ISO 1985: a program with the clause which ends by its name, and behind it one out of which REPLACE takes the clause: the message names both causes
++--- dialects MF IBM ISO:1985
++--- options --preprocess
++--- stops
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++           CALL "S"
++           STOP RUN.
++       END PROGRAM M.
++       REPLACE ==WITH DEBUGGING MODE== BY == ==.
++       PROGRAM-ID. S.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++      D    DISPLAY "DS".
++           DISPLAY "S".
++       END PROGRAM S.
++--- told
++not supported: the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
++--- check
++a.cbl:the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
++
++=== DBL-095 MF: the clause in one method, and debugging lines in it and in another one: text in the first, a comment in the second, and nothing is told
++--- dialects MF
++--- status 0
++       CLASS-ID. K INHERITS FROM BASE.
++       OBJECT SECTION.
++       CLASS-CONTROL.
++           K IS CLASS "k"
++           BASE IS CLASS "base".
++       OBJECT.
++       METHOD-ID. "say".
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++      D    DISPLAY "D1"
++           EXIT METHOD.
++       END METHOD "say".
++       METHOD-ID. "say2".
++       PROCEDURE DIVISION.
++      D    DISPLAY "D2"
++           EXIT METHOD.
++       END METHOD "say2".
++       END OBJECT.
++       END CLASS K.
++       PROGRAM-ID. S.
++       PROCEDURE DIVISION.
++           DISPLAY "2"
++           GOBACK.
++       END PROGRAM S.
++--- out
++2
++--- check
++!debugging
++--- statements 12 13 18 24 25
++
++=== DBL-096 HITACHI: check of a copybook alone with a debugging line
++--- dialects HITACHI
++--- not executed
++--- file ALONE.cpy
++       01 REC.
++           05 A PIC X.
++      D    05 B PIC X.
++--- check
++ALONE.cpy:the debugging lines from line 3 on are read as comments: Hitachi takes them for program text by the option -DebugLine
++
++=== DBL-098 END PROGRAM behind a COPY on its line, and a debugging line in the copybook (ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF IBM ISO:1985
++--- options --preprocess
++--- status 0
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++           COPY BODY. END PROGRAM M.
++--- file BODY.cpy
++      D    DISPLAY "D"
++           DISPLAY "B"
++           GOBACK.
++--- out
++D
++B
++--- check
++--- statements 1 of the copybook 2 of the copybook 3 of the copybook
++
++=== DBL-099 DBL-098 with EXEC SQL INCLUDE for COPY (ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF IBM ISO:1985
++--- options --preprocess
++--- status 0
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++           EXEC SQL INCLUDE BODY END-EXEC. END PROGRAM M.
++--- file BODY.cpy
++      D    DISPLAY "D"
++           DISPLAY "B"
++           GOBACK.
++--- out
++D
++B
++--- check
++--- statements 1 of the copybook 2 of the copybook 3 of the copybook
++
++=== DBL-100 DBL-098 in free format (ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF
++--- options --preprocess --format FREE
++--- status 0
++PROGRAM-ID. M.
++ENVIRONMENT DIVISION.
++CONFIGURATION SECTION.
++SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++PROCEDURE DIVISION.
++COPY BODYF. END PROGRAM M.
++--- file BODYF.cpy
++D DISPLAY "D"
++ DISPLAY "B" GOBACK.
++--- out
++D
++B
++--- check
++--- statements 1 of the copybook 2 of the copybook
++
++=== DBL-101 PROGRAM-ID of a contained program with the name of the outer one behind a COPY on its line counts once: the clause ends with the outer one (ours: as DBL-098; HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF
++--- options --preprocess
++--- status 0
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++      D    DISPLAY "D".
++           STOP RUN.
++       COPY NOTE1. PROGRAM-ID. M.
++       PROCEDURE DIVISION.
++           GOBACK.
++       END PROGRAM M.
++       END PROGRAM M.
++       PROGRAM-ID. S.
++       PROCEDURE DIVISION.
++      D    MOVE MOVE ( TO
++           GOBACK.
++       END PROGRAM S.
++--- file NOTE1.cpy
++      * only a comment
++--- out
++D
++--- check
++--- statements 6 7 10 16
++
++=== DBL-102 the divisions with the clause in area B behind AUTHOR, so in its comment-entry: no clause (ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2)
++--- dialects MF IBM GC ISO:1985 RM
++--- status 0
++       IDENTIFICATION DIVISION.
++       PROGRAM-ID. M.
++       AUTHOR. ME.
++           ENVIRONMENT DIVISION.
++           CONFIGURATION SECTION.
++           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++      D    DISPLAY "D"
++           DISPLAY "M"
++           STOP RUN.
++--- out
++M
++--- check
++--- statements 9 10
++
++=== DBL-103 the clause in area B behind REMARKS, so in its comment-entry: no clause (ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2)
++--- dialects MF IBM GC ISO:1985 RM
++--- status 0
++       IDENTIFICATION DIVISION.
++       PROGRAM-ID. M.
++       REMARKS. A NOTE.
++           SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       ENVIRONMENT DIVISION.
++       PROCEDURE DIVISION.
++      D    DISPLAY "D"
++           DISPLAY "M"
++           STOP RUN.
++--- out
++M
++--- check
++--- statements 8 9
++
++=== DBL-104 a program with the clause which ends by END PROGRAM without a name, one with a clause of its own which ends by its name, and a third with a debugging line (ours: as DBL-047 and DBL-094)
++--- dialects MF IBM ISO:1985
++--- stops
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++           STOP RUN.
++       END PROGRAM.
++       PROGRAM-ID. N.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       PROCEDURE DIVISION.
++           GOBACK.
++       END PROGRAM N.
++       PROGRAM-ID. S.
++       PROCEDURE DIVISION.
++      D    DISPLAY "DS".
++           GOBACK.
++       END PROGRAM S.
++--- told
++not supported: the debugging line in line 17 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
++--- check
++a.cbl:the debugging line in line 17 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one
++
++=== DBL-105 $IF around the clause and around debugging lines, with the branch of the clause (HRLHLHCOMP0N (VC 11.0 ja); HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF
++--- status 0
++      $SET CONSTANT DBG(1)
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++      $IF DBG = 1
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++      $ELSE
++       SOURCE-COMPUTER. PC.
++      $END
++       PROCEDURE DIVISION.
++      $IF DBG = 1
++      D    DISPLAY "D1"
++      $ELSE
++      D    DISPLAY "D2"
++      $END
++      D    DISPLAY "D3"
++           DISPLAY "M"
++           GOBACK.
++       END PROGRAM M.
++--- out
++D1
++D3
++M
++--- check
++--- statements 12 16 17 18
++
++=== DBL-106 DBL-105 with the other branch, without the clause (HRLHLHCOMP0N (VC 11.0 ja); HRLHLHPDF203 (ED 2.1 en))
++--- dialects MF
++--- status 0
++      $SET CONSTANT DBG(2)
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++      $IF DBG = 1
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++      $ELSE
++       SOURCE-COMPUTER. PC.
++      $END
++       PROCEDURE DIVISION.
++      $IF DBG = 1
++      D    DISPLAY "D1"
++      $ELSE
++      D    DISPLAY "D2"
++      $END
++      D    DISPLAY "D3"
++           DISPLAY "M"
++           GOBACK.
++       END PROGRAM M.
++--- out
++M
++--- check
++--- statements 17 18
++
++=== DBL-107 >>IF around the clause and around debugging lines, with the branch of the clause (measured: design/debugging-lines.md, cobc 3.2)
++--- dialects GC
++--- status 0
++       >>DEFINE DBG AS 1
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       >>IF DBG = 1
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       >>ELSE
++       SOURCE-COMPUTER. PC.
++       >>END-IF
++       PROCEDURE DIVISION.
++       >>IF DBG = 1
++      D    DISPLAY "D1"
++       >>ELSE
++      D    DISPLAY "D2"
++       >>END-IF
++      D    DISPLAY "D3"
++           DISPLAY "M"
++           GOBACK.
++       END PROGRAM M.
++--- out
++D1
++D3
++M
++--- check
++--- statements 12 16 17 18
++
++=== DBL-108 DBL-107 with the other branch, without the clause (measured: design/debugging-lines.md, cobc 3.2)
++--- dialects GC
++--- status 0
++       >>DEFINE DBG AS 2
++       PROGRAM-ID. M.
++       ENVIRONMENT DIVISION.
++       CONFIGURATION SECTION.
++       >>IF DBG = 1
++       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
++       >>ELSE
++       SOURCE-COMPUTER. PC.
++       >>END-IF
++       PROCEDURE DIVISION.
++       >>IF DBG = 1
++      D    DISPLAY "D1"
++       >>ELSE
++      D    DISPLAY "D2"
++       >>END-IF
++      D    DISPLAY "D3"
++           DISPLAY "M"
++           GOBACK.
++       END PROGRAM M.
++--- out
++M
++--- check
++--- statements 17 18
 diff --git a/apps/cobaltite-cli/tests/source_cases.rs b/apps/cobaltite-cli/tests/source_cases.rs
 index 07cf02a90..8b62325c7 100644
 --- a/apps/cobaltite-cli/tests/source_cases.rs
@@ -2875,7 +3319,7 @@ index 000000000..8c0861406
 +    }
 +}
 diff --git a/crates/cobaltite-cobol/src/sources/debugging_mode.rs b/crates/cobaltite-cobol/src/sources/debugging_mode.rs
-index 516a88fd8..82822c811 100644
+index 516a88fd8..27093020d 100644
 --- a/crates/cobaltite-cobol/src/sources/debugging_mode.rs
 +++ b/crates/cobaltite-cobol/src/sources/debugging_mode.rs
 @@ -1,5 +1,5 @@
@@ -2886,7 +3330,7 @@ index 516a88fd8..82822c811 100644
  
  use std::any::Any;
  use std::collections::VecDeque;
-@@ -7,71 +7,298 @@ use std::collections::VecDeque;
+@@ -7,71 +7,325 @@ use std::collections::VecDeque;
  use cobaltite_core::sources::{Source, Unseen};
  use cobaltite_core::{Data, Tag, TokenRef};
  
@@ -2898,13 +3342,6 @@ index 516a88fd8..82822c811 100644
 -/// this source they are comments, with or without that clause. It does not look
 -/// for the end of the program: cobc does not do so either, and for others it
 -/// can be found out from the tree which lines these are.
--///
--/// This comes before COPY, as such a statement can be on a debugging line.
--pub struct DebuggingMode {
--    source: Box<dyn Source>,
--    unseen: Unseen,
--    text: DebuggingText,
--    pending: VecDeque<TokenRef>,
 +/// How far WITH DEBUGGING MODE reaches, which each dialect tells.
 +#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 +pub enum DebuggingReach {
@@ -2971,11 +3408,11 @@ index 516a88fd8..82822c811 100644
 +    naming: Naming,
 +    /// The last unit begun.
 +    last: Option<(Kind, String)>,
-     /// Whether this is the SOURCE-COMPUTER paragraph.
-     in_paragraph: bool,
-     /// The last word was DEBUGGING.
-     after_debugging: bool,
-     is_on: bool,
++    /// Whether this is the SOURCE-COMPUTER paragraph.
++    in_paragraph: bool,
++    /// The last word was DEBUGGING.
++    after_debugging: bool,
++    is_on: bool,
 +    /// The unit which has the clause.
 +    owner: Option<(Kind, String)>,
 +    /// How many units of the same kind and name are open in it: a contained program can have the name of the outer one
@@ -2983,15 +3420,8 @@ index 516a88fd8..82822c811 100644
 +    same: usize,
 +    /// The end marker of the owner was read, but not its period.
 +    is_ending: bool,
- }
- 
--impl DebuggingMode {
--    pub fn new(source: Box<dyn Source>) -> DebuggingMode {
--        DebuggingMode {
--            source,
--            unseen: Unseen::default(),
--            text: DebuggingText::default(),
--            pending: VecDeque::new(),
++}
++
 +impl Clause {
 +    fn new(reach: DebuggingReach) -> Clause {
 +        Clause {
@@ -3000,24 +3430,20 @@ index 516a88fd8..82822c811 100644
 +            after_end: false,
 +            naming: Naming::Nothing,
 +            last: None,
-             in_paragraph: false,
-             after_debugging: false,
-             is_on: false,
++            in_paragraph: false,
++            after_debugging: false,
++            is_on: false,
 +            owner: None,
 +            same: 0,
 +            is_ending: false,
-         }
-     }
- 
--    fn look_for_clause(&mut self, t: &TokenRef) {
--        if !t.has_tag(Tag::WORD) || t.has_tag(Tag::COMMENT) {
++        }
++    }
++
 +    /// Takes a word in upper case, a literal with its quotation marks, `==`, a period, or another separator.
 +    fn see(&mut self, word: &str) {
 +        if self.statement.see(word) == Part::PseudoText {
-             return;
-         }
--        let word = t.text().to_ascii_uppercase();
--        match word.as_str() {
++            return;
++        }
 +        let after_end = std::mem::replace(&mut self.after_end, word == "END");
 +        let after_debugging = std::mem::replace(&mut self.after_debugging, word == "DEBUGGING");
 +        match (std::mem::take(&mut self.naming), word) {
@@ -3037,10 +3463,8 @@ index 516a88fd8..82822c811 100644
 +                (self.is_on, self.is_ending, self.in_paragraph) = (false, false, false);
 +                self.owner = None;
 +            }
-             "SOURCE-COMPUTER" => self.in_paragraph = true,
-             "OBJECT-COMPUTER" | "SPECIAL-NAMES" | "REPOSITORY" | "SECTION" | "DIVISION" => self.in_paragraph = false,
--            "MODE" if self.in_paragraph && self.after_debugging => self.is_on = true,
--            _ => {}
++            "SOURCE-COMPUTER" => self.in_paragraph = true,
++            "OBJECT-COMPUTER" | "SPECIAL-NAMES" | "REPOSITORY" | "SECTION" | "DIVISION" => self.in_paragraph = false,
 +            "MODE" if self.in_paragraph && after_debugging && !self.is_on => {
 +                self.is_on = true;
 +                self.owner = self.last.clone();
@@ -3053,21 +3477,9 @@ index 516a88fd8..82822c811 100644
 +                    self.naming = Naming::Begun(kind);
 +                }
 +            }
-         }
--        self.after_debugging = word == "DEBUGGING";
-     }
- 
--    fn nxt1(&mut self) -> Option<Data> {
--        if let Some(t) = self.pending.pop_front() {
--            return Some(Data::Token(t));
--        }
--        match self.source.next()? {
--            Data::Token(t) if self.is_on => {
--                // A comment at the end of such a line is not program text.
--                let is_text = |t: &TokenRef| t.has_tags(&[Tag::COMMENT, Tag::PROGRAM_TEXT_AREA]);
--                let all = self.text.split(t).into_iter();
--                self.pending.extend(all.map(|t| if is_text(&t) { t.without_tags(&[Tag::COMMENT]) } else { t }));
--                self.pending.pop_front().map(Data::Token)
++        }
++    }
++
 +    fn begun(&mut self, kind: Kind, name: &str) {
 +        self.in_paragraph = false;
 +        self.last = Some((kind, name.to_string()));
@@ -3129,10 +3541,7 @@ index 516a88fd8..82822c811 100644
 +                if !clause.statement.is_in_copy() {
 +                    clause.see(".");
 +                }
-             }
--            Data::Token(t) => {
--                self.look_for_clause(&t);
--                Some(Data::Token(t))
++            }
 +        }
 +        if text == "=" {
 +            self.end_word(clause);
@@ -3176,32 +3585,98 @@ index 516a88fd8..82822c811 100644
 +
 +/// Takes the debugging lines after WITH DEBUGGING MODE for program text, as far as the clause reaches. Without this source
 +/// they are comments, with or without that clause.
-+///
+ ///
+-/// This comes before COPY, as such a statement can be on a debugging line.
 +/// This comes before COPY, as such a statement can be on a debugging line. So the end of the program is found by its words:
 +/// END PROGRAM with the name which the last PROGRAM-ID before the clause has. A name which is not found, as REPLACE makes it,
 +/// leaves the clause on, and what is read wrongly by that is found in the tree (`cobaltite_parser::preprocessing::debugging`).
-+pub struct DebuggingMode {
-+    source: Box<dyn Source>,
-+    unseen: Unseen,
-+    text: DebuggingText,
-+    pending: VecDeque<TokenRef>,
+ pub struct DebuggingMode {
+     source: Box<dyn Source>,
+     unseen: Unseen,
+     text: DebuggingText,
+     pending: VecDeque<TokenRef>,
+-    /// Whether this is the SOURCE-COMPUTER paragraph.
+-    in_paragraph: bool,
+-    /// The last word was DEBUGGING.
+-    after_debugging: bool,
+-    is_on: bool,
++    /// The tokens of the line which was given last. They count when the next line is asked for, as the clause and its end change only the lines behind
++    /// them, and as a copybook can come before the rest of its line.
++    line: Vec<TokenRef>,
 +    words: Words,
 +    clause: Clause,
-+}
-+
-+impl DebuggingMode {
+ }
+ 
+ impl DebuggingMode {
+-    pub fn new(source: Box<dyn Source>) -> DebuggingMode {
 +    pub fn new(source: Box<dyn Source>, reach: DebuggingReach) -> DebuggingMode {
-+        DebuggingMode {
-+            source,
-+            unseen: Unseen::default(),
-+            text: DebuggingText::default(),
-+            pending: VecDeque::new(),
+         DebuggingMode {
+             source,
+             unseen: Unseen::default(),
+             text: DebuggingText::default(),
+             pending: VecDeque::new(),
+-            in_paragraph: false,
+-            after_debugging: false,
+-            is_on: false,
++            line: Vec::new(),
 +            words: Words::default(),
 +            clause: Clause::new(reach),
-+        }
+         }
+     }
+ 
+-    fn look_for_clause(&mut self, t: &TokenRef) {
+-        if !t.has_tag(Tag::WORD) || t.has_tag(Tag::COMMENT) {
+-            return;
++    /// `rest`: what is behind a COPY or EXEC SQL INCLUDE statement on its line. It comes again after the copybook, as they put it there. It counts
++    /// then, and not now. Text of a copybook before this one can be among it, where both statements are on one line.
++    pub fn comes_again<'a>(&mut self, rest: impl IntoIterator<Item = &'a TokenRef>) {
++        let place = |t: &TokenRef| (t.start().resource().cloned(), t.start().position_in_file);
++        let from = rest.into_iter().map(place).find_map(|(file, at)| self.line.iter().map(place).position(|(f, p)| f == file && p >= at));
++        if let Some(from) = from {
++            self.line.truncate(from);
+         }
+-        let word = t.text().to_ascii_uppercase();
+-        match word.as_str() {
+-            "SOURCE-COMPUTER" => self.in_paragraph = true,
+-            "OBJECT-COMPUTER" | "SPECIAL-NAMES" | "REPOSITORY" | "SECTION" | "DIVISION" => self.in_paragraph = false,
+-            "MODE" if self.in_paragraph && self.after_debugging => self.is_on = true,
+-            _ => {}
++        self.judge();
++        // The copybook begins on a line of its own.
++        self.words.end(&mut self.clause);
 +    }
 +
-+    fn nxt1(&mut self) -> Option<Data> {
++    /// Takes the words of the last line.
++    fn judge(&mut self) {
++        let was_on = self.clause.is_on;
++        for t in self.line.drain(..) {
++            self.words.see(&t, &mut self.clause);
++        }
++        if self.clause.is_on != was_on {
++            // The next line is the first which is another one.
++            self.text = DebuggingText::default();
+         }
+-        self.after_debugging = word == "DEBUGGING";
+     }
+ 
+     fn nxt1(&mut self) -> Option<Data> {
+-        if let Some(t) = self.pending.pop_front() {
+-            return Some(Data::Token(t));
+-        }
+-        match self.source.next()? {
+-            Data::Token(t) if self.is_on => {
+-                // A comment at the end of such a line is not program text.
+-                let is_text = |t: &TokenRef| t.has_tags(&[Tag::COMMENT, Tag::PROGRAM_TEXT_AREA]);
+-                let all = self.text.split(t).into_iter();
+-                self.pending.extend(all.map(|t| if is_text(&t) { t.without_tags(&[Tag::COMMENT]) } else { t }));
+-                self.pending.pop_front().map(Data::Token)
+-            }
+-            Data::Token(t) => {
+-                self.look_for_clause(&t);
+-                Some(Data::Token(t))
++        if self.pending.is_empty() && self.line.last().is_some_and(|t| t.has_tag(Tag::END_OF_LINE)) {
++            self.judge();
++        }
 +        while self.pending.is_empty() {
 +            match self.source.next()? {
 +                Data::Token(t) if self.clause.is_on => {
@@ -3216,12 +3691,7 @@ index 516a88fd8..82822c811 100644
 -            other => Some(other),
          }
 +        let t = self.pending.pop_front()?;
-+        let was_on = self.clause.is_on;
-+        self.words.see(&t, &mut self.clause);
-+        if self.clause.is_on != was_on {
-+            // The next line is the first which is another one.
-+            self.text = DebuggingText::default();
-+        }
++        self.line.push(t.clone());
 +        Some(Data::Token(t))
      }
  }
@@ -3621,7 +4091,7 @@ index bdbb59de6..cbb9561f9 100644
  
          let reads = parse.reads();
 diff --git a/crates/cobaltite-parser/src/preprocessing/copy_include.rs b/crates/cobaltite-parser/src/preprocessing/copy_include.rs
-index d9bcaca1a..87f3f8634 100644
+index d9bcaca1a..2ba3b567b 100644
 --- a/crates/cobaltite-parser/src/preprocessing/copy_include.rs
 +++ b/crates/cobaltite-parser/src/preprocessing/copy_include.rs
 @@ -302,7 +302,7 @@ impl CopyInclude {
@@ -3633,16 +4103,32 @@ index d9bcaca1a..87f3f8634 100644
                  if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !can_start_copy_here {
                      let t = t.clone();
                      if !text_seen {
+@@ -488,6 +488,7 @@ impl CopyInclude {
+             }
+         };
+         let columns = columns_for(&self.project, Some(&found), self.dialect);
++        statement::before_copybook(self.source.as_mut(), line);
+         let Some(stack) = self.input_stack() else { return false };
+         if !line.is_empty() {
+             stack.push(Box::new(ListSource::new(line.drain(..))));
+@@ -754,6 +755,7 @@ impl CopyInclude {
+                 other_names: has_other_names || Self::copied_by_one_of(&self.with_other_names, copy).is_some(),
+             }
+         });
++        statement::before_copybook(self.source.as_mut(), line);
+         let Some(stack) = self.input_stack() else { return false };
+ 
+         // Sources are pushed in reverse order: the rest of the line, the end
 diff --git a/crates/cobaltite-parser/src/preprocessing/debugging.rs b/crates/cobaltite-parser/src/preprocessing/debugging.rs
 new file mode 100644
-index 000000000..bc705390b
+index 000000000..090d1257e
 --- /dev/null
 +++ b/crates/cobaltite-parser/src/preprocessing/debugging.rs
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,326 @@
 +//! What the tree shows of WITH DEBUGGING MODE and of the debugging lines, after the source has decided which of these are text
 +//! ([`cobaltite_cobol::sources::DebuggingMode`]) and REPLACE was done: design/debugging-lines.md.
 +//!
-+//! A unit is a node `sourceUnit`. What is in the units in it is theirs.
++//! A unit is a node `sourceUnit` or `methodDefinition`. What is in the units in it is theirs.
 +
 +use std::rc::Rc;
 +
@@ -3653,16 +4139,18 @@ index 000000000..bc705390b
 +
 +use super::Problem;
 +
-+const UNIT: &str = "sourceUnit";
++fn is_unit(node: &Tree) -> bool {
++    node.is_node_named("sourceUnit") || node.is_node_named("methodDefinition")
++}
 +
 +/// How far the clause reaches in the dialect of a source; without one, as with cobc.
 +pub fn reach_of(dialect: Option<Dialect>) -> DebuggingReach {
 +    dialect.map_or(DebuggingReach::File, |d| d.debugging_reach())
 +}
 +
-+/// The first debugging lines of a unit, without empty ones: the first text of each.
-+#[derive(Default)]
-+struct Lines {
++/// A unit with its first debugging lines, without empty ones: the first text of each.
++struct Unit {
++    node: Rc<Tree>,
 +    /// It is a comment.
 +    comment: Option<TokenRef>,
 +    /// It is text of the program.
@@ -3670,18 +4158,29 @@ index 000000000..bc705390b
 +}
 +
 +/// Where in a line the reading is.
-+#[derive(Clone, Copy, PartialEq)]
++#[derive(Clone)]
 +enum At {
 +    /// In no debugging line, or behind its first text.
 +    Elsewhere,
 +    Indicator,
 +    /// Behind the indicator and a space which is program text: the line was taken for text.
 +    Space,
++    /// Behind a `-` or `/` in an EXEC SQL statement, with which a comment of SQL can begin. It is a token of its own there.
++    Sign(TokenRef),
 +}
 +
-+/// Finds the debugging lines among the tokens.
++/// Finds the units, and the debugging lines among the tokens.
++///
++/// A line is of the unit of the last word of program text before it: behind the last statement of a program without END PROGRAM it is outside of its
++/// node. Behind an end marker it is of the unit around.
 +struct Finder {
-+    lines: Lines,
++    /// In the order in which they begin.
++    units: Vec<Unit>,
++    /// The first line of all which is a comment.
++    comment: Option<TokenRef>,
++    /// The unit of the last word, and that of the line.
++    last_unit: Option<usize>,
++    unit_of_line: Option<usize>,
 +    at: At,
 +    /// Within `/*` and `*/` of an EXEC SQL statement, whose lines can all be on debugging lines.
 +    in_sql_comment: bool,
@@ -3690,28 +4189,40 @@ index 000000000..bc705390b
 +}
 +
 +impl Finder {
-+    fn see(&mut self, t: &TokenRef, in_sql: bool) {
++    /// `unit`: the innermost one which the token is in.
++    fn see(&mut self, t: &TokenRef, in_sql: bool, unit: Option<usize>) {
 +        let is_comment = t.has_tag(Tag::COMMENT);
-+        if t.has_tag(Tag::INDICATOR_AREA) {
-+            let is_one = t.text().ends_with(['D', 'd']) && !self.in_sql_comment;
-+            self.at = if is_one { At::Indicator } else { At::Elsewhere };
-+        } else if t.has_tag(Tag::END_OF_LINE) {
-+            self.at = At::Elsewhere;
-+        } else if self.at != At::Elsewhere && !t.has_any_tag(&[Tag::IDENTIFICATION_AREA, Tag::SEQUENCE_NUMBER_AREA]) {
-+            let text = t.text().trim();
-+            if text.is_empty() {
-+                if !is_comment {
-+                    self.at = At::Space;
++        let text = t.text().trim();
++        match std::mem::replace(&mut self.at, At::Elsewhere) {
++            _ if t.has_tag(Tag::INDICATOR_AREA) => {
++                if t.text().ends_with(['D', 'd']) && !self.in_sql_comment {
++                    self.at = At::Indicator;
++                    self.unit_of_line = self.last_unit;
 +                }
-+            } else {
-+                // A comment behind a space of the text, or an inline comment, is no line which could be lost.
-+                match is_comment {
-+                    true if self.at == At::Space || text.starts_with("*>") => {}
-+                    true => _ = self.lines.comment.get_or_insert_with(|| t.clone()),
-+                    false => _ = self.lines.text.get_or_insert_with(|| t.clone()),
-+                }
-+                self.at = At::Elsewhere;
 +            }
++            At::Elsewhere => {}
++            // One of `--` or `/*` is no line which could be lost.
++            At::Sign(sign) => {
++                let is_mark = is_comment && text.starts_with(if sign.text().trim() == "-" { '-' } else { '*' });
++                if !is_mark {
++                    self.comment_line(&sign);
++                }
++            }
++            _ if t.has_any_tag(&[Tag::END_OF_LINE, Tag::IDENTIFICATION_AREA, Tag::SEQUENCE_NUMBER_AREA]) => {}
++            at if text.is_empty() => self.at = if is_comment { at } else { At::Space },
++            // Nor is one behind a space of the text, or an inline comment.
++            At::Space if is_comment => {}
++            _ if is_comment && (text.starts_with("*>") || in_sql && (text.starts_with("--") || text.starts_with("/*"))) => {}
++            _ if is_comment && in_sql && matches!(text, "-" | "/") => self.at = At::Sign(t.clone()),
++            _ if is_comment => self.comment_line(t),
++            _ => {
++                if let Some(u) = self.unit_of_line {
++                    self.units[u].text.get_or_insert_with(|| t.clone());
++                }
++            }
++        }
++        if t.has_tag(Tag::PROGRAM_TEXT_AREA) && !is_comment && !text.is_empty() {
++            self.last_unit = unit;
 +        }
 +        if !in_sql {
 +            (self.in_sql_comment, self.last) = (false, ' ');
@@ -3724,34 +4235,43 @@ index 000000000..bc705390b
 +        }
 +    }
 +
-+    /// `with_units`: also in the units in it.
-+    fn walk(&mut self, node: &Rc<Tree>, with_units: bool, in_sql: bool) {
++    fn comment_line(&mut self, first: &TokenRef) {
++        self.comment.get_or_insert_with(|| first.clone());
++        if let Some(u) = self.unit_of_line {
++            self.units[u].comment.get_or_insert_with(|| first.clone());
++        }
++    }
++
++    fn walk(&mut self, node: &Rc<Tree>, in_sql: bool, unit: Option<usize>) {
 +        for c in node.children().iter().filter(|c| !c.is_applied()) {
-+            match c.token() {
-+                Some(t) => self.see(t, in_sql),
-+                None if c.is_node_named(UNIT) && !with_units => {}
-+                None => self.walk(c, with_units, in_sql || c.is_node_named("execSQLStatement")),
++            if let Some(t) = c.token() {
++                self.see(t, in_sql, unit);
++            } else if is_unit(c) {
++                self.units.push(Unit { node: c.clone(), comment: None, text: None });
++                let own = Some(self.units.len() - 1);
++                self.walk(c, false, own);
++                if has_end_marker(c) {
++                    self.last_unit = unit;
++                }
++            } else {
++                self.walk(c, in_sql || c.is_node_named("execSQLStatement"), unit);
 +            }
 +        }
 +    }
 +}
 +
-+fn lines_in(node: &Rc<Tree>, with_units: bool) -> Lines {
-+    let mut finder = Finder { lines: Lines::default(), at: At::Elsewhere, in_sql_comment: false, last: ' ' };
-+    finder.walk(node, with_units, false);
-+    finder.lines
-+}
-+
-+/// The first debugging line of a unit which is a comment, and the first which is text.
-+fn lines_of(unit: &Rc<Tree>) -> Lines {
-+    lines_in(unit, false)
++/// Whether END PROGRAM, or another end marker, is there: its words are in the node of the definition itself.
++fn has_end_marker(unit: &Rc<Tree>) -> bool {
++    let has_end = |n: &Tree| n.child_tokens().iter().any(|t| !t.has_tag(Tag::COMMENT) && t.text().eq_ignore_ascii_case("END"));
++    has_end(unit) || unit.children().iter().any(|c| has_end(c))
 +}
 +
 +/// Calls `see` with each node of a unit before its data and procedure divisions, until it gives something.
 +fn before_divisions<T>(node: &Rc<Tree>, see: &mut dyn FnMut(&Rc<Tree>) -> Option<T>) -> Option<T> {
 +    const DIVISIONS: [&str; 3] = ["dataDivision", "procedureDivision", "procedureDivisionBodyWithoutHeader"];
 +    node.children().iter().find_map(|c| match c.name() {
-+        None | Some(UNIT) => None,
++        None => None,
++        Some(_) if is_unit(c) => None,
 +        Some(name) if DIVISIONS.contains(&name) => None,
 +        Some(_) => see(c).or_else(|| before_divisions(c, see)),
 +    })
@@ -3759,18 +4279,11 @@ index 000000000..bc705390b
 +
 +/// The clause of a unit itself.
 +fn own_clause(unit: &Rc<Tree>) -> Option<Rc<Tree>> {
-+    fn below(node: &Rc<Tree>) -> Option<Rc<Tree>> {
-+        node.children().iter().find_map(|c| match c.name() {
-+            None | Some(UNIT) => None,
-+            Some("withDebuggingMode") => Some(c.clone()),
-+            Some(_) => below(c),
-+        })
-+    }
-+    before_divisions(unit, &mut |n| n.is_node_named("withDebuggingMode").then(|| n.clone())).or_else(|| below(unit))
++    before_divisions(unit, &mut |n| n.is_node_named("withDebuggingMode").then(|| n.clone()))
 +}
 +
 +fn unit_around(unit: &Rc<Tree>) -> Option<Rc<Tree>> {
-+    std::iter::successors(unit.parent(), |n| n.parent()).find(|n| n.is_node_named(UNIT))
++    std::iter::successors(unit.parent(), |n| n.parent()).find(|n| is_unit(n))
 +}
 +
 +/// The unit itself, and those around it from the inside to the outside.
@@ -3783,24 +4296,6 @@ index 000000000..bc705390b
 +    with_those_around(unit).find_map(|u| own_clause(&u))
 +}
 +
-+fn units_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
-+    for c in node.children() {
-+        if c.is_node_named(UNIT) {
-+            out.push(c.clone());
-+        }
-+        units_in(&c, out);
-+    }
-+}
-+
-+/// The units which begin in the file before this one, but not those around it.
-+fn units_before(unit: &Rc<Tree>) -> Vec<Rc<Tree>> {
-+    let mut all = Vec::new();
-+    units_in(&unit.root(), &mut all);
-+    let around: Vec<Rc<Tree>> = with_those_around(unit).collect();
-+    let before = all.into_iter().take_while(|u| !Rc::ptr_eq(u, unit));
-+    before.filter(|u| !around.iter().any(|a| Rc::ptr_eq(a, u))).collect()
-+}
-+
 +/// Why a debugging line was read as what it is not.
 +#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 +enum Cause {
@@ -3810,8 +4305,8 @@ index 000000000..bc705390b
 +    ClauseMade,
 +    /// REPLACE or COPY REPLACING takes the clause away.
 +    ClauseTaken,
-+    /// The end of the unit before it, which has the clause, was not found; with what its paragraph and its end marker are.
-+    EndNotFound(&'static str, &'static str),
++    /// A unit before it has the clause: its end was not found, or REPLACE takes the clause of this one away. The tree does not tell which.
++    EndNotFound,
 +}
 +
 +/// A debugging line which was read as a comment, though the clause is in the tree for it, or as text without the clause.
@@ -3841,47 +4336,13 @@ index 000000000..bc705390b
 +                "{line} is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program: take the clause itself \
 +                 out of the source or the copybook, or do not replace it"
 +            ),
-+            Cause::EndNotFound(paragraph, end) => format!(
-+                "{line} is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found: write {paragraph} and {end} of \
-+                 that one in the source or a copybook, with the same name, and not by REPLACE"
++            Cause::EndNotFound => format!(
++                "{line} is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause \
++                 was not found, or REPLACE or COPY REPLACING takes the clause out of this one: write the name and the end marker of each unit with the \
++                 clause, and the clause where it is to count, in the source or a copybook, and not by REPLACE"
 +            ),
 +        }
 +    }
-+}
-+
-+/// The paragraph and the end marker of a unit.
-+fn words_of(unit: &Tree) -> (&'static str, &'static str) {
-+    const OTHERS: [(&str, &str, &str); 4] = [
-+        ("functionDefinition", "FUNCTION-ID", "END FUNCTION"),
-+        ("classDefinition", "CLASS-ID", "END CLASS"),
-+        ("interfaceDefinition", "INTERFACE-ID", "END INTERFACE"),
-+        ("methodDefinition", "METHOD-ID", "END METHOD"),
-+    ];
-+    OTHERS.iter().find(|(node, ..)| unit.has_child(node)).map_or(("PROGRAM-ID", "END PROGRAM"), |(_, paragraph, end)| (*paragraph, *end))
-+}
-+
-+/// The debugging line of a unit which was read wrongly, if there is one. Where the clause reaches to the end of the file, what the
-+/// source has done is what cobc does, which reads it before REPLACE too.
-+pub fn misread(unit: &Rc<Tree>, reach: DebuggingReach) -> Option<Misread> {
-+    if reach != DebuggingReach::Program {
-+        return None;
-+    }
-+    let Lines { comment, text } = lines_of(unit);
-+    if comment.is_none() && text.is_none() {
-+        return None;
-+    }
-+    if let Some(clause) = clause_of(unit) {
-+        let line = comment?;
-+        let is_before = own_clause(unit).is_some_and(|own| is_behind(unit, &own, &line));
-+        return Some(Misread { line, node: clause, cause: if is_before { Cause::Before } else { Cause::ClauseMade } });
-+    }
-+    let line = text?;
-+    let before = units_before(unit).into_iter().rfind(|u| own_clause(u).is_some());
-+    let cause = before.map_or(Cause::ClauseTaken, |u| {
-+        let (paragraph, end) = words_of(&u);
-+        Cause::EndNotFound(paragraph, end)
-+    });
-+    Some(Misread { line, node: unit.clone(), cause })
 +}
 +
 +/// Whether `node` is behind this token in the text of the unit. A copybook has lines of its own, so their numbers do not tell it.
@@ -3898,53 +4359,97 @@ index 000000000..bc705390b
 +    first(unit, node, token).unwrap_or(false)
 +}
 +
-+/// The COPY or REPLACE statement which was not done, and in which the clause of a unit can be whose debugging lines are comments. Not in
-+/// a unit which has its SOURCE-COMPUTER paragraph without the clause.
-+pub fn unread_clause(unit: &Rc<Tree>, reach: DebuggingReach) -> Option<Rc<Tree>> {
-+    if reach == DebuggingReach::Nothing {
-+        return None;
++/// What is known of the debugging lines of a file. Made once for it: each question about a unit would need all its tokens.
++pub struct DebuggingLines {
++    reach: DebuggingReach,
++    units: Vec<Unit>,
++    comment: Option<TokenRef>,
++}
++
++impl DebuggingLines {
++    /// `tree`: that of the whole file.
++    pub fn of(tree: &Rc<Tree>, reach: DebuggingReach) -> DebuggingLines {
++        let mut finder =
++            Finder { units: Vec::new(), comment: None, last_unit: None, unit_of_line: None, at: At::Elsewhere, in_sql_comment: false, last: ' ' };
++        // Most files have none.
++        if !tree.tokens_filtered(&|t| t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd'])).is_empty() {
++            finder.walk(tree, false, None);
++        }
++        DebuggingLines { reach, units: finder.units, comment: finder.comment }
 +    }
-+    let line = lines_of(unit).comment?;
-+    if clause_of(unit).is_some() {
-+        return None;
++
++    fn unit(&self, node: &Rc<Tree>) -> Option<&Unit> {
++        self.units.iter().find(|u| Rc::ptr_eq(&u.node, node))
 +    }
-+    let left_in = |u: &Rc<Tree>| {
-+        let is_complete = |n: &Rc<Tree>| n.is_node_named("sourceComputerParagraph") && n.has_child("computerName") && before_divisions(n, &mut |c| is_left(c).then_some(())).is_none();
-+        let has_computer = before_divisions(u, &mut |n| is_complete(n).then_some(())).is_some();
-+        if has_computer { None } else { before_divisions(u, &mut |n| is_left(n).then(|| n.clone())) }
-+    };
-+    let own = left_in(unit).filter(|left| !is_behind(unit, left, &line));
-+    own.or_else(|| with_those_around(unit).skip(1).find_map(|u| left_in(&u)))
-+        .or_else(|| (reach == DebuggingReach::File).then(|| units_before(unit).iter().find_map(left_in)).flatten())
++
++    /// The units which begin in the file before this one, but not those around it.
++    fn units_before<'a>(&'a self, unit: &Rc<Tree>) -> impl Iterator<Item = &'a Rc<Tree>> {
++        let around: Vec<Rc<Tree>> = with_those_around(unit).collect();
++        let all = self.units.iter().map(|u| &u.node).take_while(|u| !Rc::ptr_eq(u, &around[0])).collect::<Vec<_>>();
++        all.into_iter().filter(move |u| !around.iter().any(|a| Rc::ptr_eq(a, u)))
++    }
++
++    /// The debugging line of a unit which was read wrongly, if there is one. Where the clause reaches to the end of the file, what the
++    /// source has done is what cobc does, which reads it before REPLACE too.
++    pub fn misread(&self, unit: &Rc<Tree>) -> Option<Misread> {
++        let Unit { comment, text, .. } = self.unit(unit).filter(|_| self.reach == DebuggingReach::Program)?;
++        if comment.is_none() && text.is_none() {
++            return None;
++        }
++        if let Some(clause) = clause_of(unit) {
++            let line = comment.clone()?;
++            let is_before = own_clause(unit).is_some_and(|own| is_behind(unit, &own, &line));
++            return Some(Misread { line, node: clause, cause: if is_before { Cause::Before } else { Cause::ClauseMade } });
++        }
++        let line = text.clone()?;
++        let has_one_before = self.units_before(unit).any(|u| own_clause(u).is_some());
++        Some(Misread { line, node: unit.clone(), cause: if has_one_before { Cause::EndNotFound } else { Cause::ClauseTaken } })
++    }
++
++    /// The COPY or REPLACE statement which was not done, and in which the clause of a unit can be whose debugging lines are comments. Not in
++    /// a unit which has its SOURCE-COMPUTER paragraph without the clause.
++    pub fn unread_clause(&self, unit: &Rc<Tree>) -> Option<Rc<Tree>> {
++        let line = self.unit(unit).filter(|_| self.reach != DebuggingReach::Nothing)?.comment.as_ref()?;
++        if clause_of(unit).is_some() {
++            return None;
++        }
++        let left_in = |u: &Rc<Tree>| {
++            let is_complete = |n: &Rc<Tree>| n.is_node_named("sourceComputerParagraph") && n.has_child("computerName") && before_divisions(n, &mut |c| is_left(c).then_some(())).is_none();
++            let has_computer = before_divisions(u, &mut |n| is_complete(n).then_some(())).is_some();
++            if has_computer { None } else { before_divisions(u, &mut |n| is_left(n).then(|| n.clone())) }
++        };
++        let own = left_in(unit).filter(|left| !is_behind(unit, left, line));
++        own.or_else(|| with_those_around(unit).skip(1).find_map(|u| left_in(&u)))
++            .or_else(|| (self.reach == DebuggingReach::File).then(|| self.units_before(unit).find_map(left_in)).flatten())
++    }
 +}
 +
 +/// What `check`, lint, the graph and the editor tell of the debugging lines of a file: one message for each unit at most.
 +pub fn not_read(tree: &Rc<Tree>, reach: DebuggingReach) -> Vec<Problem> {
++    const BY_OPTION: &str =
++        "Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here";
++    let lines = DebuggingLines::of(tree, reach);
 +    let from = |line: &TokenRef, why: &str| {
 +        Problem::of_token(format!("the debugging lines from line {} on are read as comments: {why}", line.start().linenumber), line)
 +    };
 +    if tree.is_node_named("copybook") {
-+        let first = lines_in(tree, true).comment;
-+        return first.iter().map(|line| from(line, "whether they are program text depends on the program which copies this file")).collect();
++        let why = match reach {
++            DebuggingReach::Nothing => BY_OPTION,
++            _ => "whether they are program text depends on the source which copies this file",
++        };
++        return lines.comment.iter().map(|line| from(line, why)).collect();
 +    }
-+    let mut units = Vec::new();
-+    units_in(tree, &mut units);
-+    let of_unit = |unit: &Rc<Tree>| {
-+        if let Some(m) = misread(unit, reach) {
++    let of_unit = |unit: &Unit| {
++        if let Some(m) = lines.misread(&unit.node) {
 +            return Some(Problem::of_token(m.text(), &m.line));
 +        }
++        let line = unit.comment.as_ref()?;
 +        if reach == DebuggingReach::Nothing {
-+            let line = lines_of(unit).comment.filter(|_| clause_of(unit).is_some())?;
-+            return Some(from(
-+                &line,
-+                "Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here",
-+            ));
++            return clause_of(&unit.node).map(|_| from(line, BY_OPTION));
 +        }
-+        unread_clause(unit, reach)?;
-+        let line = lines_of(unit).comment?;
-+        Some(from(&line, "WITH DEBUGGING MODE can be in what was not read before them"))
++        lines.unread_clause(&unit.node).map(|_| from(line, "WITH DEBUGGING MODE can be in what was not read before them"))
 +    };
-+    units.iter().filter_map(of_unit).collect()
++    lines.units.iter().filter_map(of_unit).collect()
 +}
 diff --git a/crates/cobaltite-parser/src/preprocessing/mod.rs b/crates/cobaltite-parser/src/preprocessing/mod.rs
 index 33a3b9149..a9069560c 100644
@@ -3972,7 +4477,7 @@ index 88db9a933..de9977453 100644
              }
              let d = line.pop_front().unwrap();
 diff --git a/crates/cobaltite-parser/src/preprocessing/sql_include.rs b/crates/cobaltite-parser/src/preprocessing/sql_include.rs
-index d5b5556aa..7f5bd4645 100644
+index d5b5556aa..6c8caadfb 100644
 --- a/crates/cobaltite-parser/src/preprocessing/sql_include.rs
 +++ b/crates/cobaltite-parser/src/preprocessing/sql_include.rs
 @@ -157,11 +157,11 @@ impl SqlInclude {
@@ -3989,14 +4494,38 @@ index d5b5556aa..7f5bd4645 100644
              }
              let d = line.pop_front().unwrap();
              // COPYEXT, which changes the order of the extensions after it.
+@@ -326,6 +326,7 @@ impl SqlInclude {
+         let Some(replaced) = replaced(sql_include) else { return false };
+         // Pro*COBOL copies the member in itself, so it reads its text (Replaced::by_precompiler).
+         let replaced = Replaced::of_precompiler(replaced.start.clone(), replaced.end.clone(), replaced.context.clone());
++        statement::before_copybook(self.source.as_mut(), line);
+         let Some(stack) = self.source.find_source::<StackOfSources>() else { return false };
+         if let Some(members) = &self.members {
+             members.borrow_mut().push(replaced.clone());
 diff --git a/crates/cobaltite-parser/src/preprocessing/statement.rs b/crates/cobaltite-parser/src/preprocessing/statement.rs
-index 1880b583b..e502bc665 100644
+index 1880b583b..de7bda9bf 100644
 --- a/crates/cobaltite-parser/src/preprocessing/statement.rs
 +++ b/crates/cobaltite-parser/src/preprocessing/statement.rs
-@@ -35,6 +35,13 @@ pub(crate) fn is_blank_text(text: &str) -> bool {
+@@ -5,7 +5,7 @@ use std::collections::VecDeque;
+ use std::rc::Rc;
+ use std::sync::Arc;
+ 
+-use cobaltite_cobol::sources::{ContinuationOfLines, SqlComments};
++use cobaltite_cobol::sources::{ContinuationOfLines, DebuggingMode, SqlComments};
+ use cobaltite_core::grammar::Grammars;
+ use cobaltite_core::parse::Parse;
+ use cobaltite_core::sources::{ListSource, Source};
+@@ -35,6 +35,20 @@ pub(crate) fn is_blank_text(text: &str) -> bool {
      text.chars().all(|c| c <= ' ')
  }
  
++/// Tells the source which reads WITH DEBUGGING MODE, if there is one, that a copybook comes now, and what is left of the line after it.
++pub(crate) fn before_copybook(source: &mut dyn Source, line: &Line) {
++    if let Some(mode) = source.find_source::<DebuggingMode>() {
++        mode.comes_again(line.iter().filter_map(|d| d.as_token()));
++    }
++}
++
 +/// Whether a COPY, REPLACE or EXEC SQL INCLUDE statement can start behind this token: it "shall be preceded by a space". The indicator
 +/// of a debugging line is one, as such a line is compiled "as if there were a blank in the indicator area" (RM/COBOL 12 Language
 +/// Reference, p. 61).
@@ -4061,10 +4590,10 @@ index f316556be..1b1535929 100644
          Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
 diff --git a/crates/cobaltite-parser/tests/debugging.rs b/crates/cobaltite-parser/tests/debugging.rs
 new file mode 100644
-index 000000000..32208a3c0
+index 000000000..a1095b9aa
 --- /dev/null
 +++ b/crates/cobaltite-parser/tests/debugging.rs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,96 @@
 +//! Which debugging lines are text of the program WITH DEBUGGING MODE, and what is told of the others: design/debugging-lines.md. The programs
 +//! which are executed are in cobaltite-cli, `tests/debugging_lines.rs`; here are the words by which the end of a program is found.
 +
@@ -4143,9 +4672,22 @@ index 000000000..32208a3c0
 +#[test]
 +fn only_a_comment_on_the_line() {
 +    let program = |line: &str| format!("       PROGRAM-ID. M.\n{MODE}").replace("      D    DISPLAY \"D\".\n", line);
-+    for line in ["      D    *> note\n", "      D*> note\n", "           EXEC SQL COMMIT\n      D    /* one\n      D       two */\n           END-EXEC.\n"] {
++    for line in ["      D    *> note\n", "      D*> note\n", "           EXEC SQL COMMIT\n      D-- note\n           END-EXEC.\n", "           EXEC SQL COMMIT\n      D--+ hint\n           END-EXEC.\n",
++        "           EXEC SQL COMMIT\n      D/* one\n      Dtwo */\n           END-EXEC.\n", "           EXEC SQL COMMIT\n      D    /* one\n      D       two */\n           END-EXEC.\n"] {
 +        let r = parse(&program(line), "MF");
 +        assert!(r.preprocessing.is_empty(), "{line}: {:?}", r.preprocessing);
++    }
++}
++
++/// Without the clause the lines are comments, and behind a sign in SQL too: the clause which can be in a COPY that was not read is told for them.
++#[test]
++fn lines_with_a_sign_in_sql_are_told() {
++    for (line, is_told) in [("D- 1", true), ("D-- note", false), ("D/ 2", true), ("D  AND B = 1", true)] {
++        let source = format!(
++            "       PROGRAM-ID. M.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       COPY CLA.\n       PROCEDURE DIVISION.\n           EXEC SQL DELETE FROM T WHERE A = 1\n      {line}\n           END-EXEC.\n"
++        );
++        let told = parse(&source, "MF").preprocessing;
++        assert_eq!(told.iter().any(|p| p.text.contains("the debugging lines from line 7 on")), is_told, "{line}: {told:?}");
 +    }
 +}
 diff --git a/crates/cobaltite-semantics/Cargo.toml b/crates/cobaltite-semantics/Cargo.toml
@@ -4165,48 +4707,95 @@ index 3fe2176cf..27054d69e 100644
  cobaltite-grammars = { path = "../cobaltite-grammars" }
  cobaltite-cobol = { path = "../cobaltite-cobol" }
 diff --git a/crates/cobaltite-semantics/src/build.rs b/crates/cobaltite-semantics/src/build.rs
-index e755ef6e8..42d7c6987 100644
+index e755ef6e8..0c2c5b2d0 100644
 --- a/crates/cobaltite-semantics/src/build.rs
 +++ b/crates/cobaltite-semantics/src/build.rs
 @@ -4,6 +4,7 @@ use std::collections::HashMap;
  use std::rc::Rc;
  
  use cobaltite_core::trees::Tree;
-+use cobaltite_parser::preprocessing::debugging;
++use cobaltite_parser::preprocessing::debugging::{self, DebuggingLines};
  
  use cobaltite_rules::of_dialect::CurrencySign;
  use cobaltite_rules::ImplicitItems;
-@@ -240,6 +241,7 @@ fn program(
+@@ -18,7 +19,9 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
+     let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
+     let bytes = model.source_bytes.clone();
+     let encodings = FileEncodings { read: &bytes, text: encoding };
+-    units(tree, None, &mut Vec::new(), model, &mut options, &encodings);
++    let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name);
++    let lines = DebuggingLines::of(tree, debugging::reach_of(dialect));
++    units(tree, None, &mut Vec::new(), model, &mut options, &encodings, &lines);
+     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
+         last.refused.extend(options.refused());
+     }
+@@ -43,7 +46,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
+ }
+ 
+ /// `directives`: those which define constants, in this program or before it.
+-fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings) {
++fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings, lines: &DebuggingLines) {
+     for c in tree.children() {
+         if c.is_node_named("directive") && parent.is_none() {
+             options.saw(&c);
+@@ -72,7 +75,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
+                     (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(normal_order), Rc::new(turned))
+                 }
+             };
+-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, turned, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
++            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, turned, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol }, lines);
+             p.spaces_zero = spaces_zero;
+             p.dbcs_space_turned = dbcs_space_turned;
+             p.boolean_literals = boolean_literals;
+@@ -110,9 +113,9 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
+                 }
+             }
+             model.programs.push(p);
+-            units(&c, Some(id), directives, model, options, encodings);
++            units(&c, Some(id), directives, model, options, encodings, lines);
+         } else {
+-            units(&c, parent, directives, model, options, encodings);
++            units(&c, parent, directives, model, options, encodings, lines);
+         }
+     }
+ }
+@@ -176,6 +179,7 @@ fn program(
+     normal_order: Rc<std::collections::HashSet<usize>>,
+     encodings: &FileEncodings,
+     precompiler: Precompiler,
++    lines: &DebuggingLines,
+ ) -> Program {
+     let precompiler = Precompiler { open_esql: precompiler.open_esql || settings.open_esql.is_some(), ..precompiler };
+     let rules = &settings.rules.clone();
+@@ -240,6 +244,8 @@ fn program(
          from_outside: Vec::new(),
          untold: Vec::new(),
          issues: Vec::new(),
 +        debugging: None,
++        unread_clause: None,
          gaps: Vec::new(),
          utf32_alphabets: Vec::new(),
          names: HashMap::new(),
-@@ -253,6 +255,7 @@ fn program(
+@@ -253,6 +259,7 @@ fn program(
          p.gaps.extend(inherited.cloned());
          p.gaps.extend(crate::syntax::replaces_before(&around.node, unit));
      }
-+    p.debugging_lines(parent.map(|p| &before[p]));
++    p.debugging_lines(lines, parent.map(|p| &before[p]));
      for d in directives {
          let Some((name_node, value)) = constant_of_directive(d) else { continue };
          let name = name_node.all_text().trim().to_uppercase();
-@@ -403,6 +406,22 @@ fn pictures(settings: &Settings) -> PictureSettings {
+@@ -403,6 +410,19 @@ fn pictures(settings: &Settings) -> PictureSettings {
  }
  
  impl Program {
 +    /// Debugging lines which were read wrongly, or of which it is not known what they are: a name which is not defined can be on one.
-+    /// They are of the source unit, so of a method they are those of its class.
-+    fn debugging_lines(&mut self, around: Option<&Program>) {
-+        let reach = debugging::reach_of(self.settings.rules.read_as.as_deref().or(self.settings.rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name));
-+        let is_unit = |n: &Rc<Tree>| n.is_node_named("sourceUnit");
-+        let Some(unit) = std::iter::successors(Some(self.node.clone()), |n| n.parent()).find(is_unit) else { return };
-+        self.debugging = match around {
-+            Some(around) if !is_unit(&self.node) => around.debugging.clone(),
-+            _ => debugging::misread(&unit, reach),
-+        };
-+        let unknown = self.debugging.as_ref().map(|m| m.node.clone()).or_else(|| debugging::unread_clause(&unit, reach));
++    /// The lines of an OBJECT or FACTORY are those of its class.
++    fn debugging_lines(&mut self, lines: &DebuggingLines, around: Option<&Program>) {
++        let is_unit = self.node.is_node_named("sourceUnit") || self.node.is_node_named("methodDefinition");
++        self.debugging = if is_unit { lines.misread(&self.node) } else { around.and_then(|a| a.debugging.clone()) };
++        let unknown = self.debugging.as_ref().map(|m| m.node.clone());
++        let unknown = unknown.or_else(|| lines.unread_clause(&self.node)).or_else(|| around.filter(|_| !is_unit)?.unread_clause.clone());
++        self.unread_clause = unknown.clone().filter(|_| self.debugging.is_none());
 +        if let Some(node) = unknown.filter(|u| !self.gaps.iter().any(|g| Rc::ptr_eq(g, u))) {
 +            self.gaps.push(node);
 +        }
@@ -4215,7 +4804,7 @@ index e755ef6e8..42d7c6987 100644
      /// The COPY and REPLACE statements left in the text which nothing above came to, as in an FD, a report, a screen or a
      /// sentence, so that no place of the grammar is forgotten: the lowering does not look at every sentence, as those of USE FOR
      /// DEBUGGING without WITH DEBUGGING MODE. After all others, as `gaps` tells what is certain by its order.
-@@ -608,7 +627,8 @@ impl Program {
+@@ -608,7 +628,8 @@ impl Program {
          }
          for c in node.children() {
              match c.name().unwrap_or_default() {
@@ -4226,7 +4815,7 @@ index e755ef6e8..42d7c6987 100644
                  "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
                  "numericSignIs" => {
 diff --git a/crates/cobaltite-semantics/src/lib.rs b/crates/cobaltite-semantics/src/lib.rs
-index fe823fc6f..2c023428c 100644
+index fe823fc6f..1487feba0 100644
 --- a/crates/cobaltite-semantics/src/lib.rs
 +++ b/crates/cobaltite-semantics/src/lib.rs
 @@ -101,6 +101,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
@@ -4237,12 +4826,14 @@ index fe823fc6f..2c023428c 100644
  pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
  
  #[derive(Clone, Debug)]
-@@ -375,8 +376,11 @@ pub struct Program {
+@@ -375,8 +376,13 @@ pub struct Program {
      /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
      pub untold: Vec<(Rc<Tree>, &'static str)>,
      pub issues: Vec<Issue>,
-+    /// A debugging line of its source unit which was read as a comment or as text, and is the other one. A class has it for its methods.
++    /// A debugging line of its source unit which was read as a comment or as text, and is the other one.
 +    pub debugging: Option<Misread>,
++    /// The COPY or REPLACE statement which was not done, and in which WITH DEBUGGING MODE can be for its debugging lines.
++    pub(crate) unread_clause: Option<Rc<Tree>>,
      /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
 -    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
 +    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. Also WITH DEBUGGING MODE,
@@ -4279,10 +4870,10 @@ index 190e4130d..26b51531f 100644
  RPL-020	REPLACE: LEADING ==A B==, two words as partial-word-1	refused: one text-word, no literal	HRLHLHCOMP03 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/source_cases.rs::source_cases	refused		not looked at	not looked at
  RPL-021	REPLACE: LEADING =="A"==, a literal as partial-word-1	refused: one text-word, no literal	HRLHLHCOMP03 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/source_cases.rs::source_cases	refused		not looked at	not looked at
 diff --git a/design/cases/debugging-lines.tsv b/design/cases/debugging-lines.tsv
-index 2ff189144..adf2feca2 100644
+index 2ff189144..3faee9e73 100644
 --- a/design/cases/debugging-lines.tsv
 +++ b/design/cases/debugging-lines.tsv
-@@ -1,89 +1,89 @@
+@@ -1,89 +1,109 @@
  id	situation	expected	source	run	compiled	java	test	state	forms	check	graph
 -DBL-001	MF, IBM, GC, ISO 1985, RM: WITH DEBUGGING MODE: an item, a statement and PERFORM on debugging lines	status 0, shown: P1 / 3; check and lint: nothing; statements of the graph in lines 10, 11, 12, 13, 14, 16	HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61	yes	yes	yes		defect		yes	yes
 -DBL-002	MF, IBM, GC, ISO 1985, RM: the same without the clause; also a wrong statement and COPY of a missing copybook on such lines	status 0, shown: 1; check and lint: 17:paragraph P1 is never executed; statements of the graph in lines 10, 15, 16, 18	HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61	read	read	read		no-test		read	read
@@ -4415,23 +5006,25 @@ index 2ff189144..adf2feca2 100644
 +DBL-041	MF: a contained program with the name of the outer one, which has the clause, and behind it another one with a debugging line	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	HRLHLHPDF102 (ED 2.1 en): the end marker of a program inside comes before that of the outer one; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 +DBL-042	MF, IBM, ISO 1985: DBL-016 without a period behind PROGRAM-ID	status 0, shown: D1 / 2; check and lint: nothing; statements of the graph in lines 6, 7, 8, 16, 17	ours: the grammar takes it so; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 +DBL-043	MF: DBL-026 with END CLASS without a name	status 0, shown: 2; check and lint: nothing; statements of the graph in lines 12, 13, 20, 21	ours: the grammar takes END CLASS without a name; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
-+DBL-044	MF: FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes: the message names FUNCTION-ID and END FUNCTION	refused before the run: not supported: the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found; check and lint: the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
-+DBL-045	MF: CLASS-ID with the clause, whose END CLASS REPLACE makes: the message names CLASS-ID and END CLASS	refused before the run: not supported: the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found; check and lint: the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-044	MF: FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes	refused before the run: not supported: the debugging line in line 23 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 23 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-045	MF: CLASS-ID with the clause, whose END CLASS REPLACE makes	refused before the run: not supported: the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 20 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-046	MF: the same, and a program behind the outer one with a wrong debugging line	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16, 22	HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 +DBL-047	MF, IBM, ISO 1985: a contained program which ends by END PROGRAM without a name, and behind it another one with a debugging line: the clause goes on	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	ours: the grammar takes END PROGRAM without a name, which can be that of a contained program; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-048	MF, IBM, ISO 1985, RM: REPLACE makes the clause, and the only debugging line is behind the last statement of a program without END PROGRAM	refused before the run: not supported: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 8 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program	ours: a line is of the unit of the last word before it; as DBL-050 and DBL-051	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-049	MF: the same in a contained program, and neither program has END PROGRAM	refused before the run: not supported: the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program	ours: a line is of the unit of the last word before it; as DBL-050	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-050	MF: REPLACE makes the clause	refused before the run: not supported: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; 11: uncertain, X is not defined	ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-051	IBM, ISO 1985, RM: REPLACE makes the clause: valid, and not done yet	status 0, shown: 2; not yet: refused before the run, not supported: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; check and lint: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program; 11: uncertain, X is not defined	Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	defect		yes	yes
 +DBL-052	MF, IBM, ISO 1985, RM: a debugging line before the clause	refused before the run: not supported: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment; check and lint: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment	HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-053	GC: a debugging line before the clause is a comment	status 0, shown: 2; check and lint: nothing; statements of the graph in lines 11, 12, 13	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
-+DBL-054	MF, IBM, ISO 1985: REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line	refused before the run: not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found; check and lint: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found	ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-054	MF, IBM, ISO 1985: REPLACE makes END PROGRAM of the program with the clause; the next one has a debugging line	refused before the run: not supported: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: END PROGRAM is looked for before REPLACE; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-055	MF, IBM, GC, ISO 1985, RM: the clause is in a copybook, and copybooks are not read	refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them; 10: uncertain, X is not defined	ours: what was not read is told	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-056	MF, IBM, GC, ISO 1985, RM: the same with --preprocess, and the copybook is missing	refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them; 10: uncertain, X is not defined	ours: what was not read is told	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-057	MF, IBM, GC, ISO 1985, RM: a COPY which was not read in the PROCEDURE DIVISION: nothing of the clause is told	refused before the run: something is missing here: COPY CLA.; check and lint: nothing of "are read as comments"	ours: the clause cannot be there	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
-+DBL-058	MF, IBM, GC, ISO 1985, RM: check of a copybook alone with a debugging line	nothing is executed; check and lint: the debugging lines from line 3 on are read as comments: whether they are program text depends on the program which copies this file	ours: what was not read is told	n/a	n/a	n/a	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	n/a
++DBL-058	MF, IBM, GC, ISO 1985, RM: check of a copybook alone with a debugging line	nothing is executed; check and lint: the debugging lines from line 3 on are read as comments: whether they are program text depends on the source which copies this file	ours: what was not read is told	n/a	n/a	n/a	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	n/a
 +DBL-059	MF, IBM, GC, ISO 1985, RM: check of a copybook alone without one: nothing is told	nothing is executed; check and lint: nothing of "debugging"	ours: nothing is unknown	n/a	n/a	n/a	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	n/a
 +DBL-060	HITACHI: the program of DBL-001 with Hitachi: comments, and check tells why	nothing is executed; check and lint: the debugging lines from line 8 on are read as comments: Hitachi takes them for program text by the option -DebugLine; statements of the graph in lines 10, 13, 14, 16	3021-3-602-50, PDF page 784	n/a	n/a	n/a	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 +DBL-061	MF, IBM, GC, ISO 1985, RM: SOURCE-COMPUTER without the clause, and behind it a COPY which was not read: nothing of the clause is told	refused before the run: something is missing here: COPY CLA.; check and lint: nothing of "are read as comments"	ours: the clause cannot be there	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
-+DBL-062	MF, IBM, ISO 1985, RM: REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line	refused before the run: not supported: the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found; check and lint: the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-062	MF, IBM, ISO 1985, RM: REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line	refused before the run: not supported: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 13 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: as DBL-054	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-063	MF: REPLACE takes the clause away	refused before the run: not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program; check and lint: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program	ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-064	IBM, ISO 1985, RM: REPLACE takes the clause away: valid, and not done yet	status 0, shown: M; not yet: refused before the run, not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program; check and lint: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program	Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	defect		yes	yes
 +DBL-065	GC: REPLACE takes the clause away: the lines are text for cobc	status 0, shown: D / M; check and lint: nothing; statements of the graph in lines 7, 8, 9	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
@@ -4460,8 +5053,26 @@ index 2ff189144..adf2feca2 100644
 +DBL-088	MF, IBM, GC, ISO 1985: the copybook which was not read is of the program around: told for the line of the contained one	refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them; 14: uncertain, X is not defined	ours: what was not read is told	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-089	GC: the copybook which was not read is of a program before: told, as the clause goes on to the end of the file	refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 13 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them; 15: uncertain, X is not defined	ours: what was not read is told	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
 +DBL-090	MF, IBM, ISO 1985: the same: the clause cannot reach this program, so nothing of it is told, and X is not defined for certain	refused before the run: something is missing here: COPY CLA.; check and lint: 15:X is not defined; nothing of "are read as comments"	ours: the clause ends with its program; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-091	MF, IBM, GC, ISO 1985, RM: the clause can be in a copybook which was not read, and the only debugging line is behind the last statement, without END PROGRAM	refused before the run: something is missing here: COPY CLA.; check and lint: the debugging lines from line 7 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them	ours: a line is of the unit of the last word before it; as DBL-055	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-092	MF, IBM, GC, ISO 1985, RM: no clause, and a debugging line behind the last statement, without END PROGRAM	status 0, shown: M; check and lint: nothing of "debugging"; statements of the graph in lines 3	HRLHLHPDF203, HRLHLHDEBU01S002 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-093	MF, IBM, ISO 1985: REPLACE makes the clause, and the only debugging line is between END PROGRAM and the next PROGRAM-ID	status 0, shown: M; check and lint: nothing of "debugging"; statements of the graph in lines 7, 8, 13	HRLHLHDEBU01S004 (ED 2.1 en): only within a program, behind OBJECT-COMPUTER	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-094	MF, IBM, ISO 1985: a program with the clause which ends by its name, and behind it one out of which REPLACE takes the clause: the message names both causes	refused before the run: not supported: the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 15 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: the tree does not tell which cause it is; as DBL-063	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-095	MF: the clause in one method, and debugging lines in it and in another one: text in the first, a comment in the second, and nothing is told	status 0, shown: 2; check and lint: nothing of "debugging"; statements of the graph in lines 12, 13, 18, 24, 25	ours: HRLHLHPDF202 (ED 2.1 en) has no Configuration Section in a method; the clause ends with the source unit which has it: HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-096	HITACHI: check of a copybook alone with a debugging line	nothing is executed; check and lint: the debugging lines from line 3 on are read as comments: Hitachi takes them for program text by the option -DebugLine	3021-3-602-50, PDF page 784	n/a	n/a	n/a	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	n/a
++DBL-097	MF, IBM, GC, RM: a comment of SQL which begins in column 8 of a debugging line, -- x, /* x */ and the hint --+ x, with the clause: no line which was lost	nothing of debugging lines is told or refused	ours: the line is text, and its text a comment of SQL	yes	read	read	apps/cobaltite-cli/tests/debugging_lines.rs::sql_comments_in_column_8	ok		yes	read
++DBL-098	MF, IBM, ISO 1985: END PROGRAM behind a COPY on its line, and a debugging line in the copybook	status 0, shown: D / B; check and lint: nothing; statements of the graph in lines 1 of the copybook, 2 of the copybook, 3 of the copybook	ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-099	MF, IBM, ISO 1985: DBL-098 with EXEC SQL INCLUDE for COPY	status 0, shown: D / B; check and lint: nothing; statements of the graph in lines 1 of the copybook, 2 of the copybook, 3 of the copybook	ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-100	MF: DBL-098 in free format	status 0, shown: D / B; check and lint: nothing; statements of the graph in lines 1 of the copybook, 2 of the copybook	ours: the rest of a line comes after the copybook, as the text is read after COPY; HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-101	MF: PROGRAM-ID of a contained program with the name of the outer one behind a COPY on its line counts once: the clause ends with the outer one	status 0, shown: D; check and lint: nothing; statements of the graph in lines 6, 7, 10, 16	ours: as DBL-098; HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-102	MF, IBM, GC, ISO 1985, RM: the divisions with the clause in area B behind AUTHOR, so in its comment-entry: no clause	status 0, shown: M; check and lint: nothing; statements of the graph in lines 9, 10	ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-103	MF, IBM, GC, ISO 1985, RM: the clause in area B behind REMARKS, so in its comment-entry: no clause	status 0, shown: M; check and lint: nothing; statements of the graph in lines 8, 9	ours: a comment-entry is no text of the program; measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-104	MF, IBM, ISO 1985: a program with the clause which ends by END PROGRAM without a name, one with a clause of its own which ends by its name, and a third with a debugging line	refused before the run: not supported: the debugging line in line 17 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one; check and lint: the debugging line in line 17 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one	ours: as DBL-047 and DBL-094	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	refused		yes	yes
++DBL-105	MF: $IF around the clause and around debugging lines, with the branch of the clause	status 0, shown: D1 / D3 / M; check and lint: nothing; statements of the graph in lines 12, 16, 17, 18	HRLHLHCOMP0N (VC 11.0 ja); HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-106	MF: DBL-105 with the other branch, without the clause	status 0, shown: M; check and lint: nothing; statements of the graph in lines 17, 18	HRLHLHCOMP0N (VC 11.0 ja); HRLHLHPDF203 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-107	GC: >>IF around the clause and around debugging lines, with the branch of the clause	status 0, shown: D1 / D3 / M; check and lint: nothing; statements of the graph in lines 12, 16, 17, 18	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
++DBL-108	GC: DBL-107 with the other branch, without the clause	status 0, shown: M; check and lint: nothing; statements of the graph in lines 17, 18	measured: design/debugging-lines.md, cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/debugging_lines.rs::debugging_lines_cases	ok		yes	yes
 diff --git a/design/debugging-lines.md b/design/debugging-lines.md
-index 9971321df..d7e882579 100644
+index 9971321df..71debd042 100644
 --- a/design/debugging-lines.md
 +++ b/design/debugging-lines.md
 @@ -32,8 +32,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
@@ -4471,40 +5082,90 @@ index 9971321df..d7e882579 100644
 -| `preprocessing/debugging.rs` of `cobaltite-parser`, new | What the tree shows afterwards: `lines_of`, `clause_of`, `misread`, `not_read` | semantics, ir, both parsers |
 -| `crates/cobaltite-ir/src/debugging.rs` | Refuses what `misread` finds | run, compiled, Java, `check --for` |
 +| `crates/cobaltite-cobol/src/sources/copy_statement.rs` | `CopyStatement`: whether a word is pseudo-text of COPY or REPLACE | the stage, and `Level78` for `$IF` |
-+| `crates/cobaltite-parser/src/preprocessing/debugging.rs` | What the tree shows afterwards: `lines_of`, `clause_of`, `misread`, `unread_clause`, `not_read` | semantics, both parsers |
++| `crates/cobaltite-parser/src/preprocessing/debugging.rs` | What the tree shows afterwards: `DebuggingLines`, made once for a file and asked for each unit (`misread`, `unread_clause`), and `not_read` | semantics, both parsers |
 +| `crates/cobaltite-ir/src/syntax.rs` | `misread_line` refuses what `misread` finds, with the places where something is missing (`errors_of_gaps`), so in each way in which the lowering leaves a program | run, compiled, Java, `check --for` |
  
  ### Who reads them so
  
-@@ -54,7 +55,7 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
+@@ -54,8 +55,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
  ## Steps
  
  1. `DebuggingMode::new(source, reach)`. `reach` is `DebuggingReach::{Program, File, Nothing}`; without a dialect `File`. With `Nothing` the stage is not made.
 -2. The stage looks at the words of the program text: no comments, no directives, no literals, and no pseudo-text. Pseudo-text is what stands between `==` and `==` in a COPY or REPLACE statement; the words in it are for another place, or for none (`Level78` of the same crate knows both already: its reading of the statement is taken out into a type which both use). Lines which became text are looked at as all others.
 +2. The stage looks at the words of the program text: no comments, comment-entries or directives, and no pseudo-text; a literal counts only as a name. Pseudo-text is what stands between `==` and `==` in a COPY or REPLACE statement; the words in it are for another place, or for none (`CopyStatement`, which `Level78` of the same crate uses too). Lines which became text are looked at as all others.
  3. It keeps the kind and the name of the last unit begun: `PROGRAM-ID`, `FUNCTION-ID`, `CLASS-ID`, `INTERFACE-ID` or `METHOD-ID`, a period or none, and the next word, which is the name: a word, or a literal without its quotation marks, in capitals. An item of that name, as CLASS-ID, stands behind the clause of its program, and what comes behind it is not the name of the owner.
++   The words of a line count when the next line is asked for, as what they turn on or off is for the lines behind them. What is behind a COPY or EXEC SQL INCLUDE on its line comes again after the copybook: `comes_again`, called before the copybook is put in, takes it out, so it counts once, in the order of the text after COPY.
  4. The clause (`MODE` behind `DEBUGGING` in the SOURCE-COMPUTER paragraph) turns it on, if it is not on, keeps that unit as its owner, and begins a count at 0. With `Program`, while it is on:
     - a unit of the kind and the name of the owner which begins adds 1, as a contained program can have the name of the outer one (HRLHLHPDF102 (ED 2.1 en): its end marker comes before that of the outer one);
-@@ -67,9 +68,9 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
+    - `END` with the kind of the owner and its name takes 1 off; at 0 it turns the clause off instead, at the period. `END CLASS.`, `END INTERFACE.` and `END METHOD.` without a name count too, as none of them stands in one of its own kind;
+@@ -67,28 +69,29 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
  
  ### What was read wrongly is told
  
 -`preprocessing/debugging.rs` looks at the finished tree. A unit is a node `sourceUnit`; its own lines are those outside the units in it.
-+`preprocessing/debugging.rs` of `cobaltite-parser` looks at the finished tree. A unit is a node `sourceUnit`; its own lines are those outside the units in it.
++`preprocessing/debugging.rs` of `cobaltite-parser` looks at the finished tree. A unit is a node `sourceUnit` or `methodDefinition`, as the clause ends with a method too where one has it.
  
 -- `lines_of(unit)`: the first own debugging line which is a comment, and the first which is text. A line without text is none. It is `debugging_lines` of `ir/src/debugging.rs`, moved, but without the lines of contained units.
-+- `lines_of(unit)`: the first own debugging line which is a comment, and the first which is text. A line without text is none, nor is one which has only an inline comment or a line of an SQL comment.
++- **Whose line it is:** that of the unit of the last word of program text before the line. So a comment line behind the last statement of a program without END PROGRAM is its line, though it stands outside its node in the tree. Behind an end marker the line is of the unit around, and of none if there is none. A line of none is a comment in every reading, as such lines are only allowed within a program (HRLHLHDEBU01S004 (ED 2.1 en)); nothing is told of it.
++- `DebuggingLines::of(tree, reach)` goes through the tokens of the file once, and not at all where no line has the indicator `D`. For each unit it has the first own debugging line which is a comment, and the first which is text. A line without text is none, nor is one which has only an inline comment or a comment of SQL, from column 8 on too.
  - `clause_of(unit)`: its own `withDebuggingMode`, or that of the nearest unit around it.
- - `misread(unit, reach)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
+-- `misread(unit, reach)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
++- `misread(unit)`, only for `Program`. For `File` what the stage has done is what cobc does, and nothing is misread.
  
-@@ -88,7 +89,7 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
+ | Clause in the tree | Own lines | Result |
+ | --- | --- | --- |
+ | yes | a comment before the clause, in the order of the text | W1 |
+ | yes | a comment behind it | W2: REPLACE or COPY REPLACING made the clause |
+-| no | text, and a unit before this one in the file, not around it, has the clause | W4: the end of that program was not found |
++| no | text, and a unit before this one in the file, not around it, has the clause | W4: the end of a unit was not found, or REPLACE took the clause away here; the tree does not tell which, and the text names both |
+ | no | text, and no such unit | W3: REPLACE or COPY REPLACING took the clause away |
+ 
+-- `not_read(tree, reach)`: the `Problem`s for check, lint, the graph and the editor, one for each unit at most: the misread one, else T3, else T1. For a tree which is a copybook T2, once.
++- `not_read(tree, reach)`: the `Problem`s for check, lint, the graph and the editor, one for each unit at most: the misread one, else T3, else T1. For a tree which is a copybook T2, once, and T3 with reach `Nothing`.
+   - T1: the unit has debugging lines which are comments and no clause, and a COPY or REPLACE which was not done (`is_left`) stands before the first of them where a clause could reach the unit: in its own part before the data and procedure divisions, or in that of a unit around it; with `File` also in that of any unit before it in the file. Not where that part has a SOURCE-COMPUTER paragraph with its computer-name and no such statement in it, as then the clause cannot come.
+-  - T3: reach `Nothing`, a clause, and debugging lines.
++  - T3: reach `Nothing`, a clause, and debugging lines; in a copybook alone also without the clause.
+ - Both parsers call `not_read` with `debugging_mode && !executing`, beside `statements_not_read` and also with preprocessing. So check and the manifest of `analyze` have the same texts, as `check.preprocessing.problem`.
+ 
  Semantics:
  
  - A misread unit has the node of its clause in `gaps`, or its own node where it has none, and a unit with T1 the statement which was not done. So "X is not defined" is uncertain there, and what needs the whole program is not told.
 -- The lowering tells each node of `gaps` once in a file, and these of a misread unit not at all: `Program` gets `debugging: Option<Misread>`, made once in `build.rs` with the reach of the dialect of the rules (`read_as`, else `syntax`), and `check_debugging_lines` refuses by it. It asks `debugs_by_cause` no more.
-+- The lowering tells each node of `gaps` once in a file, and these of a misread unit not at all: `Program` gets `debugging: Option<Misread>`, made once in `build.rs` with the reach of the dialect of the rules (`read_as`, else `syntax`); a method has that of its class. `misread_line` refuses by it.
++- The lowering tells each node of `gaps` once in a file, and these of a misread unit not at all: `Program` gets `debugging: Option<Misread>`, made once in `build.rs` with the reach of the dialect of the rules (`read_as`, else `syntax`). `misread_line` refuses by it.
  
  ## Decisions
+ 
+@@ -107,14 +110,14 @@ Before anything runs, by the lowering, at the first such line; `check --for` has
+ | W1 | `not supported: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph` |
+ | W2 | `not supported: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program: write the clause itself in the source or the copybook` |
+ | W3 | `not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program: take the clause itself out of the source or the copybook, or do not replace it` |
+-| W4 | `not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found: write PROGRAM-ID and END PROGRAM of that one in the source or a copybook, with the same name, and not by REPLACE`; for a function `FUNCTION-ID and END FUNCTION`, for a class `CLASS-ID and END CLASS`, by the node of the unit which has the clause |
++| W4 | `not supported: the debugging line in line 16 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one: write the name and the end marker of each unit with the clause, and the clause where it is to count, in the source or a copybook, and not by REPLACE` |
+ 
+ These are only told, never refused:
+ 
+ | | Text |
+ | --- | --- |
+ | T1 | `the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` |
+-| T2 | `the debugging lines from line 3 on are read as comments: whether they are program text depends on the program which copies this file` |
++| T2 | `the debugging lines from line 3 on are read as comments: whether they are program text depends on the source which copies this file` |
+ | T3 | `the debugging lines from line 8 on are read as comments: Hitachi takes them for program text by the option -DebugLine and not by WITH DEBUGGING MODE (3021-3-602-50), and that option is not known here` |
+ 
+ A run with a COPY which was not read is refused for that COPY, as before.
+@@ -129,11 +132,13 @@ A run with a COPY which was not read is refused for that COPY, as before.
+ | the same with RM/COBOL, run | the lines were executed | they are comments |
+ | `COPY` or `REPLACE` in column 8 of a debugging line, with the clause | refused | done |
+ | Micro Focus, IBM, ISO 1985: W1 to W4 | refused with other words; check silent | refused, with the cause and what to do; check tells it |
++| not GnuCOBOL: a clause which REPLACE or COPY REPLACING makes, in a program without END PROGRAM whose only debugging lines are behind its last statement | ran without these lines, and told nothing | refused (W2) |
+ | RM/COBOL: a clause which REPLACE or COPY REPLACING takes away, or a program with the clause whose name or END PROGRAM REPLACE makes, with debugging lines behind | run and compiled executed the lines | refused (W3, W4) |
+ | WITH DEBUGGING MODE in the pseudo-text of a REPLACE behind SOURCE-COMPUTER, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments |
++| WITH DEBUGGING MODE in a comment-entry, as in area B behind AUTHOR or REMARKS, with debugging lines | GnuCOBOL and RM/COBOL executed them; the others refused | they are comments; cobc 3.2 shows the same |
+ | GnuCOBOL: lines before the clause, or a clause which REPLACE makes | refused | comments, as for cobc |
+ 
+-Only the programs of RM/COBOL named here ran and stop.
++Of these the programs of RM/COBOL and those which lost their last lines ran and stop.
+ 
+ ## Known limits
  
 diff --git a/docs/ai/graph-export/README.md b/docs/ai/graph-export/README.md
 index 3d2a445ad..5089b05d4 100644
@@ -4563,10 +5224,10 @@ index 87fa2c76d..6a4b5b5b7 100644
  <a id="text-words-of-replacing-and-replace"></a>
  どの方言でも、`_` はそれを含む原文語の文字の一つで、コロンは単独の原文語です。
 diff --git a/docs/ja/using/other-results.md b/docs/ja/using/other-results.md
-index ed7a8eb21..dd00cfaf1 100644
+index ed7a8eb21..ea0288097 100644
 --- a/docs/ja/using/other-results.md
 +++ b/docs/ja/using/other-results.md
-@@ -57,6 +57,12 @@
+@@ -57,6 +57,14 @@
  | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
  | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
  | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
@@ -4575,11 +5236,13 @@ index ed7a8eb21..dd00cfaf1 100644
 +| RM/COBOL：同じもの | これらの行を実行した | 注記 | 同じ |
 +| RM/COBOL：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)、またはこの句があり `PROGRAM-ID` か `END PROGRAM` を `REPLACE` が作るプログラムで、その後にデバッグ行がある | これらの行を実行した | 実行前に拒否 | 句と、プログラムの名前と終わりを、ソースか登録集に直接書く |
 +| 句があるときの、[デバッグ行](#デバッグ行)の 8 桁目からの `COPY` や `REPLACE`。GnuCOBOL：句の前のデバッグ行、または `REPLACE` が句を作るときのデバッグ行 | 拒否 | `COPY` と `REPLACE` を行う。その行は cobc 3.2 と同じく注記 | 何もしない |
++| GnuCOBOL を除くすべての方言：[`REPLACE` か `COPY REPLACING` が作る `WITH DEBUGGING MODE`](#デバッグ行)があり、`END PROGRAM` がなく、デバッグ行が最後の文の後だけにあるプログラム | これらの行なしで動き、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集に書く |
++| GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 +| GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
  
  ## 30 桁を超える途中の結果
  
-@@ -789,6 +795,58 @@ tab
+@@ -789,6 +797,58 @@ tab
  - [`SOURCETABSTOP`](../dialects/compatibility/options.md) のある Micro Focus を除き、ほかの方言はタブを `X"09"` のまま残します。NetCOBOL ではそれが規則で（J2UL-2305-03Z0、583 ページ）、IBM のマニュアルと 1985 年の規格はタブに触れていません。RM/COBOL（User's Guide 12、150 ページ）、ACUCOBOL-GT（Reference Manual 8.1.3、2-10 ページ）、日立（3021-3-602-50、741 ページ）でも空白になりますが、ここではまだ対応していません。空白か `X"09"` を書いてください。
  - Pro\*COBOL の `EXEC SQL` の定数の中の[タブは引き続き拒否します](input/procobol-options.md#procobol-tab)（`USQ052`）。
  
@@ -4625,24 +5288,24 @@ index ed7a8eb21..dd00cfaf1 100644
 +| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | その行を句の後に置く |
 +| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | 句そのものをソースか登録集に書く |
 +| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | 句そのものをソースか登録集から取り除くか、置き換えない |
-+| `the debugging line in line 12 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found` | 前のプログラムの `PROGRAM-ID` と `END PROGRAM` を、同じ名前でソースか登録集に書く |
++| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | 句のあるプログラムごとに名前と終わりの標識（`END PROGRAM MAINPROG.` など）を、また効かせる所に句を、`REPLACE` によらずソースか登録集に書く |
 +
 +次のものは `check`、lint、エディタ、`analyze` が報告するだけです。
 +
 +| メッセージ | すること |
 +| --- | --- |
 +| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | `--preprocess` を付けるか、プロジェクトで `expand = false` を取り除く。そうでなければ、ない登録集を見つける |
-+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the program which copies this file` | 何もしない。単独で検査した登録集です |
++| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | 何もしない。単独で検査した登録集です |
 +| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine` | 何もしない。このオプションは読みません（3021-3-602-50） |
 +
  ## Java のクラスの名前
  
  **プログラムのクラスが、変換後のコードが使う Java のクラスを隠す場合は、名前の後に番号が付きます。** COBOL の名前は変わりません。`CALL` とメッセージはその名前を使います。
 diff --git a/docs/using/other-results.md b/docs/using/other-results.md
-index f2b8e620f..aa0724068 100644
+index f2b8e620f..1914653e3 100644
 --- a/docs/using/other-results.md
 +++ b/docs/using/other-results.md
-@@ -55,6 +55,12 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
+@@ -55,6 +55,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
  | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
  | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
  | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
@@ -4651,11 +5314,13 @@ index f2b8e620f..aa0724068 100644
 +| RM/COBOL: the same | The lines were executed | They are comments | The same |
 +| RM/COBOL: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), or a program with it whose `PROGRAM-ID` or `END PROGRAM` `REPLACE` makes, with debugging lines behind | The lines were executed | Refused before the run | Write the clause, and the name of the program and its end, in the source or in the copybook |
 +| `COPY` or `REPLACE` in column 8 of [a debugging line](#debugging-lines), with the clause; GnuCOBOL: debugging lines before the clause, or with a clause which `REPLACE` makes | Refused | `COPY` and `REPLACE` are done; those lines are comments, as with cobc 3.2 | Nothing |
++| All dialects but GnuCOBOL: [`WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` makes](#debugging-lines), in a program without `END PROGRAM` whose only debugging lines are behind its last statement | It ran without these lines, and nothing told it | Refused before the run | Write the clause itself in the source or the copybook |
++| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in a comment-entry, as in area B behind `AUTHOR` or `REMARKS`, with [debugging lines](#debugging-lines) | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
 +| GnuCOBOL and RM/COBOL: `WITH DEBUGGING MODE` in the pseudo-text of a `REPLACE` behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
  
  ## More than 30 digits on the way
  
-@@ -787,6 +793,58 @@ tab
+@@ -787,6 +795,58 @@ tab
  - The other dialects but Micro Focus, which has [`SOURCETABSTOP`](../dialects/compatibility/options.md), keep the tab as `X"09"`. For NetCOBOL that is the rule (J2UL-2305-03Z0, p. 583), and the manuals of IBM and the standard of 1985 do not tell of a tab. RM/COBOL (User's Guide 12, p. 150), ACUCOBOL-GT (Reference Manual 8.1.3, p. 2-10) and Hitachi (3021-3-602-50, p. 741) have spaces there too, which is not yet done here: write the spaces, or `X"09"`.
  - In a literal of `EXEC SQL` of Pro\*COBOL [a tab is still refused](input/procobol-options.md#procobol-tab) (`USQ052`).
  
@@ -4701,14 +5366,14 @@ index f2b8e620f..aa0724068 100644
 +| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | Put the line behind the clause |
 +| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | Write the clause itself in the source or the copybook |
 +| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | Take the clause itself out of the source or the copybook, or do not replace it |
-+| `the debugging line in line 12 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found` | Write `PROGRAM-ID` and `END PROGRAM` of the program before it in the source or a copybook, with the same name |
++| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | Write the name and the end marker of each program with the clause, such as `END PROGRAM MAINPROG.`, and the clause where it is to count, in the source or a copybook, and not by `REPLACE` |
 +
 +Only told, by `check`, lint, the editor and `analyze`:
 +
 +| Message | What to do |
 +| --- | --- |
 +| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | Give `--preprocess`, or in a project remove `expand = false`; else find the missing copybook |
-+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the program which copies this file` | Nothing: this is a copybook which is checked alone |
++| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | Nothing: this is a copybook which is checked alone |
 +| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine` | Nothing: that option is not read (3021-3-602-50) |
 +
  ## Names of classes of Java
@@ -4740,10 +5405,10 @@ index 3932614b6..760f456d0 100644
  <a id="text-words-of-replacing-and-replace"></a>
  在所有方言中，`_` 是所在文本字的一个字母，冒号自成一个文本字。
 diff --git a/docs/zh/using/other-results.md b/docs/zh/using/other-results.md
-index 28434e7f4..3839ea6a9 100644
+index 28434e7f4..2d925f1fa 100644
 --- a/docs/zh/using/other-results.md
 +++ b/docs/zh/using/other-results.md
-@@ -57,6 +57,12 @@
+@@ -57,6 +57,14 @@
  | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
  | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
  | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
@@ -4752,11 +5417,13 @@ index 28434e7f4..3839ea6a9 100644
 +| RM/COBOL：同上 | 执行了这些行 | 它们是注释 | 同上 |
 +| RM/COBOL：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，或有该子句的程序的 `PROGRAM-ID` 或 `END PROGRAM` 由 `REPLACE` 生成，且其后有调试行 | 执行了这些行 | 运行前拒绝 | 把该子句、程序名和程序结束标记直接写在源程序或副本文件中 |
 +| 有该子句时，从[调试行](#调试行)第 8 列开始的 `COPY` 或 `REPLACE`；GnuCOBOL：子句之前的调试行，或子句由 `REPLACE` 生成时的调试行 | 拒绝 | 执行 `COPY` 和 `REPLACE`；那些行是注释，与 cobc 3.2 相同 | 无需处理 |
++| 除 GnuCOBOL 外的所有方言：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
++| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 在注释项中，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有[调试行](#调试行) | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 +| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
  
  ## 中间结果超过 30 位
  
-@@ -789,6 +795,58 @@ tab
+@@ -789,6 +797,58 @@ tab
  - 除了有 [`SOURCETABSTOP`](../dialects/compatibility/options.md) 的 Micro Focus，其他方言把制表符保留为 `X"09"`。NetCOBOL 的规则就是如此（J2UL-2305-03Z0，第 583 页），IBM 的手册和 1985 年标准没有提到制表符。RM/COBOL（User's Guide 12，第 150 页）、ACUCOBOL-GT（Reference Manual 8.1.3，第 2-10 页）和日立（3021-3-602-50，第 741 页）也是空格，这里尚未实现：请直接写空格或 `X"09"`。
  - Pro\*COBOL 的 `EXEC SQL` 字面量中的[制表符仍被拒绝](input/procobol-options.md#procobol-tab)（`USQ052`）。
  
@@ -4802,14 +5469,14 @@ index 28434e7f4..3839ea6a9 100644
 +| `the debugging line in line 12 stands before WITH DEBUGGING MODE of its program, and is read as a comment` | 把该行放到子句之后 |
 +| `the debugging line in line 12 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program` | 把子句本身写在源程序或副本文件中 |
 +| `the debugging line in line 12 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program` | 从源程序或副本文件中删除子句本身，或不要替换它 |
-+| `the debugging line in line 12 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found` | 把前一个程序的 `PROGRAM-ID` 和 `END PROGRAM` 用相同的名字写在源程序或副本文件中 |
++| `the debugging line in line 12 is read as program text, though its program is not WITH DEBUGGING MODE: either the end of a unit before it which has the clause was not found, or REPLACE or COPY REPLACING takes the clause out of this one` | 把每个有该子句的程序的名字和结束标记（如 `END PROGRAM MAINPROG.`），以及需要生效的子句，直接写在源程序或副本文件中，不要由 `REPLACE` 生成 |
 +
 +下列情况只由 `check`、lint、编辑器和 `analyze` 报告：
 +
 +| 消息 | 怎么做 |
 +| --- | --- |
 +| `the debugging lines from line 12 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them` | 给出 `--preprocess`，或在项目中删除 `expand = false`；否则找到缺少的副本文件 |
-+| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the program which copies this file` | 无需处理：这是单独检查的副本文件 |
++| `the debugging lines from line 12 on are read as comments: whether they are program text depends on the source which copies this file` | 无需处理：这是单独检查的副本文件 |
 +| `the debugging lines from line 12 on are read as comments: Hitachi takes them for program text by the option -DebugLine` | 无需处理：不读取该选项（3021-3-602-50） |
 +
  ## Java 的类名
