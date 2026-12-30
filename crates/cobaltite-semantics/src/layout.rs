@@ -8,7 +8,7 @@ use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
 use crate::picture::Category;
-use crate::storage::{bytes_from_text, has_untold_boundary, is_binary, null_byte_before, size_of_item, sync_alignment, NoSize, MOST_BITS};
+use crate::storage::{bytes_from_text, has_untold_boundary, is_binary, null_byte_before, size_of_item, size_of_item_named, sync_alignment, NoSize, MOST_BITS};
 use crate::syntax::{control_literal, has_text, name_of, EMPTY_LITERAL};
 use crate::*;
 use crate::ids;
@@ -258,7 +258,9 @@ impl Layouter<'_> {
             self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
         }
-        match size_of_item(item, self.rules) {
+        // The message names the USAGE as the program writes it (design/usage-bytes.md, "The text of a message").
+        let written = self.p.usage_text(id);
+        match size_of_item_named(item, self.rules, Some(&written)) {
             Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {

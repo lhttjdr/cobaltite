@@ -207,11 +207,21 @@ pub fn null_byte_before(item: &DataItem, rules: &Rules) -> bool {
 
 /// Bytes taken by one elementary item, or why that cannot be told.
 pub fn size_of_item(item: &DataItem, rules: &Rules) -> Result<u64, NoSize> {
-    size_of(item.picture.as_ref(), &item.usage, item.usage_bytes, item.sign, rules)
+    size_of_item_named(item, rules, None)
+}
+
+/// The same, with the USAGE as it is written for a message (`Program::usage_text`), when there is one.
+pub fn size_of_item_named(item: &DataItem, rules: &Rules, written: Option<&str>) -> Result<u64, NoSize> {
+    size_of_named(item.picture.as_ref(), &item.usage, item.usage_bytes, item.sign, rules, written)
 }
 
 /// The same for an item with this picture and usage. `bytes`: the number of bytes which counts for it, see [`DataItem::usage_bytes`].
 pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
+    size_of_named(picture, usage, bytes, sign, rules, None)
+}
+
+/// With `written`: the USAGE for a message as the program writes it, otherwise the word of the variant and the number.
+fn size_of_named(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sign: Option<Sign>, rules: &Rules, written: Option<&str>) -> Result<u64, NoSize> {
     let s = &rules.storage;
     let unknown = |what: &str| NoSize::Unknown(format!("the rules of {} do not tell the size of {what}", rules.name));
     let wrong = |text: String| Err(NoSize::Wrong(text));
@@ -249,6 +259,23 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sig
         // The words of a number of bytes which cannot be there, see `usage_and_bytes` in build.rs.
         Usage::Other(u) if bytes_from_text(u).is_some() => {
             let number = bytes_from_text(u).unwrap_or_default();
+            // Only Micro Focus (HRLHLHPDF40Q) and RM/COBOL (Language Reference 12, p. 140) have the number of bytes: another
+            // dialect, or a rule set which turns it off, keeps the USAGE as written and the text of before.
+            let mf = rules.has_micro_focus_bits();
+            let rm = rules.syntax.as_deref() == Some("RM");
+            if !(mf || rm) {
+                let valid = number.parse::<u64>().ok().filter(|n| (1..=16).contains(n));
+                let Some(bytes) = valid.and_then(|n| given_binary_size(n, rules)) else {
+                    return match valid {
+                        Some(_) => Err(unknown(&format!("USAGE {u}"))),
+                        None => Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes"))),
+                    };
+                };
+                return match picture {
+                    Some(p) if p.is_numeric() => Ok(bytes),
+                    _ => wrong(format!("USAGE {u} needs a numeric picture")),
+                };
+            }
             if let Ok(1..=16) = number.parse::<i128>() {
                 // "A non-BINARY usage should not have a length specifier" (COBCH1804, afs1742953264826).
                 let page = "COBCH1804, afs1742953264826";
@@ -267,10 +294,14 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sig
                 ));
             }
             if is_integer_text(number) {
-                let page = if rules.has_micro_focus_bits() { "HRLHLHPDF40Q, COBCH1803" } else { "RM/COBOL Language Reference 12, p. 140" };
+                let page = if mf { "HRLHLHPDF40Q, COBCH1803" } else { "RM/COBOL Language Reference 12, p. 140" };
                 return wrong(format!("USAGE {u}: the number of bytes has to be from 1 to 16 ({page})"));
             }
             return Err(NoSize::Unknown(format!("USAGE {u}: {number} is no constant of level 78 with an integer which is described before this entry")));
+        }
+        // Another usage with parentheses, as `LONG-VARBINARY(5)`: not supported, as before.
+        Usage::Other(u) if u.contains('(') => {
+            return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
         }
         Usage::Other(u) => match s.usage(first_word(u)) {
             None => return Err(unknown(&format!("USAGE {u}"))),
@@ -279,18 +310,23 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, bytes: Option<u64>, sig
         },
         _ => {}
     }
-    let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
     // The number of bytes tells the size (HRLHLHPDF40Q; RM/COBOL Language Reference 12, p. 143).
     if let Some(n) = bytes {
         let word = if *usage == Usage::NativeBinary { "COMP-5" } else { "COMP" };
-        return match given_binary_size(n, rules) {
-            None => Err(unknown(&format!("USAGE {word} ({n})"))),
-            Some(size) if p.is_numeric() => Ok(size),
+        let usage_text = match written {
+            Some(w) => format!("USAGE {w}"),
+            None => format!("USAGE {word} ({n})"),
+        };
+        let Some(size) = given_binary_size(n, rules) else { return Err(unknown(&usage_text)) };
+        let Some(p) = picture else { return Err(NoSize::Unknown(format!("{usage_text} needs a numeric picture"))) };
+        return match (p.is_numeric(), *usage == Usage::NativeBinary && p.category == Category::Alphanumeric) {
+            (true, _) => Ok(size),
             // Whether the picture or the number tells the bytes of X(4) COMP-5 (4) is on no page.
-            Some(_) if *usage == Usage::NativeBinary && p.category == Category::Alphanumeric => Err(NoSize::Unknown(format!("USAGE {word} ({n}) needs a numeric picture"))),
-            Some(_) => wrong(format!("USAGE {word} ({n}) needs a numeric picture, not {}", p.text)),
+            (false, true) => Err(NoSize::Unknown(format!("{usage_text} needs a numeric picture"))),
+            (false, false) => wrong(format!("{usage_text} needs a numeric picture, not {}", p.text)),
         };
     }
+    let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
     let (digits, positions) = (p.digits as u64, p.positions as u64);
     // [MF] "The PICTURE character-string can contain up to 64 digit positions" (HRLHLHPDF40G, lhpdf40g of REUZE Developer 6.0d).
     if p.category == Category::Boolean && positions > MOST_BITS && rules.has_micro_focus_bits() {

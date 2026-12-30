@@ -2476,10 +2476,17 @@ impl DataBuilder<'_> {
     /// What cannot be there stays with its text, and `size_of` says why it has no size.
     fn usage_and_bytes(&self, text: &str) -> (Usage, Option<u64>) {
         let Some(number) = crate::storage::bytes_from_text(text) else { return (Usage::from_text(text), None) };
+        // Only Micro Focus (HRLHLHPDF40Q) and RM/COBOL (Language Reference 12, p. 140) have the number of bytes: other dialects
+        // keep their text, and `size_of` tells why its size is not known (as before), e.g. IBM BINARY (4).
+        let rules = &self.p.settings.rules;
+        let mf_or_rm = rules.has_micro_focus_bits() || rules.syntax.as_deref() == Some("RM");
+        if !mf_or_rm {
+            return (Usage::Other(text.to_string()), None);
+        }
         // COMP is not binary with COMP"DISPLAY", "PACKED" and "UNPACKED", which DIALECT"RM" sets too, nor with MS, where it is DISPLAY
         // (HRCDRHCDIR1Z, HRLHLHDMSO01U906): then it cannot have the number (COBCH1804).
         let is_comp = ["COMP", "COMPUTATIONAL"].contains(&text.split('(').next().unwrap_or_default().trim());
-        let is_binary = !self.p.settings.ms && matches!(self.p.settings.rules.storage.comp, None | Some(cobaltite_rules::Comp::Binary));
+        let is_binary = !self.p.settings.ms && matches!(rules.storage.comp, None | Some(cobaltite_rules::Comp::Binary));
         let word = text.split('(').next().unwrap_or_default().trim();
         // A literal or a constant of level 78 or of a directive gives an integer (HRLHLHPDF40R): a value outside 1 to 16 is
         // the number of bytes, as a literal is, and is refused by COBCH1803; a name which is no integer stays its text.
@@ -2496,8 +2503,13 @@ impl DataBuilder<'_> {
         });
         let integer = integer.or_else(|| resolved.as_deref().and_then(|v| self.hexadecimal_number(v.trim())).map(|n| n.to_string()));
         match integer {
-            Some(n) if n.parse::<i128>().is_ok_and(|n| (1..=16).contains(&n)) && (is_binary || !is_comp) => {
-                (Usage::from_text(text), n.parse().ok())
+            Some(n) if n.parse::<i128>().is_ok_and(|n| (1..=16).contains(&n)) => {
+                // A rule set which turns the number of bytes off (given-bytes = false) keeps the written text, as before.
+                match crate::storage::given_binary_size(n.parse().unwrap_or_default(), rules) {
+                    None => (Usage::Other(text.to_string()), None),
+                    Some(_) if is_binary || !is_comp => (Usage::from_text(text), n.parse().ok()),
+                    Some(_) => (Usage::Other(format!("{word} ({n})")), None),
+                }
             }
             Some(n) => (Usage::Other(format!("{word} ({n})")), None),
             None => (Usage::Other(text.to_string()), None),

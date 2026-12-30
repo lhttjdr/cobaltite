@@ -793,3 +793,44 @@ fn guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826() 
         assert!(way.shows("RAN\n") && way.told.contains("USQ145"), "{}: {}{}", way.name, way.out, way.told);
     }
 }
+
+/// P7, return: other dialects keep the USAGE as written and the messages of before. IBM and GnuCOBOL have no number of bytes,
+/// so `BINARY (4)`, `BINARY(4)`, `COMP-4 (4)` and `COMP-5 (4)` stay unknown in their written form (not "USAGE COMP (4)"), and 17 or a
+/// name keeps "not supported: USAGE ..., with its number of bytes", without the RM/COBOL page. Another usage with parentheses,
+/// `SQL TYPE IS LONG-VARBINARY(5)`, keeps its old message too. Ours: the number of bytes is of Micro Focus and RM/COBOL only.
+#[test]
+fn other_dialects_and_parenthesized_usages_keep_the_text_of_before() {
+    for dialect in ["IBM", "GC"] {
+        let options = ["--format", "FREE", "--dialect", dialect];
+        let mut cases: Vec<(String, String, String)> = Vec::new();
+        for usage in ["BINARY (4)", "BINARY(4)", "COMP-4 (4)", "COMP-5 (4)"] {
+            let told = format!("the rules of {dialect} do not tell the size of USAGE {usage}");
+            cases.push((format!("01 N PIC 9(4) {usage}."), told, "    DISPLAY N".into()));
+        }
+        for (usage, shown) in [("BINARY (17)", "BINARY (17)"), ("BINARY (S)", "BINARY (S)"), ("COMP-4 (0)", "COMP-4 (0)")] {
+            let told = format!("not supported: USAGE {shown}, with its number of bytes");
+            cases.push((format!("01 N PIC 9(4) {usage}."), told, "    DISPLAY N".into()));
+        }
+        cases.push(("01 L SQL TYPE IS LONG-VARBINARY(5).".into(), "not supported: USAGE SQL TYPE IS LONG-VARBINARY(5), with its number of bytes".into(), "    DISPLAY \"A\"".into()));
+        for (i, (items, told, statements)) in cases.iter().enumerate() {
+            let source = program(items, statements);
+            let name = format!("other-{dialect}-{i}");
+            for way in ways(&name, &source, None, &options) {
+                assert!(way.refused_with(told), "{dialect} {items} {}: {}{}", way.name, way.out, way.told);
+            }
+            let (status, found) = check(&name, &source, &options);
+            assert!(status == Some(0) && found.iter().all(|(s, _)| s != "error") && found.iter().any(|(_, t)| t.contains(told.as_str())), "{dialect} {items}: {status:?} {found:?}");
+        }
+    }
+    // Micro Focus: the message names the USAGE as the program writes it, BINARY (4) and COMP-4 (4), not COMP (4) (UBY-100).
+    for usage in ["BINARY (4)", "COMP-4 (4)"] {
+        let source = program(&format!("01 N PIC X(4) {usage}."), "    DISPLAY N");
+        let told = format!("USAGE {usage} needs a numeric picture, not X(4)");
+        let name = format!("mf-written-{}", usage.chars().filter(char::is_ascii_alphanumeric).collect::<String>());
+        for way in ways(&name, &source, None, &MF) {
+            assert!(way.refused_with(&told), "MF {usage} {}: {}{}", way.name, way.out, way.told);
+        }
+        let (status, found) = check(&name, &source, &MF);
+        assert!(status == Some(1) && found.iter().any(|(s, t)| s == "error" && t.contains(&told)), "MF {usage}: {status:?} {found:?}");
+    }
+}
