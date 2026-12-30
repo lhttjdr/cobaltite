@@ -26,3 +26,9 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out;
 error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
 error: 1 target failed:
 pool-run: sccache: Compile requests 182 Cache hits 119 Cache misses 18 Non-cacheable calls 39 
+== mutant
+DFL927 uses 2=u:X iw:CS: {"ir:X", "iw:CS", "u:X"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 1.68s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 109 Cache hits 48 Cache misses 0 Non-cacheable calls 59 

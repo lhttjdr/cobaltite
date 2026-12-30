@@ -90,7 +90,7 @@ repeat = true
 
 ## 在运行之前找出它们
 
-- `check` 以提示报告每一个 `CALL` 或 `SET ... TO ENTRY`，`lint` 以警告报告：规则 `CAL003`，`lint.call.library-routine`（[lint](lint.md)）。
+- `check` 以提示报告每一个 `CALL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM`，`lint` 以警告报告：规则 `CAL003`，`lint.call.library-routine`（[lint](lint.md)）。
 - `check --for run` 使用该规则的严重程度，警告或错误时退出码为 1。`[lint]` 中的 `rules = { CAL003 = "info" }` 或注释 `cobaltite-lint: allow CAL003` 可以改变它。
 - `analyze` 的图中有带例程页面的 `Routine`。
 - 数据项中的名字只在其值已知时报告。否则运行在 `CALL` 处结束，之前没有警告。使用 `CHARSET"EBCDIC"` 时，数据项中的字节 `X"91"` 同时也是字母 `j`：先取名为 `j` 的程序，或 `[[calls]]` 中对 `j` 的回答。都没有时，运行在 `CALL` 处结束，有 `ON EXCEPTION` 也一样。字面量或常量 `X"91"` 总是编号，`"j"` 总是名字。

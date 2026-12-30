@@ -192,7 +192,7 @@ impl Lowerer<'_> {
             return wrong;
         }
         let executed = of_run("whether EXHIBIT was executed", 0, 1);
-        self.externals.push(External { name, size, of_file: false, first: 0, nulls: Vec::new() });
+        self.externals.push(External { external_name: name.clone(), name, size, of_file: false, first: 0, nulls: Vec::new() });
         let here = self.temporary("whether EXHIBIT was executed since the program is in its initial state", 1);
         let is_on = |p: &Place| Condition::Texts(Operand::Item(p.clone()), Relation::Equal, Operand::Text(b"1".to_vec()));
         let set = |p: &Place, on: bool| Operation::Move { from: Operand::Text(if on { b"1".to_vec() } else { b"0".to_vec() }), to: vec![p.clone()] };

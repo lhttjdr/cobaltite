@@ -338,3 +338,4 @@ T1173	9	4	5	3	9	wrong total in Java without a word
 T1174	8	3	5	3	9	wrong width of a figurative constant without a word
 T1175	6	3	3	2	8	wrong acceptance in Pro*COBOL
 T1176	8	2	3	2	9	valid Pro*COBOL refused
+T1177	7	8	8	4	8	a hollow yes in 723 cases; every selection red

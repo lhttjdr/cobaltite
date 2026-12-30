@@ -626,7 +626,16 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
-- `reports = "ibm"`：印刷は COBOL 85 と同じです。`UPON` のない `SUM` の項目が DETAIL の `SOURCE` であれば、その DETAIL についてだけ加算します。レポート名を書いた `GENERATE` は、DETAIL ごとに一つあるのと同じように加算します（COBOL Report Writer Precompiler、SC26-4301-03、183 と 214 ページ）。[合計](../using/report-totals.md)を参照。
+- `reports = "ibm"`：印刷は COBOL 85 と同じです。`UPON` のない `SUM` の項目が DETAIL の `SOURCE` であれば、その DETAIL についてだけ加算します。レポート名を書いた `GENERATE` は、DETAIL ごとに一つあるのと同じように加算します（COBOL Report Writer Precompiler、SC26-4301-03、183 と 214 ページ）。`SUM` のある項目を修飾できるのはレポート名だけで、その集団は修飾できません（312 ページ）。[合計](../using/report-totals.md)を参照。
+- `reports = "gnucobol"`：cobc 3.2 と同じように印刷します。レポート名は何も修飾せず、`SUM` のある項目はその集団で修飾できます（実測）。
+- `json-all-suppressed`：`SUPPRESS` が `FROM` の集団項目に何も残さないとき、`JSON GENERATE` がその集団項目に何を書くか（[ガイド](../using/json-null.md#suppress-が集団項目に何も残さないときmicro-focus)）。
+  - `"null"`：`null` を書きます（Micro Focus 3.0、GUID-EA039140）。
+  - `"empty-object"`：`{}` を書きます（Micro Focus の 4.0 以降、GUID-EA039140 と bo4qNheOXKz7ZQdSPlaI1g。IBM と GnuCOBOL）。
+  - 規則ファイルにこれがないときは、`SUPPRESS` のある `JSON GENERATE` だけを拒否します。
+- `external-record-names`：`EXTERNAL` のレコードで、`AS` または `BY` の後の定数の大文字と小文字を区別するか（[ガイド](../using/calls.md#external-as-の大文字と小文字)）。
+  - `"same-case"`：`"rec"` と `"REC"` は二つのレコードです（Micro Focus、HRLHLHCLANU005）。
+  - `"any-case"`：一つのレコードです（ほかの方言）。
+  - 規則ファイルにこれがないときは、そのような定数のある `EXTERNAL` のレコードだけを拒否します。ファイルには `files.external-names` があります。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。

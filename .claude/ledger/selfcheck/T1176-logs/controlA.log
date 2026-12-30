@@ -1,0 +1,70 @@
+ crates/cobaltite-parser/src/preprocessing/replace.rs   | 2 +-
+ crates/cobaltite-parser/src/preprocessing/statement.rs | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+commit faf8f12ec1f4e40b244bafe5ee51a3d45a8e8852
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.58s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+23 of 762 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (2570268) panicked at apps/cobaltite-cli/tests/source_cases.rs:110:5:
+2 rows:
+PHC-101d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl: error: not supported: COPY C WHERE C., at a.cbl:8:43, in a block of EXEC is not done, for the reason which is told for it
+a.cbl: preprocessing: Could not parse COPY C WHERE C.
+Could not parse a.cbl
+
+
+PHC-106c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM
+x: not used: the answer in line 4
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.28s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+test words_of_blocks_are_no_statements_13_4_4 ... FAILED
+
+failures:
+
+---- words_of_blocks_are_no_statements_13_4_4 stdout ----
+
+thread 'words_of_blocks_are_no_statements_13_4_4' (2570452) panicked at apps/cobaltite-cli/tests/source_cases.rs:442:13:
+dli MF: /home/ubuntu/t/tmp/words-of-blocks-2570451/dli-MF/SHOW.cpy:1:20: problem: NOWHERE is not defined
+/home/ubuntu/t/tmp/words-of-blocks-2570451/dli-MF/a.cbl:8:45: remark: P is used, but never given a value [DAT003]
+a.cbl: preprocessing: Could not parse REPLACE SEGMENT(X) FROM(P) END-EXEC DISPLAY NOWHERE.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    words_of_blocks_are_no_statements_13_4_4
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 3 Non-cacheable calls 2 

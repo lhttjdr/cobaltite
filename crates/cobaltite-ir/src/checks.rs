@@ -116,7 +116,7 @@ impl<'a> List<'a> {
         match a {
             Address::In(p) => self.used(p),
             Address::Of(p) => self.named(p),
-            Address::Program(o) => self.value(o),
+            Address::Program(o) | Address::Outermost(o) => self.value(o),
             Address::Null => {}
         }
     }
@@ -477,7 +477,7 @@ pub(crate) fn of_condition(condition: &Condition) -> Vec<Check<'_>> {
                 match a {
                     // Its bytes are not looked at, only where it is.
                     Address::Of(p) => l.found(p),
-                    Address::In(_) | Address::Program(_) | Address::Null => l.address(a),
+                    Address::In(_) | Address::Program(_) | Address::Outermost(_) | Address::Null => l.address(a),
                 }
             }
         }

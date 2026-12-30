@@ -53,12 +53,12 @@ impl Shared {
             for (i, item) in p.items.iter().enumerate().filter(|(_, item)| item.parent.is_none()) {
                 let root = storage_root(p, i);
                 let file = item.file.map(|f| &p.files[f]);
-                let external_file = file.and_then(|f| external_name(f.description.as_ref()?, &f.name));
+                let external_file = file.and_then(|f| external_name(&p.settings, f.description.as_ref()?, &f.name));
                 if let Some(name) = external_file {
                     out.insert(root, Storage::ExternalFile(name.to_uppercase()));
                 } else if item.external {
                     let name = item.name.as_deref().unwrap_or_default();
-                    out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_string()).to_uppercase()));
+                    out.insert(root, Storage::External(external_name(&p.settings, &item.node, name).unwrap_or_else(|| name.to_uppercase())));
                 } else if item.global || file.is_some_and(|f| f.global) || (calls_itself || p.is_object) && !matches!(item.section, Section::LocalStorage | Section::Linkage | Section::Block) {
                     out.entry(root).or_insert(Storage::Global(owner, root));
                 }
@@ -248,7 +248,7 @@ pub(crate) fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'
 
 /// Whether the entry of a record in the data division, or of its file, has EXTERNAL.
 pub(crate) fn is_external(p: &Program, record: usize) -> bool {
-    let of_file = |f: usize| p.files[f].description.as_ref().is_some_and(|d| external_name(d, &p.files[f].name).is_some());
+    let of_file = |f: usize| p.files[f].description.as_ref().is_some_and(|d| external_name(&p.settings, d, &p.files[f].name).is_some());
     p.items[record].external || p.items[record].file.is_some_and(of_file)
 }
 

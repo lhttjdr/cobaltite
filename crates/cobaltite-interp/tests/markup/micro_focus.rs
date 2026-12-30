@@ -86,14 +86,12 @@ fn json_of_micro_focus() {
     refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
     refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
     refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
-    // 3.0 and 4.0 have null where 5.0 on have "{}".
     let at_run = |data: &str, procedure: &str, expected: &str| {
         let text = shown(lowered(data, procedure));
         assert!(text.contains(expected), "{procedure}: {text}");
     };
     let table = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE \"A\".\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
     at_run(table, "XML GENERATE D FROM T", "not supported: E without occurrences");
-    at_run(table, "JSON GENERATE D FROM T SUPPRESS A E", "not supported: SUPPRESS which leaves nothing of T");
     at_run(table, "MOVE X\"C3A9\" TO A\nMOVE 1 TO N\nJSON GENERATE D FROM T", "not supported: characters other than ASCII in A");
     // Codes of IBM which Micro Focus does not have.
     for (json, expected) in [("{\"T\":{}} 1", "JSON text with more after it"), ("[1]", "JSON text which is an array"), ("{\"T\":{\"A\":\"x\",\"A\":\"y\"}}", "A twice in an object"), ("{\"T\":{\"A\":1}}", "a number for A, which is not numeric")] {
@@ -103,6 +101,27 @@ fn json_of_micro_focus() {
     // National items: see "National and DBCS items of Micro Focus" in docs/dialects/compatibility/national-dbcs.md;
     // their byte order, UNICODE"PORTABLE" (HRCDRHCDIR8B, HHNLCHUNIC03), so changes nothing.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
+}
+
+/// `run.json-all-suppressed`: where SUPPRESS leaves nothing of the outermost group, its value is null in 3.0 and an empty object from 4.0 on
+/// (GUID-EA039140 of both, bo4qNheOXKz7ZQdSPlaI1g of 12.0); XML GENERATE does not follow the rule (UXJ004).
+#[test]
+fn json_all_suppressed_guid_ea039140() {
+    let data = "01 G.\n   05 A PIC X VALUE \"A\".\n01 D PIC X(99).\n01 I PIC 99.";
+    let with = |is_null: bool, statement: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statement}\n");
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.run.all_suppressed_is_null = Some(is_null);
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let model = cobaltite_semantics::analyze(&parser.parse_string(&source).tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
+        shown(programs.map(|programs| Lowered { source, model, programs }))
+    };
+    let json = "JSON GENERATE D FROM G COUNT I SUPPRESS A\nDISPLAY D(1:I)";
+    assert_eq!((with(true, json), with(false, json)), ("{\"G\":null}\n".into(), "{\"G\":{}}\n".into()));
+    for is_null in [true, false] {
+        assert!(with(is_null, "XML GENERATE D FROM G COUNT I SUPPRESS A").contains("the element G with nothing in it"));
+    }
 }
 
 /// DPC-IN-DATA (GUID-CBAA6E54 of Visual COBOL 11.0): with DECIMAL-POINT IS COMMA, numbers are

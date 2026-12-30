@@ -302,6 +302,41 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
     }
 }
 
+/// [MF] ADDRESS OF PROGRAM in program `caller`: the address of the outermost program whose name is at `name`, or 0, as the interpreter's
+/// `address_of_outermost` (HRLHLHCLANU045F012). `item`: the name of the item with the name, if `is_item`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_outermost_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, item: u32, is_item: bool) -> u64 {
+    const STATEMENT: &str = "ADDRESS OF PROGRAM";
+    let raw = bytes(name, len).to_vec();
+    let library = ctx.meta.programs[caller as usize].library;
+    let written = ctx.name_as_in_item(&raw, library, |c| if is_item { format!("the name of the program in {}", c.text(item)) } else { "the name of the program".to_string() });
+    let wanted = cobaltite_runtime::letters::Wanted { name: &written, in_capitals: None, by: By::Address, is_dynamic };
+    ctx.settles(caller, &wanted, true);
+    if let Some(id) = ctx.find_program(caller, By::Address, &written, is_dynamic) {
+        ctx.called_as(id, is_dynamic);
+        return ctx.storage.addresses.of_program(Callable::Program(id));
+    }
+    let number = if is_item { ctx.number_for_letter(caller, &raw, &written, STATEMENT) } else { None };
+    let name = number.unwrap_or_else(|| written.clone());
+    if ctx.is_described(caller, &name) {
+        return ctx.storage.addresses.of_program(Callable::Described(name));
+    }
+    if let Some(text) = ctx.lacks_routine(caller, &name, STATEMENT).or_else(|| cobaltite_description::services::no_address(&name)) {
+        ctx.fail(&text);
+    }
+    // A literal which nothing finds by any reading was told before the run.
+    let finds = || {
+        let programs = &ctx.meta.programs;
+        let all = cobaltite_runtime::letters::findings(programs, &programs[caller as usize].rules, caller as usize, &wanted);
+        all.iter().any(|f| *f != cobaltite_runtime::letters::Finding::Nothing)
+    };
+    if is_item || finds() {
+        let text = cobaltite_runtime::programs::not_given(&name, is_item.then(|| ctx.text(item)));
+        cobaltite_rules::unspecified::tell(cobaltite_runtime::programs::NOT_GIVEN, text);
+    }
+    0
+}
+
 /// CALL through the pointer at `ptr`, which is called `name`: the program which it has the
 /// address of, as the interpreter's `callable`, or -1 for one which is only described, whose name
 /// then goes to `called` and `called_len`. [MF] An entry point has the numbers after those of the

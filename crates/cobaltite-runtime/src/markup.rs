@@ -54,6 +54,8 @@ pub struct Generate<P: Parts> {
     pub point: char,
     /// As the manuals of Micro Focus have it: what they do not tell is refused.
     pub micro_focus: bool,
+    /// JSON has null for the outermost group if SUPPRESS leaves out everything in it, and not an empty object.
+    pub all_suppressed_is_null: bool,
     /// The points of behaviour no manual settles which it can reach while it runs.
     pub unsettled: Unsettled,
 }

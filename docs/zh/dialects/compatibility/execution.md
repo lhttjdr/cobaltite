@@ -431,7 +431,7 @@ GnuCOBOL 的情况（用 cobc 3.2 实测）：
 | `DISPLAY` | 10 位数字；过程指针和函数指针不能显示 | `0x` 加 16 位十六进制数字 | 不允许 |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ 也可以是 `ADDRESS OF` | ✔ 但不能是 `BY VALUE ADDRESS OF`，cobc 3.2 对它处理有误 | 与 IBM 相同 |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 | 与 IBM 相同 |
-| `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 也可以是 `ENTRY` 语句的入口点，不能是嵌套程序的 | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
+| `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 也可以是 `ENTRY` 语句的入口点，不能是嵌套程序的；Micro Focus 还有 `ADDRESS OF PROGRAM`，未知名称得到 `NULL` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
 | Java | ◐ 见[翻译为 Java](README.md#翻译为-java) | ◐ 同左 | ◐ 同左 |
 
 Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 `SEMAPHORE-POINTER` 会被拒绝；`THREAD-POINTER` 与地址一样长（注 ⁶）。没有手册给出其余的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程，使用 `THREAD-POINTER` 的 `START` 和 `WAIT` 也一样。
@@ -542,7 +542,8 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
   - 在 `MOVE` 等其他语句中，使用 `NOODOSLIDE` 且表之后还有数据项的组项具有所有出现（[哪些程序受影响](../../using/occurs-count.md)）。
   - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内，并且表之后还有数据项时，运行结束：使用 `NOODOSLIDE` 时组项具有所有元素，所以它们重叠。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
-- `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
+- `JSON GENERATE` 的 `SUPPRESS` 使最外层组项什么都不剩时，4.0 起为它写空对象 `{"G":{}}`（GUID-EA039140，12.0 的 bo4qNheOXKz7ZQdSPlaI1g），3.0 写 `{"G":null}`（3.0 的 GUID-EA039140）。规则是 `run.json-all-suppressed`。它下面什么都不剩的组项在每个版本中都被省略。[示例](../../using/json-null.md#suppress-使组项什么都不剩micro-focus)。
+- `JSON GENERATE` 在程序运行时拒绝字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `JSON PARSE WITH DETAIL` 在没有消息要写时，与不写该短语时一样执行（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` 或 `JSON-STATUS` 的每个原因是一条消息，而没有页面说明消息写到哪里、按什么顺序、偏移量怎样计数（`UXJ030`）：这时运行在该语句处结束。
   - `--unspecified UXJ030=unguaranteed` 把代码表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）中的句子写到错误输出，并给出警告。
@@ -1328,7 +1329,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)）和一个运行单元的相对文件与索引文件之间（[记录锁](#micro-focus-的记录锁)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 也适用于 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING` 的文件（HRLHLHPDFC04、HRLHLHPDFA01；Enterprise COBOL 6.4 Language Reference，p. 453；X3.23-1985，XI-11 和 XI-19），GnuCOBOL 除外。过程返回后，对 Micro Focus，`OPEN` 或 `CLOSE` 失败时 `SORT` 继续执行，`SORT-RETURN` 为 16 时只到下一条记录为止（之后已没有记录时默认拒绝，`UFI060`）；`WRITE` 超出文件边界时两者都继续执行；否则默认拒绝（`UFI043`）。对其他方言，运行在此结束；对 IBM，`SORT-RETURN` 为 16 时结束的是 `SORT`（见 [SORT](../../using/sort-files.md)）。以另一种方式 `OPEN` 已打开的文件、且两种方式各有一个 `USE` 时，也默认拒绝（`UFI044`）。针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的过程适用于以该方式打开或正在以该方式打开的文件，但不适用于另一个 `USE` 指名的文件（X3.23-1985，VII-51）；使用 GnuCOBOL 时在 `CLOSE` 之后也适用。先查找含有该语句的程序，再依次查找其外层各程序的 `GLOBAL` 过程（X-34） |
-| 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。[用报表名执行 `GENERATE`](../../using/report-totals.md) 时最多只能有一个 DETAIL，IBM 和 GnuCOBOL 除外。对 GnuCOBOL 支持更少，参见上文 |
+| 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。[用报表名执行 `GENERATE`](../../using/report-totals.md) 时最多只能有一个 DETAIL，IBM 和 GnuCOBOL 除外。[报表名可以限定](../../using/report-totals.md#两个报表中有相同的名字)组和带 `SUM` 的数据项，GnuCOBOL 除外。对 GnuCOBOL 支持更少，参见上文 |
 | 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
 | 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |
 | 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus（包括 ACUCOBOL-GT 的窗口语法）和 GnuCOBOL，参见 [Micro Focus](screens.md#micro-focus-的屏幕) 和 [GnuCOBOL](screens.md#gnucobol-的屏幕) |

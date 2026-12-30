@@ -3,10 +3,12 @@
 
 use cobaltite_rules::unspecified::{registry, Decision, Notice, Policy};
 
+/// The routines of SQLLIB.
+const ORACLE: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
+
 /// Why a routine of the run-time system has no value for the item after RETURNING or GIVING of its CALL, by the manual of
 /// its family; `None` if a CALL of this name is not one of them.
 fn no_value(name: &str) -> Option<&'static str> {
-    const ORACLE: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
     if cobaltite_runtime::unit_test::routine(name).is_some() {
         return Some("the pages of the routines for unit tests have a CALL without it, and no output parameter (GUID-4F11D926, GUID-E42A30E9, GUID-7412461D, GUID-655B7E7E)");
     }
@@ -28,11 +30,28 @@ fn no_value(name: &str) -> Option<&'static str> {
     None
 }
 
+/// The names of all of them, in capitals: Java looks for the name in an item among these.
+pub fn routines() -> impl Iterator<Item = &'static str> {
+    let of_unit_tests = cobaltite_runtime::unit_test::ROUTINES.iter().map(|r| r.name);
+    let of_opentp1 = crate::opentp1::PROGRAMS.iter().map(|p| p.name);
+    of_unit_tests.chain(["CBLTDLI", "AIBTDLI"]).chain(ORACLE).chain(of_opentp1).chain(crate::mq::CALLS.iter().map(|c| c.name))
+}
+
 /// Whether a CALL of this name is one of a routine of the run-time system. The interpreter and compiled programs both ask
 /// this. A program of the description with such a name is taken for the routine too.
 fn is_routine(name: &str) -> bool {
     no_value(name).is_some()
 }
+
+/// [MF] Why ADDRESS OF PROGRAM of `name` ends the run, if it is a routine of the run-time system: it is there, so NULL would be wrong, and no
+/// pointer can call it (HRLHLHCLANU045F012).
+pub fn no_address(name: &str) -> Option<String> {
+    let name = name.trim_matches([' ', '\0']);
+    is_routine(&name.to_uppercase()).then(|| format!("not supported: ADDRESS OF PROGRAM {}{NO_ADDRESS}", cobaltite_rules::libraries::shown(name)))
+}
+
+/// What comes after the name there, also in Java.
+pub const NO_ADDRESS: &str = ", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. So there is no address to give";
 
 /// Whether the CALL of `name`, a routine of the run-time system which is executed here, can have `item` after RETURNING or
 /// GIVING: the point UCA040, as the routine gives no value back ("It is an error to specify the GIVING phrase for
@@ -59,4 +78,23 @@ pub fn refused_with_1024(name: &str, policy: &Policy) -> Option<String> {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The list which Java gets has the routines which the run knows, in capitals and each once, and ADDRESS OF PROGRAM of each is refused
+    /// (HRLHLHCLANU045F012 of Enterprise Developer 2.1): PGA-034.
+    #[test]
+    fn list_of_the_run_time_system_hrlhlhclanu045f012() {
+        let all: Vec<&str> = routines().collect();
+        let once: std::collections::HashSet<&str> = all.iter().copied().collect();
+        assert!(all.len() == once.len() && all.iter().all(|n| is_routine(n) && *n == n.to_uppercase()), "{all:?}");
+        for family in ["MFU_ASSERT_FAIL", "CBLTDLI", "SQLADR", "CBLDCRPC", "MQCONN"] {
+            assert!(all.contains(&family), "{family}");
+        }
+        assert!(no_address("mqconn ").is_some_and(|t| t.starts_with("not supported: ADDRESS OF PROGRAM \"mqconn\", a routine of the run-time system")));
+        assert_eq!(no_address("NOWHERE"), None);
+    }
 }

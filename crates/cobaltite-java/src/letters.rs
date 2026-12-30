@@ -2,7 +2,7 @@
 //! design/mf-names-of-programs.md). A run in Java stops at it. A level which accepts it is refused before anything is translated, as Java
 //! cannot give its warning.
 
-use cobaltite_ir::{self as ir, Address, End, Operand, Operation, Position};
+use cobaltite_ir::{self as ir, programs, End, Operand, Operation, Position};
 use cobaltite_runtime::letters::{findings, is_accepted, Wanted};
 use cobaltite_runtime::programs::By;
 
@@ -29,14 +29,17 @@ pub(crate) fn refused(programs: &[ir::Program]) -> Vec<(usize, Position, String)
         };
         for b in &p.blocks {
             for (o, at) in &b.operations {
-                match o {
-                    Operation::Cancel { programs } => programs.iter().for_each(|name| look(name, By::Cancel, None, at)),
-                    Operation::Point { at: Address::Program(name), .. } => look(name, By::Entry, None, at),
-                    _ => {}
+                if let Operation::Cancel { programs } = o {
+                    programs.iter().for_each(|name| look(name, By::Cancel, None, at));
                 }
             }
             if let End::Call { program, letters, .. } = &b.end {
                 look(program, By::Call, letters.as_deref(), &b.end_position);
+            }
+        }
+        for (address, at) in programs::program_addresses(p) {
+            if let Some((name, by, _)) = programs::named_by(address) {
+                look(name, by, None, at);
             }
         }
     }

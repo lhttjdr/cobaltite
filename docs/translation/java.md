@@ -1117,6 +1117,7 @@ Refused:
   a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL`
   takes it away, but for GnuCOBOL. A program in another one has no address and is refused, as
   is an unknown name, which is `NULL` for GnuCOBOL.
+- [MF] `ADDRESS OF PROGRAM` is `outermost_address` in `calls.rs`: a literal is decided while translating, a name in an item by a `switch` over the separate programs. `0L` is `NULL`, and `Cobol.noted` keeps the warning of a name in an item. In a condition nothing can be done before it is reached, so a name in an item is refused there. A `CALL` of a pointer finds every separate program, also where a contained one has the same name.
 
 Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
 
@@ -1356,7 +1357,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   has (`ReportStorage`). LINE-COUNTER, PAGE-COUNTER, the counters of SUM and what is known of the controls are fields;
   each line which is printed is a `Cobol.Area`, whose items have methods as those of an area have. Each routine of
   the IR, such as what prints a group, is a method: its blocks are the cases of a `switch` in a loop where control
-  goes back, else one after the other. `CobolFile.print` and `printPage` print the lines and go to the next page, as
+  goes back, else one after the other. What `GENERATE` adds is found by the place of the entries with `SUM`, also in a copybook. `CobolFile.print` and `printPage` print the lines and go to the next page, as
   the interpreter does.
 
 ## Tests

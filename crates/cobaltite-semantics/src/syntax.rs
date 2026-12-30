@@ -408,6 +408,12 @@ pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
 }
 
+/// Whether a node is `ADDRESS OF PROGRAM` with the name of a program (HRLHLHCLANU045F012), and not `ADDRESS OF` an item: the word is one of its
+/// own.
+pub fn is_program_address(node: &Tree) -> bool {
+    node.is_node_named("addressOf") && node.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PROGRAM"))
+}
+
 /// Whether a method, property or iterator has the name, which METHOD-ID can give as a literal (HRLHLHPDFX06).
 pub fn is_member_called(p: &crate::Program, name: &str) -> bool {
     let of_literal = || {

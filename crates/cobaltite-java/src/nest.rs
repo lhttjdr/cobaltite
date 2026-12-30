@@ -576,7 +576,7 @@ fn given<T>(g: &mut Given<T>, f: Change, one: fn(&mut T, Change)) {
 fn address(a: &mut ir::Address, f: Change) {
     match a {
         ir::Address::Of(p) | ir::Address::In(p) => place(p, f),
-        ir::Address::Program(o) => operand(o, f),
+        ir::Address::Program(o) | ir::Address::Outermost(o) => operand(o, f),
         ir::Address::Null => {}
     }
 }

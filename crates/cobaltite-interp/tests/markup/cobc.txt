@@ -2737,3 +2737,31 @@ out from g count in n type of b is attribute suppress b
 --- shows
 ok +000000000
 00039<g><a><b2>3</b2></a><c><d>2</d></c></g>|
+=== s/s88-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a pic x(3) value spaces.
+ 05 h.
+  10 b pic 9 value 0.
+--- before
+--- json generate
+out from g count in n suppress a b
+--- shows
+ok +000000000
+00008{"g":{}}|
+=== s/s89-json 120
+--- data
+01 out pic x(300) value all '?'.
+01 n pic 9(5) value 999.
+01 g.
+ 05 a pic x(3) value spaces.
+ 05 h.
+  10 b pic 9 value 0.
+--- before
+--- json generate
+out from g count in n suppress a h
+--- shows
+ok +000000000
+00002{}|

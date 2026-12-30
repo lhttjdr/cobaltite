@@ -15,7 +15,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Notice, Policy};
 use cobaltite_semantics as sem;
 
 use crate::lower::Lowerer;
-use crate::programs::{can_find, find_entry, find_program, findings, is_extension, is_shared_by_as, programs_named};
+use crate::programs::{can_find, named_by, program_addresses, find_entry, find_program, findings, is_extension, is_shared_by_as, programs_named};
 use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
 use cobaltite_runtime::letters::{Finding, Reading, Wanted};
@@ -169,20 +169,21 @@ pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
         };
         for b in &p.blocks {
             for (o, position) in &b.operations {
-                match o {
-                    Operation::Cancel { programs } => {
-                        for name in programs {
-                            if let Operand::Text(bytes) = name {
-                                check(bytes, position, true, By::Cancel, false);
-                            }
+                if let Operation::Cancel { programs } = o {
+                    for name in programs {
+                        if let Operand::Text(bytes) = name {
+                            check(bytes, position, true, By::Cancel, false);
                         }
                     }
-                    Operation::Point { at: Address::Program(Operand::Text(bytes)), .. } => check(bytes, position, !p.calls_statically, By::Entry, false),
-                    _ => {}
                 }
             }
             if let End::Call { program: Operand::Text(bytes), otherwise, .. } = &b.end {
                 check(bytes, &b.end_position, !p.calls_statically, By::Call, otherwise.is_some());
+            }
+        }
+        for (address, position) in program_addresses(p) {
+            if let Some((Operand::Text(bytes), by, _)) = named_by(address) {
+                check(bytes, position, !p.calls_statically, by, false);
             }
         }
     }
@@ -206,15 +207,11 @@ pub fn open_letters(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
             named.extend(found.into_iter().filter_map(|f| if let Finding::Program(id) = f { Some(id) } else { None }));
         };
         for b in &p.blocks {
-            for (o, _) in &b.operations {
-                if let Operation::Point { at: Address::Program(operand), .. } = o {
-                    name(operand, By::Entry);
-                }
-            }
             if let End::Call { program, .. } = &b.end {
                 name(program, By::Call);
             }
         }
+        program_addresses(p).into_iter().filter_map(|(address, _)| named_by(address)).for_each(|(operand, by, _)| name(operand, by));
     }
     for (i, p) in programs.iter().enumerate().filter(|(_, p)| !letters::is_accepted(&p.unspecified)) {
         let mut check = |operand: &Operand, by: By, has_phrase: bool, call: Option<&CallLetters>, position: &Position| {
@@ -245,14 +242,17 @@ pub fn open_letters(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
         };
         for b in &p.blocks {
             for (o, position) in &b.operations {
-                match o {
-                    Operation::Cancel { programs } => programs.iter().for_each(|name| check(name, By::Cancel, true, None, position)),
-                    Operation::Point { at: Address::Program(name), .. } => check(name, By::Entry, true, None, position),
-                    _ => {}
+                if let Operation::Cancel { programs } = o {
+                    programs.iter().for_each(|name| check(name, By::Cancel, true, None, position));
                 }
             }
             if let End::Call { program, otherwise, letters, .. } = &b.end {
                 check(program, By::Call, otherwise.is_some(), letters.as_deref(), &b.end_position);
+            }
+        }
+        for (address, position) in program_addresses(p) {
+            if let Some((name, by, _)) = named_by(address) {
+                check(name, by, true, None, position);
             }
         }
     }

@@ -551,11 +551,7 @@ trait Shared: Executes {
         let mut numbers = self.numbers(&g.from.place)?;
         let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, is_left_out: false, micro_focus: g.micro_focus, unsettled: &g.unsettled };
         let found = maker.found(e, &mut numbers)?;
-        if g.micro_focus && g.xml.is_none() && !matches!(found, Found::Node(_)) {
-            // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.
-            return unsupported(format_args!("SUPPRESS which leaves nothing of {}, as the manuals of Micro Focus do not agree on what JSON GENERATE writes then", e.name));
-        }
-        let Some(form) = &g.xml else { return Ok(Ok(Generated { bytes: encoded(json_text(&g.from, found, dialect))?, code: None })) };
+        let Some(form) = &g.xml else { return Ok(Ok(Generated { bytes: encoded(json_text(g, found, dialect))?, code: None })) };
         let (namespace, prefix) = match self.namespace(form)? {
             Ok(names) => names,
             Err(code) => return Ok(Err(code)),
@@ -783,13 +779,15 @@ fn suppresses<P: Parts>(e: &Element<P>) -> bool {
     e.is_suppressed || !e.unless.is_empty() || e.items.iter().flatten().any(suppresses)
 }
 
-fn json_text<P: Parts>(shape: &Shape<P>, found: Found<P>, dialect: Dialect) -> Vec<u8> {
+fn json_text<P: Parts>(g: &Generate<P>, found: Found<P>, dialect: Dialect) -> Vec<u8> {
+    let shape = &g.from;
     let e = &shape.element;
     let mut out = Vec::new();
     let node = match found {
         Found::Node(n) => n,
         _ if dialect == Dialect::GnuCobol => return b"{}".into(),
-        // What is left of the outermost group.
+        // What is left of the outermost group (`run.json-all-suppressed`).
+        _ if g.all_suppressed_is_null => Node::Null,
         _ => Node::Object(Vec::new()),
     };
     if shape.is_omitted {

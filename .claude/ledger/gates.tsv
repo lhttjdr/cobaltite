@@ -665,3 +665,25 @@ time	task	verb	gate	who	what	back to
 2026-12-30 11:03	T1175	submit	design	a42ac28c5fd6962fb	small: 8f30ae505	
 2026-12-30 11:05	T1175	return	design	af7242a2a37f9db9a	REPLACE which stands in a copybook: words, remedy, word taken away; COMP5 with COMP to COMP-3; PHC-088	
 2026-12-30 11:05	B299	pass	it	af8936dc2aca1c81b	99b4d4d78; flow_trace on the tip before the push	
+2026-12-30 11:12	T1123	submit	design	aea00a542e7abfa23	small: cd21ea56e, slice 1	
+2026-12-30 11:14	T1123	return	design	ae7cd6d706f29783a	SECURE and NO-ECHO without UPDATE have no read; ACU with MF rules; FILLER of a group	
+2026-12-30 11:17	T1172	submit	design	a1fda7843983aa127	small: ad048f41a	
+2026-12-30 11:18	T1172	pass	design	ab57f13bca72b1082	ad048f41a	
+2026-12-30 11:18	T1172	submit	code	a1fda7843983aa127	small: ad048f41a	
+2026-12-30 11:18	T1172	pass	code	a940153f5b3091374	ad048f41a	
+2026-12-30 11:18	T1172	submit	unit	a1fda7843983aa127	ad048f41a	
+2026-12-30 11:18	T1172	pass	unit	af8936dc2aca1c81b	25806fba9; rows 171 to 176 by a940153f5b3091374	
+2026-12-30 11:33	B300	submit	itdesign	a4c388e5200c0d562	15 cases	
+2026-12-30 11:35	B300	return	itdesign	af8936dc2aca1c81b	a pair missing (T1151 x T1108); 80 not the full size; 68 source	
+2026-12-30 11:35	B300	submit	itdesign	a4c388e5200c0d562	16 cases, corrected	
+2026-12-30 11:36	B300	pass	itdesign	af8936dc2aca1c81b	16 cases	
+2026-12-30 12:05	T1175	submit	design	a42ac28c5fd6962fb	small: 1863081aa	
+2026-12-30 12:05	T1176	submit	design	a42ac28c5fd6962fb	small: 3475e6458	
+2026-12-30 12:05	B300	submit	it	a613d4e80b6b391ce	pm-20261230-113618, b300-pre1.log	
+2026-12-30 12:05	B300	pass	it	af8936dc2aca1c81b	PASS; one red of the harness with a selection	
+2026-12-30 12:06	T1175	pass	design	af7242a2a37f9db9a	1863081aa	
+2026-12-30 12:06	T1175	submit	code	a42ac28c5fd6962fb	small: 1863081aa	
+2026-12-30 12:06	T1176	return	design	af7242a2a37f9db9a	a period in a SQL comment ends the statement; without --preprocess nothing holds	
+2026-12-30 12:06	T1123	submit	design	aea00a542e7abfa23	small: b7b2be8b7, 85575c027, af91fd5eb	
+2026-12-30 12:07	T1175	return	code	a940153f5b3091374	a change behind a D line which is a comment is dropped	
+2026-12-30 12:07	T1123	return	design	ae7cd6d706f29783a	slice 3: dialects whose rules do not tell get the read, not said; one line of text	

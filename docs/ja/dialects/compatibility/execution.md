@@ -431,7 +431,7 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `DISPLAY` | 10 桁；手続きポインタと関数ポインタは不可 | `0x` と 16 進 16 桁 | 認められていない |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） | IBM と同じ |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
-| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ `ENTRY` 文の入口点も可、入れ子プログラムのものは不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
+| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ `ENTRY` 文の入口点も可、入れ子プログラムのものは不可。Micro Focus では `ADDRESS OF PROGRAM` も可、未知の名前は `NULL` | ✔ 未知の名前は `NULL` になる | IBM と同じ |
 | Java | ◐ [Java への変換](README.md#java-への変換)を参照 | ◐ 同左 | ◐ 同左 |
 
 Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` は拒否されます。`THREAD-POINTER` はアドレスと同じ長さです（注 ⁶）。それ以外の大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要で、`THREAD-POINTER` を使う `START` と `WAIT` も同じです。
@@ -542,7 +542,8 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
   - `MOVE` などほかの文では、`NOODOSLIDE` で表の後に項目がある集団項目はすべての反復を持ちます（[影響を受けるプログラム](../../using/occurs-count.md)）。
   - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあり、表の後に項目が続くと、実行が終わります。`NOODOSLIDE` では集団項目がすべての出現を持ち、重なるためです。
 - `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
-- `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `JSON GENERATE` の `SUPPRESS` が最も外側の集団項目に何も残さないとき、4.0 以降はその値として空のオブジェクト `{"G":{}}` を書き（GUID-EA039140、12.0 の bo4qNheOXKz7ZQdSPlaI1g）、3.0 は `{"G":null}` を書きます（3.0 の GUID-EA039140）。規則は `run.json-all-suppressed` です。その下にあって何も残らない集団項目は、どの版でも省きます。[例](../../using/json-null.md#suppress-が集団項目に何も残さないときmicro-focus)。
+- `JSON GENERATE` はプログラムの実行時に、英数字項目の ASCII 以外の文字を拒否します（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
 - `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
   - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。
@@ -1328,7 +1329,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では、1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)）と、1 つの実行単位の相対ファイルと索引ファイルの間で（[レコードのロック](#micro-focus-のレコードのロック)） |
 | デバッグ行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ IBM ではそのマニュアルのとおり手続きについてのみ。GnuCOBOL と規格では項目とファイルについても。ただし cobc が項目を除外する場合は除く：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO`、`ADD` または `SUBTRACT CORRESPONDING` が変更するもの（`ALL REFERENCES` の場合を除く）；およびそれがある場合の `INTO`、`FROM`、`RELEASE`、`SORT` のキー、`UNTIL` 以外の `PERFORM` の句。項目の一部、および他の宣言部分の中でも不可 |
 | ファイルのエラーに対する宣言部分：`USE AFTER ERROR` | ✔ `SORT` と `MERGE` の `USING` と `GIVING` のファイルにも使う（HRLHLHPDFC04、HRLHLHPDFA01、Enterprise COBOL 6.4 Language Reference p. 453、X3.23-1985 XI-11 と XI-19）。GnuCOBOL は除く。Micro Focus では、手続きが戻った後、`OPEN` や `CLOSE` の失敗なら `SORT` は先へ進み、`SORT-RETURN` が 16 なら次のレコードまでで終わる（次のレコードがもうないときは既定で拒否、`UFI060`）。`WRITE` がファイルの境界を越えたときはどちらも先へ進む。ほかは既定で拒否する（`UFI043`）。ほかの方言では、そこで実行が終わる。IBM で `SORT-RETURN` が 16 なら、終わるのは `SORT`（[SORT](../../using/sort-files.md)）。開いているファイルを別のモードで `OPEN` し、2 つのモードのそれぞれに `USE` があるときも、既定で拒否する（`UFI044`）。`INPUT`、`OUTPUT`、`I-O`、`EXTEND` に対するものは、そのモードで開いている、または開こうとしているファイルのためのもので、別の `USE` が名指すファイルには使われない（X3.23-1985、VII-51）。GnuCOBOL では `CLOSE` の後も使われる。文のあるプログラムが先で、次にそれを囲む各プログラムの `GLOBAL` のもの（X-34） |
-| 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。[レポート名を書いた `GENERATE`](../../using/report-totals.md) では DETAIL は一つまでです（IBM と GnuCOBOL を除く）。GnuCOBOL ではそれより少ない。上述を参照 |
+| 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。[レポート名を書いた `GENERATE`](../../using/report-totals.md) では DETAIL は一つまでです（IBM と GnuCOBOL を除く）。集団と `SUM` のある項目は[レポート名で修飾できます](../../using/report-totals.md#二つのレポートに同じ名前がある場合)（GnuCOBOL を除く）。GnuCOBOL ではそれより少ない。上述を参照 |
 | その他の宣言部分、宣言部分から外への `GO TO` | ✘ |
 | 標準入力、日付、時刻からの `ACCEPT` | ✔ `--input` の記述どおりにも。IBM と規格では、80 文字を超える項目は 80 文字のレコードとして複数行を受け取る。ただし `FROM CONSOLE` は除く |
 | 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus（ACUCOBOL-GT のウィンドウ構文を含む）と GnuCOBOL について。[Micro Focus](screens.md#micro-focus-の画面) と [GnuCOBOL](screens.md#gnucobol-の画面) を参照 |

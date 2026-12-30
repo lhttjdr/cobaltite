@@ -84,6 +84,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - なくなった記憶域（`cbl_came_back` が手放す呼び出し固有のもの、`CANCEL` と `FREE`、呼び出し後の `BY CONTENT` のコピー（`cbl_forget_copy`））はアドレスを失います。そこにあったパラメータは `@cbl_gone` を得て、コードは使う前にそれを検査します。そのために、プログラムがポインタを持つ場合、ランタイムは各呼び出しが何を持つかを知っています（`cbl_frame_enter`）。
   - ポインタを持つプログラムは、インタプリタと同じく、戻る前に再び呼び出されることはありません。
   - プログラムへのポインタは同じ `Addresses` のアドレスを持ちます：`cbl_program_address` は、データ項目にある名前の `CALL` と同じく、文の実行時に `SET … TO ENTRY` のプログラムを見つけ、インタプリタと同じく `cobaltite_runtime::pointer::entry` で、それが何のアドレスを持つかを決めます（入力の記述が述べるプログラムのアドレスもありえます）。
+  - [MF] `cbl_outermost_address` は `ADDRESS OF PROGRAM` のものです。独立したプログラムだけを探し、未知の名前では 0 を返し、プログラムの終わりに警告を出します。
   - それを通じた `CALL` は、それがどのプログラムかを `cbl_called` に問い合わせ、データ項目にある名前の場合と同じくプログラムに対して switch します。
   - `CANCEL` は、取り消すプログラムの規則がそう定める場合に、プログラムのアドレスを取り去ります（`Addresses::cancelled`）。
 - **制御の流れ。** 各プログラムは LLVM 関数 `@p<n>` であり、その基本ブロックは中間表現のブロック `b<id>` です。
@@ -256,7 +257,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_returning_from` | 実行時システムのルーチンの `CALL` で `RETURNING` の後に項目があるとき、ルーチンが何かをする前に実行を終わらせます（`UCA040`）。インタプリタと同じく `cobaltite_description::services` が判断します。受け入れるレベルではプログラムは先へ進み、警告は実行の終わりに出ます。 |
 | `cbl_activation`、`cbl_local` | プログラムの呼び出しごとに固有のもの：呼び出しのためにそれを最初の状態に作ることと、まだ戻っていない最後の呼び出しがそれを持つ場所。 |
 | `cbl_reverse` | `BY VALUE` のコピーのバイトを逆順にします。 |
-| `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | ポインタ。上記を参照してください。 |
+| `cbl_get_address`、`cbl_outermost_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | ポインタ。上記を参照してください。 |
 | `cbl_caller`、`cbl_caller_back` | `CALL` と外側のプログラムの `GLOBAL` 宣言手続きの前後：インタプリタと同じ呼び出し元のスタック。`MODULE-CALLER-ID` のためのものです。 |
 | `cbl_described`、`cbl_described_call` | 入力の記述が述べている、存在しないプログラムの `CALL`。`cbl_described` は `CALL` が返されるものをどう受け取るか（`RETURNS_NONE` など）を受け取り、`cbl_described_call` は `RETURNING` のデータ項目を受け取ります（ない場合はヌルポインタ）。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：メタデータの文 `n`。その場所を求める関数（`cobaltite_native::sql::SqlLocate`）と、その関数が呼び出しから受け取るものを伴います。また `WHENEVER` のために、直前の文が `NOT FOUND`（0）、`SQLERROR`（1）、`SQLWARNING`（2）のどれで終わったか。 |

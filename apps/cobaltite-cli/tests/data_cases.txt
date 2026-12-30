@@ -12346,7 +12346,6 @@ END PROGRAM M.
 --- out
 --- told
 S cannot be given a value, as it is described with CONSTANT
-
 === DAT-690 `01 S BLANK WHEN ZERO` with PIC 99 FROM N, ZZ9 USING N, **9 FROM N, VALUE "HELLO" and "0", PIC X(3) FROM Y and PIC 99 TO T below it, displayed with N = 0, 5 and 0 again: only the numbers are blank for zero (HRLHLHPDF501, HRLHLHPDF506 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY S
@@ -13798,3 +13797,639 @@ END PROGRAM M.
 --- out
 --- told
 KN cannot be given a value, as it is described with CONSTANT
+
+=== DAT-750 EXTERNAL AS "rec" and AS "REC" in two programs (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[ ]
+M[a]
+--- items
+R=1
+=== DAT-751 REC EXTERNAL and AS "rec" (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[ ]
+M[a]
+--- items
+REC=1 R=1
+=== DAT-752 rec EXTERNAL and BY "REC" (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL BY "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+REC=1 R=1
+=== DAT-753 rec EXTERNAL and REC EXTERNAL (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 Q PIC X.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+REC=1 R=1
+=== DAT-754 AS "rec" and AS "REC" in one program (HRLHLHCLANU005 (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X EXTERNAL AS "rec".
+01 B PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+MOVE "a" TO A MOVE "b" TO B
+DISPLAY A B
+STOP RUN.
+END PROGRAM M.
+--- out
+ab
+--- items
+A=1 B=1
+=== DAT-755 AS "rec" twice in one program (HRLHLHPDF409 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X EXTERNAL AS "rec".
+01 B PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO A MOVE "b" TO B
+DISPLAY A B
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+B has the external name rec, as A has
+=== DAT-756 AS "rec" with one character and AS "REC" with two (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC XX EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[  ]
+M[a]
+--- items
+R=1
+=== DAT-757 AS "rec" with one character, and with two in a program which does not use it (HRLHLHPDF409, HRLHLHCLANU005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X.
+01 U PIC XX EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+
+--- told
+the EXTERNAL record rec has 2 bytes in S, but 1 bytes in the program before
+=== DAT-758 AS X"726563" and AS "rec"; AS "re" & "c" and AS "rec" (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS X"726563".
+01 R2 PIC X EXTERNAL AS "se" & "c".
+PROCEDURE DIVISION.
+MOVE "a" TO R MOVE "c" TO R2
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "rec".
+01 Q2 PIC X EXTERNAL AS "sec".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q Q2 "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[ac]
+M[b]
+--- items
+R=1 R2=1
+=== DAT-759 AS X"41" and the record A in one program (HRLHLHPDF409 (ED 2.1 en); HRLHLHCLANU005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC X EXTERNAL AS X"41".
+01 A PIC X EXTERNAL.
+PROCEDURE DIVISION.
+MOVE "a" TO A MOVE "b" TO B
+DISPLAY A B
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+A has the external name A, as B has
+=== DAT-760 AS "rec" and AS "REC" in a program and one in it (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+S[ ]
+M[a]
+--- items
+R=1
+=== DAT-761 two names of characters other than ASCII: AS "顧客" in both; AS "é" and AS "É" (HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "顧客".
+01 R2 PIC X EXTERNAL AS "é".
+PROCEDURE DIVISION.
+MOVE "a" TO R MOVE "c" TO R2
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "顧客".
+01 Q2 PIC X EXTERNAL AS "É".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q Q2 "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a ]
+M[b]
+--- items
+R=1 R2=1
+=== DAT-762 an EXTERNAL file and the item with its name, AS "fname" in both programs (HRLHLHPDF409, HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO DISK FN.
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FR PIC X(4).
+WORKING-STORAGE SECTION.
+01 FN PIC X(8) EXTERNAL AS "fname".
+PROCEDURE DIVISION.
+MOVE "f.dat" TO FN
+OPEN OUTPUT F MOVE "abcd" TO FR WRITE FR CLOSE F
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO DISK FN.
+DATA DIVISION.
+FILE SECTION.
+FD F EXTERNAL.
+01 FR PIC X(4).
+WORKING-STORAGE SECTION.
+01 FN PIC X(8) EXTERNAL AS "fname".
+PROCEDURE DIVISION.
+OPEN INPUT F READ F DISPLAY FR CLOSE F
+GOBACK.
+END PROGRAM S.
+--- out
+abcd
+--- items
+FR=4 FN=8
+=== DAT-764 GnuCOBOL: AS "rec" and AS "REC" (measured: design/probes/external-names/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+R=1
+=== DAT-765 GnuCOBOL: REC EXTERNAL and AS "rec" (measured: design/probes/external-names/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+REC=1 R=1
+=== DAT-766 IBM: AS "rec" and AS "REC" (ours: IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 197 has only the data-name, a word)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+R=1
+=== DAT-767 the rules of MF for a program of the dialect IBM (HRLHLHCLANU005 (ED 2.1 en))
+--- options --dialect IBM --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[ ]
+M[a]
+=== DAT-769 X3.23-1985: rec EXTERNAL and REC EXTERNAL (ours: a name is a word, in which small letters are the same as capitals; X3.23-1985, X-23 has no literal)
+--- options --dialect iso:1985
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 Q PIC X.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+S[a]
+M[b]
+--- items
+REC=1 R=1
+=== DAT-770 RM/COBOL: rec EXTERNAL and REC EXTERNAL (RM/COBOL User's Guide, second edition, pp. 205, 367)
+--- options --dialect rm
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec EXTERNAL.
+   05 R PIC X.
+PROCEDURE DIVISION.
+MOVE "a" TO R
+CALL "S"
+DISPLAY "M[" R "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC EXTERNAL.
+   05 Q PIC X.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q "]"
+MOVE "b" TO Q
+GOBACK.
+END PROGRAM S.
+--- out
+
+--- told
+which RM/COBOL fills with its fill character
+=== DAT-810 EXTERNAL AS "rec" and AS "REC" with CASE: the directive is about the names of programs, and the literal counts by itself (HRLHLHCLANU005 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja); HRCDRHCDIR3F (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X(3) EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "abc" TO R
+CALL "sub"
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X(3) EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+MOVE "xyz" TO Q
+GOBACK.
+END PROGRAM "sub".
+--- out
+abc
+--- items
+R=3
+=== DAT-811 the same with NOCASE (HRLHLHCLANU005 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja); HRCDRHCDIR3F (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET NOCASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X(3) EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "abc" TO R
+CALL "sub"
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X(3) EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+MOVE "xyz" TO Q
+GOBACK.
+END PROGRAM "sub".
+--- out
+abc
+--- items
+R=3
+=== DAT-812 the same with CASE FOLDCALLNAME"UPPER" and CALL "SUB" (HRLHLHCLANU005 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja); HRCDRHCDIR3F (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CASE FOLDCALLNAME"UPPER"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC X(3) EXTERNAL AS "rec".
+PROCEDURE DIVISION.
+MOVE "abc" TO R
+CALL "SUB"
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Q PIC X(3) EXTERNAL AS "REC".
+PROCEDURE DIVISION.
+MOVE "xyz" TO Q
+GOBACK.
+END PROGRAM "sub".
+--- out
+abc
+--- items
+R=3
+=== DAT-813 rec EXTERNAL and REC EXTERNAL without a literal, with CASE: one record, as the name is folded to capitals (HRLHLHCLANU005 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja); HRCDRHCDIR3F (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 rec PIC X(3) EXTERNAL.
+PROCEDURE DIVISION.
+MOVE "abc" TO rec
+CALL "sub"
+DISPLAY rec
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC PIC X(3) EXTERNAL.
+PROCEDURE DIVISION.
+MOVE "xyz" TO REC
+GOBACK.
+END PROGRAM "sub".
+--- out
+xyz
+--- items
+REC=3

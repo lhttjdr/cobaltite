@@ -1090,7 +1090,7 @@ impl<'a> Lowerer<'a> {
                  it for those of Micro Focus"
             ));
         }
-        if let Some(why) = self.before_net_express_4("the instance-of condition", &text) {
+        if let Some(why) = self.before_net_express_4("the instance-of condition", &text, self.dialect().omitted_and_instance_conditions, "lrpdf6") {
             return error(node, why);
         }
         let children = nodes(node);

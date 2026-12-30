@@ -531,7 +531,10 @@ impl Program {
 /// An EXTERNAL record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct External {
+    /// For messages; of a file or of storage made here, also what it is found by.
     pub name: String,
+    /// The external name of a record: the literal of AS or BY as it is written, or the name of the record in capitals.
+    pub external_name: String,
     pub size: usize,
     /// It is that of the EXTERNAL file with this name.
     pub of_file: bool,

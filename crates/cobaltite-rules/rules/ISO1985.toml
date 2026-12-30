@@ -68,6 +68,8 @@ finding-programs = "standard"
 environment = "none"
 # (X-23)
 external-records = "same-length"
+# The name of the record, a word: the clause has no literal (X3.23-1985, X-23).
+external-record-names = "any-case"
 # (VI-11)
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
@@ -201,6 +203,7 @@ run = "open"
 "run.occurs-count" = "manual"
 "run.initialize-depending" = "manual"
 "run.external-records" = "manual"
+"run.external-record-names" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"

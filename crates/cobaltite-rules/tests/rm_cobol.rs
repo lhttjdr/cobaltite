@@ -75,6 +75,7 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.variable_contents, Some(cobaltite_rules::VariableContents::Path)); // UG pp. 24-25, 68-70
     assert_eq!(r.surroundings, Some(Surroundings::None)); // LRM pp. 251-252, 301
     assert_eq!(r.externals_can_be_shorter, Some(false)); // LRM p. 118
+    assert_eq!(r.external_records_have_case, Some(false)); // LRM pp. 8, 118
     assert_eq!(r.inherits_collation, Some(true)); // LRM pp. 61-62
     assert_eq!(r.recursion, Some(Recursion::None)); // LRM pp. 280, 443-447
     assert_eq!(r.finds_like_gnucobol, Some(false)); // LRM pp. 41, 280
@@ -111,6 +112,7 @@ fn run_rules_not_told() {
         "run.moved-floats",
         "run.display-numbers",
         "run.json-and-xml",
+        "run.json-all-suppressed",
         "run.integer-dates",
         "run.program-names",
         "run.accept",

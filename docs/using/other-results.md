@@ -46,7 +46,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: `INITIALIZE` with `REPLACING` by a literal, or of an edited item, for an item in a table | `javac` refused the class, or the translation was refused | As with `run` | Translate again |
 | Java with a dialect other than `GC`: `INITIALIZE G(I)` with `REPLACING` by a literal, where `I` is in the storage of `G(I)` and an item which is not set stands between two which are | The later ones were those of another occurrence, without a message | All are of one occurrence, as with `run` | Translate again |
 | All dialects: [a comma and a space behind a PICTURE](#a-comma-behind-a-picture), as in `PIC 99, VALUE 5` | The comma was a part of the picture: the item was edited and one byte longer, or the program was refused | The comma is a separator | Compile and translate again; write files again whose records have such an item |
+| Java: [a report with `SUM`](#reports-in-copybooks-in-java) whose `RD`, or whose `GENERATE`, is in a copybook | The totals were 0. A statement in front of `GENERATE` in a copybook could be executed twice | As with `run` | Translate again, and make the reports again |
 | Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
+| Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
 
 ## More than 30 digits on the way
 
@@ -580,6 +582,46 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 ```
 
 Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in the description.
+
+## Reports in copybooks in Java
+
+**A Java program adds to the totals of a report wherever the `RD` and `GENERATE` are, as `run` and compiled programs do** (HRLHLHRWRI10). An earlier Cobaltite had 0 in each item with `SUM` when the entry was in another file than `GENERATE`: the `RD` in a copybook, `GENERATE` in one, or both in two. Nothing was told. For example, the program has `copy "list.cpy".` in its Report Section, and this is `list.cpy`:
+
+```cobol
+rd r1 control is c.
+01 d1 type detail line plus 1.
+ 02 column 1 pic x value "D".
+ 02 column 2 pic 9(6) source a.
+01 type control footing c line plus 1.
+ 02 column 1 pic x value "T".
+ 02 column 2 pic 9(6) sum a.
+```
+
+`GENERATE D1` with 1 and then with 20 in `A` prints this, where the last line was `T000000`:
+
+```text
+D000001
+D000020
+T000021
+```
+
+A second result was wrong. With `ADD 1 TO A` and `GENERATE D1` in `ag.cpy`, and the two copies one behind the other, the `ADD` of the second copy was executed twice:
+
+```cobol
+    copy "ag.cpy".
+    copy "ag.cpy".
+```
+
+**A program can stop now where it went on.** If the item of `SUM` has characters which are no number, such as `ab12` in `PIC 9(4)`, an earlier Java program with the `RD` or `GENERATE` in a copybook did not add it, printed 0 and went on. Now it stops at this `GENERATE` with the status 3, as `run` and compiled programs do. With Micro Focus it writes this, without the place in the source, which `run` names:
+
+```text
+'ab12' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+```
+
+Give the item a number before `GENERATE`, or test it with `IF A NUMERIC`.
+
+- **Who is affected:** programs translated to Java with a Report Section and `COPY`. `run` and compiled programs were right.
+- **What to do:** translate the program again, and make its reports again. Items which such a program changed, as `A` here, can be wrong in files too.
 
 ## Clauses of a group on the screen
 
