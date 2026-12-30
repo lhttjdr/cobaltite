@@ -722,3 +722,4 @@ CALL	no phrase; header GIVING Q	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE
 CALL	RETURNING R; header RETURNING an item of WORKING-STORAGE	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-095
 CALL	ENTRY "E" COPY missing	MF; IBM	check, unknown	new	CAL002, false	RIF-096
 CALL	CALL "SUB" USING COPY missing	MF; RM; IBM; GC	unknown	new	nothing told	RIF-097
+CALL	USING A; header written by the translator of CICS; USING ANY; USING P REPEATED	IBM; MF	PASSES, unknown	new	nothing told	RIF-099

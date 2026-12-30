@@ -862,3 +862,16 @@ w('ISO:1985 RETURNING, MOVE RETURN-CODE',case('ISO:1985',[prog('SUB',' RETURNING
 == ISO:1985 RETURNING, MOVE RETURN-CODE
    check (0, [])
    rc ['SUB//#1 write']
+######## x/t8.py: using null without a missing header
+== ibm CICS translator
+   check (0, [])
+   unknown ["W ['next-call']"]
+== mf USING ANY
+   check (0, [])
+== mf USING REPEATED P
+   check (1, ['s1.cbl: error: 12:26: Incomplete parse. Last successful match: managedStart < identifier < mnemonicName < header < procedureDivision < programDefinition < sourceUnit < co', 's1.cbl'])
+   unknown ["W//#1 ['not-found']"]
+== mf USING P REPEATED
+   check (0, [])
+== mf USING BY REFERENCE ANY
+   check (0, [])
