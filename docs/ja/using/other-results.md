@@ -101,6 +101,12 @@
 | `run` とコンパイルしたプログラムで、[内容の分からないバイトがある](#receivers-and-subscripts-while-bytes-are-not-known)とき：文が達しない、または前の受け取り側が変える、正しくない添字や値のない項目 | 実行が止まった | Java と同じく続く。ただし `STRING` で項目の文字が分からないとき、Java がそれを先に調べる場合は止まる（下記参照） | 何もしなくてよい |
 | 同じ場合の、[添字の項目の後にある 2 進の受け取り側](#receivers-and-subscripts-while-bytes-are-not-known)。`ADD 1 TO K TN(K)` など。Micro Focus では `SET ADDRESS OF NM E(TN(1)) TO PT` も（これは Java でも） | バイトにあった内容で続いた | 止まる：`TN is used, but what is in it is not known`、または `READ left it undefined` | 文の前に項目に値を入れる。`SET ADDRESS OF` は 3 つの文に分ける |
 | 短いレコードの後の IBM メインフレームの方言と、変数がない `ACCEPT ... FROM ENVIRONMENT` の後の Micro Focus：[一方が他方の位置を変えるポインターの `SET`、または `RETURNING` の項目が見つからない `CALL`](#receivers-and-subscripts-while-bytes-are-not-known)があり、その後でそのようなバイトを使う | バイトにあった内容で続いた | 後で使う所で止まる | 使う前にバイトに値を入れる |
+| `run`：[1 回の実行に IBM と GnuCOBOL または ISO 1985 のプログラムがある](calls.md#return-code-of-a-program-of-another-dialect)（どちらが呼び出す場合も）、または GnuCOBOL か ISO 1985 が RM/COBOL を呼び出す | 呼び出されたプログラムが戻るときに異常終了した。`RETURN-CODE` を書いたプログラムがなくても同じ | 実行が続き、`RETURN-CODE` はその数になる | 不要 |
+| コンパイルしたプログラム：[1 回の実行に同じ組み合わせのプログラムがある](calls.md#return-code-of-a-program-of-another-dialect) | 7 の `RETURN-CODE` が 1792 になり、呼び出す側が IBM ならその `WORKING-STORAGE` の 2 バイトが上書きされた | その数になり、何も上書きされない | その実行のプログラムをすべてコンパイルし直し、そのような実行が書いたデータを確かめる |
+| `run` とコンパイルしたプログラム：[規則ファイルで `byte-order` が違う二つのプログラム](calls.md#return-code-of-a-program-of-another-dialect) | 7 の `RETURN-CODE` が 117440512 になった | 7 | コンパイルし直す |
+| Java：[4 桁を超える `RETURN-CODE` を返すプログラムを IBM のプログラムが呼び出す](calls.md#return-code-of-a-program-of-another-dialect) | 70007 | 7。`run` と同じく先頭の桁が失われる | 変換し直し、返す数を 4 桁までにする |
+| Java：[Micro Focus のプログラムが GnuCOBOL、ISO 1985、IBM のプログラムを呼び出す](calls.md#return-code-of-a-program-of-another-dialect) | `CALL` を実行した。IBM では `RTNCODE-SIZE` で止まった | `run` と同じく `CALL` で止まる：`the size of the system area of … is not known` | 両方のプログラムを同じ方言にする。この二つを一緒に実行する方法はない |
+| `run`：[見出しに `RETURNING` がある別の方言のプログラムを、GnuCOBOL か ISO 1985 が `RETURNING` なしで呼び出し](calls.md#return-code-of-a-program-of-another-dialect)、その項目が 4 バイトでない | 呼び出されたプログラムが戻るときに異常終了した | そこで止まる：`… has RETURNING in its header, and is called without it` | `CALL` に数字項目を持つ `RETURNING` 句を付ける |
 
 ## 30 桁を超える途中の結果
 

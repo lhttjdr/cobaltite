@@ -875,6 +875,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `GIVING` after `GOBACK` or `EXIT PROGRAM` (Micro Focus). For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
+  Where the two programs describe it otherwise, as in two dialects, the field gets the number as by a `MOVE`, so one of IBM keeps four digits.
+  A program of Micro Focus ends the run at the `CALL` of one of another dialect, as in `run` ([guide](../using/calls.md#return-code-of-a-program-of-another-dialect)).
 - **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
   `systemArea()` gives that, or else its RETURN-CODE.

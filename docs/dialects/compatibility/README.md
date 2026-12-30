@@ -1179,6 +1179,7 @@ Files translated together may have different dialects, rules and encodings (the 
 as with `cobaltite run` ([how](../../translation/java.md#programs-and-calls)):
 
 - each program follows the dialect and rules of its own file, and its literals have the bytes of the encoding of its own file;
+- `RETURN-CODE` goes to the calling program as a number, by a `MOVE` where the dialects describe it otherwise, in `run`, compiled programs and Java; a program of Micro Focus stops at the `CALL` of one of another dialect ([guide](../../using/calls.md#return-code-of-a-program-of-another-dialect));
 - `run.invalid-zoned` and `run.zoned-moves` hold for the whole run, and are those of the program it starts with, as in the interpreter;
 - a program which can be reached from two programs that start runs, whose `run.invalid-zoned` or `run.zoned-moves` differ, is refused: what it does would depend on where the run started;
 - a class which a program invokes is in the runs of that program (Micro Focus OO COBOL: any class, as an object reference can be of any);

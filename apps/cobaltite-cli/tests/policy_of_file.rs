@@ -700,10 +700,12 @@ fn external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015() {
             assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), read), "{way}: {}", shown(&o));
         }
     }
-    // The program of Micro Focus calls the one of GnuCOBOL: `run` refuses this CALL, as the size of its system area is not known.
+    // The program of Micro Focus calls the one of GnuCOBOL: `run` and Java stop at this CALL, as that one has no system area (HRLHLHPDF804).
     made_by_gc.write("cobaltite.toml", &project("dialect = \"mf\"\n", "dialect = \"gc\"\n", ""));
-    let o = made_by_gc.java(&["A.cbl", "sub/P.cbl"], "M");
-    assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), read), "{}", shown(&o));
+    for (way, o) in all_ways(&made_by_gc, &["A.cbl", "sub/P.cbl"]) {
+        assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(3), "A 00\n"), "{way}: {}", shown(&o));
+        assert!(text(&o.stderr).contains("the size of the system area of P is not known"), "{way}: {}", shown(&o));
+    }
 
     let deletes = "OPEN I-O F OPEN I-O G READ F READ G DELETE G DISPLAY 'D ' ST REWRITE FR FROM 'QQQQQ' DISPLAY 'R ' ST CLOSE F G";
     let (lines, command) = ("LINE SEQUENTIAL", ">cat; exit 3");

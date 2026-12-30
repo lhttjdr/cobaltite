@@ -2418,9 +2418,18 @@ impl<'a> Translator<'a> {
         }
         if self.world.uses_return_code && to.ir.own_return_code && call.returning.is_none() && !gives {
             self.uses_return_code = true;
-            // The low 4 bytes of one of 8 (HRCDRHCDIR5S).
-            let cut = if self.ir.return_code.size < to.ir.return_code.size { "(int) " } else { "" };
-            self.method.line(format!("returnCode = {cut}{};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
+            let (from, own) = (&to.ir.return_code, self.ir.return_code.clone());
+            let code = return_code_in_area(to.ir, &format!("{object}.returnCode"));
+            if self.ir.rules.by_value != ByValue::SystemArea && !cobaltite_ir::is_same_number(from, &own) {
+                // Of another dialect, by a MOVE: S9(4) of IBM keeps four digits (Enterprise COBOL 6.4 Language Reference, p. 24).
+                let (java, max) = if from.size == 8 { (Type::Long, i64::MAX as u128 + 1) } else { (Type::Int, i32::MAX as u128 + 1) };
+                let value = self.stored_any(Num::new(code, PRIMARY, java, max, 0, true), &own, false)?;
+                self.method.line(format!("returnCode = {value};"));
+            } else {
+                // The low 4 bytes of one of 8 (HRCDRHCDIR5S).
+                let cut = if own.size < from.size { "(int) " } else { "" };
+                self.method.line(format!("returnCode = {cut}{code};"));
+            }
             if to.ir.follows_statuses && self.ir.follows_statuses {
                 self.method.line(format!("Cobol.passes({object}.{0}, {0});", crate::library::CODE_MARKS));
             }

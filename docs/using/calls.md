@@ -1,6 +1,6 @@
 # When a CALL is refused because of a prototype (Micro Focus)
 
-What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program. For IBM: [an edited item after `RETURNING`](#an-edited-item-after-returning-for-ibm), which in Java gives another result than the characters as they come back. For Java also: [programs which stop where `run` stops](#translated-programs-which-stop-where-run-stops).
+What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`), `CALL ... AS` or a `RETURNING` in the header of the first program. For IBM: [an edited item after `RETURNING`](#an-edited-item-after-returning-for-ibm), which in Java gives another result than the characters as they come back. For Java also: [programs which stop where `run` stops](#translated-programs-which-stop-where-run-stops). For programs of two dialects in one run: [`RETURN-CODE`](#return-code-of-a-program-of-another-dialect).
 
 Related: [what is checked, with the evidence](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [behaviour no manual settles](../unspecified-behaviour.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
@@ -637,3 +637,115 @@ Not affected:
 | GnuCOBOL | cobc 3.2 refuses it | `cobc 3.2 does not take PROGRAM after CALL` |
 
 Not affected: a mnemonic name of a call convention before the name of the program, as in `CALL C0 "SUB"`, and, with `REMOVE"PROGRAM"`, an item which is called `PROGRAM`.
+
+<a id="return-code-of-a-program-of-another-dialect"></a>
+## RETURN-CODE of a program of another dialect
+
+**A program gets the `RETURN-CODE` of the program which it calls as a number, also where the two have different dialects.** It is "set to the value of the RETURN-CODE special register in the called program" (Enterprise COBOL 6.4 Language Reference, p. 24). For IBM and RM/COBOL it is `S9(4) BINARY`, for GnuCOBOL and ISO 1985 `S9(9) COMP-5`.
+
+A program of GnuCOBOL calls one of IBM. `cobaltite.toml`:
+
+```toml
+[source]
+format = "fixed"
+dialect = "gc"
+
+[[override]]
+files = "ibm/*.cbl"
+dialect = "ibm"
+```
+
+`ORDERS.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       PROCEDURE DIVISION.
+           CALL 'STOCK'
+           DISPLAY 'STOCK GAVE ' RETURN-CODE
+           MOVE 0 TO RETURN-CODE
+           GOBACK.
+```
+
+`ibm/STOCK.cbl`, with `DYNAM`, without which `compile` refuses the two together:
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       PROCEDURE DIVISION.
+           MOVE 7 TO RETURN-CODE
+           GOBACK.
+```
+
+`cobaltite run --project . ORDERS.cbl ibm/STOCK.cbl`, the compiled program and the programs translated to Java show this:
+
+```text
+STOCK GAVE +000000007
+```
+
+| Programs | Earlier builds | Now | What to do |
+| --- | --- | --- | --- |
+| IBM with GnuCOBOL or ISO 1985, whichever calls, and GnuCOBOL or ISO 1985 which calls RM/COBOL, with `run` | a crash when the called program came back, also if no program names `RETURN-CODE` | the run goes on | nothing |
+| the same, compiled | 1792 for 7; if the caller was the program of IBM, two bytes of its `WORKING-STORAGE` were overwritten too | 7, and nothing is overwritten | compile all programs of the run again, and check the data which such a run wrote |
+| two programs of which a rule file gives one another `byte-order`, with `run` and compiled | 117440512 for 7 | 7 | compile again |
+| IBM calls a program which gives a number of more than four digits, in Java | 70007 | 7: the first digits are lost, as by a `MOVE` and as with `run` | translate again, and give numbers of up to four digits |
+
+### The called program has RETURNING in its header
+
+**A `CALL` without `RETURNING` of a program of another dialect which has it in its header stops with `run` where the item has not the 4 bytes of `RETURN-CODE`.** This is for callers of GnuCOBOL and ISO 1985. With the same `cobaltite.toml`, `ASKS.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           CALL 'PRICE'
+           DISPLAY 'DONE'
+           GOBACK.
+```
+
+`ibm/PRICE.cbl`:
+
+```cobol
+       CBL DYNAM
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 R PIC S9(4) COMP.
+       PROCEDURE DIVISION RETURNING R.
+           MOVE 7 TO R
+           GOBACK.
+```
+
+`cobaltite run --project . ASKS.cbl ibm/PRICE.cbl` stops when `PRICE` comes back, where earlier builds crashed:
+
+```text
+not supported: PRICE has RETURNING in its header, and is called without it: R has 2 bytes, and RETURN-CODE has 4. Give the CALL the phrase RETURNING, with a numeric item described as R, or with PIC 9 of its length where R has digits as characters
+```
+
+**What to do:** give the `CALL` the phrase, with an item described as `R`. Then `run`, the compiled program and Java show `DONE`:
+
+```cobol
+           CALL 'PRICE' RETURNING N
+```
+
+- For an item of characters which are digits, as `PIC X(4)` with `0042`, write a number of its length, `PIC 9(4)`. `java` refuses this one, as it wants two items of one description.
+- The phrase takes a number alone. For a group, or for characters which are no digits, only another header helps.
+- An item of 4 bytes goes on, as before: `RETURN-CODE` gets its bytes.
+- A compiled program goes on without the phrase, and does not have the value of the item in `RETURN-CODE`: not yet as with `run`. `java` refuses such a `CALL`.
+
+### A program of Micro Focus calls one of another dialect
+
+**Such a run stops at the `CALL`, in `run`, compiled programs and Java.** Micro Focus takes what a program gives back from the system area (HRLHLHPDF804), which a program of another dialect does not have. With `dialect = "mf"` for `ORDERS.cbl` the message is:
+
+```text
+the size of the system area of STOCK is not known, as that of addresses is not
+```
+
+- Earlier builds made the `CALL` in Java for GnuCOBOL and ISO 1985, and stopped with `RTNCODE-SIZE` for IBM.
+- **What to do:** no way executes these two together. Give both programs one dialect.
+- The other way round, a program of another dialect which calls one of Micro Focus, runs.

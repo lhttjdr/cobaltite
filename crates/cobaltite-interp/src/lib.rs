@@ -1743,6 +1743,13 @@ impl<'a> Machine<'a> {
                 return Err(Problem::Text(text));
             }
         }
+        // [GC, ISO 1985] The item of RETURNING in the header goes to RETURN-CODE as its bytes, which have to be as many.
+        if self.current.returning.is_none() {
+            if let Some(text) = cobaltite_ir::refused_returning_item(&self.programs[caller.program], program) {
+                self.callers.push(caller);
+                return Err(Problem::Text(text));
+            }
+        }
         // [MF] It gives its RETURN-CODE back, of which a routine for byte-stream files need not have told what it is (UCA051, UCA053).
         let is_code = program.follows_statuses && giving.is_none() && program.returning.is_none();
         let untold = if is_code { Some(self.range(&program.return_code)?) } else { None };
@@ -1782,6 +1789,7 @@ impl<'a> Machine<'a> {
         } else if let Some(at) = self.returned_at.clone() {
             self.undefined.defines(at);
         }
+        let is_other_number = program.returning.is_none() && !cobaltite_ir::is_same_number(&program.return_code, &self.programs[self.current.program].return_code);
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
@@ -1808,8 +1816,9 @@ impl<'a> Machine<'a> {
                 move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
-            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
-            None if is_area => {
+            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804), and so that of a program whose RETURN-CODE is
+            // described otherwise, as in another dialect.
+            None if is_area || is_other_number => {
                 let return_code = &self.programs[self.current.program].return_code;
                 let range = self.range(return_code)?;
                 self.undefined.defines(range.clone());

@@ -4684,14 +4684,23 @@ impl<'a> Gen<'a> {
                 (None, _) => {}
                 (_, None) => self.refuse("a RETURN-CODE which is not at a fixed place"),
             },
-            // Its RETURN-CODE is that of the program which called it.
+            // Its RETURN-CODE is that of the program which called it: the same bytes, or by a MOVE where the two are described otherwise, as in
+            // two dialects.
             None => match (self.return_code_at(id), self.fixed(program, &programs[program].return_code)) {
                 (Some(source), Some((to_of, to))) => {
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", callee.return_code.size));
-                    if callee.returning.is_none() {
-                        self.passes_status(&source, callee.return_code.size, &at, callee.return_code.size);
+                    let (from, to) = (&callee.return_code, &programs[program].return_code);
+                    if cobaltite_ir::is_same_number(from, to) {
+                        self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {at}, ptr {source}, i64 {}, i1 false)", from.size));
+                        if callee.returning.is_none() {
+                            self.passes_status(&source, from.size, &at, from.size);
+                        }
+                    } else {
+                        let (kind, name) = (self.t.kind(&from.kind), self.text(&from.name));
+                        self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, from.size));
+                        let kind = self.t.kind(&to.kind);
+                        self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", to.size));
                     }
                     self.gives_code();
                 }

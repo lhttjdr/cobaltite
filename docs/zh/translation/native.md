@@ -94,7 +94,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 对字母数字数据项中名字的 `CALL` 会询问运行时（`cbl_find_program`），运行时在元数据中有各程序的名字、每个程序的外层程序以及 `COMMON`，代码在各程序上做 switch，转到对找到的程序的调用。
   - 实参是一个指针数组和一个长度数组：程序从那里可以使用多少字节。
   - 实参是否与形参相符（`BY VALUE` 与否），以及 `BY VALUE` 副本的字节是否要按相反顺序排列（`cbl_reverse`），在编译时用解释器的函数（`cobaltite_ir::passed`）确定；`RETURNING` 是否与程序相符（`cobaltite_ir::check_returning`）也是如此；不相符时，代码以解释器的消息结束运行。
-  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE。
+  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE：传送其字节；两者描述不同时（`cobaltite_ir::is_same_number`），例如两种方言，则像 `MOVE` 那样传送。
   - 程序是否已返回、是否被调用过、是否要重新开始，都保存在运行时中：
     - `cbl_calls` 会结束运行，如果一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用；`cbl_called_again` 在处理完参数之后结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，与解释器相同；
     - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。

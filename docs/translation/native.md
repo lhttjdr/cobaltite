@@ -159,7 +159,8 @@ writes LLVM IR as text. What the generated code does itself:
     the interpreter's message.
   - With `RETURNING` what the program gives back is moved to its item, as with `MOVE`,
     but for Micro Focus, where both are the same storage; else the
-    RETURN-CODE of the program which was called becomes that of the caller.
+    RETURN-CODE of the program which was called becomes that of the caller: its bytes, or as with
+    `MOVE` where the two describe it otherwise (`cobaltite_ir::is_same_number`), as in two dialects.
   - Whether a program has come back, was called, and is to start anew is kept in the runtime:
     - `cbl_calls` ends the run for a program of IBM which is called both with a literal under
       `NODYNAM` and dynamically, and `cbl_called_again`, after the arguments, for one which is

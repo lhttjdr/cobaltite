@@ -101,6 +101,12 @@
 | `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行；Java 也相同，但对 `STRING`，在急于检查数据项的未知字符时除外（见下文） | 无需处理 |
 | 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
 | IBM 大型机的方言在读入较短记录之后，以及 Micro Focus 在变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[其中一个指针改变另一个指针位置的 `SET`，或 `RETURNING` 的数据项找不到的 `CALL`](#receivers-and-subscripts-while-bytes-are-not-known)，之后又使用这样的字节 | 用字节中已有的内容继续运行 | 在之后使用它的地方停止 | 在使用这些字节之前给它们赋值 |
+| `run`：[同一次运行中有 IBM 和 GnuCOBOL 或 ISO 1985](calls.md#return-code-of-a-program-of-another-dialect)（无论哪一方调用），或 GnuCOBOL、ISO 1985 调用 RM/COBOL | 被调用的程序返回时崩溃，没有程序写到 `RETURN-CODE` 时也是如此 | 运行继续，`RETURN-CODE` 是该数 | 无需处理 |
+| 编译后的程序：[同一次运行中有同样的程序](calls.md#return-code-of-a-program-of-another-dialect) | 7 的 `RETURN-CODE` 变成 1792，IBM 调用者的 `WORKING-STORAGE` 有两个字节被覆盖 | 是该数，不覆盖任何内容 | 重新编译该运行的所有程序，并检查这样的运行写出的数据 |
+| `run` 和编译后的程序：[规则文件使 `byte-order` 不同的两个程序](calls.md#return-code-of-a-program-of-another-dialect) | 7 的 `RETURN-CODE` 变成 117440512 | 7 | 重新编译 |
+| Java：[IBM 的程序调用给出四位以上 `RETURN-CODE` 的程序](calls.md#return-code-of-a-program-of-another-dialect) | 70007 | 7：前面的数字丢失，与 `run` 相同 | 重新翻译，并只给出最多四位的数 |
+| Java：[Micro Focus 的程序调用 GnuCOBOL、ISO 1985 或 IBM 的程序](calls.md#return-code-of-a-program-of-another-dialect) | 执行了 `CALL`；对 IBM，运行以 `RTNCODE-SIZE` 停止 | 与 `run` 相同，在 `CALL` 处停止：`the size of the system area of … is not known` | 给两个程序同一种方言，因为没有任何方式能一起执行这两者 |
+| `run`：[GnuCOBOL 或 ISO 1985 不带 `RETURNING` 调用首部带有它的其他方言程序](calls.md#return-code-of-a-program-of-another-dialect)，且数据项不是 4 个字节 | 被调用的程序返回时崩溃 | 在该处停止：`… has RETURNING in its header, and is called without it` | 给 `CALL` 加上带数字项的 `RETURNING` 短语 |
 
 ## 中间结果超过 30 位
 

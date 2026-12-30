@@ -189,8 +189,12 @@ pub fn check_main_program(program: &Program, given: usize) -> std::result::Resul
 /// For Micro Focus the RETURN-CODE of a program which calls one without RETURNING gets what that
 /// one leaves in the system area. If the two have RETURN-CODE of other sizes (RTNCODE-SIZE), some
 /// of its bytes are undefined, or lost, by the size of each and the system (HRCDRHCDIR5S).
+/// A program of another dialect has no system area, so the CALL is refused with the words of [`check_returning`].
 pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let gets_area = caller.rules.by_value == ByValue::SystemArea && returning.is_none() && called.returning.is_none();
+    if gets_area && called.rules.by_value != ByValue::SystemArea {
+        system_area(called)?;
+    }
     let (size, other) = (caller.return_code.size, called.return_code.size);
     // "S9(18) COMP" of the program which is called for one of 4 bytes: its low bytes come back (HRCDRHCDIR5S).
     let gets_low_bytes = caller.system_area == Some(8) && size == 4 && other == 8;
@@ -199,6 +203,26 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
         return Err(format!("not supported: {} calls {}, whose RETURN-CODE has {other} bytes and its own {size}, {why}", caller.name, called.name));
     }
     Ok(())
+}
+
+/// Whether two places have numbers of one description, byte order and size included, so that the bytes of one are the number in the other.
+/// RETURN-CODE is `S9(4) BINARY` for IBM (Enterprise COBOL 6.4 Language Reference, p. 24) and `S9(9) COMP-5` for GnuCOBOL: between two
+/// which are not alike the number goes by a MOVE.
+pub fn is_same_number(from: &Place, to: &Place) -> bool {
+    from.size == to.size && from.kind == to.kind
+}
+
+/// Why RETURN-CODE of `caller`, which called `called` without RETURNING, cannot get the item of RETURNING in the header of `called`: it has
+/// another size. `None` if it has the same one, or if there is no such item.
+pub fn refused_returning_item(caller: &Program, called: &Program) -> Option<String> {
+    let (item, size) = (called.returning.as_ref()?, caller.return_code.size);
+    (item.size != size).then(|| {
+        format!(
+            "not supported: {} has RETURNING in its header, and is called without it: {1} has {2} bytes, and RETURN-CODE has {size}. Give the CALL \
+             the phrase RETURNING, with a numeric item described as {1}, or with PIC 9 of its length where {1} has digits as characters",
+            called.name, item.name, item.size
+        )
+    })
 }
 
 /// Whether it is the special register RETURN-CODE. In the system area of Micro Focus it is COMP-5 (HRLHLHPDF907), whatever
