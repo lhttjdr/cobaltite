@@ -65,6 +65,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `arithmetic_cases` | `arithmetic_cases` | `the_table_has_the_cases` |
 | `strings_cases` | `strings_cases` | `the_table_has_the_cases` |
 | `call_cases` | `call_cases` | |
+| `cics_cases` | `cics_cases` (run, compiled, and that Java refuses them) | `rows_and_programs` |
 | `control_cases` | `control_cases` | `rows_and_programs` |
 | `directive_cases` | `directive_cases` | |
 | `file_cases` | `file_cases`, for `files.tsv`, `indexed-file-format.tsv`, `checks-of-operations.tsv` and `files-between-runs.tsv` | `every_row_has_its_program`, `rows_of_indexed_files_have_their_programs`, `rows_of_checks_have_their_programs`, `rows_of_one_path_have_their_programs` |

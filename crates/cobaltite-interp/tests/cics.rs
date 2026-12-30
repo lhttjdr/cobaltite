@@ -247,20 +247,21 @@ fn files() {
     fails(FILE, "CICS{READ FILE('OTHER') INTO(REC) RIDFLD(K)}.", "there is no file OTHER in `cics.files`");
 }
 
-/// A relative record data set, whose records are by their numbers.
+/// A relative record data set, whose records are by their numbers. GTEQ counts for a browse and not for READ: "a direct-read GTEQ command
+/// specifying an RRN that does not exist will return NOTFND" (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80).
 #[test]
 fn relative_records() {
     let toml = "[cics]\n[[cics.files]]\nname = 'SLOTS'\nrelative = true\nrecord-length = 3\nrecords = ['aaa', 'bbb', { rrn = 5, record = 'eee' }]\n";
     let text = "MOVE 2 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN}. DISPLAY S3.
         MOVE 3 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN RESP(R2)}. DISPLAY R2.
-        CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN GTEQ}. DISPLAY S3.
+        CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R) RRN GTEQ RESP(R2) RESP2(R3)}. DISPLAY R2 R3.
         MOVE 'ccc' TO S3. CICS{WRITE FILE('SLOTS') FROM(S3) RIDFLD(R) RRN}.
         MOVE 1 TO R. CICS{STARTBR FILE('SLOTS') RIDFLD(R) RRN}.
         PERFORM 3 TIMES CICS{READNEXT FILE('SLOTS') INTO(S3) RIDFLD(R) RRN} DISPLAY S3 R END-PERFORM.
         CICS{READNEXT FILE('SLOTS') INTO(S3) RIDFLD(R) RESP(R2) RESP2(R3)}. DISPLAY R2 R3. CICS{ENDBR FILE('SLOTS')}.
         MOVE 5 TO R. CICS{DELETE FILE('SLOTS') RIDFLD(R) RRN}. CICS{DELETE FILE('SLOTS') RIDFLD(R) RRN GENERIC RESP(R2) RESP2(R3)}. DISPLAY R2 R3.";
     let source = program("P", &format!("{DATA} 01 S3 PIC X(3). 01 R3 PIC S9(8) COMP."), "", text);
-    check_all(toml, &source, "bbb\n+00000013\neee\nEXEC CICS WRITE FILE('SLOTS') FROM('ccc') RIDFLD(3) RRN\naaa+00000001\nbbb+00000002\nccc+00000003\n\
+    check_all(toml, &source, "bbb\n+00000013\n+00000013+00000080\nEXEC CICS WRITE FILE('SLOTS') FROM('ccc') RIDFLD(3) RRN\naaa+00000001\nbbb+00000002\nccc+00000003\n\
         +00000016+00000037\nEXEC CICS DELETE FILE('SLOTS') RIDFLD(5) RRN\n+00000016+00000022\n");
     let (_, result, _) = outcome(toml, &program("P", &format!("{DATA} 01 S3 PIC X(3)."), "", "MOVE 1 TO R. CICS{READ FILE('SLOTS') INTO(S3) RIDFLD(R)}."));
     assert!(result.unwrap_err().contains("SLOTS has relative records, so RIDFLD needs RRN"));
@@ -285,6 +286,24 @@ fn browses() {
     check(FILE, &end, "+000000001111ccc\n");
     check(FILE, "MOVE '99' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) RESP(R)}. DISPLAY R.", "+00000013\n");
     check(FILE, "MOVE '03' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) EQUAL RESP(R)}. DISPLAY R.", "+00000013\n");
+    // "For VSAM, a full record id of X'FF's indicates that the browse is to be positioned at the end" (STARTBR, SC34-7402-00, p. 695), a
+    // generic one does not.
+    check(FILE, "MOVE HIGH-VALUES TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) GENERIC KEYLENGTH(1) RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000013+00000080\n");
+}
+
+/// After a RESETBR with NOTFND no page tells which options and which key length CICS holds (`UCI056`): the RESP2 has to be the same too, 26 for
+/// the full key and 24 for GENERIC, and after KEYLENGTH(0) it is that point also where the first byte of RIDFLD differs (CICS TS 5.3
+/// Application Programming Reference SC34-7402-00, pp. 459-460, 474, 532). `design/cases/cics-dli.tsv` has the other cases.
+#[test]
+fn browses_after_resetbr_with_notfnd_sc34_7402_p532() {
+    let start = "MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}.";
+    let what = "after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says";
+    let text = format!("{start} MOVE '99' TO K. CICS{{RESETBR FILE('CUST') RIDFLD(K) GENERIC KEYLENGTH(1) RESP(R)}}. CICS{{READPREV FILE('CUST') INTO(REC) RIDFLD(K) KEYLENGTH(1) RESP(R)}}.");
+    point(fails(FILE, &text, &format!("not supported: READPREV {what}")), "UCI056");
+    let text = format!("{start} CICS{{DELETE FILE('CUST') RIDFLD('0') KEYLENGTH(1) GENERIC}}. CICS{{DELETE FILE('CUST') RIDFLD('11')}}.
+        CICS{{RESETBR FILE('CUST') RIDFLD(K) GENERIC KEYLENGTH(0) GTEQ RESP(R)}}. MOVE '05new' TO REC. CICS{{WRITE FILE('CUST') FROM(REC) RIDFLD('05')}}.
+        MOVE '50' TO K. CICS{{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) RESP(R)}}.");
+    point(fails(FILE, &text, &format!("not supported: READNEXT {what}")), "UCI056");
 }
 
 /// A hyphen right before a parenthesis is the minus sign in the value of an option too, as a word does not end with a hyphen (ISO/IEC FCD 1989:2001
@@ -1084,6 +1103,9 @@ fn links_out_of_service() {
 /// dfhp4_read, STARTBR dfhp4_startbr); DELETE is INVREQ 21 (dfhp4_delete). Enterprise Developer
 /// 11.0 fully supports RBA and XRBA of READ, READNEXT, READPREV, RESETBR, STARTBR and WRITE
 /// (HRRHCAPIAR01, AR02, AR03, AR0G, AS2G, AW0X), and only checks the syntax of RBA of DELETE (HRRHCAPIAD09).
+///
+/// An address without a record is ILLOGIC, for READ and for a browse, also with GTEQ: "If no record is found matching the RBA specified in the
+/// STARTBR command, the ILLOGIC condition is raised" (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, p. 80).
 #[test]
 fn entry_sequenced_files() {
     let toml = "[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\n\
@@ -1093,7 +1115,8 @@ fn entry_sequenced_files() {
     let data = format!("{DATA} 01 RB PIC S9(8) COMP. 01 XB PIC S9(18) COMP.");
     let run = |text: &str| outcome(toml, &program("P", &data, "", text));
     let (out, result, _) = run("MOVE 100 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
-        MOVE 50 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. PERFORM 3 TIMES CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R)} DISPLAY R REC RB END-PERFORM.
+        MOVE 50 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE 100 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. PERFORM 3 TIMES CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R)} DISPLAY R REC RB END-PERFORM.
         CICS{READPREV FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC RB. CICS{ENDBR FILE('LOG')}.
         MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. MOVE 'ONE' TO REC. CICS{REWRITE FILE('LOG') FROM(REC)}.
         CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
@@ -1101,8 +1124,8 @@ fn entry_sequenced_files() {
         CICS{READ FILE('LOG') INTO(REC) RIDFLD(XB) XRBA RESP(R) RESP2(R2)}. DISPLAY R R2.
         CICS{DELETE FILE('LOG') RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.
         MOVE 7 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.");
-    let expected = "two  \n+00000000two  +00000100\n+00000000three+00000250\n+00000020three+00000250\nthree+00000250\n\
-        EXEC CICS REWRITE FILE('LOG') FROM('ONE  ')\nONE  \nfar  \n+00000016+00000059\n+00000016+00000021\n+00000013+00000080\n";
+    let expected = "two  \n+00000021+00000110\n+00000000two  +00000100\n+00000000three+00000250\n+00000020three+00000250\nthree+00000250\n\
+        EXEC CICS REWRITE FILE('LOG') FROM('ONE  ')\nONE  \nfar  \n+00000016+00000059\n+00000016+00000021\n+00000021+00000110\n";
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
     let fails = |text: &str, expected: &str| {
         let error = run(text).1.unwrap_err();
@@ -1112,7 +1135,16 @@ fn entry_sequenced_files() {
     fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB)}.", "LOG is entry-sequenced, so RIDFLD needs RBA");
     fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for CUST, which is key-sequenced");
     fails("CICS{READ FILE('BIG') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for BIG, which is an extended entry-sequenced file");
-    fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA GTEQ}.", "not supported: GTEQ of READ with RBA");
+    // The end of the file given while a browse is open is NOTFND, "a complete key of X'FF's", and no address without a record; it does not
+    // end the browse (SC34-7402-00, pp. 463, 466).
+    let (out, result, _) = run("MOVE 0 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA}.
+        MOVE -1 TO RB. CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{ENDBR FILE('LOG') RESP(R)}. DISPLAY R.
+        MOVE 100 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA GTEQ}. DISPLAY REC.");
+    assert_eq!((out.as_str(), result), ("+00000013+00000080\n+00000000\ntwo  \n", Ok(0)));
+    // A browse which RESETBR left with ILLOGIC ends at the sync point as every other.
+    let (out, result, _) = run("MOVE 0 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. MOVE 7 TO RB. CICS{RESETBR FILE('LOG') RIDFLD(RB) RBA RESP(R)}. DISPLAY R.
+        CICS{SYNCPOINT}. MOVE 0 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.");
+    assert_eq!((out.as_str(), result), ("+00000021\nEXEC CICS SYNCPOINT\none  \n", Ok(0)));
     fails("CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}.", "not supported: WRITE to LOG, which is entry-sequenced, beyond `new-rbas` of the description of the input");
     let variable = toml.replacen("record-length = 5\n", "record-length = 5\nvariable = true\n", 1);
     let text = "MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. CICS{REWRITE FILE('LOG') FROM('ab') LENGTH(2)}.";

@@ -229,6 +229,11 @@ UCA008	unspecified	none	refused	crates/cobaltite-ir/src/calls.rs:861	not support
 UCA009	unknown	none	refused	crates/cobaltite-ir/src/calls.rs:1014	as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)
 UCI051	unknown	none	refused	crates/cobaltite-ir/src/cics.rs:876	not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then
 UCI052	unknown	none	refused	crates/cobaltite-ir/src/cics.rs:1211	not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known
+UCI053	unknown	none	refused	crates/cobaltite-description/src/cics/exec/store.rs:180	not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs: {}
+UCI054	undefined	none	refused	crates/cobaltite-description/src/cics/exec/store.rs:152	not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: {}
+UCI054	undefined	none	refused	crates/cobaltite-description/src/cics/exec/store.rs:1051	not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable: {}
+UCI056	unknown	none	refused	crates/cobaltite-description/src/cics/exec/store.rs:714	not supported: {} after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse: {}
+UCI056	unknown	none	refused	crates/cobaltite-description/src/cics/exec/store.rs:787	not supported: {} after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says: {}
 UNC002	unknown	none	refused	crates/cobaltite-ir/src/conditions.rs:438	as the operating system tells which characters are valid for DBCS and KANJI, and the page does not tell which are for JAPANESE (HRLHLHDBCS0ZU903)
 UDT001	unknown	none	refused	crates/cobaltite-ir/src/conditions.rs:953	not supported: comparing {} with characters with NOZWB, as its sign is a character of its own, and the manual does not tell what is compared then
 UCA010	unknown	none	refused	crates/cobaltite-ir/src/entries.rs:59	not supported: ENTRY {text}, a name of more than 127 bytes, which is cut to 127 bytes (HRPGRHPROG03), so that it is not known what a CALL of the whole name finds

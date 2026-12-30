@@ -47,6 +47,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a report with `SUM`](#reports-in-copybooks-in-java) whose `RD`, or whose `GENERATE`, is in a copybook | The totals were 0. A statement in front of `GENERATE` in a copybook could be executed twice | As with `run` | Translate again, and make the reports again |
 | Micro Focus: [a clause at a group of the Screen Section](#clauses-of-a-group-on-the-screen), such as `01 S BLANK SCREEN JUSTIFIED` | Some counted only for the group itself, `JUSTIFIED` not at all | They count for the items in the group, as at each item; `BELL`, `ERASE`, `BLANK LINE` and `SIGN` are refused there (`USC051`, `USC052`) | Write the clause at the items which are to have it |
 | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
+| `EXEC CICS`: [browses, `READ` of entry-sequenced and relative files, `EIBRCODE`, and `EIBRSRCE` of `START`](../execution/cics.md#browses-which-changed) | A generic browse left out records or gave them again; an address or number without a record gave the next one; the run went on after `NOTFND` in a browse | As the pages of CICS have it; the run stops where they leave the record open (`UCI053`, `UCI054`, `UCI056`) | See the table there, with an example for each stop |
 
 ## More than 30 digits on the way
 

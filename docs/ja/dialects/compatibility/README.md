@@ -842,8 +842,8 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値、`SYSIDERR` の EIBRCODE（図 5）は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00）。トランスレータ オプションは Application Programming Guide 5.3（SC34-7401-00） | コマンドと、リモートシステムにシップされるコマンド |
-| CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
+| CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、ブラウズ、EIBFN、EIBRCODE、EIBRSRCE の値は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ。機能シップは Intercommunication Guide 5.3（SC34-7415-00）。トランスレータ オプションは Application Programming Guide 5.3（SC34-7401-00） | コマンドと、リモートシステムにシップされるコマンド |
+| CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）、Messages and Codes（SC33-0514-2）、Application Programmer's Reference（SC33-0512-1） | CSPG のチェーンとそのレベル。入力順ファイルのレコードのないアドレス |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`（インタープリター、コンパイル済み `--compiled`、Java `--java`）、`mfunit.cpy`、単体テスト ルーチン、レポート、テスト ケースごとのカバレッジ（`--coverage`、[coverage.md](../../execution/coverage.md#単体テスト)）。[mfunit.md](../../execution/mfunit.md) を参照 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |

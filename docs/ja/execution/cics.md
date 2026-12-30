@@ -282,6 +282,265 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - `ADDRESS TCTUA` は記述の `tctua` を返します。TCTUA に最初に何が入っているかを述べる CICS のページがないためです。`TERMID` なしに `START` が開始したタスクには TCTUA がなく、`TERMID` があれば拒否されます。記述には最初のタスクの TCTUA しかないためです。
   - 長さが 0 なら API リファレンスの「the null value, X'FF000000'」を返します。
 
+#### ブラウズ
+
+ページは API リファレンス 5.3（SC34-7402-00）のものです。「ガイド」は Application Programming Guide 5.3（SC34-7401-00）です。
+
+- `READNEXT` は最後のレコードの次から続きます。`RIDFLD` を変えると、ブラウズはそこから始め直します。総称キーのブラウズでは、現在のキー長に入るバイトの変更だけが数えられます（460 ページ）。
+- 総称キーのブラウズでの `READNEXT` の `KEYLENGTH`：別の長さはそれ以降の現在の長さになり、ブラウズを始め直します。0 は毎回最初のレコードから始めます。全長は何も変えません（459-460 ページ）。全長より大きければ `INVREQ` 25、0 より小さければ `INVREQ` 42 です（464 ページ）。総称キーのブラウズの `READPREV` は `INVREQ` 24 です（474 ページ）。
+- `STARTBR` か `RESETBR` の X'FF' の後では、`READPREV` が最後のレコードを与え、`READNEXT` は `NOTFND` 80 です（466 ページ）。ブラウズの終わりでは `READNEXT` は `ENDFILE` 90 です。
+- ブラウズ中の `NOTFND` の後は、`RIDFLD` に別のキーを入れるとそこから続きます（457、468 ページ）。`NOTFND` の後に CICS が何を保持しているかはどのページも述べていないので、結果がそれによって変わるところで実行は止まります。
+- `READNEXT` か `READPREV` の `ILLOGIC` はブラウズを終わらせます（463、474 ページ）。次は `INVREQ` 34 か 41、`ENDBR` は `INVREQ` 35 です。`RESETBR` の `ILLOGIC` の後にブラウズが続くかどうかはどのページも述べていないので、それに対する以後のコマンドはどれも実行を止めます。通常書く `ENDBR` も同じです。`SYNCPOINT` とタスクの終わりはそのブラウズを終わらせます。
+
+<a id="browses-which-changed"></a>
+
+#### 止まる、または以前の Cobaltite と結果が違うブラウズと READ
+
+| 影響を受けるプログラム | 以前の Cobaltite | 現在 | 対処 |
+| --- | --- | --- | --- |
+| 総称キーのブラウズ：二つの `READNEXT` の間に、`RIDFLD` の総称部分より後ろを変える。キーの残りへの `MOVE SPACES` など | 変えたキーから続いた：レコードが抜けたり、もう一度出たりした | 最後のレコードの次から続く | 別のところから始めるには、総称部分を変えるか `RESETBR` を使う |
+| ループの毎回で `KEYLENGTH(0)` 付きの `READNEXT` | 続いた。ブラウズの長さが違えば止まった | 毎回最初のレコードから始まる：そのループは終わらない | 最初の `READNEXT` の後は書かない |
+| `KEYLENGTH(0)` の後：`RIDFLD` の先頭バイトを変える、または `KEYLENGTH(1)` | そのキーの次から続いた。`KEYLENGTH(1)` は止まった | ページによってレコードが違うところで止まる（`UCI053`） | そのキーで `RESETBR` |
+| `KEYLENGTH(0)` と `EQUAL` | 最初のレコード | 止まる（`UCI054`） | `GTEQ` |
+| 別の `KEYLENGTH` 付きの `READNEXT` | 止まった | 動く、または `INVREQ` 25、42 | - |
+| 入力順ファイル：`STARTBR`、`RESETBR`、または変えた `RIDFLD` のアドレスで始まるレコードがない。`GTEQ` の有無によらない | 次のレコード。最後のレコードより後ろでは `NOTFND` 80 | `ILLOGIC`、`RESP2` 110、異常終了 `AEIU`。`READNEXT` と `READPREV` の後ではブラウズは終わっている。`RESETBR` の後では、それに対する以後のコマンドがどれも止まる（`UCI056`）。`ENDBR` も同じ | レコードのアドレスか 0 を与える。`ILLOGIC` を調べるか処理する |
+| 入力順ファイル：そのようなアドレスの `READ` | `NOTFND` 80、異常終了 `AEIM`。`GTEQ` 付きは止まった | `ILLOGIC`、`RESP2` 110。`GTEQ` の有無によらず同じ | `ILLOGIC` を調べるか処理する |
+| ブラウズ中の `NOTFND` の後、同じ `RIDFLD` か前の `RIDFLD` で続ける。X'FF' と `READNEXT` の後の `READPREV` も。キーの一覧の次のキーを与えるプログラムは影響を受けない | `NOTFND` の前のように続いた | ページからレコードが決まらないところで止まる（`UCI056`） | そのキーで `RESETBR`。X'FF' の後は `READPREV` から始める |
+| X'FF' の後の `READNEXT`：`ENDFILE` を調べるか処理する | `ENDFILE` 90 | `NOTFND` 80 | `NOTFND` も処理するか、`READPREV` から始める |
+| レコードのない番号の、`RRN` と `GTEQ` 付きの `READ` | 次のレコード | `NOTFND` 80 | `STARTBR` と `READNEXT` |
+| ブラウズなしの `READPREV`：`RESP2` を調べる | 34 | 41 | 41 を調べる |
+| 総称キーのブラウズで `KEYLENGTH` 付きの `READPREV` | 止まった、または `INVREQ` 24 | `INVREQ` 24 | - |
+| 9 から 16 文字の一時記憶キューの名前 | 止まった | 動く。`EIBRSRCE` は最初の 8 文字 | - |
+| `QUEUE` 付きの `START` の後の `EIBRSRCE` | キュー | トランザクション | トランザクションを調べる |
+| `EIBRCODE`：`RECEIVE` の `EOC` の後、`RECEIVE` の ENDINPT、SYSBUSY、SESSBUSY、NOTALLOC、WRBRK、RDATT、NOPASSBKRD、NOPASSBKWR、IGREQCD、CBIDERR、PARTNERIDERR、NETNAMEIDERR、INBFMH、NOSTART、NONVAL の後、BMS の PARTNFAIL、INVPARTN、INVPARTNSET、UNEXPIN、IGREQCD の後 | `EOC` はバイト 0 の X'C2'、ほかはバイト 3 の `EIBRESP` | `EIBRCODE` の表のとおり（895-897 ページ） | 新しい値か `EIBRESP` を調べる |
+| `EIBRCODE` を使うプログラムで、ファイルのコマンドの `ILLOGIC` か `cics.conditions` の `SESSIONERR` の後 | X'02' とゼロ。バイト 3 の `EIBRESP` | そのコマンドで止まる | `RESP` か `EIBRESP` を調べる |
+
+止まる場合ごとの例と、代わりの書き方です。終わりのコメントは、それが与えるレコードです。入力の記述は次のとおりです：
+
+```toml
+format = 1
+
+[cics]
+transaction = "BR01"
+terminal = "T001"
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["A1aaa", "A2bbb", "C1eee"]
+
+[[cics.files]]
+name = "LOG"
+entry-sequenced = true
+record-length = 5
+records = [{ rba = 0, record = "one  " }, { rba = 100, record = "two  " }]
+
+[[cics.conditions]]
+command = "RECEIVE ..."
+condition = "SESSIONERR"
+resp2 = 0
+```
+
+プログラムは次のように始まり、`GOBACK` で終わります：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BROWSES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC PIC X(5).
+       01 K PIC X(2) VALUE 'A1'.
+       01 PLACE PIC S9(8) COMP VALUE 0.
+       01 R PIC S9(8) COMP.
+       PROCEDURE DIVISION.
+```
+
+**`UCI053`**：`KEYLENGTH(0)` の後の別の先頭バイト。現在のキー長は 459 ページではゼロ、ガイド（595-597 ページ）では 1 なので、次のレコードは `A2bbb` か `C1eee` になります：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), as the pages of CICS give the current key length then as 0 and as 1, and the next record differs
+```
+
+代わりに：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'C1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(1) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> C1eee
+```
+
+**`UCI054`**：`KEYLENGTH(0)` と `EQUAL`。結果は「unpredictable」です（459、694 ページ）：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) EQUAL END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: KEYLENGTH(0) with EQUAL in a browse, whose results are unpredictable
+```
+
+代わりに：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K)
+                GENERIC KEYLENGTH(0) GTEQ END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**：`NOTFND` の後に前のキーへ戻す。次のレコードは `A1aaa` か `A2bbb` になります：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+```
+
+```
+not supported: READNEXT after NOTFND in the same browse, where the next record depends on what CICS holds then, which no page says
+```
+
+代わりに：
+
+```cobol
+           EXEC CICS STARTBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+           MOVE 'D1' TO K
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                RESP(R) END-EXEC
+           MOVE 'A1' TO K
+           EXEC CICS RESETBR FILE('CUST') RIDFLD(K) END-EXEC
+           EXEC CICS READNEXT FILE('CUST') INTO(REC) RIDFLD(K)
+                END-EXEC
+      *> A1aaa
+```
+
+**`UCI056`**：`RESETBR` の `ILLOGIC` の後の、そのブラウズへのどのコマンドも：
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           EXEC CICS ENDBR FILE('LOG') END-EXEC
+```
+
+```
+not supported: ENDBR after ILLOGIC of RESETBR in the same browse, as no page says whether that ends the browse
+```
+
+代わりに、別の `REQID` を使い、最初のブラウズには `ENDBR` を書きません：
+
+```cobol
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           MOVE 50 TO PLACE
+           EXEC CICS RESETBR FILE('LOG') RIDFLD(PLACE) RBA RESP(R)
+                END-EXEC
+           MOVE 100 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA REQID(1)
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA REQID(1) END-EXEC
+           EXEC CICS ENDBR FILE('LOG') REQID(1) END-EXEC
+      *> two
+```
+
+**`AEIU`**：レコードのないアドレス（CICS/MVS 2.1.2 Application Programmer's Reference、SC33-0512-1、80 ページ）：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+```
+
+```
+the task ends with the abend AEIU: ILLOGIC after STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+```
+
+代わりに、ファイルの先頭から：
+
+```cobol
+           MOVE 0 TO PLACE
+           EXEC CICS STARTBR FILE('LOG') RIDFLD(PLACE) RBA
+                END-EXEC
+           EXEC CICS READNEXT FILE('LOG') INTO(REC)
+                RIDFLD(PLACE) RBA END-EXEC
+      *> one
+```
+
+**`ILLOGIC` の後の `EIBRCODE`**：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'02' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here
+```
+
+代わりに：
+
+```cobol
+           MOVE 50 TO PLACE
+           EXEC CICS READ FILE('LOG') INTO(REC) RIDFLD(PLACE) RBA
+                RESP(R) END-EXEC
+           IF R = DFHRESP(ILLOGIC) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
+**`SESSIONERR` の後の `EIBRCODE`**：
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF EIBRCODE(1:1) = X'D2' MOVE 'NONE' TO REC END-IF
+```
+
+```
+not supported: SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give
+```
+
+代わりに：
+
+```cobol
+           EXEC CICS RECEIVE INTO(REC) RESP(R) END-EXEC
+           IF R = DFHRESP(SESSIONERR) MOVE 'NONE' TO REC END-IF
+      *> NONE
+```
+
 #### 値と文字
 
 - `RESP2` は、その条件について API リファレンスにあるものです。
@@ -295,7 +554,7 @@ CICS トランスレータのオプションのうち、プログラムの動作
   - `cics` のテキスト（`commarea`、`input`、`retrieve`、`files`・`ts`・`td` のレコード、`tctua`、`load`、`templates`）は、その文字のそのエンコーディングでのバイトです。そのため `records = ['日本ABCD']` は Shift_JIS と EUC-JP で 8 バイトで、レコードの長さとキーの位置はそのバイトで数えます。`{ hex = "..." }` はそのままです。
   - ASCII でないテキストは、プログラムが分かったとき、タスクの開始前に読み直します。ASCII だけの記述はどのエンコーディングでも同じです。合わないレコードはそのとき報告されます（UTF-8 でも）。
   - `cics.assign` の値と入力の `values` も、同じバイトで項目に入ります。
-  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG`、`CHANNEL` はそのバイトで名前を与えます（dfhp4_assign、CALL と同じく HRLHLHPDF902）。`RETRIEVE` は `RTRANSID`、`RTERMID`、`QUEUE` の名前（dfhp4_retrieve）、`EIBTRNID`、`EIBTRMID` はトランザクションと端末です。`EIBRSRCE`、`EIBDS`、`EIBREQID` には、コマンドが与えた名前のバイトが入ります。
+  - `ASSIGN PROGRAM`、`INVOKINGPROG`、`RETURNPROG`、`CHANNEL` はそのバイトで名前を与えます（dfhp4_assign、CALL と同じく HRLHLHPDF902）。`RETRIEVE` は `RTRANSID`、`RTERMID`、`QUEUE` の名前（dfhp4_retrieve）、`EIBTRNID`、`EIBTRMID` はトランザクションと端末です。`EIBRSRCE`、`EIBDS`、`EIBREQID` には、コマンドが与えた名前のバイトが入ります。一時記憶キューの名前は、`EIBRSRCE` には最初の 8 バイトだけが入り（API リファレンス 5.3、904 ページ）、最後が文字の半分になることがあります。
   - エンコーディングにコードがない文字（Shift_JIS の 한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、タスクの開始前、またはコマンドが何かをする前に、その文字を示して拒否されます：`not supported: text has '한', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。
   - そのバイトで CICS が与える長さ（`ASSIGN PROGRAM` は 8）より長い名前は拒否されます：`日本語` は Shift_JIS で 6 バイト、UTF-8 では 9 バイトです。
   - 記述の名前もこのバイトで数えます：`transaction`、`terminal`、`rtransid`、`rtermid` は最大 4 バイトで、`'端末'` は Shift_JIS と EUC-JP では入りますが、UTF-8 では入りません（`terminal has 4 bytes at most in the encoding of the source`）。`transactions`（4）、`load`（8）、`templates`（48）の名前も同じです。EIB のフィールドに入らないテキストは切り詰めず拒否します。
@@ -576,7 +835,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
   - どのシステムの名前でもない名前では X'0C00'、「name not that of TCTSE」です。X'0C04' は「name not that of remote TCTSE」です。
   - その表には `LINK` の `SYSIDERR` の行がないので、行のないほかの条件と同じく、バイト 3 が `EIBRESP`、つまり X'35' です：「byte 3 of EIBRCODE has the same value as EIBRESP」（EIBRCODE の注）。
   - リンクが使用不可の記述されたシステムでは X'0800' です。[下](#function-shipping)を参照してください。
-  - `cics.conditions` がほかの原因（リンクが混んでいるなど）で与える `SYSIDERR` は、別のバイト 1、2 を持ちますが、記述はそれを与えません。そのとき `EIBRCODE` を使うプログラムは拒否されます。
+  - `cics.conditions` がほかの原因（リンクが混んでいるなど）で与える `SYSIDERR` は、別のバイト 1、2 を持ちますが、記述はそれを与えません。そのとき `EIBRCODE` を使うプログラムは拒否されます。`cics.conditions` の `SESSIONERR` の後も同じで、バイト 1、2 が原因を表します（注 2 と図 6）。ファイルのコマンドの `ILLOGIC` の後も同じで、バイト 1 から 4 は VSAM のコードです（注 6 と図 10、901 ページ）。
 - `SYSID` 付きでは「If you specify SYSID and omit RBA, XRBA, and RRN, you must also specify LENGTH and KEYLENGTH; they cannot be found in the resource definition」（dfhp4_write）。それらがないと「an INVREQ with RESP2=23 might occur」ですが、「might」は規則ではないので、そのようなコマンドは拒否されます。
   - `READ`、`READNEXT`、`READPREV`、`WRITE`、`REWRITE` は常に `LENGTH` が必要です（「This option must be specified if SYSID is specified」、dfhp4_read、dfhp4_readnext、dfhp4_readprev、dfhp4_write、dfhp4_rewrite）。最初の四つは、`RBA` と `RRN`（`WRITE` では `XRBA` も）がなければ `KEYLENGTH` も必要です。
   - `DELETE`、`STARTBR`、`RESETBR` は、`RBA` と `RRN` がなければ `KEYLENGTH` が必要です（dfhp4_delete、dfhp4_startbr、dfhp4_resetbr）。
@@ -713,13 +972,12 @@ out-of-service = true
 
 - そのため、`WRITE` は記述の `new-rbas` の次のアドレスを取ります（[上](#five-options-of-enterprise-developer)）。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。
 - RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。
-- `EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。
+- レコードが始まらないアドレスは、`READ` でもブラウズでも、`GTEQ` 付きでも `ILLOGIC`、`RESP2` 110 です：「If no record is found matching the RBA specified in the STARTBR command, the ILLOGIC condition is raised」（CICS/MVS 2.1.2 Application Programmer's Reference、SC33-0512-1、80 ページ）。ブラウズでは、最初のレコードのアドレスが何であっても 0 はファイルの先頭で、X'FF' は終わりです（Application Programming Guide 5.3、SC34-7401-00、595-596 ページ）。
 
 拒否されるもの：
 
 - アドレスが「can change during the transaction」（dfhp3a8）で記述にもないキー順ファイルの `RBA`
 - 「CICS treats ... as being the top half of 8-byte XRBAs」（dfhp3_esds_upgrade）とされる拡張アドレッシングのファイルの `RBA`
-- API リファレンスがキー順ファイルにしか持たない、`RBA` 付きの `READ` の `GTEQ`
 - 長さを変える `REWRITE`。「You cannot ... alter their lengths」（dfhp3mk）は条件を言いません。
 
 #### スプールのレポート

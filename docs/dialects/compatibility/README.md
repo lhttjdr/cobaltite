@@ -1048,8 +1048,8 @@ Functions of the user have [a page of their own](../../using/functions.md). Not 
 
 | Product | Version | What comes from it |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, the values of EIBFN and the EIBRCODE of `SYSIDERR` (figure 5), with pages of 5.4 and 5.5 for media types and CVDAs; the Intercommunication Guide 5.3 (SC34-7415-00) for function shipping; the Application Programming Guide 5.3 (SC34-7401-00) for the translator options | the commands, and those shipped to remote systems |
-| CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
+| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB`, browses, the values of EIBFN, EIBRCODE and EIBRSRCE, with pages of 5.4 and 5.5 for media types and CVDAs; the Intercommunication Guide 5.3 (SC34-7415-00) for function shipping; the Application Programming Guide 5.3 (SC34-7401-00) for the translator options | the commands, and those shipped to remote systems |
+| CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1), Messages and Codes (SC33-0514-2) and the Application Programmer's Reference (SC33-0512-1) | the chaining of CSPG and its levels; an address without a record in an entry-sequenced file |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, interpreted, compiled (`--compiled`) and in Java (`--java`), `mfunit.cpy`, the unit test routines, the reports, coverage of each test case (`--coverage`, [coverage.md](../../execution/coverage.md#unit-tests)); see [mfunit.md](../../execution/mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |

@@ -184,13 +184,6 @@ No level accepts the points of CICS. Each is decided at the command, before it c
 | `EIBRCODE` | Tests it after `EOC` and the conditions above | X'C2', or `EIBRESP` in byte 3 | As the table of APR | Test the new value, or `EIBRESP` |
 | The same, `SESSIONERR` in `cics.conditions`, or `ILLOGIC` | The program uses `EIBRCODE` | `EIBRESP` in byte 3; X'02' and zeros | Stops at the command | Test `EIBRESP` |
 
-## To tell with the code
-
-- `docs/execution/cics.md` (en, zh, ja): the table above as a section of its own with an example for each stop; under "Entry-sequenced files" the sentence "A browse starts at the first address from RIDFLD on without `EQUAL`" is wrong and goes, and "`GTEQ` of `READ` with `RBA`" under "Refused" too; in the bullet on names in the encoding of the source, "`EIBRSRCE`, `EIBDS` and `EIBREQID` get the bytes of the name which the command gave" needs "of a temporary storage queue the first 8"; where bytes 1 and 2 of `EIBRCODE` for `SYSIDERR` are told, `SESSIONERR` comes beside it.
-- `docs/using/other-results.md`: one line, with a link there. `docs/unspecified-behaviour.md`: three rows, and "`UCI001` to `UCI052`". `docs/unspecified-inventory.tsv`: three rows. `docs/evidence/cics-mq.md`: the search.
-- `Unspecified.java` is generated anew.
-- The tests `relative_records` (`eee` after `GTEQ`) and `entry_sequenced_files` (a browse from 50, `READ` at 7 with `NOTFND` 80, the refusal of `GTEQ`) pin the old results and take those of the pages.
-
 ## Known limits
 
 - An `ILLOGIC` which the description forces for `READNEXT` or `READPREV` does not end the browse, though APR p. 463 says it of the condition: a forced condition only tells the program its number. Not yet.

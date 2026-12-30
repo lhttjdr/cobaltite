@@ -842,8 +842,8 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 | 产品 | 版本 | 从中获得的内容 |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、EIBFN 的值和 `SYSIDERR` 的 EIBRCODE（图 5）取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00）；翻译器选项取自 Application Programming Guide 5.3（SC34-7401-00） | 命令，以及传送到远程系统的命令 |
-| CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）和 Messages and Codes（SC33-0514-2） | CSPG 的链接及其级别 |
+| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、浏览以及 EIBFN、EIBRCODE 和 EIBRSRCE 的值取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00）；翻译器选项取自 Application Programming Guide 5.3（SC34-7401-00） | 命令，以及传送到远程系统的命令 |
+| CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）、Messages and Codes（SC33-0514-2）和 Application Programmer's Reference（SC33-0512-1） | CSPG 的链接及其级别；按输入顺序的文件中没有记录的地址 |
 | Language Environment | z/OS 1.13 | 符号反馈码 |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`（解释执行、编译后执行 `--compiled` 和 Java 中执行 `--java`）、`mfunit.cpy`、单元测试例程、报告、每个测试用例的覆盖率（`--coverage`，[coverage.md](../../execution/coverage.md#单元测试)）；参见 [mfunit.md](../../execution/mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |

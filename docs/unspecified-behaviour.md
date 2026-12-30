@@ -303,6 +303,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UCI053` | `unspecified.cics.key-length-after-zero` | unknown | CICS | refuse |
+| `UCI054` | `unspecified.cics.key-length-zero-with-equal` | undefined | CICS | refuse |
+| `UCI056` | `unspecified.cics.browse-position-after-notfnd` | unknown | CICS | refuse |
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
@@ -880,7 +883,8 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Asked at a `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
   - Asked too at a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
   - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
-- `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
+- `UCI001` to `UCI056` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
+  - `UCI053`, `UCI054` and `UCI056` are about browses: [who is affected and what to write instead](execution/cics.md#browses-which-changed).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
   - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason.
