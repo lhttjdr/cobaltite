@@ -4102,19 +4102,25 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
     // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on. A product of level 8 starts with NODBSPACE too (help of
     // Microsoft COBOL 5.0), and one of level 9, release 3.1, with DBSPACE (changes.1 of COBOL 3.2); MF"n" changes neither.
-    assert_eq!(run_sjis("MF:LEVEL-7", &[]), "A  B\n");
-    assert_eq!(run("MF:LEVEL-7", &["NOCONVSPACE"]), "A\u{3000}B\n");
-    // Level 8 has no CONVSPACE (the list of directives of that help), so its source stays as it is, with NODBSPACE too.
-    for sets in [&[][..], &["MF\"8\""], &["NODBSPACE"], &["VSC2\"1\""]] {
-        assert_eq!(run("MF:LEVEL-8", sets), "A\u{3000}B\n", "{sets:?}");
-        assert_eq!(run_sjis("MF:LEVEL-8", sets), "A\u{3000}B\n", "{sets:?}");
+    // CONVSPACE came with level 9 (system-reference-2-34; the list of directives of that help has none), so up to level 8 the source stays as it is, with
+    // NODBSPACE too.
+    for (dialect, sets) in [("MF:LEVEL-6", &[][..]), ("MF:LEVEL-7", &[]), ("MF:LEVEL-7", &["NODBSPACE"]), ("MF:LEVEL-8", &[]), ("MF:LEVEL-8", &["MF\"8\""]), ("MF:LEVEL-8", &["NODBSPACE"]), ("MF:LEVEL-8", &["VSC2\"1\""])] {
+        assert_eq!(run(dialect, sets), "A\u{3000}B\n", "{dialect} {sets:?}");
+        assert_eq!(run_sjis(dialect, sets), "A\u{3000}B\n", "{dialect} {sets:?}");
+    }
+    // The mainframe dialects set DBSPACE (HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y).
+    for set in ["ENTCOBOL", "OS390", "MVS"] {
+        for dialect in ["MF", "MF:SX-4.0-SP2"] {
+            assert_eq!(run(dialect, &[&format!("NODBSPACE {set}")]), "A\u{3000}B\n", "{dialect} {set}");
+        }
+        assert_eq!(run_sjis("MF", &[&format!("{set} NODBSPACE")]), "A  B\n", "{set}");
     }
     // VSC2 above 1, or without a value, and COBOL370 set DBSPACE (HRCDRHCDIR76, HRCDRHCDIR8L; system-reference-2-33 and 2-44).
     for (dialect, set) in [("MF", "VSC2"), ("MF", "VSC2\"4\""), ("MF", "COBOL370\"1\""), ("MF:LEVEL-9", "VSC2"), ("MF:OC-4.1", "VSC2\"4\"")] {
         assert_eq!(run(dialect, &[&format!("NODBSPACE {set}")]), "A\u{3000}B\n", "{dialect} {set}");
     }
     assert_eq!(run_sjis("MF", &["NODBSPACE VSC2\"1\""]), "A  B\n");
-    for set in ["NOCONVSPACE", "DBSPACE", "DBSPACE MF\"8\"", "DBCS\"2\"", "SAA", "VSC2", "VSC2\"2\"", "VSC2\"4\"", "COBOL370", "COBOL370\"1\""] {
+    for set in ["DBSPACE", "DBSPACE MF\"8\"", "DBCS\"2\"", "SAA", "VSC2", "VSC2\"2\"", "VSC2\"4\"", "COBOL370", "COBOL370\"1\""] {
         assert_eq!(run("MF:LEVEL-8", &[set]), "A\u{3000}B\n", "{set}");
     }
     assert_eq!(run("MF:LEVEL-9", &[]), "A\u{3000}B\n");
@@ -4144,7 +4150,7 @@ fn double_byte_spaces_of_the_source() {
     // (UDI070): both set DBSPACE.
     for (dialect, sets, expected) in [
         ("MF:SX-2.2", "NODBSPACE", false), ("MF:SX-2.2", "NODBSPACE MF", true), ("MF:SX-2.2", "NODBSPACE LANGLEVEL", true), ("MF:SX-2.2", "MF NODBSPACE", false),
-        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:LEVEL-7", "MF", false),
+        ("MF", "NODBSPACE MF", true), ("MF", "NODBSPACE MFLEVEL", true), ("MF", "MF NODBSPACE", false), ("MF:LEVEL-7", "MF", true),
     ] {
         let parser = CobolParser::new(config(dialect)).unwrap();
         let wide = in_sjis(&|| {
@@ -4162,7 +4168,7 @@ fn double_byte_spaces_of_the_source() {
     // as it is, once for each line.
     let why = "in a source in UTF-8 with CONVSPACE and NODBSPACE";
     let executing = |dialect: &str| ParserConfig { executing: true, ..config(dialect) };
-    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:LEVEL-7", &[])];
+    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:LEVEL-9", &["NODBSPACE"])];
     for (dialect, sets) in converted {
         let r = CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal));
         assert!(!r.valid);
@@ -4173,7 +4179,7 @@ fn double_byte_spaces_of_the_source() {
     assert!(r.valid && r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}')));
     assert!(r.warnings.iter().any(|w| w.text.contains(why)), "{:?}", r.warnings);
     // Not refused where nothing is converted.
-    let kept: [(&str, &[&str]); 5] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:LEVEL-8", &[]), ("MF:LEVEL-8", &["NODBSPACE"]), ("MF:LEVEL-9", &[])];
+    let kept: [(&str, &[&str]); 6] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:LEVEL-7", &[]), ("MF:LEVEL-8", &[]), ("MF:LEVEL-8", &["NODBSPACE"]), ("MF:LEVEL-9", &[])];
     for (dialect, sets) in kept {
         assert!(CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal)).valid);
     }
@@ -4200,9 +4206,11 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(refusal("           DISPLAY \"A\u{3000}B\""), at(22, "in a literal"));
     assert_eq!(refusal("\u{3000}   *A COMMENT"), at(1, "in the sequence number or indicator area"));
     // A directive too, whose text is parsed before the areas are taken out: in the value of $SET CONSTANT,
-    // under NODBSPACE, the default of MF"7", on the first line. Not after its text.
+    // under NODBSPACE from outside the source, on the first line. Not after its text.
+    let outside = cobaltite_rules::directives::Directives { outside: vec!["NODBSPACE".into()], ..Default::default() };
+    let with_nodbspace = || cobaltite_parser::Dialect::from_name("MF").map(|d| d.with_outside(&outside).unwrap());
     let in_directive = |set: &str| {
-        let r = CobolParser::new(executing("MF:LEVEL-7")).unwrap().parse_string(&source(&[set], "           DISPLAY \"X\""));
+        let r = CobolParser::new(ParserConfig { dialect: with_nodbspace(), ..executing("MF") }).unwrap().parse_string(&source(&[set], "           DISPLAY \"X\""));
         r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
     };
     let errors = in_directive("CONSTANT GREETING \"A\u{3000}B\"");
@@ -4215,7 +4223,7 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(in_directive(&format!("CONSTANT GREETING \"AB\"\u{3000}{}X", " ".repeat(38))), Vec::<String>::new());
     // Free format has no areas: between two words of a directive it is not refused, in a literal it is.
     let in_free = |set: &str| {
-        let config = ParserConfig { format: SourceFormat::FREE, executing: true, ..config("MF:LEVEL-7") };
+        let config = ParserConfig { format: SourceFormat::FREE, executing: true, dialect: with_nodbspace(), ..config("MF") };
         let source = format!("$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"X\"\n    STOP RUN.\n");
         let r = CobolParser::new(config).unwrap().parse_string(&source);
         r.errors.iter().map(|e| e.text.clone()).filter(|e| e.contains(why)).collect::<Vec<_>>()
