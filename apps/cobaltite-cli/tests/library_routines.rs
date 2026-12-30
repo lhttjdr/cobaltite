@@ -13,7 +13,7 @@ mod native;
 mod parallel;
 mod selection;
 
-use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_left, WARNING};
+use library::{cases, cobaltite, differs, folder, run_and_compiled, shown, work, LIBRARY, WARNING};
 
 /// The rows of the table which a program can show, each with its page: PC_PRINT_FILE (HRCLRHCALL5R), PC_FIND_DRIVES
 /// (HRCLRHCALL5Q), the numbers (HRCLRHCALL6Q, HRCLRHCALL70, HRCLRHCALL73), ON EXCEPTION
@@ -26,63 +26,14 @@ use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_lef
 #[test]
 fn library_cases() {
     let work = work("library-cases");
-    let cases = cases();
+    let cases = cases(LIBRARY);
     assert!(cases.len() > 530, "{} cases", cases.len());
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
     }
     let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
-    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
-        let here = folder(&work, case);
-        let mut wrong = Vec::new();
-        let mut run = cobaltite("run", case, &here);
-        if case.input.is_some() {
-            run.args(["--input", "in.toml"]);
-        }
-        let ran = run.output().unwrap();
-        if differs(case, case.told.as_ref(), &ran) || !warns(case.warned.as_ref(), &ran) {
-            wrong.push(format!("run: {}", shown(&ran)));
-        }
-        wrong.extend(wrongly_left(case, &here).map(|w| format!("run: {w}")));
-        if let Ok(options) = options {
-            let made = cobaltite("compile", case, &here).args(options).args(["-o", "program"]).output().unwrap();
-            // The description of the input is not known when the program is compiled: the warning is there also for a CALL
-            // which it answers.
-            if !case.compiled {
-                let why = case.told.as_ref().expect("it is told why it is refused");
-                // An answer of `[[calls]]` is known only to the program: that ends before anything runs.
-                let refused = if made.status.success() {
-                    Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT").output().unwrap()
-                } else {
-                    made
-                };
-                if refused.status.success() || !refused.stdout.is_empty() || !shown(&refused).contains(why.as_str()) {
-                    wrong.push(format!("compile: {}", shown(&refused)));
-                }
-                return (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")));
-            }
-            if !made.status.success() || (case.input.is_none() && !warns(case.warned.as_ref(), &made)) {
-                wrong.push(format!("compile: {}", shown(&made)));
-            }
-            if made.status.success() {
-                let mut program = Command::new(here.join("program"));
-                program.current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
-                if case.input.is_some() {
-                    program.env("COBALTITE_INPUT", here.join("in.toml"));
-                }
-                let ran = program.output().unwrap();
-                if differs(case, case.told.as_ref(), &ran) {
-                    wrong.push(format!("compiled: {}", shown(&ran)));
-                }
-                wrong.extend(wrongly_left(case, &here).map(|w| format!("compiled: {w}")));
-            }
-        }
-        (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
-    })
-    .into_iter()
-    .flatten()
-    .collect();
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| run_and_compiled(&work, case, options)).into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
@@ -337,7 +288,7 @@ fn examples_of_the_guide_on_library_routines() {
 #[test]
 fn cancel_frees_the_memory_with_each_cancel_mode_qdb1742951686781() {
     let work = work("library-cancel-mode");
-    let cases = cases();
+    let cases = cases(LIBRARY);
     let case = cases.iter().find(|c| c.title.starts_with("mlm-066-0 ")).unwrap();
     let here = folder(&work, case);
     let is_compiled = match native::options() {
@@ -723,7 +674,7 @@ fn accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b
 #[test]
 fn check_tells_an_address_of_two_parameters_with_one_storage_hrclrhcall1b_hrlhlhpdfc03() {
     let work = work("library-memory-two-parameters");
-    let case = cases().into_iter().find(|c| c.title.starts_with("mlm-167 ")).unwrap();
+    let case = cases(LIBRARY).into_iter().find(|c| c.title.starts_with("mlm-167 ")).unwrap();
     fs::write(work.join("m.cbl"), &case.source).unwrap();
     for level in [&[][..], &["--unspecified", "UCA078=unguaranteed"]] {
         let (all, _) = document(&work, &[&["check", "--json", "--for", "run,compile"][..], &MF, level, &["m.cbl"]].concat());

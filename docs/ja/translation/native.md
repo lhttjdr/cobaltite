@@ -159,7 +159,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 - **EXEC DLI。** ランタイムは、インタプリタも使う `cobaltite_description::dli::exec` で、その `Executes` トレイトを通じてコマンドを実行します（`cbl_dli`）。コマンドは `cobaltite_runtime::dli::Command` で、その場所は `EXEC CICS` と同じく、コードの関数 `@dli<n>` が求めます。
   - PCB のマスクはランタイムの記憶域です：バッチプログラムはそれらを PSB の順にパラメータとして受け取ります。
   - 実行が正常に終わると（`cbl_stop`）、プログラムが行ったことはコミットされ、メッセージが送り出されます。CICS の同期点も、`EXEC DLI TERM` と同じくコミットまたはロールバックします。
-  - `CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` は存在しないプログラムの呼び出しです：`cbl_described` の前に、コードはインタプリタと同じく、それが DL/I の呼び出しかどうかを `cbl_is_dli` に問い合わせ、そうであれば `cbl_dli_call` が、すべての引数の場所と、最初の引数が 2 進数であれば先頭に来る個数を使ってそれを行います。
+  - `CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` は存在しないプログラムの呼び出しです：`cbl_described` の前に、コードはインタプリタと同じく、それが DL/I の呼び出しかどうかを `cbl_is_dli` に問い合わせ、そうであれば `cbl_dli_call` が、すべての引数の場所と名前を使ってそれを行います。最初の引数が 2 進数であれば、それは残りの引数の個数です。呼び出しは、ライブラリのルーチンと同じく、使うバイトを自分で調べます。
 - **画面。** 画面に対する `DISPLAY` と `ACCEPT`、`SCREEN SECTION`、Micro Focus の `CALL X"AF"` は、インタプリタも使う `cobaltite_description::screens` で、その `Executes` トレイトを通じて、Micro Focus の規則と GnuCOBOL の規則の両方についてランタイムが実行します（`cbl_screen`）。
   - 文はインタプリタと同じく `cobaltite_runtime::screen::program` で、場所の番号を伴います。場所は `EXEC CICS` と同じく、コードの関数 `@scr<n>` が求めます。
   - コンソール向けの `DISPLAY`、`ACCEPT`、リテラル付きの `STOP` は、インタプリタと同じく、画面が使われている間は画面に行くので、`cbl_display_end` と `cbl_pause` はプログラムを受け取ります。
@@ -264,7 +264,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：メタデータのコマンド `n`。その場所を求める関数（`cobaltite_native::cics::CicsLocate`）と、その関数が呼び出しから受け取るものを伴います。プログラムが続行するか（`GOES_ON`）、抜けるか（`LEAVES`）、`LINK` が開始するプログラムを呼び出すか（`CALLS` からそのプログラムの番号を引いたもの。`cobaltite_native::cics::CALLS` を参照）を返します。また CICS 用のプログラムの `CALL`：それが EIB の何を使うかが分かっていなければならず、ソースの最初のプログラムはまず EIB と DFHCOMMAREA を受け取ります。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | リンクレベルとタスク（上記参照）：レベルのプログラムが戻った後に、`LINK` の箇所と、次のタスクが開始する `main` で呼ばれるもの。そのプログラムを呼び出すときの引数。プログラムが呼び出しの後に抜けるか、`HANDLE ABEND` のラベルに行くか。`ALTER` が変更する `GO TO` の行き先。タスクがこの後に続く場合の `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：メタデータのコマンド `n`。`cbl_cics` と同じく、その場所を求める関数を伴います。プログラムはその後で続行するか、その状態が示すアベンドで実行が終わります。 |
-| `cbl_is_dli`、`cbl_dli_call` | 存在しないプログラムの `CALL`：それが DL/I の `CALL 'CBLTDLI'` または `CALL 'AIBTDLI'` かどうか、そしてその呼び出し。引数のポインタと長さ、および最初の引数が 2 進数であれば個数のハンドル、そうでなければ `u32::MAX` を伴います。 |
+| `cbl_is_dli`、`cbl_dli_call` | 存在しないプログラムの `CALL`：それが DL/I の `CALL 'CBLTDLI'` または `CALL 'AIBTDLI'` かどうか、そしてその呼び出し。引数のポインタ、長さ、名前、および最初の引数が 2 進数、つまり個数であればその型、そうでなければ `u32::MAX` を伴います。 |
 | `cbl_memories`、`cbl_parameters`、`cbl_parameter_addresses`、`cbl_parameter_lengths` | プログラムと EXTERNAL レコードのメモリの場所、および記述が述べる、最初のプログラムを呼び出すときの引数。 |
 
 ファイルに対する文は `Areas` を受け取ります。これは、ファイルがプログラムのメモリから必要とするものの構造体です：

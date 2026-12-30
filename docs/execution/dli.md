@@ -118,6 +118,8 @@ message of an express PCB is written at `PURG`.
 | `CALL 'CBLTDLI'` and `'AIBTDLI'` in CICS, with the call `PCB` and the UIB | ✘ |
 | The independent AND `#` | ✘ |
 
+A `CALL` asks only for the bytes which it uses, before it does anything: [an I/O area which is filled in part](../using/input/README.md#an-io-area-which-is-filled-in-part).
+
 Calls, commands and options which are not supported are refused by name. Translating to Java refuses `EXEC DLI`.
 
 ## How it works

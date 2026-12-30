@@ -347,8 +347,9 @@ writes LLVM IR as text. What the generated code does itself:
     messages go out; a sync point of CICS commits or rolls back too, as `EXEC DLI TERM` does.
   - `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` are calls of programs which are not there: before
     `cbl_described`, the code asks `cbl_is_dli` whether one is a call of DL/I, as the
-    interpreter does, and if it is, `cbl_dli_call` does it with where all its arguments are, and
-    the count which comes first if the first is a binary number.
+    interpreter does, and if it is, `cbl_dli_call` does it with where all its arguments are and
+    their names. A first one which is a binary number is the count of the rest. The call asks
+    itself for the bytes which it uses, as the routines of the library do.
 - **The screen.** `DISPLAY` and `ACCEPT` on the screen, the `SCREEN SECTION` and `CALL X"AF"` of
   Micro Focus are executed by the runtime (`cbl_screen`) with `cobaltite_description::screens`,
   which the interpreter uses too, through its `Executes` trait, for both the rules of Micro
@@ -513,7 +514,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the program goes on (`GOES_ON`), leaves (`LEAVES`) or calls the program which `LINK` starts (`CALLS` minus the number of that program, see `cobaltite_native::cics::CALLS`). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
 | `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters`, `cbl_stop_task` | The link levels and the tasks, see above: after the program of a level came back, at the `LINK` and in `main`, where the next task starts; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go; `STOP RUN` when a task comes after this one. |
 | `cbl_dli` | `EXEC DLI`: command `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`; the program goes on after it, or the run ends with the abend which its status gives. |
-| `cbl_is_dli`, `cbl_dli_call` | A `CALL` of a program which is not there: whether it is `CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` of DL/I, and that call, with the pointers and lengths of its arguments, and the handle of the count if the first argument is a binary number, else `u32::MAX`. |
+| `cbl_is_dli`, `cbl_dli_call` | A `CALL` of a program which is not there: whether it is `CALL 'CBLTDLI'` or `CALL 'AIBTDLI'` of DL/I, and that call, with the pointers, lengths and names of its arguments, and the kind of the first one if that is the count, a binary number, else `u32::MAX`. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's

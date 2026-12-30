@@ -78,6 +78,7 @@ COBALTITE_CASES=NUM-024,NUM-199 cargo test --locked -p cobaltite-cli --test arit
 | `graph_cases` | `cases_of_the_table` | `rows_and_lines_agree` |
 | `library_routines` | `library_cases` (run and compiled) | |
 | `library_routines_java` | `library_cases_in_java` | |
+| `dli_cases` | `dli_cases` (run, compiled, and what Java refuses) | `rows_and_programs` |
 | `procobol_statements` | `programs_which_are_refused` for the rows with a `<id>.why`, `check_flow_and_uses_take_the_programs_which_run` for the others | `every_row_has_its_program_and_expectation`, always whole |
 | `compile` | `compiled_programs_do_what_run_does` | |
 | `flow_trace` | `the_graph_has_what_the_runs_show`, also for `tests/flow/programs` | |
