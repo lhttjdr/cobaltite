@@ -318,9 +318,9 @@ fn ids_are_those_of_the_graph() {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(folder.join("src")).unwrap();
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'none.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS IS FS.\n\
-        DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(3).\nWORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9 VALUE 2.\n01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(3).\nWORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9 VALUE 2.\n01 S PIC X.\n01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\n\
         PROCEDURE DIVISION.\nDECLARATIVES.\nDBG SECTION.\n    USE FOR DEBUGGING ON ALL PROCEDURES.\nDBG-P.\n    DISPLAY 'DBG 1'.\nERR SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\n    DISPLAY 'ERR 2'.\nERR-P.\n    DISPLAY 'ERR-P 1'.\nEND DECLARATIVES.\n\
-        MAIN SECTION.\n    DISPLAY 'MAIN 1'.\n    PERFORM SEARCHES.\n    PERFORM PHRASES.\n    PERFORM TWICE.\n    STOP RUN.\n\
+        MAIN SECTION.\n    DISPLAY 'MAIN 1'.\n    PERFORM SEARCHES.\n    PERFORM PHRASES.\n    PERFORM TWICE.\n    PERFORM NOT-FIRST.\n    STOP RUN.\n\
         SEARCHES.\n    SET IX TO 1.\n    SEARCH TE AT END DISPLAY 'SEARCHES 3' WHEN E(IX) = N DISPLAY 'SEARCHES 4' WHEN E(IX) = 9 DISPLAY 'SEARCHES 5' END-SEARCH.\n\
         \x20   SEARCH ALL TE AT END DISPLAY 'SEARCHES 7' WHEN E(IX) = 3 DISPLAY 'SEARCHES 8' END-SEARCH.\n    DISPLAY 'SEARCHES 9'.\n\
         PHRASES.\n    IF N = 1 DISPLAY 'PHRASES 2' ELSE DISPLAY 'PHRASES 3' END-IF.\n\
@@ -329,10 +329,13 @@ fn ids_are_those_of_the_graph() {
         \x20   CALL 'NONE' ON EXCEPTION DISPLAY 'PHRASES 12' END-DISPLAY NOT ON EXCEPTION DISPLAY 'PHRASES 13' END-CALL.\n\
         \x20   PERFORM VARYING N FROM 1 BY 1 UNTIL N > 1 DISPLAY 'PHRASES 15' END-PERFORM.\n\
         \x20   OPEN INPUT F.\n    READ F AT END DISPLAY 'PHRASES 18' NOT AT END DISPLAY 'PHRASES 19' END-READ.\n    DISPLAY 'PHRASES 20'.\n\
-        TWICE.\n    COPY SHOW.\n    COPY SHOW.\n    DISPLAY 'TWICE 3'.\n";
+        TWICE.\n    COPY SHOW.\n    COPY SHOW.\n    DISPLAY 'TWICE 3'.\n\
+        NOT-FIRST.\n    READ F NOT AT END DISPLAY 'NOT-FIRST 2' AT END DISPLAY 'NOT-FIRST 3' END-READ.\n\
+        \x20   STRING 'ab' DELIMITED BY SIZE INTO S NOT ON OVERFLOW DISPLAY 'NOT-FIRST 5' ON OVERFLOW DISPLAY 'NOT-FIRST 6' END-STRING.\n\
+        \x20   ADD 9 TO N NOT ON SIZE ERROR DISPLAY 'NOT-FIRST 8' ON SIZE ERROR DISPLAY 'NOT-FIRST 9' END-ADD.\n    DISPLAY 'NOT-FIRST 10'.\n";
     std::fs::write(folder.join("src/shop.cbl"), program).unwrap();
     std::fs::write(folder.join("SHOW.cpy"), "CONTINUE.\n").unwrap();
-    std::fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"shop\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n\n[copybooks]\npaths = [\".\"]\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"shop\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\".\"]\n").unwrap();
     let bin = env!("CARGO_BIN_EXE_cobaltite");
     let done = |args: &[&str]| {
         let out = Command::new(bin).current_dir(&folder).args(args).output().unwrap();

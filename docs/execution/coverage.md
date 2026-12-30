@@ -239,8 +239,9 @@ file. Other ids have:
 
 - methods ([names of programs](../ai/graph-export/README.md#names-of-programs), format 19);
 - the statements in and after a `SEARCH` with `AT END`: `WHEN` had the numbers before `AT END`;
-- the statements in and after a `CALL` or `INVOKE` with `ON EXCEPTION` and `NOT ON EXCEPTION`: the second had the numbers before the first;
-- the statements in and after an arithmetic statement with `NOT ON SIZE ERROR` written before `ON SIZE ERROR`;
+- the statements in and after a statement which has both a phrase and its `NOT` phrase, where they are written in this order:
+  - `CALL` and `INVOKE`: `ON EXCEPTION` before `NOT ON EXCEPTION`;
+  - every other statement: the `NOT` phrase first, as `NOT AT END` before `AT END` in `READ`, or `NOT ON OVERFLOW` before `ON OVERFLOW` in `STRING`;
 - the statements of a declarative section before its first paragraph: `USE` is now the first;
 - the statements of a section before its first paragraph: `statement:SHOP/MAIN#1` without the `/` before `#`;
 - the statements of a paragraph after the second copy of one copybook in it.

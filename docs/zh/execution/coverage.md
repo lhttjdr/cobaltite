@@ -145,8 +145,9 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 
 - 方法（[程序的名字](../ai/graph-export/README.md#程序的名字)，格式 19）；
 - 带 `AT END` 的 `SEARCH` 之内及其后的语句：旧版本中 `WHEN` 的编号在 `AT END` 之前；
-- 同时带 `ON EXCEPTION` 和 `NOT ON EXCEPTION` 的 `CALL` 或 `INVOKE` 之内及其后的语句：旧版本中后者的编号在前者之前；
-- 把 `NOT ON SIZE ERROR` 写在 `ON SIZE ERROR` 之前的算术语句之内及其后的语句；
+- 同时带某个短语及其 `NOT` 短语、且按以下顺序书写的语句，其内部及其后的语句：
+  - `CALL` 和 `INVOKE`：`ON EXCEPTION` 写在 `NOT ON EXCEPTION` 之前；
+  - 其他所有语句：`NOT` 短语写在前面，例如 `READ` 中 `NOT AT END` 在 `AT END` 之前，或 `STRING` 中 `NOT ON OVERFLOW` 在 `ON OVERFLOW` 之前；
 - 声明节中第一个段落之前的语句：现在 `USE` 是第一条；
 - 节中第一个段落之前的语句：旧版本为 `statement:SHOP/MAIN#1`，`#` 之前没有 `/`；
 - 同一段落中第二次复制同一 copybook 之后的语句。

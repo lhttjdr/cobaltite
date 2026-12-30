@@ -21,7 +21,7 @@ Check, lint and graph do not lower with coverage.
 ## Data and states
 
 - `Condition::Observed` is there only with `Options::coverage`. Its `decision` is `usize::MAX` until a counted branch numbers it; one which stays so is evaluated and not recorded.
-- `Statement::number` is the number in the text. The list `Program::statements` keeps the order of the lowering, which differs: SEARCH comes to WHEN before AT END, CALL to NOT ON EXCEPTION before ON EXCEPTION, an arithmetic statement to ON SIZE ERROR before NOT ON SIZE ERROR however they are written, and USE is not lowered.
+- `Statement::number` is the number in the text. The list `Program::statements` keeps the order of the lowering, which differs: SEARCH comes to WHEN before AT END, CALL and INVOKE to the NOT phrase first and every other statement to it last, however they are written, and USE is not lowered.
 
 ## Steps
 
