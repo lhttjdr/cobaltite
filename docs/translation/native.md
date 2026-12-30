@@ -48,6 +48,7 @@ too. It gives:
 - the messages of the communication module (`communication`);
 - what the first program is called with (`parm` and `parameters`);
 - what programs which are not there do (`calls`).
+- With `opentp1` it implements the single-process base of OpenTP1 (see below).
 
 As with `--input`, there cannot be arguments or `COBALTITE_DEBUGGING` then, and what was in the
 description but not needed is reported at the end.
@@ -281,6 +282,7 @@ writes LLVM IR as text. What the generated code does itself:
     addresses of `cobaltite_runtime::pointer`, and the value of one of hexadecimal floating
     point with the numbers which the metadata names for that arithmetic.
   - `WHENEVER` asks how the last statement ended (`cbl_sql_ended`).
+- **OpenTP1.** A `CALL` of a program of OpenTP1 (`cbl_opentp1_call`) uses `cobaltite_description::opentp1::execute`, which the interpreter uses too, with `Around`, `Session` and `Files`. A description must be single-process (`OpenTp1::is_single_process`: no `requests`, service program of RPC or XATMI, MCF or DAM/TAM files); a description outside it ends before the program starts with `not supported: [opentp1] in the description of a compiled program` (`OPENTP1_NOT_YET`), before `texts_in_ebcdic`. The compiler stores literal `CALL`s of refused programs in `Meta::opentp1_refused` (`Meta::VERSION` 56); the start checks mq refused, opentp1 refused (EBCDIC, then literals), `Files::new`, the mq client open, then the D2 refusal. The hook is `emit/opentp1.rs` and `native/opentp1.rs`; arguments use the shared `Argument` and `Args` of `native/args.rs`. The end of the run calls `opentp1_ends` in `cbl_stop`.
 - **EXEC CICS.** The runtime executes a command (`cbl_cics`) with
   `cobaltite_description::cics::exec`, which the interpreter uses too: the command is
   `cobaltite_runtime::cics::Command`, generic over what its options have, and the shared code
@@ -510,6 +512,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_get_address`, `cbl_outermost_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone`, `cbl_program_address`, `cbl_called` | Pointers, see above. |
 | `cbl_caller`, `cbl_caller_back` | Around a `CALL` and a `GLOBAL` declarative of an outer program: the stack of callers, as the interpreter's, for `MODULE-CALLER-ID`. |
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
+| `cbl_opentp1_call_kind`, `cbl_opentp1_refused_call`, `cbl_opentp1_call` | `CALL` of a program of OpenTP1: whether it is one (`0` none, `1` execute, `2` refused at the call), the refused-program text at the CALL's position, and the call with its argument arrays (`cobaltite_native::opentp1`, shared `Arguments` in `native/args.rs`), as `cbl_mq_call`. |
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
 | `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the program goes on (`GOES_ON`), leaves (`LEAVES`) or calls the program which `LINK` starts (`CALLS` minus the number of that program, see `cobaltite_native::cics::CALLS`). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
 | `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters`, `cbl_stop_task` | The link levels and the tasks, see above: after the program of a level came back, at the `LINK` and in `main`, where the next task starts; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go; `STOP RUN` when a task comes after this one. |
