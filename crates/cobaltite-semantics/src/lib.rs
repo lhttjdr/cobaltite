@@ -1218,8 +1218,8 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     address_size::tell_return_code_digits(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
-    for p in &mut model.programs {
-        flow::analyze(p, whenevers.as_ref());
+    for (id, p) in model.programs.iter_mut().enumerate() {
+        flow::analyze(p, id, whenevers.as_ref());
         sort_places::check(p);
         p.check_file_ids();
     }

@@ -356,6 +356,30 @@ pub(crate) fn parameterized(p: &Program, id: ProgramId) -> HashMap<*const Tree, 
     p.references.iter().filter_map(of).collect()
 }
 
+/// Puts the sections which the statements use as functions into the flow, each performed after the statement and before what follows
+/// it: `DECLARE D AS BINARY-LONG = PLUS(3)` executes PLUS (GUID-5F718DAC of Micro Focus).
+pub(crate) fn call_functions(p: &mut Program, id: ProgramId) {
+    if !p.procedures.iter().any(|x| x.node.has_child("sectionParameters")) {
+        return;
+    }
+    let targets = parameterized(p, id);
+    let mut flow = std::mem::take(&mut p.flow);
+    for step in 0..flow.steps.len() {
+        let StepKind::Statement(statement) = &flow.steps[step].kind else { continue };
+        let Some(kind) = statement.children().into_iter().find(|c| c.is_node()) else { continue };
+        let mut functions = Vec::new();
+        functions_in(p, &kind, &targets, &mut functions);
+        functions.into_iter().fold(step, |at, section| add_call(&mut flow, at, step, section));
+    }
+    p.flow = flow;
+}
+
+/// The place after the section which [`call_functions`] put behind a step.
+fn after_call(flow: &Flow, at: StepId) -> StepId {
+    let (perform, _) = flow.steps[at].cases[0];
+    flow.steps[perform].next[0]
+}
+
 /// PERFORM of a section with parameters, and such a section as a function (GUID-5F718DAC, GUID-7241BE36, GUID-B798A606 of Micro
 /// Focus): the call sets the parameters, and after it takes the item of RETURNING.
 fn sections(model: &mut Model, id: ProgramId) {
@@ -374,7 +398,7 @@ fn sections(model: &mut Model, id: ProgramId) {
         functions_in(&model.programs[id], &kind, &targets, &mut functions);
         let mut at = step;
         for section in functions {
-            let round = add_call(&mut model.programs[id].flow, at, step, section);
+            let round = after_call(&model.programs[id].flow, at);
             new.extend(of_call(&model.programs[id], id, section, &kind, at, round));
             at = round;
         }

@@ -266,7 +266,8 @@ impl<'a> Finder<'a> {
         let (mut steps, mut rounds, mut opened) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, s) in p.flow.steps.iter().enumerate() {
             if let StepKind::Round(of) = s.kind {
-                rounds.insert(of, i);
+                // The first is that of a PERFORM itself: those after a function in it come later.
+                rounds.entry(of).or_insert(i);
             }
             if let StepKind::Statement(n) = &s.kind {
                 steps.insert(Rc::as_ptr(n), i);

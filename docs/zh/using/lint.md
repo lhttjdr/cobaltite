@@ -47,7 +47,7 @@
 
 | 代码 | 名称 | 默认 | 来源 | 内容 | 依据 |
 |---|---|---|---|---|---|
-| `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只有 `EXIT` 的段落除外） | `check` 的控制流分析 |
+| `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只含 `EXIT`、`CONTINUE`、`GO TO`、`NEXT SENTENCE`、`GOBACK`、`STOP RUN`，或不带 `RESP` 和 `NOHANDLE` 的 `EXEC CICS` `RETURN`、`XCTL`、`ABEND` 的除外：它们常常只是形式上写在那里） | `check` 的控制流分析 |
 | `DAT001` | `lint.data.never-used` | warning | check | 赋给数据项后从未使用的值。Micro Focus：如果某个程序可能从它得到的数据项[到达旁边的这一项](unused-values.md#提示中的附加说明传给程序的存储)，后面会加上 `, unless it is reached through A, which T gets`；`DAT002` 和 `DAT003` 也是如此 | `check` 的数据流 |
 | `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项。同一条 CALL 在多个位置传递该项、且被调用程序给其中任何一个赋值时不报告：不考察被调用程序内的先后顺序。程序头中没有 `RETURNING` 的程序，要到结束时才给 `RETURNING` 之后的项赋值，所以不算（`CALL 'SUB' USING A RETURNING A`）。在 `XML PARSE` 的处理过程中，一个事件留下的值对下一个事件有效：其中的 `DISPLAY A. MOVE 1 TO A.` 不报告（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 491、493 页） | `check` 的数据流 |
 | `DAT003` | `lint.data.never-set` | warning | check | 被使用但从未被赋值的数据项 | `check` 的数据流 |

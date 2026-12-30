@@ -217,7 +217,7 @@ pub(crate) fn named_uses<'a>(p: &Program, id: ProgramId, item: ItemId, nodes: im
     for (i, s) in p.flow.steps.iter().enumerate() {
         match &s.kind {
             StepKind::Statement(n) => _ = steps.insert(Rc::as_ptr(n), i),
-            StepKind::Round(of) => _ = rounds.insert(*of, i),
+            StepKind::Round(of) => _ = rounds.entry(*of).or_insert(i),
             _ => {}
         }
     }

@@ -260,8 +260,9 @@ impl<'a> Walk<'a> {
     }
 }
 
-pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<crate::pro_cobol::WheneverTarget>>>) {
+pub(crate) fn analyze(p: &mut Program, id: ProgramId, whenevers: Option<&HashMap<*const Tree, Vec<crate::pro_cobol::WheneverTarget>>>) {
     p.flow = build(p, whenevers);
+    crate::registers::call_functions(p, id);
     report(p);
 }
 
