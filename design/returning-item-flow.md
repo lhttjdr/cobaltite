@@ -44,7 +44,7 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 
 ## PASSES by dialect
 
-**One question, `Rules::result_of_call()` in `cobaltite-rules/src/lib.rs`, says how the item comes back.** It goes by the dialect of the source, as `source_is_of_micro_focus`: `stands_in_for`, else `read_as`, else `syntax`, up to the colon. The rules do not tell it: a source of ACUCOBOL-GT or ILE COBOL can have those of Micro Focus, and `passes_returning` is true for it. It is matched without `_`, so that a new dialect has to be decided.
+**One question, `Rules::result_of_call()` in `cobaltite-rules/src/lib.rs`, says how the item comes back.** It goes by the dialect of the source, as `source_is_of_micro_focus`: `stands_in_for`, else `read_as`, else `syntax`, up to the colon. The rules do not tell it: a source of ACUCOBOL-GT or ILE COBOL can have those of Micro Focus, and `passes_returning` is true for it. A dialect is a text there, so `ResultOfCall::of` gives nothing for a name which nobody has decided, and the test `result_of_call_of_each_dialect` asks it for each of `DIALECTS` and its versions: a new dialect fails it (RIF-055).
 
 | `ResultOfCall` | Dialect | `PASSES` with `order` 0 and `passing` `returning` | The header has no such item | Page |
 | --- | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 **What the two sides give.**
 
 - `Header::gives` and `Entry::gives`: the name after RETURNING or GIVING of the header, or of the ENTRY, in every dialect. `returned` stays what it is, for Micro Focus. `result_name` of `headers` has the name already.
-- The summary of a program has `results` (`storage`, `argument`, `back`, `unknown`), and each entry `result`, the id of that item, if it is a record of level 01 or 77 of the LINKAGE SECTION of this program. `returning` (with `first`) stays for Micro Focus.
+- The summary of a program has `results` (`storage`, `argument`, `back`, `unknown`), and each entry `result`, the id of that item, if it is a record of level 01 or 77 of the LINKAGE SECTION of this program. `returning` (with `first`) stays for Micro Focus; an entry without it has the convention alone, `first`, and null where it cannot be told.
 - **A header which is a COPY of a missing copybook is marked**: `Header::is_missing` and `Entry::is_missing` are true where the header of the procedure division has a `copyStatement` left, alone or behind USING; the entry in the summary then has `header_missing`. It is set on the entries of the program itself, for a CALL and for CICS, and not on an ENTRY, which has a list of its own. Neither the parameters nor the result are known then: `parameters` is `None`, as before, and `gives` too. `using: null` alone does not say it: a program with ANY or REPEATED, and one whose header the translator of CICS writes, have it too (RIF-099).
 - The CALL has `returning` or `result` as before. A CALL without the phrase, with ADDRESS OF there, or of CICS has neither, and nothing of this is asked.
 
@@ -64,14 +64,14 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 
 **The links**, for a CALL which has the item and each other entry which it can go to, in this order:
 
-1. `returns_elsewhere` of the entry: `parameter`, as before.
+1. `returns_elsewhere` of the entry: `parameter`. It is set where the header names something which is no record of the linkage section of the program, also an item of its WORKING-STORAGE.
 2. The ways of the two programs differ: `parameter`.
 3. `storage`: both have `returning` with one `first`: both ways. The header has no item and both have the standard convention: nothing. Else `parameter`: two conventions, 1024 with the phrase on one side only, an ENTRY with it, a convention which cannot be executed.
 4. `argument`: the entry has `result`: both ways; else nothing.
 5. `back`: the entry is no ENTRY statement and has `result`: one edge; else `parameter`.
 6. `unknown`: `parameter`.
 
-The format of the graph is 28: the summaries have new fields, and a base without them would lose these edges. `parameter` is told once for a statement, also if only one of several programs asks for it. `PASSES` is made anew from all summaries in each run, so a layer above a base has what a new base has.
+The summaries of format 28 have these fields, and a base of an older format, which would lose the edges, is refused. `parameter` is told once for a statement, also if only one of several programs asks for it. `PASSES` is made anew from all summaries in each run, so a layer above a base has what a new base has.
 
 **`GIVING Q` alone in a header is never a list of parameters.** The grammar reads it as `using`. `is_giving` in `headers` asks for the word alone, in each dialect, and no longer for `is_passed`; `returns_unknown` is true for it too outside of Micro Focus, as for RETURNING. So `check` counts no parameter, and does not compare Q with the first argument.
 
@@ -80,7 +80,7 @@ The format of the graph is 28: the summaries have new fields, and a base without
 | Reader | Change |
 | --- | --- |
 | `check`, `lint`, language server: `calls.rs` (`compare`), `agrees` | RIF-066, 067: the false "uses 4 bytes of Q" goes, CAL002 comes, for GIVING alone outside of Micro Focus. The false "uses its parameter Q, which is not given" of a CALL without USING goes too (RIF-093, 094). Nothing for RETURNING |
-| `calls::parameters`, asked by `again.rs` | takes the item of `gives` in every dialect: its storage is new in each call |
+| `calls::parameters`, asked by `again.rs` | takes the item of `gives` in every dialect: its storage is new in each call. `headers` itself takes the first `using` which is no GIVING, as RM/COBOL can have both |
 | `is_called` in `again.rs` | asks `gives` instead of `returned` (RIF-075) |
 | `gives_item` in `return_code.rs` | only with the ways `storage` and `back`: [below](#return-code-at-the-end-of-a-program) |
 | `declared` in `uses.rs` | takes the name of `gives` too, so the name in the header is no use of its own |

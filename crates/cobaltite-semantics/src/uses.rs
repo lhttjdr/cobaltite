@@ -106,7 +106,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     let ways = crate::given::ways(model);
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
-        let headers = calls::headers(p);
+        let headers = calls::headers(p, id);
         let judge = Judge::new(p, id, all_complete, options, &ways[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
@@ -1802,7 +1802,7 @@ impl<'a> Judge<'a> {
     fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
         let p = self.p;
         let declared = |n: &Rc<Tree>| {
-            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
         };
         let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
         let depends = |wanted: &[Access]| Depends {
@@ -2446,7 +2446,7 @@ mod tests {
                 };
                 assert_eq!(said(&out), said(&old_out), "{source}");
                 assert_eq!(format!("{pending:?}"), format!("{old_pending:?}"), "{source}");
-                let headers = calls::headers(p);
+                let headers = calls::headers(p, id);
                 for h in &headers {
                     for d in h.parameters.iter().flatten() {
                         let Some(item) = d.item else { continue };
@@ -2610,7 +2610,7 @@ mod tests {
         fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
             let p = self.p;
             let declared = |n: &Rc<Tree>| {
-                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
+                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.gives)).any(|d| Rc::ptr_eq(&d.node, n))
             };
             let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
             let depends = |wanted: &[Access]| Depends {

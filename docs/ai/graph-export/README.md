@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 26)
+# Graph export: control flow and data flow as JSON lines (format 28)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 26. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 28. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -565,7 +565,9 @@ How the edges are made:
 - The special register RETURN-CODE is a `DataItem` with `special_register: true` and no place, `data:PROG/RETURN-CODE`, of the outermost
   program, if that or a program in it names the register, and for Micro Focus of each program which names it. A program which does not has none of it.
   - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
-    RETURNING or GIVING it does not, but for GIVING of RM/COBOL, which is one more argument (Language Reference 12, pp. 21, 283).
+    RETURNING or GIVING it does not where the item is what the program gives back (Micro Focus, IBM, ILE, Fujitsu, Hitachi, the
+    standard from 2002 on); it does in RM/COBOL, where GIVING is one more argument (Language Reference 12, pp. 21, 283), and where no
+    page puts the item in its place (GnuCOBOL, ACUCOBOL-GT, NonStop COBOL, the standard of 1985).
   - After a CALL with ON EXCEPTION or ON OVERFLOW, and one whose program is not known, the earlier value is a possible source too. So it
     is after a service of Language Environment with OMITTED for the feedback code, `CALL "CEEDAYS" USING ... OMITTED` (Enterprise COBOL
     6.4 Programming Guide, p. 790).
@@ -573,7 +575,8 @@ How the edges are made:
     writes it, the earlier value is a possible source too, and `return-code` is in `unknown`.
   - The logic routines of Micro Focus, as `CBL_AND`, leave it as it is (HRCLRHCALL0E), and so does a call convention with bit 2
     (HHMXCHMIXL19).
-  - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it, implicitly.
+  - GOBACK, EXIT PROGRAM and STOP RUN without a value of their own read it, implicitly. STOP RUN reads it also with RETURNING or
+    GIVING in the header; GOBACK and EXIT PROGRAM do not where the item is what the program gives back.
   - A CALL which can set it has `sets_return_code: true` in every program, also where nothing names the register. A CALL without it
     leaves the register alone.
   - A `Program` has `hands_on_return_code: true` where it can give its caller, or the run, a value of the register and no statement of
@@ -754,10 +757,20 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
     the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
     `commarea`) and `statement` (the id of the CALL);
-  - of Micro Focus, `PASSES` also joins the item after RETURNING or GIVING of the CALL with that in the header of the
-    program called, both ways, with `order` 0 and `passing` `returning`. A program without RETURNING in its
-    header has none: the item gets its RETURN-CODE, or what GOBACK GIVING names (HRLHLHPDF804).
-    Programs with different call conventions have none either, as no page tells what the program gets then;
+  - `PASSES` also joins the item after RETURNING or GIVING of the CALL with that in the header of the program called, with `order` 0
+    and `passing` `returning`. What comes back goes by the dialect of the source, also where the rules of another one stand in for it:
+
+    | Dialect | `PASSES` | The header has no such item |
+    | --- | --- | --- |
+    | Micro Focus | both ways, as the two are one storage (HRLHLHDPF602) | none, and nothing told: the item gets the RETURN-CODE of the program, or what GOBACK GIVING names (HRLHLHPDF804) |
+    | RM/COBOL | both ways: it is one more argument (Language Reference 12, p. 283) | none, and nothing told: the phrase is ignored (p. 190) |
+    | IBM, ILE COBOL, Fujitsu, Hitachi, the standard from 2002 on | only from the program to the CALL, with `back: true` (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323) | none, and `parameter` in `unknown` of the CALL |
+    | GnuCOBOL, ACUCOBOL-GT, NonStop COBOL, the standard of 1985 | none, and `parameter`: no page tells what comes back | the same |
+
+    - There is none, and `parameter`, between two programs of dialects which do it in different ways; for Micro Focus with two call conventions, or with the convention 1024 and RETURNING on one side only; and for an ENTRY with RETURNING.
+    - An item of the WORKING-STORAGE or FILE SECTION of the program called is no record of its LINKAGE SECTION: no `PASSES`, and `parameter` in `unknown` of the CALL.
+    - A header which is a COPY of a missing copybook gives no `PASSES`, and the CALL has `parameter` if it has an item after RETURNING or GIVING or an item as argument; a CALL without both, or with a literal only, gets nothing.
+    - GOBACK has no `USES` of the item of the header: the edge begins at that item. INVOKE has no `PASSES` for it, not yet, as a method is not joined with its INVOKE.
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
   - a parameter in the WORKING-STORAGE or FILE SECTION is a copy (Micro Focus), so nothing has
     `back: true` for it, also BY REFERENCE;
@@ -1019,6 +1032,11 @@ What the analysis cannot know is said so, never guessed.
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
   - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
+  - `parameter`: a CALL that passes an item to a parameter, or has one after RETURNING or GIVING for that of the header, which is no record
+    of the LINKAGE SECTION of the program called: an item of a program around it, a name which is not defined, an item of its WORKING-STORAGE
+    or FILE SECTION, or one which is not of level 01 or 77. Also a CALL with an item after RETURNING or GIVING or an item as argument of
+    a program whose header is a COPY of a missing copybook, and one with an item after RETURNING or GIVING of which it is not known what it
+    gets ([Between programs](#between-programs)). What is done with the item is not known, and there is no `PASSES`;
   - `user-function`: a statement that refers to a function of the user (`FUNCTION-ID`, Micro Focus): it has no edge to the function, and
     what the function does with its arguments is not told;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
@@ -1070,17 +1088,39 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-The last row is new with format 26, the others with format 25.
+The three rows on what a program gives back are new with format 28, the one on `parameter` with format 27, the one on `CASE` with format 26, the others with format 25.
 
-| In the source | Older graph | Graph of format 26 |
+| In the source | Older graph | Graph of format 28 |
 | --- | --- | --- |
 | `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
 | an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
 | `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
+| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi | no `PASSES` of the item, nothing told | from the program to the CALL |
+| the same | RM/COBOL | the same | both ways |
+| the same | GnuCOBOL, the standard of 1985 | the same | no `PASSES`, `parameter` |
+| the same | ILE COBOL, with the rules of Micro Focus | both ways | from the program to the CALL only |
+| the same | ACUCOBOL-GT, NonStop COBOL, with the rules of Micro Focus | both ways | none, `parameter` |
+| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GnuCOBOL, and ILE, ACUCOBOL-GT, NonStop COBOL with the rules of Micro Focus | no `PASSES` of the item, nothing told | the same, and `parameter` |
+| the same | Micro Focus, RM/COBOL | the same | the same |
+| a CALL with RETURNING of an ENTRY with RETURNING | Micro Focus | the same | the same, and `parameter` |
+| an item of WORKING-STORAGE after RETURNING of the header, a CALL with RETURNING | all | no `PASSES` of it, nothing told | the same, and `parameter` |
+| a header which is a COPY of a missing copybook, a CALL with an item | all | no `PASSES`, nothing told | the same, and `parameter` |
+| a parameter, or an item after RETURNING or GIVING of a header, which is no record of the LINKAGE SECTION of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
+| `CALL ... RETURNING` or `GIVING`, between two programs of dialects which do it in different ways, and Micro Focus where the two sides do not agree | no `PASSES` of the item, and nothing told | `parameter` in `unknown` of the CALL ([Between programs](#between-programs)) |
+| a header with `GIVING Q` alone, `CALL "SUB" USING A` | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985 | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 |
+| a header with `GIVING Q` alone, `CALL "SUB" GIVING R` or `CALL "SUB"` | the same | `check`: "SUB uses its parameter Q, which is not given", status 1 | nothing told, status 0 |
+| a header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985 | `next-call` | the edges from one call to the next |
+| a header with GIVING alone, the same | all | the edges | the edges |
+| a header with RETURNING, or with USING and GIVING; GOBACK, EXIT PROGRAM | RM/COBOL, GnuCOBOL, the standard of 1985 | no read of RETURN-CODE | a read, and `REACHES` to it |
+| a header with RETURNING or GIVING; the same | ACUCOBOL-GT, NonStop COBOL, with the rules of Micro Focus | no read | a read |
+| a header with `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi | a read, and `REACHES` to it | none |
+| a header with `GIVING Q` alone; the same | RM/COBOL, GnuCOBOL, the standard of 1985 | a read | a read |
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 26 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it hold for EXIT PROGRAM. GnuCOBOL takes RETURNING in a header, but no GIVING ("syntax error, unexpected GIVING", cobc 3.2): Cobaltite reads it, and the lines for GnuCOBOL with a header with GIVING are of a source which cobc refuses.
+
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 28 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |

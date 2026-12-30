@@ -75,6 +75,29 @@
 | Micro Focus，编译后的程序：[`CALL … GIVING RETURN-CODE`](library-routines.md) 所调用程序的 `RETURN-CODE` 中是失败的字节流文件例程（如 `CBL_CLOSE_FILE`）的状态 | 以一个没有页面说明的数继续运行 | 运行在该处以 `UCA053` 停止，与 `run` 和 Java 相同 | 不带 `GIVING` 调用并与 0 比较，或在被调用的程序中把自己的数 `MOVE` 到 `RETURN-CODE` |
 | 所有方言：带 [`CORRESPONDING` 的 `ADD` 或 `SUBTRACT`](numbers.md#corresponding-与-binary-long-和-pic-xn-comp-x)，其两个组中有同名的 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` 项，对 Micro Focus 还有带 `COMP-X` 或 `COMP-5` 的 `PIC X(n)` 项 | 不作提示地漏掉这些对 | 与其他各对一样相加、相减。使用 Micro Focus 时，放不下的结果会结束运行，或执行 `ON SIZE ERROR` | 需要旧结果时，给两项之一换一个名称；否则写 `ON SIZE ERROR`，或使用更大的项 |
 | Micro Focus：[用户函数的 `PIC X` 结果](functions.md#组项作为结果)与 DBCS 类数据项比较，或在 `NCHAR"2"` 下与 NCHAR 类数据项比较 | 可以运行，按组项处理 | 运行前拒绝，与 `PIC X` 数据项一样 | 把结果 `MOVE` 到一个组项，再用它比较 |
+| `EXEC CICS`：[浏览、按输入顺序的文件和相对文件的 `READ`、`EIBRCODE`，以及 `START` 的 `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 通用键浏览漏掉或重复给出记录；没有记录的地址或号码给出下一条；浏览中 `NOTFND` 之后继续运行 | 按 CICS 页面的说明；页面没有定下是哪条记录时停止（`UCI053`、`UCI054`、`UCI056`） | 见那里的表，每种停止都有例子 |
+| DL/I：[其他调用之后的 `REPL` 和 `DLET`、新段的位置和父子关系](../execution/dli.md#calls-which-changed) | 第二个 `REPL` 为 `DJ`；没有使用 `ISRT` 的命令代码；别处 `ISRT` 之后 `GNP` 继续 | 按 IMS 页面的说明；`F` 与 `L` 并用而没有页面决定时停止（`UDL005`） | 见那里的表和例子 |
+| GnuCOBOL、IBM 和 ISO 1985：[两个运行同时使用一个相对文件或索引文件](#另一个运行打开着的相对文件或索引文件)，其中一个写入 | 双方的状态都是 00，修改可能无提示地丢失 | 第二个 `OPEN` 的状态为 61（GnuCOBOL）或 93（IBM）；ISO 1985 的第二个运行停止 | 依次运行，或检查状态，稍后再运行 |
+| Micro Focus：[`OPEN` 相对文件或索引文件](#调用方是其他方言程序时的文件)，而调用它的 GnuCOBOL、IBM 或 ISO 1985 程序打开着该文件，使用 `run` 或编译 | 状态 00 | 9/065，除非双方都是 `INPUT`；Java 以前就是如此 | 在 `CALL` 之前 `CLOSE` 该文件 |
+| Micro Focus：一个运行正以 deny-mode 3 读某文件，再次用 [`CBL_OPEN_FILE`](library-routines.md) 打开它来写，而另一个运行也在读它 | `run` 和编译后的程序：每种情况下运行都停止。Java：每种情况下都是 14657 | 另一个运行拒绝写入时为 14657。双方都可以使用该文件时运行停止，Java 也是如此，因为这里不支持 | 先在另一个运行中关闭该文件，或检查 `RETURN-CODE` 是否为 14657，稍后再试 |
+| Micro Focus：用 `CBL_OPEN_FILE` 读取另一个运行正在读的文件，而那个运行用来写的句柄未能打开或已经关闭 | 被拒绝，或运行停止 | 可以打开 | 无需改动 |
+| IBM 和 ISO 1985：同时打开着的[同一运行的两个 `SELECT` 使用一个索引文件](#一个索引文件的两个-select)，其中一个写入 | 先关闭的一方的修改无提示地丢失，另一方读到旧记录 | 两项修改都保留，各自能读到对方写入的内容。两者的键或记录长度不同时，第二个得到 39 | 两者使用相同的键和记录长度 |
+| 除 Hitachi 外的所有方言：对[带调试行的 `WITH DEBUGGING MODE` 程序](#调试行)执行 `check`、lint、编辑器和 `analyze` | 这些行是注释：对其中的内容报告 `X is not defined` 和 `P1 is never executed`，图中没有其中的语句 | 与 `run` 相同，它们是程序文本。其中的错误会报告，所以退出状态可能向两个方向变化；图中同一段落内它们之后的语句编号变大 | 无需处理。删除为误报而写的抑制注释 |
+| Micro Focus、IBM 和 ISO 1985：位于 [`WITH DEBUGGING MODE` 程序](#调试行)之后、旁边或外层，自身没有该子句而有调试行的程序 | 拒绝整个文件 | 这些行是注释，程序可以运行 | 在需要执行调试行的每个程序中写该子句 |
+| RM/COBOL：同上 | 执行了这些行 | 它们是注释 | 同上 |
+| RM/COBOL：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，或有该子句的程序的 `PROGRAM-ID` 或 `END PROGRAM` 由 `REPLACE` 生成，且其后有调试行 | 执行了这些行 | 运行前拒绝 | 把该子句、程序名和程序结束标记直接写在源程序或副本文件中 |
+| 有该子句时，从[调试行](#调试行)第 8 列开始的 `COPY` 或 `REPLACE`；GnuCOBOL：子句之前的调试行，或子句由 `REPLACE` 生成时的调试行 | 拒绝 | 执行 `COPY` 和 `REPLACE`；那些行是注释，与 cobc 3.2 相同 | 无需处理 |
+| Micro Focus、IBM、ISO 1985 和 RM/COBOL：[由 `REPLACE` 或 `COPY REPLACING` 生成的 `WITH DEBUGGING MODE`](#调试行)，程序没有 `END PROGRAM`，且调试行只在最后一条语句之后 | 不执行这些行就运行，也没有任何报告 | 运行前拒绝 | 把子句本身写在源程序或副本文件中 |
+| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 在注释项中，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有[调试行](#调试行) | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
+| GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
+| Micro Focus、IBM 和 GnuCOBOL：[语句中的表元素，其下标里有部分引用](#下标中的部分引用)，例如 `T(FUNCTION NUMVAL(P(1:1)))` | 算术等使用数字的语句被拒绝；少数不接受这种数据项的语句却能运行 | 与 `T(2)` 相同：前者运行，后者在运行前被拒绝 | 前者无需处理；后者把数据项描述为 `PIC X`，或经过这样的数据项移动 |
+| 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
+| RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi 和 1985 年的标准：首部只有 `GIVING Q` 的程序，在 `check`、`lint` 和图中 | `check` 把 Q 与实参比较，如 `SUB uses 4 bytes of Q, but A has only 1 byte`；对 `CALL "SUB" GIVING R` 或 `CALL "SUB"` 则说 `SUB uses its parameter Q, which is not given`，并以状态 1 结束 | Q 是程序返回的项，所以它没有形参：`CALL "SUB" USING A` 给出 `SUB has only 0 parameters, but gets 1 argument [CAL002]`，这是一条备注；没有实参的 CALL 什么都不说明；状态 0（RM/COBOL Language Reference 12，第 189、190 页） | 去掉 `CALL` 的实参，或在首部写出对应的形参：`USING P GIVING Q`。GnuCOBOL 的首部没有 GIVING：cobc 3.2 说 `syntax error, unexpected GIVING` |
+| Micro Focus：[内含程序首部的 `RETURNING`](#属于外层程序的形参) | 运行前被拒绝 | 能运行，与独立的程序相同（HRLHLHDPF602） | 无需处理 |
+| Micro Focus：[磁盘上同时有带和不带 `ADVANCING` 的 `WRITE` 的记录顺序文件](files.md#同时有带和不带-advancing-的-write-的报表)，例如标题用 `AFTER ADVANCING PAGE` 的报表 | 不带该短语的记录另起一行 | 紧接在已有内容之后，长度与记录区相同 | 在每个 `WRITE` 中写 `AFTER ADVANCING 1 LINE`，或把文件指定给 `LINE ADVANCING FILE` |
+| `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同 | 无需处理 |
+| 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
+| IBM 大型机的方言在读入较短记录之后，以及 Micro Focus 在变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[其中一个指针改变另一个指针位置的 `SET`，或 `RETURNING` 的数据项找不到的 `CALL`](#receivers-and-subscripts-while-bytes-are-not-known)，之后又使用这样的字节 | 用字节中已有的内容继续运行 | 在之后使用它的地方停止 | 在使用这些字节之前给它们赋值 |
 
 ## 中间结果超过 30 位
 

@@ -95,7 +95,7 @@ pub use flow::Flow;
 pub use picture::{Category, CurrencyString, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
-pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
+pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, ResultOfCall, Rules, UsageSize};
 pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use report_groups::{facts as report_facts, Facts as ReportFacts};

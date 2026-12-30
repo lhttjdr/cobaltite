@@ -735,6 +735,22 @@ fn a_common_program_is_not_seen_inside_itself_hrlhlhclanu008() {
     assert_eq!((within_recursive(Dialect::MicroFocus), within_recursive(Dialect::Ibm)), (0, 1));
 }
 
+/// RIF-066, 068 (RM/COBOL Language Reference 12, pp. 189, 190; HRLHLHDPF602): GIVING alone in a header names the result in every dialect: the program has no
+/// parameter, and the argument is not compared with it. Behind USING, and in RM/COBOL before it, it changes nothing for the arguments.
+#[test]
+fn giving_alone_is_no_parameter_rm_cobol_12_pp_189_190() {
+    for dialect in Dialect::ALL {
+        let of = |header: &str| findings_of(dialect, "CALL 'SUB' USING G1.", P, header, "MOVE 1 TO Q.");
+        let none = ["SUB has only 0 parameters, but gets 1 argument"];
+        assert_eq!(of(" GIVING Q"), none, "{dialect:?}");
+        assert_eq!(of(" RETURNING Q"), none, "{dialect:?}");
+        let whole = |header: &str| findings_of(dialect, "MOVE 1 TO A. CALL 'SUB' USING A.", P, header, "DISPLAY P. MOVE 1 TO Q.");
+        assert_eq!(whole(" USING P GIVING Q"), [] as [&str; 0], "{dialect:?}");
+    }
+    let before = findings_of(Dialect::Rm, "MOVE 1 TO A. CALL 'SUB' USING A.", P, " GIVING Q USING P", "DISPLAY P. MOVE 1 TO Q.");
+    assert_eq!(before, [] as [&str; 0]);
+}
+
 /// [MF] The item after RETURNING of a CALL has the storage of that in the header of the called program (HRLHLHDPF602), so what
 /// that program does with it decides, as for an argument by reference. Without RETURNING in its header it gives the item a value
 /// (HRLHLHPDF804). GIVING in the header is RETURNING, and no parameter.
@@ -1086,4 +1102,16 @@ fn data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005() {
     assert_eq!(of("CASE", "SUB"), (Some((false, true)), vec![2]));
     assert_eq!(of("CASE", "Sub"), (None, vec![]));
     assert_eq!(of("NOCASE", "sub"), (None, vec![]));
+}
+
+/// RIF-095 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 263; design/returning-item-flow.md, B1): the item after
+/// RETURNING or GIVING of a header is a record of level 01 or 77 of the LINKAGE SECTION; an item of WORKING-STORAGE is elsewhere.
+#[test]
+fn result_in_working_storage_is_elsewhere_sc27_8713_03_p_263() {
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::Rm] {
+        let elsewhere = units_of(&program("SUB", P, " RETURNING A", "MOVE 1 TO A. GOBACK."), dialect);
+        assert!(elsewhere[0].entries.iter().any(|e| e.returns_elsewhere), "{dialect:?}");
+        let linkage = units_of(&program("SUB", P, " RETURNING Q", "MOVE 1 TO Q. GOBACK."), dialect);
+        assert!(linkage[0].entries.iter().all(|e| !e.returns_elsewhere), "{dialect:?}");
+    }
 }

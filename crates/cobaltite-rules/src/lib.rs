@@ -867,6 +867,13 @@ impl Rules {
         dialect.is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("MF")))
     }
 
+    /// How the item after RETURNING or GIVING of a CALL comes back from the program called, by the dialect of the source as in
+    /// [`Rules::source_is_of_micro_focus`]: rules which stand in for those of another compiler do not tell it.
+    pub fn result_of_call(&self) -> ResultOfCall {
+        let dialect = self.stands_in_for.as_deref().or(self.read_as.as_deref()).or(self.syntax.as_deref());
+        dialect.and_then(ResultOfCall::of).unwrap_or(ResultOfCall::Unknown)
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).
@@ -1190,6 +1197,48 @@ impl Rules {
         let mut rules = self.clone();
         uncertain.for_each(|key| file::forget(&mut rules, key));
         Some(rules)
+    }
+}
+
+/// How the item after RETURNING or GIVING of a CALL comes back between two programs: see [`Rules::result_of_call`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResultOfCall {
+    /// [MF] The item of the header has the storage of that of the CALL (HRLHLHDPF602, HRLHLHPDF804).
+    Storage,
+    /// [RM] It is one more argument of USING (RM/COBOL Language Reference 12, p. 283).
+    Argument,
+    /// It is only output: the CALL gets the final value of the item of the header (Enterprise COBOL 6.4 Language Reference SC27-8713-03,
+    /// p. 323; ILE COBOL Reference 6.1, p. 323; NetCOBOL B1WD-3304-05ENZ0, p. 64; COBOL2002 3021-3-605-50, pp. 324, 326 of the PDF;
+    /// ISO/IEC FCD 1989:20xx (2010), p. 419).
+    Back,
+    /// No page tells what comes back. ACUCOBOL-GT moves RETURN-CODE to the item (Reference Manual 8.1.3, p. 6-116).
+    Unknown,
+}
+
+impl ResultOfCall {
+    /// By the name of a dialect, with or without its version. `None`: nobody has decided it for this one, which the test
+    /// `result_of_call_of_each_dialect` of cobaltite-grammars finds.
+    pub fn of(dialect: &str) -> Option<ResultOfCall> {
+        let (name, version) = dialect.split_once(':').map_or((dialect, None), |(name, version)| (name, Some(version)));
+        Some(match (name.to_ascii_uppercase().as_str(), version) {
+            ("MF", _) => ResultOfCall::Storage,
+            ("RM", _) => ResultOfCall::Argument,
+            // The standard of 1985 has no RETURNING.
+            ("ISO", Some("1985")) => ResultOfCall::Unknown,
+            ("IBM" | "ILE" | "FUJITSU" | "HITACHI" | "ISO", _) => ResultOfCall::Back,
+            ("GC" | "ACU" | "TANDEM", _) => ResultOfCall::Unknown,
+            _ => return None,
+        })
+    }
+
+    /// As the summary of a program in the graph has it.
+    pub fn name(self) -> &'static str {
+        match self {
+            ResultOfCall::Storage => "storage",
+            ResultOfCall::Argument => "argument",
+            ResultOfCall::Back => "back",
+            ResultOfCall::Unknown => "unknown",
+        }
     }
 }
 

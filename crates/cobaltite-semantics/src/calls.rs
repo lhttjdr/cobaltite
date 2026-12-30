@@ -267,8 +267,15 @@ pub struct Entry {
     pub parameters: Option<Vec<Parameter>>,
     /// [MF] The item of RETURNING in its header, see [`Call::returned`].
     pub returned: Option<Parameter>,
-    /// The program has RETURNING, but its dialect does not tell what a CALL of Micro Focus gets from it.
+    /// The name after RETURNING or GIVING of its header, or of the ENTRY, in every dialect.
+    pub gives: Option<String>,
+    /// The program has RETURNING, or GIVING, but its dialect does not tell what a CALL of Micro Focus gets from it.
     pub returns_unknown: bool,
+    /// The item after RETURNING or GIVING is no record of the LINKAGE SECTION of this program: what is done with the item of
+    /// the CALL is not known. In every dialect.
+    pub returns_elsewhere: bool,
+    /// The header of the procedure division is a COPY of a missing copybook, so neither its parameters nor its result are known.
+    pub is_missing: bool,
     /// As [`Call::returning_is_first`]. `None` too where no page tells what comes back: an ENTRY with RETURNING, or one in a
     /// program whose header has it.
     pub returning_is_first: Option<bool>,
@@ -410,8 +417,14 @@ pub(crate) struct Header {
     pub parameters: Option<Vec<Declared>>,
     /// See [`Entry::returned`].
     pub returned: Option<Declared>,
+    /// See [`Entry::gives`].
+    pub gives: Option<Declared>,
     /// See [`Entry::returns_unknown`].
     pub returns_unknown: bool,
+    /// See [`Entry::returns_elsewhere`].
+    pub returns_elsewhere: bool,
+    /// See [`Entry::is_missing`].
+    pub is_missing: bool,
     /// An ENTRY which has RETURNING, or whose program has it in the header.
     pub is_unsettled: bool,
     /// The name with its letters as they are written, see [`outside_letters`].
@@ -1207,23 +1220,34 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     let mut out = Vec::new();
     // It comes after the ENTRY statements.
     let start = p.flow.entries.last().copied();
-    let using = definition
-        .child_named("procedureDivision")
-        .and_then(|d| d.child_named("header"))
-        .and_then(|h| if h.has_child("copyStatement") { None } else { Some(h) });
-    // [MF] GIVING alone, format 3 of the header, is read as `using`.
+    let header = definition.child_named("procedureDivision").and_then(|d| d.child_named("header"));
+    // A COPY of a missing copybook leaves the header unknown: neither the parameters nor the result are known. An applied COPY
+    // stays in the tree as a node, and the text which it brought is parsed around it, so only one left is missing.
+    let is_missing = header.as_ref().is_some_and(|h| all_below(h, "copyStatement").iter().any(|c| is_left(c)));
+    let using = header.filter(|_| !is_missing);
+    // GIVING alone, format 3 of the header, is read as `using`. It names the result and no parameter (HRLHLHDPF602; RM/COBOL Language
+    // Reference 12, pp. 189, 190).
     let is_passed = p.settings.passes_returning;
-    let is_giving = |using: &Rc<Tree>| is_passed && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
-    let result = using.as_ref().filter(|_| is_passed).and_then(|h| {
-        let name = match h.child_named("returning") {
-            Some(returning) => returning.child_named("dataName"),
-            None => h.child_named("using").filter(is_giving).and_then(|u| first_below(&u, "dataName")),
-        };
-        name.map(|n| declared(n, false, false))
+    let is_giving = |using: &Rc<Tree>| using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
+    let result_name = using.as_ref().and_then(|h| match h.child_named("returning") {
+        Some(returning) => returning.child_named("dataName"),
+        None => h.children_named("using").into_iter().find(is_giving).and_then(|u| first_below(&u, "dataName")),
     });
-    let returns_unknown = !is_passed && using.as_ref().is_some_and(|h| h.has_child("returning"));
+    // A record of level 01 or 77 of the LINKAGE SECTION of this program, and nothing else: an item of WORKING-STORAGE, of a program
+    // around, or one not defined.
+    let is_elsewhere = |name: &Rc<Tree>| match items.get(&Rc::as_ptr(name)) {
+        Some(&i) => {
+            let x = &p.items[i];
+            x.section != Section::Linkage || x.parent.is_some() || !matches!(x.level, 1 | 77)
+        }
+        None => true,
+    };
+    let returns_elsewhere = result_name.as_ref().is_some_and(is_elsewhere);
+    let gives = result_name.map(|n| declared(n, false, false));
+    let result = gives.clone().filter(|_| is_passed);
+    let returns_unknown = !is_passed && (gives.is_some() || using.as_ref().is_some_and(|h| h.has_child("returning")));
     let parameters = using.and_then(|h| {
-        let Some(using) = h.child_named("using").filter(|u| !is_giving(u)) else { return Some(Vec::new()) };
+        let Some(using) = h.children_named("using").into_iter().find(|u| !is_giving(u)) else { return Some(Vec::new()) };
         if using.has_child("repeated") || has_skipped(&using) || first_below(&using, "any").is_some() {
             return None;
         }
@@ -1246,9 +1270,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
         let (letters, in_capitals) = (outside_letters(p), open_capitals(p));
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone(), is_entry: false });
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, gives, returns_unknown, returns_elsewhere, is_missing, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone(), is_entry: false });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters, in_capitals, is_entry: false });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, gives: None, returns_unknown: false, returns_elsewhere: false, is_missing, is_unsettled: false, letters, in_capitals, is_entry: false });
         }
     }
     for (step, entry) in entries {
@@ -1259,7 +1283,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
         let count = names.len() - usize::from(has_result && !names.is_empty());
-        let result = names.last().filter(|_| has_result && is_passed).map(|n| declared(n.clone(), false, false));
+        let returns_elsewhere = names.last().filter(|_| has_result).is_some_and(is_elsewhere);
+        let gives = names.last().filter(|_| has_result).map(|n| declared(n.clone(), false, false));
+        let result = gives.clone().filter(|_| is_passed);
         let mut by_value = false;
         let mut parameters = Vec::new();
         for c in entry.children().into_iter().filter(|c| c.is_node()) {
@@ -1271,7 +1297,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
             }
         }
         let is_unsettled = has_returning || result.is_some();
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters, in_capitals: None, is_entry: true });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, gives, returns_unknown: !is_passed && (has_result || returns_unknown), returns_elsewhere, is_missing: false, is_unsettled, letters, in_capitals: None, is_entry: true });
     }
     out
 }
@@ -1947,7 +1973,7 @@ pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<boo
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), stored: stored(p, header) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), gives: header.gives.as_ref().map(|d| name_of(&d.node)), returns_unknown: header.returns_unknown, returns_elsewhere: header.returns_elsewhere, is_missing: header.is_missing, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), stored: stored(p, header) }
 }
 
 impl Effect {
@@ -2061,8 +2087,8 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
 /// The records which the callers of a program pass for each of its entries, with the item of RETURNING.
 pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
     let mut out: HashMap<StepId, HashSet<ItemId>> = HashMap::new();
-    for h in headers(p) {
-        out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.returned).filter_map(|d| d.item));
+    for h in headers(p, id) {
+        out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.gives).filter_map(|d| d.item));
     }
     out
 }

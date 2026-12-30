@@ -8,7 +8,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use cobaltite_interp::{Below, Flow, Named};
-use cobaltite_ir::{undefined, unknown, Address, CicsValue, Condition, Cut, Datum, End, Expression, Invoked, Operand, Operation, Passing, Place, Position, Program};
+use cobaltite_ir::{undefined, unknown, Address, Area, CicsValue, Condition, Cut, Datum, End, Expression, Invoked, Operand, Operation, Passing, Place, Position, Program};
 use cobaltite_runtime::dli::Value as DliValue;
 use cobaltite_semantics::{Access, Model};
 use serde_json::{json, Value};
@@ -32,20 +32,20 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     let ids = &names.ids;
     let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
     let reports = reports(all, &models, ids);
-    let path = |all: &[Below]| -> Vec<Value> {
+    let path = |steps: &[Below]| -> Vec<Value> {
         let of = |b: &Below| match &b.of {
-            Some(i) => json!({ "by": b.by, "program": i.program, "item": i.item.map(|n| &ids[i.program][n]), "name": i.name, "area": format!("{:?}", i.area) }),
+            Some(i) => json!({ "by": b.by, "program": i.program, "item": i.item.map(|n| &ids[i.program][n]), "name": i.name, "area": area_name(&all.programs, i.program, i.area) }),
             None => json!({ "by": b.by }),
         };
-        all.iter().map(of).collect()
+        steps.iter().map(of).collect()
     };
     let uses: Vec<Value> = flow
         .uses
         .iter()
-        .map(|u| json!({ "site": u.site, "of": named(&u.named, ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global, "by": u.by, "path": path(&u.path) }))
+        .map(|u| json!({ "site": u.site, "of": named(&u.named, ids, &all.programs), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global, "by": u.by, "path": path(&u.path) }))
         .collect();
     let of_pair = |r: &cobaltite_interp::Reached| {
-        json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, ids), "later": r.is_later_call, "entered_writer": r.entered_writer, "entered_reader": r.entered_reader,
+        json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, ids, &all.programs), "later": r.is_later_call, "entered_writer": r.entered_writer, "entered_reader": r.entered_reader,
                 "by_writer": r.by_writer, "by_reader": r.by_reader, "writer_path": r.writer_path, "reader_path": path(&r.reader_path) })
     };
     let reaches: Vec<Value> = flow.reaches.iter().map(of_pair).collect();
@@ -67,7 +67,7 @@ fn passes(all: &Lowered, sites: &[Value], ids: &[Vec<String>]) -> Vec<Value> {
             let Some(&site) = at.get(&site(all, i, &cobaltite_interp::statement_of(p, &b.end_position)).to_string()) else { continue };
             // A copy which was made for the call has no item.
             let places = called.arguments.iter().filter(|(_, is_reference)| *is_reference).map(|(place, _)| *place).chain(called.returning).filter(|p| p.item.is_some());
-            out.extend(places.map(|place| json!({ "site": site, "of": named(&cobaltite_interp::named(&all.programs, i, place), ids) })));
+            out.extend(places.map(|place| json!({ "site": site, "of": named(&cobaltite_interp::named(&all.programs, i, place), ids, &all.programs) })));
         }
     }
     out
@@ -141,7 +141,7 @@ pub fn write_reads(file: &Path, all: &Lowered) -> io::Result<()> {
             }
             sites.push(at);
             for u in used {
-                let of = named(&cobaltite_interp::named(&all.programs, i, &u.place), &names.ids);
+                let of = named(&cobaltite_interp::named(&all.programs, i, &u.place), &names.ids, &all.programs);
                 uses.push(json!({ "site": sites.len() - 1, "of": of, "writes": u.how == How::Written, "either": u.how == How::Either, "count": u.is_count, "below": false, "global": false }));
             }
         };
@@ -433,22 +433,34 @@ fn is_name(word: &str) -> bool {
 /// `reports`: of each program, for a run.
 fn programs(all: &Lowered, names: &Names, reports: &[Vec<Value>]) -> Vec<Value> {
     let of = |(i, p): (usize, &Program)| {
-        json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i]), "cds": names.cds[i], "index_names": names.index_names[i], "words": names.words[i], "reports": reports.get(i) })
+        json!({ "id": all.ids[i], "items": items(&p.data, &names.ids[i], &all.programs, i), "cds": names.cds[i], "index_names": names.index_names[i], "words": names.words[i], "reports": reports.get(i) })
     };
     all.programs.iter().enumerate().map(of).collect()
 }
 
 /// Where each item is, all of its occurrences.
-fn items(data: &[Datum], ids: &[String]) -> Vec<Value> {
+fn items(data: &[Datum], ids: &[String], programs: &[Program], program: usize) -> Vec<Value> {
     let place = |d: &Datum| {
         let more: usize = d.tables.iter().map(|&(stride, most)| stride * (most.max(1) as usize - 1)).sum();
-        json!({ "id": ids[d.item], "area": format!("{:?}", d.area), "from": d.address, "to": d.address + d.size + more })
+        json!({ "id": ids[d.item], "area": area_name(programs, program, d.area), "from": d.address, "to": d.address + d.size + more })
     };
     data.iter().map(place).collect()
 }
 
-fn named(n: &Named, ids: &[Vec<String>]) -> Value {
-    json!({ "program": n.program, "item": n.item.map(|i| &ids[n.program][i]), "name": n.name, "area": format!("{:?}", n.area), "from": n.at.start, "to": n.at.end })
+/// The area as the record names it. A based record which is a parameter of the program is the area of that parameter: the call gives
+/// it its address (design/flow-trace.md, rule `later-call`).
+fn area_name(programs: &[Program], program: usize, area: Area) -> String {
+    match area {
+        Area::Based(n) => match programs.get(program).and_then(|p| p.based.get(n)).and_then(|b| b.parameter) {
+            Some(k) => format!("Parameter({k})"),
+            None => format!("{area:?}"),
+        },
+        _ => format!("{area:?}"),
+    }
+}
+
+fn named(n: &Named, ids: &[Vec<String>], programs: &[Program]) -> Value {
+    json!({ "program": n.program, "item": n.item.map(|i| &ids[n.program][i]), "name": n.name, "area": area_name(programs, n.program, n.area), "from": n.at.start, "to": n.at.end })
 }
 
 /// As the positions of the graph are written.

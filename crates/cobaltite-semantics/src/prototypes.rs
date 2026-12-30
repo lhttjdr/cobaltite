@@ -1281,7 +1281,7 @@ pub(crate) fn check_definitions(model: &mut Model) {
     let first: Vec<ProgramId> = (0..model.programs.len()).filter(|&id| is_first(&model.programs[id])).collect();
     let mut refused = Vec::new();
     for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
-        for header in calls::headers(p).iter().filter(|h| !h.by_cics) {
+        for header in calls::headers(p, id).iter().filter(|h| !h.by_cics) {
             for s in all.iter().filter(|s| has_name_of(p, header, s)) {
                 let Some(how) = differs(model, id, header, s) else { continue };
                 let place = format!("{} is a program of this source and has a {} in it, which describes it otherwise: {how} (HRLHLHDPF602)", s.name, s.kind);

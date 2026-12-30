@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 26）
+# 图导出：控制流与数据流的 JSON lines（格式 28）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 26。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 28。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -366,11 +366,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 从屏幕接收而没有 UPDATE 的 ACCEPT 写它的项；在 Micro Focus 程序中还有一条带 `implicit` 的 `read`：在输入任何内容之前，字段先显示项中的内容（HRLHLHPDF801；这是默认设置，见 Server Express 4.0 SP2 的 uiadcf）。有 UPDATE 时为 `update`。有指令 MS 时没有这条 `read`，因为字段从空格开始（HRLHLHDMSO01U909）；有 SECURE 或 NO-ECHO 时也没有，因为只显示空格（HRLHLHPDF50Q）。ADISCTRL 中不先显示字段的设置不被读取，所以那时也有这条 `read`。
 - CRT STATUS 的项由从屏幕接收的 ACCEPT 写入（HRLHLHPDF205）。在 Micro Focus 程序中，它们是：接收屏幕的 ACCEPT，带位置、FROM CRT、WITH、MODE IS BLOCK 或异常短语的 ACCEPT，以及有 CONSOLE IS CRT 时其他格式 1 的 ACCEPT（HRLHLHPDF801）。`F1 AT P1`（P1 是指针）中的 AT 不是位置（la9sNSuv1cVrJ577_SFSKA）。
 - 特殊寄存器 RETURN-CODE 是带 `special_register: true` 而没有位置的 `DataItem`，即最外层程序的 `data:PROG/RETURN-CODE`，条件是该程序或其中的程序点名了这个寄存器；对 Micro Focus 则是每个点名它的程序各有一个。没有点名的程序没有它。
-  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时不写；RM/COBOL 的 GIVING 除外，它只是多一个实参（Language Reference 12，pp. 21、283）。
+  - CALL 隐式地写它，并终止之前的写：程序得到被调程序留在自己寄存器中的值（HRLHLHPDF804）。有 RETURNING 或 GIVING 时，在由该项返回值的方言中不写：Micro Focus、IBM、ILE、Fujitsu、Hitachi、2002 年起的标准；在 RM/COBOL 中写，因为 GIVING 只是多一个实参（Language Reference 12，pp. 21、283）；没有资料把该项放在它位置上的方言中也写：GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准。
   - CALL 带 ON EXCEPTION 或 ON OVERFLOW，或被调程序未知时，之前的值也是可能的来源。以 OMITTED 作为反馈代码调用 Language Environment 服务（`CALL "CEEDAYS" USING ... OMITTED`）之后也是如此（Enterprise COBOL 6.4 Programming Guide，p. 790）。
   - 在 IBM 的程序中，执行 EXEC SQL 之后 RETURN-CODE “might not be valid”（同一手册，p. 509）：该语句写它，之前的值也是可能的来源，`unknown` 中有 `return-code`。
   - Micro Focus 的逻辑例程（如 `CBL_AND`）不改变它（HRCLRHCALL0E），带第 2 位的调用约定也不改变它（HHMXCHMIXL19）。
-  - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。
+  - 没有自带值的 GOBACK、EXIT PROGRAM 和 STOP RUN 隐式地读它。STOP RUN 在有 RETURNING 或 GIVING 的首部时也读它；在由该项返回值的方言中，GOBACK 和 EXIT PROGRAM 不读它。
   - 可能设置它的 CALL 在每个程序中都带 `sets_return_code: true`，没有点名该寄存器的程序也是如此。没有它的 CALL 不改变该寄存器。
   - `Program` 可能把该寄存器的值交给调用者或运行环境，而图中没有语句读它时，带 `hands_on_return_code: true`：它没有点名该寄存器却有这样的 CALL 或 EXEC SQL，或者它不经 GOBACK、EXIT PROGRAM 或 STOP RUN 就到达末尾。这样就能沿 `CALLS` 从设置值的程序追到读取它的程序。
   - 对 Micro Focus，内含程序有自己的寄存器 `data:PROG/INNER/RETURN-CODE`（HRLHLHCLANU020）：它留在那里的值通过 CALL 到达外层程序。
@@ -465,7 +465,19 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **CALL：**
   - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
-  - 对 Micro Focus，`PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的 RETURNING 项双向连接，`order` 为 0，`passing` 为 `returning`。头部没有 RETURNING 的程序没有这种边：该项得到它的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804）。调用约定不同的程序之间也没有，因为没有资料说明被调程序此时得到什么；
+  - `PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的相应项连接，`order` 为 0，`passing` 为 `returning`。返回什么由源程序的方言决定，即使用另一种方言的规则代替时也是如此：
+
+    | 方言 | `PASSES` | 头部没有这样的项时 |
+    | --- | --- | --- |
+    | Micro Focus | 双向，因为两者是同一存储（HRLHLHDPF602） | 没有，也不说明：该项得到程序的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804） |
+    | RM/COBOL | 双向：它只是多一个实参（Language Reference 12，第 283 页） | 没有，也不说明：该短语被忽略（第 190 页） |
+    | IBM、ILE COBOL、Fujitsu、Hitachi、2002 年起的标准 | 只从程序指向 CALL，带 `back: true`（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 323 页） | 没有，CALL 的 `unknown` 中有 `parameter` |
+    | GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准 | 没有，并有 `parameter`：没有资料说明返回什么 | 相同 |
+
+    - 以下情况没有这种边，并有 `parameter`：两个程序的方言做法不同；Micro Focus 的调用约定不同，或约定为 1024 而只有一方有 RETURNING；带 RETURNING 的 ENTRY。
+    - 被调程序的工作存储节或文件节中的项不是其连接节的记录：没有 `PASSES`，CALL 的 `unknown` 中有 `parameter`。
+    - 首部是缺失的 COPY 时没有 `PASSES`；CALL 带 RETURNING 或 GIVING 之后的项或数据项实参时，`unknown` 中有 `parameter`；两者都没有，或只有字面量时，什么都不写。
+    - GOBACK 没有对头部该项的 `USES`：边从该项开始。INVOKE 尚没有这种 `PASSES`，因为方法没有与其 INVOKE 连接。
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
   - WORKING-STORAGE 或 FILE SECTION 中的参数是一份副本（Micro Focus），所以即使是 BY REFERENCE，也没有带 `back: true` 的边；
   - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
@@ -617,6 +629,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里，或嵌套在别的程序中而此处不能引用其名字的 CALL；
+  - `parameter`：CALL 把数据项传给形参，或用 RETURNING、GIVING 对应首部的数据项，而后者不是被调程序连接节的记录：它属于外层程序，名字没有定义，属于被调程序的工作存储节或文件节，或不是 01 或 77 层。以下情况也有：CALL 带 RETURNING 或 GIVING 之后的项或数据项实参，而被调程序的首部是缺失的 COPY；以及 CALL 的 RETURNING 或 GIVING 之后的项不知道得到什么（见“程序之间的边”中的 `PASSES`）。不知道对该数据项做了什么，也没有 `PASSES`；
   - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；Db2 和 OpenESQL 中是使用 SQLDA 的 OPEN、FETCH 和 EXECUTE；
   - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
@@ -645,17 +658,39 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-最后一行是格式 26 新增的，其余是格式 25 新增的。
+关于程序返回什么的三行是格式 28 新增的，`parameter` 一行是格式 27 新增的，`CASE` 一行是格式 26 新增的，其余是格式 25 新增的。
 
-| 源程序中 | 旧的图 | 格式 26 的图 |
+| 源程序中 | 旧的图 | 格式 28 的图 |
 | --- | --- | --- |
 | 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
 | 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
 | 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
 | `INVOKE A AS C "m"`，A 不是对象引用（Micro Focus） | `read` | `update`；A 同时是实参或 RETURNING 的项时，`unknown` 中有 `alias` |
 | 有 `CASE` 或两种方言的文件，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同（Micro Focus） | 有指向它的 `CALLS` 和 `PASSES` | 没有，语句带 `not-found`；`"sub"` 和 `"SUB"` 中只连接运行时调用的那个 |
+| 双方都有 RETURNING 或 GIVING | IBM、Fujitsu、Hitachi | 该项没有 `PASSES`，也不说明 | 从程序指向 CALL |
+| 同上 | RM/COBOL | 同上 | 双向 |
+| 同上 | GnuCOBOL、1985 年的标准 | 同上 | 没有 `PASSES`，有 `parameter` |
+| 同上 | 以 Micro Focus 规则代替的 ILE COBOL | 双向 | 只从程序指向 CALL |
+| 同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 双向 | 没有，有 `parameter` |
+| CALL 有该短语而首部没有 | IBM、Fujitsu、Hitachi、GnuCOBOL，以及以 Micro Focus 规则代替的 ILE、ACUCOBOL-GT、NonStop COBOL | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 同上 | Micro Focus、RM/COBOL | 同上 | 同上 |
+| 带 RETURNING 的 ENTRY 被带 RETURNING 的 CALL 调用 | Micro Focus | 同上 | 同上，并有 `parameter` |
+| 首部 RETURNING 之后是工作存储节的项，CALL 带 RETURNING | 所有方言 | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 首部是缺失副本的 COPY，CALL 带数据项 | 所有方言 | 没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| 形参，或首部 RETURNING、GIVING 之后的项，不是被调程序连接节的记录 | 没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter` |
+| 两个程序的方言做法不同的 `CALL ... RETURNING` 或 `GIVING`，以及 Micro Focus 中双方不一致时 | 该项没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter`（见“程序之间的边”） |
+| 首部只有 `GIVING Q`，`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准 | Q 与 A 之间有 `PASSES`；`check`：“SUB uses 4 bytes of Q, but A has only 1 byte”，状态 1 | 没有；CAL002，备注，状态 0 |
+| 首部只有 `GIVING Q`，`CALL "SUB" GIVING R` 或 `CALL "SUB"` | 同上 | `check`：“SUB uses its parameter Q, which is not given”，状态 1 | 什么都不说明，状态 0 |
+| 首部只有 RETURNING，工作存储节的项在两次调用之间保留 | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准 | `next-call` | 从一次调用到下一次调用的边 |
+| 首部只有 GIVING，同上 | 所有方言 | 有这些边 | 有这些边 |
+| 首部有 RETURNING，或有 USING 和 GIVING；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年的标准 | 不读 RETURN-CODE | 读取，并有到它的 `REACHES` |
+| 首部有 RETURNING 或 GIVING；同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
+| 首部只有 `GIVING Q`；同上 | IBM、Fujitsu、Hitachi | 读取，并有到它的 `REACHES` | 没有 |
+| 首部只有 `GIVING Q`；同上 | RM/COBOL、GnuCOBOL、1985 年的标准 | 读取 | 读取 |
 
-结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 26 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
+NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的行适用于 EXIT PROGRAM。GnuCOBOL 接受首部的 RETURNING，但不接受 GIVING（cobc 3.2：“syntax error, unexpected GIVING”）：Cobaltite 会读取，所以 GnuCOBOL 的首部带 GIVING 的行所对应的是 cobc 拒绝的源程序。
+
+结果得到更正时，格式号不变（[单元](units.md#单元键与清单)）。所以两个格式 28 的图也可能不同，取决于写出它们的 Cobaltite 版本；每个单元的键含有该版本，因此上层会包含有变化的单元。
 
 | 源程序中 | 旧版 Cobaltite | 现在 |
 | --- | --- | --- |
