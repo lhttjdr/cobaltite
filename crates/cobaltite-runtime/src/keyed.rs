@@ -529,6 +529,10 @@ thread_local! {
     /// What [`KeyedFile::take_unsaved`] and [`SequentialFile::take_unsaved`](crate::files::SequentialFile::take_unsaved) told in this run,
     /// without the reasons.
     static UNSAVED: RefCell<HashSet<String>> = RefCell::default();
+    /// The indexed files which this run made for programs of other dialects than Micro Focus, by their paths: the keys in the order of the one which made
+    /// it, and what the file was when it was last written by it. The file itself does not tell its keys, and what it has in front for records with equal
+    /// values ([`ORDERS`]) is in that order.
+    static MADE: RefCell<HashMap<PathBuf, (Vec<Key>, Option<Stamp>)>> = RefCell::default();
 }
 
 /// Whether this warning, without its reason, is the first of its kind in the run.
@@ -539,6 +543,16 @@ pub(crate) fn is_told_first(text: &str) -> bool {
 /// At the end of a run: another one on this thread, as the next test case, tells it again.
 pub fn forget_unsaved() {
     UNSAVED.with_borrow_mut(HashSet::clear);
+    MADE.with_borrow_mut(HashMap::clear);
+}
+
+/// For each of the keys `theirs` the place of the one in `ours` which is the same but for its DUPLICATES; none if the two do not have the same keys. Their order is
+/// no attribute of a file: the record key, and the place, the length and the number of the alternate keys are (X3.23-1985, IX-11, XVII-76).
+fn same_keys(ours: &[Key], theirs: &[Key]) -> Option<Vec<usize>> {
+    let mut free: Vec<usize> = (0..ours.len()).collect();
+    let is_one = |a: &Key, b: &Key| a.place == b.place && a.more == b.more && a.sparse == b.sparse;
+    let order: Option<Vec<usize>> = theirs.iter().map(|t| free.iter().position(|&i| is_one(&ours[i], t)).map(|at| free.remove(at))).collect();
+    order.filter(|o| free.is_empty() && o.first() == Some(&0))
 }
 
 impl Drop for Store {
@@ -917,6 +931,18 @@ impl KeyedFile {
         self.recorded = recorded;
     }
 
+    /// An indexed file of another dialect than Micro Focus, whose SELECTs in one run have its records together, see [`crate::connection::OneWriter`].
+    fn is_together(&self) -> bool {
+        self.has_one_store && !self.described.is_empty() && !self.rules.has_micro_focus_statuses
+    }
+
+    /// From now on `keys` are in the order of these, which are the same ones: the orders of the records are by that. Each keeps its own DUPLICATES.
+    fn take_order(&mut self, theirs: &[Key]) {
+        let Some(order) = same_keys(&self.described, theirs) else { return };
+        self.keys = order.iter().map(|&i| self.described[i].clone()).collect();
+        self.numbers = (0..self.described.len()).map(|own| order.iter().position(|&i| i == own)).collect();
+    }
+
     /// The same for the first bytes of the file, or all of them.
     fn look_in(&mut self, content: &[u8], path: &Path, mode: OpenMode, tells: bool) -> Look {
         let name = self.called.as_ref().map_or_else(|| "the file".to_string(), |(name, _)| name.clone());
@@ -1140,7 +1166,8 @@ impl KeyedFile {
     }
 
     /// [MF] For the next OPEN: whether an indexed file has its records together with the others of the run unit which have it open and look at one path,
-    /// "regardless of the location of the file connector" (HRLHLHCPRO01U019), as a relative file always has.
+    /// "regardless of the location of the file connector" (HRLHLHCPRO01U019), as a relative file always has. In IBM and ISO 1985 it has too, see
+    /// [`crate::connection::OneWriter`].
     pub(crate) fn with_one_store(&mut self, has_one_store: bool) {
         self.has_one_store = has_one_store;
     }
@@ -1187,12 +1214,19 @@ impl KeyedFile {
                 found => found.map_or(Found::None, Found::Store),
             };
         }
-        // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
-        if !self.has_one_store || mode == OpenMode::Output {
+        let is_together = self.is_together();
+        // Nobody else has a file of Micro Focus which is opened OUTPUT (HRLHLHPDFA07).
+        if !self.has_one_store || mode == OpenMode::Output && !is_together {
             return Found::None;
         }
         let current: Vec<Rc<Store>> = all.into_iter().rev().filter(|s| s.stamp.get() == now).collect();
-        let is_as_here = |s: &Rc<Store>| s.organization == self.organization && s.keys == self.keys && s.largest.get() == self.largest;
+        // Those who only read keep the records which they had at their OPEN. One which can write would put the old ones over the new file at its CLOSE, so
+        // OUTPUT empties its store too.
+        if mode == OpenMode::Output && current.iter().all(|s| s.writers.get() == 0) {
+            return Found::None;
+        }
+        let has_same_keys = |s: &Rc<Store>| s.keys == self.keys || is_together && same_keys(&self.keys, &s.keys).is_some();
+        let is_as_here = |s: &Rc<Store>| s.organization == self.organization && has_same_keys(s) && s.largest.get() == self.largest;
         if current.iter().any(|s| !is_as_here(s) && (mode != OpenMode::Input || s.writers.get() > 0)) {
             return Found::Differs;
         }
@@ -1989,6 +2023,16 @@ impl KeyedFile {
                 other => return self.not_fitted(other),
             }
         }
+        if self.is_together() && self.recorded.is_none() {
+            let order = match &store {
+                Some(store) => Some(store.keys.clone()),
+                None if mode == OpenMode::Output || before.is_none() => None,
+                None => MADE.with_borrow(|made| made.get(&real).filter(|(_, stamp)| *stamp == before).map(|(keys, _)| keys.clone())),
+            };
+            if let Some(order) = order {
+                self.take_order(&order);
+            }
+        }
         if self.warns_without_keys && self.recorded.is_none() && !content.is_empty() {
             let name = self.called.as_ref().map_or("the file", |(name, _)| name);
             let text = file_keys::without_keys_text(name, path);
@@ -2087,6 +2131,11 @@ impl KeyedFile {
         match store {
             Some(store) => {
                 open.join(store.clone(), self.largest);
+                if looks && mode == OpenMode::Output {
+                    // It is another file now, which the next one has to find.
+                    store.stamp.set(stamp(&open.path));
+                    self.made(&open.path, store.stamp.get());
+                }
                 // An indexed file has them in the order of the data file, which was read for that.
                 if is_joined_relative {
                     data_order = open.records.keys().cloned().collect();
@@ -2105,6 +2154,9 @@ impl KeyedFile {
             None if is_stored && !is_uncreated => {
                 let is_made = was_missing || mode == OpenMode::Output;
                 let now = if looks && is_made { stamp(&open.path) } else { before };
+                if is_made {
+                    self.made(&open.path, now);
+                }
                 let store = self.new_store(&open.path, now);
                 open.enter(store.clone(), self.largest);
                 new_store = Some(store);
@@ -2125,6 +2177,13 @@ impl KeyedFile {
         open.lend();
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
+    }
+
+    /// Notes in [`MADE`] that this OPEN made or emptied the file.
+    fn made(&self, path: &Path, now: Option<Stamp>) {
+        if self.is_together() {
+            MADE.with_borrow_mut(|made| made.insert(path.into(), (self.keys.clone(), now)));
+        }
     }
 
     /// The end of an OPEN of a file which `look` found not to fit.
@@ -2580,7 +2639,13 @@ impl KeyedFile {
         match written {
             Ok(()) => {
                 if let Some(store) = open.store.as_ref().filter(|s| !s.is_relative) {
-                    store.stamp.set(stamp(&open.path));
+                    let now = stamp(&open.path);
+                    MADE.with_borrow_mut(|made| {
+                        if let Some((_, stamp)) = made.get_mut(&open.path).filter(|(_, stamp)| *stamp == store.stamp.get()) {
+                            *stamp = now;
+                        }
+                    });
+                    store.stamp.set(now);
                 }
                 Ok(())
             }

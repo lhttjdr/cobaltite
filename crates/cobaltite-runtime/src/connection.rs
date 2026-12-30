@@ -78,6 +78,9 @@ pub struct Shape {
 pub struct OneWriter {
     /// The status. None where the dialect has none for it, as X3.23-1985, which leaves 9x to the implementor (VIII-5, IX-6): the run ends.
     pub refused: Option<Status>,
+    /// Two files of one run on an indexed file have its records together (SC23-6855-02, p. 194; X3.23-1985, IX-33). In GnuCOBOL each has them as they were at
+    /// its OPEN, and the CLOSE which comes last wins (cobc 3.2, measured). A relative file has one store for its path in every dialect.
+    pub has_one_store: bool,
 }
 
 impl Shape {
@@ -801,6 +804,12 @@ impl<S> Connection<S> {
         }
         if is_new && mode != OpenMode::Output && self.is_of_other_organization(name, path, mode)? {
             return Ok(*b"39");
+        }
+        if let Opened::Keyed(f) = &mut self.opened {
+            if is_new {
+                // For a relative one it would ask for one record length, as Micro Focus does.
+                f.with_one_store(one_writer.is_some_and(|w| w.has_one_store) && !f.is_relative());
+            }
         }
         let status = self.opened.open(path, mode);
         let Opened::Keyed(f) = &mut self.opened else { return Ok(status) };

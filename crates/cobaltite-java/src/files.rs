@@ -596,7 +596,7 @@ impl<'a> Translator<'a> {
                     format!("{made}{shares}{point}")
                 }
                 _ => match cobaltite_ir::shape(file, self.ir).one_writer {
-                    Some(w) => format!("{made}.forOneWriter({})", w.refused.map_or("null".into(), |s| quoted(&s))),
+                    Some(w) => format!("{made}.forOneWriter({}, {})", w.refused.map_or("null".into(), |s| quoted(&s)), w.has_one_store),
                     None => made,
                 },
             };

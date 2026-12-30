@@ -49,6 +49,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
 | GnuCOBOL, IBM and ISO 1985: [two runs at once with one relative or indexed file](#a-relative-or-indexed-file-which-another-run-has-open), of which one writes it | Status 00 for both, and a change could be lost without a word | The second `OPEN` has the status 61 (GnuCOBOL) or 93 (IBM); with ISO 1985 the second run stops | Run them one after the other, or ask for the status and come again later |
 | Micro Focus: [`OPEN` of a relative or indexed file](#a-file-of-a-calling-program-of-another-dialect) which a calling program of GnuCOBOL, IBM or ISO 1985 has open, with `run` and compiled | Status 00 | 9/065, unless both are open `INPUT`, as in Java before | `CLOSE` the file before the `CALL` |
+| IBM and ISO 1985: [two `SELECT`s of one run on one indexed file](#two-selects-on-one-indexed-file) which are open together, one of them to write | The change of the one closed first was lost without a word, and the other one read old records | Both changes are kept, and each reads what the other one wrote. 39 for the second where the two have other keys or another record length | The same keys and record length in both |
 
 ## More than 30 digits on the way
 
@@ -755,6 +756,74 @@ With `--dialect ISO:1985` the run stops with this message, whatever `FILE STATUS
 
 - `CBL_COPY_FILE`, `CBL_OPEN_FILE` and `DELETE FILE` of the Micro Focus program stop the run for such a file (`UCA060`, `UCA056`, `UFI069`), as for a file of Micro Focus. `CLOSE` it first.
 - The other way round, a program of GnuCOBOL, IBM or ISO 1985 which opens a file that a Micro Focus program left open in the run has 00, as before.
+
+## Two SELECTs on one indexed file
+
+**With IBM and ISO 1985 two files of one run which are open on one indexed file have its records together.** Each finds at once what the other one wrote, and no change is lost, in whatever order they are closed. It does not matter whether the two are in one program or in programs which call each other. Relative files were so before.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWICE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS F-KEY
+               FILE STATUS IS S.
+           SELECT G ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS G-KEY
+               FILE STATUS IS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-RECORD.
+          02 F-KEY PIC X.
+          02 F-TEXT PIC X(4).
+       FD G.
+       01 G-RECORD.
+          02 G-KEY PIC X.
+          02 G-TEXT PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "1 old" TO F-RECORD. WRITE F-RECORD.
+           MOVE "2 old" TO F-RECORD. WRITE F-RECORD.
+           CLOSE F.
+           OPEN I-O F.
+           OPEN I-O G.
+           MOVE "1 new" TO F-RECORD. REWRITE F-RECORD.
+           MOVE "2 new" TO G-RECORD. REWRITE G-RECORD.
+           CLOSE F.
+           CLOSE G.
+           OPEN INPUT F.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           CLOSE F.
+           STOP RUN.
+```
+
+With `--dialect IBM` or `ISO:1985` it shows both changes. An earlier Cobaltite showed `1 old`:
+
+```text
+1 new
+2 new
+```
+
+One control block structure for one data set is the default of VSAM (SC23-6855-02, p. 194), and `REWRITE` replaces the record in the file (X3.23-1985, IX-33).
+
+| In the program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Both write a record with one key | 00 for both | 22 for the second |
+| The two describe the file with other alternate keys or another record length, and one of them can write | 00 for both | 39 for the `OPEN` of the second (Enterprise COBOL 6.5 Programming Guide, p. 207; X3.23-1985, IX-11, XVII-75) |
+| The same, while both are open `INPUT`, or one is closed | 00 | 00 |
+| `OPEN OUTPUT` of one while the other one is open `I-O`, `OUTPUT` or `EXTEND` | The `CLOSE` of the other one put its old records back | The file is emptied for both |
+| `OPEN OUTPUT` of one while the other one is open `INPUT` | The reader keeps the records which it had | The same: a program can read the file by one `SELECT` and write it anew by the other |
+| `REWRITE` or `DELETE` with sequential access of a record which the other one deleted after the `READ` | 00, and the change was lost | The run stops ([`UFI028`](input/README.md#a-record-which-another-file-of-the-run-deleted)) |
+
+- **The order of the alternate keys and `WITH DUPLICATES` may differ**: that is no other description. Each `WRITE` goes by the `SELECT` which it names.
+- **39 is for the second `OPEN`, also where the first one is wrong.** The data file does not tell its keys. A `SELECT` with other keys which is open alone gets 00, as before, and the right one has 39 then. Write the same keys and the same record length in both.
+- **GnuCOBOL stays as it is**, as cobc 3.2 with Berkeley DB does it: each of the two has the file as it was at its `OPEN`, and the `CLOSE` which comes last wins. `CLOSE` the first one before the second one writes.
 
 ## Names of classes of Java
 

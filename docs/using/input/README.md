@@ -1270,7 +1270,7 @@ The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effe
 
 ## A record which another file of the run deleted
 
-This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
+This holds for the relative files of every dialect, and for the indexed files of Micro Focus, IBM and ISO 1985. When two such files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
 
 <a id="a-point-accepted-for-some-files-only"></a>
 ## A point accepted for some files only

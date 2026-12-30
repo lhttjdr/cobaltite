@@ -199,7 +199,7 @@ fn one_writer(f: &crate::File, rules: &Rules) -> Option<cobaltite_runtime::conne
         Mapping::Allocated(_) => Some(*b"93"),
         Mapping::ByName => None,
     };
-    Some(cobaltite_runtime::connection::OneWriter { refused })
+    Some(cobaltite_runtime::connection::OneWriter { refused, has_one_store: !rules.has_gnucobol_statuses })
 }
 
 /// What files do by these rules, on Windows or UNIX as `windows` tells (`None`: not told).

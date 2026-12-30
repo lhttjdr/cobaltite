@@ -7,6 +7,9 @@
 
 use super::*;
 
+#[path = "one_store.rs"]
+mod one_store;
+
 /// The dialects, and the status of an OPEN which another run keeps out; none where the run ends.
 const OTHERS: [(&str, Option<&str>); 3] = [("GC", Some("61")), ("IBM:6.4", Some("93")), ("ISO:1985", None)];
 
