@@ -3953,7 +3953,7 @@ def sourceClause =
 end
 
 def sumClause =
-    (SUM [OF] ((%not UPON) identifier)+ [UPON (dataName)+])+
+    (SUM [OF] ((%not UPON) identifier)+ [UPON (reportGroupName)+])+
     [RESET [ON] (FINAL | dataName)]
     # TODO [roundedPhrase]
 end
@@ -6590,7 +6590,13 @@ end
 ## -----------------------------------------------------------------------------
 
 def generateStatement = %except(STDRPW1)
-    GENERATE (dataName | reportName)
+    GENERATE (reportGroupName | reportName)
+end
+
+# The name of a report group, which the report-name can qualify (HRLHLHRWRI17 and HRLHLHRWRI10 of Micro Focus;
+# ANSI X3.23-1985, XIII-52 and XIII-66). There is no SELF here, as in `qualifier`.
+private def reportGroupName =
+    dataName [%except(STDNUC2) qualifier: ((IN | OF) dataName)+]
 end
 
 ## #############################################################################

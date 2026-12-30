@@ -681,6 +681,20 @@ pub struct OtherName {
     pub switch: Option<String>,
     /// Whether the contained programs can use it.
     pub global: bool,
+    /// For an entry of a report, where it is there.
+    pub in_report: Option<InReport>,
+}
+
+/// Where a named entry of the REPORT SECTION is, by the places in [`Program::others`].
+#[derive(Clone, Debug)]
+pub struct InReport {
+    /// The RD which it follows.
+    pub report: usize,
+    /// The named entries which contain it, innermost first.
+    pub groups: Vec<usize>,
+    /// Whether a statement or clause can name it, and so qualify it: a report group, which is an entry of level 01, or an item
+    /// with SUM. The name of any other entry only qualifies those (HRLHLHRWRI0Q; X3.23-1985, XIII-22).
+    pub is_named: bool,
 }
 
 /// Something with a name; indices into the vectors of [`Program`].

@@ -1,6 +1,7 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
-//! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, and those of `json-null.tsv` about SUPPRESS, each a program in
-//! `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt` or `json_cases.txt` with the pages it rests on. `run`, the
+//! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, those of `json-null.tsv` about SUPPRESS, and those of
+//! `reports.tsv` with a copybook, each a program in `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt`, `json_cases.txt`
+//! or `report_copy_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -27,7 +28,7 @@ mod parallel;
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 4] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null")];
+const TABLES: [(&str, &str); 5] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports")];
 /// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
 const WARNED: &str = "--- warned ";
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
@@ -401,6 +402,103 @@ fn guide_on_suppress_of_everything_guid_ea039140() {
         let page = page.replace('\r', "");
         assert!(page.contains(&format!("```cobol\n{}```", now.source)), "{page}");
         assert!(page.contains(&format!("`{}`", now.out)) && page.contains(&format!("`{}`", first.out)), "{page}");
+    }
+}
+
+/// Reports whose RD, GENERATE or next statement is in a copybook (HRLHLHRWRI10, HRLHLHRWRI11): the programs of `report_copy_cases.txt`.
+#[test]
+fn report_copy_cases() {
+    each_in_every_way("report_copy_cases");
+}
+
+/// REPORT-077: `run` and the compiled program name the entry with SUM in its copybook, line 6 and column 2, for the number which GENERATE
+/// cannot add (HRLHLHRWRI10).
+#[test]
+fn a_sum_in_a_copybook_is_named_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = all.iter().find(|c| c.id == "REPORT-077").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sum-in-copybook-{}", std::process::id()));
+    case.write(&folder);
+    let here = folder.join("w");
+    fs::create_dir_all(&here).unwrap();
+    let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(case.arguments()).args(more).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+    let mut all = vec![cobaltite("run", &[])];
+    if let Ok(options) = native::options() {
+        let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+        let made = cobaltite("compile", &options);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap());
+    }
+    for o in all {
+        assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
+    }
+    // In Java the message is that of the guide, docs/using/other-results.md in the three languages.
+    let o = in_java(&here, &cobaltite("java", &["-o", "j"]), None);
+    assert!(o.status.code() == Some(3) && o.stdout.is_empty(), "{}", shown(&o));
+    let message = format!("```text\n{}\n```", String::from_utf8_lossy(&o.stderr).trim_end().replace("\r\n", "\n"));
+    for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
+        assert!(page.replace('\r', "").contains(&message), "{message}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Compiles all classes of the folder `j`, which `made` has written, and starts `M`, with this description of the input.
+fn in_java(folder: &Path, made: &Output, input: Option<&str>) -> Output {
+    assert!(made.status.success(), "{}", shown(made));
+    let folder = folder.join("j");
+    let files = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java"));
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-cp", ".", "M"]).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+}
+
+/// EXEC SQL with its host variables in one copybook and the statement in another, which is copied twice, with an ADD before it: the same
+/// with `run`, compiled and in Java, by the answers of a description of the input. Each statement of a copy is executed once.
+#[test]
+fn exec_sql_in_copybooks() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-in-copybooks-{}", std::process::id()));
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n    exec sql begin declare section end-exec.\n\
+        copy \"vars.cpy\".\n    exec sql end declare section end-exec.\n01 n pic 9 value 0.\nprocedure division.\np.\n\
+        \x20   copy \"get.cpy\".\n    add 1 to n.\n    display \"T \" a \" \" b \" \" n.\n    copy \"get.cpy\".\n    add 1 to n.\n    display \"T \" a \" \" b \" \" n.\n    stop run.\n";
+    let answer = |row: &str| format!("[[sql]]\nstatement = \"SELECT QTY ...\"\nrows = [[{row}]]\n");
+    fs::create_dir_all(&folder).unwrap();
+    for (name, text) in [
+        ("M.cbl", source.to_string()),
+        ("vars.cpy", "01 a pic 9(4).\n01 b pic x(4).\n01 sqlcode pic s9(9) comp-5.\n".to_string()),
+        ("get.cpy", "    add 1 to n.\n    exec sql select qty, name into :a, :b from stock end-exec.\n".to_string()),
+        ("in.toml", format!("format = 1\n{}{}", answer("21, \"kg\""), answer("22, \"lb\""))),
+    ] {
+        fs::write(folder.join(name), text).unwrap();
+    }
+    let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--dialect", "MF", "--preprocess", "M.cbl"]).args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let mut all = vec![cobaltite("run", &["--input", "in.toml"]), in_java(&folder, &cobaltite("java", &["-o", "j"]), Some("../in.toml"))];
+    if let Ok(options) = native::options() {
+        let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+        let made = cobaltite("compile", &options);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(folder.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+    }
+    for o in all {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "T 0021 kg   2\nT 0022 lb   4\n", "{}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The section of docs/using/other-results.md on reports in copybooks in Java, in the three languages: its copybooks, statements and lines
+/// are those of REPORT-068 and REPORT-072, which run in every way (HRLHLHRWRI10).
+#[test]
+fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = |id: &str| all.iter().find(|c| c.id == id).unwrap();
+    let (list, twice) = (case("REPORT-068"), case("REPORT-072"));
+    let copybook = &list.files.iter().find(|f| f.0 == "list.cpy").unwrap().1;
+    assert!(list.source.contains("copy \"list.cpy\".\n") && twice.source.contains("    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n"));
+    assert_eq!(twice.files.iter().find(|f| f.0 == "ag.cpy").unwrap().1, "    add 1 to a.\n    generate d1.\n");
+    for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
+        let page = page.replace('\r', "");
+        for block in [format!("```cobol\n{copybook}```"), format!("```text\n{}\n```", list.out), "```cobol\n    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n```".to_string()] {
+            assert!(page.contains(&block), "{block}");
+        }
     }
 }
 

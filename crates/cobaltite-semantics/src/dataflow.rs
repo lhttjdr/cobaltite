@@ -290,7 +290,7 @@ type NamedFile = Result<(ProgramId, usize), Rc<Tree>>;
 /// The files which a statement reads records from and writes records to: READ and RETURN; WRITE, REWRITE, RELEASE and DELETE;
 /// SORT and MERGE by USING and GIVING, through the file of the SD; GENERATE and TERMINATE to the files of the report. OPEN,
 /// START and CLOSE move no record. `s` is the node in the `statement`.
-fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&Rc<Tree>) -> Option<Target>) -> Vec<(NamedFile, Way)> {
+fn files_of(programs: &[Program], s: &Rc<Tree>, target: &dyn Fn(&Rc<Tree>) -> Option<Target>) -> Vec<(NamedFile, Way)> {
     let mut out = Vec::new();
     // By the name of the file, or that of a record of it.
     let mut file = |name: &Rc<Tree>, way: Way| {
@@ -329,7 +329,7 @@ fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&
         // INITIATE only sets the counters of the report.
         "generateStatement" | "terminateStatement" => {
             for name in s.children().iter().filter(|c| c.is_node_named("dataName") || c.is_node_named("reportName")) {
-                let files = files_of_report(programs, id, &name_of(name));
+                let files = target(name).map(|t| files_of_report(programs, t)).unwrap_or_default();
                 if files.is_empty() {
                     out.push((Err(name.clone()), Way::Out));
                 }
@@ -341,32 +341,16 @@ fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&
     out
 }
 
-/// The files to which a report is printed, by its name or that of a group in it.
-fn files_of_report(programs: &[Program], id: ProgramId, name: &str) -> Vec<(ProgramId, usize)> {
-    let mut scope = Some(id);
-    while let Some(id) = scope {
-        let p = &programs[id];
-        // The groups follow the report which they are in.
-        let mut report = None;
-        let mut found = None;
-        for o in &p.others {
-            if o.kind == "report" {
-                report = Some(&o.name);
-            }
-            if matches!(o.kind, "report" | "report group") && o.name == name {
-                found = found.or(report);
-            }
-        }
-        if let Some(report) = found {
-            let has = |f: &File| {
-                let clause = f.description.as_ref().and_then(|d| first_below(d, "reportClause"));
-                clause.is_some_and(|c| c.children_named("reportName").iter().any(|n| name_of(n) == *report))
-            };
-            return p.files.iter().enumerate().filter(|(_, f)| has(f)).map(|(i, _)| (id, i)).collect();
-        }
-        scope = p.parent;
-    }
-    Vec::new()
+/// The files to which a report is printed, which a name stands for, or a group of which it does.
+fn files_of_report(programs: &[Program], of: Target) -> Vec<(ProgramId, usize)> {
+    let p = &programs[of.program];
+    let Definition::Other(other) = of.definition else { return Vec::new() };
+    let report = p.others[other].in_report.as_ref().map_or(other, |r| r.report);
+    let has = |f: &File| {
+        let clause = f.description.as_ref().and_then(|d| first_below(d, "reportClause"));
+        clause.is_some_and(|c| c.children_named("reportName").iter().any(|n| name_of(n) == p.others[report].name))
+    };
+    p.files.iter().enumerate().filter(|(_, f)| has(f)).map(|(i, _)| (of.program, i)).collect()
 }
 
 /// The names of files in a statement, not in the statements in it.
@@ -408,7 +392,7 @@ pub fn files_by_step(programs: &[Program], id: ProgramId) -> BTreeMap<StepId, St
         {
             out.entry(step).or_default().is_unknown = true;
         }
-        for (file, way) in files_of(programs, id, &inner, &target) {
+        for (file, way) in files_of(programs, &inner, &target) {
             let of_step = out.entry(step).or_default();
             let Ok(file) = file else {
                 of_step.is_unknown = true;
@@ -512,7 +496,7 @@ impl Finder<'_> {
     /// Only what it does itself, not the statements in it.
     fn statement(&mut self, statement: &Rc<Tree>) {
         let Some(s) = statement.children().into_iter().find(|c| c.is_node()) else { return };
-        for (file, way) in files_of(self.programs, self.id, &s, &|name| self.texts.target(name)) {
+        for (file, way) in files_of(self.programs, &s, &|name| self.texts.target(name)) {
             match file {
                 Ok((program, f)) => self.declared_file(&self.programs[program].files[f], way),
                 Err(name) if name.is_node_named("fileName") => self.add(StoreKind::File, name_of(&name), way),

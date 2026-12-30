@@ -69,7 +69,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [the number of occurrences in JSON and XML](using/json-tables.md): why a Micro Focus program now stops at `JSON GENERATE`, `JSON PARSE` or `XML GENERATE`, and what to write.
 - [A `MOVE` of characters to a number with GnuCOBOL](using/characters-to-numbers.md): why the result differs from older versions, and when the program stops.
 - [file statuses](using/file-statuses.md): which file statuses of Micro Focus differ from older versions, and what to do when an `OPEN` or a `REWRITE` stops a program.
-- [`GENERATE` with the name of a report](using/report-totals.md): why a report has other totals than with an older version, or a program with several DETAILs is refused, and what to write.
+- [`GENERATE` with the name of a report](using/report-totals.md): why a report has other totals than with an older version, or a program with several DETAILs is refused, what to write, and how to name a group which two reports have.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.

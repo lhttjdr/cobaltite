@@ -377,6 +377,44 @@ fn edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k() {
     assert_eq!((uses("data:MA/A"), uses("data:MA/V")), (vec!["update".into()], vec!["update".into()]));
 }
 
+/// REPORT-040 (HRLHLHRWRI17, HRLHLHRWRI10; X3.23-1985, XIII-66): two reports have a DETAIL D1, and each statement has the file, the items,
+/// the counters and the USE procedure of the report which it names. A name which can be both has none of them, and that is told.
+/// R1 has another DETAIL D3 with a procedure, which `GENERATE D1 OF R1` does not perform: R1 is no second name there.
+#[test]
+fn files_and_items_of_qualified_details_hrlhlhrwri17() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-qualified-details-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    let report = |n: u32, source: &str, addend: &str| {
+        format!("RD R{n} CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n05 COLUMN 1 PIC 9 SOURCE {source}.\n01 FT TYPE CONTROL FOOTING FINAL LINE PLUS 1.\n05 COLUMN 1 PIC 99 SUM {addend} UPON D1 OF R{n}.\n")
+    };
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\nSELECT G ASSIGN TO \"G\".\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R1.\nFD G REPORT IS R2.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n01 C PIC 9.\n01 E PIC 9.\n\
+         REPORT SECTION.\n{}{}PROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION.\nUSE BEFORE REPORTING D1 OF R2.\nDP.\nCONTINUE.\nES SECTION.\nUSE BEFORE REPORTING D3.\nEP.\nCONTINUE.\nEND DECLARATIVES.\nMS SECTION.\n\
+         M1.\nINITIATE R1 R2.\nGENERATE D1 OF R1.\nGENERATE D1 IN R2.\nGENERATE D1.\nTERMINATE R2.\nDISPLAY PAGE-COUNTER OF R1 PAGE-COUNTER OF R2.\nSTOP RUN.\n",
+        report(1, "A", "C") + "01 D3 TYPE DETAIL LINE PLUS 1.\n05 COLUMN 1 PIC 9 SOURCE E.\n",
+        report(2, "B", "E"),
+    );
+    std::fs::write(root.join("src/ma.cbl"), source).unwrap();
+    let found = found(&graph_of(&root, "qualified-details"));
+    let _ = std::fs::remove_dir_all(&root);
+    let expected = [
+        "rw M1.2=W:F",
+        "rw M1.3=W:G",
+        "rw M1.4=",
+        "rw M1.5=W:G",
+        "uses M1.2=ir:A ir:C ir:R1.PAGE-COUNTER iw:R1.PAGE-COUNTER",
+        "uses M1.3=ir:B ir:E ir:R2.PAGE-COUNTER iw:R2.PAGE-COUNTER",
+        "unknown M1.3:use-reporting M1.4:file",
+        "reach M1.6:R1.PAGE-COUNTER<M1.1,M1.2",
+        "reach M1.6:R2.PAGE-COUNTER<M1.1,M1.3,M1.5",
+    ];
+    let wrong: Vec<String> = expected.iter().filter_map(|e| Some(format!("{e}: {}", difference(&found["MA"], e)?))).collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// LKP-183 (18.2.2 of opfwin, Server Express 2.0): the item and AS on two lines, with a line number and a comment line between them.
 #[test]
 fn invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2() {
