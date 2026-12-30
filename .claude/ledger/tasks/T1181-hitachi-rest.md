@@ -45,3 +45,4 @@ Moved from T0614 (kept as record; mapped to T1251 and the slices of studies/T118
 ## Where it stands
 
 Committed: none (ledger only; t1181 worktree clean). Study: studies/T1181.md revised for second check, assumption 2 proved by trial, resubmitted. Next: study review; then T1251, then slice tasks (slice 1 arithmetic alone first). Open: none for the PM on this study; rows HIT 205-359. Blocked: nothing.
+- 2026-12-31 07:49 feasibility-checker: third check RETURN (one point): residues 1-4 fixed (HIT-162/165/166, HIT-090, CBLDAY H 223, section 8 PM decisions, Brief); assumption 2 trial log ~/.cobaltite/scratch-moved/T1181/trial.log (389 B) is a numbered filtered excerpt missing a1 A5/B7, pw AN and the shape_hitachi_trial name; save full second-run output or rerun.
