@@ -801,3 +801,4 @@ batch	task	first review	cause of each return
 303	T1217	return	study: record format not looked at
 303	T1221	return	design round 1: how the run ended not a dimension; cut in 3
 302	T1192	return	design round 2: states decide when to show; turned round: doubt hides
+302	T0048	return	code round 1: RETURNING with OCCURS DEPENDING ON compiled; guide on Java; MQ and remedies without test

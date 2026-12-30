@@ -699,18 +699,6 @@ Oracle	in OPENROWSET	over two lines	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENROWSET	over two lines	run, Java	85 forms tried, 0 shown	PWD-028
 Oracle	in OPENROWSET	with quotes and marks in it	run, Java	2 forms tried, 0 shown	PWD-028
 SQL Server, Db2	in OPENROWSET	with quotes and marks in it	run, Java	85 forms tried, 0 shown	PWD-028
-all	SELECT: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	WITH ... SELECT: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	UPDATE: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	MERGE: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	DECLARE CURSOR FOR: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	OPEN C FOR: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	in a block: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	in EXEC: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	in OPENQUERY: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	CREATE VIEW AS: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	behind a subquery: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
-all	before another statement: a column PASSWORD or SECRET = value	'...'	run, Java	stays readable	PWD-020 PWD-033
 SQL Server, Db2	OPENROWSET	PWD="a;b"	run, Java	hidden	PWD-030
 SQL Server, Db2	OPENDATASOURCE	PWD="a;b"	run, Java	hidden	PWD-030
 SQL Server, Db2	@provstr	PWD="a;b"	run, Java	hidden	PWD-030
@@ -751,7 +739,6 @@ all	host variable in the place of a password	value	record of the statements	hidd
 all	host variable joined	value	record of the statements	hidden	PWD-018
 all	host variable holds a statement: EXECUTE IMMEDIATE, PREPARE, EXEC (:P), behind a query, behind INSERT	value	record of the statements	hidden	PWD-036
 all	host variable ? with USING	value	record of the statements	hidden	PWD-019 PWD-036
-all	host variable a value of a query, INSERT or DECLARE CURSOR	value	record of the statements	readable	PWD-036: stays
 all	whole statement	every form	ir	hidden	PWD-023
 all	a part the grammar skipped	every form	ir	hidden	PWD-037
 all	whole statement	every form	unknown	hidden	PWD-023
@@ -780,3 +767,146 @@ all	whole statement	every form	coverage HTML, parse, query	hidden	none: the sour
 all	a part the grammar skipped	every form	coverage HTML, parse, query	hidden	none: the source
 all	whole statement	every form	comments of the program in Java	hidden	PWD-027
 all	a part the grammar skipped	every form	comments of the program in Java	hidden	PWD-027
+all	SELECT: a column PASSWORD or SECRET = value	'...'	run, Java	shown	PWD-020
+all	INSERT, UPDATE, DELETE: a column PASSWORD or SECRET = value	'...'	run, Java	shown	PWD-020
+all	DECLARE CURSOR FOR, OPEN C FOR: a column PASSWORD or SECRET = value	'...'	run, Java	shown	PWD-033
+all	block, trigger, view, MERGE, WITH, CHECK, CREATE INDEX, EXEC, OPENQUERY, beside another statement: a column PASSWORD or SECRET = value	'...'	run, Java	hidden without need	PWD-038
+SQL Server, Db2	before a function: 	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT A,	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT @H =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 6)	PWD-039
+SQL Server, Db2	before a function: SELECT @H +=	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: UPDATE T SET A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: UPDATE T SET @H =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 6)	PWD-039
+SQL Server, Db2	before a function: UPDATE T SET @H = A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: DELETE FROM T WHERE A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT A FROM T WHERE @N =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 6)	PWD-039
+SQL Server, Db2	before a function: SELECT A FROM T WHERE 1 =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: INSERT INTO T SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: INSERT INTO T VALUES (1,	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SET @H =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SET :H =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: DECLARE @H VARBINARY(9) =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: IF 1 =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: WHILE 1 =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: CASE WHEN 1 =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: PRINT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: RETURN	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: EXEC P @A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: VALUES	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: MERGE INTO T USING S ON A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: CREATE TRIGGER R AFTER INSERT ON T BEGIN SET A =	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: CREATE TRIGGER R ON T FOR INSERT, UPDATE AS SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT CREATE, BACKUP,	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: DECLARE C CURSOR FOR SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: OPEN C FOR SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: BEGIN A :=	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: SELECT A FROM T UNION SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: CREATE VIEW V AS SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a function: EXEC SQL AT D1 SELECT	function, call or clause	run, Java	8 texts tried, 0 shown (b3038e6fc: 0)	PWD-039
+SQL Server, Db2	before a statement: 	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: 	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: 	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: 	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: SELECT 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: SELECT 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: SELECT 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: SELECT 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: SELECT 1;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: SELECT 1;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: SELECT 1;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: SELECT 1;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: UPDATE T SET A = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: UPDATE T SET A = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: UPDATE T SET A = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: UPDATE T SET A = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: SELECT @H = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: SELECT @H = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: SELECT @H = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: SELECT @H = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: IF 1 = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: IF 1 = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: IF 1 = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: IF 1 = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: ELSE	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: ELSE	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: ELSE	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: ELSE	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: BEGIN	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: BEGIN	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: BEGIN	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: BEGIN	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: BEGIN TRY	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: BEGIN TRY	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: BEGIN TRY	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: BEGIN TRY	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: WHILE 1 = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: WHILE 1 = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: WHILE 1 = 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: WHILE 1 = 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: INSERT INTO T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: INSERT INTO T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: INSERT INTO T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: INSERT INTO T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: INSERT T (A)	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: INSERT T (A)	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: INSERT T (A)	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: INSERT T (A)	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: CREATE PROCEDURE P AS	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: CREATE PROCEDURE P AS	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: CREATE PROCEDURE P AS	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: CREATE PROCEDURE P AS	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: CREATE TRIGGER R ON T AFTER INSERT, UPDATE, DELETE AS	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: CREATE TRIGGER R ON T AFTER INSERT, UPDATE, DELETE AS	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: CREATE TRIGGER R ON T AFTER INSERT, UPDATE, DELETE AS	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: CREATE TRIGGER R ON T AFTER INSERT, UPDATE, DELETE AS	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: CREATE TRIGGER R ON T FOR UPDATE AS BEGIN	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: CREATE TRIGGER R ON T FOR UPDATE AS BEGIN	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: CREATE TRIGGER R ON T FOR UPDATE AS BEGIN	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: CREATE TRIGGER R ON T FOR UPDATE AS BEGIN	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: GOTO X;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: GOTO X;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: GOTO X;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: GOTO X;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: X:	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: X:	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: X:	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	in EXEC, before: X:	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: DECLARE @D INT	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: DECLARE @D INT	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: DECLARE @D INT	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: DECLARE @D INT	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: SET NOCOUNT ON	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: SET NOCOUNT ON	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: SET NOCOUNT ON	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: SET NOCOUNT ON	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: USE M	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: USE M	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: USE M	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: USE M	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: GO	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: GO	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: GO	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: GO	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: SELECT CALL FROM T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: SELECT CALL FROM T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: SELECT CALL FROM T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: SELECT CALL FROM T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: DELETE T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: DELETE T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: DELETE T	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: DELETE T	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: DECLARE C CURSOR FOR SELECT 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 5)	PWD-039
+SQL Server, Db2	before a statement: DECLARE C CURSOR FOR SELECT 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: DECLARE C CURSOR FOR SELECT 1	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: DECLARE C CURSOR FOR SELECT 1	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	before a statement: MERGE T USING S ON 1 = 1 WHEN MATCHED THEN DELETE;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	before a statement: MERGE T USING S ON 1 = 1 WHEN MATCHED THEN DELETE;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+SQL Server, Db2	in EXEC, before: MERGE T USING S ON 1 = 1 WHEN MATCHED THEN DELETE;	function, call or clause	run, Java	20 texts tried, 0 shown (b3038e6fc: 4)	PWD-039
+SQL Server, Db2	in EXEC, before: MERGE T USING S ON 1 = 1 WHEN MATCHED THEN DELETE;	parameters of a dynamic text	run, Java	18 texts tried, 0 shown (b3038e6fc: 15)	PWD-040
+all	other meaning of a word: UPDATE, INSERT, DELETE: event of a trigger	'...'	run, Java	-	PWD-039: hidden
+all	other meaning of a word: UPDATE, SELECT, INSERT: name of a database, credential or login	'...'	run, Java	-	PWD-039: hidden
+all	other meaning of a word: CREATE, BACKUP, CALL: column of a query	'...'	run, Java	-	PWD-038: the query is hidden
+all	other meaning of a word: PASSWORD, SECRET: column	'...'	run, Java	-	PWD-020 PWD-033 PWD-038
+all	other meaning of a word: SWIFT: table; sp_password: value, object of GRANT	'...'	run, Java	-	PWD-020
+all	other meaning of a word: IDENTIFIED BY: words of a person in a literal	'...'	run, Java	-	PWD-038: hidden

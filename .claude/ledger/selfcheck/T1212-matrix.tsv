@@ -1,0 +1,289 @@
+precompiler	statement	operand	run	java	compile	check --json --for run,compile,java	check	uses, the base of the graph	page	remark
+openesql	INSERT INTO A VALUES (·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	UPDATE A SET K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DELETE FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO · FROM A	:T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	CALL P(·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	FOR · INSERT INTO A VALUES (:T)	:T(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	INSERT INTO A VALUES (·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	UPDATE A SET K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DELETE FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO · FROM A	:T(J)	refused	refused	refused	refused	nothing told	 05 T set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(J)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	CALL P(·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	FOR · INSERT INTO A VALUES (:T)	:T(J)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	INSERT INTO A VALUES (·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	UPDATE A SET K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DELETE FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO · FROM A	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 TI set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16 used: 17; 05 TI used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 01 N set or used: 19; 05 TI set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 19; 05 TI used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N:TI(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	CALL P(·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16; 05 TI set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	FOR · INSERT INTO A VALUES (:T)	:N:TI(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	INSERT INTO A VALUES (·)	:V(1:2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	UPDATE A SET K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DELETE FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO · FROM A	:V(1:2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17; 01 N set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16 set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:V(1:2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	CALL P(·)	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	FOR · INSERT INTO A VALUES (:T)	:V(1:2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	INSERT INTO A VALUES (·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	UPDATE A SET K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DELETE FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO · FROM A	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:G.T(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	CALL P(·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	FOR · INSERT INTO A VALUES (:T)	:G.T(2)	refused	refused	refused	refused	nothing told		iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	
+openesql	INSERT INTO A VALUES (·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	UPDATE A SET K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	DELETE FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	SELECT K INTO · FROM A	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	SELECT K INTO :N FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16 used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N	at run: other: not supported: EXECUTE with 1 host variables in USING for a 	carried-out	carried-out	carried-out	nothing told	 01 V used: 16; 01 N set or used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: the prepared text is of spaces, without a marker; the item itself is taken
+openesql	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 19;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	CALL P(·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	FOR · INSERT INTO A VALUES (:T)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16; 05 T used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: an item without a subscript
+openesql	EXECUTE S1 USING DESCRIPTOR ·	:N	other: not supported: N	other: not supported: N	other: not supported: N	other: not supported: N	nothing told	 01 N set or used: 16;	iwu1742952492283 (VC 12.0 en); COBES0124, njz1743377762425 (VC 10.0 en)	control: N is no SQLDA
+oracle	INSERT INTO A VALUES (·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	UPDATE A SET K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DELETE FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO · FROM A	:T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	CALL P(·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	FOR · INSERT INTO A VALUES (:T)	:T(2)	not-understood	not-understood	not-understood	not-understood	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	INSERT INTO A VALUES (·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	UPDATE A SET K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DELETE FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO · FROM A	:T(J)	refused	refused	refused	refused	nothing told	 05 T set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(J)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	CALL P(·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	FOR · INSERT INTO A VALUES (:T)	:T(J)	not-understood	not-understood	not-understood	not-understood	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	INSERT INTO A VALUES (·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	UPDATE A SET K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DELETE FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO · FROM A	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 TI set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16 used: 17; 05 TI used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 01 N set or used: 19; 05 TI set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 19; 05 TI used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N:TI(2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	CALL P(·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16; 05 TI set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	FOR · INSERT INTO A VALUES (:T)	:N:TI(2)	not-understood	not-understood	not-understood	not-understood	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	INSERT INTO A VALUES (·)	:V(1:2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	UPDATE A SET K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DELETE FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO · FROM A	:V(1:2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17; 01 N set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16 set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:V(1:2)	not-understood	not-understood	not-understood	not-understood	nothing told	 01 V used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:V(1:2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	CALL P(·)	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	FOR · INSERT INTO A VALUES (:T)	:V(1:2)	not-understood	not-understood	not-understood	not-understood	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	INSERT INTO A VALUES (·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	UPDATE A SET K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DELETE FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO · FROM A	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:G.T(2)	refused	refused	refused	refused	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	CALL P(·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	FOR · INSERT INTO A VALUES (:T)	:G.T(2)	not-understood	not-understood	not-understood	not-understood	nothing told		Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6); the grammar does not read it
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	unchanged (P6)
+oracle	INSERT INTO A VALUES (·)	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	UPDATE A SET K = ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	DELETE FROM A WHERE K = ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	SELECT K INTO · FROM A	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N set: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	SELECT K INTO :N FROM A WHERE K = ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N set: 16 used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 V used: 16; 01 N set or used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 17;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N set: 19;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	CALL P(·)	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	FOR · INSERT INTO A VALUES (:T)	:N	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	other: not supported: SQL statements without the SQLCA in their sco	nothing told	 01 N used: 16; 05 T used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: this program has its SQLCA only with --preprocess; the item itself is taken (PHV rows)
+oracle	EXECUTE S1 USING DESCRIPTOR ·	:N	other: not supported: :N as the name of a descriptor	other: not supported: :N as the name of a descriptor	other: not supported: :N as the name of a descriptor	other: not supported: :N as the name of a descriptor"}]	nothing told	 01 N set or used: 16;	Pro*COBOL Programmer's Guide 10.2, 7-3	control: N is no SQLDA
+db2	INSERT INTO A VALUES (·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	UPDATE A SET K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DELETE FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO · FROM A	:T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO :N FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	CALL P(·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	FOR · INSERT INTO A VALUES (:T)	:T(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	EXECUTE S1 USING DESCRIPTOR ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	INSERT INTO A VALUES (·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	UPDATE A SET K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DELETE FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO · FROM A	:T(J)	refused	refused	refused	refused	nothing told	 05 T set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO :N FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(J)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	CALL P(·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	FOR · INSERT INTO A VALUES (:T)	:T(J)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	EXECUTE S1 USING DESCRIPTOR ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	INSERT INTO A VALUES (·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	UPDATE A SET K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DELETE FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO · FROM A	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 TI set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO :N FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16 used: 17; 05 TI used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 01 N used: 19; 05 TI used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 19; 05 TI used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N:TI(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	CALL P(·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16; 05 TI set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	FOR · INSERT INTO A VALUES (:T)	:N:TI(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	EXECUTE S1 USING DESCRIPTOR ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	INSERT INTO A VALUES (·)	:V(1:2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	UPDATE A SET K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DELETE FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO · FROM A	:V(1:2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO :N FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17; 01 N set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:V(1:2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	CALL P(·)	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	FOR · INSERT INTO A VALUES (:T)	:V(1:2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	EXECUTE S1 USING DESCRIPTOR ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	INSERT INTO A VALUES (·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	UPDATE A SET K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DELETE FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO · FROM A	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	SELECT K INTO :N FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:G.T(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	CALL P(·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	FOR · INSERT INTO A VALUES (:T)	:G.T(2)	refused	refused	refused	refused	nothing told		SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	EXECUTE S1 USING DESCRIPTOR ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	
+db2	INSERT INTO A VALUES (·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	UPDATE A SET K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	DELETE FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	SELECT K INTO · FROM A	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	SELECT K INTO :N FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16 used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 V used: 16; 01 N used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 19;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	CALL P(·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	FOR · INSERT INTO A VALUES (:T)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16; 05 T used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: an item without a subscript
+db2	EXECUTE S1 USING DESCRIPTOR ·	:N	other: not supported: N	other: not supported: N	other: not supported: N	other: not supported: N	nothing told	 01 N set or used: 16;	SC27-8845-02, p. 290; B1WD-3304-05ENZ0, 8.3.5	control: N is no SQLDA
+hirdb	INSERT INTO A VALUES (·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	UPDATE A SET K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	DELETE FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO · FROM A	:T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	CALL P(·)	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	FOR · INSERT INTO A VALUES (:T)	:T(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	INSERT INTO A VALUES (·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	UPDATE A SET K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	DELETE FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO · FROM A	:T(J)	refused	refused	refused	refused	nothing told	 05 T set: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:T(J)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:T(J)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:T(J)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	CALL P(·)	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	FOR · INSERT INTO A VALUES (:T)	:T(J)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:T(J)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	INSERT INTO A VALUES (·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	UPDATE A SET K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 16; 05 TI used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	DELETE FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO · FROM A	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 TI set: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set: 16 used: 17; 05 TI used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 01 N used: 19; 05 TI used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 19; 05 TI used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N used: 17; 05 TI used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N:TI(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	CALL P(·)	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16; 05 TI set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	FOR · INSERT INTO A VALUES (:T)	:N:TI(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:N:TI(2)	refused	refused	refused	refused	nothing told	 01 N set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	INSERT INTO A VALUES (·)	:V(1:2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	UPDATE A SET K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	DELETE FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO · FROM A	:V(1:2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17; 01 N set: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 16 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:V(1:2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	CALL P(·)	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	FOR · INSERT INTO A VALUES (:T)	:V(1:2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:V(1:2)	refused	refused	refused	refused	nothing told	 01 V set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	INSERT INTO A VALUES (·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	UPDATE A SET K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	DELETE FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO · FROM A	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 N set: 16; 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 01 V used: 16; 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 19;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T used: 17;	none at hand (docs/evidence/sql.md)	
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:G.T(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	CALL P(·)	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	FOR · INSERT INTO A VALUES (:T)	:G.T(2)	refused	refused	refused	refused	nothing told		none at hand (docs/evidence/sql.md)	
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:G.T(2)	refused	refused	refused	refused	nothing told	 05 T set or used: 16;	none at hand (docs/evidence/sql.md)	
+hirdb	INSERT INTO A VALUES (·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	UPDATE A SET K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	DELETE FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	SELECT K INTO · FROM A	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	SELECT K INTO :N FROM A WHERE K = ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 16 used: 17;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	PREPARE S1 FROM :V END-EXEC EXEC SQL EXECUTE S1 USING ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 V used: 16; 01 N used: 19;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	DECLARE C1 CURSOR FOR S1 END-EXEC EXEC SQL OPEN C1 USING ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 19;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A WHERE K = · END-EXEC EXEC SQL OPEN C1	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 17;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	DECLARE C1 CURSOR FOR SELECT K FROM A END-EXEC EXEC SQL FETCH C1 INTO ·	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set: 19;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	CALL P(·)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N set or used: 16;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	FOR · INSERT INTO A VALUES (:T)	:N	carried-out	carried-out	carried-out	carried-out	nothing told	 01 N used: 16; 05 T used: 16;	none at hand (docs/evidence/sql.md)	control: an item without a subscript
+hirdb	EXECUTE S1 USING DESCRIPTOR ·	:N	other: not supported: N	other: not supported: N	other: not supported: N	other: not supported: N	nothing told	 01 N set or used: 16;	none at hand (docs/evidence/sql.md)	control: N is no SQLDA

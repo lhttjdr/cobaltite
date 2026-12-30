@@ -22,3 +22,8 @@ P17 Which tests of today pinned the LF: list them with the reason each expected 
 P18 `three_ways` results: a line `Changed-results:` for each program.
 P19 Records of 4 and 8 bytes in a fixed file: a plain WRITE beside ADVANCING writes as many bytes as in the file without ADVANCING (2-54, "same length as the maximum length record"), in run, compiled and Java; GC as measured.
 P20 RECORDING MODE V, RECMODE"V", RECORD VARYING with mixed WRITEs, and with the ADVANCING never reached: by D6, not by the fixed-format page.
+P21 Which files are fixed: records of 4 and 8 alone, RECORDING MODE F and RECORD CONTAINS 4 TO 8 are; RECORDING MODE V, RECMODE"V" and RECORD VARYING are not. Is the condition the format before ADVANCING made the file `Print`, and the same in run, compiled and Java?
+P22 The bytes behind a short plain record are those of the record area, not spaces of our own.
+P23 The length of a short record with the phrase is as the PM decided in D7, also where every WRITE has the phrase.
+P24 Variable format keeps today's bytes in every order, also where the phrase is never reached, and reading it back gives 39 as today: it is told in the guide or the evidence that no page tells it.
+P25 The LF at CLOSE after a last plain record is as today, with a row which says that no page tells it.

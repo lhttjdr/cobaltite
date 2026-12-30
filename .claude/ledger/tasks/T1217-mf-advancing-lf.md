@@ -10,7 +10,7 @@ depends: []
 claims: []
 progress: 15          # study handed in
 batch: 303
-updated: 2026-12-30 14:48
+updated: 2026-12-30 15:17
 ---
 
 ## Brief
@@ -20,8 +20,10 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 ## Time
 
 - 2026-12-30 14:20 → 14:48 task-investigator (both tasks in one session)
+- 2026-12-30 15:03 → 15:17 task-investigator (record format)
 
 ## Log
 
 - 2026-12-30 14:48: study in studies/T1217.md, 275 lines of table, 18 points; the page decides: a WRITE without the phrase advances only to a list device; one value in MF-run.toml, tried with a rule file; UFI052 must go in the same batch (Java). Hand-over: decisions D1 to D5 of the study.
 - 2026-12-30 15:02: feasibility-checker: study returned; record format is missing in the table (records of several lengths, mode V, VARYING), D6 for the PM; section 9 of the study.
+- 2026-12-30 15:17: study extended by the record format: section 3a, D6, D7 (new, for the PM), 126 new lines of table (398 in all; run = compiled = Java in each), points P21 to P25. Submitted again.
