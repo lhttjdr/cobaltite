@@ -360,6 +360,9 @@ fn assumed_rules_are_told_where_a_program_uses_them() {
         (data, "01 A PIC S9(9) COMP VALUE 7.", "DISPLAY A", &mf, "+000000007\n", "run.display-numbers"),
         (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-2.3-U2"], "005-\n", "run.display-numbers"),
         (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-11.0"], "005-\n", ""),
+        (data, "01 A PIC S9(3) COMP-3 VALUE -5.", "DISPLAY A", &mf, "-005\n", "run.display-numbers"),
+        (data, "01 A PIC X COMP-X VALUE 13.", "DISPLAY A", &mf, "013\n", ""),
+        (data, "01 A PIC X(2) COMP-X VALUE 13.", "DISPLAY A", &mf, "00013\n", "run.display-comp-5"),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &mf, "", "run.program-names"),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &ours, "", ""),
         (data, "01 A PIC X.", "CANCEL 'NONE'", &["--dialect", "MF", "--directives", "NOCASE"], "", ""),
@@ -376,6 +379,11 @@ fn assumed_rules_are_told_where_a_program_uses_them() {
             assert!(o.status.success() && errors == note, "{command} {what}: {out}{errors}");
             assert!(command == "compile" || out == output, "{command} {what}: {out:?}");
         }
+        // Java tells it when it translates, beside notes of its own, as that CANCEL is left out.
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("java").args(options).args(["p.cbl", "-o", "java"]).current_dir(&folder).output().unwrap();
+        let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+        let of_rules: String = errors.lines().filter(|l| l.contains("only assumed")).map(|l| format!("{l}\n")).collect();
+        assert!(o.status.success() && of_rules == note, "java {what}: {errors}");
         let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--json"]).args(options).arg("p.cbl").current_dir(&folder).output().unwrap();
         let json = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
         assert_eq!(json.contains("run.rules.assumed"), !told.is_empty(), "{what}: {json}");
@@ -426,13 +434,13 @@ fn moved_floats_are_told_where_a_program_has_them() {
             assert!(is_right && error == told, "{command} {data}{procedure}: {out}{error}");
         }
     }
-    // The guide quotes the line, in each language. With RM/COBOL the order of the bytes is assumed, for every program (Java does not
-    // translate it with the signs of the dialect); with GnuCOBOL nothing.
+    // The guide quotes the line, in each language. With RM/COBOL the order of the bytes is assumed, which this program does not use; with
+    // GnuCOBOL nothing is.
     for page in [include_str!("../../../docs/using/rule-files.md"), include_str!("../../../docs/zh/using/rule-files.md"), include_str!("../../../docs/ja/using/rule-files.md")] {
         assert!(page.replace('\r', "").contains(&format!("```text\n{told}```")), "{page}");
     }
     let (out, error, is_right) = cobaltite("run", &["--dialect", "RM"], &[], "", "DISPLAY N");
-    assert!(is_right && error == told.replace("run.moved-floats", "run.byte-order"), "{out}{error}");
+    assert!(is_right && error.is_empty(), "{out}{error}");
     for (command, more) in [("run", vec![]), ("java", vec!["-o", "java"])] {
         let (out, error, is_right) = cobaltite(command, &["--dialect", "GC"], &more, float, "MOVE 2.3 TO D MOVE D TO N");
         assert!(is_right && !error.contains("assumed"), "{command}: {out}{error}");

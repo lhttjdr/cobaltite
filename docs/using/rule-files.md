@@ -108,6 +108,6 @@ What the program does may depend on rules which are only assumed: run.moved-floa
 
 - It is no error: the program runs or is made, the exit status is the same, and the line is neither in the compiled program nor in the Java code.
 - `run` tells it before the first statement, `compile` and `java` when they translate. `test` tells it once, and with `--json` it is an entry of the kind `assumed`.
-- With the dialects of IBM it comes for a program which gives a `COMP-1` or `COMP-2` item a number by `MOVE` or `VALUE`, with those of Micro Focus and RM/COBOL for nearly every program. The rules of GnuCOBOL are measured, so it does not come there.
+- With the dialects of IBM it comes for a program which gives a `COMP-1` or `COMP-2` item a number by `MOVE` or `VALUE`, with those of Micro Focus for a program which uses [one of four rules](../execution/semantic-rules.md#assumed-rules-of-micro-focus) where no page tells, such as `CALL`, pointers, `COMP-5` or `DISPLAY` of `COMP`, and with RM/COBOL where the order of the bytes counts. The rules of GnuCOBOL are measured, so it does not come there.
 - An earlier Cobaltite did not tell it with `java`. A script which takes any text on the error output for a failure has to look at the exit status instead.
 - If you know the value from your handbook or your compiler, put it into a rule file with its evidence, as above. The rule is then not named any more.

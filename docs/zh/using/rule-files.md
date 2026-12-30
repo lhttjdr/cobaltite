@@ -108,6 +108,6 @@ What the program does may depend on rules which are only assumed: run.moved-floa
 
 - 这不是错误：程序照常运行或生成，退出状态不变，编译后的程序和 Java 代码中也没有这一行。
 - `run` 在第一条语句之前给出，`compile` 和 `java` 在翻译时给出。`test` 只给出一次；使用 `--json` 时，它是类别为 `assumed` 的一项。
-- 使用 IBM 的方言时，程序用 `MOVE` 或 `VALUE` 把数值放入 `COMP-1` 或 `COMP-2` 项才会出现；使用 Micro Focus 和 RM/COBOL 的方言时，几乎每个程序都会出现。GnuCOBOL 的规则是实测的，所以不会出现。
+- 使用 IBM 的方言时，程序用 `MOVE` 或 `VALUE` 把数值放入 `COMP-1` 或 `COMP-2` 项才会出现；使用 Micro Focus 的方言时，程序在手册没有说明的地方用到[四条规则](../execution/semantic-rules.md#micro-focus-的假定规则)之一才会出现，例如 `CALL`、指针、`COMP-5` 或 `COMP` 的 `DISPLAY`；使用 RM/COBOL 时，字节顺序起作用的程序才会出现。GnuCOBOL 的规则是实测的，所以不会出现。
 - 早先的 Cobaltite 在 `java` 时不给出它。把错误输出上的任何文字都当作失败的脚本，应改为检查退出状态。
 - 如果您从手册或编译器得知该值，请连同依据写进规则文件，如上所述。之后就不再列出该规则。

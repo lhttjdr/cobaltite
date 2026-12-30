@@ -129,14 +129,14 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 ### Micro Focus の仮定の規則
 
-Micro Focus での実行は、マニュアルが述べていない部分をプログラムが使う場合にだけ、その規則を「仮定にすぎない」ものとして挙げます。11.0 以降（`--dialect MF` は 12.0）のプログラムで、文字、`USAGE DISPLAY` の数値、ファイル状態を表示するだけのものには、このメッセージは出ません。
+Micro Focus では、マニュアルが述べていない部分をプログラムが使う場合にだけ、`run`、`compile`、`java` がその規則を「仮定にすぎない」ものとして挙げます。11.0 以降（`--dialect MF` は 12.0）のプログラムで、文字、`USAGE DISPLAY` の数値、ファイル状態を表示するだけのものには、このメッセージは出ません。
 
 | 規則 | 挙げる場合 | マニュアルにあるので挙げない場合 |
 | --- | --- | --- |
 | `run.byte-order` | `COMP-5`、`BINARY-LONG` など、ポインタ、`USAGE INDEX` があるプログラム。`COMP-5` としての `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）を使うもの。`ADDRESS OF` を `CALL` の引数にするもの。`BY VALUE` の引数やパラメーターがあるもの。`CALL`、手続き部の見出し、`GOBACK`、`EXIT PROGRAM`、`STOP RUN` の `GIVING` または `RETURNING` があるもの。クラスとオブジェクト（ハッシュ値と、クラス ライブラリのメソッドに渡す数）があるもの。長さや 2 進数のフィールドを自分で持つ SQL（`VARCHAR` 型の `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`）があるもの。機械を x86 または x86-64 とみなす | これらの機械での値。Windows でも Linux でも同じ：Object COBOL 4.1 の `prenvi`、wsr1742952511382。ほかの機械では異なることがある（bhx1742953021833） |
 | `run.program-names` | `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
-| `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT` | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA |
-| `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
+| `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT`。2 バイト以上か小数のある `COMP-X` のものも | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
+| `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も（3.0 のメインフレームの方言を除く） | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
 
 プログラムを Windows で実行する場合は、次の規則ファイルでそれを示すと、初めの 2 つは挙げられなくなります：
 

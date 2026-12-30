@@ -90,15 +90,14 @@ fn the_note_on_assumed_rules_hrlhlhpdf80d_guid_d16c5a95() {
         // The next one writes its files again.
         fs::read_dir(&dir).unwrap().flatten().for_each(|e| fs::remove_file(e.path()).unwrap());
     }
-    // The page of DISPSIGN tells the sign, and other rules are assumed all the same.
+    // The page of DISPSIGN tells the sign, and the program uses nothing else which is assumed.
     for (value, out) in [("COMPAT", "00N\n"), ("SEP", "-005\n")] {
         let source = program(&format!("{EBCDIC} DISPSIGN\"{value}\""), PACKED, "DISPLAY A");
         let ran = cobaltite(&dir, "run", &["--dialect", "MF:VC-12.0"], &source);
         assert_eq!(text(&ran.stdout), out, "{}", shown(&ran));
-        let named = assumed(&ran).unwrap_or_else(|| panic!("{}", shown(&ran)));
-        assert!(!named.iter().any(|r| r == "run.display-numbers"), "{named:?}");
+        assert_eq!(assumed(&ran), None, "{}", shown(&ran));
         if let Some(made) = compile(&dir, &["--dialect", "MF:VC-12.0"], &source) {
-            assert_eq!(assumed(&made), Some(named), "{}", shown(&made));
+            assert_eq!(assumed(&made), None, "{}", shown(&made));
         }
     }
     fs::remove_dir_all(&dir).unwrap();
