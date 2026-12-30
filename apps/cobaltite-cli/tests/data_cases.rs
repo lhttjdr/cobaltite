@@ -647,20 +647,21 @@ fn bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504() {
 }
 
 /// DAT-800: HIGHLIGHT with NO LOWLIGHT in the item of CONTROL, and LOWLIGHT with NO HIGHLIGHT, on a terminal with `run` and compiled: each
-/// clause stays (HRLHLHPDF509), so green, the colour 2, is bright, and 10, bright green, is not.
+/// clause stays, also with CONTROL at a group (HRLHLHPDF501, HRLHLHPDF509), so green, the colour 2, is bright, and 10, bright green, is not.
 #[cfg(target_os = "linux")]
 #[test]
 fn no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-light-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();
-    let items = "01 D PIC X(12) VALUE \"NO LOWLIGHT\".\n01 E PIC X(12) VALUE \"NO HIGHLIGHT\".\nSCREEN SECTION.\n01 S.\n 05 LINE 2 COL 1 VALUE \"bright\" FOREGROUND-COLOR 2 HIGHLIGHT CONTROL D.\n 05 LINE 3 COL 1 VALUE \"dark\" FOREGROUND-COLOR 10 LOWLIGHT CONTROL E.";
+    let items = "01 D PIC X(12) VALUE \"NO LOWLIGHT\".\n01 E PIC X(12) VALUE \"NO HIGHLIGHT\".\nSCREEN SECTION.\n01 S.\n 05 LINE 2 COL 1 VALUE \"bright\" FOREGROUND-COLOR 2 HIGHLIGHT CONTROL D.\n 05 LINE 3 COL 1 VALUE \"dark\" FOREGROUND-COLOR 10 LOWLIGHT CONTROL E.\n 05 CONTROL D.\n  10 LINE 4 COL 1 VALUE \"group-bright\" FOREGROUND-COLOR 2 HIGHLIGHT.\n 05 CONTROL E.\n  10 LINE 5 COL 1 VALUE \"group-dark\" FOREGROUND-COLOR 10 LOWLIGHT.";
     fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
     // Also for a source of another dialect with the rules of Micro Focus.
     let sources = [&["--dialect", "MF"][..], &["--dialect", "ACU", "--rules", "MF"], &["--dialect", "RM", "--rules", "MF"], &["--dialect", "GC", "--rules", "MF"]];
     let all = sources.iter().flat_map(|s| on_terminal(&folder, &[s, &["--format", "FREE", "m.cbl"][..]].concat()));
     for (way, text) in all {
-        for look in ["\x1b[38;5;10m\x1b[48;5;0mbright", "\x1b[38;5;2m\x1b[48;5;0mdark"] {
-            assert!(text.contains(look), "{way}: {look:?} in {text:?}");
+        let (bright, dark) = ("\x1b[38;5;10m\x1b[48;5;0m", "\x1b[38;5;2m\x1b[48;5;0m");
+        for look in [format!("{bright}bright"), format!("{dark}dark"), format!("{bright}group-bright"), format!("{dark}group-dark")] {
+            assert!(text.contains(&look), "{way}: {look:?} in {text:?}");
         }
     }
     fs::remove_dir_all(&folder).unwrap();

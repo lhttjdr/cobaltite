@@ -13486,7 +13486,7 @@ old
 ---
 --- items
 D=10 E=13 N=2 Z=1
-=== DAT-801 an item UPPER with "NO LOWER" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+=== DAT-801 an item UPPER with "NO LOWER" in the item of CONTROL: the clause stays (HRLHLHPDF509, HRLHLHPDF801 (VC 5.0 ja))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY S
 IDENTIFICATION DIVISION.
@@ -13517,7 +13517,7 @@ AB
 ---
 --- items
 D=12 X=4
-=== DAT-804 an item LOWER with "NO UPPER" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+=== DAT-804 an item LOWER with "NO UPPER" in the item of CONTROL: the clause stays (HRLHLHPDF509, HRLHLHPDF801 (VC 5.0 ja))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY S
 IDENTIFICATION DIVISION.
@@ -13548,7 +13548,7 @@ ab
 ---
 --- items
 D=12 X=4
-=== DAT-802 an item ERASE EOS with "NO ERASE EOL" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+=== DAT-802 an item ERASE EOS with "NO ERASE EOL" in the item of CONTROL: the clause stays (HRLHLHPDF509, HRLHLHPDF50A (VC 5.0 ja))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY on the screen
 IDENTIFICATION DIVISION.
@@ -13576,7 +13576,7 @@ zz05
 ---
 --- items
 D=12 N=2
-=== DAT-803 an item ERASE EOL with "NO ERASE EOS" in the item of CONTROL: the clause stays (HRLHLHPDF509 (ED 2.1 en))
+=== DAT-803 an item ERASE EOL with "NO ERASE EOS" in the item of CONTROL: the clause stays (HRLHLHPDF509, HRLHLHPDF50A (VC 5.0 ja))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY on the screen
 IDENTIFICATION DIVISION.
