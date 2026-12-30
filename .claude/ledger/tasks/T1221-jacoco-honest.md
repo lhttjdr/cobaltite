@@ -11,10 +11,10 @@ claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
 commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e]
-actual_min: 98
-progress: 75
+actual_min: 109
+progress: 80
 batch: 303
-updated: 2026-12-30 17:07
+updated: 2026-12-30 17:28
 ---
 
 ## Brief
@@ -36,7 +36,7 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-30 16:53 → 17:07 T1189 author (code; 14 min)
 
-- 2026-12-30 17:17 → (open) T1189 author (code 2)
+- 2026-12-30 17:17 → 17:28 T1189 author (code 2; 11 min)
 
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
@@ -50,6 +50,7 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - Left: edges, paragraphs, sections (after the pass of the design), `--record` and the messages, `coverage_java.rs` on the new states, the guide, the sweep COV-132, a line in tests-for.tsv. For the pool: selfcheck/T1221-logs/tomorrow.sh.
 - 2026-12-30 17:07 all of the code, the tests and the guide written, not committed (copy: selfcheck/T1221-logs/code-written.patch). cargo check of cobaltite-cli and cobaltite-java without warnings, docs tests 11/11. No test of the code has run: selfcheck/T1221-logs/tomorrow.sh, one command for the pool.
 - After it: ai-loop.md measured again, commit, precheck, hand-over.
+- 2026-12-30 17:28 code round 2: the points of T1221-review-code-1.md are corrected in the worktree, not committed (code-written.patch; that of round 1: code-round1.patch). cargo check of both crates without warnings, docs tests 11/11; full memory and static block tried by hand with their controls (controls-record.log). No test of the code has run: tomorrow.sh, which also runs the drill for the numbers of ai-loop.md.
 
 ## Notes for others
 

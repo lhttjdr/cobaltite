@@ -1295,10 +1295,10 @@ index 3c15847b7..dcfc3653f 100644
      let _ = std::fs::remove_dir_all(&folder);
 diff --git a/apps/cobaltite-cli/tests/jacoco.rs b/apps/cobaltite-cli/tests/jacoco.rs
 new file mode 100644
-index 000000000..022fdb795
+index 000000000..34d078a1f
 --- /dev/null
 +++ b/apps/cobaltite-cli/tests/jacoco.rs
-@@ -0,0 +1,630 @@
+@@ -0,0 +1,632 @@
 +//! `cobaltite coverage jacoco --record`: what the report of JaCoCo tells of a run in Java together with the record of the Java runtime
 +//! (design/coverage.md). The programs of all tests are compared with `run --coverage` in tests/three_ways.rs
 +//! (`coverage_of_java_is_that_of_run`); here are the kinds of run, of classes and of messages. They need `jacocoagent.jar` and `jacococli.jar` in
@@ -1549,17 +1549,19 @@ index 000000000..022fdb795
 +    assert_ne!(told.get("statement:ENDS//MAIN-P#1"), Some(false), "{said}");
 +}
 +
-+/// COV-138: a class whose static block loads the runtime before its `main`: that for pointers of 4 bytes.
++/// COV-138: a class whose static block loads the runtime before its `main`: that for pointers of 4 bytes, and that of a program
++/// which the class library can call.
 +#[test]
 +fn a_class_with_a_static_block_starts_itself() {
 +    let pointers = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 R PIC X(3) VALUE 'abc'.\nLINKAGE SECTION.\n01 L PIC X(3).\nPROCEDURE DIVISION.\nMAIN-P.\n    SET P TO ADDRESS OF R.\n    SET ADDRESS OF L TO P.\n    PERFORM LEAVES.\nLEAVES.\n    DISPLAY L.\n    STOP RUN.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
-+    for dialect in ["IBM", "MF"] {
-+        let Some(kit) = Kit::of(dialect, "static", &[("ends.cbl", pointers)], &[]) else { return };
++    let library = "$set ooctrl(+p)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nCLASS-CONTROL.\n    ORDEREDCOLLECTION IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\n01 L USAGE OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 3.\nPROCEDURE DIVISION.\nMAIN-P.\n    INVOKE ORDEREDCOLLECTION \"ofReferences\" USING N RETURNING L.\n    PERFORM LEAVES.\nLEAVES.\n    DISPLAY 'x'.\n    STOP RUN.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
++    for (dialect, text, performs) in [("IBM", pointers, 3), ("MF", pointers, 3), ("MF", library, 2)] {
++        let Some(kit) = Kit::of(dialect, "static", &[("ends.cbl", text)], &[]) else { return };
 +        let java = std::fs::read_to_string(kit.folder.join("classes/Ends.java")).unwrap();
 +        assert!(java.contains("    static {\n        Cobol."), "{dialect}: the program has no static block any more: {java}");
 +        let (told, said, _) = kit.once("Ends");
 +        assert!(!said.contains("Run "), "{dialect}: {said}");
-+        assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{dialect}: {said}");
++        assert_eq!((told.get(&format!("statement:ENDS//MAIN-P#{performs}")), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{dialect}: {said}");
 +    }
 +}
 +
@@ -3162,7 +3164,7 @@ index 000000000..870985733
 +    let _ = fs::remove_dir_all(&folder);
 +}
 diff --git a/design/cases/coverage.tsv b/design/cases/coverage.tsv
-index dac097f94..8d4421796 100644
+index dac097f94..367d8e624 100644
 --- a/design/cases/coverage.tsv
 +++ b/design/cases/coverage.tsv
 @@ -15,58 +15,62 @@ COV-022	Counts added to a file with other ids for the same places, as of an olde
@@ -3280,7 +3282,7 @@ index dac097f94..8d4421796 100644
 +COV-135	A section without paragraphs and statements, into which control falls; an empty paragraph	not known; run counts them 1	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-136	The text of the class written anew by cobaltite java without --classes, the class of the text before	as without the text of the class	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 +COV-137	COMPUTE K = 0 ** 0 ON SIZE ERROR in ELSE: the statement takes the exception itself	the COMPUTE is executed, and nothing false is told of the IF before it	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_size_error_which_the_statement_takes	ok
-+COV-138	A program whose class has a static block, which loads the runtime before main: SET ADDRESS OF, IBM and MF	whole	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_class_with_a_static_block_starts_itself	ok
++COV-138	A program whose class has a static block, which loads the runtime before main: SET ADDRESS OF, IBM and MF; a program which uses OrderedCollection of the class library, MF	whole	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_class_with_a_static_block_starts_itself	ok
 +COV-139	The memory is full, more than 32 calls deep	full: the PERFORM at the outside is not told as not executed; the message says run --coverage	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
 +COV-140	A program whose class is not in the folder; one whose class is not in the report	not known, each with its reason	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 diff --git a/design/coverage.md b/design/coverage.md
