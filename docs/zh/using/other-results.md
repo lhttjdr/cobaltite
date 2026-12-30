@@ -33,6 +33,7 @@
 | Pro\*COBOL：[`WHENEVER ... DO CALL "SUB" USING P`](input/procobol-options.md#procobol-host-partly-in-copy)，而 `COPY` 副本文件中另有一个 P | 传递程序中的那一个 | 运行前拒绝，因为 P 对 COBOL 有歧义 | 给该项起一个唯一的名字，或用 `MOVE` 传送到这样的项并写那个项的名字 |
 | 使用 COMP5=YES 的 Pro\*COBOL：[条目中有 `COPY`，或 `PICTURE` 需要副本文件中 78 级的 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项](input/procobol-options.md#procobol-comp5)，如 `01 N COMP COPY P9.` | `COMP-5` | 运行前拒绝（`USQ141`） | 写出整个条目，或声明为 `COMP-5`；`--unspecified USQ141=unguaranteed` 保持 `COMP-5` |
 | Java：Micro Focus 的 [`INIT-BY-TYPE` 下的索引名](#索引名的初始值) | 其他值 | 1 | 重新翻译 |
+| Java，Micro Focus：[`CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项没有地址](returning.md#the-item-has-no-address-in-java) | 被调用的程序先运行，然后运行结束；没有存入任何值时继续运行 | 运行在该语句处结束，与 `run` 相同 | 在 `CALL` 之前给记录一个地址，并重新翻译 |
 | Java：[`SYNCHRONIZED` 空出的字节](#synchronized-空出的字节) | X'00' 处是空格 | 与 `run` 相同 | 重新翻译 |
 | Java：由对组的 `MOVE` 或被调用的程序放入组内数值项的[非数字字符](#非数字字符) | 变成了数字 | 保持不变，与 `run` 相同 | 重新翻译 |
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |

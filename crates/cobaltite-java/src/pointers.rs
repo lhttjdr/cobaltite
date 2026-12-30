@@ -243,6 +243,27 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// [MF] The item after RETURNING of a CALL or INVOKE, which is the storage of the item in the header of the program or method
+    /// (HRLHLHDPF602): where a pointer says, all of it has to be in the storage there before that runs, as it can write files, or end the
+    /// run before it stores anything in the item.
+    pub(crate) fn check_returned_is_there(&mut self, a: &Place) -> Result<()> {
+        if !matches!(a.area, Area::Based(_) | Area::OuterBased(..)) {
+            return Ok(());
+        }
+        // This names the record, as the interpreter does.
+        self.check_storage_of(a)?;
+        // `settled_part` and `held_for_invoke` have made the length of a part a number.
+        let Some(size) = a.known_size() else { return self.no(format!("internal error: RETURNING with a part of {} whose length is not known", a.name)) };
+        let number = |n: usize| Expression::Number(cobaltite_runtime::Decimal::new(n as i128, 0));
+        let all = cobaltite_ir::Part { start: number(1), length: None, width: 1, may_be_empty: false, can_leave_item: true };
+        let part = a.part.as_deref().cloned().unwrap_or(all);
+        let part = cobaltite_ir::Part { length: Some(number(size / part.width)), can_leave_item: true, ..part };
+        if let Some(code) = self.based_part(&Place { part: Some(Box::new(part)), ..a.clone() })? {
+            self.method.line(format!("{code};"));
+        }
+        Ok(())
+    }
+
     fn is_pointer_item(&self, p: &Place) -> bool {
         p.item.is_some_and(|i| self.program.items[i].usage.is_pointer()) && matches!(&*p.kind, Kind::Pointer(_))
     }

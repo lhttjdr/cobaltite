@@ -2184,6 +2184,10 @@ impl<'a> Translator<'a> {
                 false => self.method.line(code + ";"),
             }
         }
+        // [MF] After the arguments, as in the interpreter (`place_returning`), for a method too.
+        if let Some(a) = self.returned_at.clone() {
+            self.check_returned_is_there(&a)?;
+        }
         self.keeps_given = false;
         for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");

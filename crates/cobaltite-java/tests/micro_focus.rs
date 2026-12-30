@@ -145,8 +145,9 @@ fn packed_without_value() {
 fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
     let guide = include_str!("../../../docs/using/returning.md").replace('\r', "");
     let sources: Vec<String> = guide.split("```").filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
-    assert_eq!(sources.len(), 3);
-    for (n, source) in sources.into_iter().enumerate() {
+    // The last one ends with a message: `call_cases.rs` of cobaltite-cli runs it.
+    assert_eq!(sources.len(), 4);
+    for (n, source) in sources.into_iter().take(3).enumerate() {
         let shown = common::interpreted_by(&[source.clone()], Dialect::MicroFocus);
         assert!(guide.contains(&format!("`{}`", shown.trim_end())), "{shown}");
         check_groups_by(&format!("mf-returning-guide-{n}"), &[vec![source]], &[], Dialect::MicroFocus);
