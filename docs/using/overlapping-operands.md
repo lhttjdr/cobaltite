@@ -187,7 +187,7 @@ There, ask before the statement: `IF ADDRESS OF L NOT = NULL` for an address, `I
 
 ## An own item which comes back as a parameter
 
-A program can get its own item from the `WORKING-STORAGE SECTION` or `FILE SECTION` back under another name: as a parameter, when it calls itself or a program which calls it, or by an address which a program that got the item keeps. The two names are one storage then, and a statement between them stops the program. This holds after a `CALL`, a `PERFORM` of a section with a parameter `BY REFERENCE`, `EXEC CICS LINK` or `XCTL` with `COMMAREA`, `EXEC SQL WHENEVER … DO CALL` of Pro\*COBOL, and for Micro Focus an `INVOKE`. Nothing stops where the parameter is another item, where the argument was given `BY CONTENT` or `BY VALUE`, or for an item of the `LOCAL-STORAGE SECTION`, which each call has anew.
+A program can get its own item from the `WORKING-STORAGE SECTION` or `FILE SECTION` back under another name: as a parameter, when it calls itself or a program which calls it, or by an address which a program that got the item keeps. The two names are one storage then, and a statement between them stops the program. This holds after a `CALL`, a `PERFORM` of a section with a parameter `BY REFERENCE`, `EXEC SQL WHENEVER … DO CALL` of Pro\*COBOL, and for Micro Focus an `INVOKE`. Nothing stops where the parameter is another item, where the argument was given `BY CONTENT` or `BY VALUE`, or for an item of the `LOCAL-STORAGE SECTION`, which each call has anew. A program which `EXEC CICS LINK` or `XCTL` starts has a `WORKING-STORAGE SECTION` of its own, also if it is the same program, so it goes on; only an address which it gives back in the `COMMAREA` leads to the item.
 
 This program stops at the `MOVE`:
 

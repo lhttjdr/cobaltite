@@ -1,44 +1,45 @@
-pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+== c9de6c91d: the whole table, 167 programs, --nocapture
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1127-shared-storage starts from the build of none
 test shared_storage_cases ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 7.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 34.83s
 
-test looks_in_loops_with_exec_sql ... ok
-test looks_at_a_turn_of_several_pointers ... ok
-test a_status_which_is_compared_with_zero ... ok
-test looks_at_new_memory ... ok
-test marks_of_initialize_at_its_operation ... ok
-test undefined_bytes_in_loops ... ok
-test loops_which_stay_as_they_are ... ok
-test the_guide ... ok
-test marks_of_a_move_at_each_receiver ... ok
-test the_order_of_the_looks ... ok
-test looks_at_a_turn ... ok
-test places_which_are_not_come_to ... ok
-test looks_at_a_turn_of_several_operations ... ok
-test looks_at_each_operation ... ok
-test looks_in_loops ... ok
+cases: 167
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+== docs tests, local-run.sh, on the same tree
+local-run: another run is under way; waiting
+    Finished `test` profile [optimized + debuginfo] target(s) in 4.26s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-target-v2/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.66s
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there has been running for over 60 seconds
+test case_tables_name_tests_which_are_there ... ok
 
-test what_java_does_not_translate_yet_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
-test a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602 ... ok
-test linage_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e ... ok
-test description_gives_some_of_the_parameters_hrlhlhpdf620s001 ... ok
-test address_given_to_a_parameter_hrlhlhpdf620s001 ... ok
-test description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001 ... ok
-test a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001 ... ok
-test an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001 ... ok
-test arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
-test names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e ... ok
-test unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001 ... ok
-test relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 ... ok
-test computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001 ... ok
-test conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001 ... ok
-test string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 ... ok
-test a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 ... ok
-test a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001 ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 95.59s
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.19s
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-target-v2/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
 
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.49s
+
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-target-v2/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.35s
+
+docs 0

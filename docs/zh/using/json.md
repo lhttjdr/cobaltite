@@ -68,11 +68,12 @@
 |---|---|---|---|
 | `syntax` | `error` | 文件无法解析时计入 | 解析器的错误，以及 "Could not parse FILE" |
 | `syntax` | `warning` | 否 | 解析器的警告 |
+| `syntax` | `info` | 否 | 无法单独读取的 copybook，因为它只是描述项或语句的一部分（[source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)）；只在 `--json` 中。它以一条诊断代替那些错误 |
 | `dialect` | `error` | 是 | `--strict` 发现的、check 算作问题的内容 |
 | `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook；没有 `--preprocess` 时，每个含有未读取语句的文件报告一条（[副本](copybooks.md#没有完成的-copy-会让程序停下)） |
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
-| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`、`run.program.letters`） |
+| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`、`run.program.letters`、`run.program.routine-address`）；最后一个也由 `run` 和 `test` 给出 |
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题，或本意可能不同的情况：源程序中没有程序，或程序什么都不做 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
@@ -101,6 +102,7 @@
 | `check.syntax.error` | 解析器的错误 |
 | `check.syntax.warning` | 解析器的警告 |
 | `check.syntax.unparsable` | 文件无法解析 |
+| `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
@@ -145,6 +147,8 @@
 | `check.data.redefines` | REDEFINES 的对象不是同级的前一个项，或其后有其他存储 |
 | `check.data.level-78` | 级别 78 在其描述项之前被使用，或测量了后面才描述的或尚不完整的项 |
 | `check.data.constant-item` | 不能有 CONSTANT 的项带有 CONSTANT，或带有它的项可能被改变 |
+| `check.data.value-place` | 重定义另一个项的项或其中的项带有 VALUE，或带 VALUE 的组项或 EXTERNAL 记录中的项带有 VALUE |
+| `check.data.external-place` | 不在 Working-Storage Section 级别 01、没有名字，或带有 REDEFINES 或 THREAD-LOCAL 的项的 EXTERNAL |
 | `check.data.renames-record` | RENAMES 整个记录 |
 | `check.data.renames` | RENAMES 的对象不在该记录里 |
 | `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |
@@ -232,7 +236,8 @@
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
 | `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM`（[编译器库的例程](library-routines.md)） |
-| `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test`、`compile`、`java` 和 `check --for` 给出 |
+| `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
+| `run.program.routine-address` | 对运行时系统的例程（例如 `MQCONN`）执行 `SET ... TO ENTRY`：指针不能调用该例程，因此 `CALL` 该地址会使运行结束（[program-names.md](program-names.md#set-to-entry-of-a-routine)）；由 `run`、`test` 以及带 `--for run` 或 `compile` 的 `check` 给出；`compile` 和 `java` 给出相同的文字 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
@@ -362,7 +367,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | 代码 | `check` |
 |---|---|
 | 0 | 没有计入的内容：没有确定的问题，所有文件都能解析 |
-| 1 | 有确定的问题、`dialect` 诊断、无法解析的文件，或在有 `--for` 时有拒绝 |
+| 1 | 有确定的问题、`dialect` 诊断、无法解析的文件（[无法单独读取的 copybook](source-units.md#a-copybook-which-is-a-part-of-an-entry) 除外），或在有 `--for` 时有拒绝 |
 | 2 | 命令行或描述有误；什么也没检查，没有文档 |
 | 3 | 文件无法读取，或输出无法写出；没有文档 |
 

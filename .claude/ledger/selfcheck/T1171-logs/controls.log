@@ -1,0 +1,147 @@
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.31s
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 11 tests
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_program_with_an_error_beside_a_part_stays_an_error ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test analyze_and_check_agree_on_a_part ... ok
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test the_word_program_id_in_a_part_is_no_heading ... ok
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... ok
+test copybooks_are_no_fault ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... ok
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+    Finished `dev` profile [optimized] target(s) in 2.76s
+test each_part_of_an_entry_or_a_statement_is_no_fault ... ok
+test other_commands_refuse_a_part ... ok
+
+failures:
+
+---- what_else_is_told_of_a_part_stays stdout ----
+
+thread 'what_else_is_told_of_a_part_stays' (3962086) panicked at apps/cobaltite-cli/tests/source_units.rs:124:82:
+EOF while parsing a value at line 1 column 0: Done { status: Some(2), out: "", err: "--unspecified is only for check, run, test, ir, java and compile.\n" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    what_else_is_told_of_a_part_stays
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.93s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_units`
+== MUT=old
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_mistake_in_a_copybook_is_told_in_the_program ... FAILED
+test the_word_program_id_in_a_part_is_no_heading ... FAILED
+test each_part_of_an_entry_or_a_statement_is_no_fault ... FAILED
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... FAILED
+test a_program_with_an_error_beside_a_part_stays_an_error ... FAILED
+test analyze_and_check_agree_on_a_part ... FAILED
+  left: (Some(1), "", "all/NAMEPIC.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:6.\nCould not parse all/NAMEPIC.cpy\n")
+Done { status: Some(1), out: "", err: "BYTES.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:6.\nBYTES.cpy: warning: 1:15: bytes X'FF' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project); in a comment, which does not change what runs\nCould not parse BYTES.cpy\n" }
+  left: (Some(1), "", "src/STEPS.cpy: error: 2:1: Incomplete parse. Last successful match: copyStatementBody < copyStatement < compilerStatement < sentence < copybookHoldingBehaviour < copybook. The text which could not be parsed starts at 2:6.\nCould not parse src/STEPS.cpy\n")
+  left: (Some(1), "", "W.cpy: error: 2:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 2:6.\nCould not parse W.cpy\n")
+  left: (Some(1), "", "NAMEPIC.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:6.\nCould not parse NAMEPIC.cpy\n")
+  left: (Some(1), "", "copy/NAMEPIC.cbl: error: 1:1: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:5.\nCould not parse copy/NAMEPIC.cbl\n")
+Done { status: Some(1), out: "", err: "all/BAD.cbl: error: 3:1: Incomplete parse. Last successful match: programPrototypeIdParagraph < programPrototype < sourceUnit < compilationGroup. The text which could not be parsed starts at 3:4.\nCould not parse all/BAD.cbl\nall/NAMEPIC.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:6.\nCould not parse all/NAMEPIC.cpy\n" }
+  left: (Some(0), "src/PART.cbl: src/PART.cbl: could not be parsed\nsrc/PART.cbl:1:1: error: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:5.\n")
+test result: FAILED. 3 passed; 8 failed; 0 ignored; 0 measured; 31 filtered out; finished in 2.21s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=begin
+test the_word_program_id_in_a_part_is_no_heading ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+  left: (Some(1), "", "W.cpy: error: 1:17: Incomplete parse. Last successful match: pointerAtStart < identifier < moveStatement < statement < sentence < copybookHoldingBehaviour < copybook.\nCould not parse W.cpy\n")
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.48s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=exec
+test what_else_is_told_of_a_part_stays ... FAILED
+test the_word_program_id_in_a_part_is_no_heading ... FAILED
+  left: (Some(1), "", "W.cpy: error: 1:35: Incomplete parse. Last successful match: execSQLStatement < execStatement < copybookHoldingData < copybook.\nCould not parse W.cpy\n")
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.66s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=header
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.80s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=unit
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.47s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=one
+test what_else_is_told_of_a_part_stays ... FAILED
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.77s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=group
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test analyze_and_check_agree_on_a_part ... FAILED
+  left: (Some(1), "", "copy/NAMEPIC.cbl: error: 1:1: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:5.\nCould not parse copy/NAMEPIC.cbl\n")
+  left: (Some(0), "src/PART.cbl: src/PART.cbl: could not be parsed\nsrc/PART.cbl:1:1: error: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:5.\n")
+test result: FAILED. 8 passed; 3 failed; 0 ignored; 0 measured; 31 filtered out; finished in 4.33s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=named
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 4.16s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=show
+test other_commands_refuse_a_part ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 4.59s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=asked
+test what_else_is_told_of_a_part_stays ... FAILED
+test other_commands_refuse_a_part ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 4.59s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=graphnamed
+test what_else_is_told_of_a_part_stays ... FAILED
+test analyze_and_check_agree_on_a_part ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 4.07s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+== MUT=none
+test analyze_and_check_agree_on_a_part ... FAILED
+test what_else_is_told_of_a_part_stays ... FAILED
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 31 filtered out; finished in 3.72s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 1 target failed:
+pool-run: sccache: Compile requests 18 Cache hits 16 Cache misses 0 Non-cacheable calls 2 

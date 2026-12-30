@@ -47,11 +47,30 @@ fn is_routine(name: &str) -> bool {
 /// pointer can call it (HRLHLHCLANU045F012).
 pub fn no_address(name: &str) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
-    is_routine(&name.to_uppercase()).then(|| format!("not supported: ADDRESS OF PROGRAM {}{NO_ADDRESS}", cobaltite_rules::libraries::shown(name)))
+    is_routine(&name.to_uppercase()).then(|| format!("not supported: ADDRESS OF PROGRAM {}{NO_POINTER}{NO_ADDRESS}", cobaltite_rules::libraries::shown(name)))
 }
 
-/// What comes after the name there, also in Java.
-pub const NO_ADDRESS: &str = ", a routine of the run-time system, which Cobaltite executes only for a CALL of its name. So there is no address to give";
+/// What comes after the name of such a routine, also in Java. Not that a CALL of the name executes it: some are refused there too.
+pub const NO_POINTER: &str = ", a routine of the run-time system, which no pointer can call in Cobaltite";
+
+/// What comes after that for ADDRESS OF PROGRAM.
+pub const NO_ADDRESS: &str = ". So there is no address to give";
+
+/// What comes before the name in [`no_call`].
+pub const NO_CALL: &str = " is called, but it has the address that SET ... TO ENTRY gave for ";
+
+/// [MF] What a CALL of a pointer says after the name of the pointer, if SET ... TO ENTRY gave it the address for `name`, a routine of the
+/// run-time system: the SET goes on, with an address which is not NULL (HRLHLHPDFC03), and no pointer can call the routine.
+pub fn no_call(name: &str) -> Option<String> {
+    let name = name.trim_matches([' ', '\0']);
+    is_routine(&name.to_uppercase()).then(|| format!("{NO_CALL}{}{NO_POINTER}", cobaltite_rules::libraries::shown(name)))
+}
+
+/// [MF] The warning of that before the run, for a name in a literal.
+pub fn warned_of_entry(name: &str) -> Option<String> {
+    let name = name.trim_matches([' ', '\0']);
+    is_routine(&name.to_uppercase()).then(|| format!("SET ... TO ENTRY {}{NO_POINTER}. A CALL of this address ends the run", cobaltite_rules::libraries::shown(name)))
+}
 
 /// Whether the CALL of `name`, a routine of the run-time system which is executed here, can have `item` after RETURNING or
 /// GIVING: the point UCA040, as the routine gives no value back ("It is an error to specify the GIVING phrase for
@@ -96,5 +115,9 @@ mod tests {
         }
         assert!(no_address("mqconn ").is_some_and(|t| t.starts_with("not supported: ADDRESS OF PROGRAM \"mqconn\", a routine of the run-time system")));
         assert_eq!(no_address("NOWHERE"), None);
+        for name in &all {
+            assert!(no_call(name).is_some_and(|t| t.contains(name)) && warned_of_entry(name).is_some_and(|t| t.contains(name)), "{name}");
+        }
+        assert_eq!((no_call("NOWHERE"), warned_of_entry("NOWHERE")), (None, None));
     }
 }

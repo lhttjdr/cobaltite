@@ -804,10 +804,79 @@ fn lob_points_measured_usq006_usq007_usq008() {
     let errors_answers = work.join("loberrors.toml");
     fs::write(&errors_answers, format!("{toml}[[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1\"\nrows = [[\"HELLO\"]]\n")).unwrap();
     for input in [&database, &errors_answers] {
-        let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
+        // With COPY as a word of the block and not a statement.
+        let o = cobaltite().arg("run").args(options).arg("--preprocess").arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("COPY"), "{}", String::from_utf8_lossy(&o.stderr));
         assert_eq!(shown(&o), ended, "run with {}", input.display());
-        let java = java_one_logged("loberrors", &errors_program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        let java = java_one_logged("loberrors", &errors_program, &["--preprocess".to_string()], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(shown(&java), ended, "in Java with {}", input.display());
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// PHC-121: LOB COPY in a member of EXEC SQL INCLUDE, and in blocks where REPLACE writes the amount or the word COPY (USR013 accepted): 3 of the
+/// characters of "abcdef" are copied (Pro*COBOL Programmer's Guide 26, 13.4.4), by `run` and in Java, and what stands behind the block is done.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_copy_beside_include_and_replace_13_4_4() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-copy-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    fs::write(work.join("LOBM.cpy"), "           EXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB\n           END-EXEC.\n").unwrap();
+    fs::write(work.join("SHOW.cpy"), "           DISPLAY \"SHOWN\".\n").unwrap();
+    let blocks = [
+        ("lobmember", vec!["EXEC SQL INCLUDE LOBM.cpy END-EXEC."], false),
+        ("lobamount", vec!["REPLACE ==AMOUNT-X== BY ==AMT==.", "EXEC SQL LOB COPY :AMOUNT-X FROM :A-CLOB TO :B-CLOB", "END-EXEC.", "REPLACE OFF."], true),
+        ("lobword", vec!["REPLACE ==DUPL== BY ==COPY==.", "EXEC SQL LOB DUPL :AMT FROM :A-CLOB TO :B-CLOB", "END-EXEC.", "REPLACE OFF."], true),
+    ];
+    for (name, block, is_point) in blocks {
+        let mut statements = vec![
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "EXEC SQL DROP TABLE CBL_LC END-EXEC.",
+            "EXEC SQL CREATE TABLE CBL_LC (A CLOB, B CLOB) END-EXEC.",
+            "EXEC SQL INSERT INTO CBL_LC VALUES ('abcdef', EMPTY_CLOB())",
+            "END-EXEC.",
+            "EXEC SQL ALLOCATE :A-CLOB END-EXEC.",
+            "EXEC SQL ALLOCATE :B-CLOB END-EXEC.",
+            "EXEC SQL SELECT A, B INTO :A-CLOB, :B-CLOB FROM CBL_LC",
+            "  FOR UPDATE END-EXEC.",
+        ];
+        statements.extend(block);
+        statements.extend([
+            "DISPLAY \"SQLCODE \" SQLCODE.",
+            "COPY SHOW.",
+            "MOVE 10 TO AMT.",
+            "EXEC SQL LOB READ :AMT FROM :B-CLOB INTO :BUF END-EXEC.",
+            "DISPLAY \"[\" BUF \"]\".",
+            "EXEC SQL ROLLBACK WORK END-EXEC.",
+            "EXEC SQL DROP TABLE CBL_LC END-EXEC.",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ]);
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 USR PIC X(10) VALUE \"COBALTITE\".\n       \
+             01 PWD PIC X(10) VALUE \"COBALTITE\".\n       01 A-CLOB SQL-CLOB.\n       01 B-CLOB SQL-CLOB.\n       01 AMT PIC S9(9) COMP VALUE 3.\n       01 BUF PIC X(10) VALUE SPACES.\n       PROCEDURE DIVISION.\n{}",
+            statements.iter().map(|l| format!("           {l}\n")).collect::<String>()
+        );
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        let program = work.join(format!("{name}.cbl"));
+        fs::write(&program, source).unwrap();
+        let mut args = vec!["--preprocess".to_string(), "-I".to_string(), work.display().to_string()];
+        if is_point {
+            args.extend(["--unspecified".to_string(), "USR013=unguaranteed".to_string()]);
+        }
+        let run = cobaltite().arg("run").args(["--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(&database).arg(&program).current_dir(&work).output().unwrap();
+        let java = java_one_logged(name, &program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+        for (way, o) in [("run", run), ("java", java)] {
+            let out = String::from_utf8_lossy(&o.stdout).replace('\r', "");
+            let lines: Vec<&str> = out.lines().collect();
+            let [code, "SHOWN", "[abc       ]"] = lines[..] else { panic!("{name} {way}: {}", shown(&o)) };
+            assert!(o.status.success() && code.trim_start_matches("SQLCODE").trim().trim_start_matches('+').chars().all(|c| c == '0'), "{name} {way}: {}", shown(&o));
+            assert!(!String::from_utf8_lossy(&o.stderr).contains("Could not parse"), "{name} {way}: {}", shown(&o));
+        }
     }
     let _ = fs::remove_dir_all(&work);
 }

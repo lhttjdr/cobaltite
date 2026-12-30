@@ -839,9 +839,9 @@ impl Layouter<'_> {
         occurrences.saturating_sub(1) * between + length * occurrences.min(1)
     }
 
-    /// Whether items after this one may move. If the rules do not tell, they may.
+    /// Whether items after this one may move.
     fn moves_others(&self, id: ItemId) -> bool {
-        self.rules.storage.after_variable_table != Some(AfterTable::Stays) && self.has_variable_table(id)
+        moves_what_follows(self.rules) && self.has_variable_table(id)
     }
 
     fn has_variable_table(&self, id: ItemId) -> bool {
@@ -997,6 +997,11 @@ impl Layouter<'_> {
             }
         }
     }
+}
+
+/// Whether what follows a table with DEPENDING ON may move with its number of occurrences. If the rules do not tell, it may.
+pub(crate) fn moves_what_follows(rules: &Rules) -> bool {
+    rules.storage.after_variable_table != Some(AfterTable::Stays)
 }
 
 /// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.

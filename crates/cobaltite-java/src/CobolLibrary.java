@@ -83,15 +83,25 @@ final class CobolLibrary {
         }
     }
 
-    /** The routines of the run-time system which only a CALL has: `routines` of `cobaltite_description::services`. */
+    /** The routines of the run-time system, which no pointer can call: `routines` of `cobaltite_description::services`. */
     private static final java.util.Set<String> RUN_TIME_SYSTEM = java.util.Set.of("""
 @run-time-system@""".split("\n"));
 
     /** [MF] Ends the run at ADDRESS OF PROGRAM of one of them (HRLHLHCLANU045F012): `no_address` of the Rust. */
     static void refuseAddress(String name) {
         if (RUN_TIME_SYSTEM.contains(name.toUpperCase(Locale.ROOT))) {
-            throw new IllegalStateException("not supported: ADDRESS OF PROGRAM \"" + name + "\"@no-address@");
+            throw new IllegalStateException("not supported: ADDRESS OF PROGRAM \"" + name + "\"@no-pointer@@no-address@");
         }
+    }
+
+    /**
+     * [MF] SET ... TO ENTRY of a name in an item which no program and no entry point has: the address for a routine of the run-time
+     * system, whose CALL tells that (`no_call` of the Rust), or that of the error procedure (HRLHLHPDFC03).
+     */
+    static long addressOfEntry(String name) {
+        return RUN_TIME_SYSTEM.contains(name.toUpperCase(Locale.ROOT))
+            ? Cobol.Addresses.ofRoutine("@no-call@\"" + name + "\"@no-pointer@")
+            : Cobol.Addresses.ofMissing(name);
     }
 
     /** Ends the run if the name, which no program has, is that of a routine of the library. */

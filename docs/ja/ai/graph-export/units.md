@@ -4,7 +4,7 @@
 
 この文書は英語版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) の翻訳です。正式なのは英語版です。
 
-[グラフ出力：制御フローとデータフローの JSON lines（形式 25）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+[グラフ出力：制御フローとデータフローの JSON lines（形式 26）](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
 ## 単位、キー、マニフェスト
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 25,
+  "format": 26,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -98,6 +98,7 @@
 - プログラムのないソース、プログラムの前にあって何もしないテキスト、実行されない単位：`{"severity", "kind": "problem" または "uncertain", "id", "text", "position"}`。ID は `check.program.*`（[何も実行しないソース](../../using/source-units.md)）。グラフにはすべての単位がそのままある。単位についてのものでは `position` に終わりもある。ソースが一つもないプロジェクトでは、`analyze` は標準エラーに警告するだけである。
 - `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語が通ってきた COPY 文を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
 - 構文解析できなかったソースは、`errors` に "could not be parsed"、`warnings` にパーサーのエラーとその位置を持つ。その単位は[不完全](#不完全な単位)である。
+- 単位である copybook（`cobcpy` のフォルダーにあるソースなど）が単独で読めないときは、エラーはないが、[不完全](#不完全な単位)である。`warnings` に、`severity` が `info` で ID が `check.syntax.copybook-part` の項目が一つあり（[記述項の一部だけの copybook](../../using/source-units.md#a-copybook-which-is-a-part-of-an-entry)）、標準エラーには出ない。読めるがプログラムのない copybook には `check.program.none` がない。
 - 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについてのほかの指摘もここにはない：`check` を見る。
 - 行の終わりのために拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
 - キーと `read.variables` に `PREPROCESSING-PROBLEMS` がない単位は下層からそのまま再利用され、問題があっても manifest の項目は元の警告を保つ。すべての単位の前処理の警告を得るには `analyze -o` で下層を作り直す。
@@ -112,7 +113,7 @@
 
 ### 不完全な単位
 
-**`"incomplete": true` を持つ単位には、そのファイルのすべてのプログラムがあるわけではない。ソースを最後まで構文解析できなかったか、拒否したためで、理由は `errors` にある。** 完全な単位の項目には `incomplete` がない。
+**`"incomplete": true` を持つ単位には、そのファイルのすべてのプログラムがあるわけではない。ソースを最後まで構文解析できなかったか、拒否したためで、理由は `errors` にある。または単独で読めない copybook で、それは `warnings` にある。** 完全な単位の項目には `incomplete` がない。
 
 - 単位は、エラーの位置より前のプログラムを持つ。その位置は `warnings` にある。後のプログラムはない。拒否したソースにはプログラムがない。
 - 単位の `cut` は、エラーで途中までになったプログラムを `["program:B"]` のように挙げ、グラフではそれぞれが `cut: true` を持つ。エラーの位置より後の文、呼び出し、データは欠けている。読めた最後のプログラムと、その中の最後のプログラムのうち、END PROGRAM を読めなかったものである。END PROGRAM がなければ完全かどうか分からないので、それも挙げる。途中までのプログラムから、使われていない、呼ばれていないと結論しないこと。

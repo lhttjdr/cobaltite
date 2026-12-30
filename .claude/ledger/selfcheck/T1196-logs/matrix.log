@@ -1,0 +1,26 @@
+pool-run: took i-052f33a4405c40331 (3 other runs there)
+-rwxr-xr-x 2 ubuntu ubuntu 68666720 Dec 30 04:20 /home/ubuntu/t/debug/cobaltite
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N OF X
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N OF X OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] N IN X IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] G::N
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=db0740b9(0) graph=a51f95b8 [mf] G::X::N
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=77268639(0) run=db0740b9(0) graph=a51f95b8 [mf] COPYBOOK
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N OF X
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N OF X OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [ibm] N IN X IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=77268639(0) run=256e9053(0) graph=a51f95b8 [ibm] COPYBOOK
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N OF X
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N OF X OF G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=07c4ca0b(0) run=256e9053(0) graph=a51f95b8 [gc] N IN X IN G
+check=d41d8cd9(0) lint=d41d8cd9(0) uses=77268639(0) run=256e9053(0) graph=a51f95b8 [gc] COPYBOOK
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -635,8 +635,8 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
-    // The examples of DAT002, of CURSOR IS, of INVOKE ... AS and of storage which is passed have tests of their own.
-    let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "sends", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
+    // The examples of DAT002, of CURSOR IS, of ACCEPT, of INVOKE ... AS and of storage which is passed have tests of their own.
+    let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "enters", "sends", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
     assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
@@ -735,6 +735,119 @@ fn storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04() {
             assert!(found.len() == expected.iter().len() && expected.iter().zip(&found).all(|(e, l)| l.ends_with(&format!("{e} [DAT001]"))), "{command} {i}: {text}");
             let is_told = text.lines().any(|l| l.ends_with("data item SPARE is never referenced [DAT010]"));
             assert_eq!(is_told, command == "lint" && i == 3, "{command} {i}: {text}");
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// DFL-948. `check` and `lint` say nothing about the count of a table for what is behind it or named with ALL (Enterprise COBOL 6.4 Language
+/// Reference SC27-8713-03, pp. 206 and 503; HRLHLHPDF40F): that read is implicit.
+#[test]
+fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
+    let work = std::env::temp_dir().join(format!("cobaltite-counts-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("t.cbl");
+    let data = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n01 G.\n   05 E PIC 9 OCCURS 1 TO 5 DEPENDING ON N.\n   05 TAIL PIC X(3).\nPROCEDURE DIVISION.\n";
+    let never = ["TAIL is used, but never given a value", "E is used, but never given a value"];
+    for (dialect, directives) in [("IBM", ""), ("MF", "$SET ODOSLIDE\n"), ("MF", "")] {
+        for (statements, expected) in [("MOVE 4 TO N. MOVE '>>>' TO TAIL. DISPLAY TAIL.", &never[..0]), ("DISPLAY TAIL. IF FUNCTION SUM(E(ALL)) > 1 CONTINUE END-IF.", &never[..])] {
+            std::fs::write(&file, format!("{directives}{data}{statements} STOP RUN.\n")).unwrap();
+            for command in ["check", "lint"] {
+                let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", dialect, "--format", "free"]).arg(&file).output().unwrap();
+                let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+                let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+                assert!(found.len() == expected.len() && expected.iter().zip(&found).all(|(e, l)| l.contains(e)), "{command} {dialect} {directives}{statements}: {text}");
+            }
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// DFL-921 to 923. The remarks of `check` and `lint` about an item of ACCEPT: from the screen it shows the old contents (HRLHLHPDF801; uiadcf of
+/// Server Express 4.0 SP2), in format 1 and with MS and no UPDATE it does not (HRLHLHDMSO01U909).
+#[test]
+fn old_contents_of_accept_in_check_and_lint_hrlhlhpdf801_hrlhlhpdf50q_hrlhlhdmso01u909() {
+    const UNUSED: (&str, &str) = ("[DAT001]", "A is given a value, but it is never used");
+    let of: [(&str, &str, &[(&str, &str)]); 18] = [
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A WITH HIGHLIGHT.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A FROM CRT.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A MODE IS BLOCK.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A ON EXCEPTION CONTINUE END-ACCEPT.", &[]),
+        ("", "ACCEPT A AT 0101.", &[]),
+        ("", "ACCEPT A AT 0101 WITH UPDATE.", &[("[DAT003]", "A is used, but never given a value")]),
+        ("", "ADD 1 TO A. ACCEPT A AT 0101.", &[("[DAT002]", "A is used before it is given a value")]),
+        ("", "MOVE 1 TO A B. ACCEPT A AT 0101.", &[("[DAT001]", "B is given a value, but it is never used")]),
+        ("", "MOVE 1 TO A. ACCEPT A.", &[UNUSED]),
+        ("CONSOLE", "MOVE 1 TO A. ACCEPT A.", &[]),
+        // Only spaces are shown (HRLHLHPDF50Q).
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH SECURE.", &[UNUSED]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH NO-ECHO.", &[UNUSED]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 WITH SECURE UPDATE.", &[]),
+        ("", "MOVE 1 TO A. ACCEPT A AT 0101 ON EXCEPTION ACCEPT B AT 0201 WITH SECURE UPDATE END-ACCEPT END-ACCEPT.", &[("[DAT003]", "B is used, but never given a value")]),
+        ("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101.", &[UNUSED]),
+        ("$SET MS\n", "MOVE 1 TO A. ACCEPT A AT 0101 WITH UPDATE.", &[]),
+        ("$SET MS\n$SET NOMS\n", "MOVE 1 TO A. ACCEPT A AT 0101.", &[]),
+    ];
+    let work = std::env::temp_dir().join(format!("cobaltite-old-contents-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("t.cbl");
+    for (directives, statements, expected) in of {
+        let (directives, names) = if directives == "CONSOLE" { ("", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. CONSOLE IS CRT.\n") } else { (directives, "") };
+        let head = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\nPROCEDURE DIVISION.\n";
+        std::fs::write(&file, format!("{directives}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{names}{head}{statements} STOP RUN.\n")).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF", "--format", "free"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert!(!text.contains("error"), "{command} {statements}: {text}");
+            let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+            assert!(found.len() == expected.len() && expected.iter().zip(&found).all(|((code, words), l)| l.contains(code) && l.contains(words)), "{command} {directives}{statements}: {text}");
+        }
+    }
+    std::fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/unused-values.md`: an ACCEPT from the screen shows what is in the item, here and in a called program, so the value is used, and
+/// no item needs one (HRLHLHPDF801; uiadcf of Server Express 4.0 SP2). With MS or without the screen each language tells the old remarks
+/// (HRLHLHDMSO01U909). DFL-924.
+#[test]
+fn accept_from_the_screen_as_the_guide_tells_hrlhlhpdf801_hrlhlhdmso01u909() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let sections = ["", "zh/", "ja/"].map(|l| {
+        let page = std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n");
+        page.split("\n## ").find(|s| s.contains("program-id. enters.")).unwrap().to_string()
+    });
+    let programs = sections.each_ref().map(|s| s.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let (city, street) = ("CITY is given a value, but it is never used", "STREET is given a value, but it is never used");
+    assert!(sections.iter().all(|s| s.contains("`cobaltite check --dialect MF`") && [city, street].iter().all(|r| s.contains(&format!("| `{r}` |")))));
+    let changed = |from: &[&str], to: &[&str]| {
+        assert!(from.iter().all(|f| programs[0].matches(f).count() == 1), "{from:?}");
+        from.iter().zip(to).fold(programs[0].to_string(), |p, (f, t)| p.replace(f, t))
+    };
+    let accepts = ["accept city at 0101", "accept field at 0201"];
+    let secure = "accept city at 0101 with secure";
+    assert!(sections.iter().all(|s| s.contains(&format!("`{secure}`"))));
+    let of: [(String, &[&str]); 6] = [
+        (programs[0].to_string(), &[]),
+        (changed(&accepts[..1], &[secure]), &[city]),
+        // Neither has a value: no remark, also not for the CALL.
+        (changed(&["           move \"Tokyo\" to city\n", "           move \"Ginza\" to street\n"], &["", ""]), &[]),
+        (changed(&accepts, &["accept city", "accept field"]), &[city, street]),
+        (format!("      $SET MS\n{}", programs[0]), &[city, street]),
+        (format!("      $SET MS\n{}", changed(&accepts, &["accept city at 0101 with update", "accept field at 0201 with update"])), &[]),
+    ];
+    let work = std::env::temp_dir().join(format!("cobaltite-accept-shows-{}", std::process::id()));
+    std::fs::create_dir_all(&work).unwrap();
+    let file = work.join("enters.cbl");
+    for (i, (program, expected)) in of.iter().enumerate() {
+        std::fs::write(&file, program).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", "MF"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            assert!(!text.contains("error"), "{command} {i}: {text}\n{program}");
+            let found: Vec<&str> = text.lines().filter(|l| ["[DAT001]", "[DAT002]", "[DAT003]"].iter().any(|c| l.contains(c))).collect();
+            assert!(found.len() == expected.len() && expected.iter().all(|e| found.iter().any(|l| l.contains("[DAT001]") && l.contains(e))), "{command} {i}: {text}\n{program}");
         }
     }
     std::fs::remove_dir_all(&work).unwrap();

@@ -1780,6 +1780,44 @@ fn incremental_invoke_as_server_express_2_0_opfwin_18_2_2() {
     }
 }
 
+/// [MF] A called program comes to accept its parameter from the screen, and shows it (HRLHLHPDF801; uiadcf of Server Express 4.0 SP2), and then does
+/// not any more: each run with `--base` gives the graph of one without it. DFL-925.
+#[test]
+fn incremental_accept_from_the_screen_hrlhlhpdf801() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\nMOVE 'x' TO X.\nCALL \"TB\" USING X.\nSTOP RUN.\n";
+    let called = |accept: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. TB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n{accept}.\nGOBACK.\n");
+    let root = project_of_given_storage("accept-shows", "");
+    let (base, whole, last) = (outside(&root, "base"), outside(&root, "whole"), outside(&root, "last"));
+    std::fs::write(root.join("src/ta.cbl"), main).unwrap();
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L")).unwrap();
+    analyze(&root, &base);
+    let accesses = |folder: &Path| {
+        let of = json_lines(&folder.join("graph.ndjson")).into_iter().filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:TB//#1" && v["end"]["id"] == "data:TB/L");
+        of.map(|v| (v["properties"]["access"].as_str().unwrap().to_string(), v["properties"]["implicit"] == true)).collect::<std::collections::BTreeSet<_>>()
+    };
+    let write = ("write".to_string(), false);
+    assert_eq!(accesses(&base), [write.clone()].into());
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L AT 0101")).unwrap();
+    // The edges of the upper layer are those of the whole run too.
+    let upper = outside(&root, "edges");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    upper_run(&root, &base, &whole, "comes");
+    let edges = |file: &Path| {
+        let of = json_lines(file).into_iter().filter(|v| ["USES", "DEFINES_INTO", "REACHES"].iter().any(|l| v["label"] == *l) && v.to_string().contains(":TB/"));
+        of.map(|v| format!("{} {} {} {}", v["label"], v["start"]["id"], v["end"]["id"], v["properties"])).collect::<std::collections::BTreeSet<_>>()
+    };
+    let of_upper = edges(&upper.join("upsert.jsonl"));
+    assert!(!of_upper.is_empty() && of_upper == edges(&whole.join("graph.ndjson")), "{of_upper:?}");
+    let _ = std::fs::remove_dir_all(upper);
+    assert_eq!(accesses(&whole), [write.clone(), ("read".to_string(), true)].into());
+    std::fs::write(root.join("src/tb.cbl"), called("ACCEPT L")).unwrap();
+    upper_run(&root, &whole, &last, "goes");
+    assert_eq!(accesses(&last), [write].into());
+    for folder in [&root, &base, &whole, &last] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
 /// The warnings of each unit in a manifest.
 fn warnings_of(manifest: &serde_json::Value) -> std::collections::BTreeMap<String, serde_json::Value> {
     manifest["units"].as_object().unwrap().iter().map(|(unit, of)| (unit.clone(), of["warnings"].clone())).collect()
@@ -2166,7 +2204,8 @@ fn units_plain_and_gzip_graph() {
 /// came from the HANDLE, without `abend` (SC34-7401-00, p. 372), and which did not have the routines of the compiler's
 /// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23); and format 23, whose `text` of the other
 /// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24); and format
-/// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25).
+/// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
+/// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -2174,14 +2213,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 25") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 26") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -4503,4 +4542,182 @@ fn missing_program_beside_a_prototype_hrlhlhpdf601() {
         assert!(there["analysed"] == true && missing["found"] == false && missing["name"] == name, "{there} {missing}");
     }
     assert!(!graph.iter().any(|v| v["label"] == "CALLS"), "{graph:?}");
+}
+
+/// A project with these settings of `[source]`, whose copybooks are in `copy`.
+fn project_with_copybooks(name: &str, settings: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{settings}\n[copybooks]\npaths = [\"copy\"]\n")).unwrap();
+    files.iter().for_each(|(file, text)| std::fs::write(root.join(file), text).unwrap());
+    root
+}
+
+/// `changes.json` of a run on this base.
+fn changes_on(root: &Path, base: &Path, name: &str) -> serde_json::Value {
+    let upper = outside(root, name);
+    analyze_with(root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(upper);
+    changes
+}
+
+/// DFL-963: the option of an ACCEPT comes from a copybook. SECURE does not show the old value (HRLHLHPDF50Q), HIGHLIGHT does (HRLHLHPDF801); the
+/// copybook changes, and only the program which copies it is analysed again.
+#[test]
+fn incremental_secure_in_a_copybook_hrlhlhpdf50q_hrlhlhpdf801() {
+    let program = |options: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. ENTERS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CITY PIC X(10).\nPROCEDURE DIVISION.\nMOVE \"Tokyo\" TO CITY\nACCEPT CITY AT 0101\n{options}\nGOBACK.\n");
+    let (secure, highlight) = ("WITH SECURE.\n", "WITH HIGHLIGHT.\n");
+    let copied = program("COPY OPTS.");
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\nPROCEDURE DIVISION.\nGOBACK.\n";
+    let root = project_with_copybooks("secure-in-copy", "", &[("src/enters.cbl", &copied), ("src/other.cbl", other), ("copy/OPTS.cpy", secure)]);
+    // Whether the ACCEPT reads the old value, and whether that of the MOVE reaches it.
+    let shows = |folder: &Path| {
+        let all = whole_graph(folder);
+        let reads = all.iter().any(|v| v["label"] == "USES" && v["start"]["id"] == "statement:ENTERS//#2" && v["end"]["id"] == "data:ENTERS/CITY" && v["properties"]["access"] == "read");
+        let into: Vec<&serde_json::Value> = all.iter().filter(|v| v["label"] == "DEFINES_INTO" && v["start"]["id"] == "statement:ENTERS//#1").map(|v| &v["end"]["id"]).collect();
+        (reads, all.iter().any(|v| v["label"] == "REACHES" && v["end"]["id"] == "statement:ENTERS//#2" && into.contains(&&v["start"]["id"])))
+    };
+    let told = |source: &str, options: &[&str]| {
+        std::fs::write(root.join("p.cbl"), source).unwrap();
+        let o = cobaltite().args(["check", "--format", "free", "--dialect", "MF"]).args(options).arg("p.cbl").current_dir(&root).output().unwrap();
+        assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+        format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+    };
+    let remark = "CITY is given a value, but it is never used [DAT001]";
+    let read = ["--preprocess", "-I", "copy"];
+    let folders = ["first", "highlight", "again"].map(|n| outside(&root, &format!("whole-{n}")));
+    analyze(&root, &folders[0]);
+    assert_eq!(shows(&folders[0]), (false, false));
+    let text = told(&copied, &read);
+    assert!(text.matches(remark).count() == 1 && !text.contains("OPTS"), "{text}");
+    for (n, (options, is_shown)) in [(highlight, true), (secure, false)].into_iter().enumerate() {
+        std::fs::write(root.join("copy/OPTS.cpy"), options).unwrap();
+        let manifest = layer_is_as_whole(&root, &folders[n], &folders[n + 1], &format!("layer-{n}"));
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/enters.cbl"]), "{n}");
+        assert_eq!(shows(&folders[n + 1]), (is_shown, is_shown), "{n}");
+        let text = told(&copied, &read);
+        assert!(text.contains("DAT001") != is_shown && !text.contains("OPTS"), "{n}: {text}");
+    }
+    let replaced = format!("REPLACE ==HIDE== BY ==SECURE==.\n{}", program("WITH HIDE."));
+    assert_eq!(told(&replaced, &read).matches(remark).count(), 1);
+    let text = told(&copied, &[]);
+    assert!(text.contains("COPY OPTS. in line 9 was not read"), "{text}");
+    for folder in folders.iter().chain([&root]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// DFL-964: a COPY statement in a block of OpenESQL brings the table in (HRLHLHCOMP02): the copybook names another one, is deleted and comes back.
+#[test]
+fn incremental_table_in_a_copybook_of_a_block_hrlhlhcomp02() {
+    let total = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TOTAL.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 AMOUNT PIC X(5).\nPROCEDURE DIVISION.\nEXEC SQL SELECT A INTO :AMOUNT FROM\nCOPY TAB.\nEND-EXEC.\nDISPLAY AMOUNT.\nGOBACK.\n";
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\nPROCEDURE DIVISION.\nGOBACK.\n";
+    let (orders, stock) = ("ORDERS WHERE A = 1\n", "STOCK WHERE A = 1\n");
+    let root = project_with_copybooks("table-in-copy", "sql = \"openesql\"\n", &[("src/total.cbl", total), ("src/other.cbl", other), ("copy/TAB.cpy", orders)]);
+    // The tables which the program reads.
+    let tables = |folder: &Path| {
+        let all = whole_graph(folder);
+        let of = all.iter().filter(|v| v["type"] == "node").filter_map(|v| v["id"].as_str()).filter_map(|id| id.strip_prefix("table:"));
+        of.map(str::to_string).collect::<Vec<_>>()
+    };
+    let missing = |manifest: &serde_json::Value| manifest["units"]["src/total.cbl"]["warnings"].to_string().contains("Missing copybook TAB");
+    let folders = ["first", "stock", "deleted", "back"].map(|n| outside(&root, &format!("whole-{n}")));
+    analyze(&root, &folders[0]);
+    assert_eq!((tables(&folders[0]), missing(&manifest_in(&folders[0]))), (vec!["ORDERS".to_string()], false));
+    for (n, (text, table)) in [(Some(stock), Some("STOCK")), (None, None), (Some(orders), Some("ORDERS"))].into_iter().enumerate() {
+        match text {
+            Some(text) => std::fs::write(root.join("copy/TAB.cpy"), text).unwrap(),
+            None => std::fs::remove_file(root.join("copy/TAB.cpy")).unwrap(),
+        }
+        let changes = changes_on(&root, &folders[n], &format!("changes-{n}"));
+        assert_eq!((&changes["added"], &changes["removed"]), (&serde_json::json!([]), &serde_json::json!([])), "{n}: {changes}");
+        let manifest = layer_is_as_whole(&root, &folders[n], &folders[n + 1], &format!("layer-{n}"));
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/total.cbl"]), "{n}");
+        let found = tables(&folders[n + 1]);
+        let expected = table.into_iter().map(str::to_string).collect::<Vec<_>>();
+        match table {
+            Some(_) => assert_eq!(found, expected, "{n}"),
+            // DFL-967, a known defect: without its copybook the statement has a table which nobody wrote.
+            None => assert_ne!(found, expected, "right now: write `ok` in the row, and compare it here as the others"),
+        }
+        assert_eq!((missing(&manifest), missing(&manifest_in(&folders[n + 1]))), (table.is_none(), table.is_none()), "{n}: {manifest}");
+    }
+    for folder in folders.iter().chain([&root]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// STR-285 (STR-278; docs/ai/graph-export/units.md): a folder of sources which is one of copybooks too. A copybook with the PICTURE of an item is no unit; a
+/// part which nobody copies and which is named like a source is one, incomplete with one information, until it is a whole entry.
+#[test]
+fn incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02() {
+    let cust = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUSTNAME\nCOPY NAMEPIC.\nPROCEDURE DIVISION.\nMOVE \"Smith\" TO CUSTNAME\nDISPLAY CUSTNAME\nGOBACK.\n";
+    let (long, short, entry) = ("PIC X(20).\n", "PIC X(10).\n", "01 REC PIC X(4).\n");
+    let root = project_with_copybooks("parts-of-cobcpy", "", &[("src/CUST.cbl", cust), ("src/NAMEPIC.cpy", long), ("src/PART.cbl", long)]);
+    let toml = std::fs::read_to_string(root.join("cobaltite.toml")).unwrap().replace("paths = [\"copy\"]", "cobcpy = [\"src\"]");
+    std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+    let length = |folder: &Path| whole_graph(folder).iter().find(|v| v["id"] == "data:CUST/CUSTNAME").expect("CUSTNAME")["properties"]["length"].clone();
+    // Whether PART.cbl is a part: one information and `incomplete`, or neither.
+    let is_part = |manifest: &serde_json::Value| {
+        let unit = &manifest["units"]["src/PART.cbl"];
+        assert_eq!(unit["errors"], serde_json::json!([]), "{unit}");
+        let told: Vec<_> = unit["warnings"].as_array().unwrap().iter().map(|w| (w["severity"].as_str().unwrap(), w["id"].as_str().unwrap())).collect();
+        assert!(told.is_empty() || told == [("info", "check.syntax.copybook-part")], "{unit}");
+        assert_eq!(unit["incomplete"] == true, !told.is_empty(), "{unit}");
+        !told.is_empty()
+    };
+    let units = |manifest: &serde_json::Value| manifest["units"].as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+    let folders = ["first", "short", "entry", "part"].map(|n| outside(&root, &format!("whole-{n}")));
+    analyze(&root, &folders[0]);
+    let first = manifest_in(&folders[0]);
+    assert_eq!((units(&first), is_part(&first), length(&folders[0])), (vec!["src/CUST.cbl".to_string(), "src/PART.cbl".to_string()], true, serde_json::json!(20)));
+    for (n, (file, text, changed, bytes, part)) in [("src/NAMEPIC.cpy", short, "src/CUST.cbl", 10, true), ("src/PART.cbl", entry, "src/PART.cbl", 10, false), ("src/PART.cbl", long, "src/PART.cbl", 10, true)].into_iter().enumerate() {
+        std::fs::write(root.join(file), text).unwrap();
+        let changes = changes_on(&root, &folders[n], &format!("changes-{n}"));
+        let [one] = &changes["changed"].as_array().unwrap()[..] else { panic!("{n}: {changes}") };
+        assert_eq!((&one["unit"], one["incomplete"] == true), (&serde_json::json!(changed), changed == "src/PART.cbl" && part), "{n}: {changes}");
+        assert_eq!((&changes["added"], &changes["removed"]), (&serde_json::json!([]), &serde_json::json!([])), "{n}: {changes}");
+        let manifest = layer_is_as_whole(&root, &folders[n], &folders[n + 1], &format!("layer-{n}"));
+        assert_eq!(manifest["analyzed"], serde_json::json!([changed]), "{n}");
+        let whole = manifest_in(&folders[n + 1]);
+        assert_eq!((units(&whole), is_part(&whole), length(&folders[n + 1])), (units(&first), part, serde_json::json!(bytes)), "{n}");
+    }
+    for folder in folders.iter().chain([&root]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// GRF-121 (HRCDRHCDIR1R): with CASE only the letters of the PROGRAM-ID of S change, so that the CALL of M, whose source is the same, finds it no more, and
+/// finds it again: with `--base` as without.
+#[test]
+fn incremental_letters_of_a_program_hrcdrhcdir1r() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-base-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nPROCEDURE DIVISION.\nCALL \"sub\" ON EXCEPTION DISPLAY \"none\" END-CALL\nGOBACK.\n").unwrap();
+    let sub = |name: &str| std::fs::write(root.join("src/s.cbl"), format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"{name}\".\nPROCEDURE DIVISION.\nGOBACK.\n")).unwrap();
+    let is_joined = |graph: &[serde_json::Value]| {
+        let joined = graph.iter().any(|v| v["label"] == "CALLS" && v["start"]["id"] == "statement:M//#1" && v["end"]["id"] == "program:SUB");
+        let call = graph.iter().find(|v| v["id"] == "statement:M//#1").unwrap();
+        let not_found = call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"));
+        assert_eq!((not_found, graph.iter().any(|v| v["id"] == "missing:SUB")), (!joined, !joined));
+        joined
+    };
+    let (base, second, third) = (outside(&root, "base"), outside(&root, "second"), outside(&root, "third"));
+    sub("sub");
+    analyze(&root, &base);
+    assert!(is_joined(&json_lines(&base.join("graph.ndjson"))));
+    for (name, from, whole, joined) in [("SUB", &base, &second, false), ("sub", &second, &third, true)] {
+        sub(name);
+        let (_, manifest) = upper_run(&root, from, whole, name);
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/s.cbl"]));
+        assert_eq!(is_joined(&json_lines(&whole.join("graph.ndjson"))), joined, "{name}");
+    }
+    for folder in [&root, &base, &second, &third] {
+        let _ = std::fs::remove_dir_all(folder);
+    }
 }

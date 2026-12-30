@@ -1,0 +1,175 @@
+fn2          MF  part 0 IO=   ALT=   MOD=     DB=AD
+fn2          MF  full 0 IO=   ALT=   MOD=     DB=  
+fn-xx        MF  part 0 IO=   ALT=   MOD=     DB=AD
+fn-xx        MF  full 0 IO=   ALT=   MOD=     DB=AD
+fn-in        MF  part 0 IO=   ALT=   MOD=     DB=AD
+fn-in        MF  full 0 IO=   ALT=   MOD=     DB=AD
+ssa8         MF  part 0 IO=   ALT=   MOD=     DB=AJ
+ssa8         MF  full 0 IO=   ALT=   MOD=     DB=  
+ssa4         MF  part 0 IO=   ALT=   MOD=     DB=AC
+ssa4         MF  full 0 IO=   ALT=   MOD=     DB=  
+ssa4-no      MF  part 0 IO=   ALT=   MOD=     DB=AC
+ssa4-no      MF  full 0 IO=   ALT=   MOD=     DB=AC
+ssa-field    MF  part 0 IO=   ALT=   MOD=     DB=AK
+ssa-field    MF  full 0 IO=   ALT=   MOD=     DB=AK
+ssa-operator MF  part 0 IO=   ALT=   MOD=     DB=AJ
+ssa-operator MF  full 0 IO=   ALT=   MOD=     DB=AJ
+ssa-noparen  MF  part 0 IO=   ALT=   MOD=     DB=AJ
+ssa-noparen  MF  full 0 IO=   ALT=   MOD=     DB=AJ
+ssa-lock     MF  part 0 IO=   ALT=   MOD=     DB=GL
+ssa-lock     MF  full 0 IO=   ALT=   MOD=     DB=GL
+dlet3        MF  part 0 IO=   ALT=   MOD=     DB=  
+dlet3        MF  full 0 IO=   ALT=   MOD=     DB=  
+repl4        MF  part 0 001Z^@^@ / IO=   ALT=   MOD=     DB=  
+repl4        MF  full 0 001Z   / IO=   ALT=   MOD=     DB=  
+isrtdb4      MF  part 0 IO=   ALT=   MOD=     DB=  
+isrtdb4      MF  full 0 IO=   ALT=   MOD=     DB=  
+isrtio4      MF  part 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: X'0000000000'
+isrtio4      MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: '     '
+log5         MF  part 0 DL/I LOG X'A0' X'00000000' / IO=   ALT=   MOD=     DB=  
+log5         MF  full 0 DL/I LOG X'A0' '    ' / IO=   ALT=   MOD=     DB=  
+mod5         MF  part 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(MYMOD^@^@^@): 'FIRST'
+mod5         MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(MYMOD): 'FIRST'
+chng4        MF  part 0 IO=   ALT=   MOD=PR   DB=  
+chng4        MF  full 0 IO=   ALT=   MOD=PR   DB=  
+chkp4        MF  part 0 DL/I CHKP X'43484B3100000000' / IO=   ALT=   MOD=     DB=  
+chkp4        MF  full 0 DL/I CHKP 'CHK1    ' / IO=   ALT=   MOD=     DB=  
+chkpsym4     MF  part 0 DL/I CHKP X'43484B3100000000' / IO=   ALT=   MOD=     DB=  
+chkpsym4     MF  full 0 DL/I CHKP 'CHK1    ' / IO=   ALT=   MOD=     DB=  
+chkpmsg4     MF  part 0 IO=   ALT=   MOD=     DB=  
+chkpmsg4     MF  full 0 IO=   ALT=   MOD=     DB=  
+len2         MF  part 0 DL/I CHKP 'CHKP0001' / IO=   ALT=   MOD=     DB=  
+len2         MF  full 0 DL/I CHKP 'CHKP0001' / IO=   ALT=   MOD=     DB=  
+xrst8        MF  part 3 m.cbl:17:19: not supported: XRST which restarts the program from a checkpoint
+xrst8        MF  full 0 IO=   ALT=   MOD=     DB=  
+xrst-b       MF  part 3 m.cbl:17:19: not supported: XRST which restarts the program from a checkpoint
+xrst-b       MF  full 3 m.cbl:17:19: not supported: XRST which restarts the program from a checkpoint
+aib28        MF  part 3 m.cbl:17:17: A is used, but UCA072
+aib28        MF  full 0 IO=   ALT=   MOD=     DB=  
+aib-reason   MF  part 3 m.cbl:17:17: A is used, but UCA072
+aib-reason   MF  full 0 +538976288 / IO=   ALT=   MOD=     DB=GE
+gu-qc        MF  part 0 DL/I message to LTERM2: 'FIRST' / IO=QC ALT=   MOD=     DB=  
+gu-qc        MF  full 0 DL/I message to LTERM2: 'FIRST' / IO=QC ALT=   MOD=     DB=  
+gn-qd        MF  part 0 IO=QD ALT=   MOD=     DB=  
+gn-qd        MF  full 0 IO=QD ALT=   MOD=     DB=  
+gn-qe        MF  part 0 IO=QE ALT=   MOD=     DB=  
+gn-qe        MF  full 0 IO=QE ALT=   MOD=     DB=  
+gu-al        MF  part 0 IO=AL ALT=   MOD=     DB=  
+gu-al        MF  full 0 IO=AL ALT=   MOD=     DB=  
+gn-al        MF  part 0 IO=AL ALT=   MOD=     DB=  
+gn-al        MF  full 0 IO=AL ALT=   MOD=     DB=  
+gu-there     MF  part 3 DL/I message to LTERM1: 'FIRST' / m.cbl:18:17: GU needs an I/O area
+gu-there     MF  full 3 DL/I message to LTERM1: 'FIRST' / m.cbl:18:17: GU needs an I/O area
+chkp-noarea  MF  part 3 m.cbl:17:19: CHKP needs an I/O area
+chkp-noarea  MF  full 3 m.cbl:17:19: CHKP needs an I/O area
+dlet-om      MF  part 0 IO=   ALT=   MOD=     DB=GE
+dlet-om      MF  full 0 IO=   ALT=   MOD=     DB=GE
+ll-0000      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-0000      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-0000      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-0000      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-0001      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-0001      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-0001      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-0001      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-0003      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-0003      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-0003      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-0003      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-0029      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-0029      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-0029      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-0029      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-000D      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-000D      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-000D      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-000D      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-am        IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-am        IBM full 0 IO=   ALT=   MOD=     DB=AM
+ll-am        MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-am        MF  full 0 IO=   ALT=   MOD=     DB=AM
+ll-am-long   IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-am-long   IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-am-long   MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-am-long   MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-n-0000    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-n-0000    MF  full 0 IO=   ALT=   MOD=     DB=  
+ll-r-0000    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-r-0000    MF  full 0 001AAA / IO=   ALT=   MOD=     DB=  
+ll-n-0001    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-n-0001    MF  full 0 IO=   ALT=   MOD=     DB=  
+ll-r-0001    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-r-0001    MF  full 0 001AAA / IO=   ALT=   MOD=     DB=  
+ll-n-0029    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-n-0029    MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-r-0029    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-r-0029    MF  full 0 001AAA / IO=   ALT=   MOD=     DB=  
+ll-next      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-next      IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-next      MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-next      MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-next3     IBM part 3 m.cbl:17:19: A is used, but UNDEF
+ll-next3     IBM full 0 IO=   ALT=   MOD=     DB=V1
+ll-next3     MF  part 3 m.cbl:17:19: A is used, but UCA072
+ll-next3     MF  full 0 IO=   ALT=   MOD=     DB=V1
+fn2          MF  part 0 IO=   ALT=   MOD=     DB=AD
+   compiled same
+fn2          MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+ssa8         MF  part 0 IO=   ALT=   MOD=     DB=AJ
+   compiled same
+ssa8         MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+dlet3        MF  part 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+dlet3        MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+isrtio4      MF  part 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: X'0000000000'
+   compiled same
+isrtio4      MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: '     '
+   compiled same
+len2         MF  part 0 DL/I CHKP 'CHKP0001' / IO=   ALT=   MOD=     DB=  
+   compiled same
+len2         MF  full 0 DL/I CHKP 'CHKP0001' / IO=   ALT=   MOD=     DB=  
+   compiled same
+gu-qc        MF  part 0 DL/I message to LTERM2: 'FIRST' / IO=QC ALT=   MOD=     DB=  
+   compiled same
+gu-qc        MF  full 0 DL/I message to LTERM2: 'FIRST' / IO=QC ALT=   MOD=     DB=  
+   compiled same
+gu-there     MF  part 3 DL/I message to LTERM1: 'FIRST' / m.cbl:18:17: GU needs an I/O area
+   compiled same
+gu-there     MF  full 3 DL/I message to LTERM1: 'FIRST' / m.cbl:18:17: GU needs an I/O area
+   compiled same
+dlet-om      MF  part 0 IO=   ALT=   MOD=     DB=GE
+   compiled same
+dlet-om      MF  full 0 IO=   ALT=   MOD=     DB=GE
+   compiled same
+ll-0001      IBM part 3 m.cbl:17:19: A is used, but UNDEF
+   compiled same
+ll-0001      IBM full 0 IO=   ALT=   MOD=     DB=V1
+   compiled same
+ll-0001      MF  part 3 m.cbl:17:19: A is used, but UCA072
+   compiled same
+ll-0001      MF  full 0 IO=   ALT=   MOD=     DB=V1
+   compiled same
+ll-n-0001    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+   compiled same
+ll-n-0001    MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+== accepted SSA (design-programs/u.cbl, in.toml), UFI039, 040, 041 unguaranteed
+      
+IO=   ALT=   MOD=     DB=AK
+warning: UFI041 unspecified.files.rest-of-area, undefined: what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area): spaces is used, which no manual guarantees (the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)) (reached 1 times)
+in.toml: not used: the status in line 31
+ll-v-0001    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-v-0001    MF  full 0 IO=   ALT=   MOD=     DB=V1
+ll-v-0029    MF  part 3 m.cbl:18:69: MSG is used, but UCA072
+ll-v-0029    MF  full 0 IO=   ALT=   MOD=     DB=V1
+dlet-g       MF  part 3 m.cbl:18:19: A is used, but UCA072
+dlet-g       MF  full 0 IO=   ALT=   MOD=     DB=AM
+aib-known7   MF  part 3 m.cbl:17:34: A is used, but UCA072
+aib-known7   MF  full 0 +000000007 / IO=   ALT=   MOD=     DB=GE
+fn-xx-aib    MF  part 3 m.cbl:17:1: A is used, but UCA072
+fn-xx-aib    MF  full 0 IO=   ALT=   MOD=     DB=AD
+aib-dlet     MF  part 3 m.cbl:18:19: A is used, but UCA072
+aib-dlet     MF  full 0 +000000000 +000000000 / IO=   ALT=   MOD=     DB=  

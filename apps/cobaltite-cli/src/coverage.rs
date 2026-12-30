@@ -17,6 +17,8 @@ use cobaltite_ir::{Position, Probe, Program};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use cobaltite_cli::ids::{procedure_paths, statement_ids};
+
 /// The file of `--coverage` without a name.
 pub const COVERAGE_FILE: &str = "cobaltite-coverage.json";
 
@@ -73,18 +75,6 @@ impl SharedIds {
     }
 }
 
-/// The ids of the procedures without their kind: `PROG/SEC`, `PROG/SEC/PARA` or `PROG//PARA`, with the names of the graph.
-fn procedure_paths(program: &str, p: &Program) -> Vec<String> {
-    let place = |i: usize| p.procedure_sections.get(i).copied().unwrap_or((false, None));
-    let names = cobaltite_graph::procedure_names(p.procedures.iter().enumerate().map(|(i, name)| (name.to_uppercase(), place(i).0, place(i).1)));
-    let path = |(i, name): (usize, &String)| match place(i) {
-        (true, _) => format!("{program}/{name}"),
-        (false, Some(s)) => format!("{program}/{}/{name}", names[s]),
-        _ => format!("{program}//{name}"),
-    };
-    names.iter().enumerate().map(path).collect()
-}
-
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
 /// branches and decisions, and how often each was reached. `files` is the source of each program,
 /// `texts` its text after COPY and REPLACE, for its hash.
@@ -102,17 +92,7 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
                 json!({ "id": format!("{kind}:{}", paths[k]), "position": position(&p.procedure_positions[k], file), "count": count(&Probe::Procedure(k)) })
             })
             .collect();
-        // Statements are numbered from 1 in each paragraph, or section, in the order of the source.
-        let mut numbers = std::collections::HashMap::new();
-        let ids: Vec<String> = p
-            .statements
-            .iter()
-            .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
-                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
-                format!("statement:{owner}#{n}")
-            })
-            .collect();
+        let ids = statement_ids(&id, p);
         let statements: Vec<Value> = p
             .statements
             .iter()
@@ -200,34 +180,57 @@ pub fn derived(mut all: Value) -> Value {
     all
 }
 
+/// Whether two records are of the same program, with statements numbered alike: an older version gave some of them other ids.
+fn is_same(q: &Value, p: &Value) -> bool {
+    let ids: std::collections::HashMap<String, &Value> = q["statements"].as_array().into_iter().flatten().map(|s| (s["position"].to_string(), &s["id"])).collect();
+    ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k])
+        && p["statements"].as_array().into_iter().flatten().all(|s| ids.get(&s["position"].to_string()).is_none_or(|id| **id == s["id"]))
+}
+
+/// Joins the entries of `from` to those of `to`, each to the one of the same id or statement, case and position: what `coverage jacoco` does not
+/// know is not in its list. One which is not in `to` is put at its end.
+fn joined(to: &mut Value, from: &Value, join: impl Fn(&mut Value, &Value)) {
+    // With which of these it is, where a list has several.
+    let keys = |all: &[Value]| -> Vec<(String, usize)> {
+        let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+        let mut key = |e: &Value| {
+            let key = format!("{} {} {} {}", e["id"], e["statement"], e["case"], e["position"]);
+            let n = seen.entry(key.clone()).or_default();
+            *n += 1;
+            (key, *n)
+        };
+        all.iter().map(&mut key).collect()
+    };
+    let (Some(to), Some(from)) = (to.as_array_mut(), from.as_array()) else { return };
+    let at: std::collections::HashMap<(String, usize), usize> = keys(to).into_iter().enumerate().map(|(i, k)| (k, i)).collect();
+    for (f, key) in from.iter().zip(keys(from)) {
+        match at.get(&key) {
+            Some(&i) => join(&mut to[i], f),
+            None => to.push(f.clone()),
+        }
+    }
+}
+
 /// Adds the counts of `new` to those of `old`, program by program: of a program with the same id,
 /// file and hash, count by count, as they have the same statements, branches and decisions, and
 /// vector by vector; another is added beside it. C2 and MC/DC are derived again.
 pub fn added(mut old: Value, new: Value) -> Value {
     let Some(all) = old.get_mut("programs").and_then(Value::as_array_mut) else { return new };
     for p in new["programs"].as_array().cloned().unwrap_or_default() {
-        let same = |q: &Value| ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k]);
-        match all.iter_mut().find(|q| same(q)) {
+        match all.iter_mut().find(|q| is_same(q, &p)) {
             Some(q) => {
                 for part in ["procedures", "statements", "branches"] {
-                    if let (Some(to), Some(from)) = (q[part].as_array_mut(), p[part].as_array()) {
-                        for (t, f) in to.iter_mut().zip(from) {
-                            let n = t["count"].as_u64().unwrap_or(0) + f["count"].as_u64().unwrap_or(0);
-                            t["count"] = json!(n);
+                    joined(&mut q[part], &p[part], |t, f| t["count"] = json!(t["count"].as_u64().unwrap_or(0) + f["count"].as_u64().unwrap_or(0)));
+                }
+                joined(&mut q["decisions"], &p["decisions"], |t, f| {
+                    for v in f["vectors"].as_array().into_iter().flatten() {
+                        let vectors = t["vectors"].as_array_mut().expect("vectors");
+                        match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
+                            Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
+                            None => vectors.push(v.clone()),
                         }
                     }
-                }
-                if let (Some(to), Some(from)) = (q["decisions"].as_array_mut(), p["decisions"].as_array()) {
-                    for (t, f) in to.iter_mut().zip(from) {
-                        for v in f["vectors"].as_array().into_iter().flatten() {
-                            let vectors = t["vectors"].as_array_mut().expect("vectors");
-                            match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
-                                Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
-                                None => vectors.push(v.clone()),
-                            }
-                        }
-                    }
-                }
+                });
             }
             None => all.push(p),
         }
@@ -373,26 +376,15 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
         let file = &files[i];
         let id = program_ids[i].clone();
         let paths = procedure_paths(&id, p);
-        let marker = |probe: &Probe| -> String {
-            let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
-            format!("@COUNT:{k}@")
-        };
+        // What has no probe, as a debugging section which is a comment, is never counted.
+        let marker = |probe: &Probe| p.probes.iter().position(|q| q == probe).map_or(json!(0), |k| json!(format!("@COUNT:{k}@")));
         let procedures: Vec<Value> = (0..p.procedures.len())
             .map(|k| {
                 let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
                 json!({ "id": format!("{kind}:{}", paths[k]), "position": position(&p.procedure_positions[k], file), "count": marker(&Probe::Procedure(k)) })
             })
             .collect();
-        let mut numbers = std::collections::HashMap::new();
-        let ids: Vec<String> = p
-            .statements
-            .iter()
-            .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
-                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
-                format!("statement:{owner}#{n}")
-            })
-            .collect();
+        let ids = statement_ids(&id, p);
         let statements: Vec<Value> = p
             .statements
             .iter()
@@ -549,17 +541,7 @@ pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[Str
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
         let id = program_ids[i].clone();
-        let paths = procedure_paths(&id, p);
-        let mut numbers = std::collections::HashMap::new();
-        let ids: Vec<String> = p
-            .statements
-            .iter()
-            .map(|s| {
-                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| paths[k].clone());
-                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
-                format!("statement:{owner}#{n}")
-            })
-            .collect();
+        let ids = statement_ids(&id, p);
         let decisions = p
             .decisions
             .iter()

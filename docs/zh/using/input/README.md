@@ -99,7 +99,7 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 - 制表符按这些字节计到它的制表位，所以制表符前一个两字节的字符占到制表位为止的两列（[evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)）：
   - Micro Focus，依据间接证据（◐）：`SOURCETABSTOP` 把制表符填充到“下一个指定的制表位”（HRCDRHCDIRCE），制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH）。
   - IBM：没有页面说明制表符如何读；项目的制表符长度和制表位按它的列计，即字节。
-  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，把制表符停在按 UTF-8 和 Shift_JIS 字节计的 8 的倍数处（实测）。
+  - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，把制表符停在按 UTF-8 和 Shift_JIS 字节计的 8 的倍数处（实测），到那里为止都是空格，[字面量中也一样](../other-results.md#gnucobol-字面量中的制表符)。
   - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - 其他方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）在任何编码下都保持 Koopa 的列：半角字符一列，全角字符两列。没有找到这些方言的手册对此有说明。
 - 格式化程序（`cobaltite format`）按同样的列计数（docs/using/formatter.md，编码与宽度）。语言服务器不需要读取器的列：它拿到的位置在行内按字符计数（测试 `definitions_after_euc_half_width_katakana_are_at_the_name` 和 `definitions_after_utf8_characters_are_at_the_name`，apps/cobaltite-lsp/tests/server.rs）。
@@ -416,6 +416,93 @@ END PROGRAM CLEANUP.
 ## IMS
 
 表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](../../execution/dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
+
+### 只填了一部分的 I/O 区
+
+**DL/I 的 `CALL` 只要求它用到的字节有值，也只有 DL/I 写入的字节才得到值。** 消息段需要到其长度 LL 为止的值，数据库的段需要 DBD 规定的字节数，段搜索参数需要到它的空格或 `)` 为止。只接收数据的 I/O 区不需要任何值。这些都在调用做任何事之前检查。没有值的字节有两种：较短的 `READ` 之后记录的其余部分，以及 Micro Focus 中 `CBL_ALLOC_MEM` 新分配的内存。
+
+下面的程序从 40 字节的记录中发送 5 个字符，`READ` 只填了其中 9 个字节。它显示 `YES`，然后是消息行 `DL/I message to PRINTER1: 'HELLO'`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REPLIES.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT TEXTS ASSIGN TO TEXTS.
+       DATA DIVISION.
+       FILE SECTION.
+       FD TEXTS RECORDING MODE V
+           RECORD VARYING FROM 5 TO 40 DEPENDING ON REC-LEN.
+       01 OUT-SEG.
+          05 OUT-LL PIC S9(4) COMP.
+          05 OUT-ZZ PIC XX.
+          05 OUT-TEXT PIC X(36).
+       WORKING-STORAGE SECTION.
+       01 REC-LEN PIC 9(4) COMP.
+       01 GET-UNIQUE PIC X(4) VALUE 'GU'.
+       01 INSERT-SEG PIC X(4) VALUE 'ISRT'.
+       LINKAGE SECTION.
+       01 IO-PCB PIC X(64).
+       01 PRINTER-PCB PIC X(12).
+       PROCEDURE DIVISION USING IO-PCB PRINTER-PCB.
+           OPEN OUTPUT TEXTS
+           MOVE 9 TO REC-LEN OUT-LL
+           MOVE LOW-VALUES TO OUT-ZZ
+           MOVE 'HELLO' TO OUT-TEXT
+           WRITE OUT-SEG
+           CLOSE TEXTS
+           OPEN INPUT TEXTS
+           READ TEXTS
+           CALL 'CBLTDLI' USING INSERT-SEG PRINTER-PCB OUT-SEG
+           CALL 'CBLTDLI' USING GET-UNIQUE IO-PCB OUT-SEG
+           DISPLAY OUT-TEXT(1:3)
+           GOBACK.
+```
+
+```toml
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+files = { TEXTS = "texts.dat" }
+
+[ims]
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+name = "PRINTER"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "YES"
+```
+
+下列程序的结果与旧版本不同：
+
+| 程序中 | 旧版本 | 现在 |
+| --- | --- | --- |
+| 上面的例子 | 在 `ISRT` 处结束：`OUT-SEG is used, but READ left it undefined` | `YES`、`DL/I message to PRINTER1: 'HELLO'` |
+| 例子中在 `GOBACK` 之前加上 `DISPLAY OUT-TEXT` | 在 `ISRT` 处结束 | 显示 `YES`，然后运行在那里结束：消息有 3 个字符，`OUT-TEXT` 的最后 31 个字符没有值。在 `GU` 之前写 `MOVE SPACES TO OUT-SEG` 就有值了 |
+| `PURG` 的 I/O 区中 LL 有误，PCB 为 express | 已完成的消息先发出，然后运行结束 | 运行结束，什么也不发出 |
+| `DLET` 没有 I/O 区；或写成 `OMITTED` | 程序崩溃；段被删除 | 运行结束：`DLET needs an I/O area`。请写上 Get Hold 的区 |
+| I/O PCB 的 `GU` 没有 I/O 区，而还有消息，且 `mode = "single"` | 回复先发出，然后运行结束 | 运行结束，什么也不发出 |
+| 程序把没有值的字节移到 PCB 中 DL/I 不设置的字段，在 `EXEC DLI` 之后查看 | 显示为 `x"00"` | 运行在查看处结束 |
+
+Micro Focus：**实参一直延伸到其记录的末尾**，所以调用可能读到较短数据项后面的字节。如果这些字节是 `CBL_ALLOC_MEM` 的新内存，以前能运行的程序现在会在 `CALL` 处结束（[UCA072](../../unspecified-behaviour.md#已登记的点)）。`A(1:n)` 是这种内存的一部分，其中只填了这 n 个字节：
+
+| 程序中 | 旧版本 | 现在 | 解决办法 |
+| --- | --- | --- | --- |
+| LL 为 9 时对 `A(1:4)` 做 `ISRT` 或 `PURG` | 后面的 5 个字节以 `x"00"` 发出 | 运行结束 | 填充内存：发出 5 个空格 |
+| LL 为 9 时对只到代码为止的 `A(1:5)` 做 `LOG` | 后面的 4 个字节以 `x"00"` 写出 | 运行结束 | 填充内存：写出 4 个空格 |
+| 从 `A(1:4)` 对 6 字节的段做 `ISRT` 或 `REPL` | `x"00"` 进入数据库 | 运行结束 | 填充内存：空格进入数据库 |
+| `CHKP` 的 ID、`CHNG` 的目的地或 MODNAME 不足 8 个字节 | 名字末尾带有 `x"00"` | 运行结束 | 填充内存 |
+| `CHKP` 或 `XRST` 的区长度只有 2 个字节 | 不检查 | 运行结束：手册规定为 4 个字节 | 使用 4 个字节的数据项 `PIC S9(9) COMP` |
+| `A(1:2)` 中的功能码 `GU` | `AD` | 运行结束 | 填充内存 |
+| 4 或 8 个字节的段搜索参数 `CUST` | `AC`、`AJ` | 运行结束 | 填充内存 |
+| 没有 `)` 的段搜索参数 | `AJ` | 运行结束 | 写上 `)`。只填充内存时仍为 `AJ` |
+| 以 `*Q` 结尾的段搜索参数 | `GL` | 运行结束 | 写上锁类别和它后面的空格，即 `*QA `。只填充内存时仍为 `GL` |
+
+“填充内存”是指在程序放入各个值之前，先对整个记录做 `MOVE SPACES TO`。如果功能码、段名、字段名或运算符中已知的字节与任何名字都不符，仍像以前一样以相应的状态码结束；用较短的区做 `DLET` 仍像以前一样删除。
 
 ## OpenTP1
 

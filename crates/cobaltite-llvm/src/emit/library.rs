@@ -2,6 +2,7 @@
 //! design/mf-library-text-logic.md).
 
 use cobaltite_ir::{undefined, Argument, BlockId, Passing, Place, Returning};
+use cobaltite_native::dli::is_dli_call;
 use cobaltite_native::library::{LibraryMeta, RefusedRoutine};
 use cobaltite_rules::libraries::{all_executed, answered, executed, Library};
 use cobaltite_runtime::unit_test::routine;
@@ -25,11 +26,12 @@ impl Gen<'_> {
         }
     }
 
-    /// Whether a CALL in this program can be one of a routine which is executed: of the library, of the unit tests, or of SQLLIB for a
-    /// program of Pro*COBOL. `literal` is the name if it is not in an item, for which only the runtime knows it.
+    /// Whether a CALL in this program can be one of a routine which is executed: of the library, of the unit tests, of SQLLIB for a
+    /// program of Pro*COBOL, or of DL/I, of which only the runtime knows whether the description of the input has it. `literal` is the
+    /// name if it is not in an item, for which only the runtime knows it.
     pub(super) fn can_call_routine(&self, literal: Option<&str>) -> bool {
         let program = &self.programs[self.program];
-        literal.is_none_or(|n| executed(program.library, n).is_some() || routine(n).is_some() || program.oracle.is_some() && answered(n).is_some())
+        literal.is_none_or(|n| executed(program.library, n).is_some() || routine(n).is_some() || program.oracle.is_some() && answered(n).is_some() || is_dli_call(n).is_some())
     }
 
     /// Whether the CALL of the name at `name` is one of such a routine, asked when the program runs.

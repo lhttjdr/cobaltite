@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(4) VALUE 7.
+       01 X PIC X(4) VALUE "abcd".
+       PROCEDURE DIVISION.
+       M.
+           EVALUATE A * 2 WHEN 14 DISPLAY "Y" END-EVALUATE.
+           DISPLAY X(2:1 + 1).
+           IF FUNCTION LENGTH(X) = 4 DISPLAY "L4".
+           STOP RUN.

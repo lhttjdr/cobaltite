@@ -1,0 +1,1602 @@
+##### t1.py
+=== q1 [IBM] exit 3
+q1.cbl:11:18: not supported: EIBRSRCE has 8 bytes, but the text for it has 12 in the encoding in which the source is read
+=== q1b [MF] exit 3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+q1b.cbl:11:44: not supported: EIBRSRCE has 8 bytes, but the text for it has 12 in the encoding in which the source is read
+=== q2 [IBM] exit 0
+EXEC CICS WRITEQ TS QUEUE('ABCDEFGH') FROM('X    ')
+00000000 ABCDEFGH
+00000000 ABCDEFGH
+00000044[AB      ]
+=== s1 [IBM] exit 0
+EXEC CICS START TRANSID('ABCD') QUEUE('QQ') FROM('X    ')
+00000000/00000000 QQ
+=== s2 [IBM] exit 0
+EXEC CICS START TRANSID('ABCD')
+00000000 ABCD    
+00000013 ABCD
+=== c_EOC [IBM] exit 0
+0194
+0000
+0000
+0000
+0000
+0000
+=== c_WRBRK [IBM] exit 0
+0000
+0000
+0000
+0003
+0000
+0000
+=== c_NOSTART [IBM] exit 0
+0000
+0000
+0000
+0010
+0000
+0000
+=== c_INBFMH [IBM] exit 0
+0000
+0000
+0000
+0007
+0000
+0000
+=== c_SESSIONERR [IBM] exit 0
+0000
+0000
+0000
+0058
+0000
+0000
+=== c_SYSBUSY [IBM] exit 0
+0000
+0000
+0000
+0059
+0000
+0000
+=== c_ENDINPT [IBM] exit 0
+0000
+0000
+0000
+0008
+0000
+0000
+=== c_PARTNFAIL [IBM] exit 0
+0000
+0000
+0000
+0066
+0000
+0000
+=== c_INVREQ [IBM] exit 0
+0224
+0000
+0000
+0000
+0000
+0000
+=== c_UNEXPIN [IBM] exit 0
+0000
+0000
+0000
+0049
+0000
+0000
+##### t2.py
+=== b1 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 B1ccc B1
+NEXT 00000000/00000000 B2ddd B2
+=== b2 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 C1eee C1
+=== b3 [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000000/00000000 B1ccc B1
+b3.cbl:11:590: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(3) RESP(R) RESP2(R2)
+=== b4 [IBM] exit 3
+STARTBR 00000000/00000000
+b4.cbl:11:152: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(0) RESP(R) RESP2(R2)
+=== b5 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000000/00000000 B1ccc B1
+NEXT 00000000/00000000 B2ddd B2
+NEXT 00000000/00000000 C1eee C1
+NEXT 00000020/00000090       C1
+=== b6 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000000/00000000 B1ccc B1
+NEXT 00000000/00000000 B2ddd B2
+=== b7 [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 C1eee C1
+b7.cbl:11:433: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(1) RESP(R) RESP2(R2)
+=== b8 [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+b8.cbl:11:296: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(0) RESP(R) RESP2(R2)
+=== b9 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+=== b10 [IBM] exit 0
+STARTBR 00000000/00000000
+PREV 00000016/00000024       A 
+PREV 00000016/00000024       A 
+PREV 00000016/00000024       A
+=== b10b [IBM] exit 3
+STARTBR 00000000/00000000
+b10b.cbl:11:152: not supported: KEYLENGTH which changes in a browse: READPREV FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(0) RESP(R) RESP2(R2)
+=== b11 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       ÿÿ
+PREV 00000000/00000000 C1eee C1
+NEXT 00000000/00000000 C1eee C1
+=== b12 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000013/00000080       ÿÿ
+PREV 00000000/00000000 C1eee C1
+=== b13 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A1')
+NEXT 00000000/00000000 A2bbb A2
+=== b14 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+EXEC CICS DELETE FILE('F') RIDFLD('A1')
+NEXT 00000000/00000000 A2bbb A2
+=== b15 [IBM] exit 0
+STARTBR 00000000/00000000
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 B1ccc B1
+NEXT 00000000/00000000 C1eee C1
+=== b16 [IBM] exit 0
+PREV 00000016/00000034       ??
+NEXT 00000016/00000034       ??
+RESETBR 00000016/00000036
+STARTBR 00000000/00000000
+STARTBR 00000016/00000033
+PREV 00000016/00000034       A1
+=== b17 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 C1eee C1
+NEXT 00000020/00000090       C1
+NEXT 00000020/00000090       C1
+NEXT 00000020/00000090       CZ
+=== b18 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000013/00000080       Z 
+NEXT 00000013/00000080       Z 
+NEXT 00000000/00000000 B1ccc B1
+=== b19 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000016/00000026       A1
+PREV 00000016/00000026       A1
+=== b20 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A2bbb A2
+PREV 00000000/00000000 A2bbb A2
+EXEC CICS DELETE FILE('F') RIDFLD('A2')
+NEXT 00000000/00000000 B1ccc B1
+=== b21 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+=== b22 [IBM] exit 0
+STARTBR 00000000/00000000
+RESETBR 00000016/00000025
+=== e0 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AAAAA 00000000
+=== e3 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== e5 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== e10 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 CCCCC 00000010
+=== e12 [IBM] exit 0
+STARTBR 00000013/00000080
+NEXT 00000016/00000034       00000012
+=== eff [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       0000000J
+PREV 00000000/00000000 CCCCC 00000010
+=== eg [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000000/00000000 CCCCC 00000010
+NEXT 00000000/00000000 AAAAA 00000000
+PREV 00000013/00000080       00000007
+=== er [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AAAAA 00000000
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== x0 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AAAAA 000000000000000000
+=== x3 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+=== x5 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+=== x10 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 CCCCC 000000000000000010
+=== x12 [IBM] exit 0
+STARTBR 00000013/00000080
+NEXT 00000016/00000034       000000000000000012
+=== xff [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       00000000000000000J
+PREV 00000000/00000000 CCCCC 000000000000000010
+=== xg [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+NEXT 00000000/00000000 CCCCC 000000000000000010
+NEXT 00000000/00000000 AAAAA 000000000000000000
+PREV 00000013/00000080       000000000000000007
+=== xr [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AAAAA 000000000000000000
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+=== e_0 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== eE [IBM] exit 0
+STARTBR 00000013/00000080
+=== r1 [IBM] exit 0
+00000000/00000000 55555 00000003
+ 00000000/00000000 55555 00000005
+ 00000013/00000080       00000003
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 55555 00000005
+=== r2 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       0000000J
+PREV 00000000/00000000 55555 00000005
+=== r3 [IBM] exit 0
+STARTBR 00000013/00000080
+ 00000000/00000000 55555 00000003
+=== k1 [IBM] exit 3
+00000000/00000000 A1aaa A0
+k1.cbl:11:171: not supported: RBA for F, which is key-sequenced: READ FILE('F') INTO(REC) RIDFLD(NUM) RBA RESP(R) RESP2(R2)
+##### t3.py
+=== w1 [IBM] exit 0
+GHU [  ]001ALICE  
+REPL [  ]001AXICE  
+REPL [DJ]001AXYCE  
+DLET [DJ]001AXYCE  
+DLET [DJ]001AXYCE
+=== w1a [IBM] exit 0
+GHU [  ]001ALICE  
+REPL [DA]901ALICE  
+REPL [DJ]001X      
+GU [  ]001ALICE
+=== w1b [IBM] exit 0
+GHU [  ]001ALICE  
+REPL [AJ]001ALICE  
+REPL [  ]001ALICE  
+REPL [DJ]001ALICE
+=== w1c [IBM] exit 0
+GHU [  ]001ALICE  
+GN [  ]NOTE1ICE  
+REPL [DJ]NOTE1ICE
+=== w1d [IBM] exit 0
+GHU [  ]001ALICE  
+GN [AC]001ALICE  
+REPL [  ]001ALICE
+=== w1e [IBM] exit 0
+GHU [  ]001ALICE  
+ISRT [  ]0009XXXX  
+REPL [DJ]001ALICE
+=== w1f [IBM] exit 3
+GHU [  ]001ALICE  
+w1f.cbl:14:99: PCB2 goes up to byte 52, but the program was called with something of 43 bytes
+=== w1g [IBM] exit 0
+GHU [  ]001ALICE  
+REPL [  ]001AZICE  
+REPL [DJ]001AZICE  
+GU [  ]001ALICE  
+001ALICE  0001AQAA??????
+=== w1h [IBM] exit 0
+GHU [  ]001ALICE  
+ISRT [AJ]??????????
+REPL [  ]001ALICE
+=== w1i [IBM] exit 0
+GHU [  ]01aaaa????
+DLET [  ]01aaaa????
+REPL [DJ]01aaaa????
+=== w1j [IBM] exit 3
+GHU [  ]001ALICE  
+w1j.cbl:14:99: PCB2 goes up to byte 52, but the program was called with something of 43 bytes
+=== w1k [IBM] exit 0
+GU [  ]001ALICE  
+REPL [DJ]001ALICE
+=== w1l [IBM] exit 0
+GHU [  ]001ALICE  
+GN [AM]001ALICE  
+REPL [  ]001ALICE
+=== w1x [IBM] exit 3
+w1x.cbl:14:159: the program ends with the abend U1041: the status DJ after EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(AREA1)
+=== w1y [IBM] exit 3
+w1y.cbl:14:159: the program ends with the abend U1041: the status DJ after EXEC DLI DLET USING PCB(1) SEGMENT(CUST) FROM(AREA1)
+=== r_first__nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    02NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first__nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02NEW     
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_F_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    02NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_F_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02NEW     
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_L_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    02NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_L_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02NEW     
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_FL_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    02NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_first_FL_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02NEW     
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last__nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    02NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last__nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    02NEW     
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_F_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    02NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_F_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    02NEW     
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_L_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    02NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_L_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    02NEW     
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_FL_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    02NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_last_FL_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    02NEW     
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here__nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here__nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_F_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_F_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_L_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_L_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_FL_nokey [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_here_FL_nonu [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== r_uniq [IBM] exit 0
+GU [  ]01aaaa????
+GN [  ]02bbbb????
+ISRT [  ]04NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    03dddd    
+ITEM    04NEW     
+ITEM    2xcccc    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== p0 [IBM] exit 0
+GU [  ]001ALICE  
+ISRT [  ]0009XXXX  
+GNP [GK]NOTE1XXX
+=== p1 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [GK]NOTE3XXX  
+GN [GB]NOTE3XXX
+=== p2 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [II]0001XXXX  
+GNP [  ]NOTE3XXX
+=== p3 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [GE]0001XXXX  
+GNP [GE]0001XXXX
+=== p4 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [GK]NOTE3XXX  
+0020009|
+=== p5 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [  ]NOTE3XXX  
+0010009|02
+=== p6 [IBM] exit 101
+GU [  ]01aaaa????
+ISRT [  ]000NEW    
+
+thread '<unnamed>' (999775) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+=== p7 [IBM] exit 0
+GU [  ]0001AAAA??
+ISRT [  ]NOTEX     
+GNP [GE]NOTEX
+=== p8 [IBM] exit 0
+GU [  ]0001AAAA??
+ISRT [  ]0007XXXX  
+GNP [GE]0007XXXX
+=== p9 [IBM] exit 0
+GU [  ]001ALICE  
+ISRT [  ]01NEW     
+GNP [GA]0002BBBB
+=== p10 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]004DAVE   
+GNP [GE]004DAVE
+=== p11 [IBM] exit 0
+GU [  ]001ALICE  
+GNP [  ]NOTE1ICE  
+ISRT [  ]0009XXXX  
+GNP [GE]0009XXXX
+=== p12 [IBM] exit 101
+GU [  ]01aaaa????
+ISRT [  ]004NEW    
+
+thread '<unnamed>' (1000085) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+=== p13 [IBM] exit 3
+GU [  ]001ALICE  
+p13.cbl:14:123: PCB2 goes up to byte 52, but the program was called with something of 43 bytes
+=== ah [IBM] exit 0
+GU [  ]002BOB    
+ISRT [AJ]002BOB    
+GN [  ]NOTE3B    
+GNP [GE]NOTE3B    
+NOTE    02002
+=== ah2 [IBM] exit 0
+ISRT [AJ]??????????
+=== ah3 [IBM] exit 3
+x
+ah3.cbl:14:14: ISRT needs an I/O area
+=== f1 [IBM] exit 0
+ISRT [  ]01NEW     
+GU [  ]01NEW
+=== f2 [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]01NEW     
+GU [  ]01aaaa
+=== h_first_ [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_first_.cbl:14:304: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_first_ [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== h_first_F [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_first_F.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_first_F [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== h_first_L [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_first_L.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_first_L [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== h_last_ [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_last_.cbl:14:304: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_last_ [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001C      
+CUST    001NEW    
+CUST    002B      
+CUST    003D
+=== h_last_F [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_last_F.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_last_F [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001C      
+CUST    001NEW    
+CUST    002B      
+CUST    003D
+=== h_last_L [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_last_L.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_last_L [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001C      
+CUST    001NEW    
+CUST    002B      
+CUST    003D
+=== h_here_ [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_here_.cbl:14:304: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_here_ [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== h_here_F [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_here_F.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_here_F [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== h_here_L [IBM] exit 3
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+h_here_L.cbl:14:306: not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+=== hi_here_L [IBM] exit 0
+ISRT [  ]001NEW    
+LIST
+CUST    001A      
+CUST    001C      
+CUST    002B      
+CUST    003D
+=== x1 [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    ??????    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+##### t4.py
+=== hd1 [IBM] exit 0
+GN [  ]001A      
+GN [  ]001C      
+GN [  ]002B      
+GN [  ]003D
+=== hd_first [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== hd_last [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== hd_here [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== hd_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== hd_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== w1f [IBM] exit 0
+GHU [  ]001ALICE  
+GN [  ]NOTE1?????
+REPL [  ]001ALICE  
+REPL [DJ]001ALICE
+=== w1j [IBM] exit 0
+GHU [  ]001ALICE  
+GHU [  ]001ALICE  
+DLET [  ]001ALICE  
+REPL [DJ]001ALICE
+=== p13 [IBM] exit 0
+GU [  ]001ALICE  
+ISRT [  ]0009XXXX  
+GNP [  ]0001AAAA
+=== w1m [IBM] exit 0
+GHU [  ]001ALICE  
+REPL [AC]001ALICE  
+REPL [  ]001ALICE
+=== w1n [IBM] exit 0
+GHU [GE]??????????
+REPL [DJ]??????????
+=== w1v [IBM] exit 2
+w1v.toml, line 22: a segment NOTE of SHOPDB needs its length in its first two bytes, from 6 to 20
+=== xp [IBM] exit 0
+GK
+NOTE3B    ??????????????
+=== xp2 [IBM] exit 0
+GK
+NOTE3B    ??????????????
+=== xi_FIRST_here [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    99NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi_FIRST_first [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    99NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi_FIRST_last [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    99NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi_LAST_here [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    99NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi_LAST_first [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    99NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi_LAST_last [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    99NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi__here [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    99NEW     
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi__first [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    99NEW     
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+=== xi__last [IBM] exit 0
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ITEM    99NEW     
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+##### t5.py
+=== m1 [MF] exit 1
+m1.cbl: error: m1.cbl: line 11: not supported: a line of free format with 426 bytes, as a source line has at most 256 bytes in UTF-8 (HRLHLHINTR01U008)
+Could not parse m1.cbl
+=== m1 [GC] exit 0
+STARTBR +00000000/+00000000
+NEXT +00000000/+00000000 A1aaa A1
+NEXT +00000000/+00000000 B1ccc B1
+=== m1 [ISO] exit 2
+The storage rules of ISO standard COBOL 2023 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+=== m1 [ACU] exit 2
+The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+=== m1 [RM] exit 1
+m1.cbl:11:122: it is not known how RM executes this: there is no rule for run.display-numbers, and R is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+m1.cbl:11:246: it is not known how RM executes this: there is no rule for run.display-numbers, and R is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+m1.cbl:11:404: it is not known how RM executes this: there is no rule for run.display-numbers, and R is a number which has a sign, is not of USAGE DISPLAY or has P in its picture
+=== m1 [FJ] exit 2
+Unknown dialect: FJ (use IBM:4.2, IBM:5.1, IBM:5.2, IBM:6.1, IBM:6.2, IBM:6.3, IBM:6.4, ILE, MF:LEVEL-1, MF:LEVEL-2, MF:LEVEL-3, MF:LEVEL-4, MF:LEVEL-5, MF:LEVEL-6, MF:LEVEL-7, MF:LEVEL-8, MF:LEVEL-9, MF:COBOL-3.2, MF:OC-4.1, MF:NE-3.0, MF:NE-3.1, MF:SX-2.0, MF:SX-2.2, MF:NE-4.0, MF:SX-4.0-SP1, MF:SX-4.0-SP2, MF:NE-5.0, MF:SX-5.0, MF:NE-5.1, MF:LEVEL-13, MF:LEVEL-14, MF:LEVEL-15, MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-3.0, MF:VC-4.0, MF:VC-5.0, MF:VC-6.0, MF:VC-7.0, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, GC, ACU, RM, FUJITSU:10.2, FUJITSU:10.4, FUJITSU:11, FUJITSU:11.1, FUJITSU:12, FUJITSU:13, HITACHI, TANDEM, ISO:198
+=== m1 [HI] exit 2
+Unknown dialect: HI (use IBM:4.2, IBM:5.1, IBM:5.2, IBM:6.1, IBM:6.2, IBM:6.3, IBM:6.4, ILE, MF:LEVEL-1, MF:LEVEL-2, MF:LEVEL-3, MF:LEVEL-4, MF:LEVEL-5, MF:LEVEL-6, MF:LEVEL-7, MF:LEVEL-8, MF:LEVEL-9, MF:COBOL-3.2, MF:OC-4.1, MF:NE-3.0, MF:NE-3.1, MF:SX-2.0, MF:SX-2.2, MF:NE-4.0, MF:SX-4.0-SP1, MF:SX-4.0-SP2, MF:NE-5.0, MF:SX-5.0, MF:NE-5.1, MF:LEVEL-13, MF:LEVEL-14, MF:LEVEL-15, MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-3.0, MF:VC-4.0, MF:VC-5.0, MF:VC-6.0, MF:VC-7.0, MF:VC-8.0, MF:VC-9.0, MF:VC-10.0, MF:VC-11.0, MF:VC-12.0, GC, ACU, RM, FUJITSU:10.2, FUJITSU:10.4, FUJITSU:11, FUJITSU:11.1, FUJITSU:12, FUJITSU:13, HITACHI, TANDEM, ISO:198
+=== m2 [MF] exit 0
+GHU [  ]001ALICE  
+REPL [  ]001ALICE  
+REPL [DJ]001ALICE  
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+=== m3 [MF] exit 0
+ISRT [AJ]          
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+=== sys [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 B1ccc B1
+=== rem1 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 C1eee C1
+=== rem2 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 C1eee C1
+=== rem3 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+=== rem4 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== rem5 [IBM] exit 0
+STARTBR 00000000/00000000
+BBBBB00000005
+=== set [IBM] exit 0
+STARTBR 00000000/00000000
+00000000 B1
+=== b23 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+=== b24 [IBM] exit 0
+STARTBR 00000000/00000000
+EXEC CICS SYNCPOINT
+PREV 00000016/00000034       A
+=== b25 [IBM] exit 0
+STARTBR 00000000/00000000
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+RESETBR 00000000/00000000
+NEXT 00000020/00000090       ÿÿ
+=== b26 [IBM] exit 0
+STARTBR 00000000/00000000
+PREV 00000000/00000000 C1eee C1
+=== b27 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 ÿÿeee ÿÿ
+##### t6.py
+IBM 0 B1ccc
+MF 0 B1ccc~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-na
+GC 0 B1ccc
+FUJITSU 1 /dd.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+FUJITSU64 1 /dd.cbl:0:0: it is not known how FUJITSU64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+HITACHI 1 /dd.cbl:0:0: it is not known how HITACHI executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+HITACHI64 1 /dd.cbl:0:0: it is not known how HITACHI64 executes programs: there are no rules for run.arithmetic, run.division-by-zero and 83 others
+RM 0 B1ccc~What the program does may depend on rules which are only assumed: run.byte-order
+ISO:1985 0 B1ccc
+ILE 2 The storage rules of IBM ILE COBOL are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+ACU 2 The storage rules of ACUCOBOL-GT are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM).
+MF:SX-4.0-SP2 2 The storage rules of Micro Focus Server Express 4.0 SP2 (MFLEVEL 12) are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HIT
+##### t7.py
+=== m_EOC [IBM] exit 0
+000000000008000000000000
+=== m_PARTNFAIL [IBM] exit 0
+000000000000006600000000
+=== m_INVPARTN [IBM] exit 0
+000000000000006500000000
+=== m_INVPARTNSET [IBM] exit 0
+000000000000006400000000
+=== m_UNEXPIN [IBM] exit 0
+000000000000004900000000
+=== m_IGREQCD [IBM] exit 0
+000000000000005700000000
+=== m2_EOF [IBM] exit 0
+000400000000000000000000
+=== m2_TERMERR [IBM] exit 0
+024100000000000000000000
+=== w1v [IBM] exit 0
+GHU [  ]?
+HELLO!!!
+REPL [V1]??HELLO!!!
+REPL [DJ]??HELLO!!!
+=== path [IBM] exit 0
+GU [  ]0001AAAA??
+ISRT [  ]0001NEWW01
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0001NEWW  
+ITEM    01nnnn    
+ORDER   0002BBBB  
+NOTE    NOTE1
+=== path2 [IBM] exit 0
+GU [  ]0001AAAA??
+ISRT [  ]0001NEWW01
+LIST
+ORDER   0001NEWW  
+ITEM    01nnnn    
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1
+=== k3a [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AA1aa AA1
+k3a.cbl:11:295: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(1) RESP(R) RESP2(R2)
+=== k3b [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AA1aa AA1
+k3b.cbl:11:311: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(2) RESP(R) RESP2(R2)
+=== em [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       ÿÿ
+PREV 00000020/00000090       ÿÿ
+STARTBR 00000013/00000080
+=== ud [IBM] exit 0
+
+=== undef [IBM] exit 3
+undef.cbl:13:1: the description of the input does not tell where the file v.dat is
+=== hc [IBM] exit 0
+ENDFILE
+=== b28 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+=== b29 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000000/00000000 B1ccc B1
+=== b30 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 B1ccc B1
+=== fl [IBM] exit 0
+GU [  ]01aaaa????
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02NEW     
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+NOTE    NOTE1     
+CUST    002BOB
+##### compiled against run
+b1 same
+b3 same
+b7 same
+e3 same
+eff same
+r1 same
+b16 same
+q1 same
+s1 same
+c_EOC same
+w1 same
+w1a same
+w1h same
+r_here_L_nokey same
+r_last_F_nokey same
+p1 same
+p5 same
+p12 ('DIFF', (-6, b'', b'46:\nrange end index 2 out of range for slice of length 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfatal runtime error: failed to initia
+ah same
+hd_L same
+hd_F same
+xp same
+##### t8.py
+=== xfl_FI [IBM] exit 1
+xfl_FI.cbl:14:107: not supported: the option FIRST of EXEC DLI ISRT
+=== xfl_LA [IBM] exit 1
+xfl_LA.cbl:14:107: not supported: the option LAST of EXEC DLI ISRT
+=== cxr [IBM] exit 3
+cxr.cbl:14:1: EXEC DLI SCHD is only for CICS: IMS schedules the PSB of a batch program
+=== u1 [IBM] exit 0
+GHU [  ]001ALICE  
+GNP [  ]0001AAAA  
+REPL [DJ]0001AAAA
+=== forced [IBM] exit 0
+GHU [  ]001ALICE  
+GN [AO]001ALICE  
+REPL [  ]001ALICE
+=== noi [IBM] exit 0
+GHU [  ]001ALICE  
+DLET [  ]001ALICE  
+GN [  ]002BOB
+##### undefined bytes in RIDFLD
+=== undef [IBM] exit 3
+undef.cbl:15:1: VR is used, but READ left it undefined, as the record of V was shorter ("READ statement notes" in the Language Reference of 6.4; no IB
+=== undef0 [IBM] exit 3
+undef0.cbl:15:1: VR is used, but READ left it undefined, as the record of V was shorter ("READ statement notes" in the Language Reference of 6.4; no I
+ 1259  4519 32694 /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1182-logs/today.log
+ah same
+##### t9.py, t10.py (after review 1)
+=== nf1n [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000013/00000080       Z9
+NEXT 00000013/00000080       Z9
+NEXT 00000000/00000000 B1ccc B1
+NEXT 00000000/00000000 B2ddd B2
+=== nf2n [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000013/00000080       Z9
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000000/00000000 B1ccc B1
+=== nf3n [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000013/00000080       Z9
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 B1ccc B1
+=== nf4n [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000013/00000080       Z9
+00000000
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 B1ccc B1
+=== nf1p [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+PREV 00000013/00000080       Z9
+PREV 00000013/00000080       Z9
+PREV 00000000/00000000 B1ccc B1
+PREV 00000000/00000000 A2bbb A2
+=== nf2p [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+PREV 00000013/00000080       Z9
+PREV 00000000/00000000 A1aaa A1
+PREV 00000020/00000090       A1
+=== nf3p [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+PREV 00000013/00000080       Z9
+RESETBR 00000000/00000000
+PREV 00000000/00000000 B1ccc B1
+=== nf4p [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+PREV 00000013/00000080       Z9
+00000000
+STARTBR 00000000/00000000
+PREV 00000000/00000000 B1ccc B1
+=== nf5 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A2bbb A2
+NEXT 00000013/00000080       A9
+NEXT 00000000/00000000 B2ddd B2
+=== nf6 [IBM] exit 0
+STARTBR 00000000/00000000
+PREV 00000013/00000080       A0
+NEXT 00000000/00000000 A1aaa A1
+NEXT 00000000/00000000 A2bbb A2
+=== nf7 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       ÿÿ
+PREV 00000000/00000000 C1eee C1
+=== se_SYSIDERR [IBM] exit 3
+se_SYSIDERR.cbl:11:1: not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 5 of EIBRCODE in the API reference), which the description does not give: RECEIVE INTO(REC) RESP(R) RESP2(R2)
+=== sf_SYSIDERR [IBM] exit 0
+00000053
+=== se_SESSIONERR [IBM] exit 0
+?
+=== sf_SESSIONERR [IBM] exit 0
+00000058
+=== se_SYSBUSY [IBM] exit 0
+?
+=== sf_SYSBUSY [IBM] exit 0
+00000059
+=== al [IBM] exit 1
+al.cbl:11:11: not supported: EXEC CICS ALLOCATE
+=== q3 [IBM] exit 3
+q3.cbl:11:18: not supported: EIBRSRCE has 8 bytes, but the text for it has 12 in the encoding in which the source is read
+=== q4 [IBM] exit 3
+q4.cbl:11:27: not supported: EIBRSRCE has 8 bytes, but the text for it has 12 in the encoding in which the source is read
+=== r_SESSBUSY [IBM] exit 0
+000000000000006000000000
+=== r_NOTALLOC [IBM] exit 0
+000000000000006100000000
+=== r_WRBRK [IBM] exit 0
+000000000000000300000000
+=== r_RDATT [IBM] exit 0
+000000000000000200000000
+=== r_NOPASSBKRD [IBM] exit 0
+000000000000005000000000
+=== r_NOPASSBKWR [IBM] exit 0
+000000000000005100000000
+=== r_IGREQCD [IBM] exit 0
+000000000000005700000000
+=== r_CBIDERR [IBM] exit 0
+000000000000006200000000
+=== r_PARTNERIDERR [IBM] exit 0
+000000000000009700000000
+=== r_NETNAMEIDERR [IBM] exit 0
+000000000000009900000000
+=== r_INBFMH [IBM] exit 0
+000000000000000700000000
+=== r_NOSTART [IBM] exit 0
+000000000000001000000000
+=== r_NONVAL [IBM] exit 0
+000000000000000900000000
+=== c113a [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AA1aa AA1
+c113a.cbl:11:311: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(2) RESP(R) RESP2(R2)
+=== c113b [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AA1aa AA1
+c113b.cbl:11:317: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K3) KEYLENGTH(2) RESP(R) RESP2(R2)
+=== c120 [IBM] exit 3
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+c120.cbl:11:295: not supported: KEYLENGTH which changes in a browse: READNEXT FILE('F') INTO(REC) RIDFLD(K) KEYLENGTH(1) RESP(R) RESP2(R2)
+=== c135_7 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000000/00000000 CCCCC 00000010
+=== c135_0 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000000/00000000 AAAAA 00000000
+=== c135_10 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000000/00000000 CCCCC 00000010
+=== c135_99 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000013/00000080       00000099
+=== c156_0 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 AAAAA 00000000
+=== c156_5 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== c156_-1 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000020/00000090       0000000J
+=== c156_99 [IBM] exit 0
+STARTBR 00000013/00000080
+NEXT 00000016/00000034       00000099
+=== c156_3 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+=== c156_ch [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 00000005
+NEXT 00000000/00000000 CCCCC 00000010
+=== c153 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 A1aaa A1
+RESETBR 00000013/00000080
+NEXT 00000000/00000000 A2bbb A2
+=== c154 [IBM] exit 0
+STARTBR 00000000/00000000
+STARTBR 00000000/00000000
+NEXT 00000013/00000080       Z9
+NEXT 00000000/00000000 B1ccc B1
+=== c155 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000013/00000080       A1
+NEXT 00000000/00000000 A1aaa A1
+=== c157 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000013/00000080       Z9
+STARTBR 00000016/00000033
+=== ill [IBM] exit 0
+00000021/00000110       ??
+000200000000000000000000
+=== x156 [IBM] exit 0
+STARTBR 00000000/00000000
+NEXT 00000000/00000000 BBBBB 000000000000000005
+RESETBR 00000000/00000000
+NEXT 00000000/00000000 CCCCC 000000000000000010
+##### t12.py (DL/I after review 1)
+=== g1 [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+01002
+=== g1b [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+=== g1c [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+=== g1d [IBM] exit 0
+GU [  ]001ALICE  
+GN [GE]001ALICE  
+GNP [GP]001ALICE
+=== g1e [IBM] exit 0
+GU [  ]001ALICE  
+GNP [GE]001ALICE  
+GNP [GK]NOTE1ICE  
+GNP [GE]NOTE1ICE
+=== g1f [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+GNP [GP]??????????
+=== g1x [IBM] exit 3
+GE
+g1x.cbl:14:124: the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) SEGMENT(NOTE) INTO(AREA1)
+=== g4_001 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [  ]NOTE3XXX  
+020010009
+=== g4_002 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [GE]0009XXXX  
+020010009
+=== g4_u [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [  ]NOTE3XXX
+=== g4_in1 [IBM] exit 0
+GU [  ]001ALICE  
+GNP [  ]NOTE1ICE
+=== g4_in2 [IBM] exit 0
+GU [  ]001ALICE  
+GNP [GE]001ALICE
+=== g4_no [IBM] exit 101
+GU [  ]01aaaa????
+ISRT [  ]000NEW    
+
+thread '<unnamed>' (1302435) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+=== g5_first [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g5_last [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g5_here [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g3_PHIDAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_PHIDAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_HISAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_HISAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_DEDB_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_DEDB_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_PHDAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_PHDAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW

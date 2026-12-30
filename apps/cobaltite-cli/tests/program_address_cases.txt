@@ -17,6 +17,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-002 The same without OF: SET P TO ADDRESS PROGRAM "S" CALL P (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -36,6 +38,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-003 SET P TO ADDRESS OF PROGRAM N CALL P: an item with spaces after the name (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -56,6 +60,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-004 The item is qualified, subscripted, reference-modified: A OF G; T(2); T(2)(1:1), each with CALL P (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -84,6 +90,8 @@ END PROGRAM S.
 S
 S
 S
+--- items
+program:M data:M/P=? data:M/G=1 data:M/G.A=1 data:M/A=1 data:M/U=4 data:M/U.T=2 program:S
 === PGA-005 A DBCS literal, with DBCS"3" and the source in Shift_JIS: SET P TO ADDRESS OF PROGRAM N"Ｓ" CALL P (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en), HRLHLHDBCS01S014 (VC 11.0 ja))
 --- options --encoding Shift_JIS
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -105,6 +113,8 @@ GOBACK.
 END PROGRAM Ｓ.
 --- out
 S
+--- items
+program:M data:M/P=? program:Ｓ
 === PGA-006 Two receivers: SET P Q TO ADDRESS OF PROGRAM N; IF P = Q; CALL Q (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -127,6 +137,8 @@ END PROGRAM S.
 --- out
 T
 S
+--- items
+program:M data:M/P=? data:M/Q=? data:M/N=20 program:S
 === PGA-007 The receiver has USAGE PROGRAM-POINTER (HRLHLHCLANU045F012, HRLHLHPDF40Q (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -146,6 +158,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-008 The name is in a group of LINKAGE which gets an item that redefines another, in a program called (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDF804 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -179,6 +193,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/A=8 data:M/B=8 data:M/B.B1=8 program:C2 data:C2/P=? data:C2/L=8 data:C2/L.LN=8 program:S
 === PGA-009 The same address as TO ENTRY gives: SET P TO ENTRY "S" SET Q TO ADDRESS OF PROGRAM "S" IF P = Q (HRLHLHCLANU045F012, HRLHLHPDF40Q, HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -199,6 +215,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/Q=? program:S
 === PGA-010 The program itself: SET P TO ADDRESS OF PROGRAM "M" IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -212,6 +230,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 F
+--- items
+program:M data:M/P=?
 === PGA-011 PROGRAM-ID S2 AS "EXTY": the address of "EXTY", then CALL P; that of "S2" IF P = NULL (HRLHLHCLANU045F012, HRLHLHPDFX02 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "S2": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -234,6 +254,8 @@ END PROGRAM S2.
 --- out
 E
 T
+--- items
+program:M data:M/P=? program:S2
 === PGA-012 CHARSET"EBCDIC": a literal and an item, each with CALL P (HRLHLHCLANU045F012 (ED 2.1 en); prnals 8.11 of Server Express 2.0)
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: EBCDIC data
@@ -258,6 +280,8 @@ END PROGRAM S.
 --- out
 S
 S
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-013 MF:NE-4.0 (level 12), with --rules MF, as the storage rules of that release are not known: row 1 (lrclan.htm of Net Express 4.0)
 --- options --dialect MF:NE-4.0 --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
@@ -321,6 +345,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-016 MOVE "NOWHERE" TO N SET P TO ADDRESS OF PROGRAM N IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM N: no separate program "NOWHERE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
@@ -342,6 +368,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-017 MOVE SPACES TO N SET P TO ADDRESS OF PROGRAM N IF P = NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM N: no separate program "" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
@@ -363,6 +391,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-018 The address of "NOWHERE", then CALL P (HRLHLHCLANU045F012, HRLHLHPDF804 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 --- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -404,6 +434,8 @@ END PROGRAM C.
 END PROGRAM M.
 --- out
 T
+--- items
+program:M data:M/P=? program:M/C
 === PGA-020 The same with C COMMON, and the name in an item (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM N: no separate program "C" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
@@ -425,6 +457,8 @@ END PROGRAM C.
 END PROGRAM M.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/N=20 program:M/C
 === PGA-021 A contained S and a separate S: the address of "S", then CALL P (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -450,6 +484,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:M/S program:S
 === PGA-022 The same with the name in an item (HRLHLHCLANU045F012, HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -476,6 +512,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? data:M/N=20 program:M/S program:S
 === PGA-023 In the contained program C: the addresses of "S" and of "M", its container (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -506,6 +544,8 @@ END PROGRAM S.
 --- out
 S
 F
+--- items
+program:M data:M/P=? program:M/C data:M/C/P=? program:S
 === PGA-024 The name of an ENTRY statement of S, which was called: CALL "S" SET P TO ADDRESS OF PROGRAM "E2" IF P = NULL; then SET P TO ENTRY "E2" CALL P (HRLHLHCLANU045F012, HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "E2": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -532,6 +572,8 @@ END PROGRAM S.
 S
 T
 E2
+--- items
+program:M data:M/P=? program:S
 === PGA-025 The address of "S", CANCEL "S", then CALL P (HRLHLHPDF804 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -573,6 +615,8 @@ END PROGRAM S.
 --- out
 S
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-027 Two separate programs S, a literal (HRLHLHCLANU008 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -716,6 +760,8 @@ GOBACK.
 END PROGRAM CBL_THREAD_CREATE.
 --- out
 S
+--- items
+program:M data:M/P=? program:CBL_THREAD_CREATE
 === PGA-034 A routine of the run-time system which only a CALL has: "MQCONN", then N with "SQLADR" (ours: what we do not have is told and never guessed)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -732,7 +778,9 @@ END PROGRAM M.
 --- out
 a
 --- told
-not supported: ADDRESS OF PROGRAM "MQCONN", a routine of the run-time system
+not supported: ADDRESS OF PROGRAM "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. So there is no address to give
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-036 IF I = 1 AND P = ADDRESS OF PROGRAM "CBL_THREAD_CREATE", with I = 0 (ours: what we do not have is told and never guessed)
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: ADDRESS OF PROGRAM CBL_THREAD_CREATE in a condition
@@ -749,6 +797,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 F
+--- items
+program:M data:M/P=? data:M/I=1
 === PGA-037 MAPNAME with "A-B" (HRCDRHCDIR8X (VC 11.0 ja) does not name the form)
 --- status stops run yes compiled yes java yes check yes graph n/a
 $SET MAPNAME
@@ -864,6 +914,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? data:M/X=16 program:S
 === PGA-043 A program prototype of the REPOSITORY: PROGRAM S, SET P TO ADDRESS OF PROGRAM S (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet ADDRESS OF PROGRAM S, a program prototype of the REPOSITORY
@@ -892,6 +944,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-044 SET P TO ENTRY "S" IF P = ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -911,6 +965,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-045 SET P TO NULL IF P NOT = ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -930,6 +986,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-046 IF ADDRESS OF PROGRAM "NOWHERE" = NULL: the form on the left (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -950,6 +1008,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-047 SET P TO ENTRY "S" IF P = ADDRESS OF PROGRAM N (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
@@ -971,6 +1031,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-048 A loop whose name changes: MOVE "Q" TO N SET P TO ENTRY "S" PERFORM UNTIL P = ADDRESS OF PROGRAM N DISPLAY N MOVE "S" TO N END-PERFORM (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
@@ -996,6 +1058,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 Q
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-049 Abbreviated: SET P TO ENTRY "S" IF P = ADDRESS OF PROGRAM "NOWHERE" OR ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -1016,6 +1080,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-050 EVALUATE TRUE WHEN P = ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1039,6 +1105,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-051 SEARCH of a table of procedure-pointers, WHEN TP(J) = ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1062,8 +1130,10 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/U=? data:M/U.TP=? program:S
 === PGA-052 EVALUATE P WHEN ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run no compiled no java no check no graph no
 --- not yet Incomplete parse
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1086,6 +1156,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-053 IF P > ADDRESS OF PROGRAM "S" (HRLHLHPDF60E (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1296,6 +1368,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:V data:V/LP=? program:S
 === PGA-063 The same BY CONTENT (HRLHLHPDF804, HRLHLHPDF40Q (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: ADDRESS OF PROGRAM "S"
@@ -1325,6 +1399,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:V data:V/LP=? program:S
 === PGA-064 The same without a phrase (HRLHLHCLANU045F012 (ED 2.1 en): no receiving operand; ours: BY REFERENCE, which is implied, is taken as one)
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1442,6 +1518,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-072 A routine whose name is a number: X"91" (ours: what we do not have is told and never guessed)
 --- status stops run yes compiled yes java yes check n/a graph n/a
 --- warned ADDRESS OF PROGRAM X"91": a routine of the Micro Focus library
@@ -1546,6 +1624,8 @@ END PROGRAM sub.
 F
 --- told
 ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+--- items
+program:M data:M/P=? data:M/I=1 program:SUB
 === PGA-077 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "sub" CALL P (ours: only one of the two readings lets the run go on: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
@@ -1567,6 +1647,8 @@ END PROGRAM sub.
 --- out
 sub
 sub
+--- items
+program:M data:M/P=? program:SUB
 === PGA-078 CASE, PROGRAM-ID "sub" in quotation marks: the address of "sub", CALL P, then that of "SUB" IF P = NULL (HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -1589,6 +1671,8 @@ END PROGRAM "sub".
 --- out
 sub
 T
+--- items
+program:M data:M/P=? program:SUB
 === PGA-079 CASE FOLDCALLNAME"UPPER", PROGRAM-ID sub: the address of "SUB", CALL P, then that of "sub" IF P = NULL (HRCDRHCDIR3F (VC 11.0 ja) names CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID, and not this form; HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "sub": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -1611,6 +1695,8 @@ END PROGRAM sub.
 --- out
 sub
 T
+--- items
+program:M data:M/P=? program:SUB
 === PGA-080 FOLDCALLNAME"UPPER" without CASE, PROGRAM-ID sub: the address of "sub", CALL P (HRCDRHCDIR3F (VC 11.0 ja) names CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID, and not this form; HRLHLHCLANU005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET FOLDCALLNAME"UPPER"
@@ -1631,6 +1717,8 @@ GOBACK.
 END PROGRAM sub.
 --- out
 sub
+--- items
+program:M data:M/P=? program:SUB
 === PGA-081 HOSTFD, the name in the record of a file which is not open: SET P TO ADDRESS OF PROGRAM FN (HRCDRHCDIR8S (VC 11.0 ja); ours: the point UFI039, as for SET ... TO ENTRY)
 --- status stops run yes compiled yes java yes check n/a graph n/a
 $SET HOSTFD
@@ -1721,6 +1809,8 @@ END PROGRAM S.
 --- out
 S
 T
+--- items
+program:M data:M/R=8 data:M/R.FN=8 data:M/P=? program:S
 === PGA-084 Two separate programs S, and a contained S in M: a literal (HRLHLHCLANU008, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -1871,6 +1961,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-089 A hexadecimal literal: X"53" (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1890,6 +1982,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-090 Literals which are joined: "S" & "2" (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1909,6 +2003,8 @@ GOBACK.
 END PROGRAM S2.
 --- out
 S2
+--- items
+program:M data:M/P=? program:S2
 === PGA-091 A numeric literal: 5 (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1970,6 +2066,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-094 SET I TO ADDRESS OF PROGRAM "S", I numeric (HRLHLHCLANU045F012 (ED 2.1 en); HRLHLHPDFC03 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2052,7 +2150,7 @@ END PROGRAM S.
 --- told
 ADDRESS OF PROGRAM "S" gets no value: it can only be read
 === PGA-098 INVOKE O "m" USING BY VALUE ADDRESS OF PROGRAM "S" (HRLHLHPDF804, HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run no compiled no java no check no graph no
 --- not yet Incomplete parse
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2070,6 +2168,8 @@ DISPLAY "S"
 GOBACK.
 END PROGRAM S.
 --- out
+--- items
+program:M data:M/O=4 program:S
 === PGA-099 The name is in a parameter which the program was called without: CALL "C2" without USING, in C2 SET P TO ADDRESS OF PROGRAM L (ours: as for TO ENTRY; no value is there to read)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2099,6 +2199,8 @@ END PROGRAM S.
 in
 --- told
 L is used, but the program was called without it
+--- items
+program:M program:C2 data:C2/P=? data:C2/L=8 program:S
 === PGA-100 MF:NE-3.1 with --rules MF, as a receiver: SET ADDRESS OF PROGRAM "S" TO P (lrclan.htm of Net Express 3.1 does not have it, lrclan.htm of Net Express 4.0 has)
 --- options --dialect MF:NE-3.1 --rules MF
 --- status stops run yes compiled yes java yes check yes graph n/a
@@ -2142,6 +2244,8 @@ END PROGRAM sub.
 --- out
 sub
 T
+--- items
+program:M data:M/P=? program:SUB
 === PGA-105 INVOKE O "m" USING ADDRESS OF PROGRAM "S", and USING BY REFERENCE (HRLHLHCLANU045F012 (ED 2.1 en): no receiving operand; ours: not yet)
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2182,6 +2286,8 @@ GOBACK.
 END PROGRAM sub.
 --- out
 sub
+--- items
+program:M data:M/P=? program:SUB
 === PGA-107 FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: which letters are certain is told by mf-names-of-programs.md, as for SET ... TO ENTRY in CALLS-1335, 1353 and 1354; HRCDRHCDIR3F (VC 11.0 ja) does not name this form; HRLHLHCLANU005 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 $SET FOLDCALLNAME"LOWER"
@@ -2223,6 +2329,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? data:M/K=8 program:S
 === PGA-109 The same as a receiver: SET ADDRESS OF PROGRAM K TO NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2271,6 +2379,8 @@ END PROGRAM sub.
 inner
 --- told
 ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+--- items
+program:M data:M/P=? program:M/SUB program:SUB
 === PGA-111 The same with FOLDCALLNAME"UPPER" and ADDRESS OF PROGRAM "SUB" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR3F (VC 11.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE FOLDCALLNAME"UPPER"
@@ -2298,6 +2408,8 @@ END PROGRAM sub.
 --- out
 inner
 outer
+--- items
+program:M data:M/P=? program:M/SUB program:SUB
 === PGA-112 The name of a call prototype, which has no program: "f" (HRLHLHCLANU045F012 (ED 2.1 en); HRLHLHDPF602 (VC 11.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "f": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
@@ -2323,6 +2435,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? program:S
 === PGA-113 An item with the name of a program, S with the value "T1", and an item PROGRAM-X: the content of S is the name, and ADDRESS OF PROGRAM-X is that of the item (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2353,6 +2467,8 @@ END PROGRAM T1.
 --- out
 T1
 T
+--- items
+program:M data:M/P=? data:M/D=? data:M/S=8 data:M/PROGRAM-X=1 program:S program:T1
 === PGA-114 The address goes on in a MOVE of the group, and the CALL of the pointer passes an argument: MOVE G TO H CALL HP USING N (HRLHLHCLANU045F012 (ED 2.1 en), HRLHLHPDF40Q (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET NOP64
@@ -2381,6 +2497,8 @@ END PROGRAM S.
 --- out
 S
 q
+--- items
+program:M data:M/G=4 data:M/G.GP=4 data:M/H=4 data:M/H.HP=4 data:M/N=1 program:S data:S/L=1
 === PGA-115 SET P TO ENTRY "S" CANCEL "S" CALL P: S was never called (HRLHLHPDF804 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -2424,6 +2542,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M data:M/P=? data:M/N=20 program:S
 === PGA-117 The address of a program which nothing calls, before and after CANCEL: SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" SET Q TO ADDRESS OF PROGRAM "S" IF P = Q (ours: HRLHLHPDF804 (ED 2.1 en) has only that the value becomes invalid)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2445,6 +2565,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 F
+--- items
+program:M data:M/P=? data:M/Q=? program:S
 === PGA-118 A national literal: SET P TO ADDRESS OF PROGRAM N"S" CALL P, with NSYMBOL"NATIONAL" (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: N"S", and other national literals, as they are only for IBM
@@ -2466,6 +2588,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-119 The pointer goes to a program which contains an S of its own, and is called there: with ADDRESS OF PROGRAM "S", with SET ... TO ENTRY "S", and with ON EXCEPTION (HRLHLHPDF40Q, HRLHLHPDFC03, HRLHLHPDF804 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2518,6 +2642,8 @@ END PROGRAM C3.
 S
 S
 S
+--- items
+program:M data:M/P=? program:S program:C2 data:C2/LP=? program:C2/S program:C3 data:C3/LP=? program:C3/S
 === PGA-120 CALL P after CANCEL of a program which nothing calls, as it calls the program with the pointer itself: T has SET P TO ADDRESS OF PROGRAM "S" CANCEL "S" CALL P, and S has CALL "T" (HRLHLHPDF804 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -2564,6 +2690,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/P=? program:S
 === PGA-130 SET ADDRESS OF LK TO ADDRESS OF PROGRAM K, 01 K PIC X(8) VALUE "S" CONSTANT. (HRLHLHCLANU045F012 (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2636,6 +2764,8 @@ END PROGRAM "outer".
 null
 --- told
 the program in P is called, but it is NULL
+--- items
+program:M data:M/P=? program:OUTER program:OUTER/IN1
 === PGA-133 CASE, M contains an S, and an S is separate: SET P TO ADDRESS OF PROGRAM "S" CALL P, then CALL "S" (HRLHLHCLANU045F012, HRLHLHCLANU008 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
@@ -2665,8 +2795,10 @@ END PROGRAM "S".
 --- out
 separate
 inner
+--- items
+program:M data:M/P=? program:M/S program:S
 === PGA-134 INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S", then CALL PP (HRLHLHPDF90B, HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run no compiled no java no check no graph no
 --- not yet Incomplete parse
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2686,6 +2818,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 S
+--- items
+program:M data:M/PP=? program:S
 === PGA-136 P PROGRAM-POINTER EXTERNAL AS "p" gets the address of "S" in M, and T calls Q, EXTERNAL AS "p" (HRLHLHCLANU005, HRLHLHPDF409, HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2717,6 +2851,8 @@ END PROGRAM S.
 --- out
 T
 S
+--- items
+program:M data:M/P=? program:T data:T/Q=? program:S
 === PGA-137 the same with Q EXTERNAL AS "P" in T (HRLHLHCLANU005, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR2L (VC 11.0 ja))
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2749,3 +2885,462 @@ END PROGRAM S.
 T
 --- told
 Q is called, but it does not have the address of a program
+--- items
+program:M data:M/P=? program:T data:T/Q=? program:S
+
+=== PGA-138 SET P TO ENTRY "MQCONN" IF P NOT = NULL, then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQCONN" IF P NOT = NULL DISPLAY "a" END-IF
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-139 The same with "MFU_ASSERT_FAIL" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MFU_ASSERT_FAIL" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-140 The same with "CBLTDLI" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "CBLTDLI" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-141 The same with "SQLADR" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "SQLADR" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-142 The same with "CBLDCRPC" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "CBLDCRPC" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-143 SET P TO ENTRY N, with "MQCONN" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "MQCONN" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-144 SET P TO ENTRY N, with "MFU_ASSERT_FAIL" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "MFU_ASSERT_FAIL" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-145 SET P TO ENTRY N, with "CBLTDLI" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "CBLTDLI" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-146 SET P TO ENTRY N, with "SQLADR" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "SQLADR" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-147 SET P TO ENTRY N, with "cbldcrpc" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "cbldcrpc" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "cbldcrpc", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-148 The pointer is never called: two pointers with the address of "MQCONN", compared with NULL and with each other, moved and set to NULL (HRLHLHPDFC03, HRLHLHPDF60E (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 Q USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQCONN" SET Q TO ENTRY "MQCONN"
+IF P NOT = NULL DISPLAY "a" END-IF
+IF P = Q DISPLAY "b" END-IF
+SET Q TO NULL IF P NOT = Q DISPLAY "c" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+b
+c
+=== PGA-149 A given program MQCONN: SET P TO ENTRY "MQCONN" CALL P, and with the name in N (HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQCONN" CALL P
+MOVE "MQCONN" TO N SET P TO ENTRY N CALL P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MQCONN.
+PROCEDURE DIVISION.
+DISPLAY "own"
+GOBACK.
+END PROGRAM MQCONN.
+--- out
+own
+own
+=== PGA-150 ENTRY "MQCONN" in S, which was called: SET P TO ENTRY "MQCONN" CALL P (HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+CALL "S" SET P TO ENTRY "MQCONN" CALL P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+ENTRY "MQCONN".
+DISPLAY "entry"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+entry
+=== PGA-151 Small letters: SET P TO ENTRY "mqconn" CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "mqconn" DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-152 The same with CASE (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "mqconn" DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-153 SET P TO ENTRY Z"MQCONN  ", a literal with spaces and X"00" behind the name (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY Z"MQCONN  " DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-154 SET P TO ENTRY R, a constant of level 78 with "MQCONN" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+78 R VALUE "MQCONN".
+PROCEDURE DIVISION.
+SET P TO ENTRY R DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-155 CALL P ON EXCEPTION DISPLAY "none" with the address for "MQCONN" (HRLHLHPDFC03 (ED 2.1 en), as CALLS-382)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQCONN" DISPLAY "a"
+CALL P ON EXCEPTION DISPLAY "none" END-CALL
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-156 The pointer goes to S as LP and is called there (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQCONN" DISPLAY "a"
+CALL "S" USING P
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 LP USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION USING LP.
+CALL LP
+GOBACK.
+END PROGRAM S.
+--- out
+a
+--- told
+LP is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-157 A name which is no routine and no program: SET P TO ENTRY "NOWHERE" CALL P (HRLHLHPDFC03 (ED 2.1 en), as CALLS-193)
+--- status 3 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "NOWHERE" DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but there was no program "NOWHERE" when SET gave it the address (HRLHLHPDFC03)
+=== PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "mqconn" DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. mqconn.
+PROCEDURE DIVISION.
+DISPLAY "own"
+GOBACK.
+END PROGRAM mqconn.
+--- out
+--- told
+SET ... TO ENTRY mqconn, which finds the program mqconn only if its name is mqconn and not MQCONN
+=== PGA-159 CHARSET"EBCDIC": SET P TO ENTRY N with "MQCONN" in N (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: EBCDIC data
+$SET CHARSET"EBCDIC"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 N PIC X(20) VALUE "S".
+PROCEDURE DIVISION.
+MOVE "MQCONN" TO N SET P TO ENTRY N DISPLAY "a"
+CALL P
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-164 A routine of the MQI which is refused for a CALL of its name too: SET P TO ENTRY "MQSUB", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQSUB", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MQSUB" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQSUB", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-165 A routine of OpenTP1 which is refused for a CALL of its name too: SET P TO ENTRY "CBLDCADT", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "CBLDCADT", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "CBLDCADT" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "CBLDCADT", a routine of the run-time system, which no pointer can call in Cobaltite
+=== PGA-166 A routine for unit tests which is refused for a CALL of its name too: SET P TO ENTRY "MFU_GET_FILE", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MFU_GET_FILE", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ENTRY "MFU_GET_FILE" DISPLAY "a"
+CALL P DISPLAY "no"
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MFU_GET_FILE", a routine of the run-time system, which no pointer can call in Cobaltite

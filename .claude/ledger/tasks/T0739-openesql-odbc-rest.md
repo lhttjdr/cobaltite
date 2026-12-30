@@ -4,15 +4,15 @@ title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIB
 short: ODBC 其余写法
 state: running
 priority: high
-owner: internal-designer
-worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
-branch: t0739-describe
+owner: procobol-engineer
+worktree: ../koopa-rs-t0739-describe
+branch: t0739-abe
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
-batch: 301
+batch: 302
 size: M
 estimate_h: 4
-actual_min: 0
-progress: 10
+actual_min: 44
+progress: 90
 depends: [T0685, T1164]
 ---
 
@@ -53,6 +53,8 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
+- 2026-12-30 13:40 → (open) procobol-engineer (review 2 of B and A; T1212 in the same session)
+- 2026-12-30 12:48 → 13:32 procobol-engineer (slices B and A)
 - 2026-12-30 01:59 → 02:20 procobol-engineer (slice C, review answered)
 - 2026-12-30 01:19 → 01:58 procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
@@ -60,6 +62,11 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 13:32 procobol-engineer: hand-over of the code of B and A: 7e03a98e8, bab999b94 in t0739-abe. ODBC with PostgreSQL 94/94, precheck ok (interp sql 480, Java sql 522, description 106, rules 45, run results 0 changed of 48277). selfcheck/T0739-code.tsv whole.
+- Found, not of this task: a subscript of a host variable in USING of EXECUTE and OPEN is dropped without a word: `EXECUTE S1 USING :T(2)` is run for the whole table T (T(1), T(2)), and `:A:IND(2)` takes IND(1) as its indicator. Tried with answers, main of today: ~/.cobaltite/scratch-moved/T0739/ind/d.cbl, e.cbl. The grammar puts the subscript into `plsqlArguments` beside `hostParameterSpecification` (SQL.kg, parameterList). With INTO it is "not understood".
+- Found, not of this task: with the answers of a description EXECUTE of a prepared `{call P(? out)}` gets 0 from other-sql and the OUT item keeps its value without a word, and `sets` is refused there (run and Java; study, section 3).
+- 2026-12-30 12:50 PM decisions: claim run only (compiled is T1154, the docs stop saying it); A: a dynamic WHERE CURRENT OF goes to the current connection as written, the driver answers (replaces the decision of 2026-12-29); a CALL without braces is refused with its page; E stays refused, not now; FETCH ABSOLUTE stays. Order B, then A.
+- 2026-12-30 12:49 procobol-engineer: slice C is on main with its review (81fcab8a3, caac30234, 53a20e324; nothing left over). New branch t0739-abe from main 3a76b547c in the same worktree, for A, B, E.
 - 2026-12-30 02:24 procobol-engineer: 53a20e324: -19516 of an answer closes nothing (Rust, Java); OES-058.
 - 2026-12-30 02:20 procobol-engineer: review of slice C answered, caac30234: a failed OPEN of OpenESQL ends the old entry (`closed_by_failed_open`, Java alike); OES-057, ODD-035, ODC-076. PostgreSQL 86/86, interp sql 467/467, Java sql 508/508. Precheck to its end: also red are `compile::a_table_of_tables_is_no_host_table` (red on be4a2960f too, run there) and `results`, 15 programs without EXEC SQL (not run on the base).
 - 2026-12-30 01:58 procobol-engineer: 81fcab8a3, slice C done, ready for the code review.
@@ -76,6 +83,8 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 
 ## Result
+- Slices B and A: branch t0739-abe (from main 3a76b547c, worktree koopa-rs-t0739-describe): 7e03a98e8 (B, calls), bab999b94 (A, WHERE CURRENT OF). Design: design/openesql-odbc-dynamic.md, rows ODY-001 to 058. ODBC suite 94/94 with PostgreSQL. Slice E is not done (decision of the PM); D and F need no code.
+- The table of B and A above is replaced by the rows ODY: A1 to A3 by the decision 4 (a), B9 as written.
 - Slice C: 81fcab8a3 on odbc298 (worktree koopa-rs-odbc298). DESCRIBE CURSOR with answers (run, compiled, Java) and through ODBC (run). All 62 rows ODC have a test. Slices A, B, E are open.
 - Trial: the design holds, no fallback; its measured values are in the design.
 - Rows changed against the passed design: ODC-021 (COMMIT closes for certain; "may have closed" comes only where the name of the connection is not known, CONNECT ... AS :NAME:I); numeric_precision has the server as an argument.
@@ -122,3 +131,6 @@ Read only, nothing run.
 2. Trivial: a leftover blank line from the trial in `driver.rs`, `mod tests`.
 
 **No other finding:** UnknownSizes is set back after every error of the question, with no way out in between; a failed restore is an error of OPEN or GET NEXT RESULT SET. Otherwise answers, ODBC and Java agree. Every other ODC row has a test that reaches it. Guide, USQ074/USQ130 texts and version tables are changed in en, zh, ja. ODC-021 and the `server` argument look right to me; the design reviewer decides.
+
+## Decisions of the PM, 2026-12-30 13:25
+1 (b), 4 (a), 5 (a), 7 leave; E later (own task when SET SCROLLOPTION and SET CONCURRENCY are done). Order C, B, A. Coder: worktree ../koopa-rs-t0739-describe. Points: selfcheck/T0739-points.md.

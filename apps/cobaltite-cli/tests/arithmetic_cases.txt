@@ -6878,6 +6878,203 @@ OK
 000000000000000005
 --- warned
 an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-710 IBM: the quotient of DIVIDE with REMAINDER, BY and INTO, with more than 30 digits loses the first ones, which is no size error (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 123450000000000003.
+01 B PIC V9(17) VALUE .00000000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+01 C PIC 9(18) VALUE 123456789012345678.
+01 D PIC V9(17) VALUE .00000000000000007.
+procedure division.
+divide a by b giving q remainder r display q ' ' r
+move 1 to q r
+divide a by b giving q remainder r on size error display 'SE' end-divide display q ' ' r
+move 1 to q r
+divide b into a giving q remainder r on size error display 'SE' not on size error display 'OK' end-divide display q ' ' r
+move 1 to q r
+divide b into a giving q remainder r not on size error display 'OK' end-divide display q ' ' r
+divide c by d giving q remainder r display q ' ' r
+--- out
+300000000000000000 000000000000000000
+300000000000000000 000000000000000000
+OK
+300000000000000000 000000000000000000
+OK
+300000000000000000 000000000000000000
+114285714285714285 000000000000000000
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-711 IBM: the same with a quotient which is ROUNDED, a negative dividend of COMP, and a numeric-edited quotient and remainder (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 100000000000000000.
+01 C PIC S9(18) COMP VALUE -123450000000000003.
+01 B PIC V9(17) VALUE .00000000000000006.
+01 U PIC V9(17) VALUE .00000000000000001.
+01 Q PIC S9(18) VALUE 1.
+01 R PIC S9(18) VALUE 1.
+01 X PIC -(18)9.
+01 Y PIC -(18)9.
+01 Z PIC -(18)9.
+procedure division.
+divide a by u giving q rounded remainder r on size error display 'SE' end-divide move q to x move r to y display x y
+divide a by b giving q rounded remainder r move q to x move r to y display x y
+divide c by u giving q remainder r on size error display 'SE' end-divide move q to x move r to y display x y
+divide a by u giving z remainder y on size error display 'SE' end-divide display z y
+divide c by u giving z remainder y on size error display 'SE' not on size error display 'OK' end-divide display z y
+--- out
+                  0                  0
+ 666666666666666667                  0
+-300000000000000000                  0
+                  0                  0
+OK
+-300000000000000000                  0
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-712 IBM: the same with 9 decimals in the quotient; the product and the difference have 30 digits at most too (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 999999999999999998.
+01 T PIC 9(18) VALUE 100000000000000000.
+01 V PIC V9(18) VALUE .000000000000000007.
+01 U PIC V9(18) VALUE .000000000000000001.
+01 Q9 PIC 9(9)V9(9) VALUE 1.
+01 R9 PIC 9(9)V9(9) VALUE 1.
+procedure division.
+divide t by u giving q9 remainder r9 on size error display 'SE' end-divide display q9 ' ' r9
+divide a by v giving q9 remainder r9 display q9 ' ' r9
+--- out
+000000000000000000 000000000000000000
+142857142857142857 000000000000000000
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-725 IBM: DIVIDE with REMAINDER whose quotient and divisor together have 36 decimals: the product has 18 of them, 30 less its places before the point (Programming Guide of Enterprise COBOL 6.5, p. 837)
+--- run wrong compiled wrong java wrong dialect IBM
+01 A PIC 9(18) VALUE 999999999999999998.
+01 V PIC V9(18) VALUE .000000000000000007.
+01 QV PIC V9(18) VALUE .5.
+01 RV PIC V9(18) VALUE .5.
+procedure division.
+divide a by v giving qv remainder rv display qv ' ' rv
+divide a by v giving qv rounded remainder rv display qv ' ' rv
+--- out
+857142857142857142 999994000000000001
+857142857142857143 999994000000000001
+=== NUM-713 IBM: a quotient of at most 30 digits which does not fit, a divisor of zero and a remainder which does not fit are size errors as before (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347; Language Reference of Enterprise COBOL 6.4, p. 297)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 123456789012345678.
+01 Z PIC V9(17) VALUE 0.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+01 S PIC 9 VALUE 1.
+procedure division.
+divide a by .00001 giving q remainder r on size error display 'SE' end-divide display q ' ' r
+divide a by z giving q remainder r on size error display 'SE' end-divide display q ' ' r
+divide a by 1000 giving q remainder s on size error display 'SE' end-divide display q ' ' s
+divide 17 by 5 giving q remainder r on size error display 'SE' not on size error display 'OK' end-divide display q ' ' r
+--- out
+SE
+000000000000000001 000000000000000001
+SE
+000000000000000001 000000000000000001
+SE
+000123456789012345 1
+OK
+000000000000000003 000000000000000002
+=== NUM-714 IBM: the same as NUM-710 with P in the PICTURE of the quotient, not ROUNDED, and P in that of the divisor (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 100000000000000000.
+01 B PIC V9(17) VALUE .00000000000000006.
+01 U PIC V9(17) VALUE .00000000000000001.
+01 D PIC 9(3)PP VALUE 700.
+01 Q PIC 9(9)P(3) VALUE 1000.
+01 R PIC 9(18) VALUE 1.
+01 X PIC 9(12).
+procedure division.
+divide a by u giving q remainder r on size error display 'SE' end-divide move q to x display x ' ' r
+divide a by b giving q remainder r move q to x display x ' ' r
+divide 123456 by d giving x remainder r on size error display 'SE' end-divide display x ' ' r
+--- out
+000000000000 000000000000000000
+666666666000 000000000000000000
+000000000176 000000000000000256
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-715 IBM: the same with a binary dividend whose bytes hold more than its PICTURE, where the PICTUREs alone give no more than 30 digits (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 H PIC S9(18) COMP VALUE 0.
+01 HX REDEFINES H PIC X(8).
+01 V PIC V9(12) VALUE .000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+procedure division.
+move x"7CE66C50E2840000" to hx
+divide h by v giving q remainder r on size error display 'SE' end-divide display q ' ' r
+move x"7FFFFFFFFFFFFFFF" to hx
+divide h by v giving q remainder r display q ' ' r
+--- out
+000000000000000000 000000000000000000
+775807000000000000 000000000000000000
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-716 GC: all digits of the quotient of DIVIDE with REMAINDER count (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 A PIC 9(18) VALUE 123450000000000003.
+01 B PIC V9(17) VALUE .00000000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+procedure division.
+divide a by b giving q remainder r on size error display 'SE' end-divide display q ' ' r
+divide b into a giving q rounded remainder r on size error display 'SE' end-divide display q ' ' r
+--- out
+SE
+000000000000000001 000000000000000000
+SE
+000000000000000001 000000000000000000
+=== NUM-717 All digits of the quotient of DIVIDE with REMAINDER count (HRLHLPDF603S005 HRLHLHPDF80E)
+--- run right compiled right java right
+01 A PIC 9(18) VALUE 123450000000000003.
+01 B PIC V9(17) VALUE .00000000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+procedure division.
+divide a by b giving q remainder r on size error display 'SE' end-divide display q ' ' r
+divide b into a giving q rounded remainder r on size error display 'SE' end-divide display q ' ' r
+--- out
+SE
+000000000000000001 000000000000000001
+SE
+000000000000000001 000000000000000001
+=== NUM-718 ARITHMETIC"VSC2": DIVIDE with REMAINDER whose quotient can have more than 30 digits is refused before the run (HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"vsc2"
+01 A PIC 9(18) VALUE 123450000000000003.
+01 B PIC V9(17) VALUE .00000000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(18) VALUE 1.
+procedure division.
+divide a by b giving q remainder r on size error display 'SE' end-divide display q ' ' r
+divide b into a giving q rounded remainder r on size error display 'SE' end-divide display q ' ' r
+--- told
+not supported: an intermediate result with 30 digits before the point and 0 after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting them at 18
+=== NUM-719 IBM: DIVIDE with REMAINDER whose quotient has fewer than 30 digits, and whose product or difference has more: the same values, with the warning; a quotient which does not fit is a size error (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+--- run right compiled right java right dialect IBM
+01 A PIC 9(18) VALUE 100000000000000000.
+01 B PIC 9V9(17) VALUE 3.00000000000000001.
+01 Q PIC 9(18) VALUE 1.
+01 R PIC 9(3)V9(15) VALUE 1.
+01 S PIC 9(3) VALUE 1.
+procedure division.
+divide a by b giving q remainder r display q ' ' r
+divide a by b giving q remainder r on size error display 'SE' not on size error display 'OK' end-divide display q ' ' r
+divide a by b giving s remainder r on size error display 'SE' end-divide display s ' ' r
+--- out
+033333333333333333 000666666666666666
+OK
+033333333333333333 000666666666666666
+SE
+001 000666666666666666
+--- warned
+an intermediate result has more than 30 digits: its first digits are cut off
 === NUM-461 GC: all digits of an intermediate result count (cobc 3.2)
 --- run right compiled right java right dialect GC
 01 N PIC 9(3)V99 VALUE 7.

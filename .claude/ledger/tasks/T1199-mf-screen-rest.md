@@ -1,0 +1,17 @@
+---
+id: T1199
+title: "Screens: the rest of the audit (slices 5 to 8)"
+short: "屏幕审计的其余问题"
+state: open
+priority: medium
+size: L
+estimate_h: 13
+depends: [T1198]
+claims: []
+progress: 0
+updated: 2026-12-30 13:04
+---
+
+## Brief
+
+Slices 5 to 8 of studies/T0900.md. Decisions: H1 and H2: full search first, then a registered point; F13 stays refused. ATO-050 is false: corrected here or before.

@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 25)
+# Graph export: control flow and data flow as JSON lines (format 26)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 25. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 26. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -553,8 +553,12 @@ How the edges are made:
   - ACCEPT writes those of TO and USING (HRLHLHPDF50T), and may leave them. With the directive ACCEPTREFRESH it reads those of USING
     first (HRCDRHCDIR10);
   - both read the items of the other clauses, as LINE and COLUMN.
+- An ACCEPT from the screen without UPDATE writes its item, and in Micro Focus programs also has a `read` of it with `implicit`: the field
+  shows what is there before anything is typed (HRLHLHPDF801; by default, uiadcf of Server Express 4.0 SP2). With UPDATE it is `update`. Not with
+  the directive MS, where the field starts as spaces (HRLHLHDMSO01U909), nor with SECURE or NO-ECHO, which show only spaces (HRLHLHPDF50Q). A setting of ADISCTRL which shows no field first is not read, so
+  the `read` is there too.
 - The item of CRT STATUS is written by an ACCEPT from the screen (HRLHLHPDF205). In Micro Focus programs that is one of a screen, one with
-  a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801).
+  a position, FROM CRT, WITH, MODE IS BLOCK or an exception phrase, and any other of format 1 with CONSOLE IS CRT (HRLHLHPDF801). The AT of `F1 AT P1`, P1 a pointer, is no position (la9sNSuv1cVrJ577_SFSKA).
 - The special register RETURN-CODE is a `DataItem` with `special_register: true` and no place, `data:PROG/RETURN-CODE`, of the outermost
   program, if that or a program in it names the register, and for Micro Focus of each program which names it. A program which does not has none of it.
   - A CALL writes it, implicitly, and ends what was there: the program gets what the called one leaves in its own (HRLHLHPDF804). With
@@ -607,7 +611,13 @@ How the edges are made:
   addresses is not told: `address` in `unknown`.
 - A statement which uses a group with a table with OCCURS DEPENDING ON reads the item of DEPENDING ON too, implicitly: it takes the
   occurrences which there are "at the start of the operation" (HRLHLHPDF40F). SEARCH and SORT of the table itself do so as well.
+  - So does the subscript ALL at the place of the table, as in `FUNCTION SUM(T(ALL))`, which stands for the occurrences which there are (HRLHLHPDF791;
+    Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503), and in JSON GENERATE and JSON PARSE of Micro Focus a table without its last subscript.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
+  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F)
+    and for IBM (SC27-8713-03, p. 206), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, Hitachi, RM/COBOL, the
+    standard of 1985, GnuCOBOL without `-std`) the read is there too, as the number may tell the place. So does an element of a table whose elements have a table with DEPENDING ON.
+    That a new number gives the item other bytes is no edge: look at the writes which reach the number.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
     others can be ones which the item does not count, and keep what they have.
   - Not for a group passed BY REFERENCE: the called program has a description of its own.
@@ -752,7 +762,7 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
   - which program a name stands for follows the scope of names, as in `cobaltite run` (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): first a program
-    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. Where the letters of names count (`CASE`, HRCDRHCDIR1R), the ENTRY stays beside the program, `ambiguous`, unless the program certainly has the name as the CALL writes it. One further
+    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. With `CASE` of Micro Focus (HRCDRHCDIR1R) a separate program or an ENTRY is joined only if it has the letters of the CALL, as in `cobaltite run`; the ids stay in capitals. A PROGRAM-ID without quotation marks has its name as written or in capitals (`UCA082`), and what either finds is joined; with that point at `unguaranteed` the name is as it is written. Between Micro Focus and another dialect each name goes by the rules of its own file. The letters of a name in an item are not known: all of the name are joined, an ENTRY beside a program too, `ambiguous`. One further
     out counts only with COMMON, or if it is the caller itself; a contained program and what is in it find that program
     only if it is recursive for Micro Focus, always for GnuCOBOL (cobc 3.2); Enterprise COBOL allows no recursive contained program (p. 102). A program contained in another file is therefore never called from outside its container, and a
     separate program of the same name is not `ambiguous` with it. CICS LINK and XCTL reach separate programs only;
@@ -1057,19 +1067,26 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-| In the source | Graph of format 24 | Graph of format 25 |
+The last row is new with format 26, the others with format 25.
+
+| In the source | Older graph | Graph of format 26 |
 | --- | --- | --- |
 | `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
 | an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
+| `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 25 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 26 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
+| `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
+| `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
@@ -1097,7 +1114,7 @@ Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#
 | `P1::X`, `X AT P1`, `DATA AT P1`: a dereference (Micro Focus) | no `read` of the pointer; P1 written by `MOVE 'X' TO DATA(1:4) AT P1` | the pointer is `read`; `pointer` in `unknown` where the storage is not known |
 | WRITE with FDCLEAR or DIALECT"ENTCOBOL" (Micro Focus) | the record is only read | every 01 record of the file is written too; `option` in `unknown` where FDCLEAR is refused |
 | an option which `check` refuses | nothing told | `refused_options` of the `Program` |
-| a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)) |
+| a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)); a copybook which cannot be read alone has information in place of the error, and `incomplete` |
 | a program in which the error is | as if it were whole | `cut: true`, and in `cut` of the unit; an upper layer keeps the whole one of its base |
 | what the parser warns of, such as a line which is not supported | only `check` tells it | in `warnings` of the unit too |
 | `CALL` of a routine of the compiler's library which Cobaltite does not have, as `PC_PRINT_FILE` or `X"91"` | a `Program` with `found: false`, and `not-found` in `unknown` of the statement; nothing for a number | a `Routine` with its page, and `CALLS` |

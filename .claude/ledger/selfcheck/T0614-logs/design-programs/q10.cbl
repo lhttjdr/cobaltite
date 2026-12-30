@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I USAGE INDEX.
+       01 N PIC S9(4) COMP VALUE 3.
+       01 E PIC -9(4).
+       PROCEDURE DIVISION.
+       M.
+           MOVE N TO E. DISPLAY E.
+           STOP RUN.

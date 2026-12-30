@@ -88,7 +88,7 @@ Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Ente
 
 源程序只用一种制表符长度读入；每 4 列一个的制表位只有在给出时才使用：那是 Micro Focus IDE 的默认值，而构建所用的命令行默认是 8（HRCDRHCDIRCE）。
 
-- 未指定 `--dialect MF` 时：用 `--tab-length` 的，默认 8，以及 `--tab-stops`。
+- 未指定 `--dialect MF` 时：用 `--tab-length` 的，默认 8，以及 `--tab-stops`。使用 `--dialect GC` 时，制表符是[到制表位为止的空格](../using/other-results.md#gnucobol-字面量中的制表符)。
 - 指定 `--dialect MF` 时：用源程序之外的指令中 `SOURCETABSTOP` 的，来源有 `cobol.dir`、`directives.mf`（从 9.0 起）、`$COBDIR/etc/cobopt` 和 `COBOPT`（仅 UNIX）以及 `--directives`，以最后一个为准；没有时为 `"8"`，`NO-SOURCETABSTOP` 时一个制表符占一列。
 - 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 都被拒绝，退出码为 2：Micro Focus 没有项目的制表符长度，只有 `SOURCETABSTOP`。`check`、`run` 和其他所有命令都同样拒绝，因为它们读 MF 源程序时用同样的制表位。
 

@@ -72,6 +72,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 同じプログラムで `--preprocess` があるが、コピーブックが見つからない、自分自身を複写する、または拒否されるもの | 同じ結果と、コピーブックについてのメッセージ | そのメッセージに従って直す |
 | PROCEDURE DIVISION の文の外、または `WITH DEBUGGING MODE` のないプログラムの `USE FOR DEBUGGING` の節に `REPLACE` があり、`--preprocess` なしで実行するもの | `REPLACE` の前のままのテキスト | `--preprocess` を付ける。何も変えない `REPLACE` なら取り除く。`REPLACE OFF` だけではプログラムは止まらない |
 | そのような `USE FOR DEBUGGING` の節に `COPY` があり、`--preprocess` なしで実行するもの、またはコピーブックが見つからないもの | プログラムは実行され、その節は実行されない | `--preprocess` を付ける、またはコピーブックについてのメッセージに従って直す。その節を取り除いてもよい |
+| `EXEC SQL` のブロックの中に `COPY` があり、`--preprocess` なしで実行するもの、またはコピーブックが見つからないもの | プログラムは実行され、SQL には文字列 `COPY NOPE.` が入った | OpenESQL では `--preprocess` を付け、コピーブックのフォルダーを指定する。Pro\*COBOL と Db2 はそこの `COPY` を受け付けない：[ブロックに文字列を直接書く](input/procobol-options.md#procobol-exec-sql-in-replacing) |
 | `PANVALET"2"` で注釈行に `++INCLUDE` があり、`--preprocess` なしで実行するもの | そのファイルがないプログラム | `--preprocess` を付ける。ただの注釈なら `NOPANVALET-INCLUDES-IN-COMMENTS` を設定する |
 
 **`check` と `lint` は続行し、読まなかったものがあることをファイルごとに 1 回だけ報告します。** コピーブックによって変わりうる結果は、問題（problem）ではなく「不確か」（uncertain）になります。確かな問題が残らなければ終了状態は 0 です。`check --json --for` は、プログラムを実行できないので 1 で終わります。

@@ -1,0 +1,100 @@
+== $SET VSC2, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET VSC2, MF:VC-2.2, COMP-3: r1.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET VSC2, MF, S9(3) and COMP: 005- -005
+== $SET VSC2, MF, COMP-3: r1.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET VSC2"3", MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET VSC2"3", MF:VC-2.2, COMP-3: r2.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET VSC2"3", MF, S9(3) and COMP: 005- -005
+== $SET VSC2"3", MF, COMP-3: r2.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET VSC2"4", MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET VSC2"4", MF:VC-2.2, COMP-3: r3.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET VSC2"4", MF, S9(3) and COMP: 005- -005
+== $SET VSC2"4", MF, COMP-3: r3.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET OSVS, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET OSVS, MF:VC-2.2, COMP-3: r4.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET OSVS, MF, S9(3) and COMP: 005- -005
+== $SET OSVS, MF, COMP-3: r4.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DOSVS, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET DOSVS, MF:VC-2.2, COMP-3: r5.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DOSVS, MF, S9(3) and COMP: 005- -005
+== $SET DOSVS, MF, COMP-3: r5.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET COBOL370, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET COBOL370, MF:VC-2.2, COMP-3: r6.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET COBOL370, MF, S9(3) and COMP: 005- -005
+== $SET COBOL370, MF, COMP-3: r6.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET COBOL370"1", MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET COBOL370"1", MF:VC-2.2, COMP-3: r7.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET COBOL370"1", MF, S9(3) and COMP: 005- -005
+== $SET COBOL370"1", MF, COMP-3: r7.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET ENTCOBOL, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET ENTCOBOL, MF:VC-2.2, COMP-3: r8.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET ENTCOBOL, MF, S9(3) and COMP: 005- -005
+== $SET ENTCOBOL, MF, COMP-3: r8.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET MVS, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET MVS, MF:VC-2.2, COMP-3: r9.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET MVS, MF, S9(3) and COMP: 005- -005
+== $SET MVS, MF, COMP-3: r9.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET OS390, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET OS390, MF:VC-2.2, COMP-3: r10.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET OS390, MF, S9(3) and COMP: 005- -005
+== $SET OS390, MF, COMP-3: r10.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DIALECT"VSC22", MF:VC-2.2, S9(3) and COMP: q11.cbl:1:8: not supported: the option DIALECT"VSC22", as it sets NOANS85: not supported: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85
+== $SET DIALECT"VSC22", MF:VC-2.2, COMP-3: r11.cbl:1:8: not supported: the option DIALECT"VSC22", as it sets NOANS85: not supported: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85
+r11.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DIALECT"VSC22", MF, S9(3) and COMP: q11.cbl:1:8: not supported: the option DIALECT"VSC22", as it sets NOANS85: not supported: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85
+== $SET DIALECT"VSC22", MF, COMP-3: r11.cbl:1:8: not supported: the option DIALECT"VSC22", as it sets NOANS85: not supported: the option NOANS85, as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85
+r11.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DIALECT"MF" VSC2, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET DIALECT"MF" VSC2, MF:VC-2.2, COMP-3: r12.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET DIALECT"MF" VSC2, MF, S9(3) and COMP: 005- -005
+== $SET DIALECT"MF" VSC2, MF, COMP-3: r12.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET NOVSC2, MF:VC-2.2, S9(3) and COMP: 005- -005
+== $SET NOVSC2, MF:VC-2.2, COMP-3: r13.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== $SET NOVSC2, MF, S9(3) and COMP: 005- -005
+== $SET NOVSC2, MF, COMP-3: r13.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== s1b.cbl:       $SET COMP-6"1" -005|
+== s1.cbl:       $SET COMP-6"2" s1.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== s2.cbl:  005|
+== s3.cbl:  s3.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|s3.cbl:10:20: not supported: DISPLAY of B, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|s3.cbl:11:20: not supported: DISPLAY of C, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== s4.cbl:  s4.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|s4.cbl:10:20: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|s4.cbl:11:20: not supported: DISPLAY of C, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|
+== s5.cbl:  5-|000000000000000005-|00000000000000000000000000000000000005-|
+== s6.cbl:  -5|-000000000000000005|-00000000000000000000000000000000000005|
+== tLEADING.cbl:  tLEADING.cbl:12:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)|
+== tLEADINGk.cbl:  tLEADINGk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== tLEADINGSE.cbl:  -005|
+== tLEADINGSEk.cbl:  tLEADINGSEk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== tTRAILING.cbl:  005-|
+== tTRAILINGk.cbl:  tTRAILINGk.cbl:12:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)|
+== uADDRESSOFX.cbl:  uADDRESSOFX.cbl:7:20: not supported: ADDRESS OF X|
+== uCURRENTDATE.cbl:  uCURRENTDATE.cbl:7:20: the special register CURRENT-DATE is "valid only as the sending area of a MOVE statement" (HRLHLHCLANU020)|
+== uJSONCODE.cbl:  +000000000|
+== uJSONSTATUS.cbl:  +000000000|
+== uLENGTHOFX.cbl:  000000001|
+== uLINECOUNTER.cbl:  uLINECOUNTER.cbl:7:20: there is no report in this program for LINE-COUNTER|
+== uRC2.cbl:       $SET RTNCODE-SIZE"2" +0000|
+== uRC4.cbl:       $SET RTNCODE-SIZE"4" +000000000|
+== uRC8.cbl:       $SET RTNCODE-SIZE"8" +000000000000000000|
+== uRETURNCODE.cbl:  +000000000|
+== uSORTRETURN.cbl:  +0000|
+== uTALLY.cbl:  uTALLY.cbl:7:20: not supported: TALLY here|
+== uWHENCOMPILED.cbl:  uWHENCOMPILED.cbl:7:20: not supported: WHEN-COMPILED here|
+== uXMLCODE.cbl:  +000000000|
+== uXMLEVENT.cbl:                                |
+y1.cbl       $SET DOSVS NODOSVS MF: -005
+y1.cbl       $SET DOSVS NODOSVS MF:VC-2.2: -005
+y2.cbl       $SET VSC2 DIALECT"MF" MF: -005
+y2.cbl       $SET VSC2 DIALECT"MF" MF:VC-2.2: -005
+y3.cbl       $SET COBOL370"2" MF: -005
+y3.cbl       $SET COBOL370"2" MF:VC-2.2: -005
+y4.cbl       $SET VSC2 NOVSC2 MF: -005
+y4.cbl       $SET VSC2 NOVSC2 MF:VC-2.2: -005
+y6.cbl       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC MF: y6.cbl:11:20: not supported: DISPLAY of Z with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as t
+y6.cbl       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC MF:VC-2.2: y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a 
+== y6 at 2.2, try.sh
+== run
+y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2
+-- status 1
+== java
+/home/demo/.cobaltite/scratch-moved/T1205/p/y6.cbl:2:8: not supported: the option ARITHMETIC"VSC2", in the source, as its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0
+-- java refuses, status 1
+y5, S9(3) and 9(3) COMP-5: -0005 0005

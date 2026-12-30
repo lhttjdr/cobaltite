@@ -9,10 +9,9 @@ estimate_h: 3
 owner: runtime-engineer
 worktree:
 branch:
-depends: [T0997, T1149]
+depends: [T0997, T1149, T1223]
 claims: []
 progress: 0
-batch: 301
 ---
 
 ## Brief

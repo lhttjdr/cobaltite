@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,7 @@
 | 同じ名前の二つのプログラム、または同じ名前の二つの `ENTRY` | すべて、Java で | 翻訳を拒否した | `cobaltite run` と同じく、その名前を使う文に来たときにだけ実行が止まる | [どちらかの名前を変える](#without-as) |
 | 自分の名前を呼び出す内側のプログラム | すべて | [その節](#a-contained-program-which-calls-its-own-name)を参照 | | |
 | 存在しないプログラムの `SET … TO ENTRY` | Micro Focus | `SET` で実行が止まった | 実行が続き、そのアドレスの `CALL` で止まる | [プログラムを加える](#set-to-entry-of-a-missing-program) |
+| `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` と、そのポインターの `CALL` | Micro Focus | `CALL` が `there was no program "MQCONN"` で実行を止めた | 実行前に警告し、`CALL` はルーチンの名前を示して実行を止める | [代わりの書き方](#set-to-entry-of-a-routine) |
 | まだ戻っていないプログラムの `CANCEL` | すべて、Java で | `CANCEL` は何もしなかった | `cobaltite run` と同じく、そこで実行が止まる：`MAIN is cancelled before it came back`。IBM では、主プログラムのように動的な `CALL` で呼び出されていないプログラムはそのまま | その `CANCEL` を取り除く |
 | `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"` か `CALL "SUB"`、またはそのプログラムの `CANCEL` か `SET … TO ENTRY` がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA082` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がこの種のプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
@@ -29,6 +30,9 @@
 | `CASE` があり、呼び出しプロトタイプが `"f"` で、文が `CALL "F"` である | Micro Focus | プロトタイプが効いた | 効かない | 大文字と小文字をそろえる |
 | ファイルごとに `CASE` と `NOCASE` が違い、`ENTRY` を `CALL` する | Micro Focus | `ENTRY` のあるファイルの規則で探した | `CALL` のあるファイルの規則で探す | 両方のファイルに同じ指令を指定する |
 | `CASE` のない `FOLD-CALL-NAME"LOWER"` で、`SET … TO ENTRY` の名前に大文字がある | Micro Focus | プログラムが見つかった | その文で `UCA082` として拒否する。この指令はその名前に影響しない（HRCDRHCDIR3F） | 名前を小文字で書く |
+| `CASE` があり、`PROGRAM-ID. "sub".` を引用符で囲み、文が `CALL "SUB"` である | Micro Focus、`check` と `lint` | 引数を `sub` の引数と比べ、コマンドが失敗することがあった | 実行時にどのプログラムも呼び出さないので、引数については何も知らせない | [何もしない](#arguments-with-case) |
+| `CASE` があり、大文字と小文字だけが違う二つのプログラム `"sub"` と `"SUB"` がある | Micro Focus、`check` と `lint` | 引数については何も知らせなかった | 実行時に呼び出すプログラムの引数と比べ、エラーになることがある | [引数を直す](#arguments-with-case) |
+| `CASE` があり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う | Micro Focus、`analyze` のグラフ | そこへの辺 `CALLS` があった。`"sub"` と `"SUB"` があれば両方に向かい、`ambiguous` だった | 実行時に呼び出すプログラムへの辺だけがある。なければ `not-found` | [グラフの索引を作り直す](#arguments-with-case) |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
@@ -207,6 +211,59 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 
 - **直し方：** その名前のプログラムもコマンドに渡すか、名前を直します。
 
+<a id="set-to-entry-of-a-routine"></a>
+## 実行時システムのルーチンの SET TO ENTRY
+
+**Micro Focus では、ポインターで実行時システムのルーチンを呼び出せません**。`MQCONN`、`CBLTDLI`、`SQLADR`、`CBLDCRPC`、`MFU_ASSERT_FAIL` などです。`SET` は `NULL` ではないアドレスを与え、その後の文は実行されます。ポインターの `CALL` で実行が止まり、`ON EXCEPTION` があっても同じです。`ROUTINE.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 LEN PIC S9(9) COMP VALUE 1794.
+       01 PRE PIC S9(9) COMP VALUE 0.
+       01 SCA PIC S9(9) COMP VALUE 0.
+       PROCEDURE DIVISION.
+           SET P TO ENTRY "SQLPRC"
+           DISPLAY "address set"
+           CALL P USING LEN PRE SCA
+           DISPLAY PRE
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF --sql oracle ROUTINE.cbl
+```
+
+```
+address set
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite
+```
+
+名前が定数なら、`run`、`test`、`compile`、`java` と、`--for run` または `compile` を付けた `check --json` が最初の文の前に警告します。`--json` では ID は `run.program.routine-address` です。名前が項目にあれば、`CALL` だけが知らせます。
+
+```
+warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+```
+
+- **直し方：** `CALL` に名前を書きます。ここでは `CALL "SQLPRC" USING LEN PRE SCA` で、`+000000007` を表示します。このような `CALL` に必要なものと、実行できるところは下の表にあります。
+- または、その名前のプログラムもコマンドに渡します。ポインターはそのアドレスを受け取ります。
+- または、`run` とコンパイルしたプログラムでは、入力の記述の [`[[calls]]`](input/README.md#呼び出し) でその名前に答えます。`MFU…` のルーチンではできません。Pro\*COBOL のプログラムでは、SQLLIB のルーチンそのものが実行され、答えは使われません。`compile` はその記述を知らないので、それでも警告します。
+- ポインターを設定するか比較するだけのプログラムは、最後まで実行されます。
+
+| ルーチン | 名前による `CALL` に必要なもの | `run` | コンパイル | Java |
+| --- | --- | --- | --- | --- |
+| `SQLADR`、`SQLPRC` など SQLLIB のルーチン | Pro\*COBOL のプログラム：`--sql oracle` | はい | はい | はい |
+| `CBLTDLI`、`AIBTDLI` | 入力の記述の [`ims`](input/README.md#ims) | はい | はい | いいえ |
+| `MQCONN` など MQI の呼び出し | 入力の記述の [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) とキューマネージャー | はい | はい | いいえ |
+| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1) | はい | いいえ | いいえ |
+| `MFU_ASSERT_FAIL` など単体テストのルーチン | [`cobaltite test`](../execution/mfunit.md) のテストケース | `test` | `test --compiled` | `test --java` |
+
+`MQSUB`、`CBLDCADT`、`MFU_GET_FILE` のように、名前による `CALL` も拒否されるルーチンがあります。それらにはほかの直し方だけが役立ちます。
+
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
@@ -246,7 +303,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **見つかるもの：** ほかのプログラムに含まれないプログラムだけです。内部プログラムや `ENTRY` の名前では `NULL` になります。`SET … TO ENTRY` は `ENTRY` を見つけます。
 - **そのプログラムを `CANCEL` した後**にポインターを `CALL` すると、実行が止まります（HRLHLHPDF804）。ポインターを設定し直してください。
 - **名前の大文字と小文字**は `SET … TO ENTRY` と同じです。`CASE` では[小文字](#small-letters-with-case)を参照し、`FOLD-CALL-NAME"LOWER"` では名前を小文字で書いてください。
-- **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite は名前による `CALL` でだけ実行します。
+- **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite ではポインターで呼び出せません。
 - **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
 
 <a id="small-letters-with-case"></a>
@@ -286,6 +343,51 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 - `ON EXCEPTION` のない `CALL` は、プログラムが見つかれば実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使うので、大文字と小文字の違う `CALL` ではプログラムが見つかりません。
 - `cobaltite check --json --for run,compile` は、これらの文を実行前に ID `run.program.letters` で知らせます。
 - 書いたとおりの名前を受け入れるには、`UCA082` を `unguaranteed` にします。Java への変換はこの水準を拒否します。
+
+<a id="arguments-with-case"></a>
+### check、lint、グラフでの引数
+
+**`check` と `lint` は、名前の大文字と小文字に従って、`CALL` の引数を実行時に呼び出すプログラムと比べます。** `LETTERS.cbl` は実行すると `none` を表示するので、`A` については何も知らせません。
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(2) VALUE "ab".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING A ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. "sub".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L
+           GOBACK.
+       END PROGRAM "sub".
+```
+
+```sh
+cobaltite check --dialect MF LETTERS.cbl
+```
+
+`CALL "sub"` にするとプログラムが呼び出され、コマンドは次のメッセージで失敗します。
+
+```
+SUB uses 5 bytes of L, but A has only 2 bytes
+```
+
+- `"sub"` と `"SUB"` の二つがあるときは、大文字と小文字が `CALL` と同じプログラムと比べます。
+- 引用符のない `PROGRAM-ID. sub.` は、`CALL "sub"` にも `CALL "SUB"` にも当てはまります。`UCA082` を `unguaranteed` にすると名前は `sub` になり、`ON EXCEPTION` のある `CALL "SUB"` では、実行時と同じくプログラムが見つかりません。
+- Micro Focus のファイルとほかの方言のファイルの間では、それぞれの名前が自分のファイルの規則に従います。`CASE` では、`CALL "sub"` は IBM のファイルの `PROGRAM-ID. SUB.` を見つけません。
+- プログラムは、別のプログラムにある同じ名前の `ENTRY` より先に見つかります。これは実行時と同じで、`NOCASE` でも同じです。以前は何も知らせませんでしたが、引数をそのプログラムと比べるようになりました。
+- `cobaltite analyze` のグラフも同じ規則でつなぎます。`LETTERS.cbl` には辺 `CALLS` がなく、その `CALL` の `unknown` に `not-found` があり、見つからないプログラムは `missing:SUB` です。`CALL "sub"` にすると、辺は `program:SUB` に向かいます。id は大文字です。ソースの変更は不要ですが、以前のグラフから作った索引は作り直してください。以前の下層は拒否されるので、`analyze -o` で新しく書いてください。
+- 未対応：項目に入っている名前。`check`、`lint`、グラフはその大文字と小文字を知らないので、どの書き方のプログラムとも比べます。そのため、どのプログラムも受け取らない引数について知らせることがあります。GnuCOBOL のファイルどうし、`PGMNAME(LONGMIXED)` を使う IBM のファイルどうしの名前の大文字と小文字も同じです。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

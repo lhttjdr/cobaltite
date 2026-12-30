@@ -1,0 +1,17 @@
+---
+id: T1210
+title: "Java: ASSIGN TO " " makes a file named with a space, run refuses it (IBM, MF; GC: status 31)"
+short: "Java：ASSIGN TO " " 建出空格名文件"
+state: open
+priority: medium
+size: S
+estimate_h: 0.5
+depends: []
+claims: []
+progress: 0
+updated: 2026-12-30 13:26
+---
+
+## Brief
+
+Trial ~/.cobaltite/scratch-moved/T0614/r2/emp.cbl. Wrong result: status 00.

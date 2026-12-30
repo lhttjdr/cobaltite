@@ -1,0 +1,32 @@
+ALF [IBM] 00012300.|
+ALF [MF] 00012300.|
+ALF [MF --directives HOSTFD] 00012300.|
+ALF [ISO:1985] 00012300.|
+NAF [IBM] 0123    .|
+NAF [MF] 0123    .|
+NAF [MF --directives HOSTFD] 0123    .|
+NAF [ISO:1985] 0123    .|
+ALNM [IBM] ALNM.cbl:25:30: Q is alphabetic, so it cannot be moved to T, which is numeric|
+ALNM [MF] ALNM.cbl:25:30: Q is alphabetic, so it cannot be moved to T, which is numeric|
+ALNM [MF --directives HOSTFD] ALNM.cbl:25:30: Q is alphabetic, so it cannot be moved to T, which is numeric|
+ALNM [ISO:1985] 00012300.|
+NALM [IBM] NALM.cbl:25:30: Q is numeric, so it cannot be moved to T, which is alphabetic|
+NALM [MF] NALM.cbl:25:30: Q is numeric, so it cannot be moved to T, which is alphabetic|
+NALM [MF --directives HOSTFD] NALM.cbl:25:30: Q is numeric, so it cannot be moved to T, which is alphabetic|
+NALM [ISO:1985] 0123    .|
+SHG [IBM] 56      .|
+SHG [MF] SHG.cbl:25:12: opening G (SHG.dat) failed with the status 39|
+SHG [MF --directives HOSTFD] SHG.cbl:25:12: opening G (SHG.dat) failed with the status 39|
+SHG [ISO:1985] 56    .|
+SHX [IBM] 56      .|
+SHX [MF] SHX.cbl:24:12: opening G (SHX.dat) failed with the status 39|
+SHX [MF --directives HOSTFD] SHX.cbl:24:12: opening G (SHX.dat) failed with the status 39|
+SHX [ISO:1985] 56    .|
+SHE [IBM] 56      .|
+SHE [MF] 56      .|
+SHE [MF --directives HOSTFD] 56      .|
+SHE [ISO:1985] 56.|
+SRT [IBM] 73961600.|
+SRT [MF] SRT.cbl:26:45: opening G (SRT.dat) failed with the status 39|
+SRT [MF --directives HOSTFD] SRT.cbl:26:45: opening G (SRT.dat) failed with the status 39|
+SRT [ISO:1985] 73961600.|

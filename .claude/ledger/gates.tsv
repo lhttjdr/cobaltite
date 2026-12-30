@@ -693,3 +693,172 @@ time	task	verb	gate	who	what	back to
 2026-12-30 12:20	T1123	pass	code	a4f900b22962ef11b	a5d9c66d8	
 2026-12-30 12:20	T1123	submit	unit	aea00a542e7abfa23	a5d9c66d8	
 2026-12-30 12:20	T1123	pass	unit	a4f900b22962ef11b	rows of a5d9c66d8; af91fd5eb by af8936dc2aca1c81b	
+2026-12-30 12:34	T1127	submit	code	aaa8f7169513172cf	b28258295	
+2026-12-30 12:37	T1127	return	code	a940153f5b3091374	Java: the question in a lambda reads the local of a PERFORM VARYING; a based area asked without its address	
+2026-12-30 12:44	T1175	submit	code	a42ac28c5fd6962fb	small: f5b0a92e3	
+2026-12-30 12:44	T1176	submit	design	a42ac28c5fd6962fb	small: 49e2dd848	
+2026-12-30 12:45	T1175	pass	code	a940153f5b3091374	f5b0a92e3	
+2026-12-30 12:45	T1175	submit	unit	a42ac28c5fd6962fb	f5b0a92e3	
+2026-12-30 12:45	T1175	pass	unit	a9f61cc449423208f	1863081aa; PHC-076v, w by a940153f5b3091374	
+2026-12-30 12:47	T1176	return	design	af7242a2a37f9db9a	Db2 forbids COPY in a block (SC27-8845-02 p. 289)	
+2026-12-30 12:54	T1171	submit	design	a06499b3a705be814	small: 707dea593	
+2026-12-30 13:01	T1171	return	design	a39a8d5ba02dff43f	4 points: studies/T1171-points-1.md	
+2026-12-30 13:01	T0614	submit	study	a2e81f37a0b681644	studies/T0614.md, slices 1 and 2	
+2026-12-30 13:01	T1141	submit	study	a2e81f37a0b681644	studies/T1141.md, slices 1 and 2	
+2026-12-30 13:02	T1177	submit	study	runtime-engineer	small: selfcheck/T1177-points.md	
+2026-12-30 13:02	T1182	submit	study	a8ae0c6b60426a189	studies/T0902.md, slices 1, 2, 4	
+2026-12-30 13:03	T0048	submit	study	pm	studies/T0048.md slice 1	
+2026-12-30 13:03	T0048	pass	study	af06d39d75102de6f	slice 1, section 9	
+2026-12-30 13:04	T1189	submit	study	pm	studies/found-2026-12-30.md or studies/T0900.md	
+2026-12-30 13:04	T1192	submit	study	pm	studies/found-2026-12-30.md or studies/T0900.md	
+2026-12-30 13:04	T1196	submit	study	pm	studies/found-2026-12-30.md or studies/T0900.md	
+2026-12-30 13:04	T1197	submit	study	pm	studies/found-2026-12-30.md or studies/T0900.md	
+2026-12-30 13:05	T1142	submit	study	a8250c77864690d35	studies/T1142.md	
+2026-12-30 13:05	T1143	submit	study	a8250c77864690d35	studies/T1143.md	
+2026-12-30 13:05	T1145	submit	study	a8250c77864690d35	studies/T1145.md	
+2026-12-30 13:07	T1182	pass	study	feasibility-checker	Slices 1, 2, 4 without W3 (no second source in reference/); pages read with their neighbours, trials run; limits for V1, W1, W2, W4, W10, W11 and six points for the design in studies/T0902.md, Feasibility; selfcheck/T1182-points.md	
+2026-12-30 13:07	T0614	return	study	feasibility-checker	values run valid programs wrong: ** by literal and divisor with P (H 87, 88), write-without-advancing against H 199/954, WRITE ADVANCING bytes (H 136, 214), short last record is status 30 (H 183), stdin/stdout and space in names (H 125); open: DISPLAY of unsigned numbers (X 107, H 674 show a sign), NOT before >= (X 455). Cut holds; one decision needed. studies/T0614.md, Feasibility	
+2026-12-30 13:07	T1141	return	study	feasibility-checker	MQINQ writes only what the selectors give, the rest is unchanged (q101840_); no test of run without a queue manager (assumption 4 refuted); sent cannot be used by CALL CBLTDLI in compiled programs (native/dli.rs:246); DL/I table lacks CHKP, LOG, PURG, CHNG, DEQ, XRST, ROLB; PURG refuses after an effect. Cut holds, slice 2 first. studies/T1141.md, Feasibility	
+2026-12-30 13:09	B301	submit	itdesign	integration-designer	it/B301.md, 18 cases	
+2026-12-30 13:10	T0948	submit	study	a55bd9b65135a1867	studies/T0948.md	
+2026-12-30 13:10	T1070	submit	study	a55bd9b65135a1867	studies/T1070.md	
+2026-12-30 13:10	T1089	submit	study	a55bd9b65135a1867	studies/T1089.md	
+2026-12-30 13:13	B301	return	itdesign	design-reviewer	93: src/NAMEPIC.cpy is no unit with cobcpy=[src] (tried; STR-278 uses PART.cbl); 87: 'no word about the copybooks' and status 0 contradict 86/STR-277 for --json and --for, CUST's three ways not told; 88(2): LOBS.cpy alone without expected result; reasons a, b, d not true (AMT behind ODOSLIDE, CICS blocks with COMMAREA and COPY, STR-278 graph yes); 83 repeats SHS-131, whose compiled column is no; 87 TOTAL repeats PHC-108; 98: ADD TN(2) by reading only	
+2026-12-30 13:14	T1142	return	study	feasibility-checker	R passed BY REFERENCE is refused at the CALL though the program sets it (assumption 2 refuted, run and compiled); reach lacks the level 01 behind an argument, functions which CALL through another, keepers in another source; ring before the run stops valid programs; register of F left over. Cut holds. studies/T1142.md, Feasibility	
+2026-12-30 13:14	T1143	pass	study	feasibility-checker	slices 1 and 2: PICTURE asked at 4 places, PIC X COMP-X too; BINARY-LONG SIGNED; slice 2: a hidden result is no group for MOVE (wrong value), to be corrected in the design. studies/T1143.md, Feasibility	
+2026-12-30 13:14	T1145	pass	study	feasibility-checker	slice 1: length known at each CALL in run and compiled; count has to be one for each call; ODO argument needs a mark; cut on an elementary item open until a build. studies/T1145.md, Feasibility	
+2026-12-30 13:15	T1205	submit	study	a286f3469b92c7f7c	studies/points-2026-12-30.md	
+2026-12-30 13:15	T0377	submit	study	a286f3469b92c7f7c	studies/points-2026-12-30.md	
+2026-12-30 13:15	T1142	submit	study	pm	studies/T1142.md with section Feasibility, P11 to P15 and the decisions of the PM	
+2026-12-30 13:15	T1142	pass	study	feasibility-checker	slice 1 with the PM decisions: R before a value refused at the CALL with remedy, 104 only in the run; reach and register mark by Feasibility points 2 and 4, P11 to P15	
+2026-12-30 13:15	T1141	submit	study	task-investigator	studies/T1141.md, second version: slice A DL/I (section 2), slice B MQI (section 3); answers to the six points in section 9; trials in ~/.cobaltite/scratch-moved/T1141	
+2026-12-30 13:18	T1176	submit	design	a42ac28c5fd6962fb	0c4d163fb, selfcheck/T1176-code.tsv	
+2026-12-30 13:18	T1141	pass	study	feasibility-checker	slice A (DL/I) only: table of section 2 read against IMS13 and IMS10, only PURG reads after an effect; four corrections binding for the design (DLET area, area lengths of CHKP and XRST, AIBOALEN and AIB pages, fields of the I/O PCB). MQI not checked (T1207). studies/T1141.md, Feasibility, second check	
+2026-12-30 13:18	T1176	pass	design	design-reviewer	round 3, 0c4d163fb: Db2 refuses a COPY statement in a block (PHC-109, SC27-8845-02 p. 289), OpenESQL by HRLHLHCOMP02; diff of design, table, guide and code since 49e2dd848 read, nothing run	
+2026-12-30 13:20	T1176	submit	code	a42ac28c5fd6962fb	small: 0c4d163fb, one author for design and code, two separate reviews	
+2026-12-30 13:20	T1176	pass	code	a940153f5b3091374	read; stale row name corrected	
+2026-12-30 13:20	T1176	submit	unit	a42ac28c5fd6962fb	0c4d163fb, precheck.log, cells.log	
+2026-12-30 13:20	T1176	pass	unit	a50c87d264b59912c	counts read, U1 to U4 settled	
+2026-12-30 13:23	T0702	submit	study	task-investigator	studies/T0702.md, decisions D1 to D3 of the PM in the task file	
+2026-12-30 13:23	T0948	pass	study	feasibility-checker	slice 1, four binding corrections: short record (A2 refuted, tracks), the arm for a longer area (files.rs:1794), Affected, rows; ISO A1 refuted (VII-45). studies/T0948.md, Feasibility	
+2026-12-30 13:23	T1070	pass	study	feasibility-checker	section 1; the cut depends on product and difference too, without SIZE ERROR only the warning differs, dmax counts the dividend. studies/T1070.md, Feasibility	
+2026-12-30 13:23	T1089	pass	study	feasibility-checker	with three corrections: USQ052 with --tab-length 4, formatter writes spaces, --tab-stops asked at the literal. studies/T1089.md, Feasibility	
+2026-12-30 13:24	T0702	pass	study	feasibility-checker	slice 1 with D1 to D3 and ISO; A1 proved, A2 refuted as written (own field, not OnePath), A3 read; crash proved on Linux, open on Windows. studies/T0702.md, Feasibility; selfcheck/T0702-points.md	
+2026-12-30 13:24	T1127	submit	code	aaa8f7169513172cf	28fa02412: 1a after its return b7ad01d3f, 1b cfc25d30f, WHENEVER	
+2026-12-30 13:26	T0614	submit	study	task-investigator-r2	studies/T0614.md second version: 8 points answered, the other values of the 40 tried with programs; slices 1, 2a, 2b (7.5 h); arithmetic to T1181; points P1 to P18	
+2026-12-30 13:28	T1127	return	code	code-reviewer-1b	28fa02412: no wrong code found; guide, design and SHS-067 say a program stops when LINK or XCTL gives it its own COMMAREA back, but each link level has new WORKING-STORAGE: run goes on, compiled refuses LINK; SHS-069 cannot happen; 26 IBM cases of 1b name PDF p. 487 for p. 327; SHS-131 wider than its tests	
+2026-12-30 13:31	T1158	submit	study	pm	studies/T1158.md	
+2026-12-30 13:31	T0614	return	study	feasibility-checker	the eight points are answered rightly; one new: a negative number cut to zero keeps its sign (H 837, 838, MOVE -10000 to S9(4)), the run writes +0 without a word (feas/mz.cbl); a decision for COMPUTE is needed. Assumption 4: one place in run and compiled, two in Java (java/files.rs:968). P15 corrected (S 504), P19 added. studies/T0614.md, Feasibility, second check	
+2026-12-30 13:32	T0614	submit	study	pm	study with P19 and the decision (MOVE by H 837, 838; COMPUTE a registered point)	
+2026-12-30 13:32	T0614	pass	study	feasibility-checker	slices 1, 2a, 2b: eight points and P19 settled (decision of the PM at the end of the task file); points P1 to P19	
+2026-12-30 13:34	T1171	submit	design	a06499b3a705be814	3c5ccdae4 (707dea593 and the second commit), T1171-code.tsv	
+2026-12-30 13:34	B301	submit	itdesign	integration-designer	it/B301.md, 19 cases, the seven points of B301-review-1.md corrected	
+2026-12-30 13:36	T1177	submit	design	runtime-engineer	small: design/README.md and design/three-ways.md in t1177-fix 78ff66fb0, 9e9d19dde; five points of T1177-review.md and stops for each way	
+2026-12-30 13:36	T1149	submit	study	pm	studies/T1149.md	
+2026-12-30 13:36	T1160	submit	study	pm	studies/T1160.md	
+2026-12-30 13:36	T0739	submit	code	ab75db6a48a1b1bdd	small: slices B 7e03a98e8 and A bab999b94, branch t0739-abe	
+2026-12-30 13:36	T1171	return	design	a39a8d5ba02dff43f	3c5ccdae4: all points of T1171-points-1 and the second commit in order; 3 points of words: a program without any division header in a folder of copybooks (status 1 before, 0 now) is told in the design only, not in the guide (en, zh, ja) nor in the info, and has no row; graph-export README en:1100, zh/ja:684 still say 'has the error'; T1171-code.tsv line 2 (P6: format, editor not changed, Known limit) is no longer true	
+2026-12-30 13:37	T1196	submit	design	one author T1196	small: one author, design and code in one hand-over; design/format-lint.md, rows TLK-043 to 047, MDR-584, MUF-322, DFL-955, 956, FML-036 to 129; branch t1196-false-findings, commits f0cec7f43 ee3870412 9fb2b9aca 58a2bbfa5 c89387a6b; precheck ok	
+2026-12-30 13:37	B301	pass	itdesign	design-reviewer	19 cases; the seven points corrected, 100 right by run on main (MF, IBM). Notes, no fault: 83 is now nearly SHS-131 (28fa02412: compiled yes, copybook in run and compiled), only Java with the copybook is left; 'to be settled' 2 and 3 are done in T1127	
+2026-12-30 13:38	T1189	submit	design	T1189-author	small: 57125dcf5, 5dc087b63, 13c237f9d in t1189-coverage; design/coverage.md, COV-001 to 015; coverage 16/16, precheck ok	
+2026-12-30 13:39	T1211	submit	study	a9b6a2b0450c9b59f	COV-010 of T1189	
+2026-12-30 13:39	T1125	submit	study	task-investigator	studies/T1125.md, slices 1 to 4	
+2026-12-30 13:39	T1125	pass	study	feasibility-checker	slices 1 to 4, points 1 to 7 of section Feasibility binding: 1 and 2 also need the look at the turn of a receiver, and come after T1127; A3 yes by T1127; A2 refuted; reach also EXEC SQL	
+2026-12-30 13:39	T1177	pass	study	a6dfc84e32620609c	said in the third review	
+2026-12-30 13:40	T1160	return	study	code-reviewer	ce2758876: study 2 and the message say that Cobaltite executes the routine for a CALL of its name; false for 33 of the 80 names in run (OpenTP1 18, MQI 13, MFU 2), and in Java and compiled programs for whole families; remedy of the guide fails there; PGA-160 Java read against LIB-051 no; list of affected sources in the guide. Design and code go back with it	
+2026-12-30 13:40	T0739	return	code	a7a4dd47fabe975db	3 points: selfcheck/T0739-review-2.md	
+2026-12-30 13:40	T1212	submit	study	pm	task file, with T0739 review 2 point 1	
+2026-12-30 13:40	T1215	submit	study	pm	studies/T1125.md slice 3	
+2026-12-30 13:40	T1215	pass	study	ad3f7343de1bc51bd	study of T1125, slice 3	
+2026-12-30 13:40	T1160	submit	study	pm	studies/T1160.md, section 2 corrected by review 2 point 1	
+2026-12-30 13:41	T1205	pass	study	a3b517152fcfe4b51	pages read again by the designer (feasibility), selfcheck/T1205-design.tsv	
+2026-12-30 13:41	T1197	pass	study	a30a40895d2ec5319	pages read again by the designer (feasibility)	
+2026-12-30 13:41	T0377	pass	study	a20c101e3efe84235	each page checked by the author, study by another	
+2026-12-30 13:41	T1192	pass	study	ab1695c5ca3650061	each form checked by the author, study by another	
+2026-12-30 13:41	T1149	pass	study	reviewer-T1149-1	studies/T1149.md read against the pages (HRLHLHCLANU005 opened again) and the code: facts and slices hold. Its table of forms lacks files of two dialects, the level of UCA082 and an older --base: P11 to P13 added to the points; they are answered by the design	
+2026-12-30 13:42	T1205	submit	design	a3b517152fcfe4b51	5a3ed2a81	
+2026-12-30 13:42	T1177	return	design	a6dfc84e32620609c	point 6: cases without their level or release	
+2026-12-30 13:43	T1197	submit	design	internal-designer	7ad1d95c6: design/screens.md, design/cases/screens.tsv (167 rows)	
+2026-12-30 13:44	T1196	pass	study	reviewer-T1196-1	three roots read against the code and tried with main's binary: they hold; points P6 to P10 added	
+2026-12-30 13:44	T1196	return	design	reviewer-T1196-1	one hand-over of design and code at c89387a6b: DAT008 exempts identifiers which no page exempts (INDICATING ... IN K); group refusal for RETURN-CODE lost by a modifier in the subscript; FLW001 list of the guide not true for STOP literal; programs which now run tested with run alone, MDR-584 java wrong; or_insert without a test; stale cells FML-036, FML-049	design
+2026-12-30 13:45	T1141	submit	design	internal-designer	7378135ac in t1141-dli-bytes: design/dli.md, design/cases/dli.tsv (DLI-001 to 114); selfcheck/T1141-design.tsv	
+2026-12-30 13:45	T1205	return	design	design-reviewer-T1205-1	UDT078: the program of KB 2315 ($SET VSC2, no DIALECT) at 2.2 would show 123- without a word; unguaranteed shows the sign which the KB (Feb 2013, before 2.2 and 3.0) says is gone; the note on assumed rules has no row and Java prints none; MDN-040 COMP is -005 with TRUNC, which its Java needs, not -0005; no rows for signed COMP-6, NUMERIC SIGN LEADING, 1/18/38 digits; COMP-X S refusal has no remedy; reader line incomplete	design
+2026-12-30 13:46	T1158	pass	study	reviewer-T1158-1	40K, 40R, 402, 409, 40D, 40P, 306, 304, 40O of ED 2.1 en read whole, the sentences of 40R/40K also in NE 4.0 and 5.1, MFE 3.0, VC 12.0, COBOL for UNIX 5.0 and ED 2.1 ja (not all in each): no mark on 40R, 40K; 402 is marked ANS85 (THREAD-LOCAL: MF), and no sentence beside it allows more; own scan of 20263 vendor files finds no example with a forbidden form; no valid program found that slices 1 to 4 stop	
+2026-12-30 13:47	T1189	pass	study	rules-reviewer	G2 proved: every match on Condition read again; only split lacked Observed; 1 of 4 NIST programs run with and without --coverage: only SEARCH ALL differs (NC238A)	
+2026-12-30 13:47	T1189	return	design	rules-reviewer	COV-014 and the guide tell less than is false (branch, paragraph, GOBACK too); copybook of two programs is known by the class of the SMAP, and is still false when the other source is not given; a copy never executed is left out so the report shows 100 %, told only in the guide	
+2026-12-30 13:48	T0948	submit	design	runtime-engineer	633505258 in t0948-into: design/files.md (INTO of a file with one record description), FILES-1042 to 1096, selfcheck/T0948-design.tsv; docs tests 11 of 11	
+2026-12-30 13:51	T1141	return	design	design-reviewer-T1141-1	programs which run today stop and neither rows nor guide tell it (MF: DLET with A(1:3), ISRT of A(1:4), unknown bytes behind the item); step 6 contradicts Known limits: GU/GN of the I/O PCB without an area give QC, QD, AL today; LL 0 or 1 of a variable segment has no rule; 'each byte once' against step 5 and the count of an accepted point; page of DLI-066; AIBREASN after X'900'; self-check line on T1182 not true, row ids 120-179 given twice	
+2026-12-30 13:54	T1182	submit	design	internal-designer	4b9de3779 in t1182-cics-dli (on 7378135ac): design/cics-files-queues.md, design/dli.md, cases cics-dli.tsv 57 rows, dli.tsv DLI-120 to 172; docs tests 11/11	
+2026-12-30 13:54	T0948	return	design	design-reviewer	alphabetic record into a number and a number into an alphabetic item are open (INTO runs, MOVE refused by types.rs only); short value record into a group or X refused though it runs today and is no number; RETURN INTO after SORT USING with a short record 892739616-like without a word; UFI041 of the sender in Java has no place; told: UFI041 in unspecified-behaviour, national-dbcs, unknown-contents.md; p. 192 is RECORD VARYING only; rows without a value	
+2026-12-30 13:54	T1171	submit	design	a06499b3a705be814	76e13c12d	
+2026-12-30 13:55	T1171	pass	design	a39a8d5ba02dff43f	76e13c12d: points 1 to 3 and 9 of T1171-points-2 in design, rows STR-272 and 277, guide and graph-export (en, zh, ja), info, self-check, Result; precheck.log read	
+2026-12-30 13:56	T1197	return	design	design-reviewer-T1197-1	USC053/USC054 stop usual editing which runs right today (Left, Right, type): take readings (first prompt character; place of entry), told after the run; keys 0, 11, 12 are mapped to 255; key_of is shared with GnuCOBOL; SCR-139 and PROMPT with several lines open. Study A1 to A7 confirmed. selfcheck/T1197-review-1.md	
+2026-12-30 13:56	T0702	submit	design	internal-designer	b049c0aee in t0702-locks: design/files-between-runs.md, rows FBR-052, FBR-140 to 180, evidence; with T1209	
+2026-12-30 13:56	T1171	submit	code	a06499b3a705be814	small: 76e13c12d	
+2026-12-30 13:56	T1171	pass	code	a801e007f5f37204a	round 3, diff read	
+2026-12-30 13:56	T1171	submit	unit	a06499b3a705be814	76e13c12d, precheck.log	
+2026-12-30 13:56	T1171	pass	unit	aa848a50ac046b8c1	round 3	
+2026-12-30 13:56	T0048	submit	design	internal-designer	ba3906167 (t0048-call-reach), design/unknown-contents.md and rows UKC-070 to 127, selfcheck/T0048-design.tsv	
+2026-12-30 13:56	T0702	submit	design	a87d13b8d665c25f4	b049c0aee	
+2026-12-30 13:57	T1127	submit	code	aaa8f7169513172cf	c9de6c91d (words, rows, tests; no engine code)	
+2026-12-30 13:57	T1141	submit	design	internal-designer	0398a602c in t1141-dli-bytes: the eight points of review 1; DLI-001 to 119, 180 to 193; selfcheck/T1141-design.tsv	
+2026-12-30 13:57	T1205	submit	design	internal-designer	485e4c576 in t1205-display-signs: review 1 answered, P1 to P9; 59 rows MDN; docs tests 11/11	
+2026-12-30 13:57	T1145	submit	design	internal-designer-T1145	5470e1d44, design/mf-any-length.md, 101 rows ANL, selfcheck/T1145-design.tsv	
+2026-12-30 13:58	T1127	return	code	code-reviewer-1b	c9de6c91d: C1, C2, C3, C5 answered; C4 not whole: SHS-132, 136 and the comment of a_commarea_of_link_and_xctl cite SC34-7402 p. 391, which has nothing on WORKING-STORAGE (LINK: SC34-7401 p. 35; XCTL: p. 308 to be read); UNSTRING cases shs-060, 063 cite the STRING page 487. Citations only	
+2026-12-30 13:58	T1141	pass	design	design-reviewer-T1141-1	0398a602c: the eight points and the PM's decisions are in page, rows and guide; diff read, design-today-6.log, IMS10 47, 60, 216, IMS13 8, 39, 40, 78, 88, 113, MC6 1035; own trials aib0, replnsub; the added stops are right by their pages; P17, P18 for the code review	
+2026-12-30 13:59	T1205	return	design	design-reviewer-T1205-1	round 2, 485e4c576: six of seven points answered, evidence for COMP-3 in front and the 3.0 correction hold; point 4 only at MDN-040: MDN-046, 047, 067 say java yes with DIALECT ENTCOBOL and EBCDIC data, which Java refuses (tried at 2.2, 3.0); as-compat of COMP-3 cannot be reached in Java at all, so step 7 of the implementer writes a path no program reaches	design
+2026-12-30 13:59	T1182	return	design	design-reviewer	both parts. CICS: CDL-011 calls zeros in bytes 1-2 of EIBRCODE for SESSIONERR right, against p. 899 figure 6 and the refusal for SYSIDERR; what holds after NOTFND in a browse: CICS/MVS p. 95 overlooked (known limit, CDL-145); web search for UCI053 and UCI055 open; guide line cics.md:368 not named. DL/I: UDL005 stops F with L where RULES=LAST gives one place; P with GE keeps parentage (IMS13 p. 222), the page says it ends; DLI-151 L at HIDAM root against p. 28; GNP with an SSA at the parent level against p. 19; self-check line on Tree::new not true; web search for UDL005 open	
+2026-12-30 13:59	T1142	submit	design	internal-designer	062280cef in t1142-functions: slice 1b of the page, 31 rows, MUF-246 corrected	
+2026-12-30 13:59	T1143	submit	design	internal-designer	375c9fda9 in t1142-functions: slices 1c and 1d, 33 rows and NUM-720 to 722	
+2026-12-30 13:59	T0614	submit	design	internal-designer	5f460529e in t0614-hitachi-run: design/hitachi-execution.md, design/cases/hitachi.tsv (144 rows), selfcheck/T0614-design.tsv; docs tests 11/11	
+2026-12-30 14:00	T1070	submit	design	java-engineer	small: one author; design/move-arithmetic.md, NUM-710 to 719; c85bab757 in t1070-t1089	
+2026-12-30 14:00	T1089	submit	design	java-engineer	small: one author; design/source-characters.md, SRL-010 to 021, FML-017; 632f64092 in t1070-t1089	
+2026-12-30 14:00	T1189	submit	design	T1189-author	small: 4ae9d4cdb in t1189-search-all (SEARCH ALL alone); COV-001 to 004, 010, 011, 024; coverage 14/14, no Skipped, precheck ok	
+2026-12-30 14:01	T1127	submit	code	aaa8f7169513172cf	309255ec1: pages only	
+2026-12-30 14:01	T1127	pass	code	ad6a90d13f0eec17c	309255ec1: C1 to C5 answered, pages read and right (its message of 14:10)	
+2026-12-30 14:01	T1127	submit	unit	aaa8f7169513172cf	309255ec1, tests.log, unit.log	
+2026-12-30 14:01	T1127	pass	unit	a9807be5a78f734f0	round 3 at c9de6c91d; unit.log for the 6 lines after it	
+2026-12-30 14:01	T1177	submit	design	runtime-engineer	small: design/README.md and design/three-ways.md in t1177-fix, with d9c1e3693 (point 6, P7)	
+2026-12-30 14:01	T0702	return	design	design-reviewer	OPEN OUTPUT joins the store of a SELECT which reads: a program that copies an indexed file onto itself (IBM, ISO:1985) runs right today and would lose all records with 00; its page p. 194 says the contrary for create. Also 39 for the same alternate keys in another order; two answers in run and Java (FBR-161); Windows 0.2 s wrong for INPUT; new behaviour in no-test rows without a named test	
+2026-12-30 14:02	T0948	submit	design	runtime-engineer	670ead4d7 in t0948-into, after return 1: diff 633505258..670ead4d7, FILES-1042 to 1118, selfcheck/T0948-design.tsv (P11 to P14); docs tests 11 of 11	
+2026-12-30 14:04	T0948	return	design	design-reviewer	round 2, 670ead4d7: the eight points are answered; one gap from the new step 3: a value with a RECORD clause longer than its description into X or a group (LNX, LNG: 012345678 today, MOVE 0123): two sentences of step 3 give two results, no row	
+2026-12-30 14:04	T1177	pass	design	a6dfc84e32620609c	diff 9e9d19dde..d9c1e3693 read: point 6 and P7 right, words of design/three-ways.md agree with the code	
+2026-12-30 14:04	T1177	submit	code	a74fb69d30d58579c	small: d9c1e3693	
+2026-12-30 14:04	T1177	pass	code	a6dfc84e32620609c	diff 9e9d19dde..d9c1e3693 read line by line; 533 programs of *_programs.txt tried besides	
+2026-12-30 14:04	T1177	submit	unit	a74fb69d30d58579c	small: d9c1e3693, logs of 14:01: three_ways 29 passed, 5968 programs 0 differ; rules 45 passed	
+2026-12-30 14:04	T1177	pass	unit	a6dfc84e32620609c	suites.log and precheck.log of d9c1e3693 green; tests.log of 9e9d19dde, whose tests the diff does not touch	
+2026-12-30 14:04	T1192	submit	design	T1192-author	small: e01cda0fa in t1192-passwords; design/openesql-passwords.md, PWD-001 to 027; precheck ok, 7 steps, logs in selfcheck/T1192-logs	
+2026-12-30 14:05	T0048	return	design	design-reviewer-t0048	Departure from the study is right for run and compiled. Returned for Java: (1) RETURNING E(I) in PERFORM VARYING I breaks, looks.rs reads call_forgotten too and is not named; (2) the rule for a parameter passed on contradicts UKC-098, stops valid programs and tells them something false; (3) parameter_sizes of a parameter without a record is not told (UKC-091)	
+2026-12-30 14:05	T1145	return	design	design-reviewer	BY CONTENT a part with a length or start in numbers (A (2:3), A (4:), G (1:2)): the copy has the size of the whole item, the design takes its size for the length: 10 for 3, without a word; the remedy of ANL-121 falls into it. Rows missing: same argument twice, ENTRY beside the header, ACCEPT FROM ENVIRONMENT, ODO group under NOODOSLIDE. Words of ANL-126 mislead. Order with T0048 not on the page	
+2026-12-30 14:05	T1182	submit	design	internal-designer	CICS part ALONE: 36233a7d0, design/cics-files-queues.md and cases/cics-dli.tsv (67 rows); docs tests 11/11. The DL/I part (P18 to P20) is not corrected yet and follows	
+2026-12-30 14:05	T1205	submit	design	internal-designer	6a6b36711 in t1205-display-signs: review 2 answered (Java cells, step 7, source of the 4.5 program); 60 rows MDN; docs tests 11/11	
+2026-12-30 14:06	T0614	return	design	design-reviewer-t0614	(1) looked_at lets the unsettled -0 through by MOVE A TO group; joins not worth it, one-pass rule instead; (2) record area after end or failed READ is used without a word; (3) 46 and CLOSE 00 after status 30, and 30 for a missing folder, called settled, against H 1083, 1084 and S 153; (4) STOP literal goes to stdout, H 225 has stderr; (5) USE ON INPUT and other keys without value: no row, no reason; LOCK MODE and 93 not named, self-check line untrue; (6) rows of lines 1 to 6 cannot run while HITACHI is refused, HIT-125 red after line 13; (7) untrue words: name only spaces, contents of the header; (8) rows missing: SIGN LEADING and SEPARATE, HIT-036 the other way; HIT-085 java	
+2026-12-30 14:06	T1205	return	design	design-reviewer-T1205-1	round 3, 6a6b36711: what was changed is right (042, 043, 046, 047, 067, 029, step 7, source id); the java cells with read were not gone through: MDN-048, 069 (and 065: a refused program has no note) use plain ENTCOBOL, which Java refuses (tried 048, 069), MDN-062 is micro-focus-sep with a sign, which the design itself says Java refuses: all four no (missed before)	design
+2026-12-30 14:06	T1070	return	design	a5d-reviewer	small: guide (en, zh, ja) silent on the changed remainder without ON SIZE ERROR (NUM-712) and on the new warning; NUM-712 cites p. 837 for a value which its table does not give (d > dmax: 30-i decimals, .999994000000000001). Code equals limited_division, by reading. P11, P12	
+2026-12-30 14:06	T1089	return	design	a5d-reviewer	small: format --dialect GC now writes spaces into a literal of EXEC SQL, after which USQ052 asks nothing, against formatter.md; guide and compatibility say no page tells of a tab in the other dialects, ACUCOBOL-GT 8.1.3 pp. 2-10, 2-11 and NetCOBOL TAB do. cobc values all confirmed. P11, P12	
+2026-12-30 14:07	T0948	submit	design	runtime-engineer	bf7b9c7ea in t0948-into, after return 2: diff 670ead4d7..bf7b9c7ea, P15, FILES-1096, 1119 to 1125; docs tests 11 of 11	
+2026-12-30 14:08	T0377	submit	design	runtime-engineer-t0377	small: e4323024b in t0377-evidence, selfcheck/T0377-code.tsv; precheck ok, 48322 programs 0 changed	
+2026-12-30 14:09	T1182	submit	design	internal-designer	DL/I part: 68119d5d9 (on 0398a602c), design/dli.md from 'Hold, the place of a new segment, and parentage' on, dli.tsv DLI-120 to 179, 200 to 202; the CICS part is 36233a7d0, unchanged since; docs tests 11/11	
+2026-12-30 14:09	T1125	submit	design	internal-designer	a7cbb83c6	
+2026-12-30 14:09	T1192	return	design	ab1695c5ca3650061	e01cda0fa: 1 'unknown', format, desktop and .cobaltite/index.json show 'U'; 'Secret9' of OPENROWSET (PWD-006), as NotUnderstood::text reads the piece alone; 2 texts which begin with SELECT, INSERT, UPDATE, VALUES are not read for a statement behind them (also in EXECUTE IMMEDIATE), INSERT ... EXEC ('...'), OPENQUERY; 3 U&'...' of Db2, PWD="a;b" in a connection string; 4 column PASSWORD in DECLARE CURSOR hidden; 5 limits not told. P7 to P10. Unchanged statement to the database, format 25, Rust = Java, logs: right	
+2026-12-30 14:09	T1197	submit	design	internal-designer	27655dab2: after review 1; USC053/USC054 taken and told, P7 to P10, 183 rows	
+2026-12-30 14:09	T1205	submit	design	a3b517152fcfe4b51	7645e7ca0 (four cells, written by the PM)	
+2026-12-30 14:10	T1142	return	design	design-reviewer	rule 4 names RETURN-CODE and an index only: LINAGE-COUNTER (and JSON-CODE) beside F in a unit with LOCAL-STORAGE is changed without a word (tried 1 becomes 3); rule 2 refuses also where F passes no parameter on, against another paragraph of the page; RETURN-CODE of the unit itself not told: no rule	
+2026-12-30 14:10	T1143	return	design	design-reviewer	'One program changes' is not true: with DBSPACE"MIXED" IF F (X) = SPACES of a PIC X result runs today and will stop (is_plain_group, conditions.rs 1536); group result passed to a CALL with FILLER unset has no row; uses and graph of CORRESPONDING have no row	
+2026-12-30 14:10	T0948	pass	design	design-reviewer	round 3, bf7b9c7ea: diff against 670ead4d7 read: step 3 and the longer record, rows 1096, 1119 to 1125; P15 answered	
+2026-12-30 14:10	T1205	pass	design	acaeee79533b48498	7645e7ca0: MDN-048, 062, 065, 069 java no with the reason; all points of rounds 1 to 3 answered (its message of 14:12)	
+2026-12-30 14:10	T1125	submit	design	a40fc3b634cc57643	a7cbb83c6	
+2026-12-30 14:10	T1149	submit	design	a10b981fa31aa9090	small: d8286d885	
+2026-12-30 14:10	T1149	pass	design	reviewer-T1149-1	round 2, diff 69d7bab47..d8286d885 read whole; C1 to C5 corrected, each with rows (CALLS-1431 to 1433, GRF-122 to 124); logs read, not run again. The submit was recorded by this reviewer for the author on the word of the PM, who allows one reviewer here	
+2026-12-30 14:10	T1149	submit	code	a10b981fa31aa9090	small: d8286d885	
+2026-12-30 14:10	T1149	pass	code	reviewer-T1149-1	round 2, diff 69d7bab47..d8286d885 read whole; C1 to C5 corrected, each with rows (CALLS-1431 to 1433, GRF-122 to 124); logs read, not run again. The submit was recorded by this reviewer for the author on the word of the PM, who allows one reviewer here	
+2026-12-30 14:11	T0702	submit	design	internal-designer	ea11c1444 in t0702-locks: the five points of review 1, P12 to P14; rows FBR-181 to 188	
+2026-12-30 14:11	T0048	submit	design	internal-designer	6c226762c (t0048-call-reach), review 1 answered: Java as today (T1232), rows UKC-070 to 131, selfcheck/T0048-design.tsv	
+2026-12-30 14:11	T1145	submit	design	internal-designer-T1145	4b32f2448, review 1 answered, P15 and P16; 116 rows ANL; docs tests 11/11	
+2026-12-30 14:11	T1182	return	design	design-reviewer	round 2, both parts, one point each decides. CICS 36233a7d0: UCI056 too wide: a changed RIDFLD repositions by APR pp. 457, 467-468 and APG pp. 596, 598, the later pages, also after NOTFND; stop only with RIDFLD unchanged or equal to the identifier held, X'FF', a length or options which the failed command changed (CDL-148, 149, 153); SYSBUSY of RECEIVE, self-check line 28. DL/I 68119d5d9: DLI-172 names CDL-030 and CDL-080, which are not there; DLI-177 second half is unsettled, not by p. 19. All other points of round 1 answered	
+2026-12-30 14:11	T1197	return	design	design-reviewer-T1197-1	round 2: SCR-176 against step 3 of doubt (passed over a line, no warning; the model has a rule the page lacks); Ctrl+T not designed: waited would drop it with Insert, key_of is shared. The eight points and SCR-172 accepted. selfcheck/T1197-review-2.md	
+2026-12-30 14:11	T1149	submit	unit	a10b981fa31aa9090	d8286d885, logs of the commit	
+2026-12-30 14:11	T1149	pass	unit	ae371b27aaa2fec2b	round 2: logs read, rows and guide	
+2026-12-30 14:12	T0048	pass	design	design-reviewer-t0048	round 2, 6c226762c: the cut holds, Java keeps end_uses and call_forgotten unchanged; run and compiled get lists of their own; USING A A, carries_marks, ENTRY answered. For T1232: UKC-128 is not true for the form with USING R3 (Java stops at the CALL)	
+2026-12-30 14:12	T1145	pass	design	design-reviewer	round 2, 4b32f2448: the five points and the 15 new or changed rows read against pages, code and design-review-1.log; docs tests run again green; order with T0048 compared with its 6c226762c	
+2026-12-30 14:13	T0702	pass	design	design-reviewer	round 2, ea11c1444: five points answered. Condition for the code (2b, tried): files made by IBM or ISO:1985 record no keys, the SELECT of ALONE.cbl alone gets 00 in a run of its own, so 39 only while another SELECT is open: FBR-186 is 00 as today; FBR-185 00 for G, 39 for F, the second; MADE gives no 39, at most the order of keys (FBR-184); page, Affected and self-check follow	

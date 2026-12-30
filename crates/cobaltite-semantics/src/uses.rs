@@ -91,6 +91,10 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
                 }
             }
         }
+        let of_items: Vec<_> = p.calls.iter().map(|c| calls::wanted_by_items(p, if c.to.is_empty() { &c.candidates } else { &c.to })).collect();
+        for (c, wanted) in p.calls.iter_mut().zip(of_items).filter(|(c, _)| !c.by_cics && c.wanted.is_empty()) {
+            c.wanted = wanted;
+        }
         for (node, text) in unknown {
             p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
         }
@@ -266,7 +270,8 @@ impl<'a> Finder<'a> {
         let (mut steps, mut rounds, mut opened) = (HashMap::new(), HashMap::new(), HashMap::new());
         for (i, s) in p.flow.steps.iter().enumerate() {
             if let StepKind::Round(of) = s.kind {
-                rounds.insert(of, i);
+                // The first is that of a PERFORM itself: those after a function in it come later.
+                rounds.entry(of).or_insert(i);
             }
             if let StepKind::Statement(n) = &s.kind {
                 steps.insert(Rc::as_ptr(n), i);
@@ -545,6 +550,10 @@ impl<'a> Finder<'a> {
                             self.add(t, Access::Update, node, place.step);
                             self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = !always);
                         } else {
+                            // The old contents are on the screen before anything is typed.
+                            if access == Access::Write && self.shows_old_contents(node) {
+                                self.implicit(&[(t, node.clone())], Access::Read, place.step);
+                            }
                             self.add(t, access, node, place.step);
                         }
                     }
@@ -907,14 +916,16 @@ impl<'a> Finder<'a> {
     }
 
     /// Whether an ACCEPT is from the screen, and so sets the CRT STATUS. [MF] "An ACCEPT statement whose operand is not a screen-name"
-    /// is so with AT, FROM CRT, WITH, MODE IS BLOCK or an EXCEPTION phrase, or with CONSOLE IS CRT (HRLHLHPDF801). For the other
-    /// dialects each one counts.
+    /// is so with AT, FROM CRT, WITH, MODE IS BLOCK or an EXCEPTION phrase, or with CONSOLE IS CRT (HRLHLHPDF801). The AT of Pointer
+    /// Dereferencing is no position (la9sNSuv1cVrJ577_SFSKA). For the other dialects each one counts.
     fn is_on_screen(&self, accept: &Rc<Tree>) -> bool {
         let programs = &self.model.programs;
         if !accept.is_node_named("acceptScreenFormat") || programs[self.id].settings.rules.run.screens != Some(cobaltite_rules::Screens::MicroFocus) {
             return true;
         }
-        let has_phrase = accept.children().iter().any(|c| (c.is_node() && !c.is_node_named("identifier")) || !c.is_node() && c.text().eq_ignore_ascii_case("CRT"));
+        let is_of_pointer = |c: &Rc<Tree>| c.is_node_named("dtAtPositioning") && at_pointer(c).is_some_and(|p| self.pointers.contains(&Rc::as_ptr(&p)));
+        let is_phrase = |c: &Rc<Tree>| if c.is_node() { !c.is_node_named("identifier") && !is_of_pointer(c) } else { c.text().eq_ignore_ascii_case("CRT") };
+        let has_phrase = accept.children().iter().any(is_phrase);
         let is_screen = |n: &Rc<Tree>| match self.first_reference(n) {
             Some(Target { program, definition: Definition::Other(i) }) => programs[program].others[i].kind == "screen item",
             _ => false,
@@ -923,6 +934,19 @@ impl<'a> Finder<'a> {
         has_phrase
             || accept.child_named("identifier").is_some_and(|n| is_screen(&n))
             || std::iter::successors(Some(self.id), |&id| programs[id].parent).any(|id| is_console(&programs[id]))
+    }
+
+    /// Whether an ACCEPT without UPDATE shows what is in the item which it names here, before anything is typed. [MF] From the screen
+    /// "the display of initial data is a configuration option" (HRLHLHPDF801), by default "Predisplay of all fields before any data
+    /// entry is allowed" (uiadcf of Server Express 4.0 SP2). With MS the field starts as spaces (HRLHLHDMSO01U909), and with SECURE or
+    /// NO-ECHO "only spaces and the cursor appear" (HRLHLHPDF50Q), unless the item of CONTROL may take that off (HRLHLHPDF509). No
+    /// other option leaves the contents out. The pages are not about a source of another dialect for which the rules stand in.
+    fn shows_old_contents(&self, node: &Rc<Tree>) -> bool {
+        let settings = &self.model.programs[self.id].settings;
+        let is_micro_focus = settings.rules.run.screens == Some(cobaltite_rules::Screens::MicroFocus) && settings.rules.source_is_of_micro_focus();
+        let is_hidden = |format: &Rc<Tree>| options(format).any(|o| o.is_node_named("securePhrase")) && !options(format).any(|o| o.is_node_named("controlPhrase"));
+        let shows = |format: &Rc<Tree>| format.is_node_named("acceptScreenFormat") && self.is_on_screen(format) && !is_hidden(format);
+        is_micro_focus && !settings.ms && path(node).get(1).is_some_and(shows)
     }
 
     /// The use of an index-name by a statement which names it.
@@ -950,7 +974,7 @@ impl<'a> Finder<'a> {
     /// The index-name which a SEARCH uses for its table: the first one of the table, or that after VARYING if it is one of the
     /// table (HRLHLHPDFC01), where `but_named` gives none, as the statement names it itself.
     fn searched_index(&self, search: &Rc<Tree>, but_named: bool) -> Option<(ProgramId, usize)> {
-        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&first_below(n, "dataName")?)) {
+        let target = |n: &Rc<Tree>| match self.references.get(&Rc::as_ptr(&own_name(n)?)) {
             Some(Outcome::Resolved(t)) => Some(*t),
             _ => None,
         };
@@ -975,7 +999,7 @@ impl<'a> Finder<'a> {
         let Some(search) = path.first().filter(|s| s.is_node_named("searchStatement")) else { return };
         let is_table = path.get(1).is_some_and(|n| n.is_node_named("identifier") && !keywords_before(search, n).contains(" VARYING"));
         // Not one of its subscripts.
-        let is_named = || first_below(&path[1], "dataName").is_some_and(|n| Rc::ptr_eq(&n, node));
+        let is_named = || own_name(&path[1]).is_some_and(|n| Rc::ptr_eq(&n, node));
         if !is_table || !is_named() || !matches!(t.definition, Definition::Item(_)) {
             return;
         }
@@ -994,6 +1018,21 @@ impl<'a> Finder<'a> {
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
         self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
     }
+}
+
+/// The options of an ACCEPT itself, not of a statement in its ON EXCEPTION.
+fn options(format: &Rc<Tree>) -> impl Iterator<Item = Rc<Tree>> {
+    format.children_named("screenEntryPhrase").into_iter().flat_map(|e| e.children())
+}
+
+fn has_option(format: &Rc<Tree>, name: &str, word: &str) -> bool {
+    options(format).any(|o| o.is_node_named(name) && says(&o, word))
+}
+
+/// Whether a use is the read of what an ACCEPT shows before anything is typed (`Finder::shows_old_contents`). It is implicit, but has
+/// the name in the statement, and so the bytes which that says.
+pub fn is_of_old_contents(u: &Use) -> bool {
+    u.implicit && u.access == Access::Read && path(&u.node).get(1).is_some_and(|format| format.is_node_named("acceptScreenFormat"))
 }
 
 /// `COMPUTE X = X + 1` is an update, as `ADD 1 TO X` is. But in
@@ -1258,7 +1297,7 @@ fn decided(node: &Rc<Tree>) -> Option<Access> {
         ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
         ("acceptStatement", "acceptFromOther") if path.get(2).is_some_and(|n| keywords_before(&path[1], n).contains(" FROM")) => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
-        ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,
+        ("acceptStatement", "acceptScreenFormat") if has_option(&path[1], "updatePhrase", "UPDATE") => ReadWrite,
         ("acceptStatement", "acceptFromWindow") => Any,
         ("acceptStatement", _) => Write,
         ("displayStatement", "identifier") => Read,

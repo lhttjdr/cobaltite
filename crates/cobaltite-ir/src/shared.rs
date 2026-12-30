@@ -515,7 +515,7 @@ mod tests {
         }
     }
 
-    /// [IBM] LINK gives its COMMAREA, and START a copy (Enterprise COBOL 6.4 Language Reference, PDF p. 487).
+    /// [IBM] LINK gives its COMMAREA, "the data area is passed" (CICS TS 5.3 Application Programming Reference, SC34-7402, p. 391), and START a copy.
     #[test]
     fn the_commarea_of_link_is_asked_for() {
         assert_eq!(pairs("EXEC CICS LINK PROGRAM('X') COMMAREA(W) END-EXEC.")[1], 1);

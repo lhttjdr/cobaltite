@@ -701,3 +701,72 @@ batch	task	first review	cause of each return
 301	T1123	pass	code: slice 2 at the first review
 301	T1123	return	code: slice 3, a redefinition counted from the item before it
 301	T1123	return	design: what is not known for a dialect is taken without a word (slice 3)
+301	T1127	return	unit: two rows answer one question of the page differently; words of the guide on known defects not compared
+301	T1177	pass	design, code, unit: first review
+301	T1127	return	code: Java code moved into a lambda, no row with a loop
+301	T1175	pass	code: round 3
+301	T1176	return	code round 2: a condition no row needs; a log older than the commit
+301	T1176	return	design round 2: a page cited, the page behind it forbids it
+301	T1176	return	unit round 2: a remedy which fails; pages of another product; yes without a comparison
+301	T1171	pass	unit: first review
+301	T1171	return	design round 1: units without a heading and kinds of unit missed; an untrue sentence in the guide
+301	T1171	return	code round 1: the same two causes; COBCPY set in COBOPT not known
+301	T1177	return	second review: a difference excused by a selection; lengths dropped after the first run; a page overlooked (RM guide)
+302	T0614	return	study: values taken without a trial against the example of the page
+302	T1141	return	study: calls of the table missing; the page behind the cited one; no way to test
+302	T1182	pass	study: first review
+302	T0048	pass	study: first review
+302	T1142	return	study: what a called program can change in the caller not whole
+302	T1143	pass	study: first review
+302	T1145	pass	study: first review
+302	T0948	pass	study: first review, with corrections
+302	T1070	pass	study: first review
+302	T1089	pass	study: first review
+303	T0702	pass	study: first review
+301	T1127	return	unit round 2: a row without a test at a place 1b reaches; the old result not told; rows wider than their programs
+301	T1127	return	code round 2: "asks" written as "stops" without a run; wrong page number copied into 26 titles
+302	T0614	return	study round 2: sign of a zero after a cut, not asked in the first round
+302	T1158	return	unit: the old effect told wrongly in the guide (INITIALIZE TO VALUE)
+301	T1171	return	design round 2: a remaining case known to the author but told only in the design
+301	T1171	return	code round 2: readers which count a list without asking for the severity
+301	T1171	return	unit round 2: claims without a row; a list of commands with one that does not exist
+301	T1177	return	third review: cases run without their options count as equal
+302	T0739	return	code: a value found by name where it was given by position; a shared refusal not true for one statement
+302	T1160	return	code: a sentence true for most of a list, not for all; a remedy tried in one way of three
+302	T1149	return	unit: a suite named by tests-for.py not run
+302	T1160	return	unit: `read` where a run was possible
+302	T1196	return	unit: suites not run; changed results not told
+302	T0739	pass	unit: first review
+302	T1149	return	code: two dialects in one project, the level of a point, an old base
+302	T1205	return	design: a directive which means the same as the dialect; a value against its only source
+302	T1158	return	code: a remedy tried only with the kind of the first example
+302	T1189	return	code: a defect told for one line, false for all derived from it
+302	T1141	return	design: bytes behind the item; two sentences of the page against each other
+302	T0948	return	design: one class of data forgotten; receivers treated alike
+301	T1171	pass	design, code, unit round 3
+302	T1197	return	design: a default that stops the operator`s input
+301	T1127	return	code round 3: page numbers
+302	T1141	pass	design round 2
+302	T1205	return	design round 2: corrected at the named row, not at all of its kind
+303	T1182	return	design: a neighbour page of an older manual; points wider than what is uncertain
+303	T0702	return	design: a page`s neighbour sentence; an order of two OPENs not tried
+302	T0948	return	design round 2: receivers of the new step not all named
+301	T1177	pass	fourth review
+302	T0048	return	design: Java`s own readers of a list not tried
+302	T1145	return	design: a length taken from the copy, not from the sender
+302	T0614	return	design: a leak through a group; valid forms refused without a row
+302	T1205	return	design round 3: rows marked read not gone through
+302	T1070	return	code: a changed result without the phrase not told
+302	T1089	return	code: the formatter settles a point; "no page" without a search
+302	T1192	return	design: position and notation of the text not crossed with the forms
+302	T1142	return	design: registers as operands forgotten
+302	T1143	return	design: a caller of the changed function forgotten
+302	T1149	pass	design, code round 2
+302	T0948	pass	design round 3
+302	T1149	pass	unit round 2
+302	T0377	return	unit: crates changed not run whole; a place without a row
+303	T1182	return	design round 2: "the later manual is silent" without reading the neighbouring command
+302	T1197	return	design round 2: a rule that stood only in the model; a key shared by all dialects
+302	T0048	pass	design round 2
+303	T1145	pass	design round 2
+303	T0702	pass	design round 2, with a condition

@@ -1,0 +1,18 @@
+---
+id: T1183
+title: "CICS and DL/I: the rest of the audit (slices 3, 5 to 9)"
+short: "CICS、DL/I 审计的其余问题"
+state: open
+priority: medium
+size: L
+estimate_h: 11
+depends: [T1182]
+claims: []
+progress: 0
+updated: 2026-12-30 13:02
+---
+
+## Brief
+
+Slices 3 and 5 to 9 of studies/T0902.md. Decisions (PM): U1 to U3 are registered points, refused by default, before anything runs (DELETE GENERIC KEYLENGTH(0) would delete all records). V12, commands not yet there: BIF DEEDIT, SUSPEND, WRITE OPERATOR, browse of containers, only after the rest. Each slice becomes its own task when given out.
+- 2026-12-30 13:12 pm: W3 (HERE) comes here from T1182, with a web search and the Database Utilities manual first.

@@ -1,0 +1,1248 @@
+run of the content of 9fb2b9aca, before it was cut into commits (git diff to it is empty)
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+pool-run: t1196-false-findings starts from the build of none
+   Compiling rustversion v1.0.23
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling core_detect v1.0.0
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling autocfg v1.5.1
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling indexmap v2.14.2
+   Compiling num-traits v0.2.19
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Finished `test` profile [optimized] target(s) in 18.10s
+  Executable tests/flow.rs (/home/ubuntu/t/debug/build/cobaltite-lint/08e7caa68d6fec70/out/flow-08e7caa68d6fec70)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/flow.rs (/home/ubuntu/t/debug/build/cobaltite-lint/08e7caa68d6fec70/out/flow-08e7caa68d6fec70)
+
+running 10 tests
+test never_executed_behind_go_to_and_stop_run ... ok
+test alter_and_go_to ... ok
+test repeated_when_over_lines ... ok
+test go_to_out_of_range ... ok
+test fall_through_in_a_section_which_a_perform_executes ... ok
+test never_executed_leaves_out_what_only_ends ... ok
+test fall_through ... ok
+test repeated_when_with_spaces ... ok
+test repeated_when ... ok
+test a_section_used_as_a_function_is_executed_guid_5f718dac_guid_7241be36 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+   Compiling libc v0.2.191
+   Compiling memchr v2.8.4
+   Compiling regex-syntax v0.8.12
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling pxfm v0.1.30
+   Compiling num-traits v0.2.19
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling num-bigint v0.4.8
+   Compiling regex-automata v0.4.19
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 3.18s
+  Executable tests/count_items.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3adcb67df74aac61/out/count_items-3adcb67df74aac61)
+  Executable tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/count_items.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3adcb67df74aac61/out/count_items-3adcb67df74aac61)
+
+running 9 tests
+test other_dialects_have_no_such_rule ... ok
+test behind_a_variable_table_hrlhlhpdf40f_umc1742952254256 ... ok
+test in_linkage_and_in_a_file_hrlhlhpdf40f ... ok
+test behind_its_own_table_hrlhlhpdf40f_umc1742952254256 ... ok
+test with_odoslide_refused_hrlhlhpdf40f_hrcdrhcdir8z ... ok
+test valid_places_hrlhlhpdf40f ... ok
+test behind_its_own_table_with_odoslide_refused_hrlhlhpdf40f_hrcdrhcdir8z ... ok
+test a_qualified_item_at_a_wrong_place_hrlhlhpdf40f ... ok
+test a_qualified_item_before_its_table_hrlhlhpdf40f_hrlhlhclanu045f001 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+
+running 12 tests
+test without_a_platform_runs_where_the_size_does_not_show ... ok
+test group_with_a_pointer_wxl1742952461947 ... ok
+test by_value_of_eight_bytes_hrlhlhpdf804 ... ok
+test return_code_by_reference_hrcdrhcdir5s ... ok
+test example_of_a_handle_hhclchcall12 ... ok
+test long_binaries_hrcdrhcdir3t ... ok
+test return_code_beyond_four_bytes_hrcdrhcdir5s ... ok
+test return_code_to_a_qualified_item_hrcdrhcdir5s ... ok
+test sizes_by_platform_hrcdrhcdir92 ... ok
+test without_a_platform_refused_where_the_size_shows_wxl1742952461947 ... ok
+test the_advice_without_a_platform_works_hrcdrhcdir92_hrcdrhcdir5s ... ok
+test return_code_beyond_four_bytes_by_other_senders_hrcdrhcdir5s_hrlhlhdrmf01u922 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling smallvec v1.16.6
+   Compiling thiserror v2.0.21
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling aho-corasick v1.1.5
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling errno v0.3.15
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-query v1.1.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling unicode-ident v1.0.27
+   Compiling anstyle v1.0.15
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling mio v1.2.6
+   Compiling colorchoice v1.0.6
+   Compiling cpufeatures v0.2.17
+   Compiling signal-hook-registry v1.4.9
+   Compiling same-file v1.0.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling anstyle-parse v1.0.1
+   Compiling convert_case v0.10.0
+   Compiling document-features v0.2.12
+   Compiling anstream v1.0.1
+   Compiling generic-array v0.14.7
+   Compiling miniz_oxide v0.9.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling regex-automata v0.4.19
+   Compiling parking_lot v0.12.5
+   Compiling flate2 v1.1.11
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling sha2 v0.10.9
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 15.13s
+  Executable tests/analyze_output.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d75a31e7683df3e7/out/analyze_output-d75a31e7683df3e7)
+  Executable tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
+  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+  Executable tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b7e4cd4bdd8e04e6/out/golden-b7e4cd4bdd8e04e6)
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+  Executable tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+  Executable tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
+  Executable tests/semantics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d96dec5a72cf34a7/out/semantics-d96dec5a72cf34a7)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/analyze_output.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d75a31e7683df3e7/out/analyze_output-d75a31e7683df3e7)
+
+running 22 tests
+test the_working_folder_and_those_above_it_are_refused ... ok
+test a_file_is_refused ... ok
+test any_other_folder_is_refused ... ok
+   Compiling serde_core v1.0.230
+test the_base_and_what_holds_it_are_refused ... ok
+test the_project_and_what_holds_it_are_refused ... ok
+test other_commands_do_not_write_over_what_they_read ... ok
+test a_manifest_names_no_other_file_for_removal ... ok
+test without_permission_to_write_nothing_is_removed ... ok
+test files_beside_an_earlier_output_stay ... ok
+test an_upper_layer_is_no_base ... ok
+test an_edited_manifest_brings_in_no_file_of_the_user ... ok
+test links_are_followed_before_the_checks ... ok
+test a_file_put_into_an_output_which_was_not_finished_is_refused ... ok
+test a_file_named_as_one_of_the_stopped_run_is_taken_as_its_own ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+test a_foreign_file_where_analyze_writes_is_refused ... ok
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test layers_follow_each_other_in_one_folder ... ok
+test absent_empty_and_earlier_output_are_written ... ok
+test a_folder_in_the_project_is_written_and_not_read ... ok
+test a_program_which_is_not_there_leaves_the_earlier_output ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test an_output_which_was_not_finished_is_written_anew ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test two_runs_do_not_write_one_folder_at_once ... ok
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.80s
+test compile_leaves_a_file_named_as_the_program_with_ll ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.77s
+
+
+running 35 tests
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
+test an_error_of_check_is_not_told_twice_udt042_hrlhlhpdf60a ... ok
+test a_record_whose_address_can_be_kept_ibm_6_4 ... ok
+test a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06 ... ok
+test accept_time_out_hrlhlhpdf801 ... ok
+test usage_of_for ... ok
+test programs_with_different_characters_prnals_8_11 ... ok
+test trace_on_a_line_of_its_own_hrcdrhcdir71_hrlhlhdebu08_hrlhlhdebu09 ... ok
+test what_follows_is_withheld ... ok
+test data_of_invoke_as_as_the_guide_tells_clintr0k ... ok
+test a_call_refused_at_the_start_uca021_hhmxchmixl19 ... ok
+test what_only_java_reads_hrlhlhcomp0n ... ok
+test native_ebcdic_before_the_run_hrlhlhacha01_hrlhlhpdf205 ... ok
+test a_refusal_of_java_has_its_file ... ok
+test refusals_of_one_back_end_hrcdrhcdir1z ... ok
+test count_item_behind_a_variable_table_hrlhlhpdf40f ... ok
+test all_refusals_of_a_program_udt042_hrlhlhpdf60a_udt043_hrlhlhpdfc07 ... ok
+test a_program_which_nothing_refuses ... ok
+test a_class_with_data_of_another_file_hrlhlhooxt02 ... ok
+test the_example_of_the_page_udt042_hrlhlhpdf60a ... ok
+test item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804 ... ok
+test levels_of_a_point_udt042_hrlhlhpdf60a ... ok
+test a_number_with_a_subscript_for_odoslide_hrlhlhpdf40f ... ok
+test json_after_a_variable_table_hrlhlhpdf40f ... ok
+test names_of_several_programs_hrlhlhclanu008_hrlhlhpdf902_hrlhlhpdfx02 ... ok
+test a_parameter_of_invoke_as_and_an_sqlda_which_is_not_described ... ok
+test storage_beside_an_argument_as_the_guide_tells_hrlhlhexam04 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_usq137 ... ok
+test a_program_which_is_called_hrlhlhpdf307 ... ok
+test unused_values_as_the_guide_tells ... ok
+test accepted_in_a_file_which_cannot_be_parsed_usq052_guid_776f3add ... ok
+test item_of_cursor_as_the_guide_tells_hrlhlhpdf801 ... ok
+test a_refused_comparison_with_all_gnucobol ... ok
+test a_number_in_the_element_of_its_table_hrlhlhpdf40f ... ok
+test contents_of_an_unused_half_byte_are_not_told_uar020_uar027 ... ok
+test on_threads_as_one_after_the_other ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+
+running 48 tests
+test a_known_defect_which_is_gone_is_found ... ok
+test a_rule_which_nothing_needs_is_found ... ok
+test selection::selection_of_cases ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test a_read_without_a_check_is_found ... ok
+test index_names_are_compared ... ok
+test an_edge_taken_out_is_found ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test a_lost_argument_is_found ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test a_line_clause_is_in_its_entry ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test what_is_not_compared_is_counted ... ok
+test a_generate_does_not_reach_itself ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test two_reports_are_told_apart ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test the_recorder_does_not_change_the_run ... ok
+test use_global_is_of_a_program_around ... ok
+test the_record_has_what_is_passed ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+
+running 3 tests
+     Running tests/golden.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b7e4cd4bdd8e04e6/out/golden-b7e4cd4bdd8e04e6)
+test koopa_samples ... ok
+test cobol85 ... ok
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+
+running 97 tests
+test arcadedb_applies_an_upper_layer ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+test arcadedb_imports_the_base ... ignored, needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh
+test at_in_a_name_is_escaped ... ok
+test data ... ok
+test cics ... ok
+test definitions_of_a_global_item_in_two_programs ... ok
+test control ... ok
+test comments_in_commands_of_cics ... ok
+test embedded ... ok
+test call_of_an_entry_of_two_programs_is_ambiguous ... ok
+test calls ... ok
+test copybooks_and_routines ... ok
+test duplicate_program_ids_get_the_unit ... ok
+test contained_programs_of_two_dialects_hrlhlhclanu008 ... ok
+test group_parameter_of_unknown_size_is_g_question_mark ... ok
+test files ... ok
+test constants_in_condition_names_are_as_literals_hrlhlhclanu014f005 ... ok
+test coverage_ids_with_a_repeated_name_in_one_file ... ok
+test describe_cursor_in_check_lint_and_graph_elf1742952514882 ... ok
+test columns_of_names_with_white_space ... ok
+test incremental_changed_copybook ... ok
+test a_column_named_interval ... ok
+test copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d ... ok
+test control_level ... ok
+test incremental_changed_option ... ok
+test coverage_ids_of_a_duplicate_id ... ok
+test incremental_changed_source ... ok
+test incremental_added_program_beside_copybook ... ok
+test definitions_sets ... ok
+test ids_of_passes_are_unique_hrlhlhdpf602 ... ok
+test calls_of_a_program_behind_text_hrlhlhpdf101 ... ok
+test definitions_ids_with_any_jobs_and_after_an_edit ... ok
+test columns_beside_table_hints ... ok
+test layout_of_dialect_rm_sjz1742952238557 ... ok
+test json_after_a_variable_table_c5huvfm3_redtprn24lllig ... ok
+test columns_of_merge ... ok
+test literal_dynamic_sql ... ok
+test manifest ... ok
+test missing_program_beside_a_prototype_hrlhlhpdf601 ... ok
+test incremental_folders_of_copydir_nge1742953117033 ... ok
+test mq_object_descriptor_fields_p64_q098100_q098105 ... ok
+test layout ... ok
+test columns_of_multitable_insert ... ok
+test incremental_removed_program_which_got_an_item ... ok
+test apply_sql_only_on_request ... ok
+test incremental_duplicate_program_id_added_and_removed ... ok
+test incremental_whole_callers ... ok
+test mq_object_descriptor_fields_q098105_q101790_q101730 ... ok
+test occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f ... ok
+test mq_calls_q023750_q101740_q101870 ... ok
+test jobs_same_output ... ok
+test passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979 ... ok
+test incremental_invoke_as_server_express_2_0_opfwin_18_2_2 ... ok
+test passwords_of_statements_of_oracle_are_not_in_the_graph ... ok
+test mq_option_structures_q096320_q096430_q097210_q100270_q094690 ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test incremental_removed_file ... ok
+test old_base_format_is_refused ... ok
+test incremental_part_which_leaves_an_item_hrlhlhexam04 ... ok
+test drill_names_from_the_cache ... ok
+test passwords_of_connect_are_not_in_the_graph_bcj1764777205979 ... ok
+test refused_options_are_on_the_programs_hrcdrhcdir35 ... ok
+test columns_by_the_name_of_the_table_of_update_and_delete ... ok
+test program_drill_ids_are_those_of_the_full_graph ... ok
+test refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 ... ok
+test structure ... ok
+test files_named_by_file_id_hrlhlhpdf40s ... ok
+test preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93 ... ok
+test stats_prints_graph_size ... ok
+test prepare_without_quotes_and_grant_on_directory_e_55 ... ok
+test mq_pointer_fields_as_byte_strings_q094690 ... ok
+test overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q ... ok
+test sql ... ok
+test missing_program_with_the_name_of_another_one_hrlhlhpdfx02 ... ok
+test value_types_have_their_names_guid_c5989aba ... ok
+test program_drill ... ok
+test mq_fields_without_the_size_of_a_pointer_q098100_q096320 ... ok
+test storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q ... ok
+test two_code_characters_have_bytes_hrlhlhdbcs0zu902 ... ok
+test statement_text_as_written ... ok
+test units_plain_and_gzip_graph ... ok
+test program_drill_of_a_duplicate_id ... ok
+test incremental_letters_of_external_records_and_a_report_in_a_copybook_hrlhlhclanu005_hrlhlhrwri10 ... ok
+test summary_level ... ok
+test passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test columns_of_names_with_a_schema ... ok
+test columns_of_update_with_other_tables ... ok
+test columns_by_the_name_of_the_table_of_insert ... ok
+test incremental_other_reasons_to_leave_an_item_hrclrhcall53_hrclrhcall1b_hrlhlhdpf602 ... ok
+test contained_program_in_an_upper_layer_hrlhlhclanu008 ... ok
+test reaches_through_definitions_equal_format_11 ... ok
+test columns_of_queries_as_sources ... ok
+test incremental_sources_with_a_warning_hrlhlhpdf101_guid_0499c071 ... ok
+test names_which_are_no_columns ... ok
+test control_level_is_full_without_reaches ... ok
+test tables_and_columns_left_out ... ok
+test files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d ... ok
+
+test result: ok. 95 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 27.55s
+
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 44 tests
+test overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a ... ok
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001 ... ok
+test argument_of_a_program_with_small_letters_hrcdrhcdir1r ... ok
+test handle_abend_reset_in_a_declarative_sc34_7401_p372 ... ok
+test rows_and_lines_agree ... ok
+test files_of_a_containing_program_hrlhlhpdf40a ... ok
+test selection::selection_of_cases ... ok
+test edges_of_invoke_as_server_express_2_0_opfwin_18_2_2_clintr0k ... ok
+test return_code_handed_on_to_another_file_hrlhlhclanu020_hrlhlhpdf804 ... ok
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+test contained_return_codes_and_names_of_an_entry_hrlhlhclanu020_hrlhlhpdf902 ... ok
+test functions_of_sql_are_no_user_functions ... ok
+test address_in_an_argument_of_a_condition_hrlhlhclanu045f004 ... ok
+test data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d ... ok
+test organization_of_a_file_hrlhlhdrmf01u904 ... ok
+test passes_of_arguments_hrlhlhpdf804 ... ok
+test calls_of_a_pointer_beside_a_contained_program_hrlhlhclanu045f012_hrlhlhclanu008 ... ok
+test method_in_an_expression_hrlhlhclanu045f009_hrlhlhpdf402 ... ok
+test the_name_of_a_program_comes_from_the_move_hrlhlhclanu045f012 ... ok
+test contained_program_of_another_file_hrlhlhclanu008 ... ok
+test calls_of_the_separate_program_around_hrlhlhclanu008 ... ok
+test names_of_programs_in_hexadecimal_of_other_dialects ... ok
+test letters_of_a_contained_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test invoke_as_on_two_lines_server_express_2_0_opfwin_18_2_2 ... ok
+test calls_by_an_item_with_two_names_hrlhlhclanu008 ... ok
+test return_code_of_a_call_3021_3_602_50 ... ok
+test an_sqlda_in_each_statement_sc27_8859_p1985 ... ok
+test sqlnul_of_pro_cobol_10_2_page_11_15 ... ok
+test reports_in_copybooks_beside_other_statements_hrlhlhrwri0q_hrlhlhclanu005_hrlhlhclanu045f012 ... ok
+test storage_which_is_given_away_hrlhlhexam04 ... ok
+test subscripts_outside_their_table_hrcdrhcdir1i ... ok
+test cics_does_not_know_contained_programs_hrlhlhclanu008 ... ok
+test routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902 ... ok
+test address_which_is_compared_or_ended_hrlhlhpdf60e_sc34_7402_00_page_245 ... ok
+test use_procedures_of_sort_and_merge_hrlhlhpdfc04 ... ok
+test scope_of_contained_programs_hrlhlhclanu008 ... ok
+test ways_to_handle_abend_reset_sc34_7401_p372 ... ok
+test letters_of_a_program_and_an_entry_hrcdrhcdir1r ... ok
+test calls_of_a_program_before_an_entry_as_run ... ok
+test calls_from_inside_a_contained_program_hrlhlhclanu008 ... ok
+test calls_with_programs_of_one_name_hrlhlhclanu008 ... ok
+test calls_of_a_program_in_another_file_hrlhlhclanu008_hrlhlhpdf804 ... ok
+test cases_of_the_table ... ok
+test calls_beside_a_contained_program_hrlhlhclanu008_hrlhlhpdf804 ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.64s
+
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+
+running 12 tests
+test selection::selection_of_cases ... ok
+test bad_bytes_are_told_once ... ok
+test strict_mode_is_told_at_its_word_in_a_copybook_too ... ok
+test accepted_point_is_told_for_its_own_file_hhpfchperf1k ... ok
+test error_in_a_program_marks_it_as_cut ... ok
+test two_incomplete_units_in_one_run ... ok
+test source_which_cannot_be_parsed_is_an_error_of_its_unit ... ok
+test line_which_is_not_supported_is_told_guid_4b78f3d5 ... ok
+test program_cut_in_an_upper_layer_stays_whole ... ok
+test programs_missing_in_an_incomplete_unit_stay_in_an_upper_layer ... ok
+test changed_warning_changes_its_unit ... ok
+test manifest_tells_what_check_tells_of_every_program ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.66s
+
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+
+running 12 tests
+test list_rules ... ok
+test wrong_settings ... ok
+test grammars_with_a_project_are_refused ... ok
+test call_of_a_program_with_cics_sc34_7401 ... ok
+test copy_replacing_clash ... ok
+test sql_rules_of_pro_cobol ... ok
+test options_of_the_project ... ok
+test host_length_needs_the_credentials ... ok
+test settings_of_the_project ... ok
+test jobs_do_not_change_the_output ... ok
+test lint_and_check ... ok
+test codes_prefixes_and_sources ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/reads.rs (/home/ubuntu/t/debug/build/cobaltite-cli/254e8a9b05dc2b04/out/reads-254e8a9b05dc2b04)
+
+running 9 tests
+test a_part_of_a_statement_without_an_answer_needs_a_line ... ok
+test selection::selection_of_cases ... ok
+test a_use_taken_out_is_found ... ok
+test what_a_statement_does_not_use_is_not_asked_for ... ok
+test a_use_with_another_access_is_found ... ok
+test a_file_which_cannot_be_written_is_told ... ok
+test a_register_is_asked_for_where_the_source_names_it ... ok
+test the_known_lines_cover_only_their_programs ... ok
+test the_graph_has_what_the_lowered_programs_use ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.24s
+
+     Running tests/semantics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d96dec5a72cf34a7/out/semantics-d96dec5a72cf34a7)
+
+running 1 test
+test no_problems_in_the_cobol85_suite ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+
+running 110 tests
+    Finished `dev` profile [optimized] target(s) in 0.19s
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_link_stays_one_in_other_dialects ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_note_of_another_user_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_record_of_a_keyed_file_locked_by_another_run_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_file_replaced_between_two_readers_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+test a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07 ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_read_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+test a_reader_finds_what_another_run_replaces_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_killed_run_keeps_nobody_out_bkfhfhshafs002 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/IND-Run-without/data.cobaltite-records: Is a directory (os error 21)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/REL-Run-without/data.cobaltite-records: Is a directory (os error 21)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_corrupt_index_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_line_which_was_taken_back_moves_no_page_hrcdrhcdir7d ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_file_with_changes_of_a_later_version_is_not_opened_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_reader_of_the_run_which_is_closed_last_saves_the_changes_hrlhlhcpro01u019_hrlhlhpdf209 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_run_that_comes_later_reads_the_side_file_hrlhlhpdfa07 ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/IND-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+test a_long_name_or_a_closed_lock_file_warns ... ok
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/REL-Compiled-without/data.cobaltite-records: Is a directory (os error 21)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_run_which_stops_in_the_middle_keeps_others_waiting_hrlhlhpdfb03 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrhexfh1t ... ok
+test a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_file_which_another_run_made_meanwhile_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test an_external_file_writes_through_by_one_program_hrcdrhcdir7d_yza1742952086742 ... ok
+test a_side_file_error_at_read_write_and_start_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_second_select_does_not_free_the_lock_of_another_run_bkfhfhshafs010_hrlhlhpdfb03 ... ok
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07 ... ok
+test a_second_select_leaves_nothing_beside_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+test a_reader_beside_runs_which_extend_finds_whole_records_hrlhlhpdfb03_hrlhlhpdf611 ... ok
+test a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_reader_which_writes_too_has_the_file_alone_ufi024_fhmusr_6_2_2 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/REL-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/REL-Java-without/data.cobaltite-records: Is a directory
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test cobconfig_with_several_paths_in_cobdir_hrrtrhrtcf01 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: the file F (data) is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one: no locks for records can be had at /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/IND-Java-without/data.cobaltite-records: java.nio.file.FileSystemException: /home/ubuntu/t/tmp/two-runs-keyed-second-first-1543568/IND-Java-without/data.cobaltite-records: Is a directory
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_full_disk_at_close_leaves_the_changes_of_a_keyed_file_bkfhfhfstas008 ... ok
+test a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test exclusive_by_other_names_in_one_run_hrlhlhpdf61f_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_wrong_checksum_of_the_side_file_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_second_select_reads_varying_records_and_alternate_keys_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_file_written_in_place_is_broken_off_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test leftover_entries_of_another_description_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test delete_file_which_another_run_has_open_ufi069_hrlhlhpdf80c ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test another_value_of_writethru_is_refused_hrflrhexfh26_hrflrhexfh0p_guid_040699e3 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test no_program_with_noans85_runs_bkfhfhfstas008_hrcdrhcdir18 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test extend_beside_two_readers_of_which_one_shares_with_readers_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test many_with_autolock_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test changes_are_in_the_file_at_once_hrcdrhcdir7d_deo1742953124871 ... ok
+test extend_with_sharing_between_runs_ufi025_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_suppressed_key_of_two_runs_fhmisc_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test older_versions_look_at_other_runs_fhmusr_6_2_same_proc_excl_detection ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test modes_of_two_runs_bkfhfhshafs002_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_record_which_another_run_has_locked_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdfb03_hrlhlhpdfb07_hrlhlhpdfc0a_hrcdrhcdir2n_bkfhfhshafs011 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_full_disk_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test readers_of_one_indexed_file_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test programs_which_differ_and_cannot_be_told_hrlhlhpdf409_hrlhlhpdf209 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test other_dialects_are_as_before ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_cobdir_with_several_paths_bkfhfhcnfgu002 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_folder_which_cannot_be_written has been running for over 60 seconds
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test records_of_two_files_which_cannot_be_saved_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test many_runs_extend_one_sequential_file_hrlhlhpdfb03_hrlhlhpdf611_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test many_runs_at_once_lose_nothing_bkfhfhshafs002 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test one_which_fails_keeps_no_reader_out_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test shared_between_runs_open_together_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhdmso01u913 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test rm_between_runs_hrcdrhcdir5r ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namestest record_areas_of_the_guide_hrcdrhcdir8s ... ok
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-namesWhat the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07 ... ok
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 has been running for over 60 seconds
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-1543568/data-Run/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+test files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805 ... ok
+test two_names_of_a_file_in_two_runs_hrlhlhpdfa07_hrlhlhpdfb07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test unknown_sharing_is_refused_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-nameswarning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test rm_between_runs_with_a_sequential_file_hrcdrhcdir5r_hrlhlhpdf611 ... ok
+test sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test without_a_lock_a_sequential_file_warns_hrlhlhpdfa07 ... ok
+test a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09 ... ok
+test a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26 ... ok
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-1543568/data-Compiled/data.cobaltite-lock: the file is not empty, so it is not one of these locks
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test sort_using_a_file_of_another_run_hrlhlhcpro01u019 ... ok
+test byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 has been running for over 60 seconds
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test hard_links_are_one_file_between_runs_hrlhlhpdfa07 ... ok
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+test updates_of_two_runs_are_both_kept_hrlhlhcpro01u019_bkfhfhshafs012 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f has been running for over 60 seconds
+test sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 has been running for over 60 seconds
+warning: other runs are not kept from the file F (data) while it is open, so what one of them writes can be lost: no lock can be had at /home/ubuntu/t/tmp/two-runs-no-lock-1543568/data-Java/data.cobaltite-lock: java.io.IOException: the file is not empty, so it is not one of these locks
+test without_a_lock_the_run_goes_on_and_warns ... ok
+test unlock_of_another_select_between_runs_keyed_ufi036_hrlhlhpdfc0a ... ok
+test one_file_by_other_names_hrlhlhcpro01u019 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test what_locks_and_frees_records_for_another_run_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdf805_hrlhlhpdf409_hrcdrhcdir7c ... ok
+test the_common_log_of_the_guide_hrlhlhpdf611_hrlhlhpdfb03_hrcdrhcdir1f ... ok
+test statuses_of_rm_cobol_between_runs_bkcgcgrmscs003 ... ok
+test sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI036 unspecified.files.unlock-of-another-select, unknown: whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path: freed is used, which no manual guarantees (they are free, as the page names the locks of the run unit) (reached 1 times)
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: UFI035 unspecified.files.lock-after-failed-operation, unknown: whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked: freed is used, which no manual guarantees (the lock is free, as the pages name every operation but START) (reached 1 times)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test unsettled_locks_of_another_run_ufi033_ufi035_ufi036_hrlhlhpdfb03 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test without_locks_for_records_the_run_goes_on_and_warns_hrlhlhpdfa07 ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test the_routines_for_files_beside_changes_which_cannot_be_read_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test whole_files_in_two_runs_hrclrhcall1s_hrclrhcall3r_hrclrhcall1m ... ok
+test the_routines_for_files_beside_changes_which_were_left_hrclrhcall1s_hrclrhcall1m_hrclrhcall3r_hrclrhcall1o ... ok
+test lock_mode_of_lines_is_documentary_hrlhlhpdf209_hrcdrhcdir5r_hrlhlhpdf611_hrcdrhcdir1f ... ok
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+test locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914 ... ok
+test the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r ... ok
+test writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26 ... ok
+test a_folder_which_cannot_be_written ... ok
+test unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03 ... ok
+
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 116.12s
+
+pool-run: sccache: Compile requests 219 Cache hits 154 Cache misses 1 Non-cacheable calls 56 

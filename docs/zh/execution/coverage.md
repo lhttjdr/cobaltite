@@ -28,7 +28,29 @@
 
 有这类短语的语句，只有写了其中之一时才统计分支：既没有 `AT END` 也没有 `NOT AT END` 的 `READ` 没有分支。
 
-测试：crates/cobaltite-interp/tests/coverage.rs 的 `branches_and_statements` 和 `branches_of_files`，每类分支一个小程序，固定它应有的计数；apps/cobaltite-cli/tests/coverage.rs 的 `counts_of_runs_are_added` 测试文件。
+`SEARCH` 和 `SEARCH ALL` 不统计分支和条件：`AT END` 和 `WHEN` 中的语句说明控制到了哪里。含 `SEARCH ALL` 的程序加上 `--coverage` 后与不加时运行相同，编译后的程序也一样。下例中 `WHEN` 的 `DISPLAY` 计数为 1，`AT END` 的为 0：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. cities.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CITIES VALUE "LISBON MADRID ROME   ".
+   02 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I.
+PROCEDURE DIVISION.
+    SEARCH ALL CITY
+        AT END DISPLAY "not found"
+        WHEN CITY(I) = "MADRID" DISPLAY "found"
+    END-SEARCH
+    STOP RUN.
+```
+
+```console
+$ cobaltite run --free-format --coverage cities.cbl
+found
+```
+
+测试：crates/cobaltite-interp/tests/coverage.rs 的 `branches_and_statements` 和 `branches_of_files`，每类分支一个小程序，固定它应有的计数；apps/cobaltite-cli/tests/coverage.rs 的 `counts_of_runs_are_added` 测试文件，`search_all_is_counted` 和 `the_example_of_search_all_runs` 测试 `SEARCH`。
 
 ## 条件（C2）和 MC/DC
 
@@ -111,10 +133,25 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 
 - `programs`：每个程序的 `id`（`program:SHOP`、`program:OUTER/INNER`，名字与图里相同，见[程序的名字](../ai/graph-export/README.md#程序的名字)）、`file` 和 `hash`（它经过 `COPY` 和 `REPLACE` 之后的文本的 SHA-256）；使用 `--project` 时，若项目里另一个文件也有同一 id 的程序，id 为 `program:SHOP@src/shop.cbl`，与图一致，为此会解析项目里每个程序文件以取得程序名；
 - `procedures`：`id`（`section:SHOP/MAIN`、`paragraph:SHOP/MAIN/FIRST-PARA`，不属于任何节的段落为 `paragraph:SHOP//PARA`）、`position` 和 `count`；
-- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`，第一个段落之前为 `statement:SHOP//#1`，在每个段落里从 1 起，嵌套语句按文本顺序）、`kind`、`position` 和 `count`；
+- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`，第一个段落之前为 `statement:SHOP//#1`，节中第一个段落之前为 `statement:SHOP/MAIN/#1`，在每个段落里从 1 起，嵌套语句按文本顺序）、`kind`、`position` 和 `count`。ID 就是图中同一语句的 ID，两者可以按它连接；程序多次复制的 copybook 中的语句只有一项，ID 是第一份副本的，计数是所有副本之和；
 - `branches`：`statement`、`case`、`position` 和 `count`；
 - `decisions`：`statement`、`position`、`conditions`（每个有 `position`、`within`、`true`、`false`、`not_evaluated` 和 `mcdc`）和 `vectors`（`values` 写作 `TF-`、`outcome` 和 `count`），按向量累加。
 
 位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本引入的 `COPY` 语句，最外层在前。copybook 里的语句以 copybook 为文件。
 
-一次运行的计数累加到文件中同一程序（同一 id、文件和 hash）的计数上。源码改了的程序 hash 不同，与旧的并列保存。文件不记录 ID 的格式：旧版本用别的 ID（[方法](../ai/graph-export/README.md#程序的名字)，格式 19）写的计数会留在新的旁边，所以请重新开始一个文件。
+一次运行的计数累加到文件中同一程序（同一 id、文件和 hash）的计数上。源码改了的程序 hash 不同，与旧的并列保存。每个计数加到 ID 和位置都相同的那一项上；其中一个文件缺少某些项时也是如此，例如 `coverage jacoco` 写的文件。
+
+文件不记录 ID 的格式：旧版本用别的 ID 写的计数会留在新的旁边，所以请重新开始一个文件。ID 不同的有：
+
+- 方法（[程序的名字](../ai/graph-export/README.md#程序的名字)，格式 19）；
+- 带 `AT END` 的 `SEARCH` 之内及其后的语句：旧版本中 `WHEN` 的编号在 `AT END` 之前；
+- 同时带某个短语及其 `NOT` 短语、且按以下顺序书写的语句，其内部及其后的语句：
+  - `CALL` 和 `INVOKE`：`ON EXCEPTION` 写在 `NOT ON EXCEPTION` 之前；
+  - 其他所有语句：`NOT` 短语写在前面，例如 `READ` 中 `NOT AT END` 在 `AT END` 之前，或 `STRING` 中 `NOT ON OVERFLOW` 在 `ON OVERFLOW` 之前；
+- 声明节中第一个段落之前的语句：现在 `USE` 是第一条；
+- 节中第一个段落之前的语句：旧版本为 `statement:SHOP/MAIN#1`，`#` 之前没有 `/`；
+- 同一段落中第二次复制同一 copybook 之后的语句。
+
+图的 ID 在两个版本中相同。
+
+测试：apps/cobaltite-cli/tests/coverage.rs 的 `ids_are_those_of_the_graph` 和 `counts_are_added_by_their_statements`，以及 apps/cobaltite-cli/tests/three_ways.rs 的 `ids_of_coverage_are_those_of_the_graph`（使用所有测试的程序）。

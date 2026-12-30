@@ -791,7 +791,7 @@ impl ReplacingPhrase for ReplaceLeading {
             }
             _ => {
                 if !tail_tokens.is_empty() {
-                    new_tokens.push_back(Data::Token(Self::joined(&tail_tokens)));
+                    new_tokens.push_back(Data::Token(over_copybook(&Self::joined(&tail_tokens), &seen)));
                 }
             }
         }
@@ -871,7 +871,7 @@ impl ReplacingPhrase for ReplaceTrailing {
             if text.ends_with(&self.pattern) && !(nothing_left && self.by.leaves_words()) && same() {
                 let head = tokens::subtoken(&tokens::join(&next, &joined_tags(&next)), 0, len(&text) - self.pattern_length);
                 match &self.replacement {
-                    None => new_tokens.push_back(Data::Token(head)),
+                    None => new_tokens.push_back(Data::Token(over_copybook(&head, &seen))),
                     Some(replacement) => {
                         let mut parts = vec![head];
                         parts.extend(replacement.iter().cloned());

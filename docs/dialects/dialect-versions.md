@@ -86,7 +86,7 @@ Project files and scripts only count if a folder is given. Routines which GnuCOB
 
 The sources are read with one tab length, and tab stops every 4 columns only when they are given: they are the default of the IDE of Micro Focus, while its command line, which builds use, has 8 (HRCDRHCDIRCE).
 
-- Without `--dialect MF`: that of `--tab-length`, 8 by default, and `--tab-stops`.
+- Without `--dialect MF`: that of `--tab-length`, 8 by default, and `--tab-stops`. With `--dialect GC` a tab is [spaces up to its stop](../using/other-results.md#a-tab-in-a-literal-of-gnucobol).
 - With `--dialect MF`: that of `SOURCETABSTOP` in the directives from outside the source, from `cobol.dir`, from `directives.mf` (from 9.0 on), from `$COBDIR/etc/cobopt` and `COBOPT` (UNIX only), and from `--directives`, the last one counting; `"8"` without it, and one column with `NO-SOURCETABSTOP`.
 - With `--dialect MF`, a `--tab-length` which differs from that of `SOURCETABSTOP` (an explicit 8 included, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused, with exit code 2: Micro Focus has no tab length of the project, only `SOURCETABSTOP`. `check`, `run` and every other command refuse them in the same way, as they read MF sources with the same stops.
 

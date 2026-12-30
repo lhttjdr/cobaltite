@@ -1344,7 +1344,7 @@ impl Checker<'_> {
             let has = if given.is_empty() { "none".into() } else { given.len().to_string() };
             // Some use the first occurrence if it is not given.
             let is_more = given.len() > tables.len();
-            if is_more || !is_whole_table(name) {
+            if is_more || !is_whole_table(name) && !self.is_of_all_occurrences(name, &target, item) {
                 let certainty = if is_more { Certainty::Sure } else { Certainty::Remark };
                 self.report(certainty, id_of(certainty, ids::SUBSCRIPTS_COUNT, crate::remarks::SUBSCRIPTS), name, format!("{text} needs {many}, but has {has}"));
             }
@@ -1365,6 +1365,58 @@ impl Checker<'_> {
                 }
             }
         }
+    }
+
+    /// Whether a name without subscripts in a phrase of JSON GENERATE, JSON PARSE or XML GENERATE means the item in all its occurrences
+    /// (Enterprise COBOL 6.4 Language Reference SC27-8713-03):
+    /// - an item of the group which the statement generates or parses: after NAME, TYPE and SUPPRESS it "cannot be reference modified
+    ///   or subscripted" (pp. 376, 377, 388, 389, 484, 485); those of CONVERTING, IGNORING and INDICATING are items of that group too,
+    ///   for each occurrence (pp. 374, 378, 386, 389);
+    /// - the indicator of INDICATING, by its name after IN or by a condition-name, "within the same dimension as the indicated item"
+    ///   (p. 387); in JSON GENERATE it is in the group as well (p. 374);
+    /// - a condition-name after USING of CONVERTING, which is of the converted item (pp. 378, 389).
+    fn is_of_all_occurrences(&self, name: &Rc<Tree>, target: &Target, item: ItemId) -> bool {
+        const PHRASES: [&str; 6] = ["naming", "typing", "suppression", "converting", "indicating", "ignoring"];
+        const STATEMENTS: [&str; 3] = ["jsonGenerateStatement", "jsonParseStatement", "xmlGenerateStatement"];
+        let is_one = |n: &Rc<Tree>, of: &[&str]| of.iter().any(|x| n.is_node_named(x));
+        // The operand which the name is, and the phrase or the statement which has it.
+        let (mut at, mut around) = (name.clone(), name.parent());
+        while let Some(p) = around.as_ref().filter(|p| !is_one(p, &PHRASES) && !is_one(p, &STATEMENTS)) {
+            if is_one(p, &["statement", "subscript", "qualifiedSubscript", "plainSubscript", "referenceModifier"]) {
+                return false;
+            }
+            (at, around) = (p.clone(), p.parent());
+        }
+        let Some(phrase) = around else { return false };
+        let Some(statement) = (if is_one(&phrase, &STATEMENTS) { Some(phrase.clone()) } else { phrase.parent() }) else { return false };
+        // JSON GENERATE text FROM group, JSON PARSE text INTO group.
+        let operands = statement.children_named("identifier");
+        let item_of = |n: &Rc<Tree>| match self.target(n)?.0 {
+            Target { program, definition: Definition::Item(i) } => Some((program, i)),
+            _ => None,
+        };
+        let Some(group) = operands.get(1).and_then(item_of) else { return false };
+        let items = &self.model.programs[target.program].items;
+        let around = |i: ItemId| std::iter::successors(Some(i), |&i| items[i].parent);
+        let is_in_group = target.program == group.0 && around(item).any(|i| i == group.1);
+        if Rc::ptr_eq(&phrase, &statement) {
+            // SUPPRESS of JSON PARSE has no node.
+            return is_in_group && statement.is_node_named("jsonParseStatement") && operands.iter().skip(2).any(|i| Rc::ptr_eq(i, &at));
+        }
+        let first = phrase.child_named("identifier");
+        if !is_one(&phrase, &["converting", "indicating"]) || first.as_ref().is_some_and(|f| Rc::ptr_eq(f, &at)) {
+            return is_in_group;
+        }
+        let Some((program, of)) = first.as_ref().and_then(item_of).filter(|x| x.0 == target.program) else { return false };
+        let is_condition = matches!(target.definition, Definition::Condition(_));
+        if phrase.is_node_named("converting") {
+            return is_condition && item == of;
+        }
+        let tables = |i: ItemId| around(i).filter_map(|i| items[i].occurs.map(|o| o.max)).collect::<Vec<_>>();
+        let (own, others) = (tables(item), tables(of));
+        let is_as_long = own.iter().zip(&others).all(|(a, b)| !matches!((a, b), (Some(a), Some(b)) if a < b));
+        let is_indicator = is_condition || crate::uses::keywords_before(&phrase, &at).ends_with(" IN");
+        program == group.0 && is_indicator && own.len() == others.len() && is_as_long && (is_in_group || statement.is_node_named("jsonParseStatement"))
     }
 
     /// A reference modifier.
@@ -1517,14 +1569,6 @@ impl Checker<'_> {
             StringOperands::NoPartsAnyPointer => pages[1],
             _ => return,
         };
-        // Not one in a subscript or in an argument of a function.
-        fn has_part(node: &Rc<Tree>) -> bool {
-            node.children().iter().any(|c| match c.name() {
-                Some("referenceModifier") => true,
-                Some("subscript" | "qualifiedSubscript" | "plainSubscript" | "function" | "functionWithoutKeyword") => false,
-                _ => c.is_node() && has_part(c),
-            })
-        }
         if has_part(node) {
             let text = format!("{} has a reference modification, which {what} cannot have ({page})", text_of(node));
             self.report(Certainty::Sure, ids::STRING_PART, node, text);
@@ -1824,12 +1868,19 @@ fn is_whole_table(name: &Rc<Tree>) -> bool {
     ];
     let mut at = name.clone();
     while let Some(parent) = at.parent().filter(|p| !p.is_node_named("statement")) {
-        if PLACES.iter().any(|n| parent.is_node_named(n)) || parent.has_child("corresponding") {
+        if is_counted(&parent) || PLACES.iter().any(|n| parent.is_node_named(n)) || parent.has_child("corresponding") {
             return true;
         }
         at = parent;
     }
     false
+}
+
+/// [RM] COUNT, COUNT-MAX and COUNT-MIN of a table: "such subscripting is prohibited in this context" (RM/COBOL Language Reference 12,
+/// pp. 14, 516). INITIAL-VALUE and the others are of an item, which can have subscripts.
+fn is_counted(register: &Rc<Tree>) -> bool {
+    let word = || text_of(register).split_whitespace().next().map(str::to_uppercase);
+    register.is_node_named("rmSpecialRegister") && word().is_some_and(|w| ["COUNT", "COUNT-MAX", "COUNT-MIN"].contains(&w.as_str()))
 }
 
 /// `None` for what we do not know enough about.

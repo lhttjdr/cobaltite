@@ -233,6 +233,275 @@ fn compiled_program_counts_into_the_same_file() {
     }
 }
 
+/// Data for SEARCH ALL: a table with one key, one with an ascending and a descending key, and one with OCCURS DEPENDING ON.
+const SEARCHED: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. halves.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+    01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\n   88 IS-TWO VALUE 2.\n   88 IS-ODD VALUE 1 3.\n   88 IS-LOW VALUE 1 THRU 2.\n\
+    01 U VALUE 'A2A1B2B1'.\n 02 UE OCCURS 4 ASCENDING KEY IS L DESCENDING KEY IS D INDEXED BY IU.\n  03 L PIC X.\n   88 IS-B VALUE 'B'.\n  03 D PIC 9.\n\
+    01 VN PIC 9 VALUE 4.\n01 V.\n 02 VE OCCURS 1 TO 4 DEPENDING ON VN ASCENDING KEY IS F INDEXED BY IV.\n  03 F PIC 9.\n\
+    PROCEDURE DIVISION.\nMAIN.\n";
+
+/// COV-001 to COV-003 and COV-011 (design/cases/coverage.tsv): each form of the WHEN of SEARCH ALL gives with `--coverage` what it gives without, in the
+/// interpreter and compiled, and its statements are counted. SEARCH counts no branch and has no decision.
+#[test]
+fn search_all_is_counted() {
+    // The WHEN, and what is shown; "never" where nothing is found. Of VE only three occurrences are there.
+    let forms = [
+        ("TE", "E(IX) = 3", "number"),
+        ("TE", "4 = E(IX)", "reversed"),
+        ("TE", "(E(IX) = 1)", "parentheses"),
+        ("TE", "IS-TWO(IX)", "condition-name"),
+        ("UE", "L(IU) = 'B'", "text"),
+        ("UE", "L(IU) = 'B' AND D(IU) = 1", "two keys"),
+        ("UE", "IS-B(IU) AND 2 = D(IU)", "condition-name and key"),
+        ("TE", "E(IX) = 9", "never"),
+        ("VE", "F(IV) = 3", "depending on"),
+        ("VE", "F(IV) = 4", "never"),
+    ];
+    let mut body = "    MOVE '1234' TO V\n    MOVE 3 TO VN\n".to_string();
+    for (table, when, shown) in forms {
+        body += &format!("    SEARCH ALL {table} AT END DISPLAY 'none'\n        WHEN {when} DISPLAY '{shown}' END-SEARCH\n");
+    }
+    body += "    SET IX TO 1\n    SEARCH TE AT END DISPLAY 'none'\n        WHEN E(IX) = 2 DISPLAY 'in turn' END-SEARCH\n    STOP RUN.\n";
+    let expected = "number\nreversed\nparentheses\ncondition-name\ntext\ntwo keys\ncondition-name and key\nnone\ndepending on\nnone\nin turn\n";
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-search-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    // [MF] DBSPACE"MIXED" has a comparison of its own (HRCDRHCDIR2J).
+    for (n, (first, dialect)) in [("", "IBM"), ("", "GC"), ("", "MF"), ("$SET DBSPACE\"MIXED\"\n", "MF")].into_iter().enumerate() {
+        std::fs::write(folder.join("halves.cbl"), format!("{first}{SEARCHED}{body}")).unwrap();
+        let (counts, compiled) = (format!("run{n}.json"), format!("compiled{n}.json"));
+        let options = ["--free-format", "--dialect", dialect];
+        let run = |more: &[&str]| {
+            let out = Command::new(bin).current_dir(&folder).arg("run").args(options).args(more).arg("halves.cbl").output().unwrap();
+            assert!(out.status.success(), "{dialect}: {}", String::from_utf8_lossy(&out.stderr));
+            String::from_utf8_lossy(&out.stdout).into_owned()
+        };
+        assert_eq!(run(&[]), expected, "{dialect}");
+        assert_eq!(run(&[&format!("--coverage={counts}")]), expected, "{dialect}");
+        let counted = read(&counts);
+        let program = &counted["programs"][0];
+        let of = |kind: &str| -> Vec<u64> {
+            let all = program["statements"].as_array().unwrap().iter().filter(|s| s["kind"] == kind);
+            // By their lines: AT END is on the line before WHEN.
+            let mut all: Vec<(u64, u64)> = all.map(|s| (s["position"]["line"].as_u64().unwrap(), s["count"].as_u64().unwrap())).collect();
+            all.sort();
+            all.into_iter().map(|s| s.1).collect()
+        };
+        assert_eq!(of("searchStatement"), [1; 11], "{dialect}: {program}");
+        // AT END and WHEN of each, the SEARCH behind them too.
+        let shown: Vec<u64> = forms.iter().map(|f| f.2).chain(["in turn"]).flat_map(|shown| if shown == "never" { [1, 0] } else { [0, 1] }).collect();
+        assert_eq!(of("displayStatement"), shown, "{dialect}: {program}");
+        assert_eq!((program["branches"].as_array().unwrap().len(), program["decisions"].as_array().unwrap().len()), (0, 0), "{program}");
+        let native = match native::options() {
+            Ok(o) => o,
+            Err(why) => {
+                eprintln!("Skipped: {why}.");
+                continue;
+            }
+        };
+        let out = Command::new(bin).current_dir(&folder).args(["compile", "--coverage"]).args(options).args(native).args(["-o", "prog", "halves.cbl"]).output().unwrap();
+        assert!(out.status.success(), "{dialect}: {}", String::from_utf8_lossy(&out.stderr));
+        let out = Command::new(folder.join("prog")).current_dir(&folder).env("COBALTITE_COVERAGE", format!("destfile={compiled}")).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout), expected, "{dialect}: {}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(read(&compiled)["programs"], counted["programs"], "{dialect}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-010, COV-017 to COV-020: the ids of the statements are those of the graph, in the order of the text (docs/ai/graph-export/README.md,
+/// "Ids"), whatever the order is in which a statement is lowered: run and compiled. Each DISPLAY shows the number which its id has to have.
+#[test]
+fn ids_are_those_of_the_graph() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-ids-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("src")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'none.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS IS FS.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(3).\nWORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9 VALUE 2.\n01 S PIC X.\n01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\n\
+        PROCEDURE DIVISION.\nDECLARATIVES.\nDBG SECTION.\n    USE FOR DEBUGGING ON ALL PROCEDURES.\nDBG-P.\n    DISPLAY 'DBG 1'.\nERR SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\n    DISPLAY 'ERR 2'.\nERR-P.\n    DISPLAY 'ERR-P 1'.\nEND DECLARATIVES.\n\
+        MAIN SECTION.\n    DISPLAY 'MAIN 1'.\n    PERFORM SEARCHES.\n    PERFORM PHRASES.\n    PERFORM TWICE.\n    PERFORM NOT-FIRST.\n    STOP RUN.\n\
+        SEARCHES.\n    SET IX TO 1.\n    SEARCH TE AT END DISPLAY 'SEARCHES 3' WHEN E(IX) = N DISPLAY 'SEARCHES 4' WHEN E(IX) = 9 DISPLAY 'SEARCHES 5' END-SEARCH.\n\
+        \x20   SEARCH ALL TE AT END DISPLAY 'SEARCHES 7' WHEN E(IX) = 3 DISPLAY 'SEARCHES 8' END-SEARCH.\n    DISPLAY 'SEARCHES 9'.\n\
+        PHRASES.\n    IF N = 1 DISPLAY 'PHRASES 2' ELSE DISPLAY 'PHRASES 3' END-IF.\n\
+        \x20   EVALUATE N WHEN 1 DISPLAY 'PHRASES 5' WHEN 2 DISPLAY 'PHRASES 6' WHEN OTHER DISPLAY 'PHRASES 7' END-EVALUATE.\n\
+        \x20   ADD 9 TO N ON SIZE ERROR DISPLAY 'PHRASES 9' NOT ON SIZE ERROR DISPLAY 'PHRASES 10' END-ADD.\n\
+        \x20   CALL 'NONE' ON EXCEPTION DISPLAY 'PHRASES 12' END-DISPLAY NOT ON EXCEPTION DISPLAY 'PHRASES 13' END-CALL.\n\
+        \x20   PERFORM VARYING N FROM 1 BY 1 UNTIL N > 1 DISPLAY 'PHRASES 15' END-PERFORM.\n\
+        \x20   OPEN INPUT F.\n    READ F AT END DISPLAY 'PHRASES 18' NOT AT END DISPLAY 'PHRASES 19' END-READ.\n    DISPLAY 'PHRASES 20'.\n\
+        TWICE.\n    COPY SHOW.\n    COPY SHOW.\n    DISPLAY 'TWICE 3'.\n\
+        NOT-FIRST.\n    READ F NOT AT END DISPLAY 'NOT-FIRST 2' AT END DISPLAY 'NOT-FIRST 3' END-READ.\n\
+        \x20   STRING 'ab' DELIMITED BY SIZE INTO S NOT ON OVERFLOW DISPLAY 'NOT-FIRST 5' ON OVERFLOW DISPLAY 'NOT-FIRST 6' END-STRING.\n\
+        \x20   ADD 9 TO N NOT ON SIZE ERROR DISPLAY 'NOT-FIRST 8' ON SIZE ERROR DISPLAY 'NOT-FIRST 9' END-ADD.\n    DISPLAY 'NOT-FIRST 10'.\n";
+    std::fs::write(folder.join("src/shop.cbl"), program).unwrap();
+    std::fs::write(folder.join("SHOW.cpy"), "CONTINUE.\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"shop\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n[copybooks]\npaths = [\".\"]\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let done = |args: &[&str]| {
+        let out = Command::new(bin).current_dir(&folder).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    done(&["analyze", "--compress", "none", "-o", "out"]);
+    let graph: Vec<Value> = std::fs::read_to_string(folder.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let of_graph: std::collections::BTreeMap<String, (u64, u64, String)> = graph
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement")
+        .map(|v| (v["id"].as_str().unwrap().to_string(), (v["properties"]["line"].as_u64().unwrap(), v["properties"]["column"].as_u64().unwrap(), v["properties"]["text"].as_str().unwrap().to_string())))
+        .collect();
+    let check = |file: &str| {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(folder.join(file)).unwrap()).unwrap();
+        let mut displays = 0;
+        for s in v["programs"][0]["statements"].as_array().unwrap() {
+            let id = s["id"].as_str().unwrap();
+            let (line, column, text) = of_graph.get(id).unwrap_or_else(|| panic!("{file}: {id} is not in the graph"));
+            assert_eq!((s["position"]["line"].as_u64(), s["position"]["column"].as_u64()), (Some(*line), Some(*column)), "{file}: {id}, {text}");
+            if let Some(shown) = text.strip_prefix("DISPLAY '") {
+                let (paragraph, number) = shown.split('\'').next().unwrap().split_once(' ').unwrap();
+                let end = if ["MAIN", "ERR"].contains(&paragraph) { format!("{paragraph}/#{number}") } else { format!("/{paragraph}#{number}") };
+                assert!(id.ends_with(&end), "{file}: {id}, {text}");
+                displays += 1;
+            }
+        }
+        // All but that of the debugging section, which is a comment without WITH DEBUGGING MODE.
+        assert_eq!(displays, program.matches("DISPLAY '").count() - 1, "{file}");
+        v
+    };
+    done(&["run", "--project", ".", "--coverage=run.json", "src/shop.cbl"]);
+    let of_run = check("run.json");
+    match native::options() {
+        Err(why) => eprintln!("Skipped: {why}."),
+        Ok(options) => {
+            let out = Command::new(bin).current_dir(&folder).args(["compile", "--project", ".", "--coverage"]).args(options).args(["-o", "prog", "src/shop.cbl"]).output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            Command::new(folder.join("prog")).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap();
+            assert_eq!(check("compiled.json")["programs"], of_run["programs"]);
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-021, COV-022: counts are added to the statement which they are of, also where a file does not have all of them, as one of `coverage jacoco`;
+/// and a file with other ids for the same places, as an older version gave them, is kept beside.
+#[test]
+fn counts_are_added_by_their_statements() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-added-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("shop.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'a'.\n    IF A = 1 DISPLAY 'b' ELSE DISPLAY 'c' END-IF.\n    STOP RUN.\nNEVER.\n    DISPLAY 'd'.\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let run = |file: &str| {
+        let out = Command::new(bin).current_dir(&folder).args(["run", "--free-format", &format!("--coverage={file}"), "shop.cbl"]).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    };
+    let native = native::options().map_err(|why| eprintln!("Skipped: {why}.")).ok();
+    if let Some(options) = native {
+        let out = Command::new(bin).current_dir(&folder).args(["compile", "--free-format", "--coverage"]).args(options).args(["-o", "prog", "shop.cbl"]).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    }
+    run("whole.json");
+    let whole = read("whole.json");
+    // Without the first paragraph, statement and branch, and without decisions.
+    let mut part = whole.clone();
+    for kind in ["procedures", "statements", "branches"] {
+        part["programs"][0][kind].as_array_mut().unwrap().remove(0);
+    }
+    part["programs"][0]["decisions"] = serde_json::json!([]);
+    // The first two statements have each other's id.
+    let mut old = whole.clone();
+    let id = |n: usize| whole["programs"][0]["statements"][n]["id"].clone();
+    (old["programs"][0]["statements"][0]["id"], old["programs"][0]["statements"][1]["id"]) = (id(1), id(0));
+    let counts = |p: &Value, kind: &str| -> std::collections::BTreeMap<String, u64> {
+        p[kind].as_array().unwrap().iter().map(|e| (format!("{}{}{}", e["id"], e["statement"], e["case"]), e["count"].as_u64().unwrap())).collect()
+    };
+    let write = |v: &Value| ["added.json", "compiled.json"].iter().for_each(|f| std::fs::write(folder.join(f), v.to_string()).unwrap());
+    for (before, is_beside) in [(&part, false), (&old, true)] {
+        write(before);
+        run("added.json");
+        std::fs::write(folder.join("before.json"), before.to_string()).unwrap();
+        let merged = Command::new(bin).current_dir(&folder).args(["coverage", "merge", "-o", "merged.json", "before.json", "whole.json"]).status().unwrap();
+        assert!(merged.success());
+        let mut files = vec!["added.json", "merged.json"];
+        if native.is_some() {
+            assert!(Command::new(folder.join("prog")).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap().status.success());
+            files.push("compiled.json");
+        }
+        for file in files {
+            let programs = read(file)["programs"].as_array().unwrap().clone();
+            if is_beside {
+                assert_eq!(programs.len(), 2, "{file}");
+                assert_eq!((counts(&programs[0], "statements"), counts(&programs[1], "statements")), (counts(&old["programs"][0], "statements"), counts(&whole["programs"][0], "statements")), "{file}");
+                continue;
+            }
+            assert_eq!(programs.len(), 1, "{file}");
+            for kind in ["procedures", "statements", "branches"] {
+                let (one, other) = (counts(&whole["programs"][0], kind), counts(&part["programs"][0], kind));
+                let sums = one.iter().map(|(k, n)| (k.clone(), n + other.get(k).unwrap_or(&0))).collect();
+                assert_eq!(counts(&programs[0], kind), sums, "{file}: {kind}");
+            }
+            assert_eq!(programs[0]["decisions"], whole["programs"][0]["decisions"], "{file}");
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-004: what SEARCH ALL cannot have as its WHEN is refused with `--coverage` in the same words as without, and nothing is executed.
+#[test]
+fn search_all_is_refused_as_without_coverage() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-search-refused-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let only_keys = "WHEN of SEARCH ALL can only tell which values the keys of TE have, with IX as the subscript";
+    let refused = [
+        ("E(IX) = 1 OR 3", only_keys),
+        ("E(IX) > 1", only_keys),
+        ("NOT E(IX) = 1", only_keys),
+        ("IS-ODD(IX)", only_keys),
+        ("IS-LOW(IX)", only_keys),
+        ("E(IX) = 1 AND E(IX) = 2", "there are two values for the key E"),
+    ];
+    for (when, why) in refused {
+        std::fs::write(folder.join("halves.cbl"), format!("{SEARCHED}    DISPLAY 'begins'\n    SEARCH ALL TE WHEN {when} DISPLAY 'found' END-SEARCH\n    STOP RUN.\n")).unwrap();
+        let run = |more: &[&str]| {
+            let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["run", "--free-format"]).args(more).arg("halves.cbl").output().unwrap();
+            (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+        };
+        let (without, with) = (run(&[]), run(&["--coverage=cov.json"]));
+        assert_eq!(with, without, "{when}");
+        assert_eq!((with.0, with.1.as_str()), (Some(1), ""), "{when}");
+        assert!(with.2.contains(why), "{when}: {}", with.2);
+        assert!(!folder.join("cov.json").exists(), "{when}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-024: the example of the guide, in each language, runs as it is written there.
+#[test]
+fn the_example_of_search_all_runs() {
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let mut first = None;
+    for (language, page) in ["execution/coverage.md", "zh/execution/coverage.md", "ja/execution/coverage.md"].into_iter().enumerate() {
+        let text = std::fs::read_to_string(docs.join(page)).unwrap().replace("\r\n", "\n");
+        let block = |kind: &str| text.split_once(&format!("```{kind}\n")).unwrap_or_else(|| panic!("{page}: no {kind}")).1.split_once("```").unwrap().0.to_string();
+        let (program, shown) = (block("cobol"), block("console"));
+        assert_eq!(first.get_or_insert_with(|| (program.clone(), shown.clone())), &(program.clone(), shown.clone()), "{page}");
+        let folder = std::env::temp_dir().join(format!("cobaltite-coverage-example-{language}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("cities.cbl"), &program).unwrap();
+        let (command, expected) = shown.split_once('\n').unwrap();
+        let words: Vec<&str> = command.strip_prefix("$ cobaltite ").unwrap().split(' ').collect();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(words).output().unwrap();
+        assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned()), (Some(0), expected.to_string()), "{page}: {}", String::from_utf8_lossy(&out.stderr));
+        let counts: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("cobaltite-coverage.json")).unwrap()).unwrap();
+        let displays = counts["programs"][0]["statements"].as_array().unwrap().iter().filter(|s| s["kind"] == "displayStatement");
+        let mut displays: Vec<(u64, u64)> = displays.map(|s| (s["position"]["line"].as_u64().unwrap(), s["count"].as_u64().unwrap())).collect();
+        displays.sort();
+        assert_eq!(displays.iter().map(|d| d.1).collect::<Vec<_>>(), [0, 1], "{page}: AT END, WHEN");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
 /// Java: `cobaltite java --classes` compiles the translated Java with javac, and each class has an
 /// SMAP (JSR-45, as SourceDebugExtension) which maps its lines to COBOL lines, for JaCoCo to report
 /// them in COBOL.
@@ -435,7 +704,7 @@ fn jacoco_report_tells_nothing_false_of_loops_in_copybooks() {
 /// statement is known, also one whose only Java code is that of a phrase: as the interpreter counts it, executed or not.
 #[test]
 fn jacoco_report_maps_phrases_to_their_statements() {
-    // The statement begins with this, in a paragraph of its own. Not SEARCH ALL: `--coverage` does not take a program with one.
+    // The statement begins with this, in a paragraph of its own. SEARCH ALL is not among them.
     let kinds = [
         ("performStatement", "PERFORM\n        UNTIL N > 1\n        ADD 1 TO N\n    END-PERFORM"),
         ("performStatement", "PERFORM ADDS\n        UNTIL N > 3"),

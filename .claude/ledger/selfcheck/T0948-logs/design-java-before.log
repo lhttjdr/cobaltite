@@ -1,0 +1,94 @@
+##### RDE IBM
+== run
+   123.00.
+-- status 0
+== java
+   123.00.
+-- status 0
+##### RDE MF --directives HOSTFD
+== run
+   123.00.
+-- status 0
+== java
+   123.00.
+-- status 0
+##### RPN IBM
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D"
+##### RPN MF --directives HOSTFD
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+##### RGN IBM
+== run
+00012300+.
+-- status 0
+== java
+00012300+.
+-- status 0
+##### RGN MF --directives HOSTFD
+== run
+00012300+.
+-- status 0
+== java
+00012300+.
+-- status 0
+##### RDX IBM
+== run
+0123     .
+-- status 0
+== java
+0123     .
+-- status 0
+##### RDX MF --directives HOSTFD
+== run
+0123     .
+-- status 0
+== java
+0123     .
+-- status 0
+##### L2 IBM
+== run
+00 45678900.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/L2.cbl:21:46: note: T can lose the first digits of a large number here
+00 45678900.
+-- status 0
+##### L2 MF --directives HOSTFD
+== run
+00 45678900.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/L2.cbl:21:46: note: T can lose the first digits of a large number here
+00 45678900.
+-- status 0
+##### L3 IBM
+== run
+00 45678900.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/L3.cbl:21:46: note: T can lose the first digits of a large number here
+00 45678900.
+-- status 0
+##### L3 MF --directives HOSTFD
+== run
+00 45678900.
+-- status 0
+== java
+/home/demo/.cobaltite/scratch-moved/T0948/feas/L3.cbl:21:46: note: T can lose the first digits of a large number here
+00 45678900.
+-- status 0
+##### RPN IBM
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D"
+-- status 3
+== java
+RPN.cbl:17:46: '^@^R=' is not a number
+-- status 3
+##### RPN MF --directives HOSTFD
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== java
+RPN.cbl:17:46: '^@^R=' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3

@@ -10,7 +10,7 @@ mod library;
 mod parallel;
 mod selection;
 
-use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_left, Case, Java};
+use library::{cases, cobaltite, differs, folder, shown, warns, work, wrongly_left, Case, Java, LIBRARY};
 
 fn javac(folder: &Path, runtime: Option<&Path>, files: &[String]) -> Output {
     let mut c = Command::new("javac");
@@ -31,7 +31,7 @@ fn java_files(folder: &Path) -> Vec<String> {
 fn library_cases_in_java() {
     let work = work("library-java");
     let translated = |case: &Case, here: &Path| cobaltite("java", case, here).args(["-o", "."]).output().unwrap();
-    let cases = cases();
+    let cases = cases(LIBRARY);
     // The runtime is the same for all: it is compiled once, from a case with a name in an item, which needs CobolLibrary too.
     let runtime = work.join("runtime");
     fs::create_dir_all(&runtime).unwrap();
@@ -142,7 +142,7 @@ fn examples_of_the_guide_in_java() {
 #[test]
 fn cancel_frees_the_memory_with_each_cancel_mode_in_java_qdb1742951686781() {
     let work = work("library-cancel-mode-java");
-    let cases = cases();
+    let cases = cases(LIBRARY);
     let case = cases.iter().find(|c| c.title.starts_with("mlm-066-0 ")).unwrap();
     let here = folder(&work, case);
     let made = cobaltite("java", case, &here).args(["-o", "."]).output().unwrap();

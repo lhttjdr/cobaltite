@@ -460,7 +460,11 @@ impl Lowerer<'_> {
         let index = match self.statement_at.get(&key) {
             Some(&i) => i,
             None => {
-                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure });
+                let number = self.numbers.get(&Rc::as_ptr(node)).copied();
+                if self.coverage && number.is_none() {
+                    return crate::syntax::internal(&s, "a statement without its number in the flow of control");
+                }
+                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number });
                 self.statement_at.insert(key, self.statements.len() - 1);
                 self.statements.len() - 1
             }

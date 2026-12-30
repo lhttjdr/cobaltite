@@ -41,6 +41,32 @@ impl Folder {
         java_command.output().unwrap()
     }
 
+    /// `run`, the compiled program and Java with these options and the description `in.toml`, if there is one: whether it ended well, what it showed,
+    /// and what was told when it was made and when it ran. One which is refused when it is made shows nothing.
+    fn each_way(&self, options: &[&str]) -> Vec<(&'static str, bool, String, String)> {
+        let input = self.0.join("in.toml").exists();
+        let of = |way: &'static str, before: &str, o: &Output| (way, o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), format!("{before}{}", String::from_utf8_lossy(&o.stderr)));
+        let given = options;
+        let of_run: &[&str] = if input { &["--input", "in.toml"] } else { &[] };
+        let mut out = vec![of("run", "", &self.cobaltite(&[&["run"], &given[..], of_run, &["M.cbl"]].concat()))];
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(more) => {
+                let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(given).args(more).args(["-o", "program", "M.cbl"]).current_dir(&self.0).output().unwrap();
+                let before = String::from_utf8_lossy(&made.stderr).to_string();
+                let mut program = Command::new(self.0.join("program"));
+                if input {
+                    program.env("COBALTITE_INPUT", "in.toml");
+                }
+                out.push(if made.status.success() { of("compiled", &before, &program.current_dir(&self.0).output().unwrap()) } else { of("compiled", "", &made) });
+            }
+        }
+        let made = self.cobaltite(&[&["java"], &given[..], &["-o", "j", "M.cbl"]].concat());
+        let before = String::from_utf8_lossy(&made.stderr).to_string();
+        out.push(if made.status.success() { of("java", &before, &self.java(input.then_some("../in.toml"))) } else { of("java", "", &made) });
+        out
+    }
+
     /// `run`, the compiled program and Java: what each shows, and its warnings of this form. What is told when the program is made comes first.
     fn all(&self) -> Vec<(&'static str, String, Vec<String>)> {
         self.all_in("MF")
@@ -358,6 +384,166 @@ fn addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101(
             }
             let checked = f.json(&[&["check", "--json"], &given[..]].concat());
             assert!(!checked["diagnostics"].as_array().unwrap().iter().any(|d| d["id"] == "check.program.does-nothing" && d["position"]["file"] == "M.cbl"), "{checked}");
+        }
+    }
+}
+
+const OF_ROUTINE: &str = "a routine of the run-time system, which no pointer can call in Cobaltite";
+const MF: [&str; 4] = ["--format", "FREE", "--dialect", "MF"];
+
+/// PGA-160: what `[[calls]]` of the description answers has an address which CALL can use, also for a routine of the run-time system (as LIB-051).
+/// `compile` does not know the description, so it warns; Java takes no `[[calls]]`.
+#[test]
+fn a_routine_which_the_description_answers_lib_051() {
+    let f = Folder::with("routine-described", &program("SET P TO ENTRY \"MQCONN\"\nCALL P USING N\nDISPLAY N(1:1)", ""));
+    std::fs::write(f.0.join("in.toml"), "format = 1\n[[calls]]\nprogram = \"MQCONN\"\n[calls.sets]\nN = \"k\"\n").unwrap();
+    for (way, ended, shown, told) in f.each_way(&MF) {
+        assert_eq!((ended, shown.as_str()), if way == "java" { (false, "") } else { (true, "k\n") }, "{way}: {told}");
+        assert_eq!(told.matches(OF_ROUTINE).count(), usize::from(way != "run"), "{way}: {told}");
+        assert_eq!(told.contains("in.toml, line 2: calls is not taken by a program translated to Java"), way == "java", "{way}: {told}");
+    }
+}
+
+/// PGA-161: with `[opentp1]` too a pointer does not call CBLDCRPC, and a CALL of its name in the place of the pointer does (OPEN gives 00000, PCBL0124
+/// of OpenTP1 3000-3-D55-A0). Compiled programs and Java take no `[opentp1]`.
+#[test]
+fn a_routine_is_executed_for_a_call_of_its_name_pcbl0124() {
+    let area = "01 A.\n02 C PIC X(8) VALUE \"OPEN\".\n02 R PIC X(5).\n02 FILLER PIC X(3).\n02 D PIC S9(9) COMP VALUE 0.\n02 E PIC S9(9) COMP VALUE 0.\n02 G PIC X(64).\n";
+    let by_pointer = program("SET P TO ENTRY \"CBLDCRPC\"\nCALL P USING A\nDISPLAY R", "").replace("PROCEDURE DIVISION", &format!("{area}PROCEDURE DIVISION"));
+    let told_of_pointer = format!("P is called, but it has the address that SET ... TO ENTRY gave for \"CBLDCRPC\", {OF_ROUTINE}");
+    for (name, source, is_called) in [("routine-pointer", by_pointer.clone(), false), ("routine-name", by_pointer.replace("CALL P", "CALL \"CBLDCRPC\""), true)] {
+        let f = Folder::with(name, &source);
+        std::fs::write(f.0.join("in.toml"), "format = 1\n[opentp1]\natomic-update = true\n").unwrap();
+        for (way, ended, shown, told) in f.each_way(&MF) {
+            let runs = way == "run" && is_called;
+            assert_eq!((ended, shown.as_str()), (runs, if runs { "00000\n" } else { "" }), "{name} {way}: {told}");
+            assert_eq!(told.contains(&told_of_pointer), way == "run" && !is_called, "{name} {way}: {told}");
+            // Java refuses the CALL of the name when it is translated or, with the pointer, the description.
+            let refusal = match (way, is_called) {
+                ("compiled", _) => "not supported: [opentp1] in the description of a compiled program",
+                ("java", false) => "opentp1 is not taken by a program translated to Java",
+                _ => "",
+            };
+            assert!(told.contains(refusal), "{name} {way}: {told}");
+        }
+    }
+}
+
+/// PGA-162: the address of an error procedure is a rule of Micro Focus alone (HRLHLHPDFC03). For IBM Java refuses a literal which it does not find
+/// when it translates.
+#[test]
+fn a_routine_in_ibm_and_gnucobol() {
+    let of_ibm = "there is no program \"MQCONN\"";
+    for (dialect, name, shown, told) in [("IBM", "\"MQCONN\"", "", of_ibm), ("IBM", "T", "", of_ibm), ("GC", "\"MQCONN\"", "a\n", "the program in P is called, but it is NULL"), ("GC", "T", "a\n", "the program in P is called, but it is NULL")] {
+        let source = format!("IDENTIFICATION DIVISION.\n{}", program(&format!("SET P TO ENTRY {name}\nDISPLAY \"a\"\nCALL P"), "")).replace("NOWHERE", "MQCONN");
+        let f = Folder::with(&format!("routine-others-{dialect}-{}", name.len()), &source);
+        for (way, ended, out, errors) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
+            let is_refused = dialect == "IBM" && way == "java" && name != "T";
+            let told = if is_refused { "the address of MQCONN, which is not among the given programs" } else { told };
+            assert!(!ended && out == shown && errors.contains(told) && !errors.contains(OF_ROUTINE), "{dialect} {name} {way}: {out}{errors}");
+        }
+    }
+}
+
+/// PGA-167: the example of docs/using/program-names.md with its remedy: a CALL of the name of a routine of SQLLIB runs in each way of a Pro*COBOL program;
+/// with the pointer each way tells the warning, and the CALL ends the run.
+#[test]
+fn the_call_of_sqllib_by_its_name() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PROCEDURE-POINTER.\n       01 LEN PIC S9(9) COMP VALUE 1794.\n       01 PRE PIC S9(9) COMP VALUE 0.\n       01 SCA PIC S9(9) COMP VALUE 0.\n       PROCEDURE DIVISION.\n           SET P TO ENTRY \"SQLPRC\"\n           DISPLAY \"address set\"\n           CALL P USING LEN PRE SCA\n           DISPLAY PRE\n           STOP RUN.\n       END PROGRAM M.\n";
+    assert!(include_str!("../../../docs/using/program-names.md").replace('\r', "").contains(&source.replace(" M.", " MAIN.")));
+    for (name, source, is_called) in [("sqllib-pointer", source.to_string(), false), ("sqllib-name", source.replace("CALL P USING", "CALL \"SQLPRC\" USING"), true)] {
+        let f = Folder::with(name, &source);
+        for (way, ended, shown, told) in f.each_way(&["--dialect", "MF", "--sql", "oracle"]) {
+            assert_eq!((ended, shown.as_str()), (is_called, if is_called { "address set\n+000000007\n" } else { "address set\n" }), "{name} {way}: {told}");
+            assert_eq!(told.matches(&format!("SET ... TO ENTRY \"SQLPRC\", {OF_ROUTINE}. A CALL of this address ends the run")).count(), 1, "{name} {way}: {told}");
+            assert_eq!(told.contains(&format!("P is called, but it has the address that SET ... TO ENTRY gave for \"SQLPRC\", {OF_ROUTINE}")), !is_called, "{name} {way}: {told}");
+        }
+    }
+}
+
+/// PGA-170: with an answer of `[[calls]]` for SQLPRC the pointer has the address of what is described, and a Pro*COBOL program executes the routine itself
+/// for it, in `run` and compiled; `run` tells that the answer is not used. Java takes no `[[calls]]`.
+#[test]
+fn an_answer_for_a_routine_of_sqllib() {
+    let source = "       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PROCEDURE-POINTER.\n       01 LEN PIC S9(9) COMP VALUE 1794.\n       01 PRE PIC S9(9) COMP VALUE 0.\n       01 SCA PIC S9(9) COMP VALUE 0.\n       PROCEDURE DIVISION.\n           SET P TO ENTRY \"SQLPRC\"\n           CALL P USING LEN PRE SCA\n           DISPLAY PRE\n           STOP RUN.\n       END PROGRAM M.\n";
+    let f = Folder::with("sqllib-answered", source);
+    std::fs::write(f.0.join("in.toml"), "format = 1\n[[calls]]\nprogram = \"SQLPRC\"\nreturn-code = 0\n").unwrap();
+    for (way, ended, shown, told) in f.each_way(&["--dialect", "MF", "--sql", "oracle"]) {
+        assert_eq!((ended, shown.as_str()), if way == "java" { (false, "") } else { (true, "+000000007\n") }, "{way}: {told}");
+        assert!(way != "run" || told.contains("not used: the call of SQLPRC in line 2"), "{way}: {told}");
+        assert!(way != "java" || told.contains("calls is not taken by a program translated to Java"), "{told}");
+    }
+}
+
+/// PGA-168: a CALL of CBLTDLI by its name runs with `ims` in the description, in `run` and compiled; Java refuses it (IMS 10 Application Programming
+/// Guide, SC18-9698-01, pp. 45-48).
+#[test]
+fn the_call_of_dl_i_by_its_name_sc18_9698_01() {
+    let source = "PROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PROCEDURE-POINTER.\n01 GU PIC X(4) VALUE \"GU\".\n01 A PIC X(10).\nLINKAGE SECTION.\n01 PCB PIC X(36).\nPROCEDURE DIVISION.\nENTRY \"DLITCBL\" USING PCB.\nSET P TO ENTRY \"CBLTDLI\"\nCALL P USING GU PCB A\nDISPLAY A\nSTOP RUN.\nEND PROGRAM M.\n";
+    let input = "format = 1\n[[ims.pcbs]]\ntype = \"db\"\nname = \"SHOP\"\ndatabase = \"SHOPDB\"\nprocopt = \"AP\"\n[[ims.databases]]\nname = \"SHOPDB\"\norganization = \"HIDAM\"\n\
+                 segments = [{ name = \"CUST\", length = 10, key = { name = \"CUSTNO\", start = 1, length = 3 } }]\nrecords = [[\"CUST\", \"001ALICE  \"]]\n";
+    for (name, source, is_called) in [("dli-pointer", source.to_string(), false), ("dli-name", source.replace("CALL P", "CALL \"CBLTDLI\""), true)] {
+        let f = Folder::with(name, &source);
+        std::fs::write(f.0.join("in.toml"), input).unwrap();
+        for (way, ended, shown, told) in f.each_way(&MF) {
+            let runs = is_called && way != "java";
+            assert_eq!((ended, shown.as_str()), (runs, if runs { "001ALICE  \n" } else { "" }), "{name} {way}: {told}");
+            let wanted = match (way, is_called) {
+                ("java", _) => "not supported in Java: ",
+                (_, false) => "P is called, but it has the address that SET ... TO ENTRY gave for \"CBLTDLI\"",
+                _ => "",
+            };
+            assert!(told.contains(wanted), "{name} {way}: {told}");
+        }
+    }
+}
+
+/// PGA-169: a CALL of a routine for unit tests by its name is executed in a test case, in each way of `cobaltite test` (GUID-E42A30E9); with the pointer
+/// that test case alone is in error.
+#[test]
+fn a_routine_for_unit_tests_by_its_name_guid_e42a30e9() {
+    let suite = |call: &str| format!("$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\n01 p procedure-pointer.\n01 x pic x(9) value z\"by name\".\nprocedure division.\ngoback.\nentry MFU-TC-PREFIX & \"One\".\ngoback returning MFU-PASS-RETURN-CODE.\nentry MFU-TC-PREFIX & \"Two\".\nset p to entry \"MFU_ASSERT_FAIL_Z\"\ncall {call} using x\ngoback returning MFU-PASS-RETURN-CODE.\nend program TestCases.\n");
+    let compiled: Option<Vec<String>> = native::options().inspect_err(|why| eprintln!("Skipped: compiled programs: {why}.")).ok().map(|o| std::iter::once("--compiled".to_string()).chain(o.iter().map(|o| o.to_string())).collect());
+    let ways = [Some(vec![]), compiled, Some(vec!["--java".to_string()])];
+    for (call, state, message) in [("p", "errored", "P is called, but it has the address that SET ... TO ENTRY gave for"), ("\"MFU_ASSERT_FAIL_Z\"", "failed", "by name")] {
+        let fixed: String = suite(call).lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect();
+        for way in ways.iter().flatten() {
+            let f = Folder::with(&format!("routine-suite-{state}"), &fixed);
+            let way: Vec<&str> = way.iter().map(String::as_str).collect();
+            let document = f.json(&[&["test", "--json", "-report:noprintfile"], &way[..], &["M.cbl"]].concat());
+            assert_eq!((&document["summary"]["passed"], &document["summary"][state]), (&serde_json::json!(1), &serde_json::json!(1)), "{way:?}: {document:#}");
+            assert!(document.to_string().to_lowercase().contains(&message.to_lowercase()), "{way:?}: {document:#}");
+            assert_eq!(document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.program.routine-address").count(), 1, "{way:?}: {document:#}");
+        }
+    }
+}
+
+/// PGA-163: the warning before the run has an ID of its own in the documents and refuses nothing; `check` without `--for` and `lint` do not tell it.
+#[test]
+fn a_routine_in_the_documents() {
+    let source = program("SET P TO ENTRY \"MQCONN\"\nMOVE \"SQLADR\" TO N\nSET P TO ENTRY N", "");
+    let f = Folder::with("routine-document", &source);
+    let line = source.lines().position(|l| l.starts_with("SET P")).unwrap() + 1;
+    let of = |command: &[&str]| f.json(&[command, &["--json", "--format", "FREE", "--dialect", "MF", "M.cbl"]].concat());
+    let told = |document: &serde_json::Value| document["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains(OF_ROUTINE)).cloned().collect::<Vec<_>>();
+    for command in [&["run"][..], &["check", "--for", "run,compile"]] {
+        let document = of(command);
+        let all = told(&document);
+        let [d] = &all[..] else { panic!("{command:?}: {document:#}") };
+        assert!(d["id"] == "run.program.routine-address" && d["severity"] == "warning" && d["kind"] == "not-executable" && d["refused_by"].is_null() && d["position"]["line"] == line, "{d}");
+        assert_eq!(d["text"], format!("SET ... TO ENTRY \"MQCONN\", {OF_ROUTINE}. A CALL of this address ends the run"), "{command:?}");
+    }
+    assert_eq!(of(&["run"])["exit"], 0);
+    for command in ["check", "lint"] {
+        assert_eq!(told(&of(&[command])).len(), 0, "{command}");
+    }
+    // Of `--for` it takes `run` or `compile`: `java` alone does not tell it, nor that ADDRESS OF PROGRAM is NULL.
+    let source = program("SET P TO ENTRY \"MQCONN\"\nSET P TO ADDRESS OF PROGRAM \"NOWHERE\"", "");
+    let f = Folder::with("routine-for", &source);
+    for (asked, told) in [("run", 1), ("compile", 1), ("java", 0)] {
+        let document = f.json(&["check", "--json", "--for", asked, "--format", "FREE", "--dialect", "MF", "M.cbl"]);
+        for id in ["run.program.routine-address", "run.program.not-given"] {
+            assert_eq!(document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == id).count(), told, "{asked} {id}: {document:#}");
         }
     }
 }

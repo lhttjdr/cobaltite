@@ -3094,6 +3094,12 @@ No Micro Focus page has a sentence on a `$IF` whose `$END` is in another text, a
 No page tells whether Pro\*COBOL gets the text of EXEC SQL before or after `REPLACE`.
 
 - **Pro\*COBOL** (GUID-0499C071 of the Programmer's Guide 19): the precompiler does not carry out `COPY`. It does not mention `REPLACE`.
+- **Pro\*COBOL reads the syntax of `REPLACE`**, by its fixed bugs. None tells whether it carries the statement out:
+  - 706521: a false error for `REPLACE ==ED001== BY ==ED100== ==ED002== BY ==ED200==.`, and 903909: a crash after the error of a pseudo-text without its end (README of 10.1 and 11.1, Japanese, E05740-04);
+  - 7288085: "REPLACE statements with longer pseudo-texts no longer causes Pro*COBOL precompilation to crash on certain platforms" (release notes of 12.1 and 12.2);
+  - of `REPLACING`, 456419: "not all forms of the REPLACING clause were allowed" (README of 1.8 to 8.0.5).
+- **Searched for `EXEC SQL` or a host variable written by `REPLACE` or `REPLACING`:** "copy" in the guides of 8.0.5, 10.2 and 26; "REPLACING", "pseudo-text" and "REPLACE statement" in all guides in PDF; the README files and release notes. No guide names either, and none tells whether a block inside a pseudo-text is translated. So a block or an entry of `REPLACING` is refused by "Copy statements are not parsed by Pro*COBOL" (26, 2.2.8, GUID-0499C071).
+- **The web on 2026-12-30**, a standard search engine, in English and Japanese: no page of Oracle or of others tells what Pro\*COBOL does with `REPLACE`. The nearest are of Db2, where `REPLACE` acts on the generated source. My Oracle Support, which needs an account, was not searched.
 - **Integrated preprocessors** (prprep 17.3.3 of Object COBOL 4.1): `REPLACE` is "not supported by the Compiler when a preprocessor is active and must be handled by the preprocessor".
 - **CP** (HRPPRHPREP0F of Visual COBOL 11.0 ja): it reads and expands the copybooks, and returns further information on the effects of `REPLACE` and `REPLACING` to the preprocessor above it, as in `P(COBSQL) END-COBSQL P(CP)`. It does not tell whether the text which that one gets is replaced.
 - **So it is open:** a source which Pro\*COBOL translates by itself has its SQL as written, as nothing before it does `REPLACE`; for one behind CP and COBSQL no page tells which text is translated.
@@ -3414,3 +3420,13 @@ Searched without an answer:
 - Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
 - The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
 - X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).
+
+<a id="mf-value-external-places-01"></a>
+## Micro Focus: examples with VALUE or EXTERNAL where the rules forbid them
+
+Do the manuals show a program with `VALUE` in a redefinition, in a group with a `VALUE` or in an `EXTERNAL` record, or with `EXTERNAL` elsewhere than at level 01 of the Working-Storage Section, against the rules of HRLHLHPDF40K, HRLHLHPDF40R, HRLHLHPDF409 and HRLHLHPDF402? No.
+
+- Searched: the examples in the HTML pages, the copybooks and the text files of all editions in `reference/micro-focus`, with a script which reads the levels and the clauses of the entries. PDF files were not read.
+- Level 77 with `EXTERNAL`: no example, unlike `TYPEDEF` ([level 77](README.md#mf-typedef-level-77)).
+- `01 name IS MFU-DD-VALUE EXTERNAL` of MFUnit (`GUID-66F1776E` of Enterprise Developer 10.0) is at level 01, and `MFU-DD-VALUE` is a type.
+- `VALUE` in a record of an `EXTERNAL` file: the rule speaks of entries "subordinate to an entry that includes" the clause, and HRLHLHPDF40D calls records "data description entries subordinate to an FD or SD entry".

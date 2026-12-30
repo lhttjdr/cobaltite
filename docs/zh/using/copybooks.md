@@ -72,6 +72,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 同样的程序，加了 `--preprocess`，但副本找不到、复制了自己或被拒绝 | 同上，另有一条关于副本的消息 | 按那条消息改正 |
 | `REPLACE` 写在 PROCEDURE DIVISION 的句子之外，或者写在没有 `WITH DEBUGGING MODE` 的程序的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess` | 按 `REPLACE` 之前的文本执行 | 加上 `--preprocess`；如果 `REPLACE` 什么也不改变，就把它去掉。单独的 `REPLACE OFF` 不会让程序停下 |
 | `COPY` 写在这样的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess`，或者找不到副本 | 执行了程序，但不执行该节 | 加上 `--preprocess`，或者按关于副本的消息改正；也可以去掉该节 |
+| `COPY` 写在 `EXEC SQL` 块里，执行时没有 `--preprocess`，或者找不到副本 | 执行了程序，其 SQL 含有文本 `COPY NOPE.` | 使用 OpenESQL 时加上 `--preprocess`，并给出副本的目录；Pro\*COBOL 和 Db2 不接受块中的 `COPY`：[在块中直接写出文本](input/procobol-options.md#procobol-exec-sql-in-replacing) |
 | 设了 `PANVALET"2"`，注释行里有 `++INCLUDE`，执行时没有 `--preprocess` | 执行了缺少该文件的程序 | 加上 `--preprocess`；如果它只是注释，就设置 `NOPANVALET-INCLUDES-IN-COMMENTS` |
 
 **`check` 和 `lint` 会继续，并且对每个文件只报告一次有内容没有读取。** 副本可能改变的结果这时是“不确定”（uncertain），而不是问题（problem）。如果没有剩下确定的问题，退出状态是 0；`check --json --for` 以 1 结束，因为程序不能执行。

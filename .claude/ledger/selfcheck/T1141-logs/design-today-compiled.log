@@ -1,0 +1,57 @@
+purg         MF  part 3 m.cbl:17:19: A is used, but UCA072
+   compiled same
+purg         MF  full 0 DL/I message to PRINTER1: 'FIRST' / IO=   ALT=   MOD=     DB=   / DL/I message to PRINTER1: X'C1C2C3C4C5'
+   compiled same
+xrst-len     MF  part 3 m.cbl:16:19: A is used, but UCA072
+   compiled same
+xrst-len     MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+chkp         MF  part 3 m.cbl:16:19: A is used, but UCA072
+   compiled same
+chkp         MF  full 0 DL/I CHKP 'CHKP0001' / IO=   ALT=   MOD=     DB=  
+   compiled same
+gu-io        MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+gu-io        MF  full 0 HELLO / IO=   ALT=   MOD=     DB=  
+   compiled same
+ssa-qual     MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+ssa-qual     MF  full 0 002BBB / IO=   ALT=   MOD=     DB=  
+   compiled same
+isrt-path    MF  part 3 m.cbl:16:19: A is used, but UCA072
+   compiled same
+isrt-path    MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+dlet         MF  part 3 m.cbl:17:19: A is used, but UCA072
+   compiled same
+dlet         MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+dlet-none    MF  part 101  / thread '<unnamed>' (1077739) panicked at crates/cobaltite-description/src/dli/exec/call.rs:191:54: / range start index 1 out of range for slice of length 0 / note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+   compiled -6  / thread '<unnamed>' (1078163) panicked at crates/cobaltite-description/src/dli/exec/call.rs:191:54: / range start index 1 out of range for slice of length 0 / note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace / fatal runtime error: failed to initiate panic, error 5, aborting
+dlet-none    MF  full 101  / thread '<unnamed>' (1078199) panicked at crates/cobaltite-description/src/dli/exec/call.rs:191:54: / range start index 1 out of range for slice of length 0 / note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+   compiled -6  / thread '<unnamed>' (1078299) panicked at crates/cobaltite-description/src/dli/exec/call.rs:191:54: / range start index 1 out of range for slice of length 0 / note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace / fatal runtime error: failed to initiate panic, error 5, aborting
+count        MF  part 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+count        MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+item         MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+item         MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+aib-gu       MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+aib-gu       MF  full 0 +000000000 +000000000 / +000000006 / IO=   ALT=   MOD=     DB=  
+   compiled same
+aib-name     MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+aib-name     MF  full 0 +000000260 +000000520 / IO=   ALT=   MOD=     DB=  
+   compiled same
+repl-two     MF  part 3 m.cbl:17:19: A is used, but UCA072
+   compiled same
+repl-two     MF  full 0 001ZZZ01yyy / IO=   ALT=   MOD=     DB=  
+   compiled same
+calls        MF  part 3 m.cbl:16:17: A is used, but UCA072
+   compiled same
+calls        MF  full 0 IO=   ALT=   MOD=     DB=  
+   compiled same
+own          MF  part 0 OWN / IO=   ALT=   MOD=     DB=  

@@ -255,7 +255,7 @@ ok	DFL133	uses 1=u:A u:X u:T1 r:I r:B l:Y r:C
 ok	DFL134	uses 1=r:A r:X
 ok	DFL134	uses 2=w:A
 ok	DFL134	uses 3=w:X
-ok	DFL135	uses 1=w:X r:A
+ok	DFL135	uses 1=w:X ir:X r:A
 ok	DFL135	uses 2=r:X r:I r:J
 ok	DFL136	uses 1=r:A
 ok	DFL136	uses 2=u:X r:Y r:Z
@@ -589,7 +589,7 @@ ok	DFL290	reach DP.1:FS<M1.1
 ok	DFL290	reach M1.2:FS<M1.1
 ok	DFL291	reach DP.1:FS<M1.1,M1.2,M1.3
 ok	DFL291	uses DP.1=r:FS
-ok	DFL292	uses 1=w:X iw:CS
+ok	DFL292	uses 1=w:X ir:X iw:CS
 ok	DFL292	reach 2:CS<1
 ok	DFL293	reach DP.1:A<P1.1
 ok	DFL293	flow M1.2>P1.1[perform]
@@ -1835,3 +1835,188 @@ ok	DFL901	reach M1.3:P1<S1.2
 ok	DFL901	reach S1.1:P2<M1.1
 ok	DFL902	reach M1.3:P1<S1.2
 ok	DFL902	reach S1.1:P2<M1.1
+ok	DFL903	uses 2=w:X ir:X
+ok	DFL903	reach 2:X<1
+ok	DFL903	reach 3:X<1,2
+ok	DFL904	uses 2=w:X ir:X
+ok	DFL904	uses 3=w:X ir:X
+ok	DFL904	uses 4=w:X ir:X
+ok	DFL904	uses 5=w:X ir:X
+ok	DFL904	uses 6=w:X ir:X
+ok	DFL904	reach 2:X<1
+ok	DFL904	reach 3:X<1,2
+ok	DFL904	reach 6:X<1,2,3,4,5
+ok	DFL905	uses 2=w:X ir:X
+ok	DFL905	reach 2:X<1
+ok	DFL906	reach 3:X<
+ok	DFL906	reach 4:X<
+ok	DFL906	reach 5:X<
+ok	DFL906	reach 6:X<
+ok	DFL906	reach 9:X<
+ok	DFL906	reach 10:X<
+ok	DFL906	reach 7:A<
+ok	DFL906	reach 8:A<
+ok	DFL907	uses 2=w:X
+ok	DFL907	reach 2:X<
+ok	DFL907	uses 3=u:X
+ok	DFL907	reach 3:X<1,2
+ok	DFL908	uses 2=w:X ir:X
+ok	DFL908	reach 2:X<1
+ok	DFL909	reach 3:X<1,3
+ok	DFL909	reach 4:X<1,3
+ok	DFL910	uses 3=w:X ir:X
+ok	DFL910	reach 3:X<1
+ok	DFL910	uses 6=w:T1 ir:T1
+ok	DFL910	reach 6:T1<5
+ok	DFL911	uses 2=w:T1 ir:T1 r:I r:J
+ok	DFL911	reach 2:T1<1
+ok	DFL912	uses 3=w:G ir:G
+ok	DFL912	reach 3:G<1,2
+ok	DFL913	uses 2=w:XR ir:XR
+ok	DFL913	reach 2:XR<1
+ok	DFL913	uses 4=w:E ir:E
+ok	DFL913	reach 4:E<3
+ok	DFL914	uses 2=w:LK ir:LK
+ok	DFL914	reach 2:LK<1
+ok	DFL914	uses 4=w:EX ir:EX
+ok	DFL914	reach 4:EX<3
+ok	DFL914	uses 7=w:FR ir:FR
+ok	DFL914	reach 7:FR<6
+ok	DFL915	uses 2=w:X
+ok	DFL915	reach 2:X<
+ok	DFL915	reach 3:X<
+ok	DFL915	reach 4:X<
+ok	DFL915	uses 5=u:X
+ok	DFL915	reach 5:X<1,2,3,4
+ok	DFL916	uses 3=w:OG ir:OG ir:OC
+ok	DFL916	reach 3:OG<2
+ok	DFL916	reach 3:OC<1
+ok	DFL917	reach 3:CS<
+ok	DFL917	reach 5:CS<4
+ok	DFL918	uses 1=w:X ir:X
+ok	DFL918	told DFL918=next-call
+ok	DFL919	uses 2=w:X
+ok	DFL919	reach 2:X<
+ok	DFL920	uses 2=w:X
+ok	DFL920	reach 2:X<
+ok	DFL926	uses 2=w:X ir:X r:I
+ok	DFL926	reach 2:X<1
+ok	DFL927	uses 2=u:X iw:CS
+ok	DFL927	reach 2:X<1
+ok	DFL928	uses 2=w:X ir:X
+ok	DFL928	uses 3=w:X ir:X
+ok	DFL928	uses 4=w:X ir:X
+ok	DFL928	uses 6=w:A ir:A
+ok	DFL928	uses 7=w:X ir:X r:J
+ok	DFL928	reach 2:X<1
+ok	DFL928	reach 6:A<5
+defect	DFL930	reach 3:X<1
+defect	DFL930	reach 6:T1<5
+ok	DFL931	uses 2=w:X ir:X r:Y
+ok	DFL931	reach 2:X<1
+ok	DFL932	uses 2=w:X ir:X iw:CS
+ok	DFL932	uses 3=u:Y iw:CS
+ok	DFL933	uses 2=w:R r:T ir:N
+ok	DFL933	reach 2:N<1
+ok	DFL933	reach 3:N<
+ok	DFL933	reach 4:N<
+ok	DFL934	uses 2=w:YTD-HOURS r:PAYROLL-HOURS ir:PAYROLL-WEEK
+ok	DFL934	reach 2:PAYROLL-WEEK<1
+ok	DFL934	reach 3:PAYROLL-WEEK<1
+ok	DFL935	uses 2=w:X r:H1 ir:M
+ok	DFL935	uses 3=w:X r:H1 ir:M
+ok	DFL935	reach 2:M<1
+ok	DFL935	reach 3:M<1
+ok	DFL935	reach 4:M<1
+ok	DFL935	reach 6:M<1
+ok	DFL936	uses 2=w:R r:QE r:I ir:M
+ok	DFL936	reach 2:M<1
+ok	DFL936	reach 3:M<1
+ok	DFL936	reach 4:M<
+ok	DFL937	uses 2=w:R r:PE ir:M
+ok	DFL937	reach 2:M<1
+ok	DFL937	reach 3:M<1
+ok	DFL937	reach 4:M<
+ok	DFL938	uses 2=w:X r:PE r:I ir:M
+ok	DFL938	reach 2:M<1
+ok	DFL938	reach 3:M<
+ok	DFL939	reach 2:N<1
+ok	DFL939	reach 3:N<1
+ok	DFL939	reach 4:N<1
+ok	DFL939	reach 5:N<
+ok	DFL940	uses 3=w:I l:T ir:M
+ok	DFL940	reach 3:M<1
+ok	DFL940	reach 3:N<
+ok	DFL940	uses 4=w:I l:T ir:M
+ok	DFL940	reach 4:N<
+ok	DFL941	uses 2=w:TAIL ir:N
+ok	DFL941	uses 4=r:TAIL ir:N
+ok	DFL941	reach 2:N<1
+ok	DFL941	reach 4:N<3
+ok	DFL941	reach 5:N<
+ok	DFL941	reach 6:N<
+ok	DFL941	reach 7:N<3
+ok	DFL942	uses 2=w:TAIL ir:N
+ok	DFL942	uses 4=r:TAIL ir:N
+ok	DFL942	reach 2:N<1
+ok	DFL942	reach 4:N<3
+ok	DFL942	reach 5:N<
+ok	DFL942	reach 6:N<
+ok	DFL942	reach 7:N<3
+ok	DFL943	reach 2:N<
+ok	DFL943	reach 4:N<
+ok	DFL943	reach 5:N<
+ok	DFL943	reach 6:N<
+ok	DFL944	reach 2:N<1
+ok	DFL944	reach 3:N<1
+ok	DFL944	reach 4:N<1
+ok	DFL944	reach 5:N<1
+ok	DFL944	reach 6:N<1
+ok	DFL944	reach 8:N<1
+ok	DFL944	reach 9:N<1
+ok	DFL944	reach 10:N<1
+ok	DFL944	reach 11:N<1
+ok	DFL944	uses 3=r:X w:B ir:N
+ok	DFL944	uses 9=r:FE r:B2 ir:N
+ok	DFL945	reach 2:M<1
+ok	DFL945	reach 3:M<1
+ok	DFL945	reach 4:M<1
+ok	DFL945	reach 5:M<1
+ok	DFL945	reach 6:M<1
+ok	DFL945	uses 6=r:X w:K r:I ir:M
+ok	DFL946	uses 3=r:TAIL ir:N ir:M
+ok	DFL946	reach 3:N<2
+ok	DFL946	reach 3:M<1
+ok	DFL946	reach 4:M<1
+ok	DFL946	reach 4:N<
+ok	DFL946	reach 5:M<1
+ok	DFL946	reach 5:N<
+ok	DFL947	reach 2:N<1
+ok	DFL947	reach 3:N<1
+ok	DFL947	reach 4:N<
+ok	DFL947	reach 5:N<
+ok	DFL949	uses N1.1=r:TAIL ir:N
+ok	DFL949	reach N1.1:N<M1.1
+ok	DFL950	uses 2=w:R1
+ok	DFL950	reach 2:N<
+ok	DFL950	reach 3:N<
+ok	DFL950	reach 4:N<1
+ok	DFL951	uses 2=r:Z ir:N
+ok	DFL951	reach 2:N<1
+ok	DFL951	reach 3:N<
+ok	DFL952	reach 2:N<
+ok	DFL952	reach 3:N<
+ok	DFL952	reach 4:N<1
+ok	DFL953	uses 2=w:TAIL ir:N
+ok	DFL953	reach 2:N<1
+ok	DFL953	reach 4:N<3
+ok	DFL953	reach 5:N<
+ok	DFL953	reach 6:N<
+defect	DFL954	reach 2:N<
+ok	DFL955	uses 3=r:X ir:N w:Y
+ok	DFL955	reach 2:G<
+ok	DFL955	reach 3:G<
+ok	DFL955	reach 3:N<2
+ok	DFL956	uses 2=r:TE r:T1 r:IX iu:IX
+ok	DFL956	reach 4:IX<1,2
+ok	DFL988	reach M1.2:Z<M1.3

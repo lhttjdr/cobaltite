@@ -1158,7 +1158,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, comma, parts, ..] = &english[..] else {
+    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, comma, parts, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
@@ -1166,8 +1166,10 @@ fn the_guide_on_other_results() {
     // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
     let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
     let (clears, cleared) = (&english[at], &english[at + 1]);
-    let all: [(&str, &str, &str, &str, Option<&str>); 22] = [
+    let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
         ("IBM", "RATE", digits, products, Some(warning)),
+        ("IBM", "QUOT", quotient, too_large, Some(warning)),
+        ("IBM", "TINY", tiny, remainder, Some(warning)),
         ("GC", "TOOSHORT", short, statuses, None),
         ("GC", "SETTING", setting, set, None),
         ("MF", "SETTING", setting, set, None),
