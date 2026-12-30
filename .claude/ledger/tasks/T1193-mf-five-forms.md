@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: blocked
+state: running
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 85
-updated: 2026-12-30 21:20
+updated: 2026-12-30 22:51
 ---
 
 ## Brief
@@ -36,6 +36,9 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
   - Comparison of trees (P18, KGFILE-023): the base has run, pool/trees-base.log, not read yet; the branch has NOT run. No pool run of mine is under way.
   - Next: copy koopa-rs-t1193-base/t1193-corpus.tar.zst into koopa-rs-t1193-code for the run only, `bash ~/.cobaltite/scratch-moved/T1193/pool/trees.sh <worktree> <log>`, compare both lists (base64 of gzip between BEGIN and END); a difference beyond the named rows goes back to the design. Then submit the code at the gate; then the other pool commands below.
   - To remove at the end: worktree koopa-rs-t1193-base with its corpus file, and both folders on the pool machine (pool-run.sh --clean).
+- 2026-12-30 22:51 parser-engineer: resumed. Docs tests locally: design_cases 5, docs_contents 3, manual_pages 3, all ok. Branch side of the tree comparison started in the pool (trees-code.log), waiting for a build place.
+- 2026-12-30 23:19 parser-engineer: Tree comparison (P18, KGFILE-023) done: trees-base.log vs trees-code.log (164,420 lines each): only free c06389 and c06457 differ, in all 7 dialects: the programs of PGA-052 (EVALUATE P WHEN ADDRESS OF PROGRAM "S") and PGA-134 (INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"); incomplete parse before, parsed now (xml-check.log: addressOf under when/replacing). Nothing beyond the named rows differs. Golden full log read: koopa 1/1, koopa_free 1/1, cobol85_pp 459/459, cobol85 510/510, 0 differ, 0 skipped.
+- 2026-12-30 23:19 parser-engineer: Pool run A (runA.log): DATA 1 of 777 differ (DAT-914); PGA cases ok; CALL cases ok; guide data cases 4 ok; evaluate_when 14 ok; graph 106 ok + 1 known base red (passwords_of_statements_of_sql_server_and_db2: T1192, red on base too in T1187/T1191 logs); gui_texts 4 ok; guide_program_names 10 ok; program_address 25 ok + 1 red (items_whose_names_begin_with_program: MF java). java-check.log: Java translates and runs M, prints PROG/PROC/FUNC/UNDE/same, rc 0. The two reds are design-row/test-expectation conflicts, not code: DAT-914 row/case expect "G cannot be given a value, as V1, ..." but design page B3 and code give "V0 ..." (initialized_by_category gives items one by one; B3 where a target shares its bytes); PGA-180 row says java no / "MF in Java: not yet, as PGA-181", but Java runs M (lib.rs refuses only called programs' unlinked LINKAGE records; M is the main, S of PGA-181 is called). Cannot commit red; needs design to correct the two rows and their case/test text. Run B started.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -86,3 +89,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)
 - 2026-12-30 19:51 → 2026-12-30 21:20 parser-engineer (89 min, waiting for the local line included)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
+- 2026-12-30 22:51 → (running) parser-engineer

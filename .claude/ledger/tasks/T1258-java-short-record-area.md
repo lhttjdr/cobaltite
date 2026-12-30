@@ -14,7 +14,7 @@ worktree: koopa-rs-t1257-code
 actual_min: 70
 progress: 70
 commits: [61760c673]
-updated: 2026-12-30 21:20
+updated: 2026-12-30 22:47
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 ## Time
 
+- 2026-12-30 22:47 → (open) java-engineer
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -37,6 +38,8 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 - 2026-12-30 21:13: compiled in the pool on 61760c673, no warning: runtime, java, cli with their tests (selfcheck/T1257-logs/compile.log). Handed over to the review by reading; no test has run.
 - 2026-12-30 21:20: PAUSED, see the log of T1257. P18, nothing changed yet: the guide (en, zh, ja) says by dialect that RECORD CONTAINS 1 TO 8 is one length for Micro Focus and several for IBM and ISO 1985.
   - Two rows behind FILES-1321, ids 1322 and 1323 (free, but not in row-ids.md: the PM). Program of FILES-1302 with `record contains 1 to 8 characters`; run of main (tried): MF `AAxxxxxx`; IBM `\0\x06\0\0AA`; ISO 1985 `\0\x02\0\0AA`.
+
+- 2026-12-30 23:04: correction after code review round 1 in c346b8d95: guide (en, zh, ja) and design/files.md say RECORD CONTAINS n TO m by dialect (MF one length, FILES-1322; IBM and ISO 1985 several lengths, FILES-1323), with 3 new cases; T1257 in fd3a8495b. Pool tests started.
 
 ## Result
 

@@ -2,17 +2,19 @@
 id: T1190
 title: "Pro*COBOL: what the precompiler reads of a host variable's entry"
 short: "Pro*COBOL：宿主变量条目里 REPLACE、JUSTIFIED 误收"
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 1.5
+actual_min: 223
 depends: [T1176]
 claims: [crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-rules/src/oracle.rs, apps/cobaltite-cli/tests/host_variable_cases.rs]
 branch: t1190-host
 worktree: ../koopa-rs-t1190-host
 batch: 304
-progress: 82
-updated: 2026-12-30 22:50
+commits: [4c42c7bf3]
+progress: 95
+updated: 2026-12-30 23:20
 ---
 
 ## Brief
@@ -35,6 +37,10 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 21:10 procobol engineer: compiled in the pool (cargo check --tests of cli, semantics, rules, ir, interp, java): no error, no warning, selfcheck/T1190-logs/code-check.log. No test run. Uncommitted in t1190-host, base 7f36032cc. Ready for the review by reading; the submit waits for the design (R11 to R13, B4 to B6 on the page, rows).
 - 2026-12-30 21:11 feasibility-checker: **for the coder: c6c5cd7cb in t1193-forms has R11 to R13 and B6.** To change in the worktree: (1) `is_below(.. "descriptorName")`: left out are only a reference whose node is `descriptorName` itself (no colon), and any name below `describeOracle` or `describeInto`; `INTO :SEL` runs today (PHV-442), `DESCRIPTOR :A` of ANSI dynamic SQL is refused (PHV-441). (2) `typed`: by a `varStatement` with `externalDataType`, and only of the program of the statement and those around it (PHV-440). 800 is right. B4 and B5 are on the page too; the guide stays with you.
 - 2026-12-30 22:50 procobol-engineer: resumed after the pause, pool machine i-0092a60435f5f4496 (seed c0ba18f03). Checked the uncommitted C1 to C5 corrections already in the worktree (rs 21:16, txt and pro_cobol.rs 21:23): reading them against points C1 to C5, rows need the cases C3 and C4 named and the proof renewed; then compile and tests in the pool.
+- 2026-12-30 23:15 procobol-engineer: C1 to C5 checked and completed: code at pro_cobol.rs:173 (descriptorName node + describeOracle/describeInto), PHV-440 to 442 cases, PHV-426-do-call, PHV-428-char-column/plain, PHV-436-opened-again, project test the_version_of_a_project_pcb_00214; rows PHV-426, 428, 436 and design page updated; rows 420 to 442 filled with test yes/yes/yes and state. First run in the pool on the uncommitted tree: host_variable_cases 6 passed (127 cases, 519 runs); docs/design_cases local 11 passed. Committed 4c42c7bf3 on t1190-host.
+- 2026-12-30 23:18 procobol-engineer: rerunning host_variable_cases on 4c42c7bf3 and then precheck against 4d14a1055 in the pool; proof renewed (gate proof whole).
+- 2026-12-30 23:08 procobol-engineer: host_variable_cases on 4c42c7bf3: 6 passed, 0 failed, 127 cases, 519 runs (selfcheck/T1190-logs/tests.log). Related suites and precheck (base 4d14a1055) queued in the pool.
+- 2026-12-30 23:17 procobol-engineer: related suites green in the pool (semantics all, rules oracle:: 31, check_for 38, source_cases 18), code-other-tests.log. Precheck on 4c42c7bf3 against 4d14a1055: commit, text, check, clippy, rules, tests ok; results FAILED with 331 untold programs of the batch 302 trial base, none of T1190 (precheck.log). Code submitted at the gate for the reading review; C1 to C5 and proof in selfcheck/T1190-code.tsv.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -66,6 +72,12 @@ W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/to
 - `AT :db` and `FOR :n` stand before the first word of the statement and are passed over for "in INSERT".
 - Host table (B4): the lines with SQLERRD(3) stand inside `IF SQLCODE = 0 OR 1403`, not before it as in q-fetch-table: after an error SQLERRD(3) is not known and the COMPUTE would stop the program (USQ118).
 
+## Result
+
+Commit 4c42c7bf3 on t1190-host (base 7f36032cc, design c6c5cd7cb): Pro*COBOL refuses an item with JUSTIFIED as host variable for `--sql oracle:8.0.5` to `oracle:11.2` and `pro-cobol` of those versions in a project (PCB-00214; release notes 12.1, bug 9266470), in run, compiled programs, Java, check and lint, with the statement, item/group and remedy. Rows PHV-420 to PHV-442, programs in `apps/cobaltite-cli/tests/host_variable_cases.{rs,txt}`, guide `docs/{,zh/,ja/}using/input/sqlca.md#justified-host-variables`, other-results, compatibility README and `docs/evidence/sql.md`; design `design/procobol-host-variables.md` and `design/cases/procobol-host-variables.tsv`. C1 to C5 of code review round 1 corrected: SQLDA node and ancestors (`pro_cobol.rs:173`), cases and rows for PHV-440 to 442 and WHENEVER DO CALL, CHAR column, plain MOVE and second OPEN cases, project version test.
+
+Tests on 4c42c7bf3 in the pool: `host_variable_cases` 6 passed, 0 failed (127 cases, 519 runs); `cobaltite-semantics` 47+39+25+5+15+17+31+3+50+25+23+11+20+30+12+53+2+1+0 passed; `cobaltite-rules --lib oracle::` 31 passed; `check_for` 38, `source_cases` 18 passed; local `docs` 11 passed. Precheck against 4d14a1055: commit/text/check/clippy/rules/tests ok; results FAILED only with the 331 untold programs of the batch 302 trial base (HITACHI/IBM/RM refusals, generated MF unstring, file cases; none of T1190, and this change affects no run without `--sql oracle:V` up to 11.2). Logs in `selfcheck/T1190-logs/`.
+
 ## Notes for others
 
 Files which T1190 will change and koopa-rs-t1194-sql changes too: design/procobol-host-variables.md, docs/evidence/sql.md, and in en, zh and ja docs/using/input/sqlca.md and docs/dialects/compatibility/README.md. No product source is shared: T1190 is in semantics/src/pro_cobol.rs and lib.rs, which that worktree does not change.
@@ -84,4 +96,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 20:26 → 2026-12-30 21:10 procobol engineer (code, by the decision above; part of it waiting for the local line)
 - 2026-12-30 20:27 → 2026-12-30 20:44 feasibility-checker (G1, G2; 12 min of it waiting for the local tests)
 - 2026-12-30 20:57 → 2026-12-30 21:11 feasibility-checker (R11 to R13, B6)
-- 2026-12-30 22:47 → (open) procobol-engineer
+- 2026-12-30 22:47 → 2026-12-30 23:20 procobol-engineer (33 min)

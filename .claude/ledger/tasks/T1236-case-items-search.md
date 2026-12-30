@@ -2,7 +2,7 @@
 id: T1236
 title: "Micro Focus CASE: names in items (slice 3); find, export, language server, SCP003, SCP004 (slice 4)"
 short: "Micro Focus CASE：变量里的程序名与查找命令"
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 7.5
@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 65
-updated: 2026-12-30 21:20
+updated: 2026-12-30 22:49
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 19:17 → 2026-12-30 20:43 semantics-engineer (code, 86 min, of which most of the last hour beside a waiting check)
 - 2026-12-30 20:49 → 2026-12-30 21:02 semantics-engineer (return of round 1, 13 min)
+- 2026-12-30 22:49 → (open) semantics-engineer
 
 ## Log
 
@@ -39,6 +40,8 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 20:43 semantics-engineer: slices 0 and 1 submitted for reading: refs/review/T1236-slice0, refs/review/T1236-slice1; nothing committed on the branch. Not compiled: the one check that ran (before the last corrections of slice 0) ended with a lifetime error, which is corrected; the next waits for a place since 19:29, with about 25 others.
 - 2026-12-30 20:44 semantics-engineer: the waiting check ended with a failure of sccache (dep-info empty), which tells nothing of the code; queued again. T1193 takes CALLS-1760 to 1763, so 1650 to 1653 stay here.
 - 2026-12-30 21:00 semantics-engineer: return of round 1 (P19 to P24) corrected: refs/review/T1236-round2 on refs/review/T1236-slice1. The overflow was in two places, the second one crashes `run` of main (sqlca.rs:189). T1223 is set aside as refs/review/T1223-wip.
+
+- 2026-12-30 22:49 semantics-engineer: resumed after the pause; machine i-0092a60435f5f4496 is up. First: reproduce the reds (check text vs check --json, graph and export of a call by item) with the binary in the pool.
 
 ### Paused 2026-12-30 21:20 (the user's wish), semantics-engineer
 

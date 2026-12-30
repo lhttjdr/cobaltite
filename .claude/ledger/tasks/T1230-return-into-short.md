@@ -11,8 +11,8 @@ claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
-progress: 75
-updated: 2026-12-30 20:54
+progress: 95
+updated: 2026-12-30 23:09
 ---
 
 ## Brief
@@ -33,6 +33,8 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
 - 2026-12-30 20:14 runtime-engineer: committed 82f399c39 and submitted. Check of cobaltite-cli without warnings, docs 11 of 11, precheck commit and text ok. Open: the pool run (progress 75: all but the unit test).
 - 2026-12-30 20:54 runtime-engineer: after the return: 18a825ebf: remedies and values by dialect, a packed item stops where it is used, the key in all records, with their runs in the guide test. Submitted again. Time in the line of T1254.
 - 2026-12-30 21:21 runtime-engineer: paused; the unit runs go on in the pool, logs and next step: tasks/T1254-*.md, last log entry.
+- 2026-12-30 22:54 runtime-engineer: read logs 1 to 6: rows and guide green; every_row_has_its_program red only by the order of the programs (commit efc1e27e8 moves FILES-1270 to 1332 before FILES-1170); the other reds of 4, 5 and 6 are base reds of 302 (it/logs/B302-full1-reds.txt): into_moves 2, results.tsv 01 varies, debugging_lines cases, FILES-1160, when::tests and names::tests. Targeted tests and precheck in the pool now.
+- 2026-12-30 23:09 runtime-engineer: unit test of efc1e27e8 in the pool (selfcheck/T1230-logs/unit.log): rows 1/1 ok, every_row 1/1 ok, guide tests 6/6 ok, three_ways of the 30 selected programs 1/1 ok (0 differ), semantics types 30/30 ok. Precheck against 9d0e0e75b: commit, text, check, clippy, rules ok; results and tests FAILED only by base reds of 302 (FILES-1160 and 6 cases of file_cases, when::tests, names::tests; `every_row_has_its_program` green in the full run). Unit submitted at the gate.
 
 ## Time
 
@@ -40,6 +42,7 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
 - 2026-12-30 19:49 → 2026-12-30 20:14 runtime-engineer (25 min), code of T1230
+- 2026-12-30 22:47 → 2026-12-30 23:09 runtime-engineer (22 min), unit test of T1226 and T1230
 
 ## Binding (design review, round 1, 2026-12-30: pass)
 
@@ -49,4 +52,4 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
 ## Result
 
 - Commit 82f399c39 (t1226-justified). No product code, so no program changes its result (Affected: none).
-- Not run: the tests; commands in the log.
+- Commits 18a825ebf and efc1e27e8: guide by dialect, programs before FILES-1170. Unit test: rows, guide tests, three_ways selected, semantics types green; precheck red only by base reds of 302 (see log).

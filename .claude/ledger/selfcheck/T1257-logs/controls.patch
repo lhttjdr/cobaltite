@@ -1,6 +1,5 @@
-diff -u -r a/crates/cobaltite-java/src/areas.rs b/crates/cobaltite-java/src/areas.rs
---- a/crates/cobaltite-java/src/areas.rs	2026-12-30 20:42:16.176282640 +0900
-+++ b/crates/cobaltite-java/src/areas.rs	2026-12-30 20:42:16.305903410 +0900
+--- a/crates/cobaltite-java/src/areas.rs
++++ b/crates/cobaltite-java/src/areas.rs
 @@ -109,8 +109,13 @@
  
  /// The descriptions of the storage at `first` which its area has: those which the program uses. Where it names none of them, or the
@@ -25,29 +24,44 @@ diff -u -r a/crates/cobaltite-java/src/areas.rs b/crates/cobaltite-java/src/area
                  continue;
              }
              self.add_views(first, members_of(in_use, first, item));
-@@ -838,16 +843,16 @@
-         // [MF] What is behind the first description of a record has spaces by DEFAULTBYTE (HRCDRHCDIR2L). The storage of the
-         // interpreter has X"00" there, not yet corrected, so these stay. Not in the record area of a file, which it fills, nor
-         // where a subscript can reach (`find_reaching`).
+@@ -841,14 +846,14 @@
+         // GC+ACU or GC+RM; for IBM it is X"00", as the storage has. The storage of `run` and compiled programs has X"00" there,
+         // not yet corrected (SHS-150), so Java follows the page. Not in the record area of a file, which has the byte in all of
+         // it, nor where a subscript can reach (`find_reaching`). The bytes which a VALUE puts there stay (GC+MF, GC+RM).
 -        let record_of_data = self.program.items[first].parent.is_none() && self.program.items[first].file.is_none();
 +        let record_of_data = self.program.items[first].parent.is_none() && (!mutated("6") || self.program.items[first].level == 1) && self.program.items[first].file.is_none();
          let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
--        let keeps_spaces = record_of_data && !is_reached && self.ir.rules.first_value.byte(|b| b) == Some(b' ');
-+        let keeps_spaces = !mutated("4") && record_of_data && !is_reached && (mutated("5") || self.ir.rules.first_value.byte(|b| b) == Some(b' '));
-         let mut all = Vec::new();
-         for (start, _) in &places {
-             let mut bytes = vec![b' '; size];
+         let default_byte = self.ir.rules.first_value.byte(|b| b);
+-        let keeps_default = record_of_data && !is_reached && default_byte.is_some();
+-        let valued: Vec<std::ops::Range<usize>> = if keeps_default {
++        let keeps_default = !mutated("4") && record_of_data && !is_reached && default_byte.is_some();
++        let valued: Vec<std::ops::Range<usize>> = if keeps_default && !mutated("15") {
+             let first_root = first_of(self.program, record);
+             (0..self.program.items.len())
+-                .filter(|&i| self.program.items[i].value.is_some() && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
++                .filter(|&i| self.program.items[i].value.is_some() && (mutated("16") || first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root))
+                 .map(|i| self.all_occurrences(i, 0))
+                 .collect()
+         } else {
+@@ -860,7 +865,7 @@
              self.starting(first, *start, &mut bytes[..end])?;
              // Behind the first description, which another one or the record area of a file can be longer than: the storage of the
              // interpreter too, with the end of the VALUE of a group, or what WRITE of a shorter record gives to the file.
--            if let (Some(a), true) = (start, end < size && !keeps_spaces) {
-+            if let (Some(a), true) = (start, end < size && !keeps_spaces && !mutated("3")) {
+-            if let (Some(a), true) = (start, end < size) {
++            if let (Some(a), true) = (start, end < size && !mutated("3")) {
                  // Not expected: the lowering reserves the storage as long as the longest description, and that of a record
                  // area as long as the clause (cobaltite-ir lower.rs, `storage`, `longest_by_clause`, capped at MAX_MEMORY).
                  // An invariant, so no test reaches the error; it keeps a broken invariant from giving spaces.
-diff -u -r a/crates/cobaltite-java/src/assigned.rs b/crates/cobaltite-java/src/assigned.rs
---- a/crates/cobaltite-java/src/assigned.rs	2026-12-30 20:42:16.192949360 +0900
-+++ b/crates/cobaltite-java/src/assigned.rs	2026-12-30 20:42:16.306273533 +0900
+@@ -870,6 +875,7 @@
+                 };
+                 bytes[end..].copy_from_slice(there);
+                 if let Some(byte) = default_byte.filter(|_| keeps_default) {
++                    let byte = if mutated("5") { b' ' } else { byte };
+                     for (at, b) in bytes.iter_mut().enumerate().skip(end) {
+                         if !valued.iter().any(|r| r.contains(&at)) {
+                             *b = byte;
+--- a/crates/cobaltite-java/src/assigned.rs
++++ b/crates/cobaltite-java/src/assigned.rs
 @@ -120,9 +120,9 @@
                  continue;
              }
@@ -60,9 +74,8 @@ diff -u -r a/crates/cobaltite-java/src/assigned.rs b/crates/cobaltite-java/src/a
              // What it has at first is read as the interpreter reads it: the field has that.
              if !is_more && starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
                  by_value.push(i);
-diff -u -r a/crates/cobaltite-java/src/files.rs b/crates/cobaltite-java/src/files.rs
---- a/crates/cobaltite-java/src/files.rs	2026-12-30 20:42:16.211700453 +0900
-+++ b/crates/cobaltite-java/src/files.rs	2026-12-30 20:42:16.307334453 +0900
+--- a/crates/cobaltite-java/src/files.rs
++++ b/crates/cobaltite-java/src/files.rs
 @@ -171,8 +171,8 @@
      /// (`connection::record_bytes` with no length).
      fn writes_whole_area(&self, f: &File, record: &Place) -> bool {

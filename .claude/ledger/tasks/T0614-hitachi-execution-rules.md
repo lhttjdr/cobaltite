@@ -9,7 +9,7 @@ estimate_h: 7.5
 actual_min: 181
 progress: 85
 batch: 302
-state: review
+state: running
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
 branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611
@@ -22,6 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 21:44 → (open) runtime-engineer (reds of the full test of batch 302: the two of the Hitachi rules)
 - 2026-12-30 17:38 → 17:43 runtime-engineer (corrections of code review 3, 5 min)
 - 2026-12-30 17:11 → 17:36 runtime-engineer (corrections of code review 2, 25 min)
 - 2026-12-30 16:36 → 17:09 runtime-engineer (corrections of code review 1, 33 min)
@@ -86,3 +87,4 @@ This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (
 - 2026-12-30 17:09 runtime-engineer: the 11 points of code review 1 are written (code, rows HIT-172 to 194, design, guide in 3 languages, self-check with P25 to P27, matrix, 15 controls), all UNCOMMITTED in the worktree (30 files) until the pool has run them. Local: rules 27 test binaries ok, docs ok, check of ir and cli without a warning, `gate.py proof` whole. Not run: every new Hitachi program and test. Tomorrow: `tomorrow.sh tests`, commit, `tomorrow.sh precheck`, `gate.py submit T0614 code`.
 - 2026-12-30 17:36 runtime-engineer: the 6 points of code review 2 are written, all still UNCOMMITTED (32 files; the whole diff: `~/.cobaltite/scratch-moved/T0614/code-2.patch`). (b) also for the two other keys: `Rules::without_words`; `depends_on_sign_of_zero`, `gets_bytes`, `filled` are out. Local: rules 27 test binaries ok, docs ok, check of ir and cli without a warning, controls 12 to 15 red (selfcheck/T0614-logs/rules-controls.log), proof whole. New rows HIT-195 to 199. HIT-199: a defect of Java which main has too (found.md). Next, after the review: `tomorrow.sh tests`, commit, `tomorrow.sh precheck`, `gate.py submit T0614 code`.
 - 2026-12-30 17:43 runtime-engineer: code review 3 done: `are_of_users` is out, `common` and FUJITSU are in the test, the guide and semantic-rules.md. Local: rules and docs ok, controls 12 to 14 red, proof whole. `code-2.patch`, `controls.patch` and `tomorrow.sh` are renewed. READY for `tomorrow.sh tests`; uncommitted until it is green.
+- 2026-12-30 22:57 runtime-engineer: took over after the pause; the full test of batch 302 had two reds of this task: (1) `every_rule_of_micro_focus_is_tested` had no test for the three keys added to MF-run.toml (binary-byte-order, sign-of-zero, stop-with-text) — OTHERS entries added (micro_focus.rs `binary_with_bytes`, hitachi_cases HIT-035a, 185a, 185d and HIT-068); (2) HIT-196b: `Run::for_programs` returned every key without a value in its error, so in Hitachi the fatal `sign-of-zero` was buried among rules of SELDOM_NEEDED and POINTS and the message named run.arithmetic, run.comp-5 and 41 others — the error now names the rules of step 3 of design/rules-as-data.md alone (neither a point nor SELDOM_NEEDED), which also shortens the whole-program message of Fujitsu (37 of 85), GC+COBOL85 and GC+GCOS; design/rules-as-data.md, tests in files.rs updated. Local: cobaltite-rules tests green, docs tests green, check of rules and interp without warning, guard simulated (89 keys). Next: commit, precheck on the pool.

@@ -20,3 +20,4 @@ control	P12: is_size dropped: MLB-019 and MLB-020 turn red	crates/cobaltite-runt
 question	"a retired code: who still names it": the long name is in retired-names too, so a setting with it is told to go	crates/cobaltite-rules/tests/unspecified.rs:83
 claim	everything compiles without warnings: check of cli, interp, java, runtime, description, rules, ir, native, llvm; the Java sources by javac	selfcheck/T1269-logs/check-local.log
 told	P12, P13: docs_contents, manual_pages, design_cases green with the changed pages and rows	selfcheck/T1269-logs/docs-local.log
+told	P14: MLB-020 says check and graph still count the buffer as written by the CALL with literal X"80" for flags (a known limit); design/mf-library-byte-streams.md has the line, the tests it names exist, docs tests green	design/cases/mf-library-byte-streams.tsv:21 design/mf-library-byte-streams.md:62 selfcheck/T1269-logs/docs-local.log

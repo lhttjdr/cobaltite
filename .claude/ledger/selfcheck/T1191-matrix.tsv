@@ -33,7 +33,7 @@ a program around with the same name in two files	all	call-graph.csv, find	each i
 a name only contained elsewhere, as the end of a chain	all	find path	none	MAIN, INNER	IDX-035, IDX-036
 a name in no file, as the end of a chain	all	find path	outside of the project	MAIN, EXT	IDX-037
 A/B as an argument	all	find	-	no row	IDX-017, IDX-018
-a project with many calls	all	time	-	not measured	IDX-030
+a project with many calls	all	time	-	0.965 s before, 0.947 s after (6000 CALLs in 60 contained programs, best of 5)	IDX-030
 two separate programs of one name	all	find path	either	through both	IDX-021
 MAIN -> ENTRY E1 in the INNER of OUTER	MF; IBM; GC	calls.csv, find callers, external.csv	none: run refuses the source (HRLHLHPDF902)	found OUTER.cbl, not in external.csv	IDX-045
 OUTER -> the same E1	MF; IBM; GC	calls.csv, find callers, external.csv	as above; Linker::find reaches it	found OUTER.cbl	IDX-046

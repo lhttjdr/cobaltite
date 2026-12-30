@@ -1,0 +1,16 @@
+pool-run: took i-0cf817116765b1558 (2 other runs there)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 32.94s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test the_guide_on_return_code_of_another_dialect ... ok
+test mixed_dialects_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.48s
+
+pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 2 Non-cacheable calls 2 

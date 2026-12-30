@@ -7,7 +7,7 @@ valid	P3 P4 P6 P7: a separate one beside it, two files, an item with two values,
 refusal	P14 P16: a table with other first rows is refused as before, words unchanged; its remedy (another folder) is that of today; IDX-022, 023; not run yet	apps/cobaltite-cli/tests/written_files.rs
 claim	an earlier version refuses the folder of this one: tried, exit status 2, the message quoted in the guide	docs/using/contained-calls.md
 claim	P10: the desktop: tsc without errors, and scripts/programs.mjs over three hand-written entries gave the lines IDX-028 expects	apps/cobaltite-gui/scripts/programs.mjs
-claim	IDX-030, time of export: not measured; the script is in the pool command	design/cases/index.tsv
+claim	IDX-030, time of export: 0.965 s before and 0.947 s after (6000 CALLs in 60 contained programs, best of 5); in the row, state no-test	design/cases/index.tsv
 when	all dialects with contained programs; CICS never (IDX-011); GnuCOBOL letters and CASE are limits (IDX-032, 040)	apps/cobaltite-cli/tests/contained_calls.rs
 told	P10 P18: new guide page with the limits of IDX-032, 033, 034; compatibility tables, written-files, contents, help text; en, zh, ja	docs/using/contained-calls.md docs/zh/using/contained-calls.md docs/ja/using/contained-calls.md
 control	parent of the program found: IDX-043; around not empty in Asked: IDX-018; file in Node: IDX-044; no answer for a call that reaches none: IDX-035; is_nested in called_from: IDX-025; line end of the first row: IDX-023; old rows: IDX-022. Named by reading, no control build	apps/cobaltite-cli/tests/contained_calls.rs
@@ -20,7 +20,7 @@ reader	B2 P20: definers and callers of the desktop join them by name, around and
 reader	B2: called_from joins no contained one: it leaves them out; separate ones by is_nested, so an ENTRY of a contained program no longer counts	crates/cobaltite-project/src/workspace.rs
 claim	P21: the header had "INNER " too, not "INNER": with the executable of main check tells no CAL002 and analyze has no CALLS edge for PROGRAM-ID "Inner ", both have it without the space. entry_name trims, so check and graph change; the guide says so	crates/cobaltite-semantics/src/calls.rs crates/cobaltite-semantics/tests/calls.rs docs/using/contained-calls.md
 told	P22 B1: AS, methods and all programs around: guide in en, zh, ja, help text, comments of project.rs and project.ts	docs/using/contained-calls.md apps/cobaltite-cli/src/main.rs
-question	B3: IDX-030 is measured by the pool command; its figure goes into the row then	design/cases/index.tsv
+question	B3: IDX-030 is measured: 0.965 s before and 0.947 s after; its figure is in the row, state no-test	design/cases/index.tsv
 reader	C1: every place which gives the name of a program for a CALL: headers, index.rs and graph lib.rs ask entry_name; lower.rs has the names of the run and is not changed	crates/cobaltite-semantics/src/calls.rs crates/cobaltite-backend/src/index.rs crates/cobaltite-graph/src/lib.rs
 told	C2: graph guide in en, zh, ja: a line in the table of corrected results, format 28 everywhere; graph.rs refuses a base of format 27	docs/ai/graph-export/README.md apps/cobaltite-cli/tests/graph.rs
 question	C3: "Sepa " beside SEPA: found has both files, run tells there are several programs SEPA (tried with main); in the test of IDX-053	apps/cobaltite-cli/tests/contained_calls.rs

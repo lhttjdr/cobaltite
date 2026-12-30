@@ -1,0 +1,179 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0092a60435f5f4496 (4 other runs there)
+pool-run: t1192-join starts from the build of c0ba18f03
+pool-run: 3 build(s) running (it302 t1070-t1089 t1192-passwords ); waiting
+pool-run: building now
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crossterm v0.29.0
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 22s
+  Executable tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+
+running 33 tests
+test ids_in_the_docs ... ok
+test a_file_which_is_not_there ... ok
+test only_for_check_and_run ... ok
+test lint_document_with_copy ... ok
+test run_shows_no_password_of_connect_bcj1764777205979 ... ok
+test nothing_found ... ok
+test run_a_program_which_fails_in_a_nested_copybook ... ok
+test text_which_cannot_be_parsed ... ok
+test a_problem_in_a_nested_copybook ... ok
+test run_a_program_which_ends ... ok
+test run_a_program_which_displays_bytes ... ok
+test a_test_suite_with_mistakes ... ok
+test a_lowering_error_in_a_copybook ... ok
+test run_a_program_with_sql ... ok
+test run_a_program_which_fails ... ok
+test a_remark_has_its_rule ... ok
+test a_test_case_keeps_what_a_command_writes_bkfhfhnames013 ... ok
+test test_cases_of_each_outcome ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+test run_a_program_which_cannot_be_parsed ... ok
+test run_keeps_what_a_command_writes_bkfhfhnames013_ufi020 ... ok
+test a_password_which_copy_or_replace_brings_is_not_shown ... ok
+   Compiling toml_edit v0.25.21+spec-1.1.0
+test a_pipe_left_open_is_in_the_document_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+test lint_document ... ok
+test commands_show_no_password ... ok
+   Compiling regex-automata v0.4.19
+test run_ends_with_what_the_system_keeps_of_the_return_code_hrlhlhpdfc06 ... ok
+test check_a_whenever_of_pro_cobol_without_its_paragraph ... ok
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+test a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5 ... ok
+test digits_of_a_return_code_of_untold_size_are_a_warning_of_each_command_hrcdrhcdir5s ... ok
+test no_part_of_a_statement_which_was_skipped_shows_a_password ... ok
+test commands_show_no_password_of_sql_server_and_db2 ... ok
+test changes_which_close_cannot_save_are_in_the_document ... ok
+test comment_lines_within_a_statement_show_no_password ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 59.54s
+test test_cases_compiled_and_in_java has been running for over 60 seconds
+test test_cases_compiled_and_in_java ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.16s
+
+pool-run: 3 build(s) running (t1194-sql t0948-into t1192-passwords ); waiting
+pool-run: building now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.80s
+  Executable tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+
+running 1 test
+test passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.34s
+
+pool-run: 3 build(s) running (t1194-sql t0948-into t1192-passwords ); waiting
+pool-run: building now
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 55s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 1 test
+test dynamic_statements ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.23s
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 29s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 1 test
+test comments_have_no_password_of_statements_of_sql_server_and_db2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 1.00s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 0.91s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
+
+running 1 test
+test long_texts_are_hidden_as_in_rust has been running for over 60 seconds
+test long_texts_are_hidden_as_in_rust ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 257.55s
+
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+    Finished `test` profile [optimized] target(s) in 4.40s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-core/df666c67915343e6/out/cobaltite_core-df666c67915343e6)
+
+running 1 test
+test password::tests::long_texts_take_no_long_time ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 21.03s
+
+pool-run: sccache: Compile requests 82 Cache hits 27 Cache misses 39 Non-cacheable calls 15 
+exit 0

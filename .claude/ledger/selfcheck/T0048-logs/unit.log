@@ -1,0 +1,4 @@
+commit 45dfbcc38, from precheck changed_tests (selfcheck/T0048-logs/precheck.log):
+  cargo test -p cobaltite-cli --test arithmetic_cases --test compile --test mq_mode --test three_ways: 124 passed, 0 failed, 1 ignored (4 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)

@@ -14,7 +14,7 @@ worktree: koopa-rs-t1257-code
 actual_min: 70
 progress: 70
 commits: [e4c661a90, 99ec5466e, 0fe593559]
-updated: 2026-12-30 21:20
+updated: 2026-12-30 22:47
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 
 ## Time
 
+- 2026-12-30 22:47 → (open) java-engineer
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -40,6 +41,8 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
   - Test behind_the_first_description: DEFAULTBYTE 0, 64 (X"4040") and 65, level 77, GC+MF by with_rules and Rules::load(["GC","GC+MF"]), and GC+MF with VALUE zz behind, as run. RM is not translated (SIGN"EBCDIC"), GC+ACU refuses DISPLAY. SHS-150, design/shared-storage.md and the guide say it by the value of the rule.
   - P17: the guide (en, zh, ja) names who is affected for each of the three cases. B1: HIT-204 cites Enterprise COBOL 6.4 Language Reference p. 240 and Programming Guide p. 53 (zone C positive, D negative; read).
   - Then: controls.patch and T1257-code.tsv to the new condition, one commit for each task, compile and `selfcheck/T1257-logs/pool.sh tests`, submit both. Scratch: ~/.cobaltite/scratch-1230/T1257 (its scripts still name the old folder in /tmp).
+
+- 2026-12-30 23:04: correction after code review round 1 in fd3a8495b: default byte of the rule (DEFAULTBYTE 0/64/65, GC+MF) behind a record of data, bytes of a VALUE in the same storage stay, guide names who is affected for the three cases (en, zh, ja), HIT-204 cites Enterprise COBOL 6.4 Language Reference p. 240 and Programming Guide p. 53; T1258 in c346b8d95. Pool tests started; controls.patch and T1257-code.tsv updated; matrices got the missing dimensions (value of run.data-without-value for T1257, RECORD CONTAINS range for T1258).
 
 ## Result
 

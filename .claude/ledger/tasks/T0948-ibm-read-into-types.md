@@ -2,7 +2,7 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0948-into
@@ -13,6 +13,7 @@ size: S
 estimate_h: 3
 progress: 85
 actual_min: 178
+updated: 2026-12-30 22:58
 batch: 302
 ---
 
@@ -35,6 +36,7 @@ Done: rows and programs for run, compiled and Java, old and new result told in d
 - 2026-12-30 16:03 runtime-engineer: code, rows, guide written; 18 controls in one build (17 red, one replaced by the old code). Last whole run of file_cases 34 of 34, but before the last change (shared.rs: the area of URR061 has its item; row 1153). NOT RUN with it: everything. Before it CALLS-569 and 573 were red in Java. My commit c989eefa8 was red (design_cases, FILES-248, CALLS-569, 573) and is off the branch: the tip was a8bfba998 then, and the work lies staged in the worktree, with a copy in ~/.cobaltite/scratch-moved/T0948/kept (message.txt; the patch of now is t0948-code-4.patch, on 40389c849).
 - 2026-12-30 16:34 runtime-engineer: code review 1 corrected: the whole record goes through check_moved and move_to_all as a written MOVE, in Java through `operation`; into_moves.rs holds INTO against MOVE (record x receiver x 13 settings); rows 1153 to 1168; guide. main (batch 301) merged, 40389c849. Nothing of it has run.
 - 2026-12-30 17:12 runtime-engineer: code review 2 corrected: characters and groups into a DBCS item never stop for their length; a part of a national item in Java; into_moves.rs crosses short records, one Java runtime, folders deleted at once; rows 1169 to 1172. FILES-1048, 1154, 1157, 1169 to 1171 (Java `no`): T1255. Checked: cobaltite-ir, cobaltite-java, cobaltite-cli with their tests, docs tests 11 of 11. No program has run.
+- 2026-12-30 22:58 runtime-engineer: resumed after the pause. Trial run of batch 302 (6fa19ec44) reds in the area: (1) Java compile codeMarks for RETURN-CODE in IBM; (2) HOSTFD java INTO RETURN-CODE told UFI040 on R0 before the READ; (3) START: FILES-1160/1161 order of the record and the subscript, FILES-1161 MF header 39 (w1 had X(6)), FILES-1165 setup MOVE part of number refused in Java, FILES-1242 national record into part of national item `other`; (4) into_moves.rs javac without -J-XX:-UsePerfData. Fixed: skip the MOVE of READ/RETURN INTO in undefined_before (slow and fast paths), into_checks checks every use of the item of INTO, javac flag, FILES-1161 w1 records X(2) and X(4), FILES-1165 writes R1 through a redefine. cobaltite-java check green (runtime compiles). Queued targeted tests on the pool; FILES-1242 cause not yet found.
 
 ## To run when a machine is up
 
@@ -59,6 +61,7 @@ design/cases/files.tsv FILES-1042 to 1172 in branch t0948-into; design: design/f
 - 2026-12-30 15:59 → 2026-12-30 16:07 (8 min) runtime-engineer, code of slice 1, without a machine
 - 2026-12-30 16:15 → 2026-12-30 17:03 (48 min, about 30 of them waiting for a place of local-run) runtime-engineer, correction after code review 1
 - 2026-12-30 17:06 → 2026-12-30 17:12 (6 min) runtime-engineer, correction after code review 2
+- 2026-12-30 22:58 → (open) runtime-engineer, reds of the batch 302 trial run
 
 ## Result
 

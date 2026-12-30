@@ -1,0 +1,2256 @@
+pool-run: took i-0289543a77e35582e (4 other runs there)
+pool-run: t1257-code starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling core_detect v1.0.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling libc v0.2.191
+   Compiling winnow v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling regex-syntax v0.8.12
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook v0.3.18
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling serde_json v1.0.157
+   Compiling unicode-segmentation v1.14.0
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling generic-array v0.14.7
+   Compiling unicode-normalization v0.1.26
+   Compiling num-traits v0.2.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling crc32fast v1.5.6
+   Compiling indexmap v2.14.2
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling convert_case v0.10.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling cpufeatures v0.2.17
+   Compiling colorchoice v1.0.6
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.6
+   Compiling document-features v0.2.12
+   Compiling anstyle v1.0.15
+   Compiling same-file v1.0.6
+   Compiling miniz_oxide v0.9.1
+   Compiling anstyle-parse v1.0.1
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling digest v0.10.7
+   Compiling encoding_rs v0.8.44
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling sha2 v0.10.9
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 01s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 45.97s
+test shared_storage_cases has been running for over 60 seconds
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 89.46s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.47s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+test every_row_has_its_programs ... ok
+test the_guide_on_rule_files_which_leave_rules_out ... ok
+    Finished `dev` profile [optimized] target(s) in 0.27s
+test the_guide_on_hitachi ... ok
+test check_and_lint_tell_the_operands_of_string ... ok
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+
+thread 'hitachi_cases' (90257) panicked at apps/cobaltite-cli/tests/hitachi_cases.rs:228:5:
+1 of 181 cases differ:
+HIT-196b the same for Hitachi COBOL2002 (3021-3-602-50, p. 837)
+HITACHI: run: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI: compiled: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI: java: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: run: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: compiled: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+HITACHI64: java: it does not tell "there is no rule for run.sign-of-zero": Some(1)
+../m.cbl:0:0: it is not known how case executes programs: there are no rules for run.arithmetic, run.comp-5 and 41 others
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test hitachi_cases ... FAILED
+
+failures:
+
+failures:
+    hitachi_cases
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.69s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test hitachi_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test hitachi_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.68s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 38 tests
+Skipped: a read-only file system: this process may not mount one with unshare (COBALTITE_TEST_SUDO=1 lets sudo do it).
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test rows_of_checks_have_their_programs ... ok
+test selection::selection_of_cases ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test rows_of_one_path_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.37s
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test read_into_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+FILES-038 open-folder-input: OPEN INPUT of a folder: RT021 is only told for writing (emrunt fhscod): Some(0)
+37
+
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test file_statuses_as_the_guide_tells ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+FILES-069 read-next-after-previous-end: READ PREVIOUS before the first record: at end; then READ NEXT may be used, which record it gives is not told (HRLHLHPDFB02): Some(3)
+end
+10
+/home/ubuntu/t/tmp/file-cases-128991/FILES-069/m.cbl:25:1: not supported: READ NEXT of the file F after READ PREVIOUS found no record before the first one (UFI038 unspecified.files.read-next-before-first-record, unknown: which record READ NEXT reads after READ PREVIOUS found no record before the first one is not settled by the manuals (searched: docs/evidence/README.md#mf-read-previous: HRLHLHPDFB03 of Enterprise Developer 2.1 to 4.0 (HRLHLHPDFB02 of 6.0 to 11.0) and lrpdfb of Object COBOL 4.1, Net Express and Server Express have only READ NEXT follow then, name no record, and have the file position indicator tell after a READ which was not successful that no next record has been established); [unspecified] in cobaltite.toml or --unspecified UFI038=<level> accepts it with unguaranteed)
+
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test older_indexed_files_of_java ... ok
+FILES-094 read-previous-sequential: READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files) (HRLHLHPDFB02): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-094/m.cbl:17:28: F is a sequential file, and READ PREVIOUS is only for relative and indexed files (format 3 of HRLHLHPDFB03)
+
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test file_cases has been running for over 60 seconds
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+FILES-205 ls-long-line: a line longer than the record: no page tells the status, nor what becomes of the rest (fhorgs): Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-205/m.cbl:17:14: not supported: reading F, as it is not known what Micro Focus does with a line which is longer than the record
+
+FILES-207 ls-spaces-behind: a line with spaces behind the length of the record: no page tells whether they are a rest (fhorgs): Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-207/m.cbl:17:14: not supported: reading F, as it is not known what Micro Focus does with a line which is longer than the record
+
+FILES-209 ls-advancing-after: AFTER ADVANCING 2 and 1: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-209/m.cbl:17:30: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-209/m.cbl:17:77: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+test files_as_the_guide_tells ... ok
+FILES-211 ls-advancing-zero: BEFORE ADVANCING 0: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-211/m.cbl:17:30: not supported: WRITE BEFORE ADVANCING 0 LINES for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-214 ls-varying-no-effect: RECORD VARYING of a line sequential file, DEPENDING ON at a READ: HRLHLHPDF40I says that the clause has no effect there, not what the item gets (HRLHLHPDF40I): Some(0)
+2ab  .
+
+FILES-215 ls-write-varying: RECORD VARYING of a line sequential file, DEPENDING ON at a WRITE: HRLHLHPDF40I says that the clause has no effect there, not whether the item counts (HRLHLHPDF40I): Some(0)
+
+FILES-288 ls-rewrite-longer: REWRITE of a line by a longer one: 45 by HRLHLPDF613U908; fhscod has 44 for a record of another length (HRLHLPDF613U908 fhscod): Some(0)
+44
+
+FILES-298 assign-external-lower-case: ASSIGN TO EXTERNAL with a name in small letters: no page tells in which case the file is looked for (HRLHLHPDF209): Some(0)
+00
+
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+FILES-661 ls-before-page: BEFORE ADVANCING PAGE: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-661/m.cbl:18:30: not supported: WRITE BEFORE ADVANCING PAGE for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-662 ls-after-page: AFTER ADVANCING PAGE: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-662/m.cbl:18:30: not supported: WRITE AFTER ADVANCING PAGE for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-663 ls-after-item: AFTER ADVANCING with an item: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-663/m.cbl:18:30: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-664 ls-before-zero-word: BEFORE ADVANCING ZERO LINES: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-664/m.cbl:18:30: not supported: WRITE BEFORE ADVANCING 0 LINES for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-665 ls-after-c01: AFTER ADVANCING C01: no page tells the bytes (UFI042) (HRLHLHPDFC0E): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-665/m.cbl:19:30: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-705 ls-before-3-2: COBOL 3.2: BEFORE ADVANCING 2: such a file must not have the phrase (file.1): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-705/m.cbl:18:30: WRITE with ADVANCING is not possible for F: in COBOL 3.2 and earlier a file which is LINE SEQUENTIAL must not have BEFORE or AFTER (File Formats, file.1); write the empty lines as records
+
+FILES-706 ls-before-1-3-2: COBOL 3.2: BEFORE ADVANCING 1, the same (file.1): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-706/m.cbl:18:30: WRITE with ADVANCING is not possible for F: in COBOL 3.2 and earlier a file which is LINE SEQUENTIAL must not have BEFORE or AFTER (File Formats, file.1); write the empty lines as records
+
+FILES-708 ls-windows-two: Windows: BEFORE ADVANCING 2: no page tells the bytes of the empty line (UFI042) (HRLHLHPDFC0E system-reference-2-54 fhorgs): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-708/m.cbl:18:30: not supported: WRITE BEFORE ADVANCING 2 LINES for the file F, which is LINE SEQUENTIAL (UFI042 unspecified.files.line-sequential-advancing, unknown: which control characters, and where, WRITE AFTER ADVANCING, WRITE BEFORE ADVANCING PAGE and WRITE BEFORE ADVANCING 0 LINES write to a file which is LINE SEQUENTIAL, in addition to the end of each record; on Windows also WRITE BEFORE ADVANCING 2 LINES and more is not settled by the manuals (searched: docs/evidence/README.md#mf-line-sequential-advancing: HRLHLHPDFC0E has format 1 of WRITE for line sequential files too, and tells what a page looks like, not the bytes; system-reference-2-54 of COBOL for UNIX 5.0 has a delimiter after every record, and control characters in addition to it for each ADVANCING but BEFORE 1, and does not tell which (on UNIX the end of a line is the line feed itself; on Windows it is x'0D0A', and an empty line can have that or x'0A'); BKFHFHORGS tells them for printer files only; the run-time switch L2 of Server Express 5.1, Visual COBOL 7.0 and later is for reading files written with AFTER ADVANCING, and does not tell what is written; no example program of the vendor writes such a file); [unspecified] in cobaltite.toml or --unspecified UFI042=<level> accepts it with unguaranteed)
+
+FILES-751 sparse-key-long-literal: SUPPRESS WHEN ALL of a literal of two characters (UFI057) (fhexfh HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-751/m.cbl:6:117: not supported: suppress when all "AB" of the alternate key A of F, whose value is not one alphanumeric character (UFI057 unspecified.files.sparse-key-value, unknown: which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: the diagram of HRLHLHPDF209 has any literal, while the key definition of the file handler has room for one sparse character, of which the whole key has to consist (fhexfh of Server Express 2.0, offset 6; system-reference-1-31 of COBOL for UNIX 5.0; tfx1742953306603 of Visual COBOL 12.0), and the rebuild utility takes one (fhrebu); COBCH1751 (Enterprise Developer 7.0) names an operand incompatible with SUPPRESS WHEN and does not tell which are; the web has nothing on it); no level accepts it)
+
+FILES-752 sparse-key-national: SUPPRESS WHEN SPACES of a national key: a file has no items with USAGE NATIONAL here (HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-752/m.cbl:12:1: not supported: A, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine
+
+FILES-753 sparse-key-unique: SUPPRESS of a key without DUPLICATES: fhmisc has it only for keys with them, the diagram does not ask for them (UFI058) (fhmisc HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-753/m.cbl:6:101: not supported: suppress when all "A" of the alternate key A of F, which has no DUPLICATES (UFI058 unspecified.files.sparse-key-without-duplicates, unknown: whether an alternate key with SUPPRESS and without DUPLICATES is sparse, and whether two records with the suppressed value are then duplicates is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: fhmisc of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2 and system-reference-1-30 of COBOL for UNIX 5.0 have only alternate keys which allow duplicates be sparse; fhorgs of Net Express 3.0 and Server Express 1.0 and 2.0, BKFHFHORGSS012 of Enterprise Developer 7.0 and pwv1742952582109 of Visual COBOL 12.0 say only that alternate keys can be; HRLHLHPDF209 has the two phrases independent of each other, and its rule that the value of a key without DUPLICATES must not be in two records of the file has no exception for SUPPRESS; the web has nothing on it); no level accepts it)
+
+FILES-754 sparse-key-unique-unguaranteed: the same with UFI058=unguaranteed: no level accepts it, as the values of a key without DUPLICATES must not be in two records of the file (HRLHLHPDF209 fhmisc): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-754/m.cbl:6:101: not supported: suppress when all "A" of the alternate key A of F, which has no DUPLICATES (UFI058 unspecified.files.sparse-key-without-duplicates, unknown: whether an alternate key with SUPPRESS and without DUPLICATES is sparse, and whether two records with the suppressed value are then duplicates is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: fhmisc of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2 and system-reference-1-30 of COBOL for UNIX 5.0 have only alternate keys which allow duplicates be sparse; fhorgs of Net Express 3.0 and Server Express 1.0 and 2.0, BKFHFHORGSS012 of Enterprise Developer 7.0 and pwv1742952582109 of Visual COBOL 12.0 say only that alternate keys can be; HRLHLHPDF209 has the two phrases independent of each other, and its rule that the value of a key without DUPLICATES must not be in two records of the file has no exception for SUPPRESS; the web has nothing on it); unguaranteed was asked, but no choice is recorded; no level accepts it)
+
+FILES-761 sparse-record-key: SUPPRESS of RECORD KEY, which the diagram of 6.0 has: only alternate keys can be sparse (fhmisc HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-761/m.cbl:6:65: not supported: record key k suppress when all "A"
+
+FILES-762 sparse-key-gnucobol: GnuCOBOL: SUPPRESS is refused, as what its files do with it is not measured (ours): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-762/m.cbl:6:78: not supported: alternate record key a with duplicates suppress when all "A"
+
+FILES-768 sparse-key-dbcs: SUPPRESS WHEN SPACES of a DBCS key (UFI057) (fhexfh HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-768/m.cbl:7:117: not supported: suppress when spaces of the alternate key A of F, which has DBCS characters (UFI057 unspecified.files.sparse-key-value, unknown: which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: the diagram of HRLHLHPDF209 has any literal, while the key definition of the file handler has room for one sparse character, of which the whole key has to consist (fhexfh of Server Express 2.0, offset 6; system-reference-1-31 of COBOL for UNIX 5.0; tfx1742953306603 of Visual COBOL 12.0), and the rebuild utility takes one (fhrebu); COBCH1751 (Enterprise Developer 7.0) names an operand incompatible with SUPPRESS WHEN and does not tell which are; the web has nothing on it); no level accepts it)
+
+FILES-769 sparse-key-number: SUPPRESS WHEN 0, a numeric literal (UFI057) (fhexfh HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-769/m.cbl:6:117: not supported: suppress when 0 of the alternate key A of F, whose value is not one alphanumeric character (UFI057 unspecified.files.sparse-key-value, unknown: which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: the diagram of HRLHLHPDF209 has any literal, while the key definition of the file handler has room for one sparse character, of which the whole key has to consist (fhexfh of Server Express 2.0, offset 6; system-reference-1-31 of COBOL for UNIX 5.0; tfx1742953306603 of Visual COBOL 12.0), and the rebuild utility takes one (fhrebu); COBCH1751 (Enterprise Developer 7.0) names an operand incompatible with SUPPRESS WHEN and does not tell which are; the web has nothing on it); no level accepts it)
+
+FILES-891 sparse-key-short: SUPPRESS WHEN "AA" without ALL for a key of three characters: the literal is not the whole key (UFI057) (fhexfh HRLHLHPDF209): Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-891/m.cbl:6:117: not supported: suppress when "AA" of the alternate key A of F, whose value is not one alphanumeric character (UFI057 unspecified.files.sparse-key-value, unknown: which records SUPPRESS of ALTERNATE RECORD KEY leaves out of the index where its value is not one alphanumeric character, repeated or not, or the key has DBCS characters is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-sparse-keys: the diagram of HRLHLHPDF209 has any literal, while the key definition of the file handler has room for one sparse character, of which the whole key has to consist (fhexfh of Server Express 2.0, offset 6; system-reference-1-31 of COBOL for UNIX 5.0; tfx1742953306603 of Visual COBOL 12.0), and the rebuild utility takes one (fhrebu); COBCH1751 (Enterprise Developer 7.0) names an operand incompatible with SUPPRESS WHEN and does not tell which are; the web has nothing on it); no level accepts it)
+
+FILES-779 part-record-area: what the record area holds after the READ which gave 9/018: no page tells it; here it stays as it was (emrunt HRLHLPDF613U908): Some(0)
+9/018
+zzzz
+
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+
+thread 'file_cases' (128998) panicked at apps/cobaltite-cli/tests/file_cases.rs:300:5:
+6 of 1507 cases differ:
+FILES-1160 into-short-before-subscript: IBM: a short record of a number, and a receiver whose subscript READ of another file left undefined: the record is told first (ours: the order of `run`; Enterprise COBOL 6.5 Language Reference, p. 442)
+java: Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-1160/m.cbl:40:1: N is used, but READ left it undefined, as the record of NG was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+
+
+FILES-1161 into-hostfd-short-before-subscript: Micro Focus with HOSTFD: the same (ours: the order of `run`; HRLHLHPDFB02 (ED 2.1 en))
+run: Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-1161/m.cbl:37:1: opening G1 (f1.dat) failed with the status 39
+
+compiled: Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-1161/m.cbl:37:1: opening G1 (f1.dat) failed with the status 39
+
+java: Some(3)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-1161/m.cbl:37:1: opening G1 (f1.dat) failed with the status 39
+
+
+FILES-1165 into-hostnummove: Micro Focus with HOST-NUMMOVE: record 9(4) with 1a2b into a number: stops as MOVE does (HRCDRHCDIR8U (VC 11.0 ja), HRLHLHPDFB02 (ED 2.1 en))
+java: Some(1)
+/home/ubuntu/t/tmp/file-cases-128991/FILES-1165/m.cbl:17:1: not supported in Java: setting some of the digits of R1
+
+
+FILES-1242 into-national-part: IBM: record N(2) NATIONAL with N"12" into the part N(2:2) of N(4) with X in it (Enterprise COBOL 6.5 Language Reference, p. 438, 416)
+java: Some(0)
+other
+
+
+FILES-1208 ibm-plain: IBM: plain, AFTER 1, plain: the plain record is AFTER 1, as before (HRLHLHPDFC0E system-reference-2-54)
+run: file f.dat: not there
+compiled: file f.dat: not there
+java: file f.dat: not there
+
+CHK-126b returning-not-there: the same with K = 0: the method does nothing (HRLHLHCLANU045F005)
+java: Some(3)
+in
+/home/ubuntu/t/tmp/file-cases-128991/CHK-126b/m.cbl:22:1: a subscript of TN or E is 0, and has to be from 1 to 3
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 37 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 229.23s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test file_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.00s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 8.32s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.70s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a89942591501e09b/out/arithmetic_cases-a89942591501e09b)
+
+running 8 tests
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+
+thread 'the_guide_on_numbers_hrlhlhpdfa02' (223461) panicked at apps/cobaltite-cli/tests/arithmetic_cases.rs:646:53:
+Some(1)
+/home/ubuntu/t/tmp/guide-numbers-223455/m.cbl:13:12: not supported in Java: ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM ON SIZE ERROR DISP...
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test the_guide_on_numbers_hrlhlhpdfa02 ... FAILED
+test the_guide_on_other_results ... ok
+
+failures:
+
+failures:
+    the_guide_on_numbers_hrlhlhpdfa02
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 58.47s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test arithmetic_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test arithmetic_cases`
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Finished `test` profile [optimized] target(s) in 19.38s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+  Executable tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+  Executable tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 301 tests
+test bits::tests::bits_compared_hrlhlhpdf60c ... ok
+test bits::tests::bits_as_characters_hrlhlhpdf80d_hrlhlhpdfa02 ... ok
+test bits::tests::moves_to_bits_hhptchptip05_hrlhlhpdfa02 ... ok
+test byte_files::tests::names ... ok
+test characters_moved::tests::characters_as_numbers_cobc_3_2 ... ok
+test charset::tests::characters_of_the_manual ... ok
+test charset::tests::as_ascii_comes_back ... ok
+test byte_files::tests::the_end_of_the_file ... ok
+test byte_files::tests::failures ... ok
+test charset::tests::round_trip ... ok
+test collation::tests::collations_are_saved_with_their_ranges ... ok
+test collation::tests::places_of_native_ebcdic_hrlhlhacha01 ... ok
+test collation::tests::positions_of_characters ... ok
+test collation::tests::ranges_of_native_ebcdic_hrlhlhacha01 ... ok
+test configuration::tests::command_line_accept ... ok
+test configuration::tests::a_cobdir_with_several_paths_bb243390046_15153_19 ... ok
+test configuration::tests::mainframe_floating_point ... ok
+test configuration::tests::overridden_by_setenv_bb243390044_15145_51 ... ok
+test configuration::tests::date_and_time_of_the_configuration ... ok
+test configuration::tests::native_floating_point_hrcdrhcdirbd ... ok
+test configuration::tests::where_the_file_is ... ok
+test connection::tests::a_short_record_beside_advancing_hrlhlhpdfc0e ... ok
+test current_folder::tests::names_of_canonicalize_as_windows_writes_them_hrclrhcall2c ... ok
+test decimal::tests::rounding ... ok
+test decimal::tests::more_digits_than_fit ... ok
+test current_folder::tests::the_folder_changed_to_has_the_name_of_the_system_hrclrhcall1h ... ok
+test edit::tests::currency_strings_by_their_bytes_hrlhlhpdf205 ... ok
+test file_keys::tests::what_was_written_is_read ... ok
+test decimal::tests::forms ... ok
+test decimal::tests::arithmetic ... ok
+test edit::tests::scaling ... ok
+test exact::tests::many_digits ... ok
+test files::tests::a_mapping_file_of_a_variable_counts_from_the_first_folder ... ok
+test exact::tests::quotients ... ok
+test file_keys::tests::the_layout_of_the_design_page ... ok
+test edit::tests::pictures_which_show_a_number_alone_cobc_3_2 ... ok
+test file_keys::tests::versions_and_files_without_it ... ok
+test edit::tests::symbol_codes ... ok
+test byte_files::tests::a_file_is_made_written_read_and_closed ... ok
+test edit::tests::digits_as_they_stand_hrcdrhcdir2k ... ok
+test edit::tests::text ... ok
+test exact::tests::parts ... ok
+test edit::tests::numbers ... ok
+test file_keys::tests::the_layout_with_a_suppressed_key ... ok
+test exact::tests::elementary_functions ... ok
+test files::tests::a_line_which_was_taken_back_is_not_ended_hrcdrhcdir7d ... ok
+test files::tests::a_link_to_a_device_is_no_file_on_disk ... ok
+test files::tests::a_part_record_hrlhlpdf613u908 ... ok
+test exact::tests::negative_scales ... ok
+test files::tests::a_read_only_file_system_hrlhlpdf613u907 ... ok
+test file_keys::tests::a_beginning_which_is_cut_or_wrong ... ok
+test files::tests::device_names_of_micro_focus ... ok
+test files::tests::directories ... ok
+test files::tests::fixed ... ok
+test files::tests::line_ends_by_the_platform ... ok
+test files::tests::allocations_of_ibm ... ok
+test files::tests::assignment_names_of_ibm ... ok
+test files::tests::assigned_paths ... ok
+test files::tests::files_on_devices ... ok
+test files::tests::external_file_mapper ... ok
+test files::tests::filename_mapping_of_micro_focus ... ok
+test byte_files::tests::deny_modes ... ok
+test files::tests::lines ... ok
+test files::tests::cobdata ... ok
+test files::tests::places_which_are_no_files_on_disk ... ok
+test files::tests::printing ... ok
+test files::tests::missing_directories ... ok
+test files::tests::no_name_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test files::tests::lines_without_platform_are_refused ... ok
+test files::tests::headed ... ok
+test files::tests::quotes_and_escapes_of_the_configuration ... ok
+test files::tests::records_which_close_cannot_write_are_told_once_hrflrhexfh26 ... ok
+test configuration::tests::where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01 ... ok
+test configuration::tests::where_the_file_of_cobol_3_2_is_bb243390046_15153_19 ... ok
+test files::tests::output_of_lists_before_4_0_sp2_fhname ... ok
+test files::tests::mapping_by_version ... ok
+test files::tests::mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009 ... ok
+test files::tests::mapping_of_cobol_3_2_bb243390044_15145_51 ... ok
+test files::tests::rewritten_lines ... ok
+test files::tests::the_status_of_a_broken_pipe_hrerrhrerr18 ... ok
+test float::tests::bytes ... ok
+test float::tests::limits ... ok
+test floating::tests::as_gnucobol_has_them ... ok
+test floating::tests::exact_values ... ok
+test floating::tests::nearest_for_micro_focus_hrlhlhdpf60r ... ok
+test files::tests::pages ... ok
+test files::tests::printing_reports ... ok
+test float::tests::functions ... ok
+test float::tests::results_which_are_none ... ok
+test floating::tests::stored_alike_hrcdrhcdir8r ... ok
+test files::tests::a_record_without_advancing_hrlhlhpdfc0e ... ok
+test floating::tests::those_of_ibm ... ok
+test floating::tests::comparison ... ok
+test float::tests::conversions ... ok
+test formatted::tests::finds_the_first_error ... ok
+test formatted::tests::knows_the_formats ... ok
+test formatted::tests::writes_dates_and_times ... ok
+test forty::tests::forty_digits ... ok
+test functions::tests::divisions ... ok
+test functions::tests::random_numbers ... ok
+test forty::tests::powers ... ok
+test handler::tests::options_of_the_list_hrflrhexfh0p ... ok
+test functions::tests::numbers_in_text ... ok
+test functions::tests::years ... ok
+test headed::tests::padding ... ok
+test json::tests::refuses_others ... ok
+test headed::tests::headers ... ok
+test handler::tests::where_the_file_is_bkfhfhcnfgu002 ... ok
+test keyed::tests::directories ... ok
+test files::tests::varying ... ok
+test json::tests::reads_values ... ok
+test json::tests::writes_strings ... ok
+test keyed::tests::gone_without_close ... ok
+test keyed::tests::backwards ... ok
+test keyed::tests::one_store_of_an_indexed_file_hrlhlhcpro01u019 ... ok
+test keyed::tests::lengths_by_vlr ... ok
+test files::tests::mapping_in_bytes_of_the_system_bkfhfhnameu002 ... ok
+test functions::tests::dates ... ok
+test keyed::tests::uncreated ... ok
+test letters::tests::whether_a_prototype_counts_hrlhlhdpf602 ... ok
+test letters::tests::whether_a_statement_goes_on_hrcdrhcdir1r_hrlhlhclanu005_hrlhlhpdf805 ... ok
+test library::tests::a_text_ends_where_it_is_known ... ok
+test library::tests::bits_and_bytes ... ok
+test library::tests::letters ... ok
+test collation::tests::texts_of_the_point_udi084 ... ok
+test connection::tests::declaratives_of_a_second_open_x3_23_1985_vii_51 ... ok
+test files::tests::a_broken_pipe_is_opened_again_hrerrhrerr18 ... ok
+test library::tests::overlap ... ok
+test files::tests::mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1 ... ok
+test files::tests::a_folder_which_is_not_there_hrerrhrerr0b_hrlhlpdf613u907 ... ok
+test handler::tests::lines_of_the_file_guid_040699e3 ... ok
+test configuration::tests::tuners_of_the_configuration_file ... ok
+test keyed::tests::indexed ... ok
+test keyed::tests::room_for_records ... ok
+test keyed::tests::a_reader_was_first_hrlhlhcpro01u019 ... ok
+test keyed::tests::relative ... ok
+test keyed::tests::stopped_between_the_entries_and_the_header_hrlhlhpdfa07 ... ok
+test byte_files::tests::what_no_page_tells_is_refused_before_the_file ... ok
+test keyed::tests::unchecked_keys_of_cobol_3_2_bb243390046_15153_19 ... ok
+test keyed::tests::unchecked_keys_of_a_subset_hrcdrhcdir3z ... ok
+test keyed::tests::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test files::tests::a_shorter_line_is_filled_ufi009_hrlhlhpdfb05 ... ok
+test files::tests::advanced_lines_of_micro_focus ... ok
+test files::tests::lines_of_micro_focus ... ok
+test configuration::tests::tunables_of_cobol_3_2_bb243390046_15153_19 ... ok
+test files::tests::what_cannot_be_put_through_is_taken_back_hrcdrhcdir7d ... ok
+test configuration::tests::points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11 ... ok
+test keyed::tests::indexed_files_each_as_it_was_ufi024 ... ok
+test keyed::tests::unchecked_keys_hrcdrhcdir3z ... ok
+test keyed::tests::orders ... ok
+test keyed::tests::two_descriptions ... ok
+test library::tests::truth_tables ... ok
+test keyed::tests::backwards_for_micro_focus_ufi038_hrlhlhpdfb03_hrlhlpdf613u904_hrlhlpdf613u908 ... ok
+test moves::tests::moves ... ok
+test memory::tests::flags ... ok
+test memory::tests::negative_size ... ok
+test national::tests::moves ... ok
+test moves::tests::a_range_is_one_question_hrlhlhpdf903 ... ok
+test number::tests::bytes ... ok
+test moves::tests::comparison ... ok
+test moves::tests::displayed ... ok
+test moves::tests::mixed_spaces_hrcdrhcdir2j ... ok
+test national::tests::characters ... ok
+test number::tests::digits_lost ... ok
+test moves::tests::nchar_converting_move_hrlhlhedbc0y ... ok
+test number::tests::packed_38_digits_hrlhlhpdf40g ... ok
+test keyed::tests::a_record_deleted_after_its_read_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test moves::tests::relations_in_the_order_of_native_ebcdic_hrcdrhcdir4i ... ok
+test number::tests::the_unused_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test national::tests::comparison ... ok
+test number::tests::unpacked_numbers_zms1742952256573 ... ok
+test national::tests::numbers ... ok
+test number::tests::adds_with_the_unused_half_byte_of_gnucobol ... ok
+test number::tests::decimal_numbers ... ok
+test moves::tests::displayed_without_a_point ... ok
+test number::tests::moves_with_the_unused_half_byte_of_gnucobol ... ok
+test number::tests::unsigned_packed ... ok
+test number::tests::digits_of_characters_hrlhlhpdf40q ... ok
+test one_path::tests::autolock_shares_all_but_output_hrcdrhcdir1f ... ok
+test number::tests::not_numeric ... ok
+test number::tests::other_signs ... ok
+test number::tests::sixteen_bytes_without_a_sign_hrlhlhpdf40q ... ok
+test number::tests::the_sign_of_zero_hrlhlhdpf60rs005 ... ok
+test number::tests::what_puts_cut_e_tgrnvvqqi1suyfwfushw ... ok
+test one_path::tests::a_writer_for_readers_beside_one_which_extends_hrlhlhpdfa07 ... ok
+test one_path::tests::sharing_by_the_table_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test one_path::tests::what_a_file_is_known_by ... ok
+test output::tests::characters ... ok
+test floating::tests::numbers_as_the_client_of_oracle_gives_them_4_5 ... ok
+test one_path::tests::output_with_sharing_ufi025_hrlhlhpdfa07 ... ok
+test one_path::tests::only_readers_share_a_file_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test number::tests::signs_of_ibm ... ok
+test outside::tests::a_status_converter_of_the_description_hrcdrhcdir1w ... ok
+test one_path::tests::a_lost_lock_keeps_the_run_out ... ok
+test pattern::tests::errors_and_unknowns ... ok
+test pattern::tests::trimmed_and_cases ... ok
+test performs::tests::kept_frames ... ok
+test pointer::tests::bytes ... ok
+test one_path::tests::hard_links_are_one_file_hrlhlhcpro01u019 ... ok
+test pattern::tests::examples_of_the_manual ... ok
+test pointer::tests::free_addresses_are_joined ... ok
+test pointer::tests::held_storage ... ok
+test performs::tests::ends_of_active_performs ... ok
+test outside::tests::a_status_converter_set_by_a_program_hrcdrhcdir1w ... ok
+test outside::tests::name_of_a_file_or_that_after_select_hrlhlhpdf209 ... ok
+test pointer::tests::bytes_asked_for_count ... ok
+test record_locks::tests::locks_of_another_run_unit_hrlhlhpdfc0a_ufi036 ... ok
+test record_locks::tests::locks_with_doubts_ufi034_ufi035_ufi036 ... ok
+test record_locks::tests::sets_of_doubts_for_other_runs_ufi034_ufi035_ufi036 ... ok
+test run_lock::tests::asked_whether_another_one_has_it_too ... ok
+test record_locks::tests::which_read_locks_hrlhlhpdfb03 ... ok
+test rm_statuses::tests::statuses_of_rm_cobol_bkcgcgrmscs003 ... ok
+test rm_statuses::tests::a_full_disk_is_a_point_ufi061_bkcgcgrmscs003 ... ok
+test run_lock::tests::a_lock_on_a_removed_file_is_lost ... ok
+test run_lock::tests::left_by_a_killed_run ... ok
+test run_lock::tests::free_while_a_process_which_starts_has_the_file ... ok
+test run_lock::tests::a_lost_lock_is_not_had_again ... ok
+test rm_statuses::tests::what_the_page_does_not_have ... ok
+test pointer::tests::addresses_are_given_again ... ok
+test run_records::tests::changes_are_counted ... ok
+test run_records::tests::header_with_a_suppressed_key ... ok
+test running::tests::the_running_program_has_the_comma ... ok
+test run_lock::tests::read_only_is_not_waited_for ... ok
+test run_records::tests::a_file_of_a_later_version_stays ... ok
+test screen::gnucobol::tests::numbers ... ok
+test run_records::tests::header_with_a_split_key ... ok
+test running::tests::the_running_program_decides ... ok
+test running::tests::the_running_program_has_the_sign_of_zero ... ok
+test screen::gnucobol::tests::places ... ok
+test screen::gnucobol::tests::screens ... ok
+test run_lock::tests::one_place_for_one_file ... ok
+test run_records::tests::layouts ... ok
+test run_records::tests::who_is_there ... ok
+test run_records::tests::records_of_two_runs ... ok
+test run_lock::tests::replaced_or_as_it_was ... ok
+test run_records::tests::free_while_a_process_which_starts_has_the_file ... ok
+test screen::program::tests::a_chosen_refuse_reaches_the_run ... ok
+test screen::program::tests::running_points_are_registered ... ok
+test screen::gnucobol::tests::texts ... ok
+test screen::program::tests::unsettled_adds_the_registry_to_the_place_bkuiuiwnsys003f003 ... ok
+test screen::program::tests::levels_keep_the_policy_of_the_source_file ... ok
+test screen::tests::backspace_in_numbers_bkciciadiss043 ... ok
+test screen::tests::backspace_takes_from_the_restore_buffer_bkciciadiss043 ... ok
+test screen::program::tests::window_colour_asks_the_registry_bkuiuiwnsys003f003 ... ok
+test screen::tests::adis_buffers_ask_the_registry_bkciciadiss043 ... ok
+test programs::tests::entries_by_the_rules_of_the_caller_hrcdrhcdir1r ... ok
+test screen::tests::no_part_of_a_character_stays_in_shift_jis_guid_12d27cd2 ... ok
+test screen::tests::looks ... ok
+test screen::tests::blank_when_zero_in_the_current_field_hrlhlhpdf506 ... ok
+test screen::tests::numbers ... ok
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... ok
+test screen::tests::signs ... ok
+test screen::tests::end_with_characters_of_several_bytes_bkciciadiss043 ... ok
+test screen::tests::other_fields_and_earlier_accepts_bkciciadiss043 ... ok
+test screen::tests::places ... ok
+test screen::tests::the_end_is_filled_from_the_overflow_buffer_bkciciadiss043 ... ok
+test screen::tests::undo_and_then_backspace_bkciciadiss043 ... ok
+test screen::tests::several_fields ... ok
+test screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf ... ok
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... ok
+test screen::tests::texts ... ok
+test screen::tests::undo_of_a_line_bkciciadiss043 ... ok
+test sorting::tests::after_use_procedures_of_sort_hrlhlhpdfc04 ... ok
+test screen::tests::typing_over_fills_the_restore_buffer_bkciciadcfs023 ... ok
+test shared::tests::only_a_shared_byte_counts ... ok
+test text::tests::inspecting ... ok
+test text::tests::pieces ... ok
+test sorting::tests::sort_return_when_none_is_left_hrlhlhpdfc04 ... ok
+test statements::tests::places_outside_a_table_hrcdrhcdir1h ... ok
+test text::tests::regions ... ok
+test statements::tests::parts_which_leave_their_item_hrlhlhexam04_hrcdrhcdir6q ... ok
+test run_records::tests::header_and_entries ... ok
+test text::tests::trailing_by_phrase_as_cobc_3_2 ... ok
+test undefined::tests::code_of_a_function_and_that_of_its_unit ... ok
+test undefined::tests::status_of_a_routine_uca051_uca053 ... ok
+test undefined::tests::untold_until_it_gets_a_value_uxj032 ... ok
+test undefined::tests::carried_marks ... ok
+test whole_files::tests::details_of_a_file ... ok
+test undefined::tests::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03 ... ok
+test screen::tests::what_does_not_fit_gives_spaces_bkciciadiss043 ... ok
+test screen::tests::texts_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+test sorting::tests::a_sort_asks_if_some_pair_is_undecided_hrcdrhcdir4i ... ok
+test one_path::tests::runs_which_come_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test one_path::tests::two_names_of_a_file_in_two_runs_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test formatted::tests::reads_what_it_writes ... ok
+test run_records::tests::many_at_the_gate ... ok
+test run_lock::tests::removed_while_others_take_it ... ok
+test one_path::tests::sequential_file_without_a_lock_hrlhlhpdf209 ... ok
+test functions::tests::wrong_characters ... ok
+test run_lock::tests::free_after_a_moment ... ok
+test run_lock::tests::alone_or_with_readers ... ok
+test run_lock::tests::no_lock_can_be_made ... ok
+test one_path::tests::files_of_one_run_have_the_lock_together_ufi024 ... ok
+test one_path::tests::the_look_for_marks_waits_for_the_gate_ufi025_hrlhlhpdfa07 ... ok
+test one_path::tests::one_which_fails_keeps_nobody_out_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_records_of_two_runs_hrlhlhpdfa07_hrlhlhpdfb03_hrlhlhpdf409 ... ok
+test one_path::tests::sequential_reader_beside_a_writer_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test one_path::tests::sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test one_path::tests::two_runs_by_the_table_hrlhlhpdfa07_hrcdrhcdir1f_bkfhfhshafs012 ... ok
+test one_path::tests::a_gate_which_stays_closed_hrlhlhpdfa07 ... ok
+
+test result: ok. 301 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.38s
+
+     Running tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+
+running 2 tests
+test the_bytes_which_each_routine_asks_for_hrclrhcall57_hrclrhcall53_hrclrhcall3k ... ok
+test the_table_of_parameters_has_the_bytes_which_are_used_hrclrhcall53_hrclrhcall57 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+
+running 7 tests
+test namespaces ... ok
+test all_kinds ... ok
+test mismatch ... ok
+test segments ... ok
+test simple_document ... ok
+test not_well_formed ... ok
+test writes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 39s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+  Executable tests/communication.rs (/home/ubuntu/t/debug/build/cobaltite-java/da6d1b28671b016d/out/communication-da6d1b28671b016d)
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+  Executable tests/error_positions.rs (/home/ubuntu/t/debug/build/cobaltite-java/eefc67dee3ae1d31/out/error_positions-eefc67dee3ae1d31)
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+  Executable tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/e22d7c0f76aabeca/out/filled_binaries-e22d7c0f76aabeca)
+  Executable tests/first_without_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-java/cd131298f58d3dba/out/first_without_parameters-cd131298f58d3dba)
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/f089be0e04398464/out/gnucobol-f089be0e04398464)
+  Executable tests/hexadecimal.rs (/home/ubuntu/t/debug/build/cobaltite-java/449ac13d95db5caf/out/hexadecimal-449ac13d95db5caf)
+  Executable tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/90ba46eb68506743/out/keyed_and_sorted-90ba46eb68506743)
+  Executable tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-java/fe5fc3353f057d43/out/library_reads-fe5fc3353f057d43)
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/e796340edf636e90/out/looks-e796340edf636e90)
+  Executable tests/markup.rs (/home/ubuntu/t/debug/build/cobaltite-java/9e8e502288237339/out/markup-9e8e502288237339)
+  Executable tests/messages_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-java/a6f6bf4ea3220385/out/messages_in_source_encoding-a6f6bf4ea3220385)
+  Executable tests/mf_hostfd.rs (/home/ubuntu/t/debug/build/cobaltite-java/7f1a0659faac65d0/out/mf_hostfd-7f1a0659faac65d0)
+  Executable tests/mf_record_locks.rs (/home/ubuntu/t/debug/build/cobaltite-java/6b7154def17ab247/out/mf_record_locks-6b7154def17ab247)
+  Executable tests/mf_statements.rs (/home/ubuntu/t/debug/build/cobaltite-java/6edcf73fc1d0188b/out/mf_statements-6edcf73fc1d0188b)
+  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e3f7bdf88e249c3f/out/micro_focus-e3f7bdf88e249c3f)
+  Executable tests/mixed_sources.rs (/home/ubuntu/t/debug/build/cobaltite-java/8e7dbdf9da3893be/out/mixed_sources-8e7dbdf9da3893be)
+  Executable tests/names_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-java/015ef86f5b1311df/out/names_in_source_encoding-015ef86f5b1311df)
+  Executable tests/nested_and_shared.rs (/home/ubuntu/t/debug/build/cobaltite-java/0d4fe37b02236826/out/nested_and_shared-0d4fe37b02236826)
+  Executable tests/objects.rs (/home/ubuntu/t/debug/build/cobaltite-java/9ebe02dfe3a19252/out/objects-9ebe02dfe3a19252)
+  Executable tests/pointers.rs (/home/ubuntu/t/debug/build/cobaltite-java/4c891e6c72cfecfd/out/pointers-4c891e6c72cfecfd)
+  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/39a4aa38a8aa3fad/out/programs-39a4aa38a8aa3fad)
+  Executable tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/548960b77fa6fc58/out/random-548960b77fa6fc58)
+  Executable tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/c3d16dacbd7f48c1/out/record-c3d16dacbd7f48c1)
+  Executable tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/2489b05702d2343c/out/recursion-2489b05702d2343c)
+  Executable tests/refused_when_run.rs (/home/ubuntu/t/debug/build/cobaltite-java/868faca243afd2a3/out/refused_when_run-868faca243afd2a3)
+  Executable tests/reports.rs (/home/ubuntu/t/debug/build/cobaltite-java/b2fd8b407c17c79a/out/reports-b2fd8b407c17c79a)
+  Executable tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/0bbeb4ee50dcda95/out/rm_cobol-0bbeb4ee50dcda95)
+  Executable tests/run_records.rs (/home/ubuntu/t/debug/build/cobaltite-java/0edb09ab2647c4d2/out/run_records-0edb09ab2647c4d2)
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+  Executable tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/433c44f650d83c1a/out/starting_values-433c44f650d83c1a)
+  Executable tests/texts_into_numbers.rs (/home/ubuntu/t/debug/build/cobaltite-java/51ccb04843fca7c5/out/texts_into_numbers-51ccb04843fca7c5)
+  Executable tests/two_code_literals.rs (/home/ubuntu/t/debug/build/cobaltite-java/099dc05d23b085c0/out/two_code_literals-099dc05d23b085c0)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/54131b31aede43d5/out/cobaltite_java-54131b31aede43d5)
+
+running 10 tests
+test areas::tests::assignments ... ok
+test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
+test areas::tests::repeated_characters ... ok
+test names::tests::names ... ok
+test statements::tests::occurrences_from_offsets ... ok
+test wrap::tests::long_lines ... ok
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
+test texts::tests::long_texts_without_a_period ... ok
+test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+
+failures:
+
+---- names::tests::the_runtime_uses_these_of_java_lang stdout ----
+
+thread 'names::tests::the_runtime_uses_these_of_java_lang' (306835) panicked at crates/cobaltite-java/src/names.rs:214:9:
+assertion `left == right` failed
+  left: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "NoSuchFieldException", "NoSuchMethodException", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "StackWalker", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+ right: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings", "System", "Thread", "Throwable"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    names::tests::the_runtime_uses_these_of_java_lang
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `-p cobaltite-java --lib`
+     Running tests/communication.rs (/home/ubuntu/t/debug/build/cobaltite-java/da6d1b28671b016d/out/communication-da6d1b28671b016d)
+
+running 1 test
+test cd_names_in_shift_jis_and_euc_jp_are_refused_with_the_module_atcomm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+
+running 9 tests
+test the_rows_with_passwords_are_those_of_rust ... ok
+test database_and_its_session_read_the_same_in_rust_and_java ... FAILED
+test java_refuses_mq_q101640_ ... FAILED
+test java_refuses_openesql_through_odbc_bcj1764777205979 ... FAILED
+test java_refuses_opentp1_pcbl0114 ... FAILED
+test long_texts_are_hidden_as_in_rust ... FAILED
+test numbers_with_too_many_digits_t0653 ... FAILED
+test java_refuses_ims ... FAILED
+test passwords_are_hidden_as_in_rust ... FAILED
+
+failures:
+
+---- database_and_its_session_read_the_same_in_rust_and_java stdout ----
+
+thread 'database_and_its_session_read_the_same_in_rust_and_java' (307010) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- java_refuses_mq_q101640_ stdout ----
+
+thread 'java_refuses_mq_q101640_' (307012) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- java_refuses_openesql_through_odbc_bcj1764777205979 stdout ----
+
+thread 'java_refuses_openesql_through_odbc_bcj1764777205979' (307013) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- java_refuses_opentp1_pcbl0114 stdout ----
+
+thread 'java_refuses_opentp1_pcbl0114' (307014) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- long_texts_are_hidden_as_in_rust stdout ----
+
+thread 'long_texts_are_hidden_as_in_rust' (307015) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- numbers_with_too_many_digits_t0653 stdout ----
+
+thread 'numbers_with_too_many_digits_t0653' (307016) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- java_refuses_ims stdout ----
+
+thread 'java_refuses_ims' (307011) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- passwords_are_hidden_as_in_rust stdout ----
+
+thread 'passwords_are_hidden_as_in_rust' (307017) panicked at crates/cobaltite-java/tests/descriptions.rs:115:9:
+javac in /home/ubuntu/t/tmp/descriptions-307008:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    database_and_its_session_read_the_same_in_rust_and_java
+    java_refuses_ims
+    java_refuses_mq_q101640_
+    java_refuses_openesql_through_odbc_bcj1764777205979
+    java_refuses_opentp1_pcbl0114
+    long_texts_are_hidden_as_in_rust
+    numbers_with_too_many_digits_t0653
+    passwords_are_hidden_as_in_rust
+
+test result: FAILED. 1 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.58s
+
+error: test failed, to rerun pass `-p cobaltite-java --test descriptions`
+     Running tests/error_positions.rs (/home/ubuntu/t/debug/build/cobaltite-java/eefc67dee3ae1d31/out/error_positions-eefc67dee3ae1d31)
+
+running 5 tests
+test goback_of_a_numeric_edited_item_which_shows_no_number ... FAILED
+test end_of_the_statements_of_what_does_not_fit_hrlhlhpdf804 ... FAILED
+test condition_of_a_when_hrlhlhpdfc01_hrlhlhpdf903 ... FAILED
+test file_of_sort_and_merge_hrlhlhpdfc04 ... FAILED
+test goback_of_what_does_not_fit_hrlhlhpdf804 ... FAILED
+
+failures:
+
+---- goback_of_a_numeric_edited_item_which_shows_no_number stdout ----
+
+thread 'goback_of_a_numeric_edited_item_which_shows_no_number' (321398) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321394:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- end_of_the_statements_of_what_does_not_fit_hrlhlhpdf804 stdout ----
+
+thread 'end_of_the_statements_of_what_does_not_fit_hrlhlhpdf804' (321396) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321394:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- condition_of_a_when_hrlhlhpdfc01_hrlhlhpdf903 stdout ----
+
+thread 'condition_of_a_when_hrlhlhpdfc01_hrlhlhpdf903' (321395) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321394:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- file_of_sort_and_merge_hrlhlhpdfc04 stdout ----
+
+thread 'file_of_sort_and_merge_hrlhlhpdfc04' (321397) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321394:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- goback_of_what_does_not_fit_hrlhlhpdf804 stdout ----
+
+thread 'goback_of_what_does_not_fit_hrlhlhpdf804' (321399) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321394:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    condition_of_a_when_hrlhlhpdfc01_hrlhlhpdf903
+    end_of_the_statements_of_what_does_not_fit_hrlhlhpdf804
+    file_of_sort_and_merge_hrlhlhpdfc04
+    goback_of_a_numeric_edited_item_which_shows_no_number
+    goback_of_what_does_not_fit_hrlhlhpdf804
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.48s
+
+error: test failed, to rerun pass `-p cobaltite-java --test error_positions`
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/2c39c72b35aa13f9/out/files_and_calls-2c39c72b35aa13f9)
+
+running 46 tests
+test how_programs_were_called ... ok
+test addresses_kept_of_passed_records_are_refused ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test global_declaratives ... FAILED
+test external_numbers_without_a_value_hrlhlhpdf409 ... FAILED
+test class_with_declaratives_is_final ... FAILED
+test call_of_a_program_not_given_hrlhlhpdf902 ... FAILED
+test edited_item_of_returning_hrlhlhdpf602 ... FAILED
+test characters_of_signed_numbers_which_are_no_digits ... FAILED
+test placed_devices_and_unplaced_failures_docs_using_input ... FAILED
+test unit_test_routines_outside_a_test_suite ... ok
+test files_which_the_description_places_docs_using_input ... FAILED
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... FAILED
+test what_is_refused ... ok
+test what_it_looks_like ... ok
+test externals ... FAILED
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... FAILED
+test variables_which_allocate_files_of_ibm ... FAILED
+test files ... FAILED
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... FAILED
+test a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e ... FAILED
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 has been running for over 60 seconds
+test calls has been running for over 60 seconds
+test characters_which_are_no_digits_stay_in_a_group has been running for over 60 seconds
+test declaratives has been running for over 60 seconds
+test description_without_sql_files_or_stop_docs_using_input has been running for over 60 seconds
+test edited_items_of_returning_for_ibm has been running for over 60 seconds
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 has been running for over 60 seconds
+test external_records_start_with_defaultbyte_hrcdrhcdir2l has been running for over 60 seconds
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 has been running for over 60 seconds
+test length_of_the_part_after_returning_hrlhlhpdf804 has been running for over 60 seconds
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a has been running for over 60 seconds
+test micro_focus_entry_points has been running for over 60 seconds
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 has been running for over 60 seconds
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r has been running for over 60 seconds
+test options_of_files has been running for over 60 seconds
+test other_parameters_have_all_of_their_argument_in_external_records has been running for over 60 seconds
+test part_of_the_item_after_returning_hrlhlhpdf804 has been running for over 60 seconds
+test passed_indexes has been running for over 60 seconds
+test pointer_which_is_no_number_stays has been running for over 60 seconds
+test characters_which_are_no_digits_stay_in_a_group ... FAILED
+test part_of_the_item_after_returning_hrlhlhpdf804 ... FAILED
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 has been running for over 60 seconds
+test length_of_the_part_after_returning_hrlhlhpdf804 ... FAILED
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... FAILED
+test unbounded_tables_end_with_the_view_of_an_external_record has been running for over 60 seconds
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... FAILED
+test undefined_global_and_external_reads has been running for over 60 seconds
+test edited_items_of_returning_for_ibm ... FAILED
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... FAILED
+test undefined_passed_and_released has been running for over 60 seconds
+test options_of_files ... FAILED
+test undefined_rest_of_area has been running for over 60 seconds
+test micro_focus_entry_points ... FAILED
+test values_and_returning has been running for over 60 seconds
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... FAILED
+test undefined_global_and_external_reads ... FAILED
+test passed_indexes ... FAILED
+test undefined_passed_and_released ... FAILED
+test declaratives ... FAILED
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... FAILED
+test pointer_which_is_no_number_stays ... FAILED
+test unbounded_tables_end_with_the_view_of_an_external_record ... FAILED
+test description_without_sql_files_or_stop_docs_using_input ... FAILED
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... FAILED
+test other_parameters_have_all_of_their_argument_in_external_records ... FAILED
+test values_and_returning ... FAILED
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... FAILED
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... FAILED
+test undefined_rest_of_area ... FAILED
+test calls ... FAILED
+
+failures:
+
+---- global_declaratives stdout ----
+
+thread 'global_declaratives' (321856) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- external_numbers_without_a_value_hrlhlhpdf409 stdout ----
+
+thread 'external_numbers_without_a_value_hrlhlhpdf409' (321849) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- class_with_declaratives_is_final stdout ----
+
+thread 'class_with_declaratives_is_final' (321842) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- call_of_a_program_not_given_hrlhlhpdf902 stdout ----
+
+thread 'call_of_a_program_not_given_hrlhlhpdf902' (321838) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- edited_item_of_returning_hrlhlhdpf602 stdout ----
+
+thread 'edited_item_of_returning_hrlhlhdpf602' (321845) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- characters_of_signed_numbers_which_are_no_digits stdout ----
+
+thread 'characters_of_signed_numbers_which_are_no_digits' (321840) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- placed_devices_and_unplaced_failures_docs_using_input stdout ----
+
+thread 'placed_devices_and_unplaced_failures_docs_using_input' (321869) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- files_which_the_description_places_docs_using_input stdout ----
+
+thread 'files_which_the_description_places_docs_using_input' (321855) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e stdout ----
+
+thread 'external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e' (321848) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- externals stdout ----
+
+thread 'externals' (321852) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l stdout ----
+
+thread 'external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l' (321850) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- variables_which_allocate_files_of_ibm stdout ----
+
+thread 'variables_which_allocate_files_of_ibm' (325677) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- files stdout ----
+
+thread 'files' (321854) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- subscript_of_the_item_after_returning_ansi_1985_iv_18 stdout ----
+
+thread 'subscript_of_the_item_after_returning_ansi_1985_iv_18' (322007) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e stdout ----
+
+thread 'a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e' (321835) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- characters_which_are_no_digits_stay_in_a_group stdout ----
+
+thread 'characters_which_are_no_digits_stay_in_a_group' (321841) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- part_of_the_item_after_returning_hrlhlhpdf804 stdout ----
+
+thread 'part_of_the_item_after_returning_hrlhlhpdf804' (321866) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- length_of_the_part_after_returning_hrlhlhpdf804 stdout ----
+
+thread 'length_of_the_part_after_returning_hrlhlhpdf804' (321858) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 stdout ----
+
+thread 'argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804' (321837) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 stdout ----
+
+thread 'stop_run_with_open_files_of_the_caller_hrlhlhpdfc06' (321990) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- edited_items_of_returning_for_ibm stdout ----
+
+thread 'edited_items_of_returning_for_ibm' (321846) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- file_records_start_with_defaultbyte_hrlhlhcpro01u052 stdout ----
+
+thread 'file_records_start_with_defaultbyte_hrlhlhcpro01u052' (321853) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- options_of_files stdout ----
+
+thread 'options_of_files' (321864) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- micro_focus_entry_points stdout ----
+
+thread 'micro_focus_entry_points' (321860) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a stdout ----
+
+thread 'linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a' (321859) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_global_and_external_reads stdout ----
+
+thread 'undefined_global_and_external_reads' (323406) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- passed_indexes stdout ----
+
+thread 'passed_indexes' (321867) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_passed_and_released stdout ----
+
+thread 'undefined_passed_and_released' (324696) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- declaratives stdout ----
+
+thread 'declaratives' (321843) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- external_records_start_with_defaultbyte_hrcdrhcdir2l stdout ----
+
+thread 'external_records_start_with_defaultbyte_hrcdrhcdir2l' (321851) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- pointer_which_is_no_number_stays stdout ----
+
+thread 'pointer_which_is_no_number_stays' (321870) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- unbounded_tables_end_with_the_view_of_an_external_record stdout ----
+
+thread 'unbounded_tables_end_with_the_view_of_an_external_record' (322124) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- description_without_sql_files_or_stop_docs_using_input stdout ----
+
+thread 'description_without_sql_files_or_stop_docs_using_input' (321844) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- object_references_of_external_and_file_records_are_null_hrlhlhpdf40r stdout ----
+
+thread 'object_references_of_external_and_file_records_are_null_hrlhlhpdf40r' (321863) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- other_parameters_have_all_of_their_argument_in_external_records stdout ----
+
+thread 'other_parameters_have_all_of_their_argument_in_external_records' (321865) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- values_and_returning stdout ----
+
+thread 'values_and_returning' (325601) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 stdout ----
+
+thread 'number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804' (321862) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 stdout ----
+
+thread 'examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804' (321847) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- undefined_rest_of_area stdout ----
+
+thread 'undefined_rest_of_area' (325524) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- calls stdout ----
+
+thread 'calls' (321839) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-321834:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e
+    argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804
+    call_of_a_program_not_given_hrlhlhpdf902
+    calls
+    characters_of_signed_numbers_which_are_no_digits
+    characters_which_are_no_digits_stay_in_a_group
+    class_with_declaratives_is_final
+    declaratives
+    description_without_sql_files_or_stop_docs_using_input
+    edited_item_of_returning_hrlhlhdpf602
+    edited_items_of_returning_for_ibm
+    examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804
+    external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e
+    external_numbers_without_a_value_hrlhlhpdf409
+    external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l
+    external_records_start_with_defaultbyte_hrcdrhcdir2l
+    externals
+    file_records_start_with_defaultbyte_hrlhlhcpro01u052
+    files
+    files_which_the_description_places_docs_using_input
+    global_declaratives
+    length_of_the_part_after_returning_hrlhlhpdf804
+    linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a
+    micro_focus_entry_points
+    number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804
+    object_references_of_external_and_file_records_are_null_hrlhlhpdf40r
+    options_of_files
+    other_parameters_have_all_of_their_argument_in_external_records
+    part_of_the_item_after_returning_hrlhlhpdf804
+    passed_indexes
+    placed_devices_and_unplaced_failures_docs_using_input
+    pointer_which_is_no_number_stays
+    stop_run_with_open_files_of_the_caller_hrlhlhpdfc06
+    subscript_of_the_item_after_returning_ansi_1985_iv_18
+    unbounded_tables_end_with_the_view_of_an_external_record
+    undefined_global_and_external_reads
+    undefined_passed_and_released
+    undefined_rest_of_area
+    values_and_returning
+    variables_which_allocate_files_of_ibm
+
+test result: FAILED. 6 passed; 40 failed; 0 ignored; 0 measured; 0 filtered out; finished in 138.65s
+
+error: test failed, to rerun pass `-p cobaltite-java --test files_and_calls`
+     Running tests/filled_binaries.rs (/home/ubuntu/t/debug/build/cobaltite-java/e22d7c0f76aabeca/out/filled_binaries-e22d7c0f76aabeca)
+
+running 21 tests
+test only_filled_items_have_the_type_of_their_bytes ... ok
+test quotients_with_remainder_are_cut_only_where_they_can_be_too_long ... ok
+test filled_in_other_ways_hrcdrhcdir73 ... FAILED
+test translated_separately ... FAILED
+test without_giving_intermediate_results_are_limited_too ... FAILED
+test read_from_a_file_hrcdrhcdir73 ... FAILED
+test intermediate_results_of_filled_items ... FAILED
+test shown_and_in_eight_bytes_hrcdrhcdir73 ... FAILED
+test arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a ... FAILED
+test redefined_and_in_a_group_hrcdrhcdir73 ... FAILED
+test sixteen_bytes_through_a_call_hrlhlhpdf40q ... FAILED
+test counters_which_are_full_hrlhlhclanu943 ... FAILED
+test passed_to_a_program_hrcdrhcdir73 ... FAILED
+test binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 ... FAILED
+test more_than_eight_bytes_hrlhlhpdf40q ... FAILED
+test functions_of_filled_items ... FAILED
+test in_other_statements_hrcdrhcdir73 ... FAILED
+test long_items_as_positions_hrcdrhcdir73 ... FAILED
+test returned_in_the_same_storage_hrlhlhdpf602 ... FAILED
+test sixteen_bytes_read_elsewhere_hrlhlhpdf40q ... FAILED
+test without_a_value_hrcdrhcdir2l has been running for over 60 seconds
+test without_a_value_hrcdrhcdir2l ... FAILED
+
+failures:
+
+---- filled_in_other_ways_hrcdrhcdir73 stdout ----
+
+thread 'filled_in_other_ways_hrcdrhcdir73' (328622) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- translated_separately stdout ----
+
+thread 'translated_separately' (328637) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- without_giving_intermediate_results_are_limited_too stdout ----
+
+thread 'without_giving_intermediate_results_are_limited_too' (328639) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- read_from_a_file_hrcdrhcdir73 stdout ----
+
+thread 'read_from_a_file_hrcdrhcdir73' (328631) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- intermediate_results_of_filled_items stdout ----
+
+thread 'intermediate_results_of_filled_items' (328625) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- shown_and_in_eight_bytes_hrcdrhcdir73 stdout ----
+
+thread 'shown_and_in_eight_bytes_hrcdrhcdir73' (328634) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a stdout ----
+
+thread 'arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a' (328619) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- redefined_and_in_a_group_hrcdrhcdir73 stdout ----
+
+thread 'redefined_and_in_a_group_hrcdrhcdir73' (328632) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- sixteen_bytes_through_a_call_hrlhlhpdf40q stdout ----
+
+thread 'sixteen_bytes_through_a_call_hrlhlhpdf40q' (328636) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- counters_which_are_full_hrlhlhclanu943 stdout ----
+
+thread 'counters_which_are_full_hrlhlhclanu943' (328621) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- passed_to_a_program_hrcdrhcdir73 stdout ----
+
+thread 'passed_to_a_program_hrcdrhcdir73' (328629) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943 stdout ----
+
+thread 'binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943' (328620) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- more_than_eight_bytes_hrlhlhpdf40q stdout ----
+
+thread 'more_than_eight_bytes_hrlhlhpdf40q' (328627) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- functions_of_filled_items stdout ----
+
+thread 'functions_of_filled_items' (328623) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- in_other_statements_hrcdrhcdir73 stdout ----
+
+thread 'in_other_statements_hrcdrhcdir73' (328624) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- long_items_as_positions_hrcdrhcdir73 stdout ----
+
+thread 'long_items_as_positions_hrcdrhcdir73' (328626) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- returned_in_the_same_storage_hrlhlhdpf602 stdout ----
+
+thread 'returned_in_the_same_storage_hrlhlhdpf602' (328633) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- sixteen_bytes_read_elsewhere_hrlhlhpdf40q stdout ----
+
+thread 'sixteen_bytes_read_elsewhere_hrlhlhpdf40q' (328635) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- without_a_value_hrcdrhcdir2l stdout ----
+
+thread 'without_a_value_hrcdrhcdir2l' (328638) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-328618:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    arithmetic_of_the_mainframe_stores_nothing_hrcdrhcdir1a
+    binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943
+    counters_which_are_full_hrlhlhclanu943
+    filled_in_other_ways_hrcdrhcdir73
+    functions_of_filled_items
+    in_other_statements_hrcdrhcdir73
+    intermediate_results_of_filled_items
+    long_items_as_positions_hrcdrhcdir73
+    more_than_eight_bytes_hrlhlhpdf40q
+    passed_to_a_program_hrcdrhcdir73
+    read_from_a_file_hrcdrhcdir73
+    redefined_and_in_a_group_hrcdrhcdir73
+    returned_in_the_same_storage_hrlhlhdpf602
+    shown_and_in_eight_bytes_hrcdrhcdir73
+    sixteen_bytes_read_elsewhere_hrlhlhpdf40q
+    sixteen_bytes_through_a_call_hrlhlhpdf40q
+    translated_separately
+    without_a_value_hrcdrhcdir2l
+    without_giving_intermediate_results_are_limited_too
+
+test result: FAILED. 2 passed; 19 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.20s
+
+error: test failed, to rerun pass `-p cobaltite-java --test filled_binaries`
+     Running tests/first_without_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-java/cd131298f58d3dba/out/first_without_parameters-cd131298f58d3dba)
+
+running 17 tests
+test what_java_does_not_translate_yet_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
+test computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001 ... FAILED
+test address_given_to_a_parameter_hrlhlhpdf620s001 ... FAILED
+test relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 ... FAILED
+test a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 ... FAILED
+test arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l ... FAILED
+test an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001 ... FAILED
+test unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001 ... FAILED
+test a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602 ... FAILED
+test a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001 ... FAILED
+test description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001 ... FAILED
+test string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 ... FAILED
+test description_gives_some_of_the_parameters_hrlhlhpdf620s001 ... FAILED
+test conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001 ... FAILED
+test a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001 ... FAILED
+test names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e ... FAILED
+test linage_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e ... FAILED
+
+failures:
+
+---- computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001 stdout ----
+
+thread 'computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001' (329519) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- address_given_to_a_parameter_hrlhlhpdf620s001 stdout ----
+
+thread 'address_given_to_a_parameter_hrlhlhpdf620s001' (329516) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 stdout ----
+
+thread 'relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001' (329525) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001 stdout ----
+
+thread 'a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001' (329515) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l stdout ----
+
+thread 'arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l' (329518) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001 stdout ----
+
+thread 'an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001' (329517) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001 stdout ----
+
+thread 'unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001' (329527) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602 stdout ----
+
+thread 'a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602' (329513) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001 stdout ----
+
+thread 'a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001' (329512) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001 stdout ----
+
+thread 'description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001' (329521) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001 stdout ----
+
+thread 'string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001' (329526) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- description_gives_some_of_the_parameters_hrlhlhpdf620s001 stdout ----
+
+thread 'description_gives_some_of_the_parameters_hrlhlhpdf620s001' (329522) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001 stdout ----
+
+thread 'conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001' (329520) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001 stdout ----
+
+thread 'a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001' (329514) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e stdout ----
+
+thread 'names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e' (329524) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+---- linage_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e stdout ----
+
+thread 'linage_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e' (329523) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+the Java runtime in /home/ubuntu/t/tmp/java-runtime-329511:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+
+
+failures:
+    a_copy_which_the_called_program_does_not_use_hrlhlhpdf620s001
+    a_part_of_a_parameter_with_a_table_which_varies_hrlhlhpdf602
+    a_place_in_a_parameter_which_is_not_come_to_hrlhlhpdf620s001
+    a_record_and_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001
+    address_given_to_a_parameter_hrlhlhpdf620s001
+    an_earlier_error_of_the_statement_is_told_before_the_parameter_hrlhlhpdf620s001
+    arguments_contained_programs_and_groups_hrlhlhpdf620s001_hrlhlhpdf60l
+    computing_gets_to_a_parameter_only_without_a_size_error_hrlhlhpdf620s001
+    conditions_loops_and_calls_get_to_a_parameter_hrlhlhpdf620s001
+    description_and_a_place_which_is_not_come_to_hrlhlhpdf620s001
+    description_gives_some_of_the_parameters_hrlhlhpdf620s001
+    linage_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e
+    names_of_files_and_file_status_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf40e
+    relative_key_in_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001
+    string_gets_to_a_parameter_only_without_an_overflow_hrlhlhpdf620s001
+    unstring_gets_to_a_parameter_only_with_a_piece_hrlhlhpdf620s001
+
+test result: FAILED. 1 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.57s
+
+error: test failed, to rerun pass `-p cobaltite-java --test first_without_parameters`
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/f089be0e04398464/out/gnucobol-f089be0e04398464)
+
+running 40 tests
+test floating_point_as_text ... ok
+test rules_of_both_compilers ... ok
+test how_functions_look ... ok
+test pages_and_lengths_of_files ... ok
+test names_for_devices ... FAILED
+test a_minus_sign_after_a_closing_quote ... FAILED
+test inspected_signed_numbers ... FAILED
+test what_is_refused ... ok
+test pointers ... FAILED
+test programs ... FAILED
+test debugging_lines ... FAILED
+test a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation ... FAILED
+test control_characters_in_lines ... FAILED
+test corresponding ... FAILED
+test names_in_items ... FAILED
+test pages ... FAILED
+test arithmetic ... FAILED
+test passing_values ... FAILED
+test a_plain_sender_is_read_again_for_each_item ... FAILED
+test records ... FAILED
+test comparing_floating_point ... FAILED
+test unsigned_comp_5_of_8_bytes ... FAILED
+test functions_without_exact_result ... FAILED
+test accept has been running for over 60 seconds
+test data_and_texts has been running for over 60 seconds
+test files_which_do_not_fit has been running for over 60 seconds
+test floating_point has been running for over 60 seconds
+test functions_and_division_by_zero has been running for over 60 seconds
+test keyed_files has been running for over 60 seconds
+test lengths_by_record_contains has been running for over 60 seconds
+test lines_of_a_printer has been running for over 60 seconds
+test native_numbers has been running for over 60 seconds
+test numbers_which_are_not_digits has been running for over 60 seconds
+test passing_floating_point has been running for over 60 seconds
+test records_of_different_lengths has been running for over 60 seconds
+test shown_arguments_and_checked_powers has been running for over 60 seconds
+test shown_arguments_of_random has been running for over 60 seconds
+test sorted has been running for over 60 seconds
+test lengths_by_record_contains ... FAILED
+test tables_powers_and_shown_numbers has been running for over 60 seconds
+test native_numbers ... FAILED
+test lines_of_a_printer ... FAILED
+test zoned_moves has been running for over 60 seconds
+test zoned_moves ... FAILED
+test floating_point ... FAILED
+test shown_arguments_and_checked_powers ... FAILED
+test tables_powers_and_shown_numbers ... FAILED
+test functions_and_division_by_zero ... FAILED
+test sorted ... FAILED
+test files_which_do_not_fit ... FAILED
+test passing_floating_point ... FAILED

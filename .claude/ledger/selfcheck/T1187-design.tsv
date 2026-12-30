@@ -32,3 +32,4 @@ claim	B3: cobc 3.2 refuses GIVING in a header with -std=default, ibm, mf, acu, r
 control	P30: the mark dropped turns RIF-079 red; set on an ENTRY too RIF-082; asked of using null instead RIF-099; P35: Unknown put with back turns RIF-089 red, Argument RIF-086, back left out RIF-087	the rows named, by reading; no test yet
 question	limits found on the way: ENTRY with a COPY behind the literal RIF-096, a CALL with a COPY for its USING RIF-097	selfcheck/T1187-logs/older-trials.log
 cause	the rows named the new result and not the old one: nobody had asked each changed reader what it told before. The table "Older and now" asks it for each dialect, tried	design/returning-item-flow.md, Older and now
+question	P30 to P35, B1 to B3: the correction is committed on t1187-graph (0ce5357b6): RIF-066 corrected, RIF-079 to 099, Older and now; docs_contents, manual_pages, design_cases 11 passed	0ce5357b6; selfcheck/T1187-logs/design-docs.log

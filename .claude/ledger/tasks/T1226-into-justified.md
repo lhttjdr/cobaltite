@@ -11,8 +11,8 @@ claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
-progress: 75
-updated: 2026-12-30 20:54
+progress: 95
+updated: 2026-12-30 23:09
 ---
 
 ## Brief
@@ -40,6 +40,8 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
   5. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 5be86e562'`
 - 2026-12-30 20:54 runtime-engineer: bound words P13 to P15 in 18a825ebf: old value of RETURN INTO of a short record, File::length_read, the design table; the remedies of the guide name their dialects too.
 - 2026-12-30 21:21 runtime-engineer: paused; the unit runs go on in the pool, logs and next step: tasks/T1254-*.md, last log entry.
+- 2026-12-30 22:54 runtime-engineer: read logs 1 to 6: 1 and 2 green; 3 red only by the order of the programs of FILES-1270 to 1332 against the table (file_cases.txt); 4 red `into_return_code_without_a_platform_hrcdrhcdir5s` and `into_is_the_written_move` (base reds of 302, in it/logs/B302-full1-reds.txt); 5 red `results::a_program_varies_only_by_hand`, `selection::programs_of_the_case_tables` and `no_other_program_of_the_tests_has_text_before_it` (base reds too, 302); 6 red results and tests: FILES-1160 and the 6 cases of file_cases, when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03, names::tests::the_runtime_uses_these_of_java_lang are base reds. Commit efc1e27e8 moves the programs of FILES-1270 to 1332 before FILES-1170; targeted tests and precheck in the pool now (waiting for a place).
+- 2026-12-30 23:09 runtime-engineer: unit test of efc1e27e8 in the pool (selfcheck/T1226-logs/unit.log): FILES-1278 1/1 ok (17 s); rows 1/1 ok (17 s); every_row_has_its_program 1/1 ok (0.02 s, green after the order fix); guide tests 6/6 ok (51 s); three_ways of the 30 selected programs 1/1 ok, 30 programs 0 differ (10 s); semantics types 30/30 ok. Precheck of efc1e27e8 against 9d0e0e75b (selfcheck/T1226-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED 331 programs untold (base trial tree's changed results, e.g. FILES-321, 322) and tests FAILED only by base reds of 302: file_cases 38 passed 1 failed (file_cases, 6 cases: FILES-1160 etc.), cobaltite-ir --lib 25/1 (when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03), cobaltite-java --lib 9/1 (names::tests::the_runtime_uses_these_of_java_lang), cobaltite-semantics --lib 47/0. every_row_has_its_program is green in the full run. Unit submitted at the gate.
 
 ## Time
 
@@ -48,6 +50,7 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 20:11 feasibility-checker, design of T1254 after return 1 and of T1226 after the return of its code, together
 - 2026-12-30 20:14 → 2026-12-30 20:28 runtime-engineer (14 min), code of T1226
+- 2026-12-30 22:47 → 2026-12-30 23:09 runtime-engineer (22 min), unit test of T1226 and T1230
 
 ## Binding for the code (design review, round 1, 2026-12-30: pass)
 
@@ -64,4 +67,5 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 ## Result
 
 - Commit 5a4c471be (t1226-justified). Affected: IBM, ISO:1985 and Micro Focus, INTO a JUSTIFIED item of a file with RECORD VARYING, and READ INTO and WRITE FROM with NOIOCONV: docs/using/read-into.md, "An item or a record with JUSTIFIED" (old, new, what to do; test justified_items_as_the_guide_tells).
+- Commit efc1e27e8: the programs of FILES-1270 to 1332 before FILES-1170 as the table has them; every_row_has_its_program green. Unit test: FILES-1278, rows, guide tests, three_ways selected, semantics types green; precheck red only by base reds of 302 (see log).
 - Not yet: RETURN INTO of a short record (FILES-1332, T1263).

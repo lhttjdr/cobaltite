@@ -80,3 +80,14 @@ GC	MF	header with RETURNING S9(4) COMP, the CALL has it with a number	right	righ
 GC	IBM	header with RETURNING S9(9) COMP-5, the CALL has it with a number	right	right	refused at the translation	as today	CALLS-1756
 GC	IBM	header with RETURNING S9(4) COMP, the CALL has it with a number	right	right	right	as today	CALLS-1756
 GC	IBM	header with RETURNING X(4), X(2), the CALL has it with a number	right	right	refused at the translation	as today	CALLS-1756
+GC	IBM	header with RETURNING a group with OCCURS DEPENDING ON, 2 bytes now, 4 at most	CRASH (panic, lib.rs:1841: 2 bytes into 4)	goes on	refused at the translation	run stops when the program comes back, with the length now (2); compiled goes on, not yet	CALLS-1749
+GC	MF	header with RETURNING a group with OCCURS DEPENDING ON, 2 bytes now, 4 at most	CRASH (panic, lib.rs:1841: 2 bytes into 4)	goes on	refused at the translation	run stops when the program comes back, with the length now (2); compiled goes on, not yet	CALLS-1749
+GC	IBM	header with RETURNING a group with OCCURS DEPENDING ON, 4 bytes now, 8 at most	goes on	goes on	refused at the translation	goes on: the length now is 4, as before	CALLS-1755
+GC	MF	header with RETURNING a group with OCCURS DEPENDING ON, 4 bytes now, 8 at most	goes on	goes on	refused at the translation	goes on: the length now is 4, as before	CALLS-1755
+GC	MF	7 by GOBACK GIVING	7	7	0, WRONG: RETURN-CODE of the caller stays as it was, no word	7; Java not yet, told in the guide with the remedy MOVE 7 TO RETURN-CODE and GOBACK	CALLS-1766
+IBM	MF	7 by GOBACK GIVING	7	7	0, WRONG: RETURN-CODE of the caller stays as it was, no word	7; Java not yet, told in the guide with the remedy MOVE 7 TO RETURN-CODE and GOBACK	CALLS-1766
+GC	MF	7 by EXIT PROGRAM GIVING	7	7	0, WRONG: RETURN-CODE of the caller stays as it was, no word	7; Java not yet, told in the guide with the remedy MOVE 7 TO RETURN-CODE and GOBACK	CALLS-1766
+GC	MF	CALL 'B' RETURNING X (PIC S9(9) COMP-5) of a program which gives 7 with GOBACK GIVING	7	7	0, WRONG: X gets the RETURN-CODE of the called program (0), no word	7; Java not yet, told in the guide with what RETURNING gets	CALLS-1766
+ISO 1985	MF	CALL 'B' RETURNING X (PIC S9(9) COMP-5) of a program which gives 7 with GOBACK GIVING	7	7	0, WRONG: X gets the RETURN-CODE of the called program (0), no word	7; Java not yet, told in the guide with what RETURNING gets	CALLS-1766
+GC	MF	7 by MOVE 7 TO RETURN-CODE and GOBACK, the remedy	7	7	7	7, as today	CALLS-1766
+IBM	MF	7 by MOVE 7 TO RETURN-CODE and GOBACK, the remedy	7	7	7	7, as today	CALLS-1766

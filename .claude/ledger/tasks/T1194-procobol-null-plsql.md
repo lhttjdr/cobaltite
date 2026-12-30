@@ -39,6 +39,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 20:45 procobol-engineer: code after return 1: P22 order of the sentences in sql.md in en, zh, ja; P23 PCN-068, PCN-069 and two lines in sqlca.md in three languages; P24 proof renewed. No product code changed.
 - 2026-12-30 21:20 procobol-engineer: PAUSED. NOT submitted again. P22 to P24 corrected, uncommitted in koopa-rs-t1194-sql, same tree as T1260 (see there). No pool run is under way. Next: the compile check named there, then submit; it does not depend on the decision on P22 of T1260.
 - 2026-12-30 22:47 procobol-engineer: resumed after the pause; 32-core pool machine i-0092a60435f5f4496 (seed c0ba18f03) up. Checking compile with tests and the docs tests in the pool, then the test list, commit, precheck, submit.
+- 2026-12-30 23:14 procobol-engineer: compile check (cli with oracle) and docs tests (5+3+3) green in the pool; local-run docs and check description/java/cli green. Tests 1-7 running in the pool; after they are green commit and precheck, then submit T1194.
 
 ## Run after midnight (T1194 and T1260 together)
 

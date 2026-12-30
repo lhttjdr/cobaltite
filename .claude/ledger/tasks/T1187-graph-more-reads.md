@@ -2,7 +2,7 @@
 id: T1187
 title: "Data flow graph: slices 4, 5, 6 and 9 of T1123, actual length of IBM groups"
 short: "数据流图：表移动、RETURNING、SORT 等漏读写"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 1.5
@@ -12,7 +12,7 @@ batch: 304
 branch: t1187-graph
 actual_min: 88
 progress: 70
-updated: 2026-12-30 21:19
+updated: 2026-12-30 22:49
 ---
 
 ## Brief
@@ -29,6 +29,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
 - 2026-12-30 19:27 → 2026-12-30 20:31 semantics-engineer (code of slice 1, 64 min, about 35 of them waiting for a place of local-run.sh)
 - 2026-12-30 21:00 → 2026-12-30 21:19 semantics-engineer (return 1 of T1187 and T1271, 19 min for both; paused)
+- 2026-12-30 22:45 → (open) internal-designer and semantics-engineer (design correction, then code of T1187 and T1271)
 
 ## Log
 
@@ -97,3 +98,4 @@ DFL-1031 is not in this branch: it is measured with T1271.
 - Red by T1187: flow_trace, giving-rm: Y of GIVING in RM, ADD to ADD of a later call. Seen so far: Y counts as passed now (calls::parameters), so its storage is new in each call; open is why the rule later-call of tests/flow/mod.rs does not take it. Trace: scratch-moved/T1187/rm/t.json.
 - Next: settle giving-rm; T1187 P30 to P35 and B1 to B3 when the design commit (RIF-079 ff.) is named here, none yet at 21:20; measure DFL-1031 (time and memory); correct both self-checks; new refs, submit both.
 - Clean up at the end: worktree koopa-rs-t1187-base (detached, only for comparing, nothing in it).
+- 2026-12-30 22:49 internal-designer: design correction committed on t1187-graph (0ce5357b6): design/returning-item-flow.md and cases RIF-066, RIF-079 to 099 (the head copy of the pause, on top of 6fe2a84c4); docs tests 11 passed (selfcheck/T1187-logs/design-docs.log); self-check T1187-design.tsv whole; submitted again.

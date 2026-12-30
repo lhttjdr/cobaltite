@@ -15,10 +15,10 @@ claims:
 batch: 304
 branch: t1188-java
 worktree: koopa-rs-t1188-java
-progress: 70
-updated: 2026-12-30 21:19
+progress: 85
+updated: 2026-12-30 23:11
 actual_min: 99
-commits: [cb7d294b5, 798837589]
+commits: [cb7d294b5, 798837589, 15f83f3dc]
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:30 → 2026-12-30 20:55 java-engineer (85 min, about 45 of them waiting for a place of local-run.sh)
 - 2026-12-30 21:05 → 2026-12-30 21:19 java-engineer (14 min) (return of the code, round 1)
+- 2026-12-30 22:48 → (open) java-engineer (return 1, round 2)
 
 ## Log
 
@@ -49,6 +50,10 @@ studies/found-2026-12-30.md section 2, No. 2, with the assumption of G4 (section
   - Pool run goes on by itself: ~/.cobaltite/scratch-moved/T1188/round2/pool.sh, the six test commands above one after the other; logs run1.log to run6.log there, `all.done` at the end.
   - run1 (cobaltite-java) is red for the base, not for this change: javac -Xlint:all -Werror, Cobol.java:307 "[try] auto-closeable resource lock is never referenced", from c7cfff39e (trial merge of T1221). No other worktree searched has a correction. So run1 says nothing about this change yet; every test of cobaltite-java on this base is red.
   - Next: read run2 to run6; PM: who corrects Cobol.java:307 (T1221); then run1 again, commit, precheck.sh 4bc073078, gate submit for the reviewer.
+
+- 2026-12-30 22:57 java-engineer: run2 to run4 green (call_cases 3 tests, file_cases 8/1442, string_subscripts 16, strings_cases 5, strings_dialects 17). run5 red in the base's T1125 trial work only: 3 stale differences.tsv lines of looks.rs::the_guide (main-style GUIDE programs retired when 3020ed8b0 rewrote the_guide), and looks.rs::unknown_bytes_change_nothing_else #6fcee379 MF / #4a5a5f19 GC, both compiled and Java, which is its ADD 1 TO K E(5 / J) ON SIZE ERROR program run without description by three_ways; the 112 string_turn_cases and our looks tests in the selection had no finding. run6 red in the base's T1143 trial work: arithmetic_cases the_guide_on_numbers m.cbl refuses ADD CORRESPONDING ... ON SIZE ERROR in Java (program has no STRING or UNSTRING). Later run5 on the selection showed the same 7 findings.
+- 2026-12-30 23:04 java-engineer: run1 with T1221's lock fix in Cobol.java applied to the worktree only (reverted after): 7 of 9 test binaries green (first_without_parameters 21, filled_binaries 17, programs 40, micro_focus 166, gnucobol 26, pointers 45, refused_when_run 20); looks 16 passed 3 failed and files_and_calls 44 passed 1 failed, all four in base T1125 trial tests (operands_which_are_found_once LOOK9, the_guide LOOK3 CALL NOSUCH ON EXCEPTION, unknown_bytes LOOK0 ADD E(5/J), EXTERNAL file with ADVANCING in files_and_calls); our string_does_not_come_to_a_subscript_while_bytes_are_not_known and string_waits_for_what_can_end_the_run pass. javac -encoding UTF-8 -Xlint:all -Werror of the runtime copy with the lock fix: exit 0.
+- 2026-12-30 23:09 java-engineer: B2 order made conditional on run.string-subscripts (once: delimiter first; in turn: item first, as interp strings.rs first and body); case calls-1727-p-gc added (run measured: a subscript of E is 0), row CALLS-1727 p extended, design sentence qualified. call_cases string_turn_cases and three_ways of string_turn_cases.txt: 112 of 112 programs compiled and in Java, 0 differ. Committed 15f83f3dc. Precheck against 4bc073078 started.
 
 ## For the reviewer: where the code does more than the design, or stops short of it
 

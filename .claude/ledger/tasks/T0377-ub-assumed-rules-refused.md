@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2
-actual_min: 98
+actual_min: 104
 progress: 90
 batch: 302
 state: review
@@ -13,6 +13,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0377-evidence
 branch: t0377-evidence-2
 depends: T0360, T0375
 claims: rules files, ~40 test files, NIST/golden harnesses
+commits: [e4323024b, 3371a7131, 71d5407d2, 0579330e7]
+updated: 2026-12-30 22:53
 ---
 
 ## Brief
@@ -20,10 +22,12 @@ claims: rules files, ~40 test files, NIST/golden harnesses
 Split from T0360 (tasks/T0360-ub-run-rules.md, Result part D). Waits for the user's decision on the default (blast radius: every MF program with files, CALL or COMP-5).
 
 ## Time
+- 2026-12-30 22:47 → 2026-12-30 22:53 runtime-engineer (302 red: moved_floats test with Java)
 - 2026-12-30 14:16 → 2026-12-30 15:01 runtime-engineer (after review 1)
 - 2026-12-30 13:15 → 2026-12-30 14:08 runtime-engineer (evidence cut)
 
 ## Log
+- 2026-12-30 22:53 runtime-engineer: 302 red fixed, 0579330e7 in t0377-evidence-2: `moved_floats_are_told_where_a_program_has_them` compares only the lines with "only assumed" (Java adds notes of its own on the error output, as the other test says). Pool on the merged tree of batch 302 (6fa19ec44 + 0579330e7, clean auto-merge): rules -- moved_floats_are_told_where_a_program_has_them assumed_rules_are_told_where_a_program_uses_them: 2 passed, 0 failed, 6 filtered out; log ~/.cobaltite/scratch-moved/T0377/merged-rules.log.
 - 2026-12-30 16:22 runtime-engineer: round 3 answered, 71d5407d2 in t0377-evidence-2 (replaces cca3b684d); not run: selfcheck/T0377-tomorrow.sh has it all in one command.
 - 2026-12-30 16:07 runtime-engineer: review 2 answered, cca3b684d on branch t0377-evidence-2: its interp tests have NOT all run (no pool). After them: fast-forward t0377-evidence to it, then the code gate. selfcheck/T0377-reply-2.md.
 - 2026-12-30 15:01 runtime-engineer: review 1 answered, 3371a7131; replies in selfcheck/T0377-reply-1.md.
