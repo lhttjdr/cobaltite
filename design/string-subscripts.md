@@ -26,6 +26,32 @@ A statement which changes, by itself, what its operands depend on: a subscript, 
 4. Without a dependent operand nothing is added.
 5. The check whether two operands share storage (`URR061`, `shared.rs`) stands after what is kept and before the statement, as it asks where the operands are. What is kept changes no item of the program, so nothing is changed when the check refuses. Java declares its variables before the check too (`hold_for_check`).
 
+### An operand which is not there
+
+**`STRING` and `UNSTRING` ask whether an operand is there when they come to it, and not before.** Its subscripts have the numbers of the beginning, or for GnuCOBOL those of its turn; whether the table has that element, the item that part, and the record an address, is asked at the turn. `run` and compiled programs do so; not yet Java (CALLS-1221, 1222, 1650 to 1661).
+
+Java has the code for it already, for parameters which the first program was called without. Its question is too narrow, `areas_in_operand` and `areas_in_place`. In `strings.rs` one question takes their place, in `missing.rs`:
+
+- `can_fail(operand)`: one of the places in it, those in subscripts and in the arguments of functions too, `can_be_nowhere` (`looks.rs`: a subscript, start, length or count which is no literal, a place that slides, a record at an address) or is a parameter of the first program (`areas_in_place`).
+- A function can fail by the value of its argument too, as `FUNCTION CHAR (Z)` with 0 in Z (CALLS-1661). So each function counts, but `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` of operands which cannot fail, without a number and without a part: they take any characters. The names stand beside the question.
+- The characters of a number which are no digits are no fault here: `STRING` and `UNSTRING` take them as they are.
+
+| Where in `strings.rs` | With it |
+| --- | --- |
+| `takes_in_turn` | such a sender or delimiter behind a possible overflow, or with a `POINTER`: `string_by_items`. A function counts there without a `POINTER` only with `in-turn`, as with `once` it is evaluated at the beginning in any case. Its sum of the lengths stays: where nothing can overflow, the text is put together as now. `take_clearing` and `reach_of_string` follow |
+| `string_by_items`: `hold`, and what stands in `if (!string.overflows())` | such an operand is no local variable before the statement, but is found at its turn. A function with `once` is evaluated before, if the `POINTER` is in the target; with `in-turn` it waits |
+| `unstring`: `is_late` | with a `POINTER`, all delimiters are found within `if (pieces.hasNext())`. The text of each is made there too, also that of a function which GnuCOBOL evaluates once for several receivers (`held_operand`): it stands before the test now |
+| `unstring`: the counter of `TALLYING` | one which can fail is stored only where the `POINTER` is in the text, as one which is full: `is_full` gets this second reason |
+| `piece`: `may_stay` | such a receiver gets the form with `if (pieces.hasNext())` |
+
+- What the statement itself changes needs nothing new: the lowering has put those numbers into hidden items, which are local variables before the statement (step 3). GnuCOBOL's cases in which a place depends on `INTO` stay refused in Java.
+- `target_is_first` and the looks at parameters (`reach_of_operands`, `reach_of_places`) stay, as they are only for the first program. No lambda is added, so a variable of a loop stays one.
+- With literals in all subscripts and parts, and no record at an address, the Java text is that of now. With others a `STRING` which can overflow has one step for each sender.
+- A parameter which a `CALL` leaves out, or gives too short, stays refused at that `CALL` (SHS-113, 114).
+- With GnuCOBOL and bytes which are not known, `run` and compiled programs still look at all operands before the statement and stop; Java goes on (CALLS-1660).
+
+Who is affected: translated programs which stopped at such a statement go on, as with `run`; translate them again. The test before the statement, `IF K > 0`, is not needed any more.
+
 ## Decisions
 
 - **Hidden items, not copies of the operands**: a subscript which is out of range is told only when its operand is used, as before.
