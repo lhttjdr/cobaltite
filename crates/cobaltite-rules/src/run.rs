@@ -801,6 +801,9 @@ const SELDOM_NEEDED: Run = Run {
     objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
+    // WRITE with ADVANCING, and LINAGE.
+    writes_without_line: Some(false),
+    pages_have_whole_lines: Some(false),
     // For rules which do not have it: the run refuses what depends on it when it gets there, as a
     // message can be sent to any object.
     dbcs_environment: Some(None),
@@ -816,8 +819,11 @@ const SELDOM_NEEDED: Run = Run {
     program_names: Some(ProgramNames::AnyCase),
     // For rule files which do not have it: asked for only by a program in another one.
     finds_like_gnucobol: Some(false),
-    // COMP-5 items.
+    // COMP-5 items, and BINARY, COMP and COMP-4.
     wraps_binaries: Some(false),
+    has_big_endian_binaries: Some(true),
+    // STOP with a literal.
+    shows_stop_text: Some(true),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
     has_binary_floats: Some(true),
     rounds_moved_floats: Some(false),
@@ -874,6 +880,7 @@ pub const POINTS: &[(&str, &str, &str)] = &[
 /// cobaltite-ir puts it behind its refusal, before what a point of the registry adds.
 pub const NOT_YET: &[(&str, &str, &str)] = &[
     ("HI", "run.arithmetic", "3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are"),
+    ("HI", "run.binary-byte-order", "on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = \"big-endian\" in a rule file"),
     ("HI", "run.comp-5", "COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet"),
     ("HI", "run.abbreviated-not", "whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again"),
     ("HI", "run.program-names", CALLS_OF_HITACHI),
@@ -882,6 +889,7 @@ pub const NOT_YET: &[(&str, &str, &str)] = &[
     ("HI", "run.accept", "3021-3-602-50, pp. 219 and 220, which is not done yet"),
     ("HI", "run.floating-point", "3021-3-605-60, chapter 6, which is not done yet"),
     ("HI", "run.recursion", "3021-3-602-50, p. 364, which is not done yet"),
+    ("HI", "run.stop-with-text", "3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN"),
     ("HI", "run.pointers", NOT_DONE),
     ("HI", "run.objects", NOT_DONE),
     ("HI", "run.debug-item", NOT_DONE),
@@ -1141,6 +1149,9 @@ run_rules! {
     /// TRUNC"ACU" of Micro Focus does from Visual COBOL 12.0. Otherwise it stores it as
     /// other statements do.
     cuts_comp_5_moves: bool = "comp-5-moves", |v| choice(v, &[("as-others", false), ("picture", true)]);
+    /// BINARY, COMP and COMP-4 have the highest byte first. No value has the lowest first, as on Intel with Hitachi COBOL2002
+    /// (3021-3-602-50, p. 824), so there the rule is not known; `byte-order` is that of COMP-5.
+    has_big_endian_binaries: bool = "binary-byte-order", |v| choice(v, &[("big-endian", true)]);
     /// What a DISPLAY, COMP-3 or COMP-6 target of an arithmetic statement without ON SIZE ERROR gets
     /// after a size error; numeric-edited and national ones the same, but with `host-arithmetic` as
     /// with `undefined`, as HRCDRHCDIR8C does not name them.
@@ -1200,6 +1211,9 @@ run_rules! {
     /// number of its occurrences in it. For other statements it ends where it
     /// does before them. Otherwise it is the whole for all.
     only_moves_fill_groups: bool = "whole-groups", |v| choice(v, &[("if-changed", false), ("only-for-move", true)]);
+    /// STOP with a literal shows it on the standard output, waits for a line of the standard input and goes on. No value has
+    /// what Hitachi COBOL2002 does (3021-3-602-50, p. 225), so there the rule is not known.
+    shows_stop_text: bool = "stop-with-text", |v| choice(v, &[("shown", true)]);
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);

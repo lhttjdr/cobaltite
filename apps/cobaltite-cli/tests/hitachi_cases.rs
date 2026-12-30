@@ -4,9 +4,11 @@
 //! tells and the files, which have to be the same in the three ways and with both.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program which ended
-//! well), and for `run`, `compiled` and `java`: `yes` or `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`).
-//! Before the source: `--- dialects <names>` for others than the two, `--- rule <key> = <value>` a line of `[run]` in a rule file of the
-//! case, `--- unguaranteed <code>` a point of behaviour no manual settles which is accepted so, `--- in <name> <text>` a file which is
+//! well), and for `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `read` (not run
+//! that way: another program of the row is).
+//! Before the source: `--- dialects <names>` for others than the two (`GC+IBM` are the rules of cobc with `-std=ibm`), `--- rule <key> =
+//! <value>` a line of `[run]` in a rule file of the case, `--- without <keys>` a rule file of a user without `extends`, with all rules of the
+//! dialect but these, `--- unguaranteed <code>` a point of behaviour no manual settles which is accepted so, `--- in <name> <text>` a file which is
 //! there before, `--- folder <name>`, `--- env <name> <text>`. After the output: `--- told <text>` what the error output has, `--- silent
 //! <text>` what it does not have, `--- file <name> <text>` a file which has to be there, `--- missing <name>` one which must not be.
 //! In the texts of files `\n`, `\0` and `\x` with two hexadecimal digits are written so.
@@ -78,7 +80,7 @@ fn cases() -> Vec<Case> {
         let before: Vec<_> = before.lines().map(word).collect();
         let (after, out): (Vec<&str>, Vec<&str>) = rest.lines().partition(|l| l.starts_with("--- "));
         let after: Vec<_> = after.into_iter().map(word).collect();
-        known(&before, &["dialects", "rule", "unguaranteed", "in", "folder", "env"], title);
+        known(&before, &["dialects", "rule", "without", "unguaranteed", "in", "folder", "env"], title);
         known(&after, &["told", "silent", "file", "missing"], title);
         let dialects = facts(&before, "dialects").next().unwrap_or("HITACHI HITACHI64").split(' ').map(str::to_string).collect();
         all.push(Case {
@@ -146,10 +148,22 @@ fn rules_of_test(dialect: &str) -> Option<String> {
     dialect.starts_with("HITACHI").then(|| text.replace("[\"HITACHI64\"]", &format!("[\"{dialect}\"]")))
 }
 
+/// A rule file which extends no other and has every rule of the dialect but those with these keys.
+fn rules_of_a_user(dialect: &str, without: &[&str]) -> String {
+    let told = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["rules", "--json", "--dialect", dialect]).output().unwrap();
+    let told: serde_json::Value = serde_json::from_slice(&told.stdout).unwrap();
+    let rules: Vec<(&str, &str)> = told["rules"].as_array().unwrap().iter().map(|r| (r["key"].as_str().unwrap(), r["value"].as_str().unwrap())).collect();
+    assert!(without.iter().all(|key| rules.iter().any(|(k, _)| k == key)), "{dialect} has no value for one of {without:?}");
+    let lines = rules.iter().filter(|(key, _)| !without.contains(key)).map(|(key, value)| format!("{key} = {value}\n"));
+    format!("format = 1\nname = 'user'\nsyntax = '{dialect}'\n{}", lines.collect::<String>())
+}
+
 /// The options of `cobaltite` for the case, whose rule files go into `here`.
 fn options(case: &Case, dialect: &str, here: &Path) -> Vec<String> {
-    let mut args: Vec<String> = ["--format", "FREE", "--dialect", dialect].map(String::from).to_vec();
-    let mut last = rules_of_test(dialect).map(|text| {
+    let of_dialect = if dialect.contains('+') { vec!["--rules", "GC", "--rules", dialect] } else { vec!["--dialect", dialect] };
+    let mut args: Vec<String> = ["--format", "FREE"].iter().chain(&of_dialect).map(|a| a.to_string()).collect();
+    let without = facts(&case.before, "without").next().map(|keys| rules_of_a_user(dialect, &keys.split(' ').collect::<Vec<_>>()));
+    let mut last = without.or_else(|| rules_of_test(dialect)).map(|text| {
         fs::write(here.join("test.toml"), text).unwrap();
         "test.toml".to_string()
     });
@@ -202,7 +216,7 @@ fn hitachi_cases() {
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         for dialect in &case.dialects {
-            wrong.extend(of_dialect(case, dialect, &work.join(format!("{}-{dialect}", case.id)), &runtime, &not_yet).into_iter().map(|w| format!("{dialect}: {w}")));
+            wrong.extend(of_dialect(case, dialect, &work.join(format!("{}-{}", case.id, dialect.replace(':', "-"))), &runtime, &not_yet).into_iter().map(|w| format!("{dialect}: {w}")));
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })
@@ -228,6 +242,9 @@ fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: 
     let mut wrong = Vec::new();
     let mut judge = |way: usize, o: &Output, ran: Option<&Output>| {
         let name = ["run", "compiled", "java"][way];
+        if case.ways[way] == "read" {
+            return;
+        }
         if case.ways[way] == "no" {
             wrong.extend(not_yet.differs(&case.id, name, o));
             return;
@@ -271,7 +288,13 @@ fn every_row_has_its_programs() {
     let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for case in cases().into_iter().filter(|c| selection.has(&c.id)) {
         let row = case.id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
-        assert_eq!(*marked.entry(row).or_insert(case.ways.to_vec()), case.ways, "{}", case.id);
+        let marks = marked.entry(row).or_insert(case.ways.to_vec());
+        for (mark, way) in marks.iter_mut().zip(&case.ways) {
+            assert!(mark == way || mark == "read" || way == "read", "{}: {way}, and {mark} before", case.id);
+            if mark == "read" {
+                mark.clone_from(way);
+            }
+        }
     }
     assert_eq!(told, marked);
 }

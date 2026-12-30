@@ -704,6 +704,14 @@ display-comp-5 = "as-described"
 
 レベル 12 まで（`syntax = "MF:LEVEL-12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
+### Hitachi COBOL2002
+
+次の規則に値があるのは他の方言だけです。Hitachi COBOL2002 にはまだどれもありません。これらに依存するものは、規則の名前、ページ、代わりの書き方を示して拒否します。
+
+- `binary-byte-order = "big-endian"`：`BINARY`、`COMP`、`COMP-4` は最上位バイトが先で、IBM、Micro Focus、RM/COBOL、GnuCOBOL 用です。`byte-order` は `COMP-5` のものです。Hitachi COBOL2002 は Linux と Windows で最下位バイトが先で（3021-3-602-50、824 ページ）、これを表す値はありません。`-BigEndian,Bin` でコンパイルするプログラムは、`"big-endian"` を与える規則ファイルで実行できます。
+- `stop-with-text = "shown"`：定数を持つ `STOP` は、それを標準出力に表示し、標準入力の 1 行を待ちます。Hitachi COBOL2002 では定数はメッセージとともに標準エラー出力に出ます（3021-3-602-50、225 ページ）。これを表す値はありません。
+- `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
+
 ### Micro Focus の 2 バイト環境
 
 `dbcs-environment` は、実行が 2 バイト環境にあるかどうかを示します。これはコンパイラではなくシステムが決めます：Base の `isDBCSEnvironment` は "Answer true if we are in a DBCS environment otherwise return false" で（clbase14）、Personal COBOL for Windows 1.1 の base.cbl はそれを `CBL_GET_OS_INFO` に問い合わせます。UNIX ではロケールが `LANG` とそのコードページです（Server Express 4.0 SP2 の cyaenv）。
@@ -776,7 +784,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、cobc 3.2 で手で測った `binary-byte-order` と `stop-with-text`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

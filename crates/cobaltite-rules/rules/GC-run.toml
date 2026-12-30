@@ -80,6 +80,10 @@ recursion = "not-supported"
 finding-programs = "gnucobol"
 pointers = "gnucobol"
 byte-order = "little-endian"
+# Measured with cobc 3.2, with -std=default, cobol85, ibm, mf, rm and gcos: S9(4) BINARY VALUE 258 is X"0102", and STOP "HALT" shows
+# HALT on the standard output, and the program goes on when the standard input ends.
+binary-byte-order = "big-endian"
+stop-with-text = "shown"
 external-records = "can-be-shorter"
 # Measured with cobc 3.2: AS "rec" and AS "REC" are one record, and so are REC and AS "rec" (DAT-764, DAT-765).
 external-record-names = "any-case"

@@ -89,6 +89,10 @@ pointers = "ibm"
 # Binary data has the highest byte first (Language Reference 6.4, USAGE, BINARY), and COMP-5 is
 # binary data as well (COMPUTATIONAL-5), as are pointers.
 byte-order = "big-endian"
+# The same of BINARY, COMP and COMP-4.
+binary-byte-order = "big-endian"
+# The text on the standard output, and the run waits for a line of the standard input.
+stop-with-text = "shown"
 objects = "java"
 # For the class library of Micro Focus, whose "isDBCSEnvironment" asks the system.
 dbcs-environment = "system"
@@ -214,6 +218,7 @@ tables = "native"
 "run.by-value" = "manual"
 "run.pointers" = "manual"
 "run.byte-order" = "manual"
+"run.binary-byte-order" = "manual"
 "run.objects" = "manual"
 "run.recursion" = "manual"
 "run.finding-programs" = "manual"

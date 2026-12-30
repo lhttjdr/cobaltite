@@ -3143,6 +3143,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+            self.needs("run.binary-byte-order", &item.node)?;
             return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         if matches!(item.usage, Usage::Float | Usage::Double) {
@@ -3168,9 +3169,7 @@ impl<'a> Lowerer<'a> {
             let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
             let base = text.split('(').next().unwrap_or_default().trim();
             let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
-            if is_native {
-                self.needs("run.comp-5", &item.node)?;
-            }
+            self.needs(if is_native { "run.comp-5" } else { "run.binary-byte-order" }, &item.node)?;
             let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
                 (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
                 (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
@@ -3201,6 +3200,9 @@ impl<'a> Lowerer<'a> {
         }
         if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
             self.needs("run.comp-5", &item.node)?;
+        }
+        if item.usage == Usage::Binary {
+            self.needs("run.binary-byte-order", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => Repr::Zoned(sign_place(item.sign)),

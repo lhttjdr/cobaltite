@@ -972,6 +972,19 @@ display-comp-5 = "as-described"
 
 Up to level 12 (`syntax = "MF:LEVEL-12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
+### Hitachi COBOL2002
+
+These rules have values for the other dialects only. Hitachi COBOL2002 has none of them yet: what depends on one is refused with its
+name, the page and what to write instead.
+
+- `binary-byte-order = "big-endian"`: `BINARY`, `COMP` and `COMP-4` have the highest byte first, for IBM, Micro Focus, RM/COBOL and
+  GnuCOBOL. `byte-order` is that of `COMP-5`. Hitachi COBOL2002 has the lowest byte first on Linux and Windows (3021-3-602-50,
+  p. 824), which no value has; a program compiled with `-BigEndian,Bin` runs with a rule file that gives `"big-endian"`.
+- `stop-with-text = "shown"`: `STOP` with a literal shows it on the standard output, and waits for a line of the standard input. For
+  Hitachi COBOL2002 the literal goes to the standard error output with a message (3021-3-602-50, p. 225), which no value has.
+- `files.write-without-advancing` and `files.lines-of-page`: only `ADVANCING`, `LINAGE` and `END-OF-PAGE` depend on them, so a
+  rule file without them runs all other programs.
+
 ### The double-byte environment of Micro Focus
 
 `dbcs-environment` tells whether the run is in a double-byte environment, which is the system's and
@@ -1086,7 +1099,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, `binary-byte-order` and `stop-with-text`, measured by hand with cobc 3.2, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

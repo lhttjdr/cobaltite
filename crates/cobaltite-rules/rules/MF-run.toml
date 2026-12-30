@@ -278,6 +278,11 @@ dbcs-environment = "system"
 # (pracmp and prwrit of Server Express 4.0 SP2); POINTER redefined as COMP is treated
 # as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). Windows on Intel is assumed.
 byte-order = "little-endian"
+# BINARY, COMP and COMP-4: COMP-X is stored "using the same storage scheme as BINARY items, that is with the high-order bytes
+# stored at the lowest addresses" (HRLHLHCLANU943).
+binary-byte-order = "big-endian"
+# The text on the standard output, and the run waits for a line of the standard input.
+stop-with-text = "shown"
 # DIALECT"MF" has both APOST and QUOTE in its list in Visual COBOL, and each is told to be the
 # default (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). In Server Express 4.0 SP2 its list has NOAPOST
 # and QUOTE, and QUOTE is the default of APOST (cyadir).
@@ -510,6 +515,7 @@ initialize-depending = "all"
 "run.objects" = "manual"
 "run.dbcs-environment" = "manual"
 "run.byte-order" = "assumed"
+"run.binary-byte-order" = "manual"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"

@@ -54,8 +54,6 @@ variable-contents = "path"
 missing-for-update = "error"
 too-large-length = "error"
 external-after-cancel = "open"
-write-without-advancing = "next-line"
-lines-of-page = "by-advancing"
 
 [run.sort]
 missing-files = "error"

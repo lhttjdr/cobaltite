@@ -804,6 +804,9 @@ mf	(none) rules.known.run.accept.value	9dadd7257977f9d2	-	-
 mf	(none) rules.known.run.arithmetic.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.arithmetic.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.arithmetic.value	2633d3e82f99fa40	-	-
+mf	(none) rules.known.run.binary-byte-order.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.binary-byte-order.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.binary-byte-order.value	1ef76c56d5cab546	-	-
 mf	(none) rules.known.run.binary.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.binary.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.binary.value	f53b472e84e33400	-	-
@@ -1035,6 +1038,9 @@ mf	(none) rules.known.run.sort.return-after-end.value	e937018215523994	-	-
 mf	(none) rules.known.run.sort.tables.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.sort.tables.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.sort.tables.value	9a6bbe22f47862e8	-	-
+mf	(none) rules.known.run.stop-with-text.evidence	af02599116823642	-	-
+mf	(none) rules.known.run.stop-with-text.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.stop-with-text.value	7cf8d6d6ca8a73c8	-	-
 mf	(none) rules.known.run.string-operands.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.string-operands.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.string-operands.value	3e70dbe239c1f2dc	-	-
@@ -1381,6 +1387,7 @@ mf	(none) rules.run.finds_files_before_modes	7fe82d2660d282c8	-	-
 mf	(none) rules.run.finds_like_gnucobol	7fe82d2660d282c8	-	-
 mf	(none) rules.run.first_value	141b587408176f24	-	-
 mf	(none) rules.run.fractional_position	aefa7dc26a5f2204	-	-
+mf	(none) rules.run.has_big_endian_binaries	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.has_binary_floats	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.has_communication	7fe82d2660d282c8	-	-
 mf	(none) rules.run.has_gnucobol_statuses	7fe82d2660d282c8	-	-
@@ -1429,6 +1436,7 @@ mf	(none) rules.run.sets_varying_to_index	7fe82d2660d282c8	-	-
 mf	(none) rules.run.shares_sort_return	af02599116823642	-	-
 mf	(none) rules.run.shown	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.shows_native_integers	7fe82d2660d282c8	-	-
+mf	(none) rules.run.shows_stop_text	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sort_sets_status	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sorts_tables_by_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sorts_whole_area	7fe82d2660d282c8	-	-
@@ -5978,6 +5986,9 @@ ibm	(none) rules.known.run.accept.value	f42bd0f26f920dbd	-	-
 ibm	(none) rules.known.run.arithmetic.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.arithmetic.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.arithmetic.value	40d69b14a5fcd9fd	-	-
+ibm	(none) rules.known.run.binary-byte-order.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.binary-byte-order.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.binary-byte-order.value	5dd8cd5e0e39567d	-	-
 ibm	(none) rules.known.run.binary.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.binary.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.binary.value	75658ad9528c2745	-	-
@@ -6212,6 +6223,9 @@ ibm	(none) rules.known.run.sort.sort-return.value	ecbf6e6e21e41515	-	-
 ibm	(none) rules.known.run.sort.tables.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.sort.tables.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.sort.tables.value	e013d75cc6dbcfbd	-	-
+ibm	(none) rules.known.run.stop-with-text.evidence	9c4837a4e989bbb5	-	-
+ibm	(none) rules.known.run.stop-with-text.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.stop-with-text.value	8d431a0a5a394afd	-	-
 ibm	(none) rules.known.run.string-operands.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.string-operands.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.string-operands.value	9c6121966c4b1595	-	-
@@ -6504,6 +6518,7 @@ ibm	(none) rules.run.finds_files_before_modes	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.finds_like_gnucobol	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.first_value	c33c78949dc4c965	-	-
 ibm	(none) rules.run.fractional_position	c45c9ff13ca98215	-	-
+ibm	(none) rules.run.has_big_endian_binaries	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.has_binary_floats	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.has_communication	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.has_gnucobol_statuses	c6abd1d5ee5a6e75	-	-
@@ -6552,6 +6567,7 @@ ibm	(none) rules.run.sets_varying_to_index	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.shares_sort_return	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.shown	a284ba3920bf3e1d	-	-
 ibm	(none) rules.run.shows_native_integers	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.shows_stop_text	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.sort_sets_status	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.sorts_tables_by_collation	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.sorts_whole_area	c6abd1d5ee5a6e75	-	-
@@ -8893,6 +8909,9 @@ gc	(none) rules.known.run.accept.value	5552a512dfd7dd85	-	-
 gc	(none) rules.known.run.arithmetic.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.arithmetic.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.arithmetic.value	53280564a8661734	-	-
+gc	(none) rules.known.run.binary-byte-order.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.binary-byte-order.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.binary-byte-order.value	17e7d02b8f6708b3	-	-
 gc	(none) rules.known.run.binary.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.binary.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.binary.value	f8e3f9aca550e39d	-	-
@@ -9127,6 +9146,9 @@ gc	(none) rules.known.run.sort.sort-return.value	df1dc937a32e9723	-	-
 gc	(none) rules.known.run.sort.tables.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.sort.tables.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.sort.tables.value	8a4b14b46e9343ba	-	-
+gc	(none) rules.known.run.stop-with-text.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.stop-with-text.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.stop-with-text.value	6719fb9d1b087586	-	-
 gc	(none) rules.known.run.string-operands.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.string-operands.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.string-operands.value	1fb2797b1efb58ca	-	-
@@ -9440,6 +9462,7 @@ gc	(none) rules.run.finds_files_before_modes	1c838d37962d7bc8	-	-
 gc	(none) rules.run.finds_like_gnucobol	1c838d37962d7bc8	-	-
 gc	(none) rules.run.first_value	52c066e67b4f2e50	-	-
 gc	(none) rules.run.fractional_position	cc57f60085448e04	-	-
+gc	(none) rules.run.has_big_endian_binaries	1c838d37962d7bc8	-	-
 gc	(none) rules.run.has_binary_floats	1c838d37962d7bc8	-	-
 gc	(none) rules.run.has_communication	1c838d37962d7bc8	-	-
 gc	(none) rules.run.has_gnucobol_statuses	1c838d37962d7bc8	-	-
@@ -9488,6 +9511,7 @@ gc	(none) rules.run.sets_varying_to_index	1c838d37962d7bc8	-	-
 gc	(none) rules.run.shares_sort_return	9697c4fe52570ad1	-	-
 gc	(none) rules.run.shown	2b5e63b1586baaec	-	-
 gc	(none) rules.run.shows_native_integers	1c838d37962d7bc8	-	-
+gc	(none) rules.run.shows_stop_text	1c838d37962d7bc8	-	-
 gc	(none) rules.run.sort_sets_status	9697c4fe52570ad1	-	-
 gc	(none) rules.run.sorts_tables_by_collation	1c838d37962d7bc8	-	-
 gc	(none) rules.run.sorts_whole_area	1c838d37962d7bc8	-	-
@@ -10700,6 +10724,9 @@ iso	(none) rules.known.run.accept.value	628b674817f54845	-	-
 iso	(none) rules.known.run.arithmetic.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.arithmetic.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.arithmetic.value	3387848d4f1341d5	-	-
+iso	(none) rules.known.run.binary-byte-order.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.binary-byte-order.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.binary-byte-order.value	5d59420eb71e2c39	-	-
 iso	(none) rules.known.run.binary.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.binary.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.binary.value	1cd4993de7e1cd59	-	-
@@ -10934,6 +10961,9 @@ iso	(none) rules.known.run.sort.sort-return.value	381339eb69940049	-	-
 iso	(none) rules.known.run.sort.tables.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.sort.tables.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.sort.tables.value	40dbaa0b72c115d5	-	-
+iso	(none) rules.known.run.stop-with-text.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.stop-with-text.file	9ba8210ec4f562f1	-	-
+iso	(none) rules.known.run.stop-with-text.value	d4215f1cc8d8b955	-	-
 iso	(none) rules.known.run.string-operands.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.string-operands.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.string-operands.value	e4547a09d72cbb75	-	-
@@ -11247,6 +11277,7 @@ iso	(none) rules.run.finds_files_before_modes	b2ca184bc4398399	-	-
 iso	(none) rules.run.finds_like_gnucobol	b2ca184bc4398399	-	-
 iso	(none) rules.run.first_value	00777d35aeafc4f9	-	-
 iso	(none) rules.run.fractional_position	a87d199558be7e6d	-	-
+iso	(none) rules.run.has_big_endian_binaries	0072fde69a35dad5	-	-
 iso	(none) rules.run.has_binary_floats	0072fde69a35dad5	-	-
 iso	(none) rules.run.has_communication	0072fde69a35dad5	-	-
 iso	(none) rules.run.has_gnucobol_statuses	b2ca184bc4398399	-	-
@@ -11295,6 +11326,7 @@ iso	(none) rules.run.sets_varying_to_index	b2ca184bc4398399	-	-
 iso	(none) rules.run.shares_sort_return	b2ca184bc4398399	-	-
 iso	(none) rules.run.shown	79f7860510378625	-	-
 iso	(none) rules.run.shows_native_integers	0072fde69a35dad5	-	-
+iso	(none) rules.run.shows_stop_text	0072fde69a35dad5	-	-
 iso	(none) rules.run.sort_sets_status	0072fde69a35dad5	-	-
 iso	(none) rules.run.sorts_tables_by_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.sorts_whole_area	b2ca184bc4398399	-	-

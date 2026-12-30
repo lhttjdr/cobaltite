@@ -204,3 +204,436 @@ display e
 stop run.
 --- out
   123.45
+=== HIT-010a an item of USAGE BINARY which is used (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) binary.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-010b an item of USAGE COMP which is used (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-010c an item of USAGE COMP-4 which is used (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp-4.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-011a COMP in LINKAGE (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4).
+linkage section.
+01 n pic s9(4) comp.
+procedure division using n.
+display 'not reached'
+move n to x
+stop run.
+--- out
+--- told m.cbl:7:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-011b COMP in a table (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic s9(4) comp occurs 3.
+procedure division.
+display 'not reached'
+move 1 to n(2)
+stop run.
+--- out
+--- told m.cbl:6:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-011c COMP by TYPE (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t typedef.
+05 n pic s9(4) comp.
+01 g type t.
+procedure division.
+display 'not reached'
+move 1 to n of g
+stop run.
+--- out
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-011d COMP in the record of a file (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- rule files.assigned-name = 'item-or-name'
+--- rule files.rest-of-area = 'undefined'
+--- rule files.status = 'ibm'
+--- rule files.record-contains = 'by-records'
+--- rule files.length-of-record = 'with-header'
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 r.
+05 n pic s9(4) comp.
+procedure division.
+display 'not reached'
+open output f move 1 to n write r close f
+stop run.
+--- out
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+--- missing f.dat
+=== HIT-012a BINARY-LONG (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n usage binary-long.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-012b BINARY-SHORT (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n usage binary-short.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-012c BINARY-DOUBLE (3021-3-602-50, p. 824)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n usage binary-double.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told m.cbl:5:1: 
+--- told there is no rule for run.binary-byte-order (on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = "big-endian" in a rule file)
+=== HIT-013a COMP-5 (3021-3-605-60, p. 322)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp-5.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told there is no rule for run.comp-5 (COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet)
+=== HIT-013b COMP-X (3021-3-605-60, p. 322)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(4) comp-x.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told there is no rule for run.comp-5 (COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet)
+=== HIT-014 a COMP item which nothing names is no reason to stop
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 a pic x(2) value 'AB'.
+05 n pic s9(4) comp.
+procedure division.
+display a
+stop run.
+--- out
+AB
+=== HIT-015 COMP of a program compiled with -BigEndian,Bin (3021-3-602-50, p. 824, the example)
+--- status 0 run yes compiled yes java no
+--- rule binary-byte-order = 'big-endian'
+--- not yet (java) run.binary = "bytes"
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic 9(8) comp.
+01 h redefines g pic x(4).
+procedure division.
+move 10 to n
+if h = x'0000000A' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-016a an index-name in SET, SEARCH and as a subscript; the items of the program are no COMP
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+procedure division.
+set i to 2 display e(i)
+set i to 1
+search e at end display 'none' when e(i) = 'C' display 'found' end-search
+set i up by -1 display e(i)
+stop run.
+--- out
+B
+found
+B
+=== HIT-016b RETURN-CODE is no COMP of the program: the process gets its lowest byte (3021-3-602-50, p. 341)
+--- status 44 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 300 to return-code
+display 'ends'
+stop run.
+--- out
+ends
+=== HIT-016c an item of USAGE INDEX which SET gives and takes
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'ABC'.
+05 e pic x occurs 3 indexed by i.
+01 j usage index.
+procedure division.
+set i to 3
+set j to i
+set i to 1
+set i to j
+display e(i)
+stop run.
+--- out
+C
+=== HIT-017a the other dialects have the highest byte first in BINARY (Language Reference of Enterprise COBOL 6.4, USAGE, BINARY; measured with cobc 3.2)
+--- status 0 run yes compiled yes java yes
+--- dialects IBM MF GC ISO:1985
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic 9(8) binary.
+01 h redefines g pic x(4).
+procedure division.
+move 10 to n
+if h = x'0000000A' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-017b the same with RM/COBOL and cobc -std=ibm and -std=mf, whose programs Java refuses for other rules
+--- status 0 run yes compiled yes java read
+--- dialects RM GC+IBM GC+MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 n pic 9(8) binary.
+01 h redefines g pic x(4).
+procedure division.
+move 10 to n
+if h = x'0000000A' display 'highest first' end-if
+stop run.
+--- out
+highest first
+=== HIT-019a a rule file without the keys: COMP
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(4) comp.
+procedure division.
+display 'not reached'
+move 1 to n
+stop run.
+--- out
+--- told it is not known how user executes this: there is no rule for run.binary-byte-order
+--- silent 3021-3-602-50
+=== HIT-019b a rule file without the keys: ADVANCING
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat'.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+display 'not reached'
+open output f
+write r after advancing 1
+close f
+stop run.
+--- out
+--- told there are no rules for run.files.write-without-advancing and run.files.lines-of-page
+--- silent 3021-3-602-50
+--- missing f.dat
+=== HIT-019c a rule file without the keys: LINAGE
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat'.
+data division.
+file section.
+fd f linage is 10 lines.
+01 r pic x(4).
+procedure division.
+display 'not reached'
+open output f
+write r
+close f
+stop run.
+--- out
+--- told executes LINAGE: there are no rules for run.files.write-without-advancing and run.files.lines-of-page
+--- silent 3021-3-602-50
+--- missing f.dat
+=== HIT-019d a rule file without the keys: STOP with a literal
+--- status 1 run yes compiled yes java yes
+--- dialects IBM
+--- without run.binary-byte-order run.stop-with-text run.files.write-without-advancing run.files.lines-of-page
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+stop 'A'
+stop run.
+--- out
+--- told there is no rule for run.stop-with-text
+--- silent 3021-3-602-50
+=== HIT-056 STOP with a literal (3021-3-602-50, p. 225)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+display 'not reached'
+stop 'HALT'
+display 'on'
+stop run.
+--- out
+--- told there is no rule for run.stop-with-text (3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN)
+=== HIT-068a STOP with a literal of the other dialects: shown, and the program goes on at the end of the standard input
+--- status 0 run yes compiled yes java yes
+--- dialects IBM MF GC
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+stop 'HALT'
+display 'on'
+stop run.
+--- out
+HALT
+on
+=== HIT-068b the same with RM/COBOL, whose signs Java refuses
+--- status 0 run yes compiled yes java read
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+procedure division.
+stop 'HALT'
+display 'on'
+stop run.
+--- out
+HALT
+on
