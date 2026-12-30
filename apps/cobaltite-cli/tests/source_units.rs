@@ -1816,3 +1816,30 @@ fn a_routine_named_by_replacing_is_told_at_the_copybook_hrlhlhcomp02() {
     assert!(told[0]["text"].as_str().unwrap().contains("\"MQCONN\"") && ends(&place["file"], "SETP.cpy") && place["line"] == 1, "{json}");
     assert!(place["copy"].as_array().unwrap().len() == 1 && ends(&place["copy"][0]["file"], "M.cbl") && place["copy"][0]["line"] == 8, "{json}");
 }
+
+/// OES-090 (docs/using/input/openesql.md, "Host variables with a subscript"; iwu1742952492283 of Visual COBOL 12.0; SC27-8845-02, pp. 289, 290): `:QTY(2)` which a COPY brings into a block is
+/// refused before the run, once, with the place of the statement; with Db2 the COPY itself is. Without a precompiler told, the message names NetCOBOL too.
+#[test]
+fn a_subscript_from_a_copybook_in_a_block_iwu1742952492283() {
+    let source = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. A.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 T.", "   05 QTY PIC S9(4) COMP OCCURS 3.", "PROCEDURE DIVISION.", "    DISPLAY \"ran\"", "    EXEC SQL INSERT INTO T1 VALUES (", "    COPY ARGS.", "    ) END-EXEC", "    GOBACK."];
+    let source: String = source.iter().map(|l| format!("       {l}\n")).collect();
+    let f = Folder::new("subscript-in-copybook", &[("a.cbl", &source), ("ARGS.cpy", "           :QTY(2)\n")]);
+    let subscript = "as the host variable :QTY(2) has a subscript or is a part of an item, and ";
+    let of = |why: &str| format!("{subscript}{why}");
+    let refused = [
+        (&["--sql", "openesql"][..], of("in OpenESQL \"subscripting is not allowed in SQL statements\""), "a.cbl:9:"),
+        (&["--sql", "hirdb"], of("what it means to HiRDB no manual at hand tells"), "a.cbl:9:"),
+        (&[], of("no precompiler which it can be for takes that"), "a.cbl:9:"),
+        (&["--sql", "db2"], "SC27-8845-02, p. 289".to_string(), "a.cbl"),
+    ];
+    for (options, told, place) in refused {
+        for (way, made) in ways() {
+            let done = f.command(&[&way[..], &["--dialect", "MF", "--preprocess", "-I", "."], options, &["a.cbl"]].concat());
+            assert!(done.status == Some(1) && done.out.is_empty(), "{options:?} {way:?}: {done:?}");
+            let lines: Vec<&str> = done.err.lines().filter(|l| l.contains(&told)).collect();
+            assert!(lines.len() == 1 && lines[0].contains(place), "{options:?} {way:?}: {done:?}");
+            assert_eq!(done.err.contains("NetCOBOL"), options.is_empty(), "{options:?} {way:?}: {done:?}");
+            assert!(!f.0.join(made).exists() || std::fs::read_dir(f.0.join(made)).is_ok_and(|mut d| d.next().is_none()), "{options:?} {way:?}: something was written");
+        }
+    }
+}
