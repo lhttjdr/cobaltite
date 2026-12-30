@@ -431,7 +431,9 @@ fn moved_floats_are_told_where_a_program_has_them() {
         for (command, more) in [("run", Some(vec![])), ("compile", native.clone()), ("java", Some(vec!["-o", "java"]))] {
             let Some(more) = more else { continue };
             let (out, error, is_right) = cobaltite(command, &ibm, &more, data, procedure);
-            assert!(is_right && error == told, "{command} {data}{procedure}: {out}{error}");
+            // The line on assumed rules appears once, also where a command writes notes of its own on the error output (as Java's translation does).
+            let of_rules: String = error.lines().filter(|l| l.contains("only assumed")).map(|l| format!("{l}\n")).collect();
+            assert!(is_right && of_rules == told, "{command} {data}{procedure}: {out}{error}");
         }
     }
     // The guide quotes the line, in each language. With RM/COBOL the order of the bytes is assumed, which this program does not use; with
