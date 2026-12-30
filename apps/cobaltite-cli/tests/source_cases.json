@@ -26447,8 +26447,8 @@
   ]
  },
  {
-  "id": "PHC-131",
-  "page": "HRLHLHDPF602 (VC 11.0 ja); HRLHLHCOMP02 (ED 2.1 en)",
+  "id": "PHC-131a",
+  "page": "HRLHLHDPF602 (VC 11.0 ja); cdz1742952471651 (VC 12.0 en)",
   "state": "holds",
   "options": [
    "--sql",
@@ -26476,21 +26476,84 @@
     "       LINKAGE SECTION.",
     "       01 Z PIC X(4). 01 Q PIC X(4).",
     "       PROCEDURE DIVISION USING Z RETURNING Q.",
-    "           EXEC SQL CALL P(",
+    "           EXEC SQL PREPARE S1 FROM '{call P(?, ? out)}' END-EXEC",
+    "           EXEC SQL EXECUTE S1 USING",
     "           COPY PARMS.",
-    "           ) END-EXEC",
+    "           END-EXEC",
     "           GOBACK.",
     "       END PROGRAM S.",
     ""
    ],
    "PARMS.cpy": [
-    "           :N, :Z OUT",
+    "           :N, :Z",
     ""
    ],
    "in.toml": [
     "format = 1",
+    "other-sql = { sqlcode = 0 }",
     "[[sql]]",
-    "statement = \"CALL P(:N, :Z OUT)\"",
+    "statement = \"{call P(?, ? out)}\"",
+    "sqlcode = 0",
+    "sets = { Z = \"four\" }",
+    ""
+   ]
+  },
+  "shows": [
+   "four"
+  ]
+ },
+ {
+  "id": "PHC-131b",
+  "page": "HRLHLHDPF602 (VC 11.0 ja); cdz1742952471651 (VC 12.0 en); HRDBRHESQL0L (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 D PIC X(4) VALUE \"ABCD\".",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"S\" USING D RETURNING D",
+    "           DISPLAY D",
+    "           STOP RUN.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. S.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 N PIC S9(4) COMP-5 VALUE 4.",
+    "       LINKAGE SECTION.",
+    "       01 Z PIC X(4). 01 Q PIC X(4).",
+    "       PROCEDURE DIVISION USING Z RETURNING Q.",
+    "           EXEC SQL PREPARE S1 FROM '{call P(?, ? out)}' END-EXEC",
+    "           EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC",
+    "           EXEC SQL OPEN C1 USING",
+    "           COPY PARMS.",
+    "           END-EXEC",
+    "           EXEC SQL CLOSE C1 END-EXEC",
+    "           GOBACK.",
+    "       END PROGRAM S.",
+    ""
+   ],
+   "PARMS.cpy": [
+    "           :N, :Z",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "other-sql = { sqlcode = 0 }",
+    "[[sql]]",
+    "statement = \"{call P(?, ? out)}\"",
+    "rows = [[\"A1\"]]",
+    "[[sql]]",
+    "statement = \"CLOSE C1\"",
     "sqlcode = 0",
     "sets = { Z = \"four\" }",
     ""
