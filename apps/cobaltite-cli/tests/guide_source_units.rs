@@ -89,6 +89,15 @@ fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
     }
     let (status, out, _) = f.command(&[&args[..], &["--json"]].concat(), "");
     assert!(status == Some(0) && out.contains("\"check.syntax.copybook-part\"") && out.contains("\"infos\":1"), "{out}");
+    // The mistake in an entry which the page names.
+    let of_entry = same(|page| page.lines().filter(|l| l.contains("VALU")).flat_map(|l| l.split('`').skip(1).step_by(2)).filter(|q| q.contains(' ') && !q.contains(" = ")).map(str::to_string).collect());
+    let quoted = |words: &str| of_entry.iter().find(|q| q.contains(words)).unwrap_or_else(|| panic!("{words}: {of_entry:?}"));
+    std::fs::write(f.0.join("src/NAMEPIC.cpy"), format!("           {}\n", quoted("VALU"))).unwrap();
+    let (status, out, err) = f.command(&args, "");
+    assert!((status, &*err) == (Some(0), "") && out.contains(&format!("uncertain: {}", quoted("the length of"))), "{out}{err}");
+    let (status, _, err) = f.command(&["run", "--dialect", "MF", "--preprocess", "src/CUST.cbl"], "");
+    assert!(status == Some(1) && err.contains(&**quoted("not understood: \"A\"")), "{err}");
+    std::fs::write(f.0.join("src/NAMEPIC.cpy"), copybook).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
     assert_eq!(f.command(&["check", "--project", ".", "src"], ""), none);
     let (status, out, err) = f.command(&["run", "--dialect", "MF", "--preprocess", "src/CUST.cbl"], "");

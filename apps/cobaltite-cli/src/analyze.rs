@@ -807,7 +807,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
     let file = ctx.units.rel(unit);
     let path = ctx.out.join(&file);
     // A source which was refused or could not be parsed: programs of it may be missing.
-    let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some());
+    let is_incomplete = lines.as_ref().map_or(true, |u| u.failed.is_some() || u.is_only_part);
     let (lines, interface, bad_bytes, warnings, mut errors, mut message) = match lines {
         Ok(u) => {
             let bad = u.bad_bytes.iter().map(|b| json!({"file": relative(ctx.root, Path::new(&b.file)), "line": b.line, "column": b.column, "text": b.text, "in": if b.in_comment { "comment" } else { "program" }})).collect();

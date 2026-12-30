@@ -92,11 +92,12 @@ cobaltite check --dialect MF --preprocess src
 
 このコマンドは何も出さず、状態 0 で終わります。`--json` には、重大度が `info`、ID が `check.syntax.copybook-part` の診断が一つあり、位置は構文解析器が止まったところです。
 
-- **そのような copybook の誤りは、それを複写するプログラムでだけエラーになります。** プログラムは `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。誤りがあるときも、この `info` が出ます。文の copybook の `MVOE 2 TO A.` がその例です。
-- **`--preprocess` がないと** copybook を読まないので、その誤りはどこにもエラーとして出ません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
-- **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `-I`、`--cobcpy`、`[copybooks]` で指定したフォルダーにあって `PROGRAM-ID` のないファイルです。ほかのファイルは、解析できなければエラーです。
-- **今もエラーになるもの：** プログラム、クラス、関数、インターフェイス、メソッドの始まり（`IDENTIFICATION DIVISION` や `PROGRAM-ID` など）があり、解析できない copybook です。
+- **単独では、誤りがあるかどうか区別できません。** プログラムを `--preprocess` を付けて調べるか、`--project` で調べてください。`--project` は、`expand = false` でなければ copybook を読みます。文の誤り（`MVOE 2 TO A.` など）は、それを複写するプログラムのエラーになります。記述項の誤り（`PIC X(20) VALU "A".` など）は、プログラムでは `uncertain` にとどまり、状態は 0 です：`the length of CUSTNAME is not known: part of this entry was not understood`。位置はプログラムの記述項です。`run` は拒否し、copybook の中の位置を示します：`src/NAMEPIC.cpy:1:27: not understood: "A"`。
+- **`--preprocess` がないと** copybook を読みません。状態は 0 で、`CUST.cbl` に警告が出ます：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
+- **copybook とみなすもの：** copybook の拡張子（`.cpy`）を持つファイル、または `COPY` が探すフォルダーにあって `PROGRAM-ID` のないファイルです。そのフォルダーは、`-I` と `[copybooks]` のもの、それに COBCPY のある方言では COBCPY のもので、`COBOPT` や `COPYPATH` で設定したものも含みます。ほかのファイルは、解析できなければエラーです。
+- **今もエラーになるもの：** 解析できず、プログラム、クラス、関数などのソース単位の始まりがある copybook です。始まりとは、`PROCEDURE DIVISION USING A.` のような部の見出しか、`PROGRAM-ID` のような段落です。Micro Focus のプログラムには、ほかの見出しは要りません（HRLHLHPDF101）。
 - **`run`、`compile`、`java`、`check --for` は**、ソースとして渡されたそのような copybook を以前と同じく拒否します。`layout`、`flow`、`uses` も同じです。
+- **`format`、`unknown`、`detect`** はその copybook の名前を示し、状態 0 で終わります（以前は 1）。`format` はそのままにして、整形しなかったファイルに数えます。`unknown` は別に数え、`detect` は `Failed` ではなく `Parts` の行に示します。言語サーバーとデスクトップアプリケーションは、このメッセージをエラーではなく情報として示します。
 
 ## 今もプログラムであるもの
 

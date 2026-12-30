@@ -343,7 +343,7 @@ export class FileView {
 
   private drawProblems(): void {
     this.entry = this.host.project.entry(this.result.file);
-    const { metrics, valid_input } = this.result;
+    const { metrics, valid_input, is_only_part } = this.result;
     const skipped = this.skipped;
     const messages = this.messages;
     const of = (severity: string) => messages.filter((m) => m.severity === severity);
@@ -356,7 +356,7 @@ export class FileView {
     this.summary.replaceChildren(
       ...(valid_input
         ? [h("span", {}, h("strong", {}, `${metrics.coverage.toFixed(1)}%`), ` ${t.file.understood}`)]
-        : [h("strong", { class: "bad" }, t.file.notParsed)]),
+        : is_only_part ? [h("span", {}, t.file.onlyPart)] : [h("strong", { class: "bad" }, t.file.notParsed)]),
       ...(skipped.length ? [go("skipped-count", t.file.skipped(skipped.length), skipped[0].place)] : []),
       ...(errors.length ? [go("bad", t.file.problems(errors.length), messagePlace(errors[0]))] : []),
       ...(warnings.length ? [go("", t.file.warnings(warnings.length), messagePlace(warnings[0]))] : []),
@@ -365,8 +365,8 @@ export class FileView {
     );
 
     const rows = [
-      ...messages.map((m) => ({ place: messagePlace(m), cls: m.severity === "error" ? "bad" : "warn",
-        label: m.severity === "error" ? t.file.error : t.file.warning, token: m.token_text ?? "", text: backendText(m.text) })),
+      ...messages.map((m) => ({ place: messagePlace(m), cls: { error: "bad", warning: "warn", info: "" }[m.severity],
+        label: { error: t.file.error, warning: t.file.warning, info: t.file.info }[m.severity], token: m.token_text ?? "", text: backendText(m.text) })),
       ...skipped.map((s) => ({ place: s.place, cls: "skip", label: t.file.skippedLabel, token: s.text, text: t.file.skippedText(s.words, s.within) })),
     ].sort((a, b) => (a.place.line ?? 0) - (b.place.line ?? 0));
     this.problemsEl.replaceChildren(rows.length

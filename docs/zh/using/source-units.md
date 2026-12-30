@@ -92,11 +92,12 @@ cobaltite check --dialect MF --preprocess src
 
 这条命令什么都不报告，状态为 0。`--json` 中有一条诊断，严重程度为 `info`，ID 为 `check.syntax.copybook-part`，位置是解析器停下的地方。
 
-- **这种 copybook 中的错误只有在复制它的程序中才是错误**，因此请用 `--preprocess` 检查程序，或者用 `--project`，它会读取 copybook，除非 `expand = false`。copybook 中确有错误时也有这条 `info`，例如语句 copybook 中的 `MVOE 2 TO A.`。
-- **不加 `--preprocess`** 时不读取 copybook，因此其中的错误不会在任何地方作为错误报告。状态为 0，`CUST.cbl` 有一条警告：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
-- **什么是 copybook：** 扩展名为 copybook 扩展名（`.cpy`）的文件，或者位于 `-I`、`--cobcpy` 或 `[copybooks]` 所给文件夹中且没有 `PROGRAM-ID` 的文件。其他无法解析的文件都是错误。
-- **仍然是错误的：** copybook 中有程序、类、函数、接口或方法的开头（`IDENTIFICATION DIVISION` 或 `PROGRAM-ID` 等），并且无法解析。
+- **单独看不出其中有没有错误**，因此请用 `--preprocess` 检查程序，或者用 `--project`，它会读取 copybook，除非 `expand = false`。语句中的错误，如 `MVOE 2 TO A.`，是复制它的程序的错误。描述项中的错误，如 `PIC X(20) VALU "A".`，在程序中只是 `uncertain`，状态为 0：`the length of CUSTNAME is not known: part of this entry was not understood`，位置是程序中的描述项；`run` 会拒绝它，并给出 copybook 中的位置：`src/NAMEPIC.cpy:1:27: not understood: "A"`。
+- **不加 `--preprocess`** 时不读取 copybook。状态为 0，`CUST.cbl` 有一条警告：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
+- **什么是 copybook：** 扩展名为 copybook 扩展名（`.cpy`）的文件，或者位于 `COPY` 查找的文件夹中且没有 `PROGRAM-ID` 的文件。这些文件夹是 `-I`、`[copybooks]` 的文件夹，以及有 COBCPY 的方言的 COBCPY 文件夹，由 `COBOPT` 或 `COPYPATH` 设置的也算。其他无法解析的文件都是错误。
+- **仍然是错误的：** 无法解析、并且其中有程序、类、函数或其他源单元开头的 copybook：部的头，如 `PROCEDURE DIVISION USING A.`，或 `PROGRAM-ID` 这样的段。Micro Focus 的程序不需要别的头（HRLHLHPDF101）。
 - **`run`、`compile`、`java` 和 `check --for` 仍然拒绝**作为源程序给出的这种 copybook；`layout`、`flow` 和 `uses` 也是如此。
+- **`format`、`unknown` 和 `detect`** 会列出这个 copybook，状态为 0（以前为 1）：`format` 不改动它，并计入未格式化的文件；`unknown` 单独计数；`detect` 把它放在 `Parts` 行，而不是 `Failed` 行。语言服务器和桌面应用把这条消息显示为信息，而不是错误。
 
 ## 哪些仍然是程序
 

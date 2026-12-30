@@ -92,11 +92,12 @@ cobaltite check --dialect MF --preprocess src
 
 The command says nothing and ends with 0. `--json` has one diagnostic with the severity `info` and the ID `check.syntax.copybook-part`, at the place where the parser stopped.
 
-- **A mistake in such a copybook is an error only in a program which copies it**, so check the programs with `--preprocess`, or with `--project`, which reads the copybooks unless `expand = false`. The `info` is there for a mistake too: `MVOE 2 TO A.` in a copybook of statements.
-- **Without `--preprocess`** the copybook is not read, so a mistake in it is not told as an error anywhere. The status is 0, and `CUST.cbl` has a warning: `COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`.
-- **What is a copybook:** a file with an extension of copybooks (`.cpy`), or one without `PROGRAM-ID` in a folder given with `-I`, `--cobcpy` or in `[copybooks]`. Any other file which cannot be parsed is an error.
-- **Still an error:** a copybook in which a program, class, function, interface or method begins, with its `IDENTIFICATION DIVISION` or `PROGRAM-ID`, and which cannot be parsed.
+- **A mistake looks the same alone**, so check the programs with `--preprocess`, or with `--project`, which reads the copybooks unless `expand = false`. A mistake in a statement, as `MVOE 2 TO A.`, is an error of the program which copies it. One in an entry, as `PIC X(20) VALU "A".`, is only `uncertain` there, with status 0: `the length of CUSTNAME is not known: part of this entry was not understood`, at the entry of the program; `run` refuses it with the place in the copybook, `src/NAMEPIC.cpy:1:27: not understood: "A"`.
+- **Without `--preprocess`** the copybook is not read. The status is 0, and `CUST.cbl` has a warning: `COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`.
+- **What is a copybook:** a file with an extension of copybooks (`.cpy`), or one without `PROGRAM-ID` in a folder in which `COPY` looks: those of `-I`, of `[copybooks]`, and of COBCPY with the dialects that have it, also as `COBOPT` or `COPYPATH` sets them. Any other file which cannot be parsed is an error.
+- **Still an error:** a copybook which cannot be parsed and has the beginning of a program, class, function or another source unit: the header of a division, as `PROCEDURE DIVISION USING A.`, or a paragraph such as `PROGRAM-ID`. Micro Focus needs no other heading for a program (HRLHLHPDF101).
 - **`run`, `compile`, `java` and `check --for` refuse the copybook** if it is given to them as a source, as before; so do `layout`, `flow` and `uses`.
+- **`format`, `unknown` and `detect`** name the copybook and end with 0, where they ended with 1: `format` leaves it as it is and counts it as not formatted, `unknown` counts it apart, `detect` has it in the line `Parts`, not `Failed`. The language server and the desktop application show the message as information, not as an error.
 
 ## What is still a program
 

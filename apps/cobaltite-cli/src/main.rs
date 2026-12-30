@@ -2017,7 +2017,8 @@ fn cmd_format(o: &Options) -> ExitCode {
         case: o.case,
         width: o.width,
     };
-    let (mut refused, mut changed) = (0, 0);
+    // `parts`: copybooks which cannot be read alone, which is no fault.
+    let (mut refused, mut parts, mut changed) = (0, 0, 0);
     for file in &files {
         let bytes = match std::fs::read(file) {
             Ok(b) => b,
@@ -2026,6 +2027,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        let is_copybook;
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
@@ -2035,6 +2037,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
                 reading::tell_settings(&settings);
+                is_copybook = cobaltite_backend::session::is_copybook_of(Path::new(&*full), &settings);
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
@@ -2046,11 +2049,19 @@ fn cmd_format(o: &Options) -> ExitCode {
                     }
                 }
             }
-            (None, Some(parser)) => cobaltite_cli::format::format_bytes_with(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style),
+            (None, Some(parser)) => {
+                is_copybook = reading::is_copybook(o, file);
+                cobaltite_cli::format::format_bytes_with(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style)
+            }
             (None, None) => unreachable!("a parser or a project"),
         };
         let out = match formatted {
             Ok(out) => out,
+            Err(cobaltite_cli::format::Refusal::OnlyPart(why)) if is_copybook => {
+                eprintln!("{}: not formatted, as {}", file.display(), cobaltite_semantics::source_units::copybook_part(&why));
+                parts += 1;
+                continue;
+            }
             Err(why) => {
                 eprintln!("{}: {}", file.display(), why);
                 refused += 1;
@@ -2069,7 +2080,7 @@ fn cmd_format(o: &Options) -> ExitCode {
         }
     }
     let verb = if o.check { "would be changed" } else { "changed" };
-    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused);
+    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused + parts);
     if refused > 0 || (o.check && changed > 0) { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
@@ -2085,10 +2096,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let (mut failed, mut places, mut skipped, mut words) = (0, 0, 0, 0);
+    let (mut failed, mut parts, mut places, mut skipped, mut words) = (0, 0, 0, 0, 0);
     let mut out = std::io::stdout().lock();
     for file in &files {
-        let results = match parser.parse_file(file) {
+        let mut results = match parser.parse_file(file) {
             Ok(r) => r,
             Err(e) => {
                 eprintln!("{}: {}", file.display(), e);
@@ -2097,6 +2108,14 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         };
         if !line_endings_taken(o, file, &results) {
             failed += 1;
+            continue;
+        }
+        if reading::is_part(o, file, &results) {
+            for m in std::mem::take(&mut results.errors) {
+                eprintln!("{}: {}", file.display(), cobaltite_semantics::source_units::copybook_part(&m.to_string()));
+            }
+            report_messages(file, &results);
+            parts += 1;
             continue;
         }
         let tree = match &results.tree {
@@ -2118,9 +2137,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         }
     }
     eprintln!(
-        "{} files, {} failed to parse; {} of {} words not understood ({:.3}%), in {} places",
+        "{} files, {} failed to parse{}; {} of {} words not understood ({:.3}%), in {} places",
         files.len(),
         failed,
+        if parts > 0 { format!(", {parts} copybooks which cannot be read alone") } else { String::new() },
         skipped,
         words,
         if words == 0 { 0.0 } else { 100.0 * skipped as f64 / words as f64 },

@@ -57,6 +57,16 @@ fn remarks_with_what_is_not_known() {
     }
 }
 
+/// STR-270 (HRLHLHCOMP02): what is told of a copybook which cannot be read alone, with the message of the parser in it.
+#[test]
+fn a_copybook_which_cannot_be_read_alone() {
+    let text = cobaltite_semantics::source_units::copybook_part("Incomplete parse. Last successful match: copybook.");
+    for (language, words) in [("zh", ["这个 copybook 无法单独读取", "解析在此处中断。"]), ("ja", ["この copybook は単独では読めません", "解析がここで止まりました。"])] {
+        let Some(shown) = shown(language, &[&text]) else { return };
+        assert!(shown.len() == 1 && words.iter().all(|w| shown[0].contains(w)), "{language}: {shown:?}");
+    }
+}
+
 /// What is told of source units which do nothing (HRLHLHPDF101), with the words of crates/cobaltite-semantics/src/source_units.rs.
 #[test]
 fn units_which_do_nothing() {

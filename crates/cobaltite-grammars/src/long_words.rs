@@ -19,7 +19,7 @@ use crate::reserved::part;
 const WITH_COMMENT_ENTRY: [&str; 7] = ["AUTHOR", "INSTALLATION", "DATE-WRITTEN", "DATE-COMPILED", "DATE-MODIFIED", "SECURITY", "REMARKS"];
 
 /// The paragraphs which start a program or another unit, also where IDENTIFICATION DIVISION is left out.
-pub(crate) const UNITS: [&str; 5] = ["PROGRAM-ID", "CLASS-ID", "METHOD-ID", "FUNCTION-ID", "INTERFACE-ID"];
+const UNITS: [&str; 5] = ["PROGRAM-ID", "CLASS-ID", "METHOD-ID", "FUNCTION-ID", "INTERFACE-ID"];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Picture {

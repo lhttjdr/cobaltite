@@ -326,10 +326,10 @@ impl CobaltiteBackend {
                 take_reached();
                 let mut parsed = w.session.parse_file_as_check(&job.file, &job.settings)?;
                 w.inherit(&mut parsed, &job.settings)?;
-                let session::Parsed { result, retained, endings, told, is_only_part } = parsed;
-                // As for check: a copybook which cannot be read alone is no fault, and no program is missing with it.
+                let session::Parsed { result, retained, endings, told } = parsed;
+                // As for check: a copybook which cannot be read alone is no fault.
                 let is_copybook = session::is_copybook_of(Path::new(&job.file), &job.settings);
-                let is_part = is_only_part && is_copybook;
+                let is_part = result.is_only_part;
                 // A file which could not be parsed has the programs before the place of the error, as far as the parser
                 // matched them. As for check, only what reading reached counts for it, not what its model reaches.
                 let is_broken = !result.valid_input;
@@ -347,9 +347,10 @@ impl CobaltiteBackend {
                 let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken };
                 let mut graph = match &retained.tree {
                     Some(tree) => cobaltite_graph::unit_with(tree, &model, &source, with_reaches),
-                    None => cobaltite_graph::Unit { lines: Vec::new(), interface: Vec::new(), bad_bytes: Vec::new(), warnings: Vec::new(), failed: None },
+                    None => cobaltite_graph::Unit { lines: Vec::new(), interface: Vec::new(), bad_bytes: Vec::new(), warnings: Vec::new(), failed: None, is_only_part: false },
                 };
                 graph.failed = failed;
+                graph.is_only_part = is_part;
                 graph.warnings = noticed(reached, &job.file);
                 // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
                 graph.bad_bytes = result
@@ -473,19 +474,12 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(&ParseResult, Vec<
     let dir = path.parent().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     match parsed {
         Ok((result, custom)) => {
-            let errors = result.messages.iter().filter(|m| m.severity == Severity::Error).count();
-            let warnings = result.messages.len() - errors;
+            let (status, errors, warnings) = result.status();
             BatchRow {
                 file: file.to_string(),
                 name,
                 dir,
-                status: if errors > 0 || !result.valid_input {
-                    FileStatus::Error
-                } else if warnings > 0 {
-                    FileStatus::Warning
-                } else {
-                    FileStatus::Ok
-                },
+                status,
                 errors,
                 warnings,
                 metrics: result.metrics.clone(),

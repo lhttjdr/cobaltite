@@ -125,6 +125,7 @@ export const zh: Messages = {
     replaced: "由 REPLACING 替换",
     understood: "已识别",
     notParsed: "这个文件无法解析",
+    onlyPart: "无法单独读取的 copybook",
     skipped: (n) => `${n} 处跳过的代码`,
     problems: (n) => `${n} 个问题`,
     warnings: (n) => `${n} 个警告`,
@@ -142,6 +143,7 @@ export const zh: Messages = {
     skippedText: (words, within) => `${within} 中有 ${words} 个词不在语法中`,
     error: "错误",
     warning: "警告",
+    info: "信息",
   },
 
   /** The areas of a line in fixed format. */
@@ -501,6 +503,7 @@ export const zh: Messages = {
     [/^of table (.+)$/, (n) => `属于表 ${n}`],
     [/^(?:Missing copybook ([^ ;]+)|The copybook (.+) was not found)$/, (a, b) => `找不到 copybook ${a ?? b}`],
     [/^Missing SQL include file (.+)$/, (n) => `找不到 SQL INCLUDE 文件 ${n}`],
+    [/^this copybook cannot be read alone: .+? --preprocess or --project\. (.*)$/s, (at) => `这个 copybook 无法单独读取：它只是描述项或语句的一部分，或者有错误。请用 --preprocess 或 --project 检查复制它的程序。${at}`],
     [/^Incomplete parse\.(.*)$/s, (at) => `解析在此处中断。${at}`],
     [/^Failed to parse\.(.*)$/s, (at) => `解析失败。${at}`],
     [/^Could not parse (.+)$/s, (x) => `无法解析 ${x}`],

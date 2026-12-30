@@ -125,6 +125,7 @@ export const ja: Messages = {
     replaced: "REPLACING による置換",
     understood: "認識済み",
     notParsed: "このファイルは解析できませんでした",
+    onlyPart: "単独では読めない copybook",
     skipped: (n) => `読み飛ばし ${n} か所`,
     problems: (n) => `問題 ${n} 件`,
     warnings: (n) => `警告 ${n} 件`,
@@ -142,6 +143,7 @@ export const ja: Messages = {
     skippedText: (words, within) => `${within} 内の ${words} 語が文法にありません`,
     error: "エラー",
     warning: "警告",
+    info: "情報",
   },
 
   /** The areas of a line in fixed format. */
@@ -501,6 +503,7 @@ export const ja: Messages = {
     [/^of table (.+)$/, (n) => `表 ${n} の指標`],
     [/^(?:Missing copybook ([^ ;]+)|The copybook (.+) was not found)$/, (a, b) => `コピー句 ${a ?? b} が見つかりません`],
     [/^Missing SQL include file (.+)$/, (n) => `SQL INCLUDE ファイル ${n} が見つかりません`],
+    [/^this copybook cannot be read alone: .+? --preprocess or --project\. (.*)$/s, (at) => `この copybook は単独では読めません。記述項や文の一部だけであるか、誤りがあります。これを複写するプログラムを --preprocess か --project で調べてください。${at}`],
     [/^Incomplete parse\.(.*)$/s, (at) => `解析がここで止まりました。${at}`],
     [/^Failed to parse\.(.*)$/s, (at) => `解析に失敗しました。${at}`],
     [/^Could not parse (.+)$/s, (x) => `${x} を解析できませんでした`],

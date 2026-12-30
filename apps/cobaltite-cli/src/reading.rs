@@ -2,7 +2,7 @@
 //! by the settings of the project for that file (docs/using/gui-features.md), and the settings of the linter
 //! for it (docs/using/lint.md).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use cobaltite_api::{ParserSettings, SqlPrecompiler};
@@ -37,6 +37,15 @@ pub struct Read {
     pub storage: Option<String>,
     /// Whether the file is a copybook by its extension or its folder, so that it is no fault that no program is in it.
     pub is_copybook: bool,
+}
+
+/// Whether a file which was read with the options is a copybook which cannot be read alone: no fault (HRLHLHCOMP02).
+pub fn is_part(o: &Options, file: &Path, results: &ParseResults) -> bool {
+    results.is_only_part && is_copybook(o, file)
+}
+
+pub fn is_copybook(o: &Options, file: &Path) -> bool {
+    session::is_copybook(file, Some(&o.syntax), &o.config.copybook_paths, &o.config.cobcpy, Path::new(""))
 }
 
 /// What went wrong, told, and the exit code.
@@ -188,7 +197,7 @@ impl Reading {
                     encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                let is_copybook = session::is_copybook(file, o.config.copybook_paths.iter().chain(&o.config.cobcpy).map(PathBuf::as_path));
+                let is_copybook = is_copybook(o, file);
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o), is_copybook })
             }
             Reading::Project(project, session, _) => {
