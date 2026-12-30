@@ -71,6 +71,7 @@
 - [ファイル状態](using/file-statuses.md)：Micro Focus のどのファイル状態が古い版と違うか、`OPEN` や `REWRITE` でプログラムが止まるときに何をするか。
 - [レポート名を書いた `GENERATE`](using/report-totals.md)：レポートの合計が古い版と違う理由、DETAIL が二つ以上あるプログラムが拒否される理由と、書き方、二つのレポートにある同じ名前の集団の示し方。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
+- [Hitachi COBOL2002 のプログラム](using/hitachi.md)：`run`、`compile`、`java` がどう扱うか。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。

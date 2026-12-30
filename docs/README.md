@@ -71,6 +71,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [file statuses](using/file-statuses.md): which file statuses of Micro Focus differ from older versions, and what to do when an `OPEN` or a `REWRITE` stops a program.
 - [`GENERATE` with the name of a report](using/report-totals.md): why a report has other totals than with an older version, or a program with several DETAILs is refused, what to write, and how to name a group which two reports have.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
+- [programs of Hitachi COBOL2002](using/hitachi.md): what `run`, `compile` and `java` do with them.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](using/lint.md): `cobaltite lint`, its rules, codes and suppressions.

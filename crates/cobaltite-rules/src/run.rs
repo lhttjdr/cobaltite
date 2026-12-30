@@ -869,6 +869,43 @@ pub const POINTS: &[(&str, &str, &str)] = &[
     ("RM", "run.program-names", "URR042"),
 ];
 
+/// Why a rule which the rules of a dialect leave without a value has none, for the message: its manual tells the behaviour, or
+/// there is something to tell of what it leaves open, but no value has it. The scope of the dialect, the key and the reason.
+/// cobaltite-ir puts it behind its refusal, before what a point of the registry adds.
+pub const NOT_YET: &[(&str, &str, &str)] = &[
+    ("HI", "run.arithmetic", "3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are"),
+    ("HI", "run.comp-5", "COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet"),
+    ("HI", "run.abbreviated-not", "whether NOT belongs to >= and <= is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139, and it does by 3021-3-605-60, pp. 455, 456 and 564 (item 4); write the subject and the operator again"),
+    ("HI", "run.program-names", CALLS_OF_HITACHI),
+    ("HI", "run.finding-programs", CALLS_OF_HITACHI),
+    ("HI", "run.by-value", CALLS_OF_HITACHI),
+    ("HI", "run.accept", "3021-3-602-50, pp. 219 and 220, which is not done yet"),
+    ("HI", "run.floating-point", "3021-3-605-60, chapter 6, which is not done yet"),
+    ("HI", "run.recursion", "3021-3-602-50, p. 364, which is not done yet"),
+    ("HI", "run.pointers", NOT_DONE),
+    ("HI", "run.objects", NOT_DONE),
+    ("HI", "run.debug-item", NOT_DONE),
+    ("HI", "run.debug-subjects", NOT_DONE),
+    ("HI", "run.sort.sort-return", NOT_DONE),
+    ("HI", "run.reports", NOT_DONE),
+    ("HI", "run.files.external-names", OUTSIDE_NAMES),
+    ("HI", "run.external-record-names", OUTSIDE_NAMES),
+    ("HI", "run.files.line-sequential", "text files, 3021-3-602-50, pp. 145 and 146, which are not done yet"),
+    ("HI", "run.files.length-of-record", "the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length"),
+    ("HI", "run.files.write-without-advancing", LINES_OF_HITACHI),
+    ("HI", "run.files.lines-of-page", LINES_OF_HITACHI),
+];
+
+const CALLS_OF_HITACHI: &str = "calls of Hitachi programs are not done yet";
+const NOT_DONE: &str = "not done yet";
+const OUTSIDE_NAMES: &str = "whether small letters count in the outside name is not looked up yet";
+const LINES_OF_HITACHI: &str = "lines for a printer end with X'0D', 3021-3-602-50, p. 137, which is not done yet; without ADVANCING, POSITIONING, LINAGE and REPORT the records are written one after another";
+
+/// The reason in [`NOT_YET`] why the rule `key` has no value in the rules of `scope`.
+pub fn not_yet(scope: &str, key: &str) -> Option<&'static str> {
+    NOT_YET.iter().find(|(s, k, _)| *s == scope && *k == key).map(|(_, _, why)| *why)
+}
+
 /// The code of the point of the rule `key` without a value in the rules of `scope`.
 pub fn point_of(scope: &str, key: &str) -> Option<&'static str> {
     POINTS.iter().find(|(s, k, _)| *s == scope && *k == key).map(|(_, _, code)| *code)

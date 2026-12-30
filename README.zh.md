@@ -239,7 +239,7 @@ vim.lsp.enable("cobaltite")
 
 ## 编译器规则
 
-数据项占用多少存储，以及其他一些因编译器而异的规则，也记录在文件中。对于未内置的编译器或选项，编写一个 `.toml` 文件写明不同之处，并通过 `--rules <file>` 传入，或在 `cobaltite.toml` 中指定。命令 `probe` 会编写一些程序来探明你的编译器的规则，并根据这些程序显示的结果生成这样的文件。命令 `rules` 列出某方言的规则，以及每条规则是用编译器测得的、来自其手册的、仅仅是假定的，还是标准未作规定的；`rules --why <key>` 说明一条规则来自哪里。如何写自己的文件见 [rule-files.md](docs/zh/using/rule-files.md)，规则见 [semantic-rules.md](docs/zh/execution/semantic-rules.md)。
+数据项占用多少存储，以及其他一些因编译器而异的规则，也记录在文件中。对于未内置的编译器或选项，编写一个 `.toml` 文件写明不同之处，并通过 `--rules <file>` 传入，或在 `cobaltite.toml` 中指定。命令 `probe` 会编写一些程序来探明你的编译器的规则，并根据这些程序显示的结果生成这样的文件。命令 `rules` 列出某方言的规则，以及每条规则是用编译器测得的、来自其手册的、来自手册所指标准的、仅仅是假定的，还是标准未作规定的；`rules --why <key>` 说明一条规则来自哪里。如何写自己的文件见 [rule-files.md](docs/zh/using/rule-files.md)，规则见 [semantic-rules.md](docs/zh/execution/semantic-rules.md)。
 
 ## 文法
 

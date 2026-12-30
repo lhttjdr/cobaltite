@@ -1,0 +1,68 @@
+# The values of the rules for executing programs of Hitachi COBOL2002 which HITACHI-run.toml does not have yet, for the programs of
+# hitachi_cases.txt; design/hitachi-execution.md has each with its page. The test puts HITACHI in place of HITACHI64 for its first run.
+format = 1
+name = "hitachi-rules"
+extends = ["HITACHI64"]
+
+[storage]
+embedded-sign = "ascii"
+after-variable-table = "moves"
+
+[run]
+division-by-zero = "error"
+remainder = "stored-quotient"
+data-without-value = "low-values"
+separate-signs-without-value = "as-others"
+max-digits = 18
+return-code = "s9(9)-comp-5"
+binary = "bytes"
+comp-5-moves = "as-others"
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
+not-on-size-error-alone = "keep"
+independent-segments = "as-left"
+invalid-zoned = "error"
+zoned-moves = "by-value"
+length-digits = "as-needed"
+whole-groups = "if-changed"
+inspect = "by-position"
+search-varying = "by-one"
+set-condition = "as-value"
+performs-left = "end-when-repeated"
+occurs-count = "in-range"
+external-records = "same-length"
+byte-order = "little-endian"
+collating-sequence = "inherited"
+fractional-position = "not-supported"
+unstring = "display-and-functions"
+numval-comma = "exchanged"
+string-operands = "no-parts"
+string-subscripts = "once"
+ord-and-char = "by-sequence"
+initialize-depending = "as-receiver"
+quote = "apostrophe"
+integer-dates = "ansi"
+screens = "not-supported"
+configuration = "none"
+# These two only until their refusals are there.
+abbreviated-not = "before-any-operator"
+display-numbers = "sign-in-front"
+
+[run.files]
+variable-contents = "path"
+missing-for-update = "error"
+too-large-length = "error"
+external-after-cancel = "open"
+write-without-advancing = "next-line"
+lines-of-page = "by-advancing"
+
+[run.sort]
+missing-files = "error"
+records = "as-released"
+file-status = "set"
+return-after-end = "error"
+tables = "by-sequence"
+
+[evidence]
+"run.data-without-value" = "assumed"

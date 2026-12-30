@@ -458,8 +458,39 @@ fn how_rules_are_known() {
         f.load(&["x.toml"]).map(|_| ()).unwrap_err()
     };
     assert!(wrong("'storage.comp-1' = 'manual'").contains("there is no such rule with a value"));
-    assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"assumed\""));
+    assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"standard\", \"assumed\""));
     assert!(wrong("storage.address = 'manual'").contains("the key in quotes"));
+}
+
+/// A value from the standard which the manual of the compiler names is known as one from the manual: nothing calls it uncertain. The
+/// five kinds are told where a file has another word.
+#[test]
+fn the_standard_is_evidence() {
+    let f = Folder::new("standard");
+    let known = |how: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['ISO1985']\n[storage]\naddress = 8\n[evidence]\n'storage.address' = '{how}'\n"));
+        f.load(&["x.toml"])
+    };
+    let rules = known("standard").unwrap();
+    assert_eq!(rules.known["storage.address"].evidence.map(|e| (e, e.name())), Some((Evidence::Standard, "standard")));
+    assert!(!rules.assumed().any(|key| key == "storage.address"));
+    assert_eq!(rules.without_assumed().unwrap().storage.address, Some(8));
+    assert_eq!(known("open").unwrap().without_assumed().unwrap().storage.address, None);
+    let wrong = known("norm").map(|_| ()).unwrap_err();
+    assert!(wrong.starts_with("x.toml:7: ") && wrong.contains(r#""measured", "manual", "standard", "assumed", "open""#), "{wrong}");
+}
+
+/// The reasons why Hitachi COBOL2002 has no value for a rule yet (design/hitachi-execution.md, section 3) are for rules which it has none
+/// for, each once, and no other dialect has one.
+#[test]
+fn reasons_are_for_rules_without_a_value() {
+    let missing = Rules::of(Dialect::Hitachi64).missing();
+    for (i, (scope, key, why)) in cobaltite_rules::NOT_YET.iter().enumerate() {
+        assert_eq!((*scope, missing.contains(key)), ("HI", true), "{key}");
+        assert_eq!(cobaltite_rules::not_yet("HI", key), Some(*why));
+        assert!(!cobaltite_rules::NOT_YET[..i].iter().any(|(_, k, _)| k == key), "{key} twice");
+        assert_eq!(cobaltite_rules::not_yet("RM", key), None);
+    }
 }
 
 #[test]

@@ -166,6 +166,8 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - Evidence for something which has no value is an error.
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
+- `"standard"` is for a value from the standard which the vendor's manual says that the compiler has, where that manual itself
+  is silent. It counts as `manual` everywhere; only `cobaltite rules` shows the difference.
 - `"open"` is for a standard which leaves something to compilers, or a manual which tells that the result
   cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
 

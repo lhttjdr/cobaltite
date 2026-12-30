@@ -1,13 +1,13 @@
 id	situation	expected	source	run	compiled	java	test	state
 HIT-001	`cobaltite rules --dialect HITACHI64` of a rule taken from the standard, `run.whole-groups`	The evidence is `standard`; `run` names only `run.data-without-value` as assumed	ISO/IEC FCD 1989:2001, p. 317; 3021-3-605-60, p. 455: the standards which the language has	read	read	read		no-test
-HIT-002	`[evidence]` of a user's file with `standard`; with `norm`	Taken; refused with file and line, and the five kinds	ours: a kind which is no manual	read	read	read		no-test
-HIT-003	`DIVIDE B INTO A`; `COMPUTE C = A / B`; `IF A / B > 3`	Refused before anything runs: no rule for run.arithmetic, it divides, and the reason with pp. 87 to 89	3021-3-602-50, p. 87	read	read	read		no-test
-HIT-004	`DIVIDE A BY B GIVING C REMAINDER D`	The same, with `it divides`	3021-3-602-50, pp. 86 and 87; 3021-3-605-60, p. 473	read	read	read		no-test
-HIT-005	`A ** 2` in `COMPUTE`, in `IF`, as an argument of a function	Refused: `it raises to a power`, without `18 digits are guaranteed`	3021-3-602-50, p. 88, tables 5-3 and 5-4; p. 461, table 21-7	read	read	read		no-test
-HIT-006	The same `**` with RM/COBOL	The words of today, with `18 digits are guaranteed`, and the point URR041	RM/COBOL User's Guide, second edition, p. 448	read	read	read		no-test
-HIT-007	`MULTIPLY A BY A GIVING C` with A PIC 9(18): a product of 36 digits	Refused: a result can have more than 30 digits	3021-3-602-50, p. 87	read	read	read		no-test
-HIT-008	`MOVE FUNCTION NUMVAL(X) TO N`, `COMPUTE N = FUNCTION INTEGER-OF-DATE(D)`: valid by the page, not yet	Refused: no rule for run.arithmetic, it has a function	ISO/IEC FCD 1989:2001, pp. 610, 628 and 630	read	read	read		no-test
-HIT-009	`COMPUTE C = A * 0.01`, the way to write a division by 100	12345 gives 123.45	3021-3-602-50, p. 87: all digits are kept up to 30	yes	yes	yes		defect
+HIT-002	`[evidence]` of a user's file with `standard`; with `norm`	Taken; refused with file and line, and the five kinds	ours: a kind which is no manual	n/a	n/a	n/a	crates/cobaltite-rules/tests/files.rs::the_standard_is_evidence	ok
+HIT-003	`DIVIDE B INTO A`; `COMPUTE C = A / B`; `IF A / B > 3`	Refused before anything runs: no rule for run.arithmetic, it divides, and the reason with pp. 87 to 89	3021-3-602-50, p. 87	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-004	`DIVIDE A BY B GIVING C REMAINDER D`	The same, with `it divides`	3021-3-602-50, pp. 86 and 87; 3021-3-605-60, p. 473	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-005	`A ** 2` in `COMPUTE`, in `IF`, as an argument of a function	Refused: `it raises to a power`, without `18 digits are guaranteed`	3021-3-602-50, p. 88, tables 5-3 and 5-4; p. 461, table 21-7	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-006	The same `**` with RM/COBOL	The words of today, with `18 digits are guaranteed`, and the point URR041	RM/COBOL User's Guide, second edition, p. 448	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-007	`MULTIPLY A BY A GIVING C` with A PIC 9(18): a product of 36 digits	Refused: a result can have more than 30 digits	3021-3-602-50, p. 87	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-008	`MOVE FUNCTION NUMVAL(X) TO N`, `COMPUTE N = FUNCTION INTEGER-OF-DATE(D)`: valid by the page, not yet	Refused: no rule for run.arithmetic, it has a function	ISO/IEC FCD 1989:2001, pp. 610, 628 and 630	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	refused
+HIT-009	`COMPUTE C = A * 0.01`, the way to write a division by 100	12345 gives 123.45	3021-3-602-50, p. 87: all digits are kept up to 30	yes	yes	yes	apps/cobaltite-cli/tests/hitachi_cases.rs::hitachi_cases	ok
 HIT-010	PIC S9(4) with BINARY, COMP, COMP-4, used in WORKING-STORAGE	Refused before anything runs: no rule for run.binary-byte-order, with p. 824	3021-3-602-50, p. 824	read	read	read		no-test
 HIT-011	The same in LINKAGE, in a table, by TYPE, in the record of a file	The same at the item	3021-3-602-50, p. 824	read	read	read		no-test
 HIT-012	`BINARY-LONG`, `BINARY-SHORT`, `BINARY-DOUBLE`, used	The same at the item: on main such an item runs with a rule file for all other rules	3021-3-602-50, p. 824	read	read	read		no-test

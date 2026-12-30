@@ -1,0 +1,206 @@
+=== HIT-003a DIVIDE INTO without GIVING (3021-3-602-50, p. 87)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+divide b into a
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-003b a quotient in COMPUTE (3021-3-602-50, p. 87)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+compute c = a / b
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-003c a quotient in a condition (3021-3-602-50, p. 87)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+if a / b > 3 display 'more' end-if
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-004 DIVIDE with REMAINDER (3021-3-602-50, pp. 86 and 87; 3021-3-605-60, p. 473)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+divide a by b giving c remainder d
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-005a ** in COMPUTE (3021-3-602-50, p. 88)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+compute c = a ** 2
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it raises to a power (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-005b ** in a condition (3021-3-602-50, p. 88)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+if a ** 2 > 3 display 'more' end-if
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it raises to a power (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-005c ** in an argument of a function (3021-3-602-50, p. 88)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+move function max(a ** 2 3) to d
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it raises to a power (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-006 ** with RM/COBOL, which has a point for it (RM/COBOL User's Guide, second edition, p. 448)
+--- status 1 run yes compiled yes java yes
+--- dialects RM
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+compute c = a ** 2
+stop run.
+--- out
+--- told it is not known how RM executes this: there is no rule for run.arithmetic, and it raises to a power, of which 18 digits are guaranteed (
+--- told URR041
+--- silent 3021-3-602-50
+=== HIT-007 a product of 36 digits (3021-3-602-50, p. 87)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) value 12.
+01 b pic 9(4) value 4.
+01 n pic 9(18) value 5.
+01 c pic 9(4)v99.
+01 d pic 9(4).
+procedure division.
+display 'not reached'
+multiply n by n giving c
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and a result can have more than 30 digits, and how these are cut is not known (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-008a a number of a function (ISO/IEC FCD 1989:2001, p. 628)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '12'.
+01 n pic 9(8) value 20261230.
+01 r pic 9(8).
+procedure division.
+display 'not reached'
+move function numval(x) to r
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it has a function (3021-3-602-50, pp. 87 to 89, tells
+=== HIT-008b a function in COMPUTE (ISO/IEC FCD 1989:2001, p. 610)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value '12'.
+01 n pic 9(8) value 20261230.
+01 r pic 9(8).
+procedure division.
+display 'not reached'
+compute r = function integer-of-date(n)
+stop run.
+--- out
+--- told there is no rule for run.arithmetic, and it has a function (3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are)
+=== HIT-009 a product with a decimal literal in place of a division by 100 (3021-3-602-50, p. 87)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(5) value 12345.
+01 c pic 9(5)v99.
+01 e pic z(4)9.99.
+procedure division.
+compute c = a * 0.01
+move c to e
+display e
+stop run.
+--- out
+  123.45

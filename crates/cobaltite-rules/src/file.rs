@@ -22,6 +22,8 @@ pub enum Evidence {
     Measured,
     /// From the manual of the compiler.
     Manual,
+    /// From the standard which the manual of the compiler says that it has, where the manual itself is silent.
+    Standard,
     /// What follows from it is not certain.
     Assumed,
     /// What the rules are for leaves it open, as the COBOL standard does with much. The
@@ -30,9 +32,10 @@ pub enum Evidence {
 }
 
 impl Evidence {
-    const ALL: [(&str, Evidence); 4] = [
+    const ALL: [(&str, Evidence); 5] = [
         ("measured", Evidence::Measured),
         ("manual", Evidence::Manual),
+        ("standard", Evidence::Standard),
         ("assumed", Evidence::Assumed),
         ("open", Evidence::Open),
     ];

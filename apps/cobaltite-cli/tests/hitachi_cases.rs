@@ -1,0 +1,277 @@
+//! Programs of Hitachi COBOL2002. Every row of `design/cases/hitachi.tsv` which names `hitachi_cases` has its programs in
+//! `hitachi_cases.txt`, with the page it rests on; a letter after the number tells several of one row apart. Each runs here with `run`,
+//! compiled and translated to Java, with HITACHI and with HITACHI64. Compared are the output, the status of the process, what the run
+//! tells and the files, which have to be the same in the three ways and with both.
+//!
+//! A case starts with `=== <id> <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program which ended
+//! well), and for `run`, `compiled` and `java`: `yes` or `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`).
+//! Before the source: `--- dialects <names>` for others than the two, `--- rule <key> = <value>` a line of `[run]` in a rule file of the
+//! case, `--- unguaranteed <code>` a point of behaviour no manual settles which is accepted so, `--- in <name> <text>` a file which is
+//! there before, `--- folder <name>`, `--- env <name> <text>`. After the output: `--- told <text>` what the error output has, `--- silent
+//! <text>` what it does not have, `--- file <name> <text>` a file which has to be there, `--- missing <name>` one which must not be.
+//! In the texts of files `\n`, `\0` and `\x` with two hexadecimal digits are written so.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+mod native;
+mod not_yet;
+mod parallel;
+mod selection;
+
+use not_yet::NotYet;
+
+const CASES: &str = "hitachi_cases.txt";
+
+struct Case {
+    id: String,
+    title: String,
+    status: String,
+    /// `run`, `compiled` and `java`.
+    ways: [String; 3],
+    dialects: Vec<String>,
+    /// The lines before the source, and those after the output, each as its first word and the rest.
+    before: Vec<(String, String)>,
+    after: Vec<(String, String)>,
+    source: String,
+    out: String,
+}
+
+fn facts<'a>(list: &'a [(String, String)], what: &'a str) -> impl Iterator<Item = &'a str> {
+    list.iter().filter(move |(w, _)| w == what).map(|(_, text)| text.as_str())
+}
+
+/// The name and the bytes of a file, from `<name> <text>`.
+fn file(line: &str) -> (&str, Vec<u8>) {
+    let (name, text) = line.split_once(' ').unwrap_or((line, ""));
+    let (mut out, mut rest) = (Vec::new(), text.as_bytes());
+    while let [first, after @ ..] = rest {
+        let (byte, length) = match (first, after) {
+            (b'\\', [b'n', ..]) => (b'\n', 2),
+            (b'\\', [b'0', ..]) => (0, 2),
+            (b'\\', [b'x', a, b, ..]) => (u8::from_str_radix(std::str::from_utf8(&[*a, *b]).unwrap(), 16).unwrap(), 4),
+            _ => (*first, 1),
+        };
+        out.push(byte);
+        rest = &rest[length..];
+    }
+    (name, out)
+}
+
+fn cases() -> Vec<Case> {
+    let text = not_yet::cases_of(CASES);
+    let word = |line: &str| {
+        let (what, rest) = line.strip_prefix("--- ").unwrap_or_else(|| panic!("{line}")).split_once(' ').unwrap();
+        (what.to_string(), rest.to_string())
+    };
+    let known = |list: &[(String, String)], words: &[&str], title: &str| assert!(list.iter().all(|(w, _)| words.contains(&w.as_str())), "{title}: {list:?}");
+    let mut all = Vec::new();
+    for case in text.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (marks, rest) = rest.split_once('\n').unwrap();
+        let marks: Vec<&str> = marks.strip_prefix("--- ").unwrap().split(' ').collect();
+        let mark = |name: &str| marks.windows(2).find(|m| m[0] == name).unwrap_or_else(|| panic!("{title}: no {name}"))[1].to_string();
+        let (before, rest) = rest.split_once("--- source\n").unwrap();
+        let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let before: Vec<_> = before.lines().map(word).collect();
+        let (after, out): (Vec<&str>, Vec<&str>) = rest.lines().partition(|l| l.starts_with("--- "));
+        let after: Vec<_> = after.into_iter().map(word).collect();
+        known(&before, &["dialects", "rule", "unguaranteed", "in", "folder", "env"], title);
+        known(&after, &["told", "silent", "file", "missing"], title);
+        let dialects = facts(&before, "dialects").next().unwrap_or("HITACHI HITACHI64").split(' ').map(str::to_string).collect();
+        all.push(Case {
+            id: title.split(' ').next().unwrap().to_string(),
+            title: title.to_string(),
+            status: mark("status"),
+            ways: ["run", "compiled", "java"].map(mark),
+            dialects,
+            before,
+            after,
+            source: source.to_string(),
+            out: out.join("\n"),
+        });
+    }
+    all
+}
+
+fn shown(o: &Output) -> String {
+    format!("{:?}\n{}{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// What is not as the case has it.
+fn differs(case: &Case, o: &Output, folder: &Path) -> Option<String> {
+    let is_status = if case.status == "stops" { !o.status.success() } else { o.status.code() == case.status.parse().ok() };
+    let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    if !is_status || out.trim_end_matches('\n') != case.out.trim_end_matches('\n') {
+        return Some(shown(o));
+    }
+    if let Some(text) = facts(&case.after, "told").find(|t| !told.contains(*t)) {
+        return Some(format!("it does not tell \"{text}\": {}", shown(o)));
+    }
+    if let Some(text) = facts(&case.after, "silent").find(|t| told.contains(*t)) {
+        return Some(format!("it tells \"{text}\": {}", shown(o)));
+    }
+    let is = |name: &str| fs::read(folder.join(name)).map_or("not there".to_string(), |b| b.escape_ascii().to_string());
+    let wrong = facts(&case.after, "file").map(file).find(|(name, expected)| is(name) != expected.escape_ascii().to_string()).map(|(name, _)| name);
+    let wrong = wrong.or_else(|| facts(&case.after, "missing").find(|name| folder.join(name).exists()));
+    wrong.map(|name| format!("file {name}: {}\n{}", is(name), shown(o)))
+}
+
+/// The files which the program can have made or changed.
+fn left(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    let is_made = |n: &str| n.ends_with(".java") || n.ends_with(".class") || n.starts_with("program");
+    let files = fs::read_dir(folder).unwrap().flatten().filter(|e| e.path().is_file());
+    files.map(|e| (e.file_name().into_string().unwrap(), fs::read(e.path()).unwrap())).filter(|(n, _)| !is_made(n)).collect()
+}
+
+fn java_files(folder: &Path) -> Vec<String> {
+    fs::read_dir(folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect()
+}
+
+fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
+    let mut c = Command::new("javac");
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
+    if let Some(classes) = classes {
+        c.arg("-cp").arg(classes);
+    }
+    c.args(files).current_dir(folder).stdin(Stdio::null()).output().expect("javac has to be on the PATH")
+}
+
+/// The rule file of the test for a dialect of Hitachi.
+fn rules_of_test(dialect: &str) -> Option<String> {
+    let rules = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/hitachi-rules.toml");
+    let text = fs::read_to_string(rules).ok()?;
+    dialect.starts_with("HITACHI").then(|| text.replace("[\"HITACHI64\"]", &format!("[\"{dialect}\"]")))
+}
+
+/// The options of `cobaltite` for the case, whose rule files go into `here`.
+fn options(case: &Case, dialect: &str, here: &Path) -> Vec<String> {
+    let mut args: Vec<String> = ["--format", "FREE", "--dialect", dialect].map(String::from).to_vec();
+    let mut last = rules_of_test(dialect).map(|text| {
+        fs::write(here.join("test.toml"), text).unwrap();
+        "test.toml".to_string()
+    });
+    let lines: Vec<&str> = facts(&case.before, "rule").collect();
+    if !lines.is_empty() {
+        let extends = last.as_deref().unwrap_or(dialect);
+        fs::write(here.join("case.toml"), format!("format = 1\nname = 'case'\nextends = ['{extends}']\n[run]\n{}\n", lines.join("\n"))).unwrap();
+        last = Some("case.toml".into());
+    }
+    if let Some(rules) = last {
+        args.extend(["--rules".into(), here.join(rules).to_str().unwrap().into()]);
+    }
+    args.extend(facts(&case.before, "unguaranteed").flat_map(|code| ["--unspecified".to_string(), format!("{code}=unguaranteed")]));
+    args
+}
+
+fn cobaltite(command: &str, args: &[String], folder: &Path) -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    c.arg(command).args(args).arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+    c
+}
+
+/// The runtime of Java and its classes, which are the same for all: from the first program which has every part of it that the cases use.
+fn java_runtime(work: &Path) -> PathBuf {
+    let folder = work.join("runtime/j");
+    fs::create_dir_all(&folder).unwrap();
+    let source = "identification division. program-id. M. environment division. input-output section. file-control.\n\
+        select f assign to \"f.dat\". data division. file section. fd f. 01 r pic x(4). procedure division. open output f close f stop run.\n";
+    fs::write(folder.join("../m.cbl"), source).unwrap();
+    let made = cobaltite("java", &["--format", "FREE", "--dialect", "MF"].map(String::from), &folder).args(["-o", "."]).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    // The program is not of the runtime: each case has its own `M`.
+    fs::remove_file(folder.join("M.java")).unwrap();
+    let made = javac(&folder, None, &java_files(&folder));
+    assert!(made.status.success(), "{}", shown(&made));
+    folder
+}
+
+#[test]
+fn hitachi_cases() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("hitachi-cases-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let runtime = java_runtime(&work);
+    let not_yet = NotYet::of(&[CASES]);
+    let native = native::options();
+    if let Err(why) = native {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let cases = selection::selected(cases(), |c| c.id.as_str());
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let mut wrong = Vec::new();
+        for dialect in &case.dialects {
+            wrong.extend(of_dialect(case, dialect, &work.join(format!("{}-{dialect}", case.id)), &runtime, &not_yet).into_iter().map(|w| format!("{dialect}: {w}")));
+        }
+        (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// What is wrong with a case in the three ways, with one dialect.
+fn of_dialect(case: &Case, dialect: &str, here: &Path, runtime: &Path, not_yet: &NotYet) -> Vec<String> {
+    let folders = ["r", "c", "j"].map(|f| here.join(f));
+    for folder in &folders {
+        fs::create_dir_all(folder).unwrap();
+        facts(&case.before, "in").map(file).for_each(|(name, content)| fs::write(folder.join(name), content).unwrap());
+        facts(&case.before, "folder").for_each(|name| fs::create_dir(folder.join(name)).unwrap());
+    }
+    fs::write(here.join("m.cbl"), &case.source).unwrap();
+    let args = options(case, dialect, here);
+    let variables: Vec<(&str, &str)> = facts(&case.before, "env").map(|v| v.split_once(' ').unwrap()).collect();
+    let [run, compiled, java] = &folders;
+    let mut wrong = Vec::new();
+    let mut judge = |way: usize, o: &Output, ran: Option<&Output>| {
+        let name = ["run", "compiled", "java"][way];
+        if case.ways[way] == "no" {
+            wrong.extend(not_yet.differs(&case.id, name, o));
+            return;
+        }
+        let as_run = |ran: &Output| (left(&folders[way]) != left(run)).then(|| format!("other files than with run:\n{}{:?}\nrun: {}{:?}", shown(o), left(&folders[way]), shown(ran), left(run)));
+        wrong.extend(differs(case, o, &folders[way]).or_else(|| ran.and_then(as_run)).map(|is| format!("{name}: {is}")));
+    };
+    let ran = cobaltite("run", &args, run).envs(variables.iter().copied()).output().unwrap();
+    judge(0, &ran, None);
+    if let Ok(native) = native::options() {
+        let made = cobaltite("compile", &args, compiled).args(native).args(["-o", "program"]).output().unwrap();
+        // What run refuses before anything is executed, compile refuses too.
+        let done = match made.status.success() {
+            true => Command::new(compiled.join("program")).current_dir(compiled).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap(),
+            false => made,
+        };
+        judge(1, &done, Some(&ran));
+    }
+    let mut done = cobaltite("java", &args, java).args(["-o", "."]).output().unwrap();
+    if done.status.success() {
+        let files: Vec<String> = java_files(java).into_iter().filter(|n| !runtime.join(n).exists()).collect();
+        let classes = std::env::join_paths([java.as_path(), runtime]).unwrap();
+        done = javac(java, Some(runtime), &files);
+        if done.status.success() {
+            let mut c = Command::new("java");
+            c.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M");
+            done = c.current_dir(java).envs(variables.iter().copied()).stdin(Stdio::null()).output().unwrap();
+        }
+    }
+    judge(2, &done, Some(&ran));
+    wrong
+}
+
+/// The rows which name `hitachi_cases` are those which have a program, and the table tells what the programs are marked with.
+#[test]
+fn every_row_has_its_programs() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/hitachi.tsv")).unwrap().replace("\r\n", "\n");
+    let selection = selection::Selection::given();
+    let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("hitachi_cases.rs::hitachi_cases"));
+    let told: BTreeMap<String, Vec<String>> = rows.filter(|r| selection.has(r[0])).map(|r| (r[0].to_string(), r[4..7].iter().map(|w| w.to_string()).collect())).collect();
+    let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for case in cases().into_iter().filter(|c| selection.has(&c.id)) {
+        let row = case.id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
+        assert_eq!(*marked.entry(row).or_insert(case.ways.to_vec()), case.ways, "{}", case.id);
+    }
+    assert_eq!(told, marked);
+}

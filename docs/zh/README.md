@@ -71,6 +71,7 @@
 - [文件状态](using/file-statuses.md)：Micro Focus 的哪些文件状态与旧版不同，以及 `OPEN` 或 `REWRITE` 使程序停止时怎么办。
 - [用报表名执行 `GENERATE`](using/report-totals.md)：报表的合计为什么与旧版不同，有多个 DETAIL 的程序为什么被拒绝，应写什么，以及怎样指明两个报表中同名的组。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
+- [Hitachi COBOL2002 的程序](using/hitachi.md)：`run`、`compile` 和 `java` 如何处理它们。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。

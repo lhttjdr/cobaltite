@@ -2168,7 +2168,9 @@ impl Lowerer<'_> {
             return self.arithmetic(s, binary(Operator::Divide, dividend, divisor), targets, Update::Replace, context);
         };
         // The quotient of which the remainder is computed is not shaped as an expression.
-        self.needs("run.arithmetic", s)?;
+        if !self.knows("run.arithmetic") {
+            return Err(self.unknown_rule("run.arithmetic", crate::operands::DIVIDES, s));
+        }
         let remainder = self.targets(&remainder)?.pop();
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);

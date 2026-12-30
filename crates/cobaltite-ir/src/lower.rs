@@ -35,6 +35,8 @@ pub struct Options {
 /// rule for storage which matters there.
 pub(crate) struct Unknown {
     name: String,
+    /// That of the registry for the dialect ([`cobaltite_rules::Rules::scope`]).
+    scope: Option<&'static str>,
     keys: Vec<&'static str>,
     /// Of those, the ones whose point of the registry the resolver refused (docs/unspecified-behaviour.md):
     /// their refusal says how the user can accept them.
@@ -337,7 +339,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     let known = |settings: &cobaltite_rules::options::Settings| {
         let rules = &settings.rules;
         match rules.for_programs() {
-            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), scope: rules.scope(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
             Err(missing) => {
                 let what = match missing.as_slice() {
                     all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -1339,9 +1341,28 @@ impl<'a> Lowerer<'a> {
         error::<()>(node, self.with_refusals(&[key], text)).unwrap_err()
     }
 
-    /// `text` with the refusals of the points of `keys` which the resolver refused, which say how the
-    /// user can accept them (`Refusal::with`, docs/unspecified-behaviour.md).
-    fn with_refusals(&self, keys: &[&str], text: String) -> String {
+    /// Why an expression which raises to a power needs the rule `run.arithmetic`. RM/COBOL has a point for it, as it only guarantees
+    /// digits (User's Guide, second edition, p. 448).
+    pub(crate) fn why_power(&self) -> &'static str {
+        match self.unknown.scope.and_then(|s| cobaltite_rules::point_of(s, "run.arithmetic")) {
+            Some(_) => "it raises to a power, of which 18 digits are guaranteed",
+            None => "it raises to a power",
+        }
+    }
+
+    /// `text` with the reasons why `keys` have no value yet ([`cobaltite_rules::NOT_YET`]), each once, and then with the refusals of
+    /// the points of `keys` which the resolver refused, which say how the user can accept them (`Refusal::with`,
+    /// docs/unspecified-behaviour.md).
+    fn with_refusals(&self, keys: &[&str], mut text: String) -> String {
+        let mut reasons: Vec<&str> = Vec::new();
+        for why in keys.iter().filter_map(|k| cobaltite_rules::not_yet(self.unknown.scope?, k)) {
+            if !reasons.contains(&why) {
+                reasons.push(why);
+            }
+        }
+        if !reasons.is_empty() {
+            text += &format!(" ({})", reasons.join("; "));
+        }
         let refusals: Vec<&str> = keys.iter().filter_map(|k| self.unknown.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
         match refusals.as_slice() {
             [] => text,
