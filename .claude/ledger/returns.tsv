@@ -795,3 +795,5 @@ batch	task	first review	cause of each return
 302	T1141	pass	code, unit round 2
 303	T1125	return	design round 2: which earlier operand moves the place; the task is cut
 302	T1211	pass	round 2
+302	T1196	pass	design returned 4 times: a rule wider than its sentence; words
+303	T1125	pass	design round 4

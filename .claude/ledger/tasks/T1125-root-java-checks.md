@@ -7,11 +7,11 @@ priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
-worktree: ../koopa-rs-t1125-checks
-branch: t1125-checks
+worktree: ../koopa-rs-t1125-design
+branch: t1125-design-2
 depends: [T1122, T0941, T0942]
 claims: []
-progress: 10
+progress: 45
 batch: 303
 ---
 

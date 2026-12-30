@@ -2,7 +2,7 @@
 id: T1196
 title: "check and lint: false findings on valid programs (DEPENDING ON N OF G first)"
 short: "check/lint：合法程序被误报"
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2.5
@@ -12,7 +12,7 @@ claims:
   - crates/cobaltite-lint/src/rules/file.rs
   - design/format-lint.md
   - docs/using/lint.md (en, zh, ja)
-progress: 95
+progress: 100
 batch: 302
 updated: 2026-12-30 14:48
 actual_min: 69

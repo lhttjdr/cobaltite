@@ -948,3 +948,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:49	T1196	return	design	reviewer-T1196-1	round 4 at bb453a063: code, rows and tests right, PERFORM as main; one sentence of the design is not true (Known limits: 'at the start of each round' does not hold WITH TEST AFTER in line, P16), and Affected in the task still tells the FROM order that was taken out. Words only: docs tests, no build	design
 2026-12-30 14:50	T1221	return	design	design-reviewer	round 1: certain results told as not known (PERFORM A. PERFORM B. with STOP RUN in B; after an error 1 of 10 statements known), false 0 left (run killed or dumped, callee not given, StopRun.ofLibrary), COV-040 041 not derivable from the steps, unknown branches and paragraphs in no format; recording the left lines in the runtime not weighed; cut in three	
 2026-12-30 14:51	T1125	submit	design	internal-designer	a90f9427a, corrects P20	
+2026-12-30 14:52	T1125	pass	design	design-reviewer	Round 4 (a90f9427a, diff on 4669ba7e7 only): P20 answered: MQI and OpenTP1 CALLs ask for their arguments only while bytes are undefined or not known (CHK-136, 137, design-round4.log); matrix cells and the two sentences on look_at_turn and the comparison with zero agree with the code of today	
+2026-12-30 14:52	T1196	submit	design	ab13f11e59916a746	small: round 4, words only, bab85ed60	
+2026-12-30 14:53	T1196	pass	design	reviewer-T1196-1	verdict given in its report of 14:53 at bab85ed60, recorded by the PM	
+2026-12-30 14:53	T1196	submit	code	ab13f11e59916a746	small: bab85ed60	
+2026-12-30 14:53	T1196	pass	code	reviewer-T1196-1	small: report of 14:53 at bab85ed60	
+2026-12-30 14:53	T1196	submit	unit	ab13f11e59916a746	bab85ed60, tests.log, docs.log	
+2026-12-30 14:53	T1196	pass	unit	reviewer-T1196-1	report of 14:53; docs green at bab85ed60	
