@@ -12,10 +12,10 @@ branch: t1286
 depends: [T1223]
 claims: []
 progress: 100
-updated: 2026-12-31 07:12
+updated: 2026-12-31 07:18
 batch: 305
-actual_min: 18
-commits: [1cafaca6b, b396df470]
+actual_min: 20
+commits: [1cafaca6b, b396df470, f9eb9279c]
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ commits: [1cafaca6b, b396df470]
 Third slice of T1223 (CASE-aware names): with CASE a program named in another case must be found; on main with CASE an unquoted PROGRAM-ID sub stops UCA082 for CALL "sub" and "SUB" with ON EXCEPTION, CANCEL, SET TO ENTRY, ADDRESS OF PROGRAM (tries in studies/T1150.md Checked R1); design slices for call/on exception/cancel/set/address of; base on the tree after batch 304; rows of design/cases/calls.tsv (use CALLS 1656-1662 of T1223's range).
 
 ## Log
+- 2026-12-31 07:18 internal-designer: round 2 return (4 lines) fixed in f9eb9279c: guide file-name wording (SUB exact on UNIX and Windows; CALL "sub" fails both), CALLS-1310 status 3, log lines 333/338 Java condition yes and line 309 measured output, matrix rows 263/265 today calls sub (settles capitals), prototype wording referenced==defined for MF; docs 5/5+3/3+3/3; proof whole; resubmitted
 - 2026-12-31 07:12 internal-designer: round 2 done, commit b396df470: 13 points fixed (row ids 1785-1792, PGA-071/076/077/102/107, PHC-091 + post-304 DLI-213, prototype names via ProgramNames::defined, item letters via names-in-items slice, compat README 174, matrix 277 lines with platform/file-fallback/policy/prototype FOLD, proof reader lines, log outputs). docs tests 5/5+3/3+3/3 green; gate proof whole; gate submit design (small:) returns 1.
 - 2026-12-31 07:06 internal-designer: design RETURNED round 1 (13 points, gates.tsv); reopened; fixing rows ids 1785-1792, address old-state/condition/NameOfSet levels, DLI/PHC, prototype defined, item letters, matrix gaps, proof, docs list, log evidence
 - 2026-12-31 06:34 internal-designer: started; read task, studies/T1150.md Checked R1, T1223 study/points/design page and post-304 branch t1223-files, selfcheck/T1223 matrix/design; no selfcheck/T1286-points.md exists (written from T1223 P1-P5/P14, reported). 10%: evidence and scope read
@@ -32,6 +33,7 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 ## Time
 - 2026-12-31 06:34 → 2026-12-31 06:46 internal-designer (12 min)
 - 2026-12-31 07:06 → 2026-12-31 07:12 internal-designer (6 min)
+- 2026-12-31 07:17 → 2026-12-31 07:18 internal-designer (2 min)
 
 ## Result
 Design loop handed at the gate (round 1 return 0; round 2 submit returns 1).

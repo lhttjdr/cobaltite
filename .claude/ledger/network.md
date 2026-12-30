@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-31 07:16）
+# AOV 和 AOE（2026-12-31 07:22）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 日立执行规则：其余 10 片（17 h），共 **17 h**。
-- 未完成 75 个，剩余估计 203.9 h；有先后关系的 36 个，独立的 39 个。
+- 未完成 75 个，剩余估计 208.4 h；有先后关系的 38 个，独立的 37 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -18,11 +18,13 @@
 
 | 任务 | 名称 | 状态 | 剩余 | 最早开始 | 最早完成 | 最迟开始 | 最迟完成 | 余量 | 等待 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [T1145](tasks/T1145-mf-any-length.md) | MF：ANY LENGTH | waiting | 1.4 h | 0 h | 1.4 h | 6.1 h | 7.5 h | 6.1 h |  |
+| [T1145](tasks/T1145-mf-any-length.md) | MF：ANY LENGTH | 进行中 | 1.4 h | 0 h | 1.4 h | 6.1 h | 7.5 h | 6.1 h |  |
 | [T1202](tasks/T1202-mf-any-length-rest.md) | Micro Focus ANY LENGTH：其余 7 片 | open | 9.5 h | 1.4 h | 10.9 h | 7.5 h | 17 h | 6.1 h | T1145, T1203 |
 | [T1203](tasks/T1203-mf-contained-returning.md) | Micro Focus：内含程序带 RETURNING 被拒绝 | 审查或修改 | 0.9 h | 0 h | 0.9 h | 6.6 h | 7.5 h | 6.6 h |  |
 | [T1047](tasks/T1047-mf-user-functions-b.md) | MF 自定义函数：递归与 Java | 未开始 | 5 h | 0 h | 5 h | 7 h | 12 h | 7 h |  |
 | [T1048](tasks/T1048-mf-user-functions-c.md) | MF 自定义函数：原型与 REPOSITORY | 未开始 | 5 h | 5 h | 10 h | 12 h | 17 h | 7 h | T1047 |
+| [T1156](tasks/T1156-shared-storage-rest.md) | 根源：重叠判断统一（其余步骤） | 进行中 | 4.8 h | 0 h | 4.8 h | 7.7 h | 12.5 h | 7.7 h |  |
+| [T1287](tasks/T1287-t1156-slice2a-shared-storage-rest.md) | 共享存储重叠判定：第 2a 片 | 进行中 | 4.5 h | 4.8 h | 9.3 h | 12.5 h | 17 h | 7.7 h | T1156 |
 | [T1223](tasks/T1223-points-calls.md) | Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件 | 审查或修改 | 1.1 h | 0 h | 1.1 h | 10.4 h | 11.5 h | 10.4 h |  |
 | [T1150](tasks/T1150-mf-case-default-by-level.md) | MF CASE：按级别与平台的默认值 | 审查或修改 | 2.6 h | 1.1 h | 3.6 h | 11.5 h | 14 h | 10.4 h | T1223 |
 | [T1195](tasks/T1195-mf-set-between.md) | Micro Focus：语句之间的 $SET 被拒绝 | 审查或修改 | 1 h | 3.6 h | 4.6 h | 14 h | 15 h | 10.4 h | T1150 |
@@ -70,7 +72,6 @@
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 0 h | 5 h | 12 h | 17 h | 12 h |  |
 | [T1139](tasks/T1139-storage-given-away.md) | 分析：交出去的存储跟踪到底 | 未开始 | 5 h | 0 h | 5 h | 12 h | 17 h | 12 h |  |
 | [T1198](tasks/T1198-mf-screen-places.md) | Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN | open | 5 h | 0 h | 5 h | 12 h | 17 h | 12 h |  |
-| [T1156](tasks/T1156-shared-storage-rest.md) | 根源：重叠判断统一（其余步骤） | 进行中 | 4.8 h | 0 h | 4.8 h | 12.2 h | 17 h | 12.2 h |  |
 | [T1135](tasks/T1135-java-linkage-with-address.md) | Java：被调用程序中的地址项 | 未开始 | 4 h | 0 h | 4 h | 13 h | 17 h | 13 h |  |
 | [T1144](tasks/T1144-mf-function-id-conditions-receivers.md) | MF 自定义函数：条件与接收方下标 | 未开始 | 4 h | 0 h | 4 h | 13 h | 17 h | 13 h |  |
 | [T1207](tasks/T1207-mqi-known-bytes.md) | MQ：只检查实际用到的字节 | open | 3.5 h | 0 h | 3.5 h | 13.5 h | 17 h | 13.5 h |  |
@@ -85,14 +86,13 @@
 | [T1242](tasks/T1242-modifier-in-subscript.md) | 下标里的部分引用被当成字段本身的：另外 15 处 | 审查或修改 | 0.9 h | 0 h | 0.9 h | 16.1 h | 17 h | 16.1 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 16.5 h | 17 h | 16.5 h |  |
 | [T1213](tasks/T1213-debug-lines-analysis.md) | check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释 | 进行中 | 0.5 h | 0 h | 0.5 h | 16.5 h | 17 h | 16.5 h |  |
-| [T1193](tasks/T1193-mf-five-forms.md) | Micro Focus：5 种合法写法被拒绝 | 卡住 | 0.3 h | 0 h | 0.3 h | 16.7 h | 17 h | 16.7 h |  |
+| [T1193](tasks/T1193-mf-five-forms.md) | Micro Focus：5 种合法写法被拒绝 | 进行中 | 0.3 h | 0 h | 0.3 h | 16.7 h | 17 h | 16.7 h |  |
 | [T1191](tasks/T1191-index-contained-scope.md) | 索引：把够不到的内含程序记成已知调用 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 16.8 h | 17 h | 16.8 h |  |
 | [T1227](tasks/T1227-return-code-mixed-dialects.md) | GC 程序调用 IBM 程序时 run 崩溃 | 进行中 | 0.2 h | 0 h | 0.2 h | 16.8 h | 17 h | 16.8 h |  |
 | [T1188](tasks/T1188-java-string-turn.md) | Java：STRING/UNSTRING 过早取用操作数而误停 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 16.8 h | 17 h | 16.8 h |  |
 | [T1226](tasks/T1226-into-justified.md) | READ INTO：组项目送入 JUSTIFIED 字段对齐方向错 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 16.9 h | 17 h | 16.9 h |  |
 | [T1221](tasks/T1221-jacoco-honest.md) | JaCoCo 覆盖率：已执行的分支、段落被报成未执行 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 16.9 h | 17 h | 16.9 h |  |
 | [T1261](tasks/T1261-rm-group-usage-size.md) | RM 与 DIALECT"RM"：组的 USAGE 长度误用到有自己 USAGE 的项目 | 审查或修改 | 0 h | 0 h | 0 h | 17 h | 17 h | 17 h |  |
-| [T0931](tasks/done/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | done | 0 h | 0 h | 0 h | 17 h | 17 h | 17 h |  |
 | [T1155](tasks/T1155-mf-points-with-reach.md) | 影响面大的未定点 | 审查或修改 | 0 h | 0 h | 0 h | 17 h | 17 h | 17 h |  |
 | [T1194](tasks/T1194-procobol-null-plsql.md) | Pro*COBOL：块只读的 NULL 变量被填空格 | 审查或修改 | 0 h | 0 h | 0 h | 17 h | 17 h | 17 h |  |
 | [T1250](tasks/T1250-sqlda-byte-order.md) | OpenESQL：SQLDA 整数项字节序错误 | 审查或修改 | 0 h | 0 h | 0 h | 17 h | 17 h | 17 h |  |
