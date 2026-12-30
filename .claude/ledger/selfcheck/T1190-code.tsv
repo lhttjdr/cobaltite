@@ -1,0 +1,17 @@
+# T1190, branch t1190-host, code. Not compiled by a pool machine yet; programs tried with the binary of main: selfcheck/T1190-logs/code-programs.log
+reader	P6: one place, refuse_justified_host_variables, called in semantics lib.rs behind the refusal of COPY; run, compiled, Java, check and lint read p.refused. grep justified in crates/cobaltite-ir/src/sql.rs: none	crates/cobaltite-semantics/src/pro_cobol.rs:133 crates/cobaltite-semantics/src/lib.rs
+reader	T1194 (koopa-rs-t1194-sql) touches none of these functions; it shares pages only	crates/cobaltite-semantics/src/pro_cobol.rs
+reader	third number of the version: one new field, set where of_version is called, main.rs:1041 and session.rs:344; Java reads the options by name and does not ask it	crates/cobaltite-rules/src/oracle.rs:102
+valid	P4, P5, P12: each program that shows something, in each release and dialect of its case	selfcheck/T1190-logs/code-programs.log
+refusal	P7: what the guide says, its own text cut into programs: PHV-428, 434 to 437, 439, with B4 (SQLCODE 0 OR 1403) in PHV-436	selfcheck/T1190-logs/code-programs.log
+claim	B4: with SQLCODE = 0 alone the last rows are lost: tab0 and tab1403	selfcheck/T1190-logs/review3.log
+claim	the lines with SQLERRD(3) stand behind the test, as it is not known after an error (USQ118): PHV-436, error	selfcheck/T1190-logs/code-programs.log
+claim	P2, P9: books and release notes as in the study; the place of the text stays "inferred" in the guide	studies/T1190.md
+when	P1: 800 <= release < 1201, as 8.0.5 is 800 in release_of, and Pro*COBOL only: PHV-420, 421, 422, 427, 438	crates/cobaltite-rules/src/oracle.rs
+told	P11: sqlca.md (two places), other-results.md, compatibility README in en, zh and ja; docs/evidence/sql.md	git diff of docs in t1190-host
+control	P3: own clause: PHV-423, words; copy_of: PHV-426, type; redefines: PHV-426; VARCHAR: PHV-429, both ways; VAR alone and ARRAYLEN alone: PHV-432; group with VAR: PHV-440; once: PHV-424 values, PHV-433; borders: PHV-420 (8.0.5), 421, 422; by reading, none is doubtful	apps/cobaltite-cli/tests/host_variable_cases.txt
+control	descriptorName: an SQLDA has no JUSTIFIED at its level 01, so no program reaches the condition alone; it follows the page	crates/cobaltite-semantics/src/pro_cobol.rs
+question	P8: two refusals of one entry: PHV-431, four programs, one with the point USR013 accepted	apps/cobaltite-cli/tests/host_variable_cases.txt
+question	P10: PCB-00216 and 00218 are not in this task	studies/T1190.md
+question	a remedy is tried in run, compiled and Java for each form: the runner builds each program of the guide	apps/cobaltite-cli/tests/host_variable_cases.rs
+cause	first stop: a list made for another rule (is_declaration) was taken for this one; now the names are asked by the node around them	crates/cobaltite-semantics/src/pro_cobol.rs

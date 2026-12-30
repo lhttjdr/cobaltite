@@ -604,3 +604,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1190, refusal: a remedy with IF SQLCODE = 0 used for a host table: the last rows come with 1403; and does it overwrite an indicator which the program has set?
 - 2026-12-30 T1195, reader: a new field in a structure: who compares the structure as a whole (==, hash, key)? Programs which share an EXTERNAL file differ in it then.
 - 2026-12-30 T1230, told: a remedy in a section for several dialects: try it in each; it can spoil a result which was right in one of them.
+- 2026-12-30 T1256, evidence: before a point is registered, search the messages of the compiler too (COBCH…): the page of the message told what the page of the clause did not.

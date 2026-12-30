@@ -30,3 +30,4 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
 - 2026-12-30 19:09 feasibility-checker: design handed over: 11c87d919, design/usage-bytes.md, UBY-020 to 097, matrix 346 cells, proof whole. Open: web search for UDT079 (COMP (n) with COMP"DISPLAY", "PACKED", "UNPACKED", MS); level 66, BINARY-LONG and COMP-6 as a task of their own. Progress 30 % = study passed, design handed over
 - 2026-12-30 20:00 feasibility-checker: design round 2 handed over: P22 to P25; points USQ144, USQ145; UBY-056 to 060, 081 to 085
+- 2026-12-30 20:42 PM: UDT079 falls away: COBCH1804 settles it (selfcheck/T1256-logs/udt079-evidence.md).

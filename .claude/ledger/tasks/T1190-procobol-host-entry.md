@@ -7,11 +7,11 @@ priority: medium
 size: S
 estimate_h: 1.5
 depends: [T1176]
-claims: [crates/cobaltite-semantics/src/pro_cobol.rs]
+claims: [crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-rules/src/oracle.rs, apps/cobaltite-cli/tests/host_variable_cases.rs]
 branch: t1190-host
 worktree: ../koopa-rs-t1190-host
 batch: 304
-progress: 30
+progress: 70
 updated: 2026-12-30 20:25
 ---
 
@@ -27,6 +27,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 20:21 feasibility-checker: R10 and B1 to B3 answered, 1881e2ee3: the indicator of the program stays and none is added; what is only read takes PIC X; each remedy run beside the item itself.
 - 2026-12-30 20:22 procobol engineer: code begun in t1190-host.
 - 2026-12-30 20:25 procobol engineer: stopped before any product code, nothing changed in t1190-host. Two rules of the design are wrong or open in the code: "Design gaps" below. Evidence: selfcheck/T1190-logs/code-stop.log.
+- 2026-12-30 20:40 procobol engineer: rule, guide, compatibility, evidence and test written (uncommitted in t1190-host); 499 runs of the programs right with the binary of main, the refusals not run yet. Waiting: local check in the queue, commit of the page.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -38,7 +39,18 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - B4 and B5 are not in the page or the guide yet: they stay with the code.
 - No pool commands are written: there are no tests yet to name.
 
+## Pool commands (after midnight, UTC+9)
+
+W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh
+
+1. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test host_variable_cases -- --nocapture'` (110 cases, 499 runs; grep `kipped`, the line `110 cases, 499 runs`)
+2. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-semantics; cargo test --locked --no-fail-fast -p cobaltite-rules --lib -- oracle::; cargo test --locked --no-fail-fast -p cobaltite-cli --test check_for --test source_cases'`
+3. With everything committed: `$R any $W tools/dev/precheck.sh`, with the tip of the batch base as its argument (4d14a1055)
+- One case again: `COBALTITE_CASES=PHV-424 cargo test --locked -p cobaltite-cli --test host_variable_cases -- --exact host_variable_cases`
+
 ## For the page (author of the design)
+
+- The columns of the rows with their tests: selfcheck/T1190-rows.tsv, as design/ is yours. design/README.md, table of the functions which run cases: `host_variable_cases` | `host_variable_cases` (run, compiled, Java, check, lint) | `every_row_has_its_case`.
 
 - The border is `800 <= release < 1201`, not 805: `release_of` (rules/src/oracle.rs) has major and minor only, so 8.0.5 is 800 and 8.1.5 to 8.1.7 are all 801. With 805 the release 8.0.5 would go on.
 - The third number for the message comes from a new field `OracleOptions::third_number`, set by `of_version`.
