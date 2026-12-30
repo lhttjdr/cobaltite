@@ -116,7 +116,7 @@ keys = ["ab"]
 
 在数中输入小数点之前的数字之后，`CURSOR` 得到小数点所在的列，而不是其后一列。如果 `ACCEPT` 之前 `CURSOR` 指向数的小数点，并且小数点之前显示有数字（例如值为 12.34 的 `ZZ9.99`），输入的内容落在小数点之后（BKCICIADISS018）。早期的 Cobaltite 把它放在小数点之前。
 
-在终端上，Ctrl+Home 和 Ctrl+End 不再等同于 Home 和 End。在 Micro Focus 中它们不起作用。在 GnuCOBOL 中，它们和 Ctrl+T 会响铃，与 cobc 3.2 相同。
+在终端上，Ctrl+Home 和 Ctrl+End 不再等同于 Home 和 End。在 Micro Focus 中它们不起作用。在 GnuCOBOL 中，它们和 Ctrl+T 会响铃，并使 `TIMEOUT` 重新计时，与 cobc 3.2 相同。
 
 ### 警告 `USC053` 和 `USC054`
 

@@ -14,6 +14,8 @@ interpreter against them without a terminal.
 It needs cobc with curses (`cobc --info` says "extended screen I/O"), tmux and Python 3.
 A program ends after at most 60 seconds, and files are limited in size.
 
+`timeout-keys.sh` measures when an `ACCEPT` with `TIMEOUT` ends after a key; `timeout-keys.out` is what it wrote.
+
 ## Cases
 
 `cases.txt` has one case after each line `## NAME`. A line `@PART text` begins a part,

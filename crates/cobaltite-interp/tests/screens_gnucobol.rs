@@ -400,6 +400,63 @@ fn keys_of_a_description() {
     assert!(out.contains("not supported: TIMEOUT with keys in a description of the input"), "{out}");
 }
 
+/// A key which only rings the bell starts the time of TIMEOUT again, as each key does: measured with cobc 3.2, `tools/screens/timeout-keys.out`, a key
+/// 2.5 seconds after the start of an ACCEPT with TIMEOUT 4. The terminal has a clock of its own.
+#[test]
+fn keys_which_ring_start_the_time_again() {
+    struct Clock {
+        gone: Duration,
+        key: Option<(Duration, Key)>,
+        bells: usize,
+    }
+    impl Terminal for Clock {
+        fn size(&self) -> io::Result<(usize, usize)> {
+            Ok((25, 80))
+        }
+        fn show(&mut self, _: &Screen) -> io::Result<()> {
+            Ok(())
+        }
+        fn bell(&mut self) -> io::Result<()> {
+            self.bells += 1;
+            Ok(())
+        }
+        fn key(&mut self) -> io::Result<Option<Key>> {
+            Ok(None)
+        }
+        fn key_within(&mut self, limit: Duration) -> io::Result<Waited> {
+            if let Some((at, key)) = self.key.take_if(|(at, _)| *at <= self.gone + limit) {
+                self.gone = at;
+                return Ok(Waited::Key(key));
+            }
+            self.gone += limit;
+            Ok(Waited::Late)
+        }
+    }
+    let part = |name: &str, text: &str| (name.to_string(), text.to_string());
+    let field = BTreeMap::from([part("data", "01 A PIC X(5)."), part("code", "ACCEPT A AT 0101 TIMEOUT 4.")]);
+    let screen = BTreeMap::from([part("data", "01 A PIC X(5)."), part("screen", "01 S. 05 LINE 1 COL 1 PIC X(5) TO A."), part("code", "ACCEPT S TIMEOUT 4.")]);
+    for program in [field, screen] {
+        let programs = lowered(&source(&program)).unwrap();
+        for (key, ends, bells) in [(None, 4000, 0), (Some(Key::InsertMode), 6500, 1), (Some(Key::Unused), 6500, 1)] {
+            let mut clock = Clock { gone: Duration::ZERO, key: key.map(|k| (Duration::from_millis(2500), k)), bells: 0 };
+            let world = World {
+                input: &mut io::empty(),
+                out: &mut Vec::new(),
+                errors: &mut Vec::new(),
+                now: &cobaltite_interp::now,
+                switches: Vec::new(),
+                arguments: Vec::new(),
+                debugging: false,
+                mcs: None,
+                described: None,
+                terminal: Some(&mut clock),
+            };
+            assert!(run_in(&programs, world).is_ok(), "{key:?}");
+            assert_eq!((clock.gone.as_millis(), clock.bells), (ends, bells), "{key:?} {}", program["code"]);
+        }
+    }
+}
+
 /// TIMEOUT below 1 of GnuCOBOL is refused at the statement, before the screen is written: it was not measured.
 #[test]
 fn timeout_below_1() {

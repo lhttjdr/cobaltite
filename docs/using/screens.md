@@ -116,7 +116,7 @@ What to do: read the `keys` in your descriptions with one of these keys, and cha
 
 `CURSOR` gets the column of the decimal point after digits before it were typed into a number, and not the column behind it. Where `CURSOR` has the decimal point of a number before the `ACCEPT`, and a digit is shown before the point, as in `ZZ9.99` with 12.34, what is typed comes behind the point (BKCICIADISS018). An earlier Cobaltite put it before the point.
 
-At a terminal Ctrl+Home and Ctrl+End are no longer Home and End. With Micro Focus they do nothing. With GnuCOBOL they and Ctrl+T ring the bell, as with cobc 3.2.
+At a terminal Ctrl+Home and Ctrl+End are no longer Home and End. With Micro Focus they do nothing. With GnuCOBOL they and Ctrl+T ring the bell and start the time of `TIMEOUT` again, as with cobc 3.2.
 
 ### The warnings `USC053` and `USC054`
 

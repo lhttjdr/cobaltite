@@ -116,7 +116,7 @@ UNIX の端末では、Micro Focus の `ACCEPT` で Insert キーは何もしま
 
 数で小数点より前の数字を打った後、`CURSOR` は小数点の桁になり、その次の桁ではありません。`ACCEPT` の前に `CURSOR` が数の小数点を指し、小数点の前に数字が表示されているとき（12.34 の `ZZ9.99` など）、打ったものは小数点の後ろに入ります（BKCICIADISS018）。以前の Cobaltite では小数点の前に入りました。
 
-端末の Ctrl+Home と Ctrl+End は、もう Home と End ではありません。Micro Focus では何もしません。GnuCOBOL では、これらと Ctrl+T はベルを鳴らします。cobc 3.2 と同じです。
+端末の Ctrl+Home と Ctrl+End は、もう Home と End ではありません。Micro Focus では何もしません。GnuCOBOL では、これらと Ctrl+T はベルを鳴らし、`TIMEOUT` の時間を計り直します。cobc 3.2 と同じです。
 
 ### 警告 `USC053` と `USC054`
 

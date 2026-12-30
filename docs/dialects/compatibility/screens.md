@@ -69,7 +69,7 @@ The book "Adis" agrees with what `run` does in four more points, and tests pin t
 - A place of `AT` off the screen moves the screen up by one line, and lines of a group which go past the screen are lost (BKCICIADISS021).
 - An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`; a `COMP` item with `COMP"UNPACKED"` is refused in a `DISPLAY` on the screen (HRLHLHPDF80D). Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
 
-The other keys have the default functions of the keys of Adis (BKCICIADISS043 of Enterprise Developer 7.0; no two versions differ in them), in `run` and compiled programs. What each does, and which results differ from those of an earlier Cobaltite: [the guide](../../using/screens.md#where-the-keys-go). Cases SCR-001 to SCR-197; Java has no screen.
+The other keys have the default functions of the keys of Adis (BKCICIADISS043 of Enterprise Developer 7.0; no two versions differ in them), in `run` and compiled programs. What each does, and which results differ from those of an earlier Cobaltite: [the guide](../../using/screens.md#where-the-keys-go). The cases are in [design/cases/screens.tsv](../../../design/cases/screens.tsv); Java has no screen.
 
 - Up and Down take the column with them, Backtab goes to the start of the field first, Home to the first field at once, and End to the end of the line, of the field and then to the last field. Undo gives back what the field or line had when the cursor came into it.
 - A line of a field over several lines is a field of its own for End, Undo and the clears (uiadis of Server Express 4.0 SP2, General Data Entry).
@@ -200,7 +200,7 @@ and each one either does the same or is refused: most do the same, and a few dep
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
 `-std=ibm` and `-std=mf`. Compiled programs execute it as well.
 
-- Ctrl+Home, Ctrl+End and Ctrl+T at a terminal ring the bell and do nothing else, as in cobc 3.2 (cases `w01a` to `w02c`). Insert is the key of insert mode on every system.
+- Ctrl+Home, Ctrl+End and Ctrl+T at a terminal ring the bell and only start the time of `TIMEOUT` again, as in cobc 3.2 (cases `w01a` to `w02c`, `timeout-keys.out`). Insert is the key of insert mode on every system.
 
 Supported:
 

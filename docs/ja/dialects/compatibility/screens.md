@@ -45,7 +45,7 @@
 - `AT` の位置が画面の外にあると、画面は 1 行上にスクロールします。グループのうち画面を超える行は失われます（BKCICIADISS021）。
 - 項目は画面上でバイト数と同じ桁数を占め（EUC などの DBCS エンコーディングで、記憶域と表示のサイズが異なる文字を除く）、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。`COMP"UNPACKED"` を指定した `COMP` 項目の画面への `DISPLAY` は拒否します（HRLHLHPDF80D）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
 
-ほかのキーは Adis のキーの既定の機能を持ちます（Enterprise Developer 7.0 の BKCICIADISS043。版による違いはありません）。`run` でもコンパイルしたプログラムでも同じです。各キーの働きと、以前の Cobaltite と結果が違うもの：[利用ガイド](../../using/screens.md#キーでカーソルがどこへ行くか)。ケースは SCR-001 から SCR-197。Java には画面がありません。
+ほかのキーは Adis のキーの既定の機能を持ちます（Enterprise Developer 7.0 の BKCICIADISS043。版による違いはありません）。`run` でもコンパイルしたプログラムでも同じです。各キーの働きと、以前の Cobaltite と結果が違うもの：[利用ガイド](../../using/screens.md#キーでカーソルがどこへ行くか)。ケースは [design/cases/screens.tsv](../../../../design/cases/screens.tsv)。Java には画面がありません。
 
 - Up と Down は桁を保ち、Backtab はまずフィールドの先頭へ、Home はすぐに最初のフィールドへ、End は行の終わり、フィールドの終わり、最後のフィールドの順に行きます。Undo は、カーソルが入ってきたときのフィールドまたは行の内容に戻します。
 - 複数行にわたるフィールドの各行は、End、Undo と消去のキーにとって一つのフィールドです（Server Express 4.0 SP2 の uiadis、General Data Entry）。
@@ -120,7 +120,7 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 
 `--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：400 を超える小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：大半が同じ動作をし、少数は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
 
-- 端末の Ctrl+Home、Ctrl+End、Ctrl+T はベルを鳴らすだけで、cobc 3.2 と同じです（ケース `w01a` から `w02c`）。挿入モードのキーはどのシステムでも Insert です。
+- 端末の Ctrl+Home、Ctrl+End、Ctrl+T はベルを鳴らし、`TIMEOUT` の時間を計り直すだけです。cobc 3.2 と同じです（ケース `w01a` から `w02c`、`timeout-keys.out`）。挿入モードのキーはどのシステムでも Insert です。
 
 サポートしているもの：
 

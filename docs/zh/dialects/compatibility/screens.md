@@ -45,7 +45,7 @@
 - `AT` 的位置在屏幕之外时，屏幕上移一行；组中超出屏幕的行丢失（BKCICIADISS021）。
 - 项目在屏幕上占的列数等于其字节数（EUC 等 DBCS 编码中存储大小与显示大小不同的字符除外），二进制项目按存储的字节显示，`9(4) COMP` 占两列；带 `COMP"UNPACKED"` 的 `COMP` 数据项在屏幕上 `DISPLAY` 时被拒绝（HRLHLHPDF80D）。只有 ANSI 的 `DISPLAY` 先把数字转换为 `USAGE DISPLAY`（BKCICIADISS008、009）。
 
-其他按键具有 Adis 按键的默认功能（Enterprise Developer 7.0 的 BKCICIADISS043；各版本之间没有差别），`run` 和编译后的程序都是如此。每个键的作用，以及哪些结果与早期的 Cobaltite 不同：见[用户指南](../../using/screens.md#按键把光标移到哪里)。用例 SCR-001 到 SCR-197；Java 没有屏幕。
+其他按键具有 Adis 按键的默认功能（Enterprise Developer 7.0 的 BKCICIADISS043；各版本之间没有差别），`run` 和编译后的程序都是如此。每个键的作用，以及哪些结果与早期的 Cobaltite 不同：见[用户指南](../../using/screens.md#按键把光标移到哪里)。用例见 [design/cases/screens.tsv](../../../../design/cases/screens.tsv)；Java 没有屏幕。
 
 - Up 和 Down 保持所在的列，Backtab 先移到字段的开头，Home 立即移到第一个字段，End 依次移到行末、字段末尾和最后一个字段。Undo 恢复光标进入字段或行时的内容。
 - 对 End、Undo 和清除键来说，跨多行的字段中的每一行自成一个字段（Server Express 4.0 SP2 的 uiadis，General Data Entry）。
@@ -120,7 +120,7 @@ ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 
 
 在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 400 多个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：大多数相同，少数依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。
 
-- 在终端上，Ctrl+Home、Ctrl+End 和 Ctrl+T 只响铃，不做别的，与 cobc 3.2 相同（用例 `w01a` 到 `w02c`）。在每个系统上切换插入模式的键都是 Insert。
+- 在终端上，Ctrl+Home、Ctrl+End 和 Ctrl+T 只响铃，并使 `TIMEOUT` 重新计时，与 cobc 3.2 相同（用例 `w01a` 到 `w02c`，`timeout-keys.out`）。在每个系统上切换插入模式的键都是 Insert。
 
 支持的有：
 
