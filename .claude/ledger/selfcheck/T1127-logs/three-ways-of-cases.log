@@ -1,0 +1,50 @@
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+a_worker_has_one_processor: test
+differences_need_a_line: test
+folders_of_ended_runs_are_removed: test
+ids_of_the_graphs_of_the_case_tables: test
+long_lines_of_programs_are_parted_hrlhlhintr01u008: test
+no_other_program_of_the_tests_has_text_before_it: test
+programs_are_found_in_the_text_of_tests: test
+results::a_program_varies_only_by_hand: test
+results::a_program_which_does_not_run_any_more_is_told: test
+results::a_slow_machine_is_no_change: test
+results::changed_results_are_told: test
+results::what_is_gone_is_told_by_test: test
+results_of_run: test
+selection::a_name_without_a_program_is_an_error: test
+selection::names_of_a_selection: test
+selection::programs_of_the_case_tables: test
+the_program_which_nobody_calls_starts: test
+three_ways: test
+three_ways_worker: test
+ways::tests::a_panic_is_always_a_difference: test
+ways::tests::a_refused_source_is_split: test
+ways::tests::a_result_has_all_that_is_seen: test
+ways::tests::a_result_is_that_of_two_runs: test
+ways::tests::each_dialect_which_runs_has_its_rules: test
+ways::tests::each_end_with_1_of_a_command_is_told: test
+ways::tests::no_process_stays_behind: test
+ways::tests::the_real_commands_decide: test
+ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference: test
+three_ways: 2269 of 50449 programs of the tests, in 37 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 2269 programs: 550 refused by run too, 1687 compiled, 1657 in Java, 0 differ, in 37 s
+three_ways: 15 not compared: a version whose storage rules are not known
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 2269 of 60344 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (4172444) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+5 are wrong, see /home/ubuntu/t/tmp/three-ways-4172442/found.txt:
+compiled refuses 1 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs DU	apps/cobaltite-cli/tests/call_cases.txt::calls-774#a8737115
+compiled refuses 3 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs T	apps/cobaltite-cli/tests/call_cases.txt::calls-289#6e652234
+java refuses 1 programs, which not_yet.tsv does not have: 1 is passed BY VALUE, but is not described as the parameter A	apps/cobaltite-cli/tests/call_cases.txt::calls-909#00e7c64e
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 37.33s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

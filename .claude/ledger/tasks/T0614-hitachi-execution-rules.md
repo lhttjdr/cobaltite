@@ -21,9 +21,13 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
+
 - 2026-12-29 11:58 → 12:04 procobol-engineer (reading the manuals only)
 
 ## Log
+
+- 2026-12-30 13:01 task-investigator: study written: studies/T0614.md, selfcheck/T0614-points.md. 85 of 86 run rules without a value, 40 stop every program; 46 values proved enough with a rule file. 12 slices, about 21 h. Five decisions for the PM.
 
 - 2026-12-29 12:04 procobol-engineer: stopped, by order: no new task before the written work is on main. No table and no file changed. What was read, with pages, is in /home/demo/.cobaltite/scratch-moved/t0614/notes.txt.
 - 2026-12-26 pm: created from T0589's split.

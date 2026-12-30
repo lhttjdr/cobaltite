@@ -4,15 +4,15 @@ title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIB
 short: ODBC 其余写法
 state: running
 priority: high
-owner: internal-designer
-worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
+owner: procobol-engineer
+worktree: ../koopa-rs-t0739-describe
 branch: t0739-describe
 claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
-batch: 301
+batch: 302
 size: M
 estimate_h: 4
 actual_min: 0
-progress: 10
+progress: 35
 depends: [T0685, T1164]
 ---
 
@@ -53,6 +53,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
+- 2026-12-30 12:48 → (open) procobol-engineer (slices A, B, E)
 - 2026-12-30 01:59 → 02:20 procobol-engineer (slice C, review answered)
 - 2026-12-30 01:19 → 01:58 procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
@@ -60,6 +61,8 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 12:50 PM decisions: claim run only (compiled is T1154, the docs stop saying it); A: a dynamic WHERE CURRENT OF goes to the current connection as written, the driver answers (replaces the decision of 2026-12-29); a CALL without braces is refused with its page; E stays refused, not now; FETCH ABSOLUTE stays. Order B, then A.
+- 2026-12-30 12:49 procobol-engineer: slice C is on main with its review (81fcab8a3, caac30234, 53a20e324; nothing left over). New branch t0739-abe from main 3a76b547c in the same worktree, for A, B, E.
 - 2026-12-30 02:24 procobol-engineer: 53a20e324: -19516 of an answer closes nothing (Rust, Java); OES-058.
 - 2026-12-30 02:20 procobol-engineer: review of slice C answered, caac30234: a failed OPEN of OpenESQL ends the old entry (`closed_by_failed_open`, Java alike); OES-057, ODD-035, ODC-076. PostgreSQL 86/86, interp sql 467/467, Java sql 508/508. Precheck to its end: also red are `compile::a_table_of_tables_is_no_host_table` (red on be4a2960f too, run there) and `results`, 15 programs without EXEC SQL (not run on the base).
 - 2026-12-30 01:58 procobol-engineer: 81fcab8a3, slice C done, ready for the code review.
@@ -122,3 +125,6 @@ Read only, nothing run.
 2. Trivial: a leftover blank line from the trial in `driver.rs`, `mod tests`.
 
 **No other finding:** UnknownSizes is set back after every error of the question, with no way out in between; a failed restore is an error of OPEN or GET NEXT RESULT SET. Otherwise answers, ODBC and Java agree. Every other ODC row has a test that reaches it. Guide, USQ074/USQ130 texts and version tables are changed in en, zh, ja. ODC-021 and the `server` argument look right to me; the design reviewer decides.
+
+## Decisions of the PM, 2026-12-30 13:25
+1 (b), 4 (a), 5 (a), 7 leave; E later (own task when SET SCROLLOPTION and SET CONCURRENCY are done). Order C, B, A. Coder: worktree ../koopa-rs-t0739-describe. Points: selfcheck/T0739-points.md.

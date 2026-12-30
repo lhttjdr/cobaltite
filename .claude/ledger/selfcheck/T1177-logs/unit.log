@@ -1,0 +1,17 @@
+commit 74364d98cffb6004021f193759adc3c47e5e2ceb
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.14s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 3 tests
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 6.13s
+
+    Checking cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)

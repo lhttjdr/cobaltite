@@ -1,0 +1,106 @@
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.30s
+  Executable tests/guide_source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8f6bfbcc0a5d1d76/out/guide_source_units-8f6bfbcc0a5d1d76)
+  Executable tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/guide_source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8f6bfbcc0a5d1d76/out/guide_source_units-8f6bfbcc0a5d1d76)
+
+running 4 tests
+test the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_member_of_the_guide_on_entries_partly_in_a_copybook_guid_0499c071 ... ok
+test the_example_and_its_remedy ... ok
+test the_rows_of_the_table ... ok
+
+failures:
+
+---- the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 stdout ----
+
+thread 'the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02' (4063533) panicked at apps/cobaltite-cli/tests/guide_source_units.rs:88:9:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.95s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test guide_source_units`
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 42 tests
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test cobaltite_test_refuses_them ... ok
+test a_project_without_a_source_is_told ... ok
+test the_formatter_asks_for_no_program ... ok
+test a_contained_program_of_ibm_is_not_told ... ok
+test analyze_has_the_place_of_copied_text ... ok
+test a_program_with_an_error_beside_a_part_stays_an_error ... ok
+test other_commands_refuse_a_part ... ok
+test analyze_and_check_agree_on_a_part ... ok
+test what_else_is_told_of_a_part_stays ... ok
+test a_mistake_in_a_copybook_is_told_in_the_program ... ok
+test the_place_is_that_of_the_text ... ok
+test a_part_named_like_a_program_is_a_copybook_by_its_folder ... ok
+test what_is_a_copybook_by_its_folder ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+test a_copybook_named_like_a_program_is_told_the_way_out ... ok
+test the_word_program_id_in_a_part_is_no_heading ... ok
+test sentences_alone_are_told_by_check ... ok
+test copybooks_are_no_fault ... ok
+test what_is_just_outside ... ok
+test a_copybook_which_is_a_part_is_no_fault_hrlhlhcomp02 ... ok
+test a_missing_copybook_in_the_text_is_told_alone ... ok
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+test text_before_a_program_is_told_in_the_same_words ... ok
+test other_dialects_tell_a_program_id_which_is_taken_in ... ok
+test other_sources_which_are_refused_stay_refused ... ok
+test a_program_which_does_nothing_is_told ... ok
+test each_part_of_an_entry_or_a_statement_is_no_fault ... ok
+test each_dialect_tells_a_unit_without_program_id ... ok
+test a_program_contained_in_the_text_before_it_is_called_by_nobody ... ok
+test one_of_several_sources_has_no_program ... ok
+test what_may_stand_before_a_program ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+test the_remedy_is_right_for_each_unit ... ok
+test a_program_with_a_name_takes_in_the_next_one ... ok
+test no_program_is_told_by_every_command ... ok
+test every_section_before_a_program ... ok
+test other_dialects_with_the_rules_of_micro_focus ... ok
+test the_remedy_where_the_program_has_the_division_itself ... ok
+test no_call_finds_the_text_before_a_program ... ok
+test the_program_behind_a_program_id_which_is_taken_in ... ok
+test the_word_program_id_elsewhere_is_no_heading ... ok
+test the_word_program_id_in_other_text_is_no_heading ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.81s
+
+error: 1 target failed:
+    `-p cobaltite-cli --test guide_source_units`
+== MUT=one
+test the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 ... FAILED
+thread 'the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02' (4078145) panicked at apps/cobaltite-cli/tests/guide_source_units.rs:88:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.10s
+error: test failed, to rerun pass `-p cobaltite-cli --test guide_source_units`
+test what_else_is_told_of_a_part_stays ... ok
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... FAILED
+thread 'a_source_unit_in_a_copybook_with_an_error_stays_an_error' (4078155) panicked at apps/cobaltite-cli/tests/source_units.rs:517:13:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.25s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 2 targets failed:
+== MUT=old
+test the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02 ... FAILED
+thread 'the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02' (4078311) panicked at apps/cobaltite-cli/tests/guide_source_units.rs:86:9:
+  left: (Some(1), "", "src/NAMEPIC.cpy: error: 1:16: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:17.\nCould not parse src/NAMEPIC.cpy\n")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.05s
+error: test failed, to rerun pass `-p cobaltite-cli --test guide_source_units`
+test what_else_is_told_of_a_part_stays ... FAILED
+test a_source_unit_in_a_copybook_with_an_error_stays_an_error ... ok
+thread 'what_else_is_told_of_a_part_stays' (4078318) panicked at apps/cobaltite-cli/tests/source_units.rs:556:9:
+Done { status: Some(1), out: "", err: "BYTES.cpy: error: 1:5: Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:6.\nBYTES.cpy: warning: 1:15: bytes X'FF' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project); in a comment, which does not change what runs\nCould not parse BYTES.cpy\n" }
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.35s
+error: test failed, to rerun pass `-p cobaltite-cli --test source_units`
+error: 2 targets failed:
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

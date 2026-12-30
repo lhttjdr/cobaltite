@@ -1,0 +1,88 @@
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.84s
+  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+
+running 4 tests
+test graph_items::the_graph_is_compared_with_items ... ok
+test selection::selection_of_cases ... ok
+test graph_has_items ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test table_cases has been running for over 60 seconds
+
+thread 'table_cases' (3343394) panicked at apps/cobaltite-cli/tests/table_cases.rs:290:5:
+8 of 755 cases differ:
+table-221 occurs-integer-two: OCCURS 2 3, an array of .NET is refused (HRLHLHPDF40F)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/X: Some(None) for Is(1)
+
+table-223 occ-count-in-qualified: OCCURS n COUNT IN a qualified item (qXl6i9qju6AuDKKfUST0Kw, GyHFf_dA_o7BdlHw5wlU5w)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/G: Some(None) for Is(5), data:M/G.E: Some(None) for Is(1)
+
+table-455 unb-2.3: a release before it: 2.3 Update 2 (HRLHLHPDF40F of ED 2.3 U2 has no UNBOUNDED)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/L.E: Some(None) for Is(1)
+
+table-472 unb-working: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (HRLHLHPDF40F)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/L.E: Some(None) for Is(1)
+
+table-473 unb-local: OCCURS UNBOUNDED in the LOCAL-STORAGE SECTION (HRLHLHPDF40F)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/L.E: Some(None) for Is(1)
+
+table-480 unb-nested: a table with OCCURS UNBOUNDED in another table: not yet (HRLHLHPDF40F)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/L.T.E: Some(None) for Is(1)
+
+table-483 unb-ibm-4.2: IBM: a release before 5.1 (Enterprise COBOL 4.2 Language Reference has no UNBOUNDED)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/R: Some(None) for Is(12), data:M/X: Some(None) for Is(6), data:M/CNT: Some(None) for Is(1), data:M/K: Some(None) for Is(1), data:M/P: Some(None) for Is(4), data:M/L.N: Some(None) for Is(1), data:M/L.E: Some(None) for Is(1)
+
+table-492 unb-gc-working: GnuCOBOL: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (cobc 3.2)
+graph, which is yes in the case: Some(0)
+
+graph, whose items are not those of the case: data:M/L.E: Some(None) for Is(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test table_cases ... FAILED
+
+failures:
+
+failures:
+    table_cases
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 66.28s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test table_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test table_cases`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.18s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 5 tests
+test graph_items::the_graph_is_compared_with_items ... ok
+test a_graph_without_items_is_refused ... ok
+test rows_and_programs ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.28s
+test program_address_cases ... ok
+test structure_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 31.79s
+
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

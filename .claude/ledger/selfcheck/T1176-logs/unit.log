@@ -1,10 +1,15 @@
-commit 3475e645825c4c2f7b26892f917302851df05f05
-pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
-PROCESSES of cobaltite-oracle-1306351 is 200: set to 400, and the instance starts again
-    Finished `dev` profile [optimized] target(s) in 0.08s
-suite plsql: //localhost:32769/CBL_R13EEEF_3FC71_PLSQL, no database in JA16SJIS
+commit 683d0c44a09dc20468b30570eb5ba06634427527
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+PROCESSES of cobaltite-oracle-3555980 is 200: set to 400, and the instance starts again
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-    Finished `test` profile [optimized] target(s) in 13.65s
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 33.23s
+suite plsql: //localhost:32770/CBL_R36428C_825AA_PLSQL, no database in JA16SJIS
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 26.90s
   Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
   Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
     Finished `test` profile [optimized] target(s) in 0.08s
@@ -12,7 +17,7 @@ suite plsql: //localhost:32769/CBL_R13EEEF_3FC71_PLSQL, no database in JA16SJIS
 
 running 0 tests
 
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 138 filtered out; finished in 0.00s
 
      Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
 
@@ -20,49 +25,51 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
 
-suite oracle: //localhost:32769/CBL_R13EEEF_3FC71_ORACLE, no database in JA16SJIS
+suite oracle: //localhost:32770/CBL_R36428C_825AA_ORACLE, no database in JA16SJIS
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
    Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
    Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
    Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 42.66s
+    Finished `test` profile [optimized] target(s) in 54.58s
   Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
-    Finished `test` profile [optimized] target(s) in 0.09s
+    Finished `test` profile [optimized] target(s) in 0.13s
      Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
 
 running 1 test
 test lob_points_measured_usq006_usq007_usq008 ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 23.80s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 11.20s
 
 suite sjis: no database in AL32UTF8, no database in JA16SJIS
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.18s
+    Finished `test` profile [optimized] target(s) in 0.97s
   Executable tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/849cd90922428a62/out/oracle_sjis-849cd90922428a62)
-    Finished `test` profile [optimized] target(s) in 0.15s
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/oracle_sjis.rs (/home/ubuntu/t/debug/build/cobaltite-cli/849cd90922428a62/out/oracle_sjis-849cd90922428a62)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
 
-suite settings: //localhost:32769/CBL_R13EEEF_3FC71_SETTINGS, no database in JA16SJIS
+suite settings: //localhost:32770/CBL_R36428C_825AA_SETTINGS, no database in JA16SJIS
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.09s
+    Finished `test` profile [optimized] target(s) in 0.78s
   Executable tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/07b5b84a5c1833d0/out/settings-07b5b84a5c1833d0)
-    Finished `test` profile [optimized] target(s) in 0.14s
+    Finished `test` profile [optimized] target(s) in 0.12s
      Running tests/settings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/07b5b84a5c1833d0/out/settings-07b5b84a5c1833d0)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
 
-listener of cobaltite-oracle-1306351: 0 refusals during the run
-most cobaltite-oracle-1306351: processes 95 of        400
-most cobaltite-oracle-1306351: sessions 122 of        622
 listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
 most cobaltite-oracle-ja16sjis: processes 98 of        200
 most cobaltite-oracle-ja16sjis: sessions 125 of        322
-pool-run: sccache: Compile requests 13 Cache hits 0 Cache misses 7 Non-cacheable calls 6 
+listener of cobaltite-oracle-3555980: 0 refusals during the run
+most cobaltite-oracle-3555980: processes 96 of        400
+most cobaltite-oracle-3555980: sessions 124 of        622
+pool-run: sccache: Compile requests 18 Cache hits 0 Cache misses 12 Non-cacheable calls 6 

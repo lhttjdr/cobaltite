@@ -1,0 +1,57 @@
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.17s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 5 tests
+test the_graph_is_compared_with_items ... ok
+test rows_and_programs ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.23s
+
+thread 'program_address_cases' (3114351) panicked at apps/cobaltite-cli/tests/data_cases.rs:1269:5:
+3 of 121 cases differ:
+PGA-052 EVALUATE P WHEN ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
+expected: T
+graph is no, and yes in the case: program:S: None for Any
+
+PGA-098 INVOKE O "m" USING BY VALUE ADDRESS OF PROGRAM "S" (HRLHLHPDF804, HRLHLHPDF40Q (ED 2.1 en))
+expected: 
+graph is no, and yes in the case: program:S: None for Any
+
+PGA-134 INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S", then CALL PP (HRLHLHPDF90B, HRLHLHCLANU045F012 (ED 2.1 en))
+expected: S
+graph is no, and yes in the case: program:S: None for Any
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test program_address_cases ... FAILED
+test data_cases has been running for over 60 seconds
+test structure_cases has been running for over 60 seconds
+
+thread 'structure_cases' (3114353) panicked at apps/cobaltite-cli/tests/data_cases.rs:1269:5:
+2 of 228 cases differ:
+STR-013 a program-name in quotation marks with @, # and $ (HRLHLHPDFX02 (ED 2.1 en))
+expected: ONE
+TWO
+graph is no, and yes in the case: program:A@B: None for Any
+
+STR-111 CURRENCY SIGN with a string: the value back from the edited item (HRLHLHPDF205 (ED 2.1 en))
+expected: 0525
+graph is wrong, and yes in the case: data:M/A: Some(Some(7)) for Is(5)
+test structure_cases ... FAILED
+test data_cases ... ok
+
+failures:
+
+failures:
+    program_address_cases
+    structure_cases
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 28 filtered out; finished in 142.36s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test data_cases`
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

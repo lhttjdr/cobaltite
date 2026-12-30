@@ -26,3 +26,6 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 ## Result
 
 ## Notes for others
+
+## Decisions of the PM, 2026-12-30 12:45
+D1: levels 16 and 17 with CASE and no platform named: a point of the policy, not a default for Windows (replaces the decision of 12-29). D2: no platform: only after T0771. D3: the user is told of the stops with UCA082 before slice 1 is merged.

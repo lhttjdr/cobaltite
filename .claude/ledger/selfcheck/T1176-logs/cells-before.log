@@ -1,0 +1,92 @@
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+--            |COPY     |oracle  |1 ''                |  error: not supported: EXEC SQL at  line 8, which is partly in the COPY at  line 8, which Pro*COBOL does not read: "Copy statements are not parsed by 
+--            |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |COPY     |oracle  |1 ''                |  error: not supported: EXEC SQL at  line 8, which is partly in the COPY at  line 8, which Pro*COBOL does not read: "Copy statements are not parsed by 
+/* */         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |REPLACE  |oracle  |1 ''                |  error: 7:27: Incomplete parse. Last successful match: dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < p
+/* */         |REPLACE  |openesql|1 ''                |  error: 7:27: Incomplete parse. Last successful match: dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < p
+/* */         |REPLACE  |db2     |1 ''                |  error: 7:27: Incomplete parse. Last successful match: dataDescriptionEntry < recordDescriptionEntry < workingStorageSection < body < dataDivision < p
+--            |-INC     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |-INC     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |-INC     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* 2 lines    |-INC     |oracle  |1 ''                |  error:  line 9: not supported: ++INCLUDE TAB in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file ("Copy s
+/* 2 lines    |-INC     |openesql|1 ''                |  preprocessing: ++INCLUDE TAB is not included: Micro Focus takes ++INCLUDE only with PANVALET (HRCDRHCDIR93) // 9:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+/* 2 lines    |-INC     |db2     |1 ''                |  preprocessing: ++INCLUDE TAB is not included: Micro Focus takes ++INCLUDE only with PANVALET (HRCDRHCDIR93) // 9:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+-- the table. |COPY     |oracle  |1 ''                |  error: not supported: COPY -- the table., at 8:43, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- the table.
+-- the table. |COPY     |openesql|1 ''                |  error: not supported: COPY -- the table., at 8:43, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- the table.
+-- the table. |COPY     |db2     |1 ''                |  error: not supported: COPY -- the table., at 8:43, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- the table.
+-- lob        |COPY     |oracle  |1 ''                |  error: not supported: COPY -- all., at 9:25, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- all.
+-- lob        |COPY     |openesql|1 ''                |  error: not supported: COPY -- all., at 9:25, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- all.
+-- lob        |COPY     |db2     |1 ''                |  error: not supported: COPY -- all., at 9:25, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Could not parse COPY -- all.
+plsql         |COPY     |oracle  |1 ''                |  error: not supported: copy it., at 9:15, in a block of EXEC is not done, for the reason which is told for it //  error: not supported: copy of it., at 10:24, in a block of EXEC is not done, for the reason which is told for it //  preprocessing: Missing copybook it; looked for as IT, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (
+entry         |COPY     |oracle  |0 'SHOWN\nhello'    | 
+entry         |COPY     |openesql|0 'SHOWN\nhello'    | 
+entry         |COPY     |db2     |0 'SHOWN\nhello'    | 
+entry sql     |COPY     |oracle  |0 'SHOWN\nhello'    | 
+entry sql     |COPY     |openesql|0 'SHOWN\nhello'    | 
+entry sql     |COPY     |db2     |0 'SHOWN\nhello'    | 
+entry         |REPLACE  |oracle  |1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry         |REPLACE  |openesql|1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry         |REPLACE  |db2     |1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry sql     |REPLACE  |oracle  |1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry sql     |REPLACE  |openesql|1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry sql     |REPLACE  |db2     |1 ''                |  error: not supported: REPLACE ==SHOWIT== BY ==DISPLAY "SHOWN"==., at 9:12, is not done: the text which COPY REPLACING or REPLACE makes must have no C
+entry         |-INC     |oracle  |0 'hello'           | 
+entry         |-INC     |openesql|0 'hello'           | 
+entry         |-INC     |db2     |0 'hello'           | 
+entry sql     |-INC     |oracle  |0 'hello'           | 
+entry sql     |-INC     |openesql|0 'hello'           | 
+entry sql     |-INC     |db2     |0 'hello'           | 
+D line        |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY TAB.
+73-80         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY TAB.
+73-80         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY TAB.
+73-80         |END-EXEC |oracle  |3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |END-EXEC |openesql|3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |END-EXEC |db2     |3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+free          |COPY     |openesql|3 ''                | 8:5: SENT SELECT N INTO :P FROM T
+free          |COPY     |db2     |3 ''                | 8:5: SENT SELECT N INTO :P FROM T
+free          |-INC     |oracle  |1 ''                |  error:  line 9: not supported: -INC INTO :P FROM T END-EXEC in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include th //  error:  line 1: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its ar
+free          |-INC     |openesql|1 ''                |  preprocessing: -INC INTO :P FROM T END-EXEC is not included: Micro Focus takes -INC only with LIBRARIAN (HRCDRHCDIR8W) // 9:1: not supported: -INC INTO :P FROM T END-EXEC, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93) // 8:10: not understood: SQL SELECT 5
+free          |-INC     |db2     |1 ''                |  preprocessing: -INC INTO :P FROM T END-EXEC is not included: Micro Focus takes -INC only with LIBRARIAN (HRCDRHCDIR8W) // 9:1: not supported: -INC INTO :P FROM T END-EXEC, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93) // 8:10: not understood: SQL SELECT 5
+fixed         |COPY     |oracle  |1 ''                |  error: not supported: EXEC SQL at  line 8, which is partly in the COPY at  line 9 (TAB.cpy: line 1), which Pro*COBOL does not read: "Copy statements 
+fixed         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+fixed         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+no --pre      |COPY     |oracle  |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec // 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |COPY     |openesql|1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |COPY     |db2     |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |name     |oracle  |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec // 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |name     |openesql|1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |name     |db2     |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |--       |oracle  |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec // 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |--       |openesql|1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |--       |db2     |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |REPLACE  |oracle  |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec // 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |REPLACE  |openesql|1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |REPLACE  |db2     |1 ''                | 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |-INC     |oracle  |1 ''                |  error:  line 9: not supported: ++INCLUDE TAB in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file ("Copy s
+no --pre      |-INC     |openesql|1 ''                | 9:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93) // 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+no --pre      |-INC     |db2     |1 ''                | 9:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93) // 5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC (its text is not in the program: copybooks are read with --preprocess, or in a projec
+pool-run: sccache: Compile requests 20 Cache hits 13 Cache misses 6 Non-cacheable calls 1 

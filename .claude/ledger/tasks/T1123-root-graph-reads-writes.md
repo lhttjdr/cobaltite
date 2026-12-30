@@ -2,7 +2,7 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: running
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 4.5
@@ -40,6 +40,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - 2026-12-30 11:12 flow_trace is red for one-path-external-exclusive-mf and -first-mf (9514ea08c, T0651, in batch299): they stop before a record and are not in NOTHING_TO_COMPARE. No ACCEPT in them; not touched here.
 - 2026-12-30 11:25 Design return of slice 1 corrected in b7b2be8b7: SECURE and NO-ECHO, sources of another dialect, FILLER told as ours; DFL-928 to 932. main (dabc8d493) merged before.
 - 2026-12-30 12:05 runtime-engineer: slice 2 in 85575c027 (DFL-933 to 940), slice 3 in af91fd5eb (DFL-941 to 949). 56 lines of the table were red before the code. progress: 100 = three slices of three, reviews not counted.
+- 2026-12-30 12:18 runtime-engineer: return of slice 3 corrected in a5d9c66d8 (P11, P12, U1, U2; DFL-950 to 954); main merged before in 6ea434390. 640 tests passed, precheck ok.
 
 ## Time
 
@@ -47,7 +48,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - 2026-12-30 10:09 → 2026-12-30 10:17 task-investigator (study)
 - 2026-12-30 10:18 → 2026-12-30 11:12 runtime-engineer (54 min)
 - 2026-12-30 11:12 → 2026-12-30 12:05 runtime-engineer, design return of slice 1, slices 2 and 3 (53 min)
-- 2026-12-30 12:08 → (open) runtime-engineer (return of slice 3)
+- 2026-12-30 12:08 → 2026-12-30 12:18 runtime-engineer, return of slice 3 (10 min)
 
 ## Result
 
@@ -57,8 +58,12 @@ Slice 1, 2026-12-30 11:12: cd21ea56e in t1123-accept. An ACCEPT from the screen 
 
 Design return of slice 1: b7b2be8b7. Slice 2: 85575c027. Slice 3: af91fd5eb, 2026-12-30 12:05. known.tsv: the lines for the count in `odo` and `sql-places-ibm` are gone, that of `dli-depending-ibm` names only EXEC DLI; `accept-hidden` and `function-length` for DFL-947 are new and differences of the run.
 
+Return of slice 3: a5d9c66d8.
+
 ## Notes for others
 
+- `check` does not refuse REDEFINES of a group with OCCURS DEPENDING ON below level 01, which IBM (SC27-8713-03, p. 226) and Micro Focus (HRLHLHPDF40K) bar; `run` executes it as long as nothing behind it is used (DFL-950, 951).
+- NOODOSLIDE: a group with an item behind the table has a read of the count too much (DFL-954, defect).
 - IBM (SC27-8713-03, p. 206): a group which gets a value, has its count in it and is followed by an item has the actual length, so the count is read; the graph has the greatest length (`depending-on`, EXEC DLI, in known.tsv).
 - `dialect = "rm"` with `rules = ["MF"]` in cobaltite.toml: a project does not mark that the source is not of Micro Focus (`read_as`; rules_uncached of cobaltite-project), the command line does. With `syntax = "ACU"` it is right.
 - Found, not corrected: WITH UPDATE of `T(1)` or `X(1:2)` counts as a read of the whole item in `REACHES` (`is_one_place` of cobaltite-graph/src/pieces.rs has no ACCEPT), so there is an edge too much.

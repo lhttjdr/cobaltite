@@ -1,0 +1,19 @@
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+pool-run: a run of t1176-lob-copy is still under way on the machine; waiting
+== MUT 1
+PHC-101i PHC-101j PHC-101k PHC-104d PHC-104e PHC-104f PHC-104i PHC-104j PHC-104k PHC-100d PHC-101n 
+== MUT 2
+PHC-107a PHC-107b 
+== MUT 3
+PHC-106e 
+== MUT 4
+
+== MUT 5
+PHC-107b 
+== MUT 6
+PHC-102c PHC-104n 
+== MUT 7
+PHC-106d 
+== MUT 8
+PHC-107b 
+pool-run: sccache: Compile requests 26 Cache hits 0 Cache misses 23 Non-cacheable calls 3 

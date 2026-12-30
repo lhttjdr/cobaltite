@@ -1,0 +1,92 @@
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+--            |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |REPLACE  |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |REPLACE  |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |REPLACE  |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |REPLACE  |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |-INC     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |-INC     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |-INC     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |-INC     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+--            |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* */         |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* 2 lines    |-INC     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* 2 lines    |-INC     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+/* 2 lines    |-INC     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+-- the table. |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY WHERE K = 1
+-- the table. |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY WHERE K = 1
+-- the table. |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM COPY WHERE K = 1
+-- lob        |COPY     |oracle  |1 ''                | 10:12: not supported: LOB COPY :P FROM :P TO :P, as :P is not a text, PIC X or VARCHAR (Pro*COBOL Programmer's Guide 10.2, 13-7, 13-15)
+-- lob        |COPY     |openesql|1 ''                | 9:21: not supported: LOB COPY :P FROM :P TO :P, as it is of Pro*COBOL
+-- lob        |COPY     |db2     |1 ''                | 9:21: not supported: LOB COPY :P FROM :P TO :P, as it is of Pro*COBOL
+plsql         |COPY     |oracle  |3 ''                | 8:12: SENT EXECUTE BEGIN :P := 1; END
+entry         |COPY     |oracle  |0 'SHOWN\nhello'    | 
+entry         |COPY     |openesql|0 'SHOWN\nhello'    | 
+entry         |COPY     |db2     |0 'SHOWN\nhello'    | 
+entry sql     |COPY     |oracle  |0 'SHOWN\nhello'    | 
+entry sql     |COPY     |openesql|0 'SHOWN\nhello'    | 
+entry sql     |COPY     |db2     |0 'SHOWN\nhello'    | 
+entry         |REPLACE  |oracle  |0 'SHOWN\nhello'    | 
+entry         |REPLACE  |openesql|0 'SHOWN\nhello'    | 
+entry         |REPLACE  |db2     |0 'SHOWN\nhello'    | 
+entry sql     |REPLACE  |oracle  |1 ''                |  error: not supported: REPLACE of text in EXEC SQL, at 10:12 (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program i
+entry sql     |REPLACE  |openesql|0 'SHOWN\nhello'    | 
+entry sql     |REPLACE  |db2     |0 'SHOWN\nhello'    | 
+entry         |-INC     |oracle  |0 'hello'           | 
+entry         |-INC     |openesql|0 'hello'           | 
+entry         |-INC     |db2     |0 'hello'           | 
+entry sql     |-INC     |oracle  |0 'hello'           | 
+entry sql     |-INC     |openesql|0 'hello'           | 
+entry sql     |-INC     |db2     |0 'hello'           | 
+D line        |COPY     |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |REPLACE  |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |oracle  |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+D line        |END-EXEC |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |COPY     |oracle  |1 ''                |  error: not supported: EXEC SQL at  line 8, which is partly in the COPY at  line 9 (TAB.cpy: line 1), which Pro*COBOL does not read: "Copy statements 
+73-80         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+73-80         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+73-80         |END-EXEC |oracle  |3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |END-EXEC |openesql|3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+73-80         |END-EXEC |db2     |3 ''                |  warning:  line 8: END-EXEC goes on past column 72, which fixed format leaves out (columns 73 to 80 are the identification area), so the statement has // 8:12: SENT SELECT N INTO :P FROM T WHERE K = 1
+free          |COPY     |openesql|3 ''                | 8:5: SENT SELECT N INTO :P FROM T
+free          |COPY     |db2     |3 ''                | 8:5: SENT SELECT N INTO :P FROM T
+free          |-INC     |oracle  |1 ''                |  error:  line 1: not supported: a line of Pro*COBOL in the format FREE with FORMAT=ANSI, which is the default (26, GUID-B054DAC4; 10.2, 14-16): its ar
+free          |-INC     |openesql|3 ''                | 8:5: SENT SELECT 5 -INC INTO :P FROM T
+free          |-INC     |db2     |3 ''                | 8:5: SENT SELECT 5 -INC INTO :P FROM T
+fixed         |COPY     |oracle  |1 ''                |  error: not supported: EXEC SQL at  line 8, which is partly in the COPY at  line 9 (TAB.cpy: line 1), which Pro*COBOL does not read: "Copy statements 
+fixed         |COPY     |openesql|3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+fixed         |COPY     |db2     |3 ''                | 8:12: SENT SELECT N INTO :P FROM T
+no --pre      |COPY     |oracle  |1 ''                | 7:12: something is missing here: COPY TAB. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = fal // 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |COPY     |openesql|1 ''                | 7:12: something is missing here: COPY TAB. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = fal
+no --pre      |COPY     |db2     |1 ''                | 7:12: something is missing here: COPY TAB. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = fal
+no --pre      |name     |oracle  |1 ''                | 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |name     |openesql|3 ''                | 7:12: SENT SELECT N INTO :P FROM COPY WHERE K = 1
+no --pre      |name     |db2     |3 ''                | 7:12: SENT SELECT N INTO :P FROM COPY WHERE K = 1
+no --pre      |--       |oracle  |1 ''                | 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |--       |openesql|3 ''                | 7:12: SENT SELECT N INTO :P FROM T
+no --pre      |--       |db2     |3 ''                | 7:12: SENT SELECT N INTO :P FROM T
+no --pre      |REPLACE  |oracle  |1 ''                | 1:8: not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and ANSI13 (Pro*COBOL Programmer's Guide 1
+no --pre      |REPLACE  |openesql|3 ''                | 7:12: SENT SELECT N INTO :P FROM REPLACE ==A== BY ==B==.
+no --pre      |REPLACE  |db2     |3 ''                | 7:12: SENT SELECT N INTO :P FROM REPLACE ==A== BY ==B==.
+no --pre      |-INC     |oracle  |1 ''                |  error:  line 8: not supported: ++INCLUDE TAB in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file ("Copy s
+no --pre      |-INC     |openesql|1 ''                | 8:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+no --pre      |-INC     |db2     |1 ''                | 8:8: not supported: ++INCLUDE TAB, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+pool-run: sccache: Compile requests 22 Cache hits 0 Cache misses 21 Non-cacheable calls 1 

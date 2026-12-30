@@ -2,7 +2,7 @@
 id: T1177
 title: Tests: graph yes without items compares nothing; three_ways with a selection is red for cases of tables
 short: 测试：图的比较是空的；选部分比对时误红
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1177-harness
 branch: t1177-harness
 depends: []
 claims: []
-progress: 0
+progress: 100
+actual_min: 26
 batch: 301
 ---
 
@@ -22,9 +23,20 @@ Two faults of the test harness. (1) each_in_every_way marks 'graph yes' as soon 
 ## Log
 - 2026-12-30 12:06 runtime-engineer: started; no selfcheck/T1177-points.md is there, the brief has the points
 
+- 2026-12-30 12:32 runtime-engineer: both parts committed; whole precheck once on a4f168ee4 (one red test, from 825c41fcb of batch 300), that test corrected and run again
+
 ## Time
-- 2026-12-30 12:06 → (open) runtime-engineer
+- 2026-12-30 12:06 → 2026-12-30 12:32 runtime-engineer (26 min)
 
 ## Result
+
+Commits eff216890 (part 2), a4f168ee4 (part 1), and the last one (red test of batch 300).
+186 cases of data_cases (19), structure_cases (98), program_address_cases (69, not in the brief) and 710 of table_cases have items; 4 have `graph read`.
+
+Findings, not adapted:
+1. PGA-052, PGA-098, PGA-134: program:S is not in the graph, as the statement before it in M is not parsed (HRLHLHPDF60E, HRLHLHPDF804, HRLHLHPDF90B); the manifest says incomplete. Marked graph no.
+2. TABLE-480: data:M/L.T.E has 1 byte (PIC X, HRLHLHPDF40F), the graph has unknown layout: OCCURS UNBOUNDED in a table, not yet. Marked graph wrong.
+3. calls-909 in three_ways with platform unix: Java refuses at translation (1 is passed BY VALUE, but is not described as the parameter A), run does not refuse it before it shows something. Without a platform all refuse alike (UCA066). Left red in a selection.
+4. main is red since 825c41fcb: no_other_program_of_the_tests_has_text_before_it. Corrected here.
 
 ## Notes for others

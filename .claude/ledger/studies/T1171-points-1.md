@@ -1,0 +1,13 @@
+# T1171: points of the first design and code review (2026-12-30), with the PM's decisions
+
+1. **A program without headings loses its error** (code 1, design 1). Micro Focus needs no Identification Division (HRLHLHPDF101, HRLHLHPDFX01). `DATA DIVISION. … PROCEDURE DIVISION. … MVOE 2 TO A.` in a folder that is source and copybook folder becomes silent, status 0; `analyze` loses `errors`/`incomplete`, and with `--base` programs behind the error count as removed.
+   Decision: a division header (ENVIRONMENT, DATA, PROCEDURE DIVISION) at the start or behind a period begins a unit: the error stays, also for a `.cpy` such as `PROCEDURE DIVISION USING A` that is red alone today; design and guide say so.
+   Rows: check and lint with -I, --cobcpy, a project (`cobcpy = ["src"]`), a `.cpy`; `analyze` alone and with --base; a unit behind CBL, TITLE, EJECT, *CONTROL.
+2. **Missing kinds of unit** (code 2, design 1). `sourceUnit` (Cobol.kg:281) has delegate, enum, iterator, operator, value type and attribute definitions; `UNITS` (long_words.rs:22) five names. One list for this question, taken from every alternative of `sourceUnit`; look at the reader long_words.rs:264 before widening UNITS itself. One row per kind.
+3. **An untrue sentence** (code 3, design 2). "a mistake is an error in the program which copies it" is false for entries: `01 N / COPY PART.` with `PIC X(20) VALU "A".`, `PIX X(20).` or `PIC X(20) OCURS 5.` gives only `uncertain`, status 0, at the program's line; `run` refuses with the place in the copybook. In this task: only true sentences in design, guide (en, zh, ja) and message; a row with such an entry in check and in run. That check names the copybook's line is T1178, not this task.
+4. **COBCPY set in COBOPT** (code 4). `set COBCPY=…` counts in place of --cobcpy on UNIX (directives.md:414; `outside.cobcpy`, index_cache.rs:235), but `is_copybook` (session.rs:507) does not know it. Correct it, with a row. An empty entry (`--cobcpy ':copy'`): the current folder; do as the search of COPY does, or say in the design why not.
+5. **Manifest** (design 3). Keep `incomplete: true` beside the information (units.md:153, graph-export README:1100, changes.json, analyze.rs:1863); a row.
+6. **`told_of_programs`** drops `check.program.none` for a readable copybook unit (design 4): one sentence in the design and in units.md.
+7. Doubts, one row or one sentence each: `is_other` stays set to the end of the file when END-EXEC is missing; a whole free-format program in a `.cpy` read as fixed loses its heading and could become silent.
+
+The second commit (format --check, detect, desktop, LSP) uses the same functions: 1, 2 and 4 hold there too. One hand-over with both commits; the same reviewers look only at the points and the new commit.

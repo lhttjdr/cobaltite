@@ -26,8 +26,10 @@ estimate_h: 4
 todo.md "Execute more of COBOL": using the rest of the record area after a shorter record is told only up to a statement not followed (ACCEPT, STRING, CALL), not through items pointing into the area, nor for files whose records all have the area's length; after a failed READ the whole area is undefined (Language Reference 6.4 "READ statement notes") and that is not told.
 
 ## Time
+- 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
 
 ## Log
+- 2026-12-30 12:44 task-investigator: study written, studies/T0048.md: one point of the brief closed, three open, one new (a valid CALL stops); 4 slices; slice 1 = what a CALL uses; points in selfcheck/T0048-points.md.
 
 - 2026-12-29 pm: takes over T0468 (brief: tasks/done/T0468-ibm-record-area.md); its points are part of this task.
 
@@ -37,3 +39,6 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 
 ## Notes for others
 - 2026-12-30 04:24 pm: backlog check: 60 points, next batch: Micro Focus is met too, which the brief does not say; a refusal would stop MF programs which run today, so the policy is a decision.
+
+## Decisions of the PM, 2026-12-30 13:05
+Batch 302: slice 1 (a valid program stops at the CALL), after feasibility of its assumption (each way knows the parameter lengths at the CALL); then slice 2. Slice 4 (use of the area after a failed READ): first the web search, then a point of the policy; as it stops MF programs which run today, the user is asked with the result of the search.
