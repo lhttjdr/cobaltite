@@ -445,3 +445,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1151, T0374, valid: a new run-time rule: a rule file of the user without `extends` and without the new key still runs the programs which do not need it (`SELDOM_NEEDED` in run.rs), and the guide tells the rest with the line to add.
 - 2026-12-30 T1169, reader: a search over the words of a division: the text between EXEC and END-EXEC is not COBOL.
 - 2026-12-30 T1174, question: two values or directives which a product's book lacks get the same answer; a default of the platform is a way to write a directive too.
+- 2026-12-30 T1172, claim: a table of a rule has a column for each dialect the rule reaches, each cell with its own page or measurement; a cell taken over from another vendor is a fault.

@@ -673,3 +673,6 @@ batch	task	first review	cause of each return
 299	T1173	pass	unit: first review
 299	T1173	return	design: an effect (stops now) not told in the guide
 299	T1173	pass	code: first review
+299	T1172	return	design round 2: a rule of one vendor given to another whose book was not opened
+299	T1172	pass	code: round 2
+299	T1172	return	unit round 2: a sentence of the guide for a dialect without a row

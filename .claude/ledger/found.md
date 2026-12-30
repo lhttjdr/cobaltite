@@ -115,5 +115,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | tests: `each_in_every_way` marks `graph yes` as soon as graph.ndjson exists when a case has no `--- items` | hollow yes in the case tables; by a search 723 of 1079: table_cases 606, structure_cases 98, data_cases 19 (batch299) | - | T0374, T1151 | 2 | let rows_and_programs refuse graph yes without items, then fill or write read |
 | C | 2026-12-30 | Java, error 163 (no valid number) | names no place of the source, run does | - | T1173 | 1 | small |
 | C | 2026-12-30 | Microsoft COBOL up to level 7: DBCS"3" is taken, the 4.5 help has "Either 1 or 2" | our guide tells users there to write it for PIC N and G (T0813) | 4.5 help, DBCS | T1174 | 1 | rare; needs an answer for PIC N there |
-| C | 2026-12-30 | Java, IBM, CONTROL IS S where S is a sum counter | javac refuses the generated program (REPORT-120, defect) | IBM LR p. 158 | T1172 | 1 | rare; no wrong result |
 | B | 2026-12-30 | data flow graph: slices 4 to 11 of studies/T1123.md | wrong or missing reads in rarer statements (lines of tests/flow/known.tsv) | study | T1123 | 1 | a task after slices 1 to 3 |

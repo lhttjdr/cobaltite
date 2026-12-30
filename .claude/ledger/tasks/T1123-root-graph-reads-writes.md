@@ -34,11 +34,13 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - 2026-12-29 21:12 pm: first slice (comparison of the reads, tests/reads.rs) pushed with batch 296, 62060e865. Open: the lines left in its lists of known differences.
 
 - 2026-12-30 10:17 task-investigator: studies/T1123.md and selfcheck/T1123-points.md. Wrong results are left (19 lines of known.tsv, and `T(ALL)` in no list): the task goes on. First slice: ACCEPT from the screen reads the old contents (Micro Focus).
+- 2026-12-30 10:18 runtime-engineer: started slice 1 (ACCEPT from the screen reads the old contents) in koopa-rs-t1123-accept.
 
 ## Time
 
 - 2026-12-29 13:36 → 2026-12-29 14:27 runtime-engineer, together with the return of T0987 (about half of it)
 - 2026-12-30 10:09 → 2026-12-30 10:17 task-investigator (study)
+- 2026-12-30 10:18 → (open) runtime-engineer
 
 ## Result
 
