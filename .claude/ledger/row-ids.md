@@ -227,3 +227,7 @@
 | FILES | 1330 to 1332 | T1226 |
 | FILES | 1340 to 1344 | T1254 |
 | OES | 106 | T1193 |
+| CALLS | 1767 to 1769 | T1193 |
+| CALLS | 1770 to 1784 | T1150 slice 1 |
+| MDR | 629 to 642 | T1150 slice 1 |
+| GRF | 143 to 146 | T1150 slice 1 |
