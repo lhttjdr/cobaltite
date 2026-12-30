@@ -11,7 +11,7 @@ claims: [to_odbc.rs, odbc.rs, odbc/driver.rs, DESCRIBE in ir/src/sql.rs]
 batch: 302
 size: M
 estimate_h: 4
-actual_min: 60
+actual_min: 84
 progress: 90
 depends: [T0685, T1164]
 ---
@@ -53,6 +53,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
+- 2026-12-30 14:33 → 15:20 procobol-engineer (round 2 of the code, with T1212; one half each)
 - 2026-12-30 13:40 → 14:32 procobol-engineer (review 2 of B and A; T1212 in the same session)
 - 2026-12-30 12:48 → 13:32 procobol-engineer (slices B and A)
 - 2026-12-30 01:59 → 02:20 procobol-engineer (slice C, review answered)
@@ -62,6 +63,9 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 15:58 procobol-engineer: round 2 answered, 36686c79b: the lowering puts the result of the cursor of a static call first in `uses`, in the order of the text; selfcheck/T0739-matrix.tsv has all 257 cells with the place in the code; every cell with one item twice has a test (ODY-070 to 077) or is refused or not read. No further fault of the kind. ODBC 97/97, precheck of de0139603 against 80e02642d ok.
+- Found, not of this task: an SQLDA entry of SQLTYPE 500 or 501 is read and written big-endian (`in_sqlda`, Repr::WholeBinary), so a COMP-5 item at SQLDATA gets 256 for 1 (seen through ODBC), though the guide says COMP-5 for 500 and 496.
+- Found, not of this task: with the answers of a description a static CALL reads a parameter with OUT, and its indicator, before the call; through ODBC it does not (flow_trace: the graph has no read).
 - 2026-12-30 14:32 procobol-engineer: review 2 answered, 4d02d21a0: by position (Answer::back, places_of), EXECUTE IMMEDIATE discards OUT and INOUT with 0, FOR below 0 and above the tables, the guide; rows ODY-060 to 068. ODBC 96/96.
 - Open: with the answers of a description a static CALL P(:N:IA, :N:IB OUT) whose answer sets N takes the first use, so IA becomes 0 and IB stays (run, compiled, Java); a dynamic call takes the right one (OES-074).
 - 2026-12-30 13:32 procobol-engineer: hand-over of the code of B and A: 7e03a98e8, bab999b94 in t0739-abe. ODBC with PostgreSQL 94/94, precheck ok (interp sql 480, Java sql 522, description 106, rules 45, run results 0 changed of 48277). selfcheck/T0739-code.tsv whole.

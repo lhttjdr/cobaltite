@@ -1,14 +1,15 @@
-pool-run: took i-028999688ff54d86c (3 other runs there)
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1215-returning starts from the build of none
 commit   ok        0 s
-text     ok        0 s
-check    ok       29 s
-clippy   ok       24 s
-rules    ok       14 s
-tests    ok      207 s
+text     ok        1 s
+check    ok       46 s
+clippy   ok       34 s
+rules    ok       17 s
+tests    ok        9 s
 
-precheck of 6de4000f6 against 4f77546d3: ok (275 s)
+precheck of ec2320727 against 6de4000f6: ok (107 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test call_cases --test compile: 74 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-java --lib --test micro_focus: 176 passed, 0 failed, 0 ignored (2 binaries)
-pool-run: sccache: Compile requests 962 Cache hits 457 Cache misses 2 Non-cacheable calls 492 
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)

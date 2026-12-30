@@ -730,7 +730,7 @@ not understood: (
 --- check
 --- statements 4 5 9 10 12
 
-=== DBL-050 REPLACE makes the clause (ours: the pages of Micro Focus do not tell whether it counts (HRLHLHDEBU01S002 (ED 2.1 en)))
+=== DBL-050 REPLACE makes the clause (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
 --- options --preprocess
 --- stops
@@ -774,6 +774,7 @@ a.cbl:the debugging line in line 9 is read as a comment, though its program is W
 not supported: the debugging line in line 9 is read as a comment, though its program is WITH DEBUGGING MODE
 --- check
 a.cbl:the debugging line in line 9 is read as a comment, though its program is WITH DEBUGGING MODE
+11~X is not defined
 
 === DBL-052 a debugging line before the clause (HRLHLHDEBU01S004 (ED 2.1 en); Enterprise COBOL 6.5 Language Reference, PDF page 150: only after OBJECT-COMPUTER)
 --- dialects MF IBM ISO:1985 RM
@@ -865,7 +866,7 @@ a.cbl:the debugging line in line 16 is read as program text, though its program 
 --- told
 something is missing here: COPY CLA.
 --- check
-a.cbl:the debugging lines from line 7 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
+a.cbl:the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
 10~X is not defined
 
 === DBL-056 the same with --preprocess, and the copybook is missing (ours: what was not read is told)
@@ -887,7 +888,7 @@ a.cbl:the debugging lines from line 7 on are read as comments: WITH DEBUGGING MO
 --- told
 something is missing here: COPY CLA.
 --- check
-a.cbl:the debugging lines from line 7 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
+a.cbl:the debugging lines from line 8 on are read as comments: WITH DEBUGGING MODE can be in what was not read before them
 10~X is not defined
 
 === DBL-057 a COPY which was not read in the PROCEDURE DIVISION: nothing of the clause is told (ours: the clause cannot be there)

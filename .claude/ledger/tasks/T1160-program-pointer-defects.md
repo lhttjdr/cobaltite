@@ -22,6 +22,7 @@ batch: 302
 Two existing defects found by the design of T1108 (its task file, Notes): (1) Java 'P is not among the programs'; (2) SET P TO ENTRY "MQCONN" gives an error-procedure address without a word.
 
 ## Log
+- 2026-12-30 15:57 items of the 24 cases for the graph, on batch 302: 7ba2d5595. rows_and_programs and the whole table program_address_cases green in the pool, docs tests 11 of 11.
 - 2026-12-30 13:33 code, rows PGA-138 to 163, guide in three languages: ce2758876. Self-check selfcheck/T1160-code.tsv, logs selfcheck/T1160-logs.
 - 2026-12-30 13:33 The message has no "not supported" in front: with it `cobaltite test` ends the whole suite (exit 42), today only that test case is in error.
 
