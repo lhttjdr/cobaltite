@@ -525,3 +525,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1221, claim: "none of the others, so this one": list for each kind of statement whether it can leave by none of its phrases (READ with an error status and AT END).
 - A rule that now counts rejected calls for one state (hold): what do the same rejected calls do to the other states (parentage, position)? (T1182, 2026-12-30)
 - A note or mark for a property of bytes: list every function which makes such bytes (pointers, registers, copies for CALL), not only the items which are declared (T0377, 2026-12-30).
+- An OPEN (or any call) that fails after a lock was strengthened: what does the run still hold? A file newly entered in a shared list: every version that reads the list, also those with another rule (T0702, 2026-12-30).

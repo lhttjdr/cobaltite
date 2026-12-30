@@ -24,5 +24,5 @@ with ThreadPoolExecutor(3) as e: L=list(e.map(one,make.cases))
 open(B+'today.tsv','w').write('\n'.join('\t'.join(l) for l in L)+'\n')
 W={r[0]:r for r in make.rows}
 for l in L:
-    w=W[l[0]]; m=re.search(r'file f.dat: (.*)$',w[2]); want=m[1] if m else '?'
+    w=W[l[0]]; m=re.search(r'file f.dat: "(.*)"$',w[2]); want=m[1] if m else '?'
     ok=l[1]==want; print(l[0],w[8],'RIGHT' if ok else 'other','| today',l[1],'| C','=' if l[3]==l[1] else l[3],'| J','=' if l[4]==l[1] else l[4],'| shall',want,'|',l[2][:110])
