@@ -2,13 +2,13 @@
 id: T1171
 title: check of a folder is red for a copybook that is only a part of an entry
 short: check：只有半条描述的 COPY 文件报错
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
 owner: grammar-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1171-copybook-alone
+branch: t1171-copybook-alone
 depends: []
 claims: []
 progress: 0
