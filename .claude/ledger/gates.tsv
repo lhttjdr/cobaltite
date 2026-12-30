@@ -912,3 +912,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:32	T1143	pass	design	design-reviewer	95809af6a: diff, matrix (316 cells), points of review 1 and decisions; callers of is_plain_group compared with a search; pages HRLHLHDBCS0ZU902, 2s8S, vka1742953022502, HRCDRHCDIR2J; cobc log	
 2026-12-30 14:33	T1212	pass	study	ab75db6a48a1b1bdd	pages of OpenESQL, Db2, NetCOBOL read (feasibility by the author; study by the PM)	
 2026-12-30 14:33	T0739	submit	code	ab75db6a48a1b1bdd	small: 4d02d21a0	
+2026-12-30 14:33	T1211	submit	design	T1189-author	small: c486444a7, 99e678d3c, d45418477, 84a30568e in t1211-ids; review 1: one sentence for every pair of phrases (en, zh, ja, design), READ, STRING, ADD with NOT first in the test and COV-019; coverage 16/16, precheck ok	
+2026-12-30 14:34	T0739	return	code	code-reviewer	4d02d21a0: one point: cursor of ':N:IB = CALL F(:N:IA)': the lowering puts the result last in uses, places_of gets results=0, so parameter and result swap their indicators (sent and given back); review points 1 (rest), 2, 3, 4 are right	

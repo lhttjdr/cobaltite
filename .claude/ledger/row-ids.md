@@ -146,7 +146,7 @@
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1469 | T1215 |
 | HIT | 001 to 179 (new table hitachi) | T0614 |
-| CHK | 029 to 110 | T1125 |
+| CHK | 029 to 140 | T1125 |
 | TWC | 046 to 055 | T1125 |
 | DFL | 968 to 979 | T1212 |
 | PHC | 120 to 126 | B301 it |

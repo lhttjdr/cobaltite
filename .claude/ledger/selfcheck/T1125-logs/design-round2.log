@@ -225,3 +225,32 @@ talv GC J: TN is used, but what is in it is not known, as it comes from the para
 xmlz MF R: a subscript of TN is 0, and has to be from 1 to 3~
 xmlz MF J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
 xmlw MF R: TN does not have a valid number in it, but X"00" (error 163, COBRT163: the characters of a numeric item do not
+xmlw MF J: <R><F>2</F></R>111111111111111111111111111111111111111111111~AFTER 001500010001~-- status 0~
+jsoz MF R: a subscript of TN is 0, and has to be from 1 to 3~
+jsoz MF J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+jsow MF R: TN does not have a valid number in it, but X"00" (error 163, COBRT163: the characters of a numeric item do not
+jsow MF J: {"R":{"F":2}}11111111111111111111111111111111111111111111111~AFTER 001300010001~-- status 0~
+xmlc MF R: a subscript of E is 0, and has to be from 1 to 3~
+xmlc MF C: a subscript of E is 0, and has to be from 1 to 3~
+xmlc MF J: <R><F>2</F></R>111111111111111111111111111111111111111111111~AFTER 001500010001~-- status 0~
+ao MF R: E1 SET~AFTER~
+ao MF C: E1 SET~AFTER~
+ao MF J: E1 SET~AFTER~-- status 0~
+bp IBM R: TX(4:3) is not within its 5 characters~
+bp IBM C: TX(4:3) is not within its 5 characters~
+bc IBM R: the number of occurrences in TW is 9, and has to be from 1 to 3~
+bc IBM C: the number of occurrences in TW is 9, and has to be from 1 to 3~
+mopz MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopw MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+mopo MF J: AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+tarw MF J: ppb     ~AFTER 2|1   |   |   |111|pqr|-~-- status 0~
+taro MF J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+utv cobc: IN~4~AFTER 0|0   |7  |   |111|pqr|-~
+stv cobc: IN~122~AFTER 0|0   |   |   |111|pqr|-~
+talw cobc: IN~AFTER 2|1   |   |   |111|pqr|-~
+utaw cobc: IN~AFTER 2|1   |7  |   |111|pqr|-~
+utow cobc: IN~AFTER 2|1   |   |   |111|pq7|-~
+udlw cobc: IN~AFTER 2|1   |7  |   |111|pq,|-~
+uctw cobc: IN~AFTER 2|1   |7  |   |116|pqr|-~
+strw cobc: IN~AFTER 1|2r  |   |   |111|pqr|-~
+stdw cobc: IN~AFTER 1|2xqz|   |   |111|pqr|-~

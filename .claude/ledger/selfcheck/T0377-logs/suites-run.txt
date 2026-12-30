@@ -1814,3 +1814,148 @@ test a_program_other_than_its_prototype_is_uca031_hrlhlhdpf602 ... ok
 test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... ok
 test prototype_strict_hrcdrhcdir7k_hrlhlhpdf804 ... ok
 test prototype_required_and_severity_hrcdrhcdir7k ... ok
+test a_call_which_does_not_fit_is_uca030_hrlhlhcpro01u905_hrlhlhexam02 ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+
+     Running tests/pcw.rs (/home/ubuntu/t/debug/build/cobaltite-interp/311d20ee4e5046c6/out/pcw-311d20ee4e5046c6)
+
+running 5 tests
+test refused_program_around_a_call_of_a_file_routine_hrclrhcall1s ... ok
+test types_of_a_contained_program_lrclan ... ok
+test constants_with_offsets_in_one_record_hrlhlhpdf40r ... ok
+test class_library_classes_run_pcw ... ok
+test class_library_refusals_pcw ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.63s
+
+     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0840d627d1cd63c8/out/programs-0840d627d1cd63c8)
+
+running 100 tests
+test bytes_of_comp_5 ... ok
+test a_picture_with_a_hyphen_before_a_parenthesis ... ok
+test files_with_items_after_variable_tables ... ok
+test a_minus_sign_after_a_closing_quote_concatenates ... ok
+test evaluate ... ok
+test equals_before_a_condition_of_acu_p_6_221 ... ok
+test condition_names ... ok
+test copy_resource_of_acucobol ... ok
+test continued_words ... ok
+test a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 ... ok
+test a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol ... ok
+test a_placeholder_which_nothing_filled_in_hrlhlhcomp02 ... ok
+test conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l ... ok
+test giving_of_goback_refused_for_gnucobol ... ok
+test accept ... ok
+test functions_which_ibm_does_not_have ... ok
+test a_common_program_is_not_seen_inside_itself_hrlhlhclanu008 ... ok
+test global_items_after_variable_tables ... ok
+test changing_groups_before_other_items ... ok
+test a_comma_between_digits_in_subscripts_with_decimal_point_is_comma ... ok
+test functions_of_versions_of_ibm ... ok
+test arithmetic ... ok
+test a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol ... ok
+test nested_programs ... ok
+test functions_of_dates_and_parts ... ok
+test calls_which_go_wrong ... ok
+test lines_of_a_file ... ok
+test copybooks ... ok
+test jumps ... ok
+test data_between_calls ... ok
+test declaratives ... ok
+test abbreviated_conditions ... ok
+test names_after_sentences_without_a_period ... ok
+test omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l ... ok
+test initialize ... ok
+test part_after_returning_refused_for_gnucobol ... ok
+test calls ... ok
+test random ... ok
+test omitted_after_by_value_hrlhlhpdf804_hrlhlhpdf60l ... ok
+test precision_of_quotients ... ok
+test indexed_files ... ok
+test return_code ... ok
+test pages_and_what_goes_wrong ... ok
+test records_of_a_file ... ok
+test functions_of_numbers ... ok
+test scaled_edited_items ... ok
+test relative_files ... ok
+test performing ... ok
+test alphanumeric_item_in_parentheses_by_dialect_vi_51 ... ok
+test searching_elsewhere ... ok
+test set_to_true_of_a_justified_item_by_dialect_hrlhlhpdfc03 ... ok
+test not_in_abbreviated_conditions_by_dialect_hrlhlhpdf60q ... ok
+test inspect ... ok
+test set_to_false_by_dialect_hrlhlhpdfc03 ... ok
+test global_data ... ok
+test records_of_different_lengths ... ok
+test subscript_all_elsewhere ... ok
+test stopping_a_sort ... ok
+test tables_and_parts ... ok
+test omitted_argument_condition_refused_hrlhlhpdf60l ... ok
+test tables_in_types_of_other_programs ... ok
+test tables_in_types ... ok
+test items_after_variable_tables ... ok
+test string ... ok
+test functions_of_other_dialects ... ok
+test floating_point ... ok
+test functions_of_characters ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test wrong_data_description_ends_the_lowering ... ok
+test hexadecimal_floats ... ok
+test statements_of_acucobol_which_are_not_run ... ok
+test what_is_wrong_is_not_hidden ... ok
+test omitted_parameter_and_set_address_hrlhlhpdf60l_uca002 ... ok
+test the_external_name_of_a_program_hrlhlhpdfx02 ... ok
+test what_hexadecimal_floats_cannot_do ... ok
+test omitted_argument_condition_hrlhlhpdf60l ... ok
+test string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07 ... ok
+test sorting_tables ... ok
+test what_declaratives_cannot_do ... ok
+test unstring ... ok
+test comp_0_by_the_level_of_micro_focus ... ok
+test sorting ... ok
+test signs_in_lists ... ok
+test what_variable_tables_cannot_do ... ok
+test variable_tables ... ok
+test tables_whose_number_is_a_group_with_such_a_table_hrlhlhpdf40f ... ok
+test alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85 ... ok
+test searching ... ok
+test by_value_and_returning ... ok
+test numbers_in_a_table_of_varying_occurrences_hrlhlhpdf40f ... ok
+test what_files_cannot_do ... ok
+test abbreviation_after_a_condition_name_of_gnucobol_udt045 ... ok
+test too_large_for_hexadecimal_floats ... ok
+test condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54 ... ok
+test functions_of_levels_of_micro_focus ... ok
+test omitted_argument_condition_of_gnucobol_uca001_uca002 ... ok
+test abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61 ... ok
+test operator_before_a_condition_name_of_gnucobol_udt044 ... ok
+test searching_by_keys ... ok
+test subscript_all ... ok
+
+test result: ok. 100 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 16.26s
+  Executable tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4e2c52a9e1182c75/out/prototypes-4e2c52a9e1182c75)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4e2c52a9e1182c75/out/prototypes-4e2c52a9e1182c75)
+
+running 11 tests
+test arguments_of_calls_hrlhlhdpf602 ... ok
+test calls_without_a_prototype_hrlhlhpdf804 ... ok
+test arguments_of_a_copybook_hrlhlhdpf602 ... ok
+test uses_of_arguments_hrlhlhdpf602 ... ok
+test programs_with_a_prototype_of_1024_sjz1742952238557 ... ok
+test what_a_call_takes_hrlhlhdpf602_hrlhlhexam02_hrcdrhcdir7k ... ok
+test bit_groups_as_arguments_hrlhlhpdf40v_hrlhlhclanu034 ... ok
+test what_call_as_takes_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s005 ... ok
+test a_mismatch_is_at_its_argument_uca030_hrlhlhcpro01u905 ... ok
+test national_items_and_literals_hrcdrhcdir8a_hrlhlhclanu034 ... ok
+test object_references_after_returning_of_call_as_hrlhlhpdf620s008_hrlhlhpdfc03 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+pool-run: waiting for a place to build (others wait too)

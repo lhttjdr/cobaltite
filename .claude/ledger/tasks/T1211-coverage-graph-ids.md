@@ -9,7 +9,7 @@ estimate_h: 1.5
 depends: [T1189]
 claims: [crates/cobaltite-semantics/src/flow.rs, crates/cobaltite-graph/src/lib.rs, crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/lower.rs, apps/cobaltite-cli/src/ids.rs, apps/cobaltite-cli/src/coverage.rs, crates/cobaltite-native/src/coverage.rs, apps/cobaltite-cli/tests/three_ways.rs, docs/execution/coverage.md, design/coverage.md]
 branch: t1211-ids
-commits: [c486444a7, 99e678d3c, d45418477]
+commits: [c486444a7, 99e678d3c, d45418477, 84a30568e]
 actual_min: 42
 worktree: /home/demo/Workspaces/koopa-rs-t1211-ids
 progress: 95
@@ -34,7 +34,7 @@ COV-010 (defect): coverage numbers WHEN before AT END, the graph follows the tex
 | a copybook copied twice in one paragraph: what follows | the second copy has no number | each copy has its own |
 | a debugging section without WITH DEBUGGING MODE | not numbered, other paragraphs unaffected | numbered |
 | CALL, INVOKE with ON EXCEPTION and NOT ON EXCEPTION | NOT ON EXCEPTION first | text order |
-| NOT ON SIZE ERROR written before ON SIZE ERROR | ON SIZE ERROR first | text order |
+| every other statement with a pair of phrases, the NOT phrase written first | the NOT phrase last | text order |
 | a declarative section, statements before its first paragraph | USE not counted | USE is #1 |
 | IF, EVALUATE, READ, inline PERFORM, WHENEVER | text order | text order |
 
@@ -52,3 +52,4 @@ COV-010 (defect): coverage numbers WHEN before AT END, the graph follows the tex
 ## Result
 
 - 2026-12-30 14:21 c486444a7, 99e678d3c, d45418477: one numbering for graph and coverage; no id of the graph changed.
+- 2026-12-30 14:33 review 1 corrected in 84a30568e, submitted.
