@@ -11,7 +11,7 @@ use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::data::DialectUse;
-use cobaltite_core::{Data, Tag};
+use cobaltite_core::{Data, Tag, TokenRef};
 
 pub(crate) type Line = VecDeque<Data>;
 
@@ -97,6 +97,58 @@ fn give_back(line: &mut Line, mut taken: Vec<Data>) {
     while let Some(d) = taken.pop() {
         line.push_front(d);
     }
+}
+
+/// Whether what is read is in a block from EXEC and the word of its kind to END-EXEC. COPY and REPLACE are words of its own language there:
+/// `LOB COPY` and a table COPY of SQL, CREATE OR REPLACE.
+#[derive(Default)]
+pub(crate) struct Block {
+    after_exec: bool,
+    pub(crate) inside: bool,
+}
+
+impl Block {
+    /// After this token.
+    pub(crate) fn see(&mut self, t: &TokenRef) {
+        if is_blank_text(t.text()) || t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) {
+            return;
+        }
+        let is = |words: &[&str]| words.iter().any(|w| t.text().eq_ignore_ascii_case(w));
+        self.inside = if self.inside { !is(&["END-EXEC"]) } else { self.after_exec && is(&["SQL", "CICS", "DLI", "ORACLE", "TOOLS", "IAF", "HTML"]) };
+        self.after_exec = !self.inside && is(&["EXEC", "EXECUTE"]);
+    }
+}
+
+/// The same as [`get_dotted_statement`] for a COPY in a block: up to its period, and only if that comes before END-EXEC. It is a
+/// period with a space behind it, not that of `T.K`. Otherwise all is put back into `line`: the word is one of the block.
+pub(crate) fn get_statement_in_block(source: &mut dyn Source, line: &mut Line) -> Option<Vec<Data>> {
+    let mut statement: Vec<Data> = Vec::new();
+    loop {
+        if line.is_empty() {
+            match get_line(source) {
+                Some(next) => line.extend(next),
+                None => break,
+            }
+        }
+        if at_pseudo_literal(line) {
+            match get_pseudo_literal(source, line) {
+                Some(pseudo) => statement.extend(pseudo),
+                None => break,
+            }
+            continue;
+        }
+        if line.front().and_then(|d| d.as_token()).is_some_and(|t| !t.has_tag(Tag::COMMENT) && t.text().eq_ignore_ascii_case("END-EXEC")) {
+            break;
+        }
+        let d = line.pop_front().expect("it is not empty");
+        let dot = is_dot(&d) && is_space(line, 0);
+        statement.push(d);
+        if dot {
+            return Some(statement);
+        }
+    }
+    give_back(line, statement);
+    None
 }
 
 /// Collects the data of a statement ending in a dot, reading more lines as

@@ -84,7 +84,13 @@ A token is not read by Pro\*COBOL if one of these holds:
 11. **Which entries an item has** (`entries_changed`): from its entry to the next one which is not in it, or the end of its section, each entry which begins in the text taken counts if its level-number is higher than that of the item, up to the first one which is not. Above an item, between the entry of its group and its own, one counts with a lower level-number than its own. Level 77 is as 01; levels 66, 78 and 88 do not count. It is asked for the item, those in it, what a level 66 renames, types and the item after `LENGTH OF`; of the groups above only whether another one held the item.
 12. **COMP5=YES asks of the text of the program too** (`binary_taken`): a change in the data division whose text has a binary `USAGE` and which gives none. With DECLARE_SECTION=YES only in a Declare Section.
 
+13. **Which `COPY` in a block is a statement** (`Block` and `get_statement_in_block` of `crates/cobaltite-parser/src/preprocessing/statement.rs`, for `CopyInclude`): one whose text up to a period with a space or the end of the line behind it comes before `END-EXEC`. Pseudo-text and literals are passed over whole. Every other one is a word of the block, and the scan goes on behind it, so a `COPY` statement after the block is done. A block is what stands from `EXEC` with SQL, CICS, DLI, ORACLE, TOOLS, IAF or HTML to `END-EXEC`; `Replace` leaves `REPLACE` in it alone by the same answer.
+14. **A `COPY` statement in a block which is not done** (its copybook is missing, or it cannot be parsed) stops the run with each precompiler, as its text would go to the database. `check` and `lint` tell the reason alone. `-INC` and `++INCLUDE` on a line of a block are refused with Pro\*COBOL, which would take them, or what is left of `-INC` behind column 7, for SQL (PHC-106; `check_library_statement` of `compiler_directives.rs`).
+
 ## Decisions
+
+- **`FROM COPY T.` before `END-EXEC` is a `COPY` statement** (PHC-102a): SQL in a block has no period at its end, so the text has no other reading.
+- **`COPY TAB` without a period is SQL** (PHC-103): it is the table COPY with the alias TAB. It is told, as a period may be missing. `FROM COPY WHERE` and `LOB COPY :AMT` are not.
 
 - **Blocks: one rule with the entries.** For a block of `REPLACING` in the program the sentence on what files of `COPY` "should not contain" does not hold; "Copy statements are not parsed" does. That Pro\*COBOL might still find `EXEC SQL` in the pseudo-text and translate it there is told nowhere, and is not offered as a point: the whole statement is not parsed, as for an entry of `REPLACING` (PHC-001).
 - **`REPLACE` over a copybook is no `USR013`** (PHC-074), as for an entry (PHC-052): whether `REPLACE` is done or not, Pro\*COBOL does not see the text it is done to.
@@ -161,13 +167,15 @@ For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <nam
 | A block of which a word is of `REPLACING`, or in which a `COPY` stands | ran | refused (PHC-070 to 073) |
 | A block which `REPLACE` makes over a copybook, or a block or an entry which a `REPLACE` statement of a copybook changes, with `USR013=unguaranteed` | ran | refused (PHC-074) |
 | COMP5=YES, a binary `USAGE` which `REPLACE` takes away | ran | refused; `USR013=unguaranteed` keeps it (PHC-079f, g) |
+| `EXEC SQL` with COPY as a word, without a period, before a `COPY` statement | refused, as that one was taken with it | runs (PHC-100, 101) |
+| A block with a `COPY` statement whose copybook is missing | ran, with the statement as text of SQL | refused (PHC-102b, 104c) |
 | `EXEC ORACLE` changed by `REPLACE` | ran | refused; `USR013=unguaranteed` keeps it (PHC-075) |
 | `:P`, and with COMP5=YES a binary item, with an entry or a group which `REPLACE` changes | ran | refused; `USR013=unguaranteed` keeps it (PHC-076 to 080) |
 
 ## Known limits
 
 - **`VARYING` which `REPLACE` takes away from an item which no SQL uses** is not told: the precompiler makes the length of such an item without COMP5=YES too, and no page tells of that either.
-- **`EXEC SQL LOB COPY` is taken for a `COPY` statement** (PHC-100): not yet.
+- **`EJECT`, `SKIP1` and `TITLE` alone on a line of a block** are lines of the compiler with OpenESQL and Db2, so a column `EJECT` written so is lost and the statement is refused as not understood. With Pro\*COBOL they are text of the block (PHC-101g, h). No page was looked for.
 
 - **What describes an item after `LENGTH OF` in a constant is not followed**: `78 L VALUE LENGTH OF A.` with A in the program counts as read whole, also if the `PICTURE` of A needs a constant of a copybook, A has a type of one, or, for `START OF A`, an item before A is in one. Such a program runs with `PIC X(L)`, as it did before. To follow it would lead back to the item asked about, as in `05 A PIC X(L)` in another group.
 - `DO CALL "SUB" USING G.P` runs with P of G. No page shows such a parameter, and the guide does not name it.

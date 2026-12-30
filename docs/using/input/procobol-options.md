@@ -414,6 +414,8 @@ and name the member where `COPY` stood:
 - It holds for each kind of block: `EXEC SQL INCLUDE`, `WHENEVER`, `DECLARE CURSOR`, `BEGIN DECLARE SECTION` and `EXEC ORACLE OPTION` as well.
 - `EXEC SQL INCLUDE` has no `REPLACING`: write one member for each variant of the block.
 - Not affected: `REPLACING` which has `EXEC SQL` only in a literal, in a comment or in a phrase which matches nothing, and one which writes COBOL before or behind a block of the program.
+- **`COPY` as a word of SQL is no `COPY` statement**: `EXEC SQL LOB COPY :AMT FROM :A TO :B END-EXEC` (26, 13.4.4; 10.2, 13-9), or a table or column named `COPY`. A `COPY` statement in a block is one which ends with a period and a space before `END-EXEC`. `COPY TAB` without the period is text of the block, and the message `COPY TAB before END-EXEC has no period` tells it. The same holds in `EXEC CICS` and `EXEC DLI`, and with OpenESQL and Db2, which carry a `COPY` statement in a block out.
+- **A `COPY` statement in a block whose copybook is missing** stops the run with each precompiler, as do `-INC` and `++INCLUDE` in a block of Pro\*COBOL. Give the folder with `-I`, or write the text in the block.
 - `REPLACE` over text of the program itself is another question, the point `USR013`: [REPLACE in EXEC SQL](../replace.md#replace-in-exec-sql).
 
 <a id="procobol-host-partly-in-copy"></a>

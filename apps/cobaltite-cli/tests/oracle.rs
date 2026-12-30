@@ -804,7 +804,9 @@ fn lob_points_measured_usq006_usq007_usq008() {
     let errors_answers = work.join("loberrors.toml");
     fs::write(&errors_answers, format!("{toml}[[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LP WHERE K = 1\"\nrows = [[\"HELLO\"]]\n")).unwrap();
     for input in [&database, &errors_answers] {
-        let o = cobaltite().arg("run").args(options).arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
+        // With COPY as a word of the block and not a statement.
+        let o = cobaltite().arg("run").args(options).arg("--preprocess").arg("--input").arg(input).arg(&errors_program).current_dir(&work).output().unwrap();
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("COPY"), "{}", String::from_utf8_lossy(&o.stderr));
         assert_eq!(shown(&o), ended, "run with {}", input.display());
         let java = java_one_logged("loberrors", &errors_program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!(shown(&java), ended, "in Java with {}", input.display());

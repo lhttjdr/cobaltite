@@ -32,10 +32,11 @@ fn lines(list: &Value) -> String {
     list.as_array().unwrap().iter().map(|l| l.as_str().unwrap()).collect::<Vec<_>>().join("\n")
 }
 
-/// Whether all that a case says is told: `told`, and the texts of `also`.
+/// Whether all that a case says is told, `told` and the texts of `also`, and nothing of `not`.
 fn is_told(case: &Value, told: &str) -> bool {
     let also = case["also"].as_array().into_iter().flatten().map(|a| a.as_str().unwrap());
-    case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t))
+    let mut not = case["not"].as_array().into_iter().flatten().map(|a| a.as_str().unwrap());
+    case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t)) && !not.any(|t| told.contains(t))
 }
 
 /// Whether the row is of a table whose programs also run compiled and in Java, and can have a letter behind the number.
@@ -177,7 +178,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
 }
 
 /// The rows on blocks of EXEC SQL, whose refusal the graph has among the warnings of the unit; not that of an entry.
-const GRAPH_TELLS: [&str; 6] = ["PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
+const GRAPH_TELLS: [&str; 7] = ["PHC-102a", "PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
 
 /// `check` and `lint` of the programs of OLDCOPY find nothing wrong where the program runs, and tell what refuses the others: a point
 /// as a warning. The graph has the refusals of a point among the warnings of the unit, and nothing of OLDCOPY for the others.
@@ -210,7 +211,7 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
                 Some(t) if id.starts_with("OLC-057") => told.contains(t) && told.contains(": warning: not supported: COPY RED with OLDCOPY"),
                 Some(_) => is_told(case, &told) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
                 None if known.is_some() => told.contains(known.expect("it is some")) && !told.contains("with OLDCOPY"),
-                None => !told.contains(": problem: ") && !told.contains(": uncertain: ") && !told.contains("with OLDCOPY"),
+                None => is_told(case, &told) && !told.contains(": problem: ") && !told.contains(": uncertain: ") && !told.contains("with OLDCOPY"),
             };
             faults.extend((!holds).then(|| format!("{id} {command}: {:?}\n{told}", o.status.code())));
         }
@@ -265,7 +266,7 @@ fn every_row_has_its_program() {
 fn a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("told-once-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    let is_refused = |c: &Value| c["told"].as_str().is_some_and(|t| t.contains("does not read") || (text(c, "id") >= "PHC-070" && text(c, "id") < "PHC-090") && !c["shows"].is_array());
+    let is_refused = |c: &Value| c["told"].as_str().is_some_and(|t| t.contains("does not read") || (text(c, "id") >= "PHC-070" && text(c, "id") < "PHC-090" || ["PHC-102a", "PHC-106a", "PHC-106b"].contains(&text(c, "id"))) && !c["shows"].is_array());
     let refused: Vec<Value> = cases().into_iter().filter(|c| text(c, "id").starts_with("PHC-") && is_refused(c)).collect();
     assert!(refused.len() > 80, "{}", refused.len());
     let faults: Vec<Vec<String>> = parallel::each(&refused, || (), |_, case| {
@@ -413,6 +414,41 @@ fn blocks_and_entries_in_each_dialect_guid_0499c071() {
         let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
         assert!(!told.contains("does not read") && !told.contains("USR013"), "cics {command}: {told}");
     }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// COPY and REPLACE are words of the block, not statements (PHC-105): in EXEC CICS, EXEC DLI and PL/SQL with each dialect, and LOB COPY
+/// (Programmer's Guide 26, 13.4.4; 10.2, 13-9) in a project, whose graph has no missing copybook.
+#[test]
+fn words_of_blocks_are_no_statements_13_4_4() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("words-of-blocks-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 P PIC X(5).\n       PROCEDURE DIVISION.\n";
+    let cobaltite = |folder: &Path, arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(folder).stdin(Stdio::null()).output().unwrap();
+    let blocks = [
+        ("cics", "           EXEC CICS FROB COPY T2 END-EXEC\n"),
+        ("dli", "           EXEC DLI REPLACE SEGMENT(X) FROM(P) END-EXEC\n"),
+        ("plsql", "           EXEC SQL EXECUTE BEGIN\n           COPY (:P); END; END-EXEC\n"),
+    ];
+    for (name, block) in blocks {
+        for dialect in ["MF", "IBM", "GC"] {
+            let folder = work.join(format!("{name}-{dialect}"));
+            fs::create_dir_all(&folder).unwrap();
+            // The statement behind it is done.
+            fs::write(folder.join("a.cbl"), format!("{head}{block}           COPY SHOW.\n           GOBACK.\n")).unwrap();
+            fs::write(folder.join("SHOW.cpy"), "           DISPLAY NOWHERE.\n").unwrap();
+            let o = cobaltite(&folder, &["check", "a.cbl", "--dialect", dialect, "--preprocess", "-I", ".", "--sql", "oracle"]);
+            let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            assert!(!told.contains("preprocessing") && told.contains("NOWHERE is not defined"), "{name} {dialect}: {told}");
+        }
+    }
+    let case = cases().into_iter().find(|c| text(c, "id") == "PHC-100a").unwrap();
+    let folder = work.join("project");
+    write(&case, &folder);
+    fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\n").unwrap();
+    let o = cobaltite(&folder, &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    let manifest = fs::read_to_string(work.join("graph/manifest.json")).unwrap();
+    assert!(o.status.success() && !manifest.contains("Missing copybook") && !manifest.contains("Could not parse"), "{manifest}");
     let _ = fs::remove_dir_all(&work);
 }
 

@@ -23,7 +23,7 @@ use super::includes_in_comments::{include_in_comment, IncludeInComment};
 use super::old_copy::{Mark, Phrases, Sentence};
 use super::places::Places;
 use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
-use super::statement::{self, Line};
+use super::statement::{self, Block, Line};
 use super::{Problem, ProblemPlace};
 use crate::tokens::columns_for;
 
@@ -60,6 +60,10 @@ pub struct CopyInclude {
     warned_of_both: bool,
     /// Where comment-entries are.
     places: Places,
+    /// Where a block of EXEC is, in which COPY can be a word of its own.
+    block: Block,
+    /// The COPY statements in blocks which were not done: they would be sent as text of the block.
+    left_in_blocks: Vec<String>,
     /// Micro Focus: where each COPY with REPLACING is which was done.
     with_replacing: Vec<Position>,
     /// Micro Focus: the text to replace of each of their phrases, in words, for OLDCOPY.
@@ -100,6 +104,8 @@ impl CopyInclude {
             bad_bytes: Default::default(),
             warned_of_both: false,
             places: Places::default(),
+            block: Default::default(),
+            left_in_blocks: Vec::new(),
             with_replacing: Vec::new(),
             operands: Vec::new(),
             with_other_names: Vec::new(),
@@ -214,7 +220,15 @@ impl CopyInclude {
                 return self.pending.pop_front();
             }
 
-            let Some(copy_statement) = statement::get_dotted_statement(self.source.as_mut(), &mut line) else {
+            let found = match self.block.inside {
+                true => statement::get_statement_in_block(self.source.as_mut(), &mut line),
+                false => statement::get_dotted_statement(self.source.as_mut(), &mut line),
+            };
+            if found.is_none() && self.block.inside {
+                self.word_of_block(&mut line);
+                return self.pending.pop_front();
+            }
+            let Some(copy_statement) = found else {
                 // The COPY statement could not be detected in full.
                 self.pending.extend(line);
                 return self.pending.pop_front();
@@ -226,6 +240,7 @@ impl CopyInclude {
             else {
                 // Probably a malformed COPY statement. (Java dropped it.)
                 self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&copy_statement)), &copy_statement));
+                self.note_left_in_block(&copy_statement);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
@@ -237,11 +252,38 @@ impl CopyInclude {
             } else {
                 // The statement goes on as program text, whose parse finds what it uses.
                 self.dialect_uses.truncate(uses_before);
+                self.note_left_in_block(&copy_statement);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
             }
         }
+    }
+
+    fn note_left_in_block(&mut self, statement: &[Data]) {
+        if self.block.inside {
+            let at = statement.iter().find_map(|d| d.as_token()).map(|t| format!(", at {}", t.start())).unwrap_or_default();
+            self.left_in_blocks.push(format!("not supported: {}{at}, in a block of EXEC is not done, for the reason which is told for it", statement::text(statement)));
+        }
+    }
+
+    /// Why a program with a COPY statement in a block which was not done does not run: it would be sent to the database as it is.
+    pub fn left_in_blocks(&self) -> &[String] {
+        &self.left_in_blocks
+    }
+
+    /// COPY at the start of the line is a word of the block which it is in: only the word is taken. Where all that follows it up to END-EXEC
+    /// is one name, it may be meant as a COPY statement without its period, and that is told.
+    fn word_of_block(&mut self, line: &mut Line) {
+        let words: Vec<_> = line.iter().filter_map(|d| d.as_token()).filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !statement::is_blank_text(t.text())).take(3).collect();
+        if let [copy, name, end] = &words[..] {
+            if eq_ignore_case(end.text(), "end-exec") && name.text().starts_with(char::is_alphabetic) {
+                let text = format!("COPY {} before END-EXEC has no period, so it is text of the block and no COPY statement", name.text());
+                self.problems.push(Problem::new(text, ProblemPlace::of(copy.start())));
+            }
+        }
+        self.pending.extend(line.pop_front());
+        self.unshift_all(std::mem::take(line));
     }
 
     /// The rest of a line may hold another COPY statement.
@@ -281,6 +323,7 @@ impl CopyInclude {
             let mut d = line.pop_front().unwrap();
             if let Data::Token(t) = &d {
                 self.places.see(t);
+                self.block.see(t);
             }
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {

@@ -417,6 +417,26 @@ impl CompilerDirectives {
         ));
     }
 
+    /// Takes note of `-INC` in column 1 and `++INCLUDE` in a block of the precompiler: statements of the compiler for the libraries of
+    /// Micro Focus (HRLHLHCOMP0H, HRLHLHCOMP0I), which Pro*COBOL would read as text of SQL, `-INC` in the columns which it skips.
+    fn check_library_statement(&mut self, line: &[Data]) {
+        let text: String = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
+        let area = text.get(7..).unwrap_or_default().trim_start();
+        let is = |text: &str, word: &str| text.get(..word.len()).is_some_and(|t| t.eq_ignore_ascii_case(word)) && text[word.len()..].starts_with(' ');
+        let is_comment = self.format != SourceFormat::FREE && matches!(text.as_bytes().get(6), Some(b'*' | b'/'));
+        if !is(&text, "-INC") && (is_comment || !is(area, "++INCLUDE")) {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.indented.push(format!(
+            "{resource}line {}: not supported: {} in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file \
+             (\"Copy statements are not parsed by Pro*COBOL\", Programmer's Guide 26, 2.2.8, GUID-0499C071); write the text in the block",
+            first.start().linenumber,
+            text.split_whitespace().collect::<Vec<_>>().join(" ")
+        ));
+    }
+
     fn check_precompiler_line(&mut self, line: &[Data]) {
         let Some(lines) = &mut self.precompiler_lines else { return };
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
@@ -656,6 +676,9 @@ impl CompilerDirectives {
         // In a block of the precompiler, which has taken it before the compiler reads, no line is
         // a directive. The precompiler sees all lines, also those which a directive leaves out.
         let in_block = self.precompiled.is_some_and(|e| e.inside);
+        if in_block {
+            self.check_library_statement(&line);
+        }
         let directive = if in_block { None } else { (self.parser)(&line, self.format) };
         // A `$SET` in a comment line only while DIRECTIVES-IN-COMMENTS holds (HRCDRHCDIR2S); a comment line otherwise.
         let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
