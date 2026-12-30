@@ -130,3 +130,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | storage.after-variable-table of Fujitsu, Hitachi and RM/COBOL has no value | the manuals tell it: NetCOBOL V12.2 B1WD-3442-06Z0 p. 44; Hitachi 3021-3-605-50 p. 496; RM/COBOL 12 LR PDF p. 137 | those pages | T1123 | 1 | a value each, then the read of the graph can go for RM |
 | B | 2026-12-30 | graph, OCCURS UNBOUNDED inside another table | no length for the item (TABLE-480, `graph wrong`) | HRLHLHPDF40F | T1177 | 1 | - |
 | B | 2026-12-30 | calls-909, platform unix: 1 BY VALUE to a parameter | java refuses it at translation, run does not stop without a word; without a platform both refuse with UCA066 | - | T1177 | 1 | which is right? |
+| B | 2026-12-30 | IBM: VALUE under REDEFINES and OCCURS DEPENDING ON in a redefinition | forbidden (LR 6.4 pp. 225, 226), taken | those pages | T1158 study | 1 | as T1158, for IBM |

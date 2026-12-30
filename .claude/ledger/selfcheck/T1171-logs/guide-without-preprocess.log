@@ -1,0 +1,18 @@
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+## check
+src/CUST.cbl: preprocessing: COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+=0
+## lint
+src/CUST.cbl: preprocessing: COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+=0
+## run
+src/CUST.cbl:6:12: something is missing here: COPY NAMEPIC. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message tells why this one was not taken)
+=1
+## flow
+PROGRAM CUST
+  (start)
+    can end the program
+src/CUST.cbl: preprocessing: COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+=0
+{"command":"check","diagnostics":[{"id":"check.preprocessing.problem","kind":"preprocessing","position":{"copy":[],"file":"src/CUST.cbl"},"severity":"warning","text":"COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false"},{"id":"check.syntax.copybook-part","kind":"syntax","position":{"column":16,"copy":[],"end_column":16,"end_line":1,"file":"src/NAMEPIC.cpy","line":1},"severity":"info","text":"this copybook cannot be read alone: it is only a part of an entry or a statement, or has a mistake, which check of a program that copies it shows with --preprocess or --project. Incomplete parse. Last successful match: switchStatus < specialNameStatement < copybookHoldingData < copybook. The text which could not be parsed starts at 1:17."}],"exit":0,"files":["src/CUST.cbl","src/NAMEPIC.cpy"],"summary":{"errors":0,"infos":1,"warnings":1},"version":1}
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
