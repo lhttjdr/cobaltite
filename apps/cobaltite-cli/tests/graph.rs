@@ -566,15 +566,26 @@ fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
     }
 }
 
-/// The `text` of the other statements of Oracle with a password (SQL Language Reference 26, chapters 10 to 19) has `***` for it, also
+/// The `text` of the other statements with a password, of Oracle (SQL Language Reference 26, chapters 10 to 19) and of SQL Server and Db2
+/// (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference, SC27-8859), has `***` for it, also
 /// where the grammar does not know the statement, and neither the graph nor the manifest has the password.
 #[test]
 fn passwords_of_statements_of_oracle_are_not_in_the_graph() {
-    let root = std::env::temp_dir().join(format!("cobaltite-graph-statement-passwords-{}", std::process::id()));
+    not_in_the_graph("oracle", include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt"));
+}
+
+/// The same for SQL Server and Db2.
+#[test]
+fn passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph() {
+    not_in_the_graph("sqlserver-db2", include_str!("../../../crates/cobaltite-core/tests/data/sqlserver-db2-passwords.txt"));
+}
+
+fn not_in_the_graph(of: &str, forms: &str) {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-statement-passwords-{of}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
-    let forms: Vec<&str> = include_str!("../../../crates/cobaltite-core/tests/data/statement-passwords.txt").lines().filter(|l| !l.starts_with('#')).collect();
+    let forms: Vec<&str> = forms.lines().filter(|l| !l.starts_with('#')).collect();
     let mut program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n".to_string();
     for form in &forms {
         program += &format!("    EXEC SQL {form} END-EXEC.\n");

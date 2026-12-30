@@ -70,7 +70,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             )),
             Some(Open { ended_by: Some(by), .. }) => wrong(format!(
                 "whether the cursor variable {} is still open after {by} depends on the database: the description of the input needs an answer for {}",
-                host.name, s.text
+                host.name,
+                short(&s.text)
             )),
             Some(open) => {
                 let wanted = n.unwrap_or(1);

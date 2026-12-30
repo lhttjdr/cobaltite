@@ -40,8 +40,9 @@ impl Comments {
                 continue;
             }
             if is_text(t) {
-                for (l, text) in pending.drain(..) {
-                    let Some(text) = clean(&text) else { continue };
+                let (lines, texts): (Vec<Line>, Vec<String>) = pending.drain(..).filter_map(|(l, text)| Some((l, clean(&text)?))).unzip();
+                // A statement which was made a comment can have a password.
+                for (l, text) in lines.into_iter().zip(cobaltite_rules::password::in_comment(&texts)) {
                     if last_text.as_ref() == Some(&l) {
                         out.beside.insert(l, text);
                     } else {

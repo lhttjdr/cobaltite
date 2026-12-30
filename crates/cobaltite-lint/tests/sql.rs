@@ -249,6 +249,26 @@ fn sql_identification_area_by_programmers_guide_805_page_3_2() {
     assert_eq!(identification_findings(&stale, &[]).iter().map(|f| (f.0, f.2)).collect::<Vec<_>>(), [(7, Severity::Info), (10, Severity::Info), (12, Severity::Warning)]);
 }
 
+/// What is in columns 73 to 80 (Programmer's Guide 8.0.5, 3-2) can be the end of a password, which is not shown; another text there is.
+#[test]
+fn sql_identification_area_with_a_password_3_2() {
+    let source = [
+        fixed_line("       IDENTIFICATION DIVISION.", ""),
+        fixed_line("       PROGRAM-ID. T.", ""),
+        fixed_line("       PROCEDURE DIVISION.", ""),
+        fixed_line("           EXEC SQL ALTER USER A_USER_WITH_LONG_NAM IDENTIFIED BY ABCDEF", "Secret9"),
+        fixed_line("           END-EXEC.", ""),
+        fixed_line("           EXEC SQL ALTER USER A_USER IDENTIFIED BY ABCDEF PROFILE P", "CHG00001"),
+        fixed_line("           END-EXEC.", ""),
+        fixed_line("           STOP RUN.", ""),
+    ]
+    .concat();
+    assert!(source.contains("ABCDEFSecret9"));
+    let found = identification_findings(&source, &[]);
+    assert_eq!(found.iter().map(|f| f.0).collect::<Vec<_>>(), [4, 6], "{found:?}");
+    assert!(found[0].3.starts_with("`***` in the identification area") && found[1].3.starts_with("`CHG00001` in the identification area"), "{found:?}");
+}
+
 /// `lint.sql.identification-area` on EXEC ORACLE too, which the same sentence names: "You must code EXEC SQL
 /// and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)" (Pro*COBOL
 /// Programmer's Guide 8.0.5, page 3-2): EXEC ORACLE OPTION over two lines, and IFDEF and ENDIF on one line each.

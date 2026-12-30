@@ -1395,7 +1395,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for notice in &noticed {
             cobaltite_rules::unspecified::note(notice);
         }
-        self.seen = Some(Seen { dynamic: None, executes: None, values, code: None, partial: false, ending: None });
+        self.seen = Some(Seen { dynamic: None, executes: None, values, has_secret: false, code: None, partial: false, ending: None });
         // WHENEVER goes by how the last statement ended, and SQLCODE is still that of the statement before this one: only
         // the condition which that one met is open (`Session::ended_if_known`).
         self.session.odbc_kept = self.session.outcome.is_some().then(|| {
