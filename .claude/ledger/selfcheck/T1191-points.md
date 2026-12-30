@@ -46,3 +46,7 @@ C1 graph lib.rs:541 asks `outside_name` or the id: take `entry_name` there too, 
 C2 `entries` of a Program in the graph loses the space: one line in the table of corrected results of docs/ai/graph-export/README.md (en, zh, ja), beside contained-calls.md.
 C3 Two programs "Sepa " and SEPA in the project are two of one name now, as in the run ("there are several programs SEPA"): `found` has both files. One assertion.
 C4 A row is `ok` only when its test has run: 045 to 049 and 053 to 056 say so already, and nothing has run yet. IDX-050 to 052 get their tests in this patch.
+
+## Code review, round 2 (staged tree f1845ec1946f on f17d741d8, 2026-12-30, by reading): PASS
+P20: an ENTRY has is_nested and around of its program, so `contained` and ProgramEntry agree in find path, the language server and the desktop; rows 045 to 052. P21 and C1: entry_name is the one name, asked by headers, index.rs and graph lib.rs (`called` there only picks the entry with USING; `own` stays for the ids). P22 and B1: guide in en, zh, ja, help text, comments and design say that the name after AS counts, that a method has its class alone, that the ids of the graph are others, and that all programs around are needed. B2: reader lines for the four places. C2: graph guide, format 28 in three languages. C3: in the test of IDX-053. IDX-057 is an honest limit, told in the guide.
+Binding for the first run: B3, the figure of IDX-030 goes into the row; FORMAT 28 is one number for the batch (T1187, T1271), so the merge keeps one sentence in old_base_format_is_refused with all reasons.

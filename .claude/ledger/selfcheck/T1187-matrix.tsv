@@ -701,3 +701,24 @@ MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF 
 MOVE, COMPUTE, CALL, WRITE FROM	after its own change: what is sent once	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1030, DFL-1049, DFL-1041
 each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, own storage	new	not tried before the return	DFL-1048: both sets, as nothing names it
 each other statement	after its own change: a read of its own	IBM; MF ODOSLIDE	REACHES, GLOBAL or EXTERNAL	new	not tried before the return	DFL-1048: both sets, as nothing names it, DFL-1041
+CALL	USING A RETURNING R; header COPY of a missing copybook	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-079
+CALL	USING A; RETURNING R; none; a literal; header COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-080
+CALL	header USING P COPY missing; USING COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown	new	nothing told	RIF-081
+CALL	header USING P RETURNING COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	parse	new	incomplete parse, status 1; not-found	none: the source is not read, and check says so (older-trials.log, B)
+CALL	ENTRY with USING, header COPY missing	MF; IBM	PASSES	new	A and P joined	RIF-082
+CALL	two programs of the name, one missing header; a contained one	RM; IBM	PASSES, unknown	new	only the whole one joined; nothing told	RIF-083
+LINK	COMMAREA(A); header COPY missing	IBM	PASSES, unknown	new	nothing told	RIF-084
+CALL	the copybook appears	IBM; RM	PASSES, unknown	--base	not tried	RIF-085
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING, USING and GIVING in either order, GIVING alone	RM	USES, REACHES	new	no read, but with GIVING alone	RIF-086
+GOBACK, EXIT PROGRAM	RETURN-CODE; header GIVING alone	IBM; FUJITSU; HITACHI	USES, REACHES	new	read	RIF-087
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING	IBM; FUJITSU; HITACHI; MF; ILE	USES, REACHES	new	no read	none: right today, tried (rule-against-rows.log)
+STOP RUN	RETURN-CODE; each header	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	USES, REACHES	new	read	RIF-088
+GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING or GIVING	GC; ISO:1985; ACU, TANDEM with MF rules	USES, REACHES	new	no read; with GIVING alone read in GC and ISO:1985	RIF-089
+end of the program; GOBACK after a CALL	hands_on_return_code; each header	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	property	new	as the read	RIF-090
+CALL	RETURNING or GIVING on both sides, with and without USING	ILE, ACU, TANDEM with MF rules	PASSES, unknown	new	both ways	RIF-091
+next call	header RETURNING alone, GIVING alone, USING, none, COPY missing	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	next-call, REACHES	new	next-call with RETURNING alone in RM, IBM, GC, FUJITSU, HITACHI, ISO:1985	RIF-092, RIF-098
+CALL	GIVING R; header GIVING Q	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	check, PASSES	new	false problem, status 1, not in MF, ILE, ACU, TANDEM	RIF-093
+CALL	no phrase; header GIVING Q	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	check, PASSES	new	false problem, status 1, not in MF, ILE, ACU, TANDEM	RIF-094
+CALL	RETURNING R; header RETURNING an item of WORKING-STORAGE	MF; RM; IBM; GC; FUJITSU; HITACHI; ISO:1985; ILE, ACU, TANDEM with MF rules	PASSES, unknown, check	new	nothing told	RIF-095
+CALL	ENTRY "E" COPY missing	MF; IBM	check, unknown	new	CAL002, false	RIF-096
+CALL	CALL "SUB" USING COPY missing	MF; RM; IBM; GC	unknown	new	nothing told	RIF-097

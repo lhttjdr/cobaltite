@@ -943,3 +943,7 @@ batch	task	first review	cause of each return
 304	T1190	pass	design round 5
 304	T1190	return	code round 1 (before the submit): a condition 'below node X' misses X itself
 304	T1227	return	code round 1: the largest size asked, the length of now copied; the guide untrue for Java
+304	T1191	pass	code round 2
+304	T1257	return	code round 1: a rule with a value tried with two values only
+304	T1258	return	code round 1: the guide tells affected users that they are not
+304	T1270	pass	design round 3

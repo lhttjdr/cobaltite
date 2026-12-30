@@ -31,3 +31,8 @@ P17 Wording, binding: MF line sequential has no cell with a result (it stopped a
 
 B1 The look at the count is a statement of its own only where the branch of `writes_whole_area` is taken; it stands behind `carried()` of FROM as well, and before what FDCLEAR does.
 B2 The guide (en, zh, ja) has the four points of design/files.md, and the examples FILES-1319 b and d are run by a test.
+
+## Code review, round 1 (61760c673, 2026-12-30, by reading; programs tried with the executable of main, /tmp/claude-1000/s/880630107846/scratchpad/T1257-review): RETURN, words of the guide and one row; the code is right by reading
+
+P18 (cause: told, valid) Guide, en, zh, ja, "All records have one length: by RECORD CONTAINS n, by RECORDING MODE F, or with Micro Focus without any clause on the length". With Micro Focus `RECORD CONTAINS 1 TO 8 CHARACTERS` is such a file too: run writes AAxxxxxx (tried), Java of main AA and spaces, and writes_whole_area takes it now. "If all of this is so" tells that user that his file does not change. For IBM and ISO 1985 the same clause makes records of several lengths (tried), so it has to be said by dialect. No row of FILES-1300 to 1321 has the clause with a range: one for MF (changes), one for IBM (stays).
+Held: the look at the count stands in the branch alone, behind the MOVE of FROM and carried(), before the file is asked and before FDCLEAR; a table of fewer bytes than the area gets the look too, which it did not have; no record with a table passes through FROM; RELEASE, lines, Print, RECORD VARYING and several lengths stay. The other dialects (RM, Fujitsu, Hitachi, ISO 2002) have no rules for files here, so naming MF, IBM and ISO 1985 is right.

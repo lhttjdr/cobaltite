@@ -618,3 +618,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1188, reader: a question made wider (parameters only → everything which can fail): each neighbour that relied on the narrow one is tried with the OLD kind as target and the NEW kind as sender.
 - 2026-12-30 T1190, reader: a condition 'below node X' by `ancestor`: can the reference be X itself? `ancestor` begins with the parent.
 - 2026-12-30 T1227, valid: a check of a size before a copy: does it ask the largest size or the length of now? Try an item with OCCURS DEPENDING ON whose two lengths lie on both sides of the limit.
+- 2026-12-30 T1257, when: a rule with a value (DEFAULTBYTE, a byte, a number): is the code tried with a third value besides the default and zero?
