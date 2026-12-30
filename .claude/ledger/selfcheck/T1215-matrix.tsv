@@ -539,3 +539,6 @@ INVOKE	national item	never names	too short	MF, RETURNING in the header	refused	r
 CALL	national item	never names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
 INVOKE	national item	never names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
 CALL	part of RENAMES, start in an item, with SSRANGE"2"	never names it	there, too short	MF, RETURNING in the header	goes on, stops before	goes on, stops before	goes on, stops before	CALLS-1477
+CALL USING	part, start in an item; group with OCCURS UNBOUNDED	never names it	there, no address	MF	goes on, stops before	goes on, stops before	goes on, stops before	CALLS-1476
+CALL USING	group with OCCURS UNBOUNDED for a parameter which has it too	never names it	there	MF	goes on	goes on	javac refuses the class	CALLS-1478 (defect, on main too)
+CALL USING	part, literal start	never names it	too short	MF	stops before	stops before	program runs	CALLS-1479 (defect, on main too)

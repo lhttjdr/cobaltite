@@ -1,6 +1,6 @@
-49761 texts
+52661 texts
 
-== against e01cda0fa : texts where only more is hidden: 13453 ; not aligned: 0
+== against e01cda0fa : texts where only more is hidden: 13730 ; not aligned: 0
 1036	no value: the prefix of a literal, a word, a comment or a sign between two literals (c)
 	old CALL sp_addlogin('L', /* a /* b */ *** */ '***')
 	new CALL sp_addlogin('L', /* a /* b */ c */ '***')
@@ -62,8 +62,8 @@
 	new EXEC ('CALL sp_addlogin(''L'', QUOTENAME(''***'', ''''''''))')
 	old EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', ''***'')')
 	new EXEC ('EXEC sp_addapprole ''R'', QUOTENAME(''***'', '''''''')')
-	old EXEC ('EXEC sp_addlogin ''L'', QUOTENAME(''***'', ''***''), ''D''')
-	new EXEC ('EXEC sp_addlogin ''L'', QUOTENAME(''***'', ''''''''), ''D''')
+	old EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', ''***'')')
+	new EXEC ('EXEC sp_approlepassword ''R'', QUOTENAME(''***'', '''''''')')
 63	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''' + '''')
 	old EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''''')')
 	new EXEC ('EXEC (''SET ENCRYPTION PASSWORD = ''''***'''' + ''''***'''''')')
@@ -78,27 +78,34 @@
 	new EXEC ('EXEC (''CREATE LOGIN L WITH PASSWORD = ''''***''''||N''''***'''''')')
 	old EXEC ('EXEC (''OPEN MASTER KEY DECRYPTION BY PASSWORD = ''''***'''''')')
 	new EXEC ('EXEC (''OPEN MASTER KEY DECRYPTION BY PASSWORD = ''''***''''||N''''***'''''')')
-43	narrow form: the query of a cursor
+61	narrow form: the query of a cursor
 	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***
 	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x
-	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
-	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
 	old open c for select a from t where password = '***'
 	new open c for select a from t where password = 'x'
+	old OPEN C FOR SELECT A FROM T WHERE PASSWORD = '***'
+	new OPEN C FOR SELECT A FROM T WHERE PASSWORD = 'x'
+36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = *** W
+	new SET @PWD = CASE W
+	old SET @PWD = *** WH
+	new SET @PWD = CASE WH
+	old SET @PWD = *** WHE
+	new SET @PWD = CASE WHE
 35	no value: the prefix of a literal, a word, a comment or a sign between two literals ('''''''')
 	old EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''***''''))'')')
 	new EXEC ('EXEC (''CALL sp_addlogin(''''L'''', QUOTENAME(''''***'''', ''''''''''''''''))'')')
 	old EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
 	new EXEC ('EXEC (''EXEC sp_addapprole ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
-	old EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', ''''***'''')'')')
-	new EXEC ('EXEC (''EXEC sp_approlepassword ''''R'''', QUOTENAME(''''***'''', '''''''''''''''')'')')
+	old EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', ''''***'''')'')')
+	new EXEC ('EXEC (''EXEC sp_changedistributor_password QUOTENAME(''''***'''', '''''''''''''''')'')')
 31	no value: the prefix of a literal, a word, a comment or a sign between two literals (VALUES)
 	old E q'[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
 	new E q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
 	old BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY *** '
 	new BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES '
-	old IATE q'[CREATE USER U IDENTIFIED BY *** 'p' PROFILE P]'; END;
-	new IATE q'[CREATE USER U IDENTIFIED BY VALUES '***' PROFILE P]'; END;
+	old BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY *** 'p
+	new BEGIN EXECUTE IMMEDIATE q'[CREATE USER U IDENTIFIED BY VALUES '***
 13	no value: the prefix of a literal, a word, a comment or a sign between two literals (BX)
 	old N PASSWORD = ***'0101'
 	new N PASSWORD = BX'***'
@@ -106,12 +113,13 @@
 	new TION PASSWORD = BX'***'
 	old RYPTION PASSWORD = ***'0101'
 	new RYPTION PASSWORD = BX'***'
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
-	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' END
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
-	old SET @PWD = *** WHEN A = 1 THEN 'p' ELSE 'q' END
-	new SET @PWD = CASE WHEN A = *** THEN '***' ELSE '***' END
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+	old  sp_addlogin 'L', '***' ***
+	new  sp_addlogin 'L', '***' END
+	old N EXEC sp_addlogin 'L', '***' ***
+	new N EXEC sp_addlogin 'L', '***' END
+	old EGIN EXEC sp_addlogin 'L', '***' ***
+	new EGIN EXEC sp_addlogin 'L', '***' END
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (bx)
 	old set encryption password = ***'0101'
 	new set encryption password = bx'***'
@@ -121,11 +129,43 @@
 1	no value: the prefix of a literal, a word, a comment or a sign between two literals (values)
 	old begin execute immediate q'[create user u identified by *** 'p' profile p]'; end;
 	new begin execute immediate q'[create user u identified by values '***' profile p]'; end;
-
-== against b3038e6fc : texts where only more is hidden: 1471 ; not aligned: 0
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
 	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
-	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' END
-1	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
-	old SET @PWD = *** WHEN A = 1 THEN 'p' ELSE 'q' END
-	new SET @PWD = CASE WHEN A = *** THEN '***' ELSE '***' END
+	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
+	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
+	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	old if 1 = 1 begin exec sp_addlogin 'l', '***' ***
+	new if 1 = 1 begin exec sp_addlogin 'l', '***' end
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (case)
+	old set @pwd = *** when a = 1 then 'p' else 'q' end
+	new set @pwd = case when a = *** then '***' else '***' end
+
+== against b3038e6fc : texts where only more is hidden: 1815 ; not aligned: 0
+36	no value: the prefix of a literal, a word, a comment or a sign between two literals (CASE)
+	old SET @PWD = *** W
+	new SET @PWD = CASE W
+	old SET @PWD = *** WH
+	new SET @PWD = CASE WH
+	old SET @PWD = *** WHE
+	new SET @PWD = CASE WHE
+9	no value: the prefix of a literal, a word, a comment or a sign between two literals (END)
+	old  sp_addlogin 'L', '***' ***
+	new  sp_addlogin 'L', '***' END
+	old N EXEC sp_addlogin 'L', '***' ***
+	new N EXEC sp_addlogin 'L', '***' END
+	old EGIN EXEC sp_addlogin 'L', '***' ***
+	new EGIN EXEC sp_addlogin 'L', '***' END
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (E)
+	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
+	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' E
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (EN)
+	old IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' ***
+	new IF 1 = 1 BEGIN EXEC sp_addlogin 'L', '***' EN
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (end)
+	old if 1 = 1 begin exec sp_addlogin 'l', '***' ***
+	new if 1 = 1 begin exec sp_addlogin 'l', '***' end
+1	no value: the prefix of a literal, a word, a comment or a sign between two literals (case)
+	old set @pwd = *** when a = 1 then 'p' else 'q' end
+	new set @pwd = case when a = *** then '***' else '***' end

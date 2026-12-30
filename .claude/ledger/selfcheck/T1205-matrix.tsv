@@ -1,0 +1,71 @@
+item	what decides the sign	run, compiled, Java, check: rows MDN- or the reason
+zoned S, trailing or no SIGN	no directive of the mainframe	006 005
+zoned S, trailing or no SIGN	one of the seven directives alone	061
+zoned S, trailing or no SIGN	mainframe dialect before 3.0	micro_focus_dialects.rs signs_with_dispsign (2.2)
+zoned S, trailing or no SIGN	mainframe dialect at 3.0	067 068
+zoned S, trailing or no SIGN	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+zoned S, trailing or no SIGN	4.0 on, SEP	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+zoned S, trailing or no SIGN	11.0 on, ROCKET	040 042 049
+zoned S, SIGN LEADING	no directive of the mainframe	001 to 005 007 008 030 031 032 044
+zoned S, SIGN LEADING	one of the seven directives alone	061
+zoned S, SIGN LEADING	mainframe dialect before 3.0	047
+zoned S, SIGN LEADING	mainframe dialect at 3.0	067 068
+zoned S, SIGN LEADING	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+zoned S, SIGN LEADING	4.0 on, SEP	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+zoned S, SIGN LEADING	11.0 on, ROCKET	040 042 049
+zoned S, SEPARATE	no directive of the mainframe	006
+zoned S, SEPARATE	one of the seven directives alone	as without: the sign is stored as it is shown; moves.rs unit test
+zoned S, SEPARATE	mainframe dialect before 3.0	micro_focus_dialects.rs signs_with_dispsign (2.2)
+zoned S, SEPARATE	mainframe dialect at 3.0	067
+zoned S, SEPARATE	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+zoned S, SEPARATE	4.0 on, SEP	UDI077 for TRAILING, unchanged: dispsign_of_ascii_and_trailing_signs_guid_d16c5a95
+zoned S, SEPARATE	11.0 on, ROCKET	040 049
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	no directive of the mainframe	010 to 015 017 to 019 030 to 032 058 063
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	one of the seven directives alone	053 to 057 059
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	mainframe dialect before 3.0	045 046 048
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	mainframe dialect at 3.0	045 046
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95; 065
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	4.0 on, SEP	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95; 065
+COMP-3 / PACKED-DECIMAL / COMP-6 with S	11.0 on, ROCKET	040 049 064
+COMP-3 / COMP-6 without S	no directive of the mainframe	016 019
+COMP-3 / COMP-6 without S	one of the seven directives alone	061
+COMP-3 / COMP-6 without S	mainframe dialect before 3.0	047
+COMP-3 / COMP-6 without S	mainframe dialect at 3.0	029
+COMP-3 / COMP-6 without S	4.0 on, COMPAT	029
+COMP-3 / COMP-6 without S	4.0 on, SEP	029
+COMP-3 / COMP-6 without S	11.0 on, ROCKET	none of its own: without S no value asks the sign (display_as returns before); 029
+COMP with S	no directive of the mainframe	052
+COMP with S	one of the seven directives alone	061
+COMP with S	mainframe dialect before 3.0	micro_focus_dialects.rs signs_with_dispsign (2.2)
+COMP with S	mainframe dialect at 3.0	069
+COMP with S	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+COMP with S	4.0 on, SEP	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs signs_with_dispsign_guid_d16c5a95
+COMP with S	11.0 on, ROCKET	040 049
+COMP-5 with S	no directive of the mainframe	unchanged: micro_focus.rs binary_numbers_shown; 025
+COMP-5 with S	one of the seven directives alone	as without: only COMP-3 differs in this value; moves.rs unit test
+COMP-5 with S	mainframe dialect before 3.0	as without: moves.rs unit test
+COMP-5 with S	mainframe dialect at 3.0	069
+COMP-5 with S	4.0 on, COMPAT	unchanged by this task: crates/cobaltite-interp/tests/micro_focus_dialects.rs dispsign_of_ascii_and_trailing_signs_guid_d16c5a95
+COMP-5 with S	4.0 on, SEP	read: as COMP with S
+COMP-5 with S	11.0 on, ROCKET	read: as COMP with S (040)
+COMP-X without S	no directive of the mainframe	020 to 023 025 030 to 032
+COMP-X without S	one of the seven directives alone	061
+COMP-X without S	mainframe dialect before 3.0	none of its own: no sign; 029 069
+COMP-X without S	mainframe dialect at 3.0	029 069
+COMP-X without S	4.0 on, COMPAT	029 043
+COMP-X without S	4.0 on, SEP	029 043
+COMP-X without S	11.0 on, ROCKET	040 049
+COMP-X with S	no directive of the mainframe	024
+COMP-X with S	one of the seven directives alone	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-X with S	mainframe dialect before 3.0	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-X with S	mainframe dialect at 3.0	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-X with S	4.0 on, COMPAT	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-X with S	4.0 on, SEP	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-X with S	11.0 on, ROCKET	read: can_show asks S and COMP-X, not the value of the rule; 024
+COMP-2 COMP2"DECIMAL" with S	no directive of the mainframe	050
+COMP-2 COMP2"DECIMAL" with S	one of the seven directives alone	read: as 050, the same line of can_show
+COMP-2 COMP2"DECIMAL" with S	mainframe dialect before 3.0	read: as 050, the same line of can_show
+COMP-2 COMP2"DECIMAL" with S	mainframe dialect at 3.0	read: as 050, the same line of can_show
+COMP-2 COMP2"DECIMAL" with S	4.0 on, COMPAT	unchanged: shown since DISPSIGN is there
+COMP-2 COMP2"DECIMAL" with S	4.0 on, SEP	unchanged: shown since DISPSIGN is there
+COMP-2 COMP2"DECIMAL" with S	11.0 on, ROCKET	read: as 050

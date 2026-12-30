@@ -803,3 +803,5 @@ batch	task	first review	cause of each return
 302	T1192	return	design round 2: states decide when to show; turned round: doubt hides
 302	T0048	return	code round 1: RETURNING with OCCURS DEPENDING ON compiled; guide on Java; MQ and remedies without test
 303	T1221	return	design round 2: rules on IR blocks, evidence on Java lines; rules cut
+302	T0739	pass	code round 5, with a matrix of 257 cells
+302	T1212	return	design: a group, `with`, a procedure name in a host variable not in the matrix

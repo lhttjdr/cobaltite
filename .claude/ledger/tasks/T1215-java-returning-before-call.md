@@ -12,9 +12,9 @@ worktree: ../koopa-rs-t1215-returning
 branch: t1215-returning
 claims: []
 progress: 100
-actual_min: 52
+actual_min: 100
 batch: 302
-updated: 2026-12-30 14:30
+updated: 2026-12-30 16:00
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ Slice 3 of studies/T1125.md (H2), with its section Feasibility: only Micro Focus
 
 ## Cases
 
-design/cases/calls.tsv, CALLS-1445 to 1468 (branch t1215-returning).
+design/cases/calls.tsv, CALLS-1445 to 1479 (branch t1215-returning).
 
 | Point | Rows |
 | --- | --- |
@@ -42,6 +42,7 @@ design/cases/calls.tsv, CALLS-1445 to 1468 (branch t1215-returning).
 ## Time
 
 - 2026-12-30 13:40 → 14:30 java-engineer (50 min)
+- 2026-12-30 14:37 → 15:20, 15:57 → 16:02 java-engineer (48 min)
 
 ## Result
 
@@ -53,3 +54,23 @@ Java looks at the item after RETURNING or GIVING after the arguments and before 
 - studies/T1125.md, H2: "INVOKE is right" and "never came to a normal end" are both wrong.
 - Hand-over: gate.py took the design (small, with code and tests, 6de4000f6). It takes the code only once the design is passed; the text for that call: `submit T1215 code java-engineer "small: 6de4000f6 on t1215-returning (2 commits)"`. The proof is whole.
 - 1329 tests ran on f92c9ee73; the precheck, with call_cases, compile and micro_focus, on 6de4000f6, which changes only the case CALLS-1446.
+
+## Review 1
+
+The missing dimension was "what the program called does with its own item: stores, names, never names". selfcheck/T1215-matrix.tsv has it now, with RENAMES and 24 kinds of items: 432 cells, no result differs; 114 are refused, and the same 114 on main.
+
+1. RENAMES, item never named: runs again, CALL and INVOKE (CALLS-1469, 1471, 1472, 1477).
+2. RENAMES of one number: its place is looked at (CALLS-1470).
+3. For RETURNING one place, `find_shared` in sharing.rs: corrected (CALLS-1473, 1475, 1476). A second place, for USING only, is not: CALLS-1478.
+4. design/calls.md tells the order; CALLS-1473, 1474.
+5. selfcheck/T1215-code.tsv: both sentences corrected; the comment stands at the internal error.
+
+For a task of its own (T1243), both on main too: CALLS-1478, a parameter which has OCCURS UNBOUNDED itself and is never named (`areas.rs:398`, javac refuses the class); CALLS-1479, an argument after USING beyond the storage at its address, for a parameter never named: Java runs the program.
+
+## Not run yet (no machine): one command
+
+Commit ec2320727. The precheck ran on it. The rows and the suites of cobaltite-java ran on 59c6cacb9, which differs in two cells of calls.tsv. Expected: 3 passed, 34 of 955 cases.
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1215-returning 'export COBALTITE_CASES=$(seq -s, -f "calls-%.0f" 1445 1462),$(seq -s, -f "calls-%.0f" 1464 1479); cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --nocapture --exact call_cases table_and_cases a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602'
+```
