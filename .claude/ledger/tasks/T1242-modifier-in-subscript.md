@@ -12,7 +12,7 @@ branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 70
 batch: 303
-updated: 2026-12-30 17:30
+updated: 2026-12-30 18:06
 ---
 
 ## Brief
@@ -29,11 +29,14 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-30 17:30 runtime-engineer: code written from 3f72cf66e, staged and not committed, as nothing ran; cargo check of cobaltite-semantics and cobaltite-cli without warning; docs, manual pages and design_cases green. Progress: code, tests, docs of all 82 rows; the unit test is left.
 
+- 2026-12-30 18:06 runtime-engineer: review 1 answered: is_number by own_below (OWP-092), routines by size (OWP-093, 094), decimals and bytes (OWP-095), guide and page corrected. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1242/code/round1.patch. cargo check without warning, docs tests green, no test run.
+
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
 - 2026-12-30 16:58 → 2026-12-30 17:30 runtime-engineer (T1242 and T1203 together)
+- 2026-12-30 17:59 → 2026-12-30 18:06 runtime-engineer (T1242 and T1203 together)
 
 ## Result
 

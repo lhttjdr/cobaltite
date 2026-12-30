@@ -18,3 +18,8 @@ control	name before the list: without it own_part finds nothing: OWP-009, 012	cr
 control	P9 says_part stops at WITHIN: OWP-052, 053; asks the identifiers before it: OWP-051	crates/cobaltite-semantics/src/uses.rs:2305
 question	P4 a function as the operand, with and without FUNCTION: the_own_part_of_each_form	crates/cobaltite-semantics/src/syntax.rs
 question	not run: no test was run with the change; cargo check of cobaltite-semantics and cobaltite-cli without warning	selfcheck/T1242-logs/code-check.log
+cause	P21 P23 only the word referenceModifier had been searched. Now: every first_below for function, functionWithoutKeyword, lengthOf, addressOf, subscript, functionName, and has_below: is_number was the only one of its kind (has_below passes over identifiers)	crates/cobaltite-semantics/src/types.rs:1728
+cause	P23 who reads what has_part changes in arguments, size, room, number: misused (size, length, flags), comparison with the parameter, remark on the description; each tried on main with the plain form beside the inner one. CICS COMMAREA goes by its text, no change	selfcheck/T1242-logs/code-readers-of-size.log
+valid	P21 OWP-092 and 094 with an index on main in run, compiled and Java: as the rows say	selfcheck/T1242-logs/code-owp-092-094.log
+told	P22 P23 other-results.md: subscript or start of the part, the length with its remedy, IBM; lint.md: decimals, bytes, routines; en, zh, ja	docs/using/other-results.md
+control	P21 OWP-092-number: a function of numbers as the argument itself stays refused	apps/cobaltite-cli/tests/own_part_cases.txt

@@ -12,7 +12,7 @@ branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
 progress: 65
 batch: 303
-updated: 2026-12-30 17:52
+updated: 2026-12-30 18:06
 ---
 
 ## Brief
@@ -29,11 +29,14 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-30 17:52 runtime-engineer: code written from b3b1a467f with B1 to B5, staged and not committed, as nothing ran; cargo check of cobaltite-semantics, cobaltite-java and cobaltite-cli without warning; docs, manual pages and design_cases green. Progress: code, tests, docs of all 51 rows; the unit test is left, Java of slice 2 first.
 
+- 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
 - 2026-12-30 17:30 → 2026-12-30 17:52 runtime-engineer
+- 2026-12-30 17:59 → 2026-12-30 18:06 runtime-engineer (T1242 and T1203 together)
 
 ## Result
 

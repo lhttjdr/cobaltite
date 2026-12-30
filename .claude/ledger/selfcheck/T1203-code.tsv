@@ -19,3 +19,6 @@ control	B3 only an item as the argument: CALLS-1549; parameter null: CALLS-1545,
 control	B4 the references of the program are gone through, not its headers, so a name is told once; ENTRY has its words: CALLS-1507	crates/cobaltite-semantics/src/uses.rs
 question	P11 CALLS-1545: check, lint, coverage in lint.rs, PASSES in graph.rs	apps/cobaltite-cli/tests/lint.rs
 question	not run: no test was run with the change; cargo check only	selfcheck/T1203-logs/code-check.log
+cause	P24 the value null of using was taken for "none of the program", without asking who gives it: parameter_item takes records alone. Said in words, en, zh, ja; RETURNING of an item below level 01 has the reason too	crates/cobaltite-graph/src/calls.rs
+claim	P24 CALLS-1551: on main neither PASSES nor unknown for USING and RETURNING of an item at level 05	apps/cobaltite-cli/tests/graph.rs
+reader	the graph of one program (--program) has the reason for a program of its unit; units.md says so; compared in the test	apps/cobaltite-cli/src/analyze.rs
