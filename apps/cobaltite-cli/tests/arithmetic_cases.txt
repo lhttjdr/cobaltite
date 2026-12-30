@@ -6931,7 +6931,7 @@ OK
 -300000000000000000                  0
 --- warned
 an intermediate result has more than 30 digits: its first digits are cut off
-=== NUM-712 IBM: the same with decimals in the quotient; the product and the difference have 30 digits at most too, and no more than 30 decimals (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
+=== NUM-712 IBM: the same with 9 decimals in the quotient; the product and the difference have 30 digits at most too (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347)
 --- run right compiled right java right dialect IBM
 01 A PIC 9(18) VALUE 999999999999999998.
 01 T PIC 9(18) VALUE 100000000000000000.
@@ -6939,20 +6939,26 @@ an intermediate result has more than 30 digits: its first digits are cut off
 01 U PIC V9(18) VALUE .000000000000000001.
 01 Q9 PIC 9(9)V9(9) VALUE 1.
 01 R9 PIC 9(9)V9(9) VALUE 1.
-01 QV PIC V9(18) VALUE .5.
-01 RV PIC V9(18) VALUE .5.
 procedure division.
 divide t by u giving q9 remainder r9 on size error display 'SE' end-divide display q9 ' ' r9
 divide a by v giving q9 remainder r9 display q9 ' ' r9
-divide a by v giving qv remainder rv display qv ' ' rv
-divide a by v giving qv rounded remainder rv display qv ' ' rv
 --- out
 000000000000000000 000000000000000000
 142857142857142857 000000000000000000
-857142857142857142 999994000000000000
-857142857142857143 999994000000000000
 --- warned
 an intermediate result has more than 30 digits: its first digits are cut off
+=== NUM-725 IBM: DIVIDE with REMAINDER whose quotient and divisor together have 36 decimals: the product has 18 of them, 30 less its places before the point (Programming Guide of Enterprise COBOL 6.5, p. 837)
+--- run wrong compiled wrong java wrong dialect IBM
+01 A PIC 9(18) VALUE 999999999999999998.
+01 V PIC V9(18) VALUE .000000000000000007.
+01 QV PIC V9(18) VALUE .5.
+01 RV PIC V9(18) VALUE .5.
+procedure division.
+divide a by v giving qv remainder rv display qv ' ' rv
+divide a by v giving qv rounded remainder rv display qv ' ' rv
+--- out
+857142857142857142 999994000000000001
+857142857142857143 999994000000000001
 === NUM-713 IBM: a quotient of at most 30 digits which does not fit, a divisor of zero and a remainder which does not fit are size errors as before (Programming Guide of Enterprise COBOL 6.5, pp. 837, 839, 840; Language Reference of Enterprise COBOL 6.5, p. 347; Language Reference of Enterprise COBOL 6.4, p. 297)
 --- run right compiled right java right dialect IBM
 01 A PIC 9(18) VALUE 123456789012345678.

@@ -7,7 +7,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
-| Java with a dialect of the IBM mainframe: [`DIVIDE … REMAINDER` whose quotient has more than 30 digits](#more-than-30-digits-on-the-way) | `ON SIZE ERROR` | The first digits of the quotient are lost, with a warning, as with `run` | Ask before whether the quotient fits, and translate again |
+| Java with a dialect of the IBM mainframe: [`DIVIDE … REMAINDER` whose quotient has more than 30 digits](#more-than-30-digits-on-the-way) | `ON SIZE ERROR`; without the phrase no warning, and in some cases another remainder | The first digits of the quotient are lost, with a warning, as with `run` | Ask before whether the quotient fits, and translate again |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
 | GnuCOBOL: [a tab in a literal](#a-tab-in-a-literal-of-gnucobol) | The literal had the tab, X"09" | It has spaces up to the next stop, as with cobc 3.2: other characters, and often another length | Write `X"09"` where a tab is meant; compile and translate again |
 | All other dialects: the same, and `WRITE` of a record which is too long | Status 44 | The run stops there with `UFI056` | Open the file first, or accept the statuses of GnuCOBOL with `--unspecified UFI056=unguaranteed` |
@@ -117,6 +117,31 @@ TOO LARGE
 ```
 
 `cobaltite java` executed `ON SIZE ERROR` for this statement. Translate such programs again.
+
+**Without `ON SIZE ERROR` Java now gives the warning, and where the quotient and the divisor together have more than 30 decimals the remainder can be another one.** The product of the two is cut to 30 decimals there. Here they have 36:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TINY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 999999999999999998.
+       01 B PIC V9(18) VALUE .000000000000000007.
+       01 Q PIC V9(18).
+       01 R PIC V9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+           DISPLAY R
+           GOBACK.
+```
+
+It shows the following in each way, where Java showed zeros:
+
+```text
+999994000000000000
+```
+
+By the table on p. 837 of the Programming Guide the product has 18 decimals here, and the last digit is 1: not yet so in any way. Divide by an item with fewer decimals, or give the quotient fewer.
 
 A power (`**`) with more than 30 digits is not yet done so: it is still a size error, since the page does not tell how many digits its internal results have.
 

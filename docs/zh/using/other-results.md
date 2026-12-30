@@ -9,7 +9,7 @@
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
-| IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR` | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
+| IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR`；没有该短语时没有警告，某些情况下余数不同 | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
 | GnuCOBOL：[字面量中的制表符](#gnucobol-字面量中的制表符) | 字面量中是制表符 X"09" | 是到下一个制表位为止的空格，与 cobc 3.2 相同：字符不同，长度也常常不同 | 需要制表符时写 `X"09"`；重新编译和翻译 |
 | 其他所有方言：同样的情况，以及 `WRITE` 过长的记录 | 状态 44 | 运行在该处以 `UFI056` 停止 | 先打开文件，或用 `--unspecified UFI056=unguaranteed` 接受 GnuCOBOL 的状态 |
@@ -119,6 +119,31 @@ TOO LARGE
 ```
 
 `cobaltite java` 过去对这条语句执行 `ON SIZE ERROR`。请重新翻译这样的程序。
+
+**没有 `ON SIZE ERROR` 时，Java 现在也给出警告；商和除数的小数位合计超过 30 位时，余数可能不同。** 这时两者的乘积只保留 30 位小数。这里合计 36 位：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TINY.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 999999999999999998.
+       01 B PIC V9(18) VALUE .000000000000000007.
+       01 Q PIC V9(18).
+       01 R PIC V9(18).
+       PROCEDURE DIVISION.
+           DIVIDE A BY B GIVING Q REMAINDER R
+           DISPLAY R
+           GOBACK.
+```
+
+各种方式都显示如下，而 Java 过去显示全零：
+
+```text
+999994000000000000
+```
+
+按 Programming Guide 第 837 页的表，这里的乘积有 18 位小数，最后一位是 1：各种方式都尚未这样实现。请除以小数位较少的数据项，或让商的小数位较少。
 
 超过 30 位的乘方（`**`）还不是这样：仍是长度错误，因为手册没有说明乘方的内部结果有多少位。
 
