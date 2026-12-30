@@ -1,0 +1,15 @@
+reader	who asks which rules are assumed: grep '\.assumed()' and 'only assumed' in crates, apps, docs, design: report_assumed alone, called by run, compile, test and the SQL command; java does not tell it	apps/cobaltite-cli/src/run.rs:298 and apps/cobaltite-cli/src/compile.rs:34
+reader	analysis (check, lint, graph, layout) asks analysis_uncertain and without_assumed, which this does not change	crates/cobaltite-rules/src/lib.rs:1134
+reader	who reads program_names: CALL and CANCEL by needs, SET TO ENTRY and ADDRESS OF PROGRAM by name_of_program, LINK and XCTL by the block end: grep program_names in ir, interp, native, java	crates/cobaltite-ir/src/calls.rs:655
+reader	who shows numbers: DISPLAY and EXHIBIT go through can_show	crates/cobaltite-ir/src/statements.rs:1737
+valid	P2 no value of a rule and no result of a run changes: in options_dump/hashes.tsv only the evidence keys and the DIALECT rows holding them differ; .out files of the tests unchanged	crates/cobaltite-rules/tests/options_dump/hashes.tsv
+valid	programs with a file, a status, a pointer, CALL, COMP-5 run as before	crates/cobaltite-interp/tests/micro_focus.rs
+refusal	none: no refusal added, moved or removed	none
+claim	P1 pages of 12.0 beside older ones: statuses fhscod, pointers lrpdf6, RETURN and READ lrpdfb of OC 4.1, NE 3.0, SX 2.0, SX 4.0 SP2; assigned names fhname of NE 3.0, SX 4.0 SP2, 5.1. The place of a sign in a digit is in 12.0 alone, so it stays told before 12.0	docs/evidence/micro-focus.md
+claim	P1 study corrected: 'int' in prh2cp is s9(9) for 32 bits and s9(4) for 16 bits only in Object COBOL 4.1; the output of Server Express is a copy and no evidence of its own	docs/evidence/micro-focus.md
+claim	P4 little-endian from pages only for x86 and x86-64 (prenvi of OC 4.1, wsr1742952511382); the machine stays assumed and told	crates/cobaltite-rules/rules/MF-run.toml
+when	P3 the note by dialect, version and platform: MF only for the four; names not told on Windows, up to level 15, or with CASE/NOCASE; RM byte-order goes by use too; IBM moved-floats as before	crates/cobaltite-rules/tests/files.rs
+told	P5 semantic-rules, compatibility README, unspecified-behaviour, other-results in en, zh, ja; inventory URR026, 029 to 038; three-ways.md said java tells the note, corrected; searched 'only assumed', 'assumed', URR02x, URR03x	none: listed files are in the commit
+control	platform and level of mf_page_has_nocase: case_by_platform_hrcdrhcdir1r (2.2 Update 1 beside Update 2, level 15 beside 2.1, unix beside windows, own value). By reading, no MUT build	crates/cobaltite-rules/tests/files.rs
+control	sign, scale, digits 4 or 9, usage, 12.0, LINK/XCTL beside RETURN, BY VALUE: one row each side in unsettled_parts_of_the_run_rules. By reading, no MUT build. Hook run.objects has no row of its own: it only adds the note	crates/cobaltite-interp/tests/micro_focus.rs
+question	a remedy is run as the guide has it: our-machine.toml is read from the guide by the test	apps/cobaltite-cli/tests/rules.rs

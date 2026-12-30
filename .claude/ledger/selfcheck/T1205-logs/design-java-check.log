@@ -1,0 +1,70 @@
+== Java of the programs which run on main (try.sh)
+== m006
+== run
+005- 005+ -005 005+
+-- status 0
+== java
+005- 005+ -005 005+
+-- status 0
+== m016
+== run
+00150
+-- status 0
+== java
+00150
+-- status 0
+== m020c5
+== run
+013 013 00013 0000000013 0000000000000000013
+-- status 0
+== java
+013 013 00013 0000000013 0000000000000000013
+-- status 0
+== m021c5
+== run
+255 8446744073709551615
+-- status 0
+== java
+255 8446744073709551615
+-- status 0
+== m022c5
+== run
+000150
+-- status 0
+== java
+000150
+-- status 0
+== m023c5
+== run
+000000000000000000258 0000000000000000000258
+-- status 0
+== java
+000000000000000000258 0000000000000000000258
+-- status 0
+== m044b
+== run
+005-
+-- status 0
+== java
+005-
+-- status 0
+== m052
+== run
++000000152 -000000813
+-- status 0
+== java
++000000152 -000000813
+-- status 0
+== n25 COMP-5, run.byte-order big-endian
+What the program does may depend on rules which are only assumed: run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+0000009
+== m010: check --json --for run,compile,java
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":20,"copy":[],"file":"m010.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)"}],"exit":1,"files":["m010.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":fa
+== flow, uses of m010
+PROGRAM M010
+  (start)
+    can end the program
+PROGRAM M010
+  01 A                                        used: 9
+  01 B                                        used: 9
+  01 C                                        used: 9

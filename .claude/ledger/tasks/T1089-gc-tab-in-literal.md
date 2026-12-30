@@ -6,12 +6,14 @@ state: running
 priority: medium
 size: S
 estimate_h: 1
+actual_min: 25
+commits: [632f64092]
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1070-t1089
 branch: t1070-t1089
 depends: [T1060]
 claims: [crates/cobaltite-cobol]
-progress: 0
+progress: 95
 batch: 302
 ---
 
@@ -22,9 +24,14 @@ VALUE "A<TAB>B" gives X"41202042" in cobc 3.2 (tab stops of 8, --tab-length); we
 ## Log
 - 2026-12-30 13:10 task-investigator: study: true in main. The padding is there and gives what cobc gives; only the condition of Pro*COBOL is in the way. 1 h, points written. studies/T1089.md.
 
+- 2026-12-30 14:00 HAND-OVER 632f64092 in t1070-t1089, base f31079017. precheck of 864cc53db: all steps ok but the_table_has_the_cases (words of three rows); corrected, and the order of the rows after it; that and the changed tests are green on 632f64092 (122 passed), which differs from 864cc53db only in design/cases/move-arithmetic.tsv and the title of NUM-716. Golden full 0 differ (510, 459 files), semantics and interp green, results: 0 of 48093 programs changed. three_ways::no_other_program_of_the_tests_has_text_before_it is red in main too (T1177).
+
 ## Time
-- 2026-12-30 13:11 → (open) java-engineer
+- 2026-12-30 13:11 → 2026-12-30 14:00 java-engineer (25 min, half of a session shared with the other of T1070 and T1089)
+- 2026-12-30 14:10 → (open) java-engineer (return 1)
 
 ## Result
+A tab in a source of GC is spaces up to its stop, in literals too, by --tab-length or --tab-stops, with and without Pro*COBOL; the formatter tells the lines of the literals in which it writes spaces, for GC and MF (it changed MF literals without a word). Rows SRL-010 to 021, FML-017; guide, formatter, compatibility (en, zh, ja).
 
 ## Notes for others
+- 2026-12-30 14:14 pm: the five crates whole on 632f64092 (crates.log): green, as the unit review asked; so unit passed (ae371b27aaa2fec2b), to be recorded after the code.

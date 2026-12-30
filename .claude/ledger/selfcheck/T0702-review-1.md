@@ -1,0 +1,7 @@
+# T0702 with T1209 design (b049c0aee), review 1: RETURN; decisions of the PM in bold
+1. OPEN OUTPUT must not empty the records of a SELECT that is open INPUT (INOUT.cbl loses all records with the design; today all are there). **As today where the other SELECT only reads; where it can write, the shared store of FBR-154, marked `ours` and told.** Quote SC23-6855-02 p. 194 ("During load mode processing, you cannot share data sets …"). Rows INPUT then OUTPUT, both CLOSE orders.
+2. 39 for a second SELECT stays, on better pages (Enterprise COBOL 6.5 PG p. 207; LR pp. 154, 310; X3.23-1985 IX-11, XVII-75, 76). a) Alternate keys compared without their order, in Rust and Java, and each SELECT's keys mapped to the indexes; row (ORD.cbl). b) **Compared with the SELECT that created the file where the run knows it, else with the file; else told as a limit.**
+3. FBR-161 (IBM calls MF on one file): **9/065 in every way** (HRLHLHPDFA07); the way that gives 00 today is a `defect` row.
+4. Windows, INPUT: at least 4 s instead of 0.2: loop only for the other modes, or one deadline.
+5. Rows FBR-160, 162, 170, 175 to 177 are new results: `defect`, tested in the same commit. For 145 to 150, 159 to 180: which test now, which goes to the cases of batch 303 (the kill 163, Windows 164, MF beside GC or IBM in compiled and Java 145, 146 at least).
+Points P12 to P14 in T0702-points.md. Beside it: ORD.cbl with cobc: READ by the alternate key gives 23, ours 00: a line in found.md.

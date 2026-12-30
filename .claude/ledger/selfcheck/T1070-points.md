@@ -12,3 +12,5 @@ P7 Other dialects: MF, VSC2 (refused before the run), GC (all digits, NUM-342 an
 P8 Rows beside NUM-460 with run, compiled and Java; the guide "More than 30 digits on the way" names REMAINDER, en, zh, ja. The dmax question of the study is written as a known limit, not decided in silence.
 P9 (feasibility) A quotient under 30 digits whose product or difference has more (P1, N4, N5 of feas-1230/b): Java warns as run; P4 asks the largest of the four numbers.
 P10 (feasibility) The limit is told with `dmax` of the dividend too (P4.cbl: `SE` with REMAINDER, none without).
+P11 (review 1) The guide tells every result which changes in Java, not only ON SIZE ERROR: without the phrase the remainder is another one where the decimals of quotient and divisor together are more than 30 (NUM-712: 0 before, .999994 now), and the warning is new.
+P12 (review 1) NUM-712 against the table of p. 837, d > dmax: i integer and 30-i decimals. Its value is not that of the page: told as ours, or corrected in each way.

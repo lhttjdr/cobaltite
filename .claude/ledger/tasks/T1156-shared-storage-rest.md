@@ -12,7 +12,6 @@ branch:
 depends: [T1127, T1126]
 claims: []
 progress: 0
-batch: 301
 ---
 
 ## Brief

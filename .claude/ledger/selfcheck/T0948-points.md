@@ -12,3 +12,8 @@ P7 Every reader of `length_read`, also `java/src/unknown.rs:52, 184` and `shared
 P8 Told: design/files.md:116 (the limit goes, that on several descriptions is written there instead), docs/using/other-results.md with old and new number, who is affected and a tested example, en, zh and ja. GnuCOBOL (FILES-309 to 312) and ISO unchanged. `Changed-results:` lines.
 P9 (feasibility) Short record with ONE description: `tracks` has no marks there. F2, F4, F7, K1 of feas-1230/a: refused before anything is converted, the same words in run, compiled and Java; COMP does not become 892739616.
 P10 (feasibility) The arm for an area longer than the description (files.rs:1794): RECORD CONTAINS 10 with `9(3)V9`, IBM, ISO:1985, MF with and without HOSTFD (G1, G2, G7).
+P11 (review, missed before) The whole Table 51 for INTO, also alphabetic -> number and number -> alphabetic: today refused for MOVE only by semantics/types.rs (IBM, MF), so INTO runs. One table for MOVE and INTO, in run, compiled, Java and check.
+P12 (review, missed before) A short record of a value into a receiver which is no number (group, X): 9(4) and Z,ZZ9.99 with 2 bytes give `56      ` today in run and Java, IBM.
+P13 (review, missed before) RETURN INTO: SORT USING a file with a record shorter than the one numeric description of the SD (p. 444: undefined).
+P14 (review, missed before) UFI041 for the sender of INTO in Java: after READ only `into_checks` of the receiver is written.
+P15 (review 2; for IBM missed before) RECORD CONTAINS 10, record 9(4) or edited, into X and into a group: IBM is cut to the description (p. 439: 0123); MF with and without HOSTFD and ISO:1985 give one result, item or area, and a row says which.

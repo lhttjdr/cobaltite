@@ -1,7 +1,81 @@
-# the changed tests, on the tree of the commit
-test a_routine_in_ibm_and_gnucobol ... ok
-test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+# tree of return 1, before its commit; mq-test.sh is of run4, the same product code
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b4c97c4f84c5da45/out/mq_mode-b4c97c4f84c5da45)
+test mq_calls_are_those_of_the_graph_q101640_ ... ok
+test the_mode_needs_the_c_client ... ok
+test refused_calls_stop_the_run_before_it_starts_q100010_q101750_ ... ok
+test what_depends_on_the_size_of_a_structure_is_refused_q098100_q098650_hrcdrhcdir92 ... ok
+test mq_names_of_programs_are_not_refused_q101700_q101930_ ... ok
+test calls_names_are_trimmed_q101700_ ... ok
+test compiled_programs_need_the_c_client ... ok
+test compiled_programs_refuse_as_run_q100010_q101750_ ... ok
+test connx_put1_units_and_set_q101770_q101890_q101690_q101750_q101900_ ... ok
+test handle_of_another_usage_is_refused_q101760_ ... ok
+test comp5_arrays_of_mqinq_q101840_ ... ok
+test put_and_get_against_the_queue_manager_q101760_q101880_q101830_ ... ok
+test encoding_without_a_value_is_not_put_q091390_ ... ok
+test returning_of_a_call_uca040_hrlhlhpdf804_p201 ... ok
+test global_items_of_an_outer_program_q101870_ ... ok
+test structures_go_without_a_platform_q098100_q098650_hrcdrhcdir92 ... ok
+test structures_for_a_program_of_the_run_are_refused_q101870_hrcdrhcdir92 ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.07s
+     Running tests/mq_queue_manager.rs (/home/ubuntu/t/debug/build/cobaltite-cli/768ce83245e02f84/out/mq_queue_manager-768ce83245e02f84)
+test mq_qm_uses_a_kept_container_only_with_the_pinned_image ... ok
+test mq_setup_keeps_to_the_plan ... ok
+test mq_scripts_have_lf_line_ends ... ok
+test mq_qm_refuses_without_the_licence_l_hygl_6stwd6 ... ok
+test mq_qm_refuses_every_image_but_the_pinned_one ... ok
+test mq_qm_refuses_to_be_sourced_in_an_interactive_shell ... ok
+test mq_test_passes_include_ignored_first ... ok
+test mq_clients_are_those_of_the_image_l_hygl_6stwd6 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b18ea2d27c545eaa/out/program_address-b18ea2d27c545eaa)
+test the_id_is_one ... ok
+test a_name_which_never_gets_a_value_hrlhlhclanu045f012 ... ok
+test a_level_of_the_source_chooses_words_alone_hrcdrhcdir4e ... ok
+test each_test_case_tells_its_own_guid_e6b7ebe0 ... ok
+test strict_at_level_11_lrclan ... ok
+test warnings_of_the_run_in_the_document_hrlhlhclanu045f012 ... ok
+test the_graph_follows_no_pointer_hrlhlhpdf40q ... ok
 test routines_in_check_and_lint ... ok
-test a_routine_which_the_description_answers_lib_051 ... ok
+test a_condition_is_only_asked_where_it_is_reached_hrlhlhpdf60e ... ok
+test conditions_are_looked_at_before_the_run_hrlhlhpdf60e ... ok
 test a_routine_in_the_documents ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.60s
+test the_call_of_dl_i_by_its_name_sc18_9698_01 ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test an_answer_of_the_description_lib_051 ... ok
+test an_answer_for_a_routine_of_sqllib ... ok
+test a_routine_for_unit_tests_by_its_name_guid_e42a30e9 ... ok
+test a_pointer_in_a_program_with_the_same_name_in_ibm_and_gnucobol ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test the_call_of_sqllib_by_its_name ... ok
+test addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101 ... ok
+test a_routine_in_ibm_and_gnucobol ... ok
+test warnings_in_each_way_hrlhlhclanu045f012 ... ok
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.25s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.53s
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s

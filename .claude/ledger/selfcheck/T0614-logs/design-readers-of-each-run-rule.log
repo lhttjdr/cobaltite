@@ -1,0 +1,88 @@
+arithmetic | "limited" | 36 interp/lib.rs:2825 ir/arithmetic.rs:24 ir/arithmetic.rs:38 ir/arithmetic.rs:61 ir/arithmetic.rs:75 ir/arithmetic.rs:103 ir/bitwise.rs:153 ir/functions.rs:495 ir/functions.rs:578
+division-by-zero | "error" | 5 ir/operands.rs:1046 ir/statements.rs:2124 ir/statements.rs:3325 java/statements.rs:990 semantics/uses.rs:1915
+remainder | "stored-quotient" | 5 ir/statements.rs:2200 java/statements.rs:1629 runtime/statements.rs:428 semantics/options.rs:139 semantics/options.rs:157
+data-without-value | "low-values" | 10 ir/files.rs:2125 ir/lower.rs:1982 ir/lower.rs:2024 ir/lower.rs:2028 ir/lower.rs:2095 ir/lower.rs:2100 ir/lower.rs:2264 ir/lower.rs:2270 ir/sql.rs:3580
+separate-signs-without-value | "as-others" | 2 ir/lower.rs:2025 ir/lower.rs:2097
+max-digits | 18 | 7 ir/lower.rs:3274 ir/lower.rs:3275 ir/national.rs:510 ir/national.rs:511 ir/operands.rs:845 ir/reports.rs:584 runtime/calls.rs:408
+return-code | "s9(9)-comp-5" | 22 graph/data.rs:174 graph/data.rs:449 graph/lib.rs:413 graph/lib.rs:416 ir/lower.rs:629 ir/lower.rs:1591 ir/markup.rs:225 ir/rules.rs:12 ir/rules.rs:15
+binary | "bytes" | 17 ir/cics.rs:1458 ir/dli.rs:367 ir/lower.rs:1598 ir/lower.rs:1636 ir/lower.rs:3106 ir/lower.rs:3153 ir/lower.rs:3203 ir/lower.rs:3220 ir/markup.rs:226
+comp-5 | - | 7 ir/lower.rs:3153 ir/lower.rs:3205 ir/prototypes.rs:193 ir/sql.rs:3550 java/data.rs:140 java/data.rs:148 java/nest.rs:257
+comp-5-moves | "as-others" | 4 ir/statements.rs:1258 java/held.rs:303 java/places.rs:80 semantics/types.rs:924
+size-error-decimal | "cut" | 1 ir/statements.rs:3341
+size-error-binary | "cut" | 1 ir/statements.rs:3352
+size-error-bytes | "cut" | 2 ir/statements.rs:3360 ir/statements.rs:3362
+not-on-size-error-alone | "keep" | 3 ir/statements.rs:3312 ir/statements.rs:3319 semantics/uses.rs:1908
+independent-segments | "as-left" | 2 ir/statements.rs:412 java/procedures.rs:342
+invalid-zoned | "error" | 5 interp/lib.rs:303 java/run_unit.rs:41 java/unit.rs:79 llvm/emit/inline.rs:343 native/lib.rs:252
+zoned-moves | "by-value" | 6 interp/lib.rs:304 ir/held.rs:528 ir/statements.rs:1381 ir/statements.rs:3023 java/run_unit.rs:41 native/lib.rs:253
+length-digits | "as-needed" | 4 ir/functions.rs:418 ir/functions.rs:429 ir/functions.rs:877 ir/functions.rs:950
+floating-point | - | 10 ir/calls.rs:1242 ir/calls.rs:1460 ir/lower.rs:3131 ir/lower.rs:3132 ir/objects.rs:1405 ir/sql.rs:1906 ir/sql.rs:1987 java/rules.rs:28 java/rules.rs:34
+moved-floats | - | 10 interp/lib.rs:314 ir/lower.rs:2516 ir/strings.rs:638 java/calls.rs:2941 java/calls.rs:3092 java/objects.rs:692 java/procedures.rs:1286 java/texts.rs:691 java/unit.rs:91
+display-numbers | "sign-in-front" | 27 description/services.rs:50 description/services.rs:76 description/sql.rs:3131 description/sql.rs:3134 interp/sql.rs:394 ir/exhibit.rs:269 ir/functions.rs:1109 ir/library.rs:5 ir/statements.rs:1757
+display-comp-5 | - | 2 ir/statements.rs:1810 ir/statements.rs:1826
+whole-groups | "if-changed" | 1 ir/length.rs:61
+on-exception-after-display | - | 7 ir/calls.rs:915 ir/objects.rs:1178 ir/outside.rs:198 ir/statements.rs:1875 java/markup.rs:308 java/statements.rs:626 java/statements.rs:650
+json-and-xml | - | 27 interp/markup.rs:26 ir/markup.rs:208 ir/markup.rs:221 ir/markup.rs:224 ir/markup.rs:282 ir/markup.rs:283 ir/markup.rs:296 ir/markup.rs:585 ir/markup.rs:622
+json-all-suppressed | - | 1 ir/markup.rs:398
+quote | - | 2 ir/operands.rs:738 semantics/texts.rs:447
+integer-dates | - | 1 ir/functions.rs:626
+screens | - | 18 interp/screens.rs:15 ir/functions.rs:1015 ir/screens.rs:169 ir/screens.rs:172 ir/screens.rs:581 ir/screens.rs:584 ir/screens.rs:769 ir/screens.rs:788 ir/screens.rs:887
+environment | - | 52 interp/lib.rs:310 interp/outside.rs:16 interp/outside.rs:66 interp/outside.rs:148 ir/conditions.rs:454 ir/conditions.rs:466 ir/conditions.rs:527 ir/conditions.rs:537 ir/conditions.rs:1413
+program-names | "any-case" | 46 interp/described.rs:370 interp/described.rs:376 interp/letters.rs:98 interp/lib.rs:295 interp/lib.rs:3033 ir/calls.rs:737 ir/entries.rs:115 ir/lower.rs:532 ir/lower.rs:907
+inspect | "by-position" | 4 interp/strings.rs:270 interp/strings.rs:293 java/strings.rs:849 native/strings.rs:301
+string-subscripts | - | 8 interp/strings.rs:61 ir/held.rs:342 ir/held.rs:427 ir/when.rs:133 java/strings.rs:248 java/strings.rs:277 java/strings.rs:407 llvm/emit.rs:3075
+search-varying | "by-one" | 1 ir/searching.rs:143
+abbreviated-not | "before-simple-operators" | 1 ir/conditions.rs:1102
+set-condition | "as-value" | 1 ir/statements.rs:1628
+performs-left | "end-when-repeated" | 9 interp/lib.rs:1614 ir/statements.rs:2564 ir/statements.rs:2674 java/files.rs:705 java/procedures.rs:409 java/procedures.rs:1347 java/statements.rs:2251 java/statements.rs:2252 native/lib.rs:2593
+occurs-count | "in-range" | 6 ir/lower.rs:2884 ir/lower.rs:2885 ir/markup.rs:1189 ir/operands.rs:295 ir/operands.rs:296 ir/searching.rs:76
+initialize-depending | - | 3 ir/length.rs:148 ir/operands.rs:323 ir/operands.rs:348
+accept | - | 5 interp/functions.rs:289 ir/functions.rs:1058 ir/functions.rs:1064 java/strings.rs:1008 native/lib.rs:1623
+external-records | "same-length" | 3 interp/lib.rs:883 java/areas.rs:817 native/programs.rs:274
+external-record-names | - | 5 ir/externals.rs:15 ir/externals.rs:27 ir/externals.rs:29 ir/externals.rs:40 semantics/calls.rs:2116
+by-value | - | 66 description/given.rs:255 interp/lib.rs:1273 interp/lib.rs:1275 interp/lib.rs:1444 interp/lib.rs:1505 interp/lib.rs:1699 interp/lib.rs:1771 interp/opentp1.rs:511 ir/calls.rs:193
+byte-order | "little-endian" | 46 interp/objects.rs:2109 interp/objects.rs:2361 interp/objects/sorted.rs:161 ir/calls.rs:148 ir/calls.rs:367 ir/calls.rs:372 ir/files.rs:159 ir/lower.rs:2016 ir/lower.rs:3125
+pointers | - | 22 interp/pointers.rs:207 interp/pointers.rs:301 ir/functions.rs:865 ir/operands.rs:311 ir/pointers.rs:132 ir/pointers.rs:241 ir/pointers.rs:568 ir/strings.rs:117 ir/strings.rs:236
+objects | - | 28 interp/objects.rs:555 interp/objects.rs:1326 ir/lower.rs:538 ir/lower.rs:540 ir/objects.rs:336 ir/objects.rs:461 ir/objects.rs:462 ir/objects.rs:483 ir/objects.rs:609
+dbcs-environment | - | 9 interp/objects.rs:1323 interp/objects.rs:1326 interp/objects.rs:2365 interp/objects/sorted.rs:161 java/objects.rs:504 java/objects.rs:521 native/objects.rs:970 native/objects.rs:1360 native/objects/sorted.rs:150
+recursion | - | 4 ir/lower.rs:555 ir/objects.rs:429 ir/objects.rs:430 semantics/calls.rs:1878
+finding-programs | "standard" | 3 ir/lower.rs:977 semantics/calls.rs:1882 semantics/calls.rs:2046
+collating-sequence | "inherited" | 3 ir/environment.rs:79 ir/environment.rs:121 ir/environment.rs:166
+ord-and-char | - | 5 java/functions.rs:59 java/functions.rs:321 runtime/calls.rs:502 runtime/calls.rs:509 runtime/calls.rs:673
+numval-f-sign | - | 3 java/functions.rs:881 runtime/calls.rs:691 runtime/calls.rs:699
+fractional-position | "not-supported" | 1 ir/operands.rs:406
+unstring | "display-and-functions" | 3 ir/strings.rs:742 ir/strings.rs:824 ir/strings.rs:826
+numval-comma | "exchanged" | 3 ir/functions.rs:439 java/functions.rs:510 runtime/calls.rs:662
+string-operands | "no-parts" | 1 semantics/types.rs:1494
+debug-item | - | 14 ir/debugging.rs:131 ir/debugging.rs:159 ir/debugging.rs:280 ir/debugging.rs:306 ir/debugging.rs:321 ir/debugging.rs:331 ir/debugging.rs:342 ir/debugging.rs:362 ir/debugging.rs:374
+debug-subjects | - | 1 ir/debugging.rs:189
+communication | - | 1 ir/communication.rs:128
+files.assigned-name | "item-or-name" | 3 ir/files.rs:1100 semantics/assigned.rs:301 semantics/build.rs:556
+configuration | "none" | 7 interp/lib.rs:242 java/files.rs:1404 java/files.rs:1412 java/files.rs:1419 java/files.rs:1430 java/procedures.rs:1290 native/lib.rs:265
+files.variable-contents | "path" | 9 ir/files.rs:722 ir/files.rs:1095 ir/files.rs:1114 ir/files.rs:1138 semantics/assigned.rs:242 semantics/build.rs:549 semantics/resolve.rs:1059 semantics/resolve.rs:1067 semantics/resolve.rs:1077
+files.length-of-record | "with-header" | 1 ir/files.rs:594
+files.rest-of-area | "undefined" | 3 ir/files.rs:130 ir/undefined.rs:81 ir/undefined.rs:96
+files.write-without-advancing | "next-line" | 5 ir/externals.rs:88 ir/rules.rs:195 java/files.rs:1285 runtime/files.rs:1576 runtime/keyed.rs:3811
+files.line-sequential | - | 28 interp/files.rs:336 interp/sorting.rs:76 interp/sorting.rs:103 interp/sorting.rs:153 interp/sorting.rs:280 ir/checks.rs:401 ir/externals.rs:89 ir/files.rs:2062 ir/lower.rs:3778
+files.missing-for-update | "error" | 2 ir/rules.rs:166 java/files.rs:507
+files.too-large-length | "error" | 3 interp/files.rs:777 java/files.rs:1222 llvm/emit.rs:741
+files.status | "ibm" | 75 interp/files.rs:507 interp/files.rs:587 ir/files.rs:229 ir/files.rs:273 ir/files.rs:301 ir/files.rs:302 ir/files.rs:329 ir/files.rs:392 ir/files.rs:1409
+files.declaratives-after-close | - | 7 interp/files.rs:407 interp/files.rs:591 interp/sorting.rs:217 java/files.rs:432 java/files.rs:516 llvm/emit.rs:740 native/meta.rs:264
+files.first-declarative | - | 1 ir/declaratives.rs:103
+files.external-names | - | 5 ir/externals.rs:14 ir/externals.rs:25 ir/externals.rs:66 java/files.rs:602 llvm/emit.rs:887
+files.external-after-cancel | "open" | 3 interp/files.rs:991 java/data.rs:1021 native/programs.rs:286
+files.same-area | - | 2 ir/environment.rs:489 ir/environment.rs:500
+files.advancing-names | - | 1 ir/environment.rs:366
+files.lines-of-page | "by-advancing" | 7 ir/files.rs:158 ir/files.rs:677 ir/files.rs:2057 ir/rules.rs:200 java/files.rs:512 runtime/files.rs:1642 runtime/files.rs:2466
+files.record-contains | "by-records" | 4 ir/files.rs:552 ir/files.rs:558 ir/files.rs:579 ir/files.rs:587
+files.longer-in-indd-outdd | - | 1 ir/files.rs:818
+files.into-with-varying | - | 2 ir/files.rs:1778 ir/files.rs:1806
+reports | - | 3 ir/files.rs:518 ir/statements.rs:3325 apps/cobaltite-cli/flow_trace.rs:433
+sort.missing-files | "error" | 14 interp/sorting.rs:48 interp/sorting.rs:59 interp/sorting.rs:70 interp/sorting.rs:75 interp/sorting.rs:193 ir/checks.rs:163 ir/sorting.rs:132 java/rules.rs:96 java/sorting.rs:28
+sort.sort-return | - | 2 ir/lower.rs:1661 ir/lower.rs:1667
+sort.records | "as-released" | 11 interp/sorting.rs:30 interp/sorting.rs:293 interp/sorting.rs:318 ir/files.rs:657 java/files.rs:128 java/files.rs:483 java/rules.rs:97 java/sorting.rs:125 llvm/emit.rs:2600
+sort.file-status | "set" | 4 interp/sorting.rs:127 java/sorting.rs:90 java/sorting.rs:94 native/lib.rs:2866
+sort.return-after-end | "error" | 3 interp/sorting.rs:326 java/rules.rs:98 native/lib.rs:3126
+sort.tables | - | 1 ir/sorting.rs:190
+
+[exited with code 0]

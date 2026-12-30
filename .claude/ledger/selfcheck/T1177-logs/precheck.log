@@ -1,41 +1,17 @@
-commit a4f168ee4 (whole precheck, one test red)
-pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
-commit   ok        1 s
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: t1177-fix starts from the build of none
+d9c1e369383c1286161d9c01bf721d806c0b47ee
+commit   ok        0 s
 text     ok        0 s
-check    ok       21 s
-clippy   ok       22 s
-rules    ok       17 s
-tests    FAILED  224 s
-  test no_other_program_of_the_tests_has_text_before_it ... FAILED
-  thread 'no_other_program_of_the_tests_has_text_before_it' (3764714) panicked at apps/cobaltite-cli/tests/three_ways.rs:833:5:
-  assertion `left == right` failed
-    left: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216", "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101"}
-   right: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216"}
-  
-  test result: FAILED. 28 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 32.84s
-  error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
-  error: 1 target failed:
+check    ok       27 s
+clippy   ok       24 s
+rules    ok       12 s
+tests    ok       48 s
 
-precheck of a4f168ee4 against dd1d45007: FAILED: tests (285 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+precheck of d9c1e3693 against 9e9d19dde: ok (111 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  cargo test -p cobaltite-cli --test data_cases --test table_cases --test three_ways: 66 passed, 1 failed, 1 ignored (3 binaries)
-pool-run: sccache: Compile requests 898 Cache hits 395 Cache misses 0 Non-cacheable calls 493 
-
-commit 74364d98cffb6004021f193759adc3c47e5e2ceb (only the red test and two unit tests again)
-pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
-
-running 3 tests
-test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
-test selection::what_a_case_tells_is_no_finding ... ok
-test no_other_program_of_the_tests_has_text_before_it ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 6.13s
-
-11 | / /// The character Java ends up reading when it pushes back the result of a
-12 | |
-...
-25 |   pub struct LineSplitter {
-help: if the documentation should include the empty line include it in the comment
-12 | ///
-
+  cargo test -p cobaltite-cli --test three_ways: 29 passed, 0 failed, 1 ignored (1 binaries)
+pool-run: sccache: Compile requests 1151 Cache hits 602 Cache misses 0 Non-cacheable calls 532 

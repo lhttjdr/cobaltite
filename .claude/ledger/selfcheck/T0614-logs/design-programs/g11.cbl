@@ -1,0 +1,18 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "two.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 I PIC X(5) VALUE "?????".
+       PROCEDURE DIVISION.
+       M.
+           OPEN INPUT F. READ F INTO I. READ F INTO I.
+           MOVE "?????" TO I. READ F INTO I NOT AT END DISPLAY "NAE".
+           DISPLAY I. CLOSE F. DISPLAY "ON".
+           STOP RUN.

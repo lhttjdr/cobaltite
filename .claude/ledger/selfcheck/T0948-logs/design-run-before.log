@@ -731,3 +731,6 @@ W3 [MF --directives HOSTFD]    -12.30.|
 W8 [IBM] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
 W8 [MF] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
 W8 [MF --directives HOSTFD] W8.cbl:25:26: not supported: READ with F and GT, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one oper|
+C1 [MF] 12      .
+C1 [ISO:1985] 00000012.
+C1 [IBM] 00000012.

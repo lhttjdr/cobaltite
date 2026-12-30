@@ -1,0 +1,13 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 02 C PIC 9 VALUE 3.
+       02 E PIC X OCCURS 1 TO 5 DEPENDING ON C.
+       01 Z PIC X(8).
+       PROCEDURE DIVISION.
+       M.
+           MOVE "3ABCDE" TO T. MOVE T TO Z. DISPLAY Z "<".
+           MOVE 2 TO C. MOVE T TO Z. DISPLAY Z "<".
+           MOVE 7 TO C. MOVE T TO Z. DISPLAY Z "<".
+           STOP RUN.

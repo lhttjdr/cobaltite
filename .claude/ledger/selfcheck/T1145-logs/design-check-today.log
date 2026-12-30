@@ -1,0 +1,2 @@
+sortkey.cbl: /home/demo/.cobaltite/scratch-moved/T1145-design/any/sortkey.cbl:27:22: remark: W is given a value, but it is never used [DAT001]
+xml.cbl: /home/demo/.cobaltite/scratch-moved/T1145-design/any/xml.cbl:27:25: remark: W is given a value, but it is never used [DAT001]

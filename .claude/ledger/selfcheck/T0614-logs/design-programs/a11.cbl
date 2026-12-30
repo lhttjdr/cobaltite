@@ -1,0 +1,16 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(4) VALUE 7. 01 S PIC S9(4) VALUE -7.
+       01 X PIC X(4) VALUE "0007".
+       01 C PIC S9(3) COMP-3 VALUE -5.
+       01 R REDEFINES C PIC X(2).
+       PROCEDURE DIVISION.
+       M.
+           IF NOT A > 5 DISPLAY "1" ELSE DISPLAY "2".
+           IF A NOT >= 8 AND 9 DISPLAY "3".
+           IF A = X DISPLAY "EQ".
+           IF R = X"005D" DISPLAY "PACK".
+           IF S NUMERIC DISPLAY "NUM".
+           STOP RUN.

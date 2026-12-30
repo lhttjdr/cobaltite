@@ -1,0 +1,7 @@
+table_cases before 755 batch301 755 now 755 without-items-yes 0 read 0 no 6
+directive_cases before 818 batch301 818 now 818 without-items-yes 0 read 0 no 0
+data_cases before 691 batch301 691 now 691 without-items-yes 0 read 0 no 1
+structure_cases before 228 batch301 228 now 228 without-items-yes 0 read 0 no 0
+program_address_cases before 121 batch301 121 now 121 without-items-yes 0 read 0 no 3
+json_cases before 26 batch301 26 now 26 without-items-yes 0 read 0 no 0
+report_copy_cases before 16 batch301 16 now 16 without-items-yes 0 read 0 no 0

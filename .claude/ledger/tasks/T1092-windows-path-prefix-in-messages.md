@@ -12,7 +12,6 @@ branch:
 depends: [T1037]
 claims: [crates/cobaltite-runtime/src/files.rs]
 progress: 0
-batch: 301
 ---
 
 ## Brief
