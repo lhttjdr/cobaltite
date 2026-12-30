@@ -601,3 +601,4 @@ Every line comes from a review return. Go through the common part and the part o
 - "As today": the statement is given to the program before the sentence is written, also for a side sentence; a page named for a phrase is searched for the word of the phrase. (T1268, 2026-12-30)
 - 2026-12-30 T1268, claim: "as today" and a page reference are each one act: the statement is run, the page is opened; a script can search each cited page for the phrase.
 - 2026-12-30 T1191, reader: a list joined by name and scope with another list: is each kind of member (program, ENTRY, method, name after AS, literal with spaces) written the same way in both?
+- 2026-12-30 T1190, refusal: a remedy with IF SQLCODE = 0 used for a host table: the last rows come with 1403; and does it overwrite an indicator which the program has set?

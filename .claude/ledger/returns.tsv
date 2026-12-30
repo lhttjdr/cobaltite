@@ -918,3 +918,4 @@ batch	task	first review	cause of each return
 304	T1250	return	code round 1: a new field dropped by Default; level 01 redefinition; warning once for each value
 304	T1268	return	design round 2: "as today" and pages written without a run or a look
 304	T1191	return	code round 1: an ENTRY in a contained program; names written differently in two lists
+304	T1190	pass	design round 3

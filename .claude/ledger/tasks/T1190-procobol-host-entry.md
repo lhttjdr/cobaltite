@@ -8,7 +8,7 @@ size: S
 estimate_h: 1.5
 depends: [T1176]
 claims: []
-branch: t1193-forms
+branch: t1190-host
 worktree: ../koopa-rs-t1193-forms
 batch: 304
 progress: 30
@@ -34,4 +34,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
-- 2026-12-30 (R10) → 2026-12-30 20:21 feasibility-checker
+- 2026-12-30 20:12 → 2026-12-30 20:21 feasibility-checker

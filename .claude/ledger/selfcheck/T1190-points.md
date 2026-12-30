@@ -37,3 +37,9 @@ Binding for the code (no return):
 B1 A host table with FETCH: SQLERRD(3) counts all rows so far, so "up to SQLERRD(3)" is for SELECT only; the page and the guide say what FETCH takes (the difference to the count before).
 B2 A CHAR column comes with its blanks: A-SQL-LEN is 5 for "AB   ", and the text stays at the left (qchar). One sentence in the guide, with RTRIM.
 B3 CALL and an SQL error have no row or log of the author; both ran right in review2b.log (ctext to cerr). Take CALL into PHV-435.
+
+## Round 3 (2026-12-30, design-reviewer, 1881e2ee3): PASS. R10 is answered (a: the program's indicator stays, none is added; b: what is only read takes PIC X). Log: selfcheck/T1190-logs/review3.log
+
+Binding for the code (B1 to B3 of round 2 are in the texts now):
+B4 Host table: the last rows come with SQLCODE 1403. With the first test of the guide, `IF SQLCODE = 0`, around the loop they are lost without a word (tab0: [ZZZZZ], tab1403: [   AB]). The program q-fetch-table has `0 OR 1403`; page and guide (en, zh, ja) do not say it. Say it there and show the loop of q-fetch-table; the test of PHV-436 runs that text of the guide.
+B5 Page: "A NULL with an indicator is the one value for which A differs from before" is not so: a short text is at the right now, at the left before. Write "beside the place of the text".
