@@ -2,7 +2,7 @@
 id: T1171
 title: check of a folder is red for a copybook that is only a part of an entry
 short: check：只有半条描述的 COPY 文件报错
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -43,10 +43,12 @@ Forms: P = NAMEPIC.cpy; F = NAMEPIC.cbl in a folder of copybooks; O = NAMEPIC.cb
 - 2026-12-30 12:54 grammar-engineer: study 6(b) no longer holds: check without --preprocess warns of CUST.cbl, status 0 (selfcheck/T1171-logs/guide-without-preprocess.log); its line in found.md can be closed
 - 2026-12-30 12:54 grammar-engineer: commit 707dea593; suites 145 of 145 results ok, golden full 0 differ, precheck ok
 - 2026-12-30 13:32 grammar-engineer: second commit 3c5ccdae4 with the points of the first review. Its first form dbf067fef (local) was red: wrong edition in STR-272; amended, precheck ok
+- 2026-12-30 13:37 grammar-engineer: T1171-points-2.md: guide, message, design, STR-272 with a new test, graph-export README, self-check; written, not compiled and not committed: waits for the points of the code and unit reviews, for one run
 
 ## Time
 - 2026-12-30 12:26 → 2026-12-30 12:54 grammar-engineer (28 min)
 - 2026-12-30 12:55 → 2026-12-30 13:32 grammar-engineer (37 min)
+- 2026-12-30 13:37 → (open) grammar-engineer
 
 ## Result
 
@@ -75,7 +77,7 @@ Commit 707dea593 in t1171-copybook-alone (28 files, one of them new).
 | analyze, a unit in a folder of cobcpy | error, incomplete | the info in `warnings`, no error |
 | run, compile, java, check --for, layout, flow, uses | refused | the same |
 
-A mistake in a copybook of entries or statements (`MVOE 2 TO A.`) was red alone and is now only the info with its line; it is red in the program which copies it, with --preprocess or --project (points P10, STR-279).
+A mistake in a copybook was red alone and is now only the info with its line. In the program which copies it, with --preprocess or --project, one in a statement (`MVOE 2 TO A.`) is an error; one in an entry (`PIC X(20) VALU "A".`) is only uncertain, status 0, and `run` refuses it (STR-279).
 Not run: NIST, three_ways, Java and compiled suites beyond STR-277 (batch).
 
 ## Notes for others

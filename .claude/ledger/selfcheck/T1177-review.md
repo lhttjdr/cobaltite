@@ -52,3 +52,18 @@ Read: eff216890, a4f168ee4, 74364d98c, 5433c5690 (branch t1177-harness, all merg
 - `precheck.log`, `unit.log` and `suites.log` are of 74364d98c or older, not of the last commit 5433c5690. `b301-j1.log` (13:01, all green, nothing skipped) names neither its commit nor its command.
 - 41 cases with `graph unknown` have no items either, and the table says `yes` for them. Not in this task.
 - The ledger had T1177 as passed (0cb45b728, `returns.tsv`, state `ready-to-merge`) before this review, and it is merged in batch301.
+
+# Third review, 9e9d19dde (78ff66fb0, 9e9d19dde against e486a8ef9): RETURN, one point
+
+Right now: points 1 to 5; `stops` for run and compiled programs; the 740 empty programs (`programs_of_the_case_tables` refuses an empty source); `=?` and `=unbounded`, which ask
+the graph for `unknown` or `unbounded`; the call prototype in `ways.rs`. P1 to P6 hold, but for the point below. The logs are of 9e9d19dde and green.
+
+6. (`valid`, `cause`; missed before) **At least 55 valid cases are still compared with nothing in a selection, and green.** `three_ways/selection.rs`, `of_table`, does not see that they need a
+   level or a release, so the program runs without it, `run` refuses it, and it counts as "refused by run too, 0 differ":
+   - the fact `unspecified <code>`: 29 of `address_cases.txt`, 14 of `call_cases.txt` (calls-1155 to 1157, …);
+   - the part `--- unguaranteed <code>`: 5 of `file_cases.txt` (FILES-666 to 668, …);
+   - the part `--- release <release>`: 7 of `directive_cases.txt` (mpt-018-…). 22 more with it run, but at the latest release and not at that of the case.
+   Tried with `run` (target/debug of 12:41) and the dialect alone. `design/three-ways.md` says that a case which needs options is only told.
+   Cause, the same as that of the empty programs: nobody notices that a case which says `run yes` and does not stop is refused by `run`.
+   To do: (a) `needs_more` for `unspecified`, `unguaranteed`, `release` and `platform`; (b) a taken case with `run yes` and without `status stops` which `run` refuses is red, with a unit test, so that the next such word is found at once.
+   The self-check needs its line `cause`.

@@ -2,19 +2,19 @@
 id: T1189
 title: "Coverage: SEARCH ALL runs, and a copybook copied twice tells nothing false"
 short: "覆盖率：SEARCH ALL 被误拒，重复 COPY 统计不对"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
 depends: []
 claims: [crates/cobaltite-ir/src/searching.rs, apps/cobaltite-cli/src/coverage_java.rs, apps/cobaltite-cli/tests/coverage.rs, docs/execution/coverage.md, design/coverage.md]
 branch: t1189-coverage
-commits: [57125dcf5]
-actual_min: 23
+commits: [57125dcf5, 5dc087b63, 13c237f9d]
+actual_min: 32
 worktree: /home/demo/Workspaces/koopa-rs-t1189-coverage
 progress: 95
 batch: 302
-updated: 2026-12-30 13:28
+updated: 2026-12-30 13:38
 ---
 
 ## Brief
@@ -25,7 +25,7 @@ studies/found-2026-12-30.md section 2, No. 3, with the assumption of G2 (section
 
 - 2026-12-30 13:05 → 13:28 T1189 author (23 min)
 
-- 2026-12-30 13:29 → (open) T1189 author
+- 2026-12-30 13:29 → 13:38 T1189 author (9 min)
 
 ## Log
 - 2026-12-30 13:15 T1189 author: G2 proved by reading every match on `Condition` in ir, llvm, interp, java, cli: only `split`/`compared_keys` (searching.rs) looks at the parts without `Observed`. `Compared::of` (conditions.rs) works before `observed` is put around; Java lowers with `coverage: false` (cobaltite-java/src/lib.rs), so it never meets it.
@@ -42,3 +42,4 @@ studies/found-2026-12-30.md section 2, No. 3, with the assumption of G2 (section
 
 - 2026-12-30 13:28 57125dcf5: SEARCH ALL runs with `run --coverage` and `compile --coverage`; `coverage jacoco` tells nothing false of a copybook copied twice. COV-001 to 009 ok, COV-010 defect. Needed tests all green, precheck ok (selfcheck/T1189-logs/tests.log, precheck.log).
 - Hand-over: `gate.py proof T1189 code` lacks only selfcheck/T1189-points.md, which a reviewer writes. Then: gate.py submit T1189 design / code <who> "small: 57125dcf5".
+- 2026-12-30 13:38 P1 to P5 answered in selfcheck/T1189-code.tsv; COV-011 to 015 added (13c237f9d); design submitted, code not taken by gate.py: the study (submitted by pm 13:04) has no pass yet. The ids of SEARCH: T1211. PERFORM in which the run ends: told in the guide, COV-014 (defect), only for a PERFORM right behind another one; a CALL there is told right.

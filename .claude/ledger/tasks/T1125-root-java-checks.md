@@ -62,7 +62,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-30 13:27 task-investigator: studies/T1125.md and selfcheck/T1125-points.md (slice 1). The branch is in main (batch 296), nothing to take. Root smaller: holes H1 (run, compiled), H2 (Java, RETURNING), then a probe; decisions D1 to D3.
 
+- 2026-12-30 13:40 feasibility-checker: study PASS, slices 1 to 4, points 1 to 7 of studies/T1125.md "Feasibility" binding (look at the turn of a receiver; 1 and 2 after T1127; 3 free now); points P11 to P15 added.
+
 ## Time
+
+- 2026-12-30 13:28 (first trial; reading before it not counted) → 2026-12-30 13:40 feasibility-checker (study check, no pool)
 
 - 2026-12-30 12:48 → 2026-12-30 13:27 task-investigator (study; read-only, trials with the binary of 12:41)
 

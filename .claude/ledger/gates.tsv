@@ -758,3 +758,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:36	T1160	submit	study	pm	studies/T1160.md	
 2026-12-30 13:36	T0739	submit	code	ab75db6a48a1b1bdd	small: slices B 7e03a98e8 and A bab999b94, branch t0739-abe	
 2026-12-30 13:36	T1171	return	design	a39a8d5ba02dff43f	3c5ccdae4: all points of T1171-points-1 and the second commit in order; 3 points of words: a program without any division header in a folder of copybooks (status 1 before, 0 now) is told in the design only, not in the guide (en, zh, ja) nor in the info, and has no row; graph-export README en:1100, zh/ja:684 still say 'has the error'; T1171-code.tsv line 2 (P6: format, editor not changed, Known limit) is no longer true	
+2026-12-30 13:37	T1196	submit	design	one author T1196	small: one author, design and code in one hand-over; design/format-lint.md, rows TLK-043 to 047, MDR-584, MUF-322, DFL-955, 956, FML-036 to 129; branch t1196-false-findings, commits f0cec7f43 ee3870412 9fb2b9aca 58a2bbfa5 c89387a6b; precheck ok	
+2026-12-30 13:37	B301	pass	itdesign	design-reviewer	19 cases; the seven points corrected, 100 right by run on main (MF, IBM). Notes, no fault: 83 is now nearly SHS-131 (28fa02412: compiled yes, copybook in run and compiled), only Java with the copybook is left; 'to be settled' 2 and 3 are done in T1127	
+2026-12-30 13:38	T1189	submit	design	T1189-author	small: 57125dcf5, 5dc087b63, 13c237f9d in t1189-coverage; design/coverage.md, COV-001 to 015; coverage 16/16, precheck ok	
+2026-12-30 13:39	T1211	submit	study	a9b6a2b0450c9b59f	COV-010 of T1189	
+2026-12-30 13:39	T1125	submit	study	task-investigator	studies/T1125.md, slices 1 to 4	
+2026-12-30 13:39	T1125	pass	study	feasibility-checker	slices 1 to 4, points 1 to 7 of section Feasibility binding: 1 and 2 also need the look at the turn of a receiver, and come after T1127; A3 yes by T1127; A2 refuted; reach also EXEC SQL	
+2026-12-30 13:39	T1177	pass	study	a6dfc84e32620609c	said in the third review	

@@ -22,3 +22,6 @@ valid	P2 wrong programs which are still told: count item behind its table by C O
 valid	P3 N OF G(1:4), K OF G(I OF P), K OF G(I OF P)(1:2), G::H(1)::K: MDR-584. DEPENDING ON and FILE STATUS take neither subscript nor part (qualifiedDataName of a clause); SEARCH takes the table alone	selfcheck/T1196-logs/tests.log
 when	P4 the message on the count item is of MF alone, the graph of all: matrix; JSON and XML for IBM and MF (FML-126, 127), COUNT for RM, sections as functions and :: for MF	selfcheck/T1196-logs/matrix.log
 told	P5 docs/using/lint.md FLW001 and DAT008 in en, zh, ja; docs_contents, manual_pages, design_cases green in the precheck	selfcheck/T1196-logs/precheck.log
+question	cases.md 216, an analysis shared by check, lint, flow and graph has a test at each output it changes: FML-037 with the three commands (lint.rs), the graph DFL-663, 664; for the names the matrix, TLK, DFL-955, 956	selfcheck/T1196-logs/tests.log
+question	cases.md 201 and 434, qualified, subscripted, modified, and the item which the name with its qualifiers means: TLK-043 (N in two records), MDR-584	selfcheck/T1196-logs/tests.log
+question	cases.md 16, new words of a remark for the desktop application: does not apply, no message has new words	/home/demo/Workspaces/koopa-rs-t1196-false-findings/crates/cobaltite-semantics/src/types.rs

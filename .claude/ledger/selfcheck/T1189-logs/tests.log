@@ -1,147 +1,41 @@
-pool-run: took i-052f33a4405c40331 (3 other runs there)
+pool-run: took i-0d1bd53cba1272875 (1 other runs there)
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.38s
+    Finished `test` profile [optimized] target(s) in 1.45s
   Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
-  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+    Finished `test` profile [optimized] target(s) in 0.09s
 
-running 14 tests
+running 16 tests
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
 test tcpserver_which_cannot_listen ... ok
 test evaluate_also ... ok
 test conditions_and_mcdc ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
 test counts_of_runs_are_added ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
 test dump_and_reset_while_running ... ok
 test agent_sessions_merge_and_reports ... ok
 test compiled_program_counts_into_the_same_file ... ok
 test java_classes_carry_the_cobol_lines ... ok
 test search_all_is_refused_as_without_coverage ... ok
-test jacoco_report_tells_nothing_false_of_copybooks ... ok
-test jacoco_report_maps_to_the_cobol ... ok
-test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
 test search_all_is_counted ... ok
+test jacoco_report_does_not_know_where_the_run_ends ... ok
+test jacoco_report_tells_nothing_false_of_copybooks ... ok
+test jacoco_report_tells_nothing_false_of_replaced_and_contained ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+test jacoco_report_maps_to_the_cobol ... ok
 test jacoco_report_maps_phrases_to_their_statements ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
-     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+commit   ok        1 s
+text     ok        0 s
+check    ok        1 s
+clippy   ok       20 s
+rules    ok        7 s
+tests    ok        2 s
 
-running 2 tests
-test selection::selection_of_cases ... ok
-    Finished `dev` profile [optimized] target(s) in 0.09s
-test table_cases has been running for over 60 seconds
-test table_cases ... ok
-
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.12s
-
-   Compiling proc-macro2 v1.0.107
-   Compiling serde_core v1.0.230
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling quote v1.0.47
-   Compiling syn v3.0.10
-   Compiling serde_derive v1.0.230
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
-   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
-   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
-   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
-   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-    Finished `test` profile [optimized] target(s) in 37.33s
-  Executable tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/1b3648a1ae1a9f8b/out/keyed_and_sorted-1b3648a1ae1a9f8b)
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/keyed_and_sorted.rs (/home/ubuntu/t/debug/build/cobaltite-java/1b3648a1ae1a9f8b/out/keyed_and_sorted-1b3648a1ae1a9f8b)
-
-running 16 tests
-test what_it_looks_like ... ok
-test files_without_names ... ok
-test rewritten_lines ... ok
-test rules_of_the_standard ... ok
-test records_longer_than_the_area ... ok
-test sorted_by_an_alphabet ... ok
-test closing_as_tapes ... ok
-test same_record_area ... ok
-test sort_keys_which_are_not_numbers ... ok
-test previous_and_unlock ... ok
-test same_record_area_of_a_sort_file ... ok
-test directories ... ok
-test optional_files ... ok
-test sorted ... ok
-test indexed ... ok
-test relative ... ok
-
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.56s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.31s
-  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
-    Finished `test` profile [optimized] target(s) in 0.10s
-
-running 1 test
-     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
-test every_jvm_is_started_without_a_performance_file ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.06s
-
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-    Finished `test` profile [optimized] target(s) in 1.03s
-  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-    Finished `test` profile [optimized] target(s) in 0.08s
-     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
-
-running 5 tests
-test faults_of_a_design_page_are_found ... ok
-test faults_of_a_case_table_are_found ... ok
-test defects_of_host_variables_have_their_programs ... ok
-test design_pages_name_what_is_there_and_no_tasks ... ok
-test case_tables_name_tests_which_are_there ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.49s
-
-     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
-
-running 3 tests
-test every_doc_opens_with_a_related_line ... ok
-test parts_count_through_their_index ... ok
-test every_doc_is_in_the_contents_and_every_entry_exists ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
-
-     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
-
-running 3 tests
-test ids_of_pages_in_other_forms ... ok
-test ids_of_pages ... ok
-test cited_pages_are_tested ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 4.15s
-  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-    Finished `test` profile [optimized] target(s) in 0.12s
-     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-
-running 2 tests
-test three_ways_worker ... ignored, a process of three_ways
-    Finished `dev` profile [optimized] target(s) in 0.10s
-three_ways: 15 of 50372 programs of the tests, in 11 s
-three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 15 programs: 9 refused by run too, 6 compiled, 6 in Java, 0 differ, in 11 s
-three_ways: 36 tests followed only in part, as they have too many steps
-three_ways: 1143 tests in which no program is found
-three_ways: 15 of 60267 programs, not a whole run (COBALTITE_THREE_WAYS)
-three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
-test three_ways ... ok
-
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 26 filtered out; finished in 11.85s
-
-pool-run: sccache: Compile requests 31 Cache hits 15 Cache misses 3 Non-cacheable calls 12 
+precheck of 13c237f9d against 57125dcf5: ok (31 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test coverage: 16 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 46 Cache hits 0 Cache misses 0 Non-cacheable calls 46 
 exit 0

@@ -727,3 +727,7 @@ batch	task	first review	cause of each return
 301	T1127	return	code round 2: "asks" written as "stops" without a run; wrong page number copied into 26 titles
 302	T0614	return	study round 2: sign of a zero after a cut, not asked in the first round
 302	T1158	return	unit: the old effect told wrongly in the guide (INITIALIZE TO VALUE)
+301	T1171	return	design round 2: a remaining case known to the author but told only in the design
+301	T1171	return	code round 2: readers which count a list without asking for the severity
+301	T1171	return	unit round 2: claims without a row; a list of commands with one that does not exist
+301	T1177	return	third review: cases run without their options count as equal
