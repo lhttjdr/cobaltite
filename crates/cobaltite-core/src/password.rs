@@ -583,6 +583,41 @@ fn is_in_quotes(before: &str) -> bool {
     matches!(first, Some('\'' | '"')) || second == Some('\'') && matches!(third, Some('q' | 'Q'))
 }
 
+/// Whether the text of a statement has to do with a password, also one in a host variable or a word without quotes.
+pub fn has_password(text: &str) -> bool {
+    !parts(text, false).is_empty() || rows::is_secret(text)
+}
+
+/// The comments `lines` which stand within the statement `statement`, `EXEC SQL ... END-EXEC`; `with_lines` is its text with them in their
+/// places. What makes a word of a comment a password can be in the statement around it, so each of them is hidden whole if the statement, with
+/// or without them, or one of them has to do with a password. Else they are read as [`in_comment`] does.
+pub fn in_comments_of_statement(statement: &str, with_lines: &str, lines: &[String]) -> Vec<String> {
+    match [statement, with_lines].into_iter().chain(lines.iter().map(String::as_str)).any(has_password) {
+        true => vec![HIDDEN.into(); lines.len()],
+        false => in_comment(lines),
+    }
+}
+
+/// The places of the passwords in quotes of each CONNECT of a comment, which need not be in EXEC SQL there.
+fn of_connects_in(text: &str, upper: &str) -> Vec<Range<usize>> {
+    let is_part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
+    let word = "CONNECT".len();
+    let starts: Vec<usize> = upper.match_indices("CONNECT").map(|(at, _)| at).filter(|&at| !is_part(text[..at].chars().next_back()) && !is_part(text[at + word..].chars().next())).collect();
+    let mut out = Vec::new();
+    for (i, &start) in starts.iter().enumerate() {
+        // Up to the next one, so that a comment with many of them takes one pass. A literal which goes on there is hidden with all behind it.
+        let end = starts.get(i + 1).copied().unwrap_or(text.len());
+        for (range, part, _) in of_connect(&text[start..end]).unwrap_or_default().into_iter().filter(|(_, _, kind)| *kind == Kind::Quoted) {
+            if start + range.end == end && end < text.len() {
+                out.push(start + range.start..text.len());
+            } else {
+                out.extend(in_part(&text[start..end][range.clone()], part).into_iter().map(|p| start + range.start + p.start..start + range.start + p.end));
+            }
+        }
+    }
+    out
+}
+
 /// How many clauses before one quote of a comment are read: a name of the rows can have others in it, as OLD_PASSWORD.
 const CLAUSES_OF_A_QUOTE: usize = 6;
 
@@ -604,6 +639,7 @@ pub fn in_comment(lines: &[String]) -> Vec<String> {
             places.extend(of(parts(&text[start..start + end], false), start));
         }
     }
+    places.extend(of_connects_in(&text, &upper));
     // An apostrophe of the words around it is no quote, so each clause is read from its own first word too.
     let mut clauses: Vec<usize> = rows::clauses().chain(["IDENTIFIED"]).flat_map(|w| upper.match_indices(w)).map(|(at, _)| at).collect();
     clauses.sort_unstable();
@@ -615,9 +651,11 @@ pub fn in_comment(lines: &[String]) -> Vec<String> {
         if clauses.get(i + CLAUSES_OF_A_QUOTE).is_some_and(|&next| next < quote) {
             continue;
         }
-        // Each is read to a part of its literal, so that a comment with many of them takes one pass. If that is not all of the literal,
-        // everything behind it is hidden.
-        let near = (quote..=text.len().min(quote + 512)).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(quote);
+        // Each is read to the end of its literal, or to a part of it, so that a comment with many of them takes one pass. If that is not all
+        // of the literal, everything behind it is hidden.
+        let far = (quote..=text.len().min(quote + 512)).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(quote);
+        let end = quoted_at(&text[..far], quote, if text[quote..].starts_with('"') { '"' } else { '\'' }).next;
+        let near = (quote..=end).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(quote);
         let mut found = rows::of(&text[start..near], false);
         found.retain(|(r, _, kind)| *kind == Kind::Quoted && is_in_quotes(&text[..start + r.start]));
         if let Some((first, _, _)) = found.iter().min_by_key(|(r, _, _)| r.start) {
@@ -738,6 +776,13 @@ mod tests {
 
     fn in_values(text: &str, values: Values) -> Values {
         super::in_values(text, None, values)
+    }
+
+    /// The seconds which the thread has had a processor (Linux), else those of the clock.
+    fn processor_time() -> f64 {
+        let own = std::fs::read_to_string("/proc/thread-self/schedstat").ok().and_then(|s| s.split(' ').next()?.parse::<f64>().ok());
+        static BEGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        own.map_or_else(|| BEGIN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64(), |ns| ns / 1e9)
     }
 
     /// The values which USING gives to the statement `executed`, or a descriptor, whose names are of its own.
@@ -889,6 +934,38 @@ mod tests {
             let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
             assert_eq!(in_comment(&lines), shown);
         }
+        // CONNECT without EXEC SQL: what is in quotes (OpenESQL, bcj1764777205979).
+        for (line, shown) in [
+            ("CONNECT TO 'db' USER 'u.geheim'", "CONNECT TO 'db' USER 'u.***'"),
+            ("Was: CONNECT TO DB USER U USING 'geheim'", "Was: CONNECT TO DB USER U USING '***'"),
+            ("It isn't CONNECT 'u/geheim', nor CONNECT 'v/geheim'", "It isn't CONNECT 'u/***', nor CONNECT 'v/***'"),
+            ("CONNECT USING 'DSN=D;PWD=geheim'", "CONNECT USING '***'"),
+            ("CONNECT TO 'db' USER 'u.my connect geheim'", "CONNECT TO 'db' USER '***"),
+            ("DISCONNECT 'a.b' and CONNECT-DB 'a.b'", "DISCONNECT 'a.b' and CONNECT-DB 'a.b'"),
+        ] {
+            assert_eq!(in_comment(&[line.to_string()]), [shown]);
+        }
+        // Within a statement, whose words tell what they are, each line whole.
+        for (before, line, after, is_hidden) in [
+            ("CONNECT TO 'db'", "USER 'u.geheim'", "USER 'u.x'", true),
+            ("CREATE LOGIN B WITH PASSWORD =", "'geheim'", "'x'", true),
+            ("CREATE LOGIN B WITH PASSWORD =", "geheim", ":P", true),
+            ("CREATE USER U IDENTIFIED", "BY geheim", "BY x", true),
+            ("SELECT A FROM T", "PASSWORD = geheim", "", true),
+            ("SET ENCRYPTION PASSWORD", "it isn't 'geheim'", "= :P", true),
+            // `/*` of a line takes the words behind it; words which are only together a clause; one without a value.
+            ("CREATE LOGIN B", "geheim /* old", "WITH PASSWORD = :P", true),
+            ("CREATE USER U IDENTIFIED", "BY geheim", "", true),
+            ("CREATE LOGIN B WITH PASSWORD =", "-- geheim", "", true),
+            ("SELECT A FROM T", "the old key 'K'", "WHERE B = 'x'", false),
+            ("SELECT A FROM T", "PASSWORD of the user", "WHERE PASSWORD = 'x'", false),
+        ] {
+            let of = |line: &str| format!("EXEC SQL {before}\n{line}\n{after} END-EXEC");
+            let shown = in_comments_of_statement(&of(""), &of(line), &[line.to_string()]);
+            assert_eq!(shown, [if is_hidden { HIDDEN } else { line }], "{before}");
+        }
+        let two = ["see /* old".to_string(), "PASSWORD = geheim".to_string()];
+        assert_eq!(in_comments_of_statement("EXEC SQL SELECT A FROM T END-EXEC", &format!("EXEC SQL SELECT A {} FROM T END-EXEC", two.join("\n")), &two), [HIDDEN, HIDDEN]);
         // However long what is before the password is, and the password itself, also behind an apostrophe which is no quote.
         for length in [100, 511, 600, 5000] {
             let (spaces, long) = (" ".repeat(length), format!("{}Secret9", "x".repeat(length)));
@@ -934,13 +1011,19 @@ mod tests {
     /// depth, and hidden whole below it.
     #[test]
     fn long_texts_take_no_long_time() {
-        for (name, text) in long_texts(1 << 20) {
-            let begin = std::time::Instant::now();
+        // Four times the length takes about four times the time of the processor, and sixteen times if something is read again for each
+        // part. The clock would count what else runs on the machine.
+        let time = |name: &str, text: String| {
+            let begin = processor_time();
             let shown = in_statement(&text);
             assert!(name == "open quote" || shown.len() > 10, "{name}");
             super::in_values("EXEC P :A", Some(&text), vec![(":A".into(), Some(text.clone()))]);
             in_comment(&[text]);
-            assert!(begin.elapsed().as_secs() < 30, "{name}: {:?}", begin.elapsed());
+            processor_time() - begin
+        };
+        for ((name, short), (_, long)) in long_texts(1 << 18).into_iter().zip(long_texts(1 << 20)) {
+            let (short, long) = (time(name, short), time(name, long));
+            assert!(long < 2.0 || long < 10.0 * short, "{name}: {short} s, and {long} s for four times the length");
         }
         let mut deep = "SET ENCRYPTION PASSWORD = 'Secret9'".to_string();
         for _ in 0..15 {

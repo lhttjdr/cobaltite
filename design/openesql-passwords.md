@@ -28,6 +28,7 @@ Every output with the text of a statement asks `password.rs` or its twin:
 | PREPARE and EXECUTE IMMEDIATE in `sql` | `print_program` of `cobaltite-cli/src/sql.rs` |
 | the warning about a COPY which cannot be parsed, as `COPY INTO` of Transact-SQL | `preprocessing/copy_include.rs` of `cobaltite-parser` |
 | columns 73 to 80 of EXEC SQL in `lint` (SQL008), which can end a password | `identification_area` of `cobaltite-lint/src/rules/sql.rs` |
+| comments of the program in the class of the Java translation | `Comments::of` of `cobaltite-java/src/comments.rs` |
 | the graph of `analyze` | `without_passwords` of `cobaltite-graph/src/lib.rs` |
 
 Every output with the value of a host variable asks `in_values`, which gets the text of the statement, the text which it executes and all its values:
@@ -71,7 +72,8 @@ No other message shows a value which can be a password: the one about a literal 
 - **A part of a statement is cut from the whole one** (`without_passwords` of cobaltite-semantics): `'U'; 'p'` alone does not tell that it is of `OPENROWSET`. If the part has words which COPY or REPLACE changed, so that they are not in the whole, each literal of it is hidden if the whole has a password.
 - **A comment in a comment** is one of SQL Server and Db2. Where they do not close evenly, the first end counts, as in Oracle.
 - **A word without quotes** is hidden after `NAME =`, after `AUTHORIZATION a PASSWORD` and as an argument of a procedure; not a variable (`@P`), `NULL` or `DEFAULT`.
-- **In a comment of the program** a whole `EXEC SQL ... END-EXEC` is a statement. In the rest only a literal and the password of a URL are hidden: "identified by name" are words of a person. A literal is read there to 512 bytes; if it is longer, everything behind its begin is hidden.
+- **In a comment of the program** a whole `EXEC SQL ... END-EXEC` is a statement. In the rest only a literal and the password of a URL are hidden: "identified by name" are words of a person. A literal is read there to 512 bytes; if it is longer, everything behind its begin is hidden. CONNECT is read there by its own forms, also without `EXEC SQL`.
+- **A comment within a statement is hidden whole** (`in_comments_of_statement`), if the statement, with or without its comments, or one of them has to do with a password: `USER 'u.p'` or `'p'` on a line of its own is a password only by the words around it. The statement goes from `EXEC SQL` to `END-EXEC` by its tokens, so also where the grammar does not know it.
 - **The number of the graph format stays**: a result is corrected, and no shape is new. The guide says to write old graphs anew.
 
 ## Refusals

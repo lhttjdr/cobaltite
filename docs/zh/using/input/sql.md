@@ -964,12 +964,12 @@ sql CREATE LOGIN L WITH PASSWORD = '***'
   - `DBMS_SQL.BIND_VARIABLE(C, ':P', 'Secret9')`，与语句的文本不在同一语句块中时；
   - 字面量或宿主变量的值里的注释：`EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY p */ PROFILE P'`。语句本身的注释除 Java 类外不会出现在这些输出中；
   - 宿主变量的值含有子句，而文本不带这些值显示时（如 `cobaltite ir`、图以及 `FETCH` 的记录），该变量旁边的字面量：`EXEC MINE :A, 'Secret9'`。
-- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内或 URL 中的密码。
+- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内的密码（包括 `CONNECT` 的密码）或 URL 中的密码。语句内部的注释行（`*`、`D`、`*>`、`--`），在该语句与密码有关时整行显示为 `***`。
 - 尚未隐藏：只在 PostgreSQL、MySQL 和 Db2 for i 的参考手册中出现的形式，因为尚未为此查阅这些手册。
 - `CONNECT`：见 [OpenESQL](openesql.md)。
 - 受影响的情况：在这些输出中查找密码的程序现在得到 `***`。输入描述文件需要程序中原来的密码，因此从 `cobaltite sql` 的输出或消息中复制的答案，要先把 `***` 换成密码才能匹配。
 
-测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`passwords_are_hidden_as_in_rust`（Java）。
+测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`values_given_to_a_statement_with_a_password_are_not_shown`、`a_password_which_copy_or_replace_brings_is_not_shown`、`comment_lines_within_a_statement_show_no_password`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 被拒绝的 Pro*COBOL 语句
 

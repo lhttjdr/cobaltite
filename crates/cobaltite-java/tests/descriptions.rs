@@ -63,8 +63,10 @@ import java.util.List;
 public class HidePasswords {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, false, "UTF-8");
+        double all = 0;
+        double before = 0;
+        int count = 0;
         for (String text : new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8).split("\\x00", -1)) {
-            long begin = System.nanoTime();
             out.print(CobolSql.withoutPassword(text));
             out.print('\0');
             List<CobolDescription.Pair<String, String>> values = List.of(new CobolDescription.Pair<>(":Q", "p"), new CobolDescription.Pair<>(":NAME", args.length > 1 ? text : "UID=U;PWD=p"));
@@ -74,10 +76,13 @@ public class HidePasswords {
                 }
             }
             out.print('\0');
-            // Of 1 MB, each kind alone: one which is not read in one pass takes longer.
-            if (System.nanoTime() - begin > 60_000_000_000L) {
-                throw new IllegalStateException("takes too long: " + text.substring(0, Math.min(60, text.length())));
+            // Each kind comes twice, the second time four times as long, which takes about four times the time of the processor.
+            double seconds = java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime() / 1e9 - all;
+            all += seconds;
+            if (args.length > 1 && count++ % 2 == 1 && seconds > 4 && seconds > 10 * before) {
+                throw new IllegalStateException(before + " s, and " + seconds + " s for four times the length: " + text.substring(0, Math.min(60, text.length())));
             }
+            before = seconds;
         }
         out.flush();
     }
@@ -436,7 +441,7 @@ fn passwords_are_hidden_as_in_rust() {
 /// 1 MB of each part over and over is read in Java in one pass too, as a statement and as a value, with the result of Rust.
 #[test]
 fn long_texts_are_hidden_as_in_rust() {
-    let texts: Vec<String> = long_texts(1 << 20).into_iter().map(|(_, t)| t).collect();
+    let texts: Vec<String> = long_texts(1 << 18).into_iter().zip(long_texts(1 << 20)).flat_map(|((_, short), (_, long))| [short, long]).collect();
     same_as_in_rust("long-passwords", &texts, true);
 }
 

@@ -439,7 +439,8 @@ fn dynamic_statements() {
     assert_eq!((d.statements()[0].dynamic.as_deref(), d.statements()[0].code), (Some("DELETE FROM T1"), None));
     fails("", "MOVE 21 TO V-L. SQL{EXECUTE IMMEDIATE :V}.", "the length of V is not from 0 to 20");
     refused("SQL{EXECUTE IMMEDIATE :N}.", "N cannot have the text of a statement");
-    refused("SQL{EXECUTE IMMEDIATE 'DELETE ' || :Q}.", "not supported: 'DELETE ' || :Q");
+    // A text which is not known can have a password: its literals are not shown.
+    refused("SQL{EXECUTE IMMEDIATE 'DELETE ' || :Q}.", "not supported: '***' || :Q");
 }
 
 #[test]

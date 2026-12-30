@@ -245,6 +245,7 @@ fn long_texts(length: usize) -> Vec<(&'static str, String)> {
         ("URLs", of("INSERT INTO T VALUES ('", "http://U:p@H/P ", "')")),
         ("URLs with nothing between", of("INSERT INTO T VALUES ('", "http://U/", "')")),
         ("cut URLs", of("INSERT INTO T VALUES ('x'", ", 'http://U:p'", ")")),
+        ("CONNECT", of("CONNECT", " 'u.p' CONNECT", "")),
         ("arguments without quotes", of("EXEC sp_addlogin L", ", p", "")),
         ("names of procedures", of("EXEC sp_addlogin L", " EXEC a.b.sp_x", "")),
     ]

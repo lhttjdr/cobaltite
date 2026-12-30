@@ -597,7 +597,8 @@ fn not_in_the_graph(of: &str, forms: &str) {
     assert!(!graph.contains("Secret9") && !read_text(&out.join("manifest.json")).contains("Secret9"), "{graph}");
     let texts = statement_bytes(&json_lines(&out.join("graph.ndjson")), "src/p.cbl");
     for form in &forms {
-        let shown = format!("EXEC SQL {} END-EXEC", form.replace("Secret9", "***"));
+        // As the tests of cobaltite-core have it: beside some passwords the other values are hidden too.
+        let shown = cobaltite_rules::password::in_statement(&format!("EXEC SQL {form} END-EXEC")).into_owned();
         assert!(texts.iter().any(|(_, t, _)| *t == shown), "{shown}: {texts:?}");
     }
     for dir in [&root, &out] {

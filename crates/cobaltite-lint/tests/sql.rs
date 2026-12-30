@@ -260,12 +260,16 @@ fn sql_identification_area_with_a_password_3_2() {
         fixed_line("           END-EXEC.", ""),
         fixed_line("           EXEC SQL ALTER USER A_USER IDENTIFIED BY ABCDEF PROFILE P", "CHG00001"),
         fixed_line("           END-EXEC.", ""),
+        // The end of a comment, whose statement makes it a password.
+        fixed_line("           EXEC SQL SET ENCRYPTION PASSWORD = *> was 'ABCDEFGHIJKLMNOPQR", "Secret9"),
+        fixed_line("             'x' END-EXEC.", ""),
         fixed_line("           STOP RUN.", ""),
     ]
     .concat();
     assert!(source.contains("ABCDEFSecret9"));
     let found = identification_findings(&source, &[]);
-    assert_eq!(found.iter().map(|f| f.0).collect::<Vec<_>>(), [4, 6], "{found:?}");
+    assert_eq!(found.iter().map(|f| f.0).collect::<Vec<_>>(), [4, 6, 8], "{found:?}");
+    assert!(found[2].3.starts_with("`***` in the identification area"), "{found:?}");
     assert!(found[0].3.starts_with("`***` in the identification area") && found[1].3.starts_with("`CHG00001` in the identification area"), "{found:?}");
 }
 

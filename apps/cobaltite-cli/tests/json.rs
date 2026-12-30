@@ -769,17 +769,18 @@ fn commands_show_no_password_of_sql_server_and_db2() {
         (&["sql", "--input", "in.toml", "m.cbl"][..], "CREATE LOGIN L WITH PASSWORD = '***'"),
         (&["run", "--json", "--input", "fails.toml", "m.cbl"][..], "'CREATE LOGIN L WITH PASSWORD = ''***'''"),
         (&["run", "--input", "none.toml", "m.cbl"][..], "CREATE LOGIN L WITH PASSWORD = '***'"),
-        // COPY INTO of Transact-SQL, which the reader of COPY statements takes for one.
-        (&["check", "--preprocess", "c.cbl"][..], "Could not parse COPY INTO T FROM 'F' WITH (CREDENTIAL = (IDENTITY = 'U', SECRET = '***'))"),
-        (&["check", "--json", "--for", "run,compile,java", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
-        (&["run", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
-        (&["ir", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
-        (&["java", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
-        (&["compile", "u.cbl", "-o", "u"][..], "EXEC sp_setapprole 'R', '***'"),
+        (&["check", "--json", "--for", "run,compile,java", "u.cbl"][..], "EXEC sp_setapprole '***', '***'"),
+        (&["run", "u.cbl"][..], "EXEC sp_setapprole '***', '***'"),
+        (&["ir", "u.cbl"][..], "EXEC sp_setapprole '***', '***'"),
+        (&["java", "u.cbl"][..], "EXEC sp_setapprole '***', '***'"),
+        (&["compile", "u.cbl", "-o", "u"][..], "EXEC sp_setapprole '***', '***'"),
     ] {
         let said = said(args);
         assert!(said.contains(shown) && !said.contains("Secret9"), "{args:?}: {said}");
     }
+    // COPY INTO of Transact-SQL, which the reader of COPY statements can take for one and then tells.
+    let copied = said(&["check", "--preprocess", "c.cbl"]);
+    assert!(!copied.contains("Secret9") && (copied.trim().is_empty() || copied.contains("SECRET = '***'")), "{copied}");
     // The example of the guide.
     for guide in [include_str!("../../../docs/using/input/sql.md"), include_str!("../../../docs/zh/using/input/sql.md"), include_str!("../../../docs/ja/using/input/sql.md")] {
         let example = guide.split("```cobol\n").find(|t| t.contains("CREATE LOGIN L WITH")).expect("the example");
@@ -798,8 +799,96 @@ fn commands_show_no_password_of_sql_server_and_db2() {
     let java = said(&["java", "m.cbl"]);
     assert!(java.contains("/** EXEC SQL SET ENCRYPTION PASSWORD = '***' */"), "{java}");
     // Nor in those of the program, which it keeps.
-    assert!(java.contains("// EXEC SQL CREATE LOGIN C WITH PASSWORD = '***' END-EXEC") && java.contains("// PASSWORD = '***'"), "{java}");
+    assert!(java.contains("// EXEC SQL CREATE LOGIN C WITH PASSWORD = '***' END-EXEC") && java.contains("// ***"), "{java}");
     assert!(java.lines().filter(|l| l.contains("Secret9")).all(|l| l.contains("CobolSql.statement(")), "{java}");
+}
+
+/// A comment line within a statement of EXEC SQL, with `*`, `D`, `*>` or `--`, whose words are a password by the statement around it, and a
+/// CONNECT in a comment without EXEC SQL: no command shows them (OpenESQL, bcj1764777205979; Transact-SQL reference, CREATE LOGIN; Db2 11.5
+/// SQL Reference, PDF p. 1881). Of a statement without a password the comment stays.
+#[test]
+fn comment_lines_within_a_statement_show_no_password() {
+    let head = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       PROCEDURE DIVISION.
+";
+    let connect = "           EXEC SQL CONNECT TO 'db'
+      D      USER 'u.Secret9'
+      *      USER 'u.Secret9'
+             USER 'u.Own7'
+           END-EXEC.
+";
+    let login = "           EXEC SQL CREATE LOGIN BOB WITH PASSWORD =
+      D      'Secret9'
+      *      'Secret9'
+      *      Secret9
+             'Own7'
+           END-EXEC.
+";
+    let beside = "           EXEC SQL SET ENCRYPTION PASSWORD = *> 'Secret9'
+             'Own7'
+           END-EXEC.
+";
+    let alone = "      *    CONNECT TO 'db' USER 'u.Secret9'
+           DISPLAY 'A'.
+      *    CONNECT TO DB USER U USING 'Secret9'
+           DISPLAY 'B'.
+      *    EXEC SQL CONNECT TO DB USER U
+      *      USING 'Secret9' END-EXEC
+           DISPLAY 'C'.
+      *    It isn't http://U:Secret9@H/P any more.
+           DISPLAY 'D'.
+";
+    let kept = "           EXEC SQL DELETE FROM T
+      *      Only the old ones of 'K'.
+             WHERE A = 'x'
+           END-EXEC.
+";
+    for (name, body, comments) in [("connect", connect, 2), ("login", login, 3), ("beside", beside, 1), ("alone", alone, 4), ("kept", kept, 0)] {
+        let program = format!("{head}{body}           STOP RUN.\n");
+        let f = Folder::new(&format!("no-password-in-comments-{name}"), &[("m.cbl", program.as_str()), ("in.toml", "format = 1\nother-sql = { sqlcode = 0 }\n")]);
+        let said = |args: &[&str]| {
+            let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).args(["--dialect", "mf", "--sql", "openesql"]).current_dir(&f.0).output().unwrap();
+            format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr))
+        };
+        for args in [
+            &["ir", "m.cbl"][..],
+            &["unknown", "m.cbl"],
+            &["format", "--check", "m.cbl"],
+            &["lint", "m.cbl"],
+            &["check", "--json", "--for", "run,compile,java", "m.cbl"],
+            &["run", "--json", "--input", "in.toml", "m.cbl"],
+            &["sql", "--all", "--input", "in.toml", "m.cbl"],
+            &["flow", "m.cbl"],
+            &["uses", "m.cbl"],
+        ] {
+            let said = said(args);
+            assert!(!said.contains("Secret9"), "{name} {args:?}: {said}");
+        }
+        let java = said(&["java", "m.cbl"]);
+        assert!(java.contains("class M") && !java.contains("Secret9"), "{name}: {java}");
+        let hidden = java.lines().filter(|l| l.trim_start().starts_with("//") && l.contains("***")).count();
+        assert_eq!(hidden, comments, "{name}: {java}");
+        assert!(name != "kept" || java.contains("Only the old ones of 'K'."), "{java}");
+        // The index of the desktop application, and the graph.
+        std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"m.cbl\"]\nsql = \"openesql\"\n").unwrap();
+        for args in [&["export", "--project", ".", "-o", "out"][..], &["analyze", "--project", ".", "--units-plain", "--compress", "none", "-o", "graph"]] {
+            let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(&f.0).output().unwrap();
+            assert!(run.status.success(), "{name} {args:?}: {}", String::from_utf8_lossy(&run.stderr));
+        }
+        let mut folders: Vec<_> = [".cobaltite", "out", "graph"].iter().map(|n| f.0.join(n)).collect();
+        while let Some(folder) = folders.pop() {
+            for path in std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()) {
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    assert!(!String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("Secret9"), "{name}: {}", path.display());
+                }
+            }
+        }
+    }
 }
 
 /// Each form of a statement with a password (`tests/data` of cobaltite-core: the statements of Oracle, SQL Server and Db2), in one
