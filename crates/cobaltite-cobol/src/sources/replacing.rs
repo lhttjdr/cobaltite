@@ -14,7 +14,7 @@ use cobaltite_core::trees::{ReplacedText, Tree};
 use cobaltite_core::{Data, Tag, TokenRef};
 
 use super::debugging_lines::{as_comment, is_debugging_text};
-use super::{ReplacementData, ReplacingPhrases};
+use super::{Places, ReplacementData, ReplacingPhrases};
 
 /// Recognizes in-band [`ReplacementData`].
 pub type ReplacementDataExtractor = Box<dyn Fn(&Data) -> Option<ReplacementData>>;
@@ -45,6 +45,8 @@ pub struct Replacing {
     last: Option<TokenRef>,
     written_since: usize,
     after_period: bool,
+    /// Where comment-entries are, whose words start no block.
+    places: Places,
     /// Where the text as it is written is, and where the text with the replacements is.
     written: Within,
     result: Within,
@@ -141,6 +143,7 @@ impl Replacing {
             last: None,
             written_since: 0,
             after_period: true,
+            places: Places::default(),
             written: Within::Cobol,
             result: Within::Cobol,
         }
@@ -209,7 +212,9 @@ impl Replacing {
 
             // Nor can white space and the like start a match. (Java did try,
             // and could lose it that way.)
+            let in_entry = self.places.in_comment_entry(&leftmost);
             if !can_start_match(&leftmost) {
+                self.places.see(&leftmost);
                 return Some(data);
             }
 
@@ -230,8 +235,8 @@ impl Replacing {
                 for phrase in phrases.iter() {
                     self.source.read.clear();
                     if phrase.applied_to(&mut self.source, &mut self.replacement_tokens) {
-                        let (written, from_sql) = self.written.after_all(self.source.read.iter());
-                        let (result, to_sql) = self.result.after_all(self.replacement_tokens.iter());
+                        let (written, from_sql) = if in_entry { (self.written, false) } else { self.written.after_all(self.source.read.iter()) };
+                        let (result, to_sql) = if in_entry { (self.result, false) } else { self.result.after_all(self.replacement_tokens.iter()) };
                         (self.written, self.result) = (written, result);
                         let words = |all: &mut dyn Iterator<Item = &Data>| all.filter_map(Data::as_token).filter(|t| is_word(t)).cloned().collect::<Vec<_>>();
                         let is_copied = words(&mut self.source.read.iter()).iter().any(is_copied);
@@ -240,6 +245,7 @@ impl Replacing {
                             true => Over::ProgramByCopybook,
                             false => Over::Program,
                         };
+                        self.source.read.iter().filter_map(Data::as_token).for_each(|t| self.places.see(t));
                         if from_sql || to_sql {
                             self.in_sql.push((leftmost.clone(), self.over));
                         }
@@ -274,7 +280,10 @@ impl Replacing {
             // it may consist of several tokens, also on several lines if it is
             // continued. (Java only copied the first, and so could replace the
             // 1 in A-1.)
-            self.follow(&leftmost);
+            self.places.see(&leftmost);
+            if !in_entry {
+                self.follow(&leftmost);
+            }
             let first = self.source.next();
             self.passed(&leftmost);
             if self.micro_focus {

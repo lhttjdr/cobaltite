@@ -213,6 +213,16 @@ Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY V
   - by the HTML page of DuckDuckGo without a browser: Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three queries in English gave no result to read.
 - COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). They disagree on items which cannot be host variables, and neither tells whether the precompiler changes an entry of which a part is in a `COPY`, or one whose `PICTURE` needs a constant of a copybook.
 
+<a id="copy-in-exec-sql"></a>
+
+## COPY of COBOL inside a block of EXEC SQL, with OpenESQL and Db2
+
+Question: is a `COPY` statement between `EXEC SQL` and `END-EXEC` carried out?
+
+- **Db2:** "If you use the Db2 precompiler, do not use a COBOL COPY statement within host variable declarations. If you use the Db2 coprocessor, you can use COBOL COPY" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 287, on SQL statements in COBOL). The coprocessor works on "the original source program, including EXEC SQL statements" for `REPLACE` and `COPY … REPLACING` (Enterprise COBOL 6.2 Programming Guide, chapter 21).
+- **OpenESQL:** no page found. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
+- Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. Not the web.
+
 <a id="procobol-areas-tabs-host-whenever"></a>
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM

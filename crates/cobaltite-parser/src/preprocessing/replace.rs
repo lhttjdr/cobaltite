@@ -14,7 +14,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::OperandRules;
 use cobaltite_core::{Data, Tag};
 
-use super::places::Places;
+use cobaltite_cobol::sources::Places;
 use super::replacing::{all_phrases_from, refused_operand, PhrasesOf};
 use super::statement::{self, Block, Line};
 use super::Problem;

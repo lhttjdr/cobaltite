@@ -5,13 +5,15 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_cobol::sources::ContinuationOfLines;
+use cobaltite_cobol::sources::{ContinuationOfLines, SqlComments};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::data::DialectUse;
-use cobaltite_core::{Data, Tag, TokenRef};
+use cobaltite_core::{Data, Tag, Token, TokenRef};
+
+use cobaltite_cobol::sources::Places;
 
 pub(crate) type Line = VecDeque<Data>;
 
@@ -101,54 +103,124 @@ fn give_back(line: &mut Line, mut taken: Vec<Data>) {
 
 /// Whether what is read is in a block from EXEC and the word of its kind to END-EXEC. COPY and REPLACE are words of its own language there:
 /// `LOB COPY` and a table COPY of SQL, CREATE OR REPLACE.
+///
+/// The tokens may still have the comments of SQL as words, as COPY is looked for before these are marked: [`Block::marked`] asks
+/// [`SqlComments`] where they are. Words of a comment-entry start no block.
 #[derive(Default)]
 pub(crate) struct Block {
+    places: Places,
     after_exec: bool,
+    /// What was read from EXEC on, in a block.
+    text: Vec<Data>,
+    is_sql: bool,
     pub(crate) inside: bool,
+}
+
+/// A token of a block: where it is, and whether it is a word of the block and not of a comment.
+struct Marked {
+    token: TokenRef,
+    is_word: bool,
+}
+
+/// What follows a COPY in a block.
+pub(crate) enum InBlock {
+    /// Text up to a period: perhaps a COPY statement.
+    Statement(Vec<Data>),
+    /// COPY is a word of the block. With the word behind it, if END-EXEC follows that one: a period may be missing.
+    Word(Option<String>),
+}
+
+fn key(t: &TokenRef) -> (Option<Rc<str>>, i32) {
+    (t.start().resource().cloned(), t.start().position_in_file)
 }
 
 impl Block {
     /// After this token.
     pub(crate) fn see(&mut self, t: &TokenRef) {
-        if is_blank_text(t.text()) || t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) {
+        if self.inside {
+            self.text.push(Data::Token(t.clone()));
+        }
+        let in_entry = self.places.in_comment_entry(t);
+        self.places.see(t);
+        if in_entry || is_blank_text(t.text()) || t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) {
             return;
         }
         let is = |words: &[&str]| words.iter().any(|w| t.text().eq_ignore_ascii_case(w));
-        self.inside = if self.inside { !is(&["END-EXEC"]) } else { self.after_exec && is(&["SQL", "CICS", "DLI", "ORACLE", "TOOLS", "IAF", "HTML"]) };
-        self.after_exec = !self.inside && is(&["EXEC", "EXECUTE"]);
+        if self.inside {
+            if is(&["END-EXEC"]) && self.marked(&[]).last().is_some_and(|m| m.is_word) {
+                (self.inside, self.after_exec) = (false, false);
+                self.text.clear();
+            }
+            return;
+        }
+        if self.after_exec && is(&["SQL", "CICS", "DLI", "ORACLE", "TOOLS", "IAF", "HTML"]) {
+            (self.inside, self.is_sql) = (true, is(&["SQL"]));
+            self.text = vec![Data::Token(t.clone())];
+        }
+        self.after_exec = is(&["EXEC", "EXECUTE"]);
     }
-}
 
-/// The same as [`get_dotted_statement`] for a COPY in a block: up to its period, and only if that comes before END-EXEC. It is a
-/// period with a space behind it, not that of `T.K`. Otherwise all is put back into `line`: the word is one of the block.
-pub(crate) fn get_statement_in_block(source: &mut dyn Source, line: &mut Line) -> Option<Vec<Data>> {
-    let mut statement: Vec<Data> = Vec::new();
-    loop {
-        if line.is_empty() {
+    /// The tokens of the block and of what follows it, those of comments marked.
+    fn marked(&self, more: &[Data]) -> Vec<Marked> {
+        let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT);
+        let all = || self.text.iter().chain(more);
+        let may_be = |t: &TokenRef| t.text() == "/" || t.text() == "-" || t.text().ends_with('-') || t.text().contains("--");
+        let mark = |t: &TokenRef| Marked { token: t.clone(), is_word: is_text(t) };
+        if !self.is_sql || !all().filter_map(|d| d.as_token()).any(may_be) {
+            return all().filter_map(|d| d.as_token()).map(mark).collect();
+        }
+        // The block starts behind EXEC here, which SqlComments has to see before SQL.
+        let exec = self.text[0].as_token().map(|t| Data::Token(Token::new("EXEC", t.start().clone(), t.start().clone(), &[Tag::WORD, Tag::PROGRAM_TEXT_AREA])));
+        let mut comments = SqlComments::new(Box::new(ListSource::new(exec.into_iter().chain(all().cloned()))));
+        std::iter::from_fn(|| comments.next()).skip(1).filter_map(|d| d.as_token().map(mark)).collect()
+    }
+
+    /// What the COPY at the start of the line is, in a block: lines are read until its period or END-EXEC. The period has a space, the end of
+    /// the line or of the area of program text behind it, not as in `T.K`; one in a comment or in pseudo-text does not count. What is not
+    /// of the statement stays in the line.
+    pub(crate) fn copy_in(&self, source: &mut dyn Source, line: &mut Line) -> InBlock {
+        loop {
+            let marked = self.marked(line.make_contiguous());
+            let at = line.front().and_then(|d| d.as_token()).map(key);
+            let from = marked.iter().rposition(|m| Some(key(&m.token)) == at).unwrap_or(marked.len());
+            let words = &marked[from..];
+            if !words.first().is_some_and(|m| m.is_word) {
+                return InBlock::Word(None);
+            }
+            let mut in_pseudo = false;
+            let mut i = 0;
+            while let Some(m) = words.get(i) {
+                let is = |i: usize, text: &str| words.get(i).is_some_and(|m| m.is_word && m.token.text().eq_ignore_ascii_case(text));
+                if is(i, "=") && is(i + 1, "=") {
+                    // `====` is an empty one, and `===` ends with its last two.
+                    let more = usize::from(in_pseudo && is(i + 2, "=") && !is(i + 3, "="));
+                    in_pseudo = !in_pseudo;
+                    i += 2 + more;
+                    continue;
+                }
+                if !in_pseudo && is(i, "END-EXEC") {
+                    let words: Vec<&str> = words[1..i].iter().filter(|m| m.is_word && !is_blank_text(m.token.text())).map(|m| m.token.text()).collect();
+                    return InBlock::Word(match words[..] {
+                        [name] if name.starts_with(char::is_alphabetic) => Some(name.to_string()),
+                        _ => None,
+                    });
+                }
+                let ends = words.get(i + 1).is_none_or(|n| !n.is_word || is_blank_text(n.token.text()));
+                if !in_pseudo && is(i, ".") && ends {
+                    let end = key(&m.token);
+                    if let Some(end) = line.iter().position(|d| d.as_token().is_some_and(|t| t.text() == "." && key(t) == end)) {
+                        return InBlock::Statement(line.drain(..=end).collect());
+                    }
+                    return InBlock::Word(None);
+                }
+                i += 1;
+            }
             match get_line(source) {
                 Some(next) => line.extend(next),
-                None => break,
+                None => return InBlock::Word(None),
             }
-        }
-        if at_pseudo_literal(line) {
-            match get_pseudo_literal(source, line) {
-                Some(pseudo) => statement.extend(pseudo),
-                None => break,
-            }
-            continue;
-        }
-        if line.front().and_then(|d| d.as_token()).is_some_and(|t| !t.has_tag(Tag::COMMENT) && t.text().eq_ignore_ascii_case("END-EXEC")) {
-            break;
-        }
-        let d = line.pop_front().expect("it is not empty");
-        let dot = is_dot(&d) && is_space(line, 0);
-        statement.push(d);
-        if dot {
-            return Some(statement);
         }
     }
-    give_back(line, statement);
-    None
 }
 
 /// Collects the data of a statement ending in a dot, reading more lines as

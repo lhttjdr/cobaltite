@@ -401,7 +401,7 @@ not supported: EXEC SQL written by the COPY at TOTAL.cbl: line 8, which Pro*COBO
 - `EXEC SQL INCLUDE` に `REPLACING` はありません。ブロックの変形ごとにメンバーを一つ書いてください。
 - 影響を受けないもの：`EXEC SQL` がリテラル、注記、または何にも一致しない句の中にだけある `REPLACING` と、プログラムのブロックの前や後に COBOL を書く `REPLACING`。
 - **SQL の語としての `COPY` は `COPY` 文ではありません**：`EXEC SQL LOB COPY :AMT FROM :A TO :B END-EXEC`（26、13.4.4；10.2、13-9）や、`COPY` という名前の表や列です。ブロックの中の `COPY` 文は、`END-EXEC` の前で終止符と空白で終わるものです。終止符のない `COPY TAB` はブロックの文字列で、メッセージ `COPY TAB before END-EXEC has no period` がそれを示します。`EXEC CICS` と `EXEC DLI` でも同じです。ブロックの中の `COPY` 文を実行する OpenESQL と Db2 でも同じです。
-- **登録集のない `COPY` 文がブロックの中にある場合**は、どのプリコンパイラでも実行しません。Pro\*COBOL のブロックの中の `-INC` と `++INCLUDE` も同じです。`-I` でフォルダーを指定するか、ブロックに文字列を直接書いてください。
+- **登録集のない `COPY` 文がブロックの中にある場合**は、どのプリコンパイラでも実行しません。`--preprocess` がなければ、ブロックの中のどの `COPY` 文でも同じです。Pro\*COBOL のブロックの中の `-INC` と `++INCLUDE` も同じです。`-I` でフォルダーを指定するか、ブロックに文字列を直接書いてください。
 - プログラム自身の文字列に対する `REPLACE` は別の問題で、点 `USR013` です：[EXEC SQL の中の REPLACE](../replace.md#exec-sql-の中の-replace)。
 
 <a id="procobol-host-partly-in-copy"></a>

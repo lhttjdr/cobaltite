@@ -716,10 +716,6 @@ impl CobolParser {
                 }
             }
         }
-        // The other commands tell the reason alone.
-        if self.executing {
-            unclear.extend(parse.source_mut().find_source::<CopyInclude>().map(|c| c.left_in_blocks().to_vec()).unwrap_or_default());
-        }
         // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
         unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());
         // EXEC SQL in a copybook of COPY, which Pro*COBOL does not read. When executing, it is among what `precompiler_problems` tells.

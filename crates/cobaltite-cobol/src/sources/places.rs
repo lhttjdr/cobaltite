@@ -14,7 +14,7 @@ const UNITS: [&str; 13] =
 const END_OF_AREA_A: i32 = 11;
 
 #[derive(Default)]
-pub(crate) struct Places {
+pub struct Places {
     /// Outside the identification division, where a word such as SECURITY is a name.
     after_identification: bool,
     /// Text of the program came before on this line.
@@ -48,7 +48,7 @@ enum Ending {
 
 impl Places {
     /// Takes the next token.
-    pub(crate) fn see(&mut self, t: &TokenRef) {
+    pub fn see(&mut self, t: &TokenRef) {
         if t.has_tag(Tag::END_OF_LINE) {
             self.on_line = false;
             // In free format a comment ends on the line of its paragraph header (HRLHLHINTR01U008).
@@ -96,12 +96,12 @@ impl Places {
     }
 
     /// Whether `next`, which was not yet seen, would be a part of a comment-entry.
-    pub(crate) fn in_comment_entry(&self, next: &TokenRef) -> bool {
+    pub fn in_comment_entry(&self, next: &TokenRef) -> bool {
         self.comment_entry == CommentEntry::Inside && (self.on_line || !self.is_in_area_a(next))
     }
 
     /// Whether a separately compiled program has ended with the last token; once for each.
-    pub(crate) fn unit_ended(&mut self) -> bool {
+    pub fn unit_ended(&mut self) -> bool {
         let ended = self.ending == Ending::Ended;
         if ended {
             self.ending = Ending::No;

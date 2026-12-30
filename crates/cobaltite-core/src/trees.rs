@@ -608,12 +608,55 @@ fn index_of(i: usize) -> i32 {
 /// Whether a node is a COPY statement whose text is not in the program, or a REPLACE which was not done. COPY RESOURCE
 /// of ACUCOBOL-GT brings no text into the program (p. 2-15 of its Reference Manual of 8.1.3), and REPLACE OFF alone
 /// changes nothing.
+///
+/// Also a block of EXEC with a COPY statement in its text ([`copy_left_in_block`]): without preprocessing, or where its copybook is missing.
 pub fn is_left(node: &Tree) -> bool {
     match node.name() {
+        Some(name) if BLOCKS.contains(&name) => copy_left_in_block(node).is_some(),
         Some("copyStatement") => !node.is_applied() && !node.has_child("copyResource"),
         Some("replaceStatement") => !node.is_applied() && !node.has_child("off"),
         _ => false,
     }
+}
+
+/// The nodes of the blocks from EXEC to END-EXEC.
+const BLOCKS: [&str; 5] = ["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
+
+/// The COPY statement in the text of a block: a word COPY, the name of a copybook, and a period with a space or the end of the line behind
+/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name.
+pub fn copy_left_in_block(block: &Tree) -> Option<String> {
+    let mut words: Vec<String> = Vec::new();
+    let (mut is_open, mut line) = (false, 0);
+    for t in block.tokens_after_preprocessing() {
+        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() || t.start().linenumber != line {
+            is_open = false;
+            line = t.start().linenumber;
+        }
+        if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() {
+            continue;
+        }
+        match words.last_mut().filter(|_| is_open) {
+            Some(word) => word.push_str(t.text()),
+            None => words.push(t.text().to_string()),
+        }
+        is_open = true;
+    }
+    const PHRASES: [&str; 8] = ["OF", "IN", "SUPPRESS", "REPLACING", "PREFIXING", "SUFFIXING", "JOINING", "DISJOINING"];
+    let is_name = |w: &str| w.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\''));
+    let ends = |w: &str| w.ends_with('.');
+    let at = (0..words.len()).filter(|&i| words[i].eq_ignore_ascii_case("COPY"));
+    at.filter_map(|i| {
+        let name = words.get(i + 1).filter(|w| is_name(w))?;
+        let next = words.get(i + 2);
+        let end = match next {
+            _ if ends(name) => i + 1,
+            Some(w) if w == "." => i + 2,
+            Some(w) if PHRASES.iter().any(|p| w.eq_ignore_ascii_case(p)) => (i + 3..words.len()).find(|&k| ends(&words[k]))?,
+            _ => return None,
+        };
+        Some(words[i..=end].join(" "))
+    })
+    .next()
 }
 
 /// The name and the value, with its quotes, in the `constant` node of `$SET CONSTANT`: `NAME "value"`, `NAME(1)` and

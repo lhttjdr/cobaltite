@@ -178,7 +178,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
 }
 
 /// The rows on blocks of EXEC SQL, whose refusal the graph has among the warnings of the unit; not that of an entry.
-const GRAPH_TELLS: [&str; 7] = ["PHC-102a", "PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
+const GRAPH_TELLS: [&str; 8] = ["PHC-102a", "PHC-102c", "PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
 
 /// `check` and `lint` of the programs of OLDCOPY find nothing wrong where the program runs, and tell what refuses the others: a point
 /// as a warning. The graph has the refusals of a point among the warnings of the unit, and nothing of OLDCOPY for the others.
@@ -449,6 +449,46 @@ fn words_of_blocks_are_no_statements_13_4_4() {
     let o = cobaltite(&folder, &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
     let manifest = fs::read_to_string(work.join("graph/manifest.json")).unwrap();
     assert!(o.status.success() && !manifest.contains("Missing copybook") && !manifest.contains("Could not parse"), "{manifest}");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// Without --preprocess (PHC-108): a COPY statement in a block is missing in the program and stops it, with each precompiler (GUID-0499C071 for
+/// Pro*COBOL), and check tells that it was not read; COPY as a word or in a comment of SQL (Programmer's Guide 19, 2.2.6) does not.
+#[test]
+fn copy_in_a_block_without_preprocessing_guid_0499c071() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("block-not-read-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    for (sql, status) in [("oracle", "       01 SQLSTATE PIC X(5).\n"), ("openesql", ""), ("db2", "")] {
+        for (name, text, runs) in [("statement", "\n           COPY TAB.", false), ("word", " COPY WHERE K = 1", true), ("comment", " T -- copy TAB.", true)] {
+            let folder = work.join(format!("{sql}-{name}"));
+            fs::create_dir_all(folder.join("java")).unwrap();
+            let source = format!(
+                "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{status}       01 P PIC X(5).\n           \
+                 EXEC SQL END DECLARE SECTION END-EXEC.\n       PROCEDURE DIVISION.\n           EXEC SQL SELECT N INTO :P FROM{text}\n           END-EXEC.\n           DISPLAY P.\n           GOBACK.\n"
+            );
+            fs::write(folder.join("a.cbl"), source).unwrap();
+            fs::write(folder.join("TAB.cpy"), "           T\n").unwrap();
+            fs::write(folder.join("in.toml"), "format = 1\n[[sql]]\nstatement = \"SELECT N ...\"\nrows = [[\"world\"]]\n").unwrap();
+            let options: &[&str] = if sql == "oracle" { &["--precompiler-option", "MODE=ANSI"] } else { &[] };
+            let ask = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--sql", sql]).args(options).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let missing = "something is missing here: COPY TAB. (its text is not in the program";
+            for command in [&["run", "--input", "in.toml"][..], &["compile", "-o", "made"], &["java", "-o", "java"]] {
+                let o = ask(command);
+                let told = String::from_utf8_lossy(&o.stderr);
+                match runs {
+                    true if command[0] == "run" => assert!(o.status.success() && trimmed(&String::from_utf8_lossy(&o.stdout)) == "world", "{sql} {name}: {told}"),
+                    // Only what is refused is looked at in the other ways.
+                    true => assert!(!told.contains("is missing here"), "{sql} {name} {command:?}: {told}"),
+                    false => assert!(o.status.code() == Some(1) && o.stdout.is_empty() && told.matches(missing).count() == 1, "{sql} {name} {command:?}: {told}"),
+                }
+            }
+            for command in ["check", "lint"] {
+                let o = ask(&[command]);
+                let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+                assert_eq!(told.matches("COPY TAB. in line ").count(), usize::from(!runs), "{sql} {name} {command}: {told}");
+            }
+        }
+    }
     let _ = fs::remove_dir_all(&work);
 }
 
