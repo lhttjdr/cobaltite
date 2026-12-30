@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 对查询、块和 CALL 都是如此。块只读取的宿主变量，或传给 IN 参数的宿主变量，不会返回 NULL：以 NULL 发送（指示变量为 -1）的宿主变量保持原文本（tests/oracle/hostnull-in）。宿主表中以 NULL 发送的元素，在块只读取该表，或只把该表或其元素传给 IN 参数时，也保持原文本；只要块中有一处写入该表，其中所有以 NULL 发送的元素都变为空格（tests/oracle/hostnull-in-tab）。
 - FETCH 得到 NULL 之后，请判断指示变量，而不是文本：使用 CHARF 时该项仍是上一行的文本。
 - 读取 STRING 或 CHARZ 项的程序应查找第一个 X'00'，例如 `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`；其后的内容没有意义。
-- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。11.2 及更早的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
+- 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
 - 只有空格的 `PIC N` 发送一个空格（4-30），而不是 NULL。
 - 在 SQLDA 的缓冲区中，数据类型 VARCHAR2（1）遇到 NULL 时也得到空格（4-8，11-12）。
 - 测试：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust 和 hostpicn-blank，`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`，`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 ### 带 JUSTIFIED 的宿主变量
 
-**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内。
+**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），或该数据项重定义其他数据项。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -218,7 +218,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 指示变量保持原样：新数据项用程序原有的指示变量；原来没有的，不要添加。
 
-**SQL 读取该数据项**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
+**SQL 读取该数据项**（`VALUES`、`WHERE`、`IN`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
 
 ```cobol
        01 A-SQL PIC X(5).

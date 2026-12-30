@@ -330,7 +330,8 @@ fn the_graph_is_that_of_12_1_pcb_00214() {
 }
 
 /// `pro-cobol` of a project counts as `--sql oracle:V` does, in every command: PHV-420 with 11.2 and with 8.1.6, whose third number is in
-/// the message, and PHV-421 with 12.1 (Database Error Messages 8.1.6 and 11.2, PCB-00214; release notes of 12.1, bug 9266470).
+/// the message, and PHV-421 with 12.1 (Database Error Messages 8.1.6 and 11.2, PCB-00214; release notes of 12.1, bug 9266470). At 12.1
+/// each command exits 0 (lint reports only its SQL005 warning on this program) and Java is translated into classes.
 #[test]
 fn the_version_of_a_project_pcb_00214() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("host-variables-project-{}", std::process::id()));
@@ -365,9 +366,19 @@ fn the_version_of_a_project_pcb_00214() {
                 continue;
             }
             let mut o = ask(command, &given);
+            if command == "lint" {
+                // lint reports SQL005 (no WHENEVER, SQLCODE not tested) on this program and exits 1.
+                let text = told(&o);
+                assert!(o.status.code() == Some(0) || (o.status.code() == Some(1) && text.contains("[SQL005]")), "{version} lint: {text}");
+                assert!(!text.contains("error:"), "{version} lint: {text}");
+            } else {
+                assert_eq!(o.status.code(), Some(0), "{version} {command}: {}", told(&o));
+            }
             assert!(!told(&o).contains("PCB-00214"), "{version} {command}: {}", told(&o));
+            if command == "java" {
+                assert!(fs::read_dir(folder.join("java")).unwrap().next().is_some(), "{version} java made no class: {}", told(&o));
+            }
             if command == "compile" {
-                assert_eq!(o.status.code(), Some(0), "{version}: {}", told(&o));
                 o = output(&mut Command::new(folder.join("made")), &folder);
             }
             if matches!(command, "run" | "compile") {

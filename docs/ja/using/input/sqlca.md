@@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 - 問い合わせ、ブロック、CALL のどれでも同じです。ブロックが読むだけのホスト変数や、IN のパラメータに渡すホスト変数には NULL は返りません。標識変数を -1 にして NULL として送ったものは、元の文字のままです（tests/oracle/hostnull-in）。ホスト表の要素を NULL として送ったときも、ブロックがその表を読むだけか、表やその要素を IN のパラメータにだけ渡すなら、元の文字のままです。ブロックの中に 1 か所でもその表に書き込むところがあれば、NULL として送った要素はすべて空白になります（tests/oracle/hostnull-in-tab）。
 - FETCH で NULL を受け取った後は、テキストではなく標識変数を調べてください。CHARF の項目には前の行のテキストが残っています。
 - STRING や CHARZ の項目を読むプログラムは、`INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE` のように最初の X'00' を探してください。その後ろに意味はありません。
-- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。11.2 までの Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
+- `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
 - 空白だけの `PIC N` は、NULL ではなく空白を 1 つ送ります（4-30）。
 - SQLDA のバッファでも、データ型 VARCHAR2（1）は NULL で空白になります（4-8、11-12）。
 - テスト：tests/oracle/hostnull-picx、hostnull-var、hostnull-in、hostnull-in-tab、hoststring、hostjust、hostpicn-blank、`texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`、`oracle_method_4_cut_text_warns_8_8_8_9_4_20`。
@@ -204,7 +204,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
 
 ### JUSTIFIED の付いたホスト変数
 
-**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。
+**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、または項目が別の項目を再定義するときは対象外です。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -218,7 +218,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 標識変数はそのままにします。新しい項目には元の標識変数を使い、なかったところには付け加えないでください。
 
-**SQL が項目を読む場合**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
+**SQL が項目を読む場合**（`VALUES`、`WHERE`、`IN`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
 
 ```cobol
        01 A-SQL PIC X(5).

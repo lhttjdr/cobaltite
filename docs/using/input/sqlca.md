@@ -193,7 +193,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 - It is so for a query, a block and CALL. A block returns no NULL for a host variable which it only reads, or gives to a parameter IN: one sent as NULL, with -1 in its indicator, keeps its text (tests/oracle/hostnull-in). An element of a host table sent as NULL keeps its text where the block only reads the table, or gives the table or its elements only to parameters IN; where one place in the block writes the table, all its elements sent as NULL get blanks (tests/oracle/hostnull-in-tab).
 - After a FETCH of NULL, test the indicator, not the text: with CHARF the item still has the text of the row before.
 - A program which reads a STRING or CHARZ item looks for the first X'00', as with `INSPECT H TALLYING N FOR CHARACTERS BEFORE LOW-VALUE`; what is behind it has no meaning.
-- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. Up to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
+- An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
 - A `PIC N` of blanks only sends one blank (4-30), not NULL.
 - In a buffer of an SQLDA the datatype VARCHAR2 (1) gets blanks for NULL too (4-8, 11-12).
 - Tests: tests/oracle/hostnull-picx, hostnull-var, hostnull-in, hostnull-in-tab, hoststring, hostjust and hostpicn-blank, `texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30`, `oracle_method_4_cut_text_warns_8_8_8_9_4_20`.
@@ -202,7 +202,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
 
 ### Host variables with JUSTIFIED
 
-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group.
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group and the group is not one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), except one which redefines another.
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -216,7 +216,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 Keep the indicators as they are: use yours with the new item, and add none where there was none.
 
-**The SQL reads the item** (`VALUES`, `WHERE`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
+**The SQL reads the item** (`VALUES`, `WHERE`, `IN`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
 
 ```cobol
        01 A-SQL PIC X(5).

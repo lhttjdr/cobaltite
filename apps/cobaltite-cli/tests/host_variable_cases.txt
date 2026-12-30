@@ -475,6 +475,48 @@ statement = """DESCRIBE SELECT LIST FOR S INTO :SEL"""
 columns = [{ name = "E", oracle-type = 1, oracle-length = 5, nullable = 1 }]
 --- out
      0
+=== phv-442-short an SQLDA with such an item: DESCRIBE S INTO :SEL, short form (ours: an SQLDA is no host variable; Programmer's Guide 11.2, 11-22, 11-25)
+--- sql oracle:11.2 dialects MF,IBM,GC
+       01 SEL.
+         05 SQLDNUM PIC S9(9) COMP VALUE 1.
+         05 SQLDFND PIC S9(9) COMP.
+         05 SELDVAR OCCURS 1 TIMES.
+           10 SELDV PIC S9(9) COMP.
+           10 SELDFMT PIC S9(9) COMP.
+           10 SELDVLN PIC S9(9) COMP.
+           10 SELDFMTL PIC S9(4) COMP.
+           10 SELDVTYP PIC S9(4) COMP.
+           10 SELDI PIC S9(9) COMP.
+           10 SELDH-VNAME PIC S9(9) COMP.
+           10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+           10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+           10 SELDI-VNAME PIC S9(9) COMP.
+           10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+           10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+           10 SELDFCLP PIC S9(9) COMP.
+           10 SELDFCRCP PIC S9(9) COMP.
+         05 X PIC X(5) JUST.
+         05 Y PIC X(5).
+       01 Q PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE "SELECT E FROM EMP" TO Q.
+           MOVE 5 TO SELDH-MAX-VNAMEL (1) SELDI-MAX-VNAMEL (1).
+           CALL "SQLADR" USING X SELDH-VNAME (1).
+           CALL "SQLADR" USING Y SELDI-VNAME (1).
+           EXEC SQL PREPARE S FROM :Q END-EXEC.
+           EXEC SQL DESCRIBE S INTO :SEL END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """PREPARE S FROM :Q"""
+sqlcode = 0
+[[sql]]
+statement = """DESCRIBE S INTO :SEL"""
+columns = [{ name = "E", oracle-type = 1, oracle-length = 5, nullable = 1 }]
+--- out
+     0
 === phv-442-using an SQLDA with such an item: EXECUTE ... USING DESCRIPTOR SEL (ours: an SQLDA is no host variable; Programmer's Guide 11.2, 11-22)
 --- sql oracle:11.2 dialects MF,IBM,GC
        01 SEL.
@@ -1341,6 +1383,25 @@ with = { A-SQL = { null = true } }
 sqlcode = 0
 --- out
 SENT
+=== phv-434-declare-section the Declare Section names the new item (Programmer's Guide 11.2, 4-18)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option DECLARE_SECTION=YES
+       01 A PIC X(5) JUSTIFIED RIGHT.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 A-SQL PIC X(5).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A.
+           MOVE A TO A-SQL.
+           EXEC SQL INSERT INTO EMP VALUES (:A-SQL) END-EXEC.
+           DISPLAY "[" A-SQL "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:A-SQL)"""
+with = { A-SQL = "   AB" }
+sqlcode = 0
+--- out
+[   AB]
 === phv-434-where what the guide says: where (Programmer's Guide 11.2, 4-18, 4-23, 4-24)
 --- sql oracle:11.2 dialects MF,IBM,GC
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -2163,6 +2224,34 @@ with = { A-SQL = "ZZZZZ" }
 sqlcode = 0
 --- out
 [ZZZZZ]     0
+=== phv-435-read-and-filled a call which reads one item and fills another (Programmer's Guide 11.2, 4-18, 6-1)
+--- sql oracle:11.2 dialects MF,IBM,GC
+       01 A PIC X(5) JUSTIFIED RIGHT.
+       01 A-IN PIC X(5).
+       01 A-OUT PIC X(5) VARYING.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A.
+           MOVE A TO A-IN.
+           MOVE "ZZZZZ" TO A-OUT-ARR.
+           MOVE 5 TO A-OUT-LEN.
+           EXEC SQL CALL PR(:A-IN, :A-OUT:A-IND) END-EXEC.
+           IF SQLCODE = 0
+               MOVE SPACES TO A
+               IF A-IND NOT < 0 AND A-OUT-LEN > 0
+                   MOVE A-OUT-ARR (1:A-OUT-LEN) TO A
+               END-IF
+           END-IF.
+           DISPLAY "[" A "]" A-IN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """CALL PR(:A-IN, :A-OUT:A-IND)"""
+with = { A-IN = "   AB", A-OUT = "ZZZZZ" }
+sets = { A-OUT = "AB" }
+sqlcode = 0
+--- out
+[   AB]   AB
 === phv-436-select a host table of three, two rows by SELECT (Programmer's Guide 11.2, 4-18, 7-4, 7-6)
 --- sql oracle:11.2 dialects MF,IBM,GC
 @table.data | OCCURS 2 => OCCURS 3
