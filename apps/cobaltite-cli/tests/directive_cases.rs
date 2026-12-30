@@ -390,14 +390,36 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
     shows("dbspace-9-mf-7", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" DBCS"), double);
     shows("dbspace-9-mf-7-no", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" NODBSPACE DBCS"), single);
     // VSC2 and COBOL370 behind NODBSPACE, with a current product (HRCDRHCDIR76, HRCDRHCDIR8L), and the remedy.
-    for set in ["VSC2", "VSC2\"4\"", "COBOL370\"1\"", "COBOL370\"2\""] {
+    for set in ["VSC2", "VSC2\"4\"", "COBOL370\"1\"", "COBOL370\"2\"", "ENTCOBOL", "OS390", "MVS"] {
         let name = set.replace('"', "-");
         shows(&format!("dbspace-{name}"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET NODBSPACE {set} DBCS\"3\"")), double);
         shows(&format!("dbspace-{name}-no"), "MF:VC-11.0", &[], &changed(dbspace, "$SET DBCS\"3\"", &format!("$SET {set} NODBSPACE DBCS\"3\"")), single);
     }
-    // The source of level 8 stays as it is, also with NODBSPACE.
+    // What they do to DBCS (HRCDRHCDIR2I), the messages which the page quotes, and the remedies: each behind the directive.
+    let national = changed(dbspace, "PIC G(2) DISPLAY-1", "PIC N(2)");
+    let refused = |name: &str, level: &str, more: &[&str], source: &str, words: &str| {
+        let (is_well, shown, errors) = ran(name, level, more, source);
+        assert!(!is_well && shown.is_empty() && errors.contains(words), "{name}: {shown} {errors}");
+        assert!(GUIDE.iter().all(|page| page.contains(&format!("`{words}`"))), "{words}");
+    };
+    for set in ["VSC2", "VSC2\"4\""] {
+        let with = |order: String| changed(&national, "$SET DBCS\"3\"", &order);
+        refused(&format!("dbcs-{}", set.replace('"', "-")), "MF:VC-11.0", &[], &with(format!("$SET DBCS\"3\" {set}")), "as PIC N and N literals of DBCS come with DBCS\"3\"");
+        shows(&format!("dbcs-{}-behind", set.replace('"', "-")), "MF:VC-11.0", &[], &with(format!("$SET {set} DBCS\"3\"")), double);
+    }
+    for level in ["MF:LEVEL-7", "MF:LEVEL-8"] {
+        let name = level.replace(':', "-");
+        refused(&format!("dbcs-1-{name}"), level, &[], &set("VSC2\"2\""), "as DBCS\"1\" is that of older versions of the compiler");
+        shows(&format!("dbcs-1-{name}-behind"), level, &[], &changed(dbspace, "$SET DBCS\"3\"", "$SET VSC2\"2\" DBCS\"3\""), double);
+        for form in ["CONVSPACE", "NOCONVSPACE"] {
+            refused(&format!("{form}-{name}"), level, &[], &set(form), "which came with level 9");
+        }
+    }
+    // The source stays as it is up to level 8, also with NODBSPACE.
     for set in ["NOBELL", "NODBSPACE", "DBSPACE"] {
         let literal = format!("      $SET {set}\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n");
-        shows(&format!("dbspace-literal-{set}"), "MF:LEVEL-8", &["UTF-8"], &literal, "A\u{3000}B");
+        for level in ["MF:LEVEL-7", "MF:LEVEL-8"] {
+            shows(&format!("dbspace-literal-{set}-{}", level.replace(':', "-")), level, &["UTF-8"], &literal, "A\u{3000}B");
+        }
     }
 }

@@ -92,6 +92,7 @@ since."VC-11.0" = false
 "current-date-long-year" = "as its value is DDMMYY or MMDDYY (HRCDRHCDIR2C): only Server Express 2.0 to 5.1 have years of four digits (cyadir)"
 "current-date-short-year" = "as its value is DDMMYYYY or MMDDYYYY in Server Express 2.0 and 2.2 (cyadir)"
 "dbcheck-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2H; Initial: lEF4ca4sYyeWktZC6C4gow)"
+"convspace-came-with-level-9" = "which came with level 9: the list of the directives of level 8 (help of Microsoft COBOL 5.0) does not have it, and the first book which does is that of level 9 (system-reference-2-34 of COBOL for UNIX, HP 5.0). Up to level 8 the double-byte spaces of a source stay as they are, as with NOCONVSPACE, so leave it out"
 "dbspace-mixed-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DBSPACE of 2.3 (HRCDRHCDIR2J of Enterprise Developer 2.3) has only DBSPACE and NODBSPACE, and those of the levels before 18 have no MIXED either"
 "dialect-acu-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of DIALECT of 2.3 (HRCDRHCDIR2P of Enterprise Developer 2.3) does not have ACU, nor do the books of the products before it"
 "dialect-came-with-level-11" = "which is no directive of level 10: the book of the directives of Object COBOL 4.1 (cyadir) has no DIALECT, which the books of Server Express have from 1.0 on, and of the levels before 10 no book of the directives is here"
@@ -1072,8 +1073,11 @@ plain = true
 nothing = true
 
 [CONVSPACE]
+has = false
+why = "convspace-came-with-level-9"
 page = "HRCDRHCDIR26"
 set = "first-line"
+since."level 9" = { has = true }
 
 [[CONVSPACE.form]]
 no = true

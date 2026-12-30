@@ -13,7 +13,7 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 | [`ENTRY` with `STICKY-LINKAGE"1"`](#entry-with-sticky-linkage1) | the run stopped at the parameter | the parameter of the call before is still there |
 | [`RETURN-CODE` of a contained program](#return-code-of-a-contained-program) | it was that of the program around it | each program has its own, which is zero at first |
 | [`LOCKING IS EXCLUSIVE` with `MS`](#locking-is-exclusive-with-ms) | two `OPEN INPUT` of one file had 00 | the second one has 9/065 |
-| [`DBSPACE` with products of level 8 and 9](#dbspace-with-products-of-level-8-and-9) | level 8 started with `DBSPACE`, and `MF"n"` set it | level 8 starts with `NODBSPACE`; `MF"n"` leaves it as it is |
+| [What sets `DBSPACE` and `DBCS`](#dbspace-with-products-of-level-8-and-9), with every product | `VSC2`, `VSC2"4"`, `COBOL370"1"`, `ENTCOBOL`, `OS390` and `MVS` set neither; level 8 started with `DBSPACE` | they set both; level 8 starts with `NODBSPACE`; `MF"n"` leaves it at levels 8 and 9 |
 
 ## RETURN-CODE as a parameter
 
@@ -244,8 +244,10 @@ $ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
 ```
 
 - **Who is affected:** programs run as `MF:LEVEL-8` without `DBSPACE`, `DBCS"2"`, `SAA`, `VSC2` or `COBOL370`, which have DBCS items; and programs run as `MF:LEVEL-9` with `NODBSPACE` and `MF"n"`, for which `NODBSPACE` counts now, or with `MF"7"` or lower, for which `DBSPACE` stays now.
-- **With every product:** `NODBSPACE` and behind it `VSC2` without a value, `VSC2"4"`, `COBOL370"1"` or `COBOL370"2"`. These set `DBSPACE` (HRCDRHCDIR76, HRCDRHCDIR8L), so `SPACE` is double-byte now, and a double-byte space in the source stays; before, `NODBSPACE` counted. Remedy: write `NODBSPACE` behind them.
+- **With every product:** `VSC2` without a value, `VSC2"4"`, `COBOL370"1"` and `COBOL370"2"`, and from level 12 on `ENTCOBOL`, `OS390` and `MVS`, behind `NODBSPACE`, `NODBCS` or another `DBCS`. They set `DBSPACE` (HRCDRHCDIR76, HRCDRHCDIR8L, HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y), so `SPACE` is double-byte now, and a double-byte space in the source stays; before, `NODBSPACE` counted. Remedy: write `NODBSPACE` behind them.
+- **They set `DBCS` too:** `VSC2` sets `DBCS"2"`, the others `DBCS"3"`. A program with `PIC N`, `DBCS"3"` and behind it `VSC2` or `VSC2"4"` ran before and is refused now, with `as PIC N and N literals of DBCS come with DBCS"3"` in the message. Remedy: write `DBCS"3"` behind `VSC2`.
+- **Levels 7 and 8:** `VSC2"2"` sets `DBCS"1"`, and a program with `PIC G` which ran is refused with `as DBCS"1" is that of older versions of the compiler`. Remedy: write `DBCS"3"` behind it.
 - **Remedy at level 8:** `$SET DBSPACE` before the program, or `--directives DBSPACE`. The result is that of before.
 - **Remedy for `MF"7"` at level 9:** add `NODBSPACE`.
-- **A double-byte space in the source** of level 8 stays as it is, as before; with `NODBSPACE` told it stays now too, and was two single-byte spaces before.
+- **A double-byte space in the source** stays as it is up to level 8, also with `NODBSPACE`: `CONVSPACE` came with level 9. Before, it became two single-byte spaces at levels up to 7, and at level 8 with `NODBSPACE`; in a source in UTF-8 the program was refused. `$SET CONVSPACE` and `NOCONVSPACE` are refused there now, with `which came with level 9`. Remedy: leave them out.
 - Not affected: other directives with the other products, and `MF"8"` as a directive in a program of a later one.

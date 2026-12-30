@@ -43,7 +43,7 @@ pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
 pub use in_effect::{binlit_of, is_set, named_values};
-pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_at_first, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
+pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_at_first, dbspace_by, dbspace_by_mf_alone, has_convspace, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
@@ -916,6 +916,58 @@ mod tests {
             }
             for line in ["DBCS\"3\"", "VSC2\"1\"", "XOPEN", "NODBCS", "NOVSC2"] {
                 assert!(!of(syntax, &format!("NODBSPACE {line}")), "{syntax} {line}");
+            }
+        }
+    }
+
+    /// Each directive which sets DBCS or DBSPACE, by product, behind NODBCS NODBSPACE, before them, and beside DBCS"3" (HRCDRHCDIR2I, 2J, 4E, 4J, 76, 7E, 8L, 8V, 8Y,
+    /// 91, 97 and 9D; cyadir; system-reference-2-33 to 2-45; the helps of Microsoft COBOL 4.5 and 5.0).
+    #[test]
+    fn micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y() {
+        const BOTH_2: (Option<u8>, bool) = (Some(2), true);
+        const BOTH_3: (Option<u8>, bool) = (Some(3), true);
+        const NOTHING: (Option<u8>, bool) = (Some(0), false);
+        let of = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
+            (settings.dbcs, settings.dbcs_space)
+        };
+        for syntax in ["MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:OC-4.1", "MF:SX-2.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-4.0", "MF:VC-11.0", "MF"] {
+            let level = Rules::of(Dialect::MicroFocus).with_syntax(syntax).mf_level().unwrap_or(24);
+            let mainframe = if level >= 12 { BOTH_3 } else { NOTHING };
+            let mut lines = vec![
+                ("SAA", BOTH_2), ("SAA\"1\"", BOTH_2), ("VSC2", BOTH_2), ("VSC2\"3\"", BOTH_2), ("VSC2\"4\"", BOTH_2), ("VSC2\"1\"", NOTHING), ("NOVSC2", NOTHING),
+                ("VSC2\"2\"", (Some(if level < 9 { 1 } else { 2 }), true)), ("COBOL370", BOTH_3), ("COBOL370\"1\"", BOTH_3), ("COBOL370\"2\"", BOTH_3),
+                ("ENTCOBOL", mainframe), ("OS390", mainframe), ("MVS", mainframe), ("NOENTCOBOL", NOTHING), ("NOOS390", NOTHING), ("NOMVS", NOTHING),
+                ("XOPEN", (Some(3), false)), ("XOPEN\"4\"", (Some(3), false)), ("XOPEN\"3\"", NOTHING), ("NCHAR", (Some(0), true)), ("JAPANESE\"2\"", (Some(0), true)),
+                ("DBCS\"1\"", (Some(1), false)), ("DBCS\"2\"", BOTH_2), ("DBCS\"3\"", (Some(3), false)), ("MF\"6\"", NOTHING), ("MF\"7\"", (Some(2), false)),
+            ];
+            if level > 7 {
+                lines.push(("MF\"8\"", (Some(3), level > 9)));
+            }
+            for (line, expected) in lines {
+                assert_eq!(of(syntax, &format!("NODBCS NODBSPACE {line}")), expected, "{syntax} {line}");
+                assert_eq!(of(syntax, &format!("{line} NODBCS NODBSPACE")), NOTHING, "{syntax} {line}");
+                // The last one counts for each of the two by itself.
+                if !line.starts_with("NCHAR") && !line.starts_with("JAPANESE") {
+                    assert_eq!(of(syntax, &format!("NODBSPACE {line} DBCS\"3\"")), (Some(3), expected.1), "{syntax} {line}");
+                }
+            }
+        }
+        // They do not count as DBCS given, which excludes NCHAR (HRCDRHCDIR4J).
+        assert_eq!(of("MF", "ENTCOBOL NCHAR"), BOTH_3);
+    }
+
+    /// CONVSPACE came with level 9 (system-reference-2-34 of B2433-90046; the list of directives of the help of Microsoft COBOL 5.0 has none): refused before.
+    #[test]
+    fn micro_focus_convspace_from_level_9_system_reference_2_34() {
+        for syntax in ["MF:LEVEL-1", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:NE-3.0", "MF:SX-4.0-SP2", "MF:LEVEL-14", "MF:VC-2.1", "MF"] {
+            let is_there = !["MF:LEVEL-1", "MF:LEVEL-7", "MF:LEVEL-8"].contains(&syntax);
+            for form in ["CONVSPACE", "NOCONVSPACE"] {
+                let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                let out = settings.apply(&Line::Set(form.into()), Place::BeforeAll);
+                assert_eq!(out.is_empty(), is_there, "{syntax} {form}: {out:?}");
+                assert!(out.iter().all(|t| t.starts_with(&format!("not supported: the option {form}, which came with level 9: ")) && t.ends_with("so leave it out")), "{syntax} {form}: {out:?}");
             }
         }
     }

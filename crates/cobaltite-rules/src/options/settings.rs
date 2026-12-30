@@ -1985,37 +1985,20 @@ impl Settings {
         self.rules.mf_level().is_some_and(|level| level < 3)
     }
 
-    /// [MF] DBCS and DBSPACE, also those which other directives set "immediately": SAA, VSC2"2" and
-    /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
-    /// VSC2 above 1 or without a value, COBOL370 and MF above 7 set DBSPACE ([`dbspace_by`]); XOPEN"4",
-    /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
+    /// [MF] DBCS and DBSPACE, also those which other directives set "immediately" ([`dbcs_by`], [`dbspace_by`]). The directives refused
+    /// are not here.
     pub(crate) fn take_dbcs(&mut self, s: &Setting) -> Result<(), String> {
         let name = s.name.replace('-', "").to_uppercase();
         let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
-        let dbcs = match (name.as_str(), s.whole.len(), level) {
-            ("DBCS", 1, Some(2)) => Some(2),
-            ("DBCS", 1, Some(n @ (1 | 3))) => Some(n),
-            ("NODBCS", 0, _) => Some(0),
-            ("DBCSSOSI", _, _) => {
-                self.dbcs_sosi = true;
-                None
-            }
-            ("NODBCSSOSI", _, _) => {
-                self.dbcs_sosi = false;
-                None
-            }
-            ("DBCHECK" | "NODBCHECK", 0, _) => {
-                self.dbcs_check = name == "DBCHECK";
-                None
-            }
-            // SAA at any level, as the page names no level of it, while it does of VSC2.
-            ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => Some(2),
-            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(7)) => Some(2),
-            ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(3),
-            ("COBOL370", 0, _) => Some(3),
-            ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => Some(3),
-            _ => None,
-        };
+        let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
+        let product = self.rules.mf_level().map(u32::from);
+        match (name.as_str(), arguments.len()) {
+            ("DBCSSOSI", _) => self.dbcs_sosi = true,
+            ("NODBCSSOSI", _) => self.dbcs_sosi = false,
+            ("DBCHECK" | "NODBCHECK", 0) => self.dbcs_check = name == "DBCHECK",
+            _ => {}
+        }
+        let dbcs = mf::dbcs_by(&name, &arguments, product);
         self.dbcs = dbcs.or(self.dbcs);
         match (name.as_str(), s.whole.len(), level) {
             ("DBCS", 1, Some(1..=3)) => self.dbcs_given = true,
@@ -2028,8 +2011,7 @@ impl Settings {
             ("NONCHAR" | "NOJAPANESE", 0, _) => self.nchar = false,
             _ => {}
         }
-        let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
-        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given, self.rules.mf_level().map(u32::from));
+        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given, product);
         self.dbcs_space = dbcs_space.unwrap_or(self.dbcs_space);
         self.dbcs_space_given |= dbcs_space.is_some();
         // DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,
