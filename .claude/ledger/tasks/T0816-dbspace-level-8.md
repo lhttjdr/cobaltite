@@ -2,7 +2,7 @@
 id: T0816
 title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
 short: DBSPACE
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: S
@@ -12,7 +12,7 @@ worktree: ../koopa-rs-t0651-exclusive
 branch: t0651-exclusive
 depends: [T0813]
 claims: [default of DBSPACE]
-commits: [6cebff899]
+commits: [6cebff899, ef29c73c1]
 batch: 299
 ---
 
@@ -26,11 +26,15 @@ Compare the default of DBSPACE with the pages of each level up to 11 (B2433-9004
 
 - 2026-12-30 08:41 → 2026-12-30 08:55 runtime-engineer
 
+- after the return, both tasks together: 2026-12-30 08:58 → 2026-12-30 09:19 runtime-engineer
+
 ## Log
 
 - 2026-12-27 pm: created from the report of T0813.
 
 ## Result
+
+- 2026-12-30 09:19 after the return: ef29c73c1: VSC2 and COBOL370 with every product; no conversion of the source at level 8; row MDV-199 (new id). Precheck of ef29c73c1 ok, self-check whole.
 
 - 2026-12-30 08:55: commit 6cebff899 on 9514ea08c (T0651). Rows MDV-190 to 198; precheck ok; self-check whole, logs in selfcheck/T0816-logs. The first unit run had one red test, a set in the list of the test itself, corrected; the log is that of the run on the commit.
 

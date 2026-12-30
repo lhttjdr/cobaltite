@@ -107,4 +107,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | run, CALL of a name which is a program not loaded and an ENTRY of a loaded one (MF) | run takes the program without a word; 804, 902 give no order: search, then a point of the policy | HRLHLHPDF804, 902 | T1161 | 1 | two reviewers; the ENTRY rule of run |
 | B | 2026-12-30 | GnuCOBOL, COMP-3: ADD 1.5 TO 2345 ROUNDED gives 2347 (cobc 2346); SUBTRACT 2147483648 gives 81301 (cobc 81302) | wrong last digit | measured, cobc 3.2 | T1168 | 1 | own task with the other COMP-3 lines |
 | C | 2026-12-30 | graph, CALL of a program without a Procedure Division | run runs it and does nothing (HRLHLHPDF601); the graph says not-found (GRF-093) | HRLHLHPDF601 | B299 itdesign | 1 | small, own rule |
-| B | 2026-12-30 | MF screens, CONTROL: NO ERASE EOL cancels ERASE EOS, NO HIGHLIGHT cancels LOWLIGHT, NO UPPER cancels LOWER | as NO BLANK LINE did (T1170) | HRLHLHPDF509 | T1170 | 1 | one rule with a table over the pairs |
+| C | 2026-12-30 | MF, MERGE USING two exclusive files of one path | runs; HRLHLHPDFA01 does not say whether both are open at once | HRLHLHPDFA01 | T0651 | 1 | open question |
+| B | 2026-12-30 | MF, EXTERNAL file: a program called after the OPEN still counts for its record locks | research says it should not | FBR-130 study | T0651 | 1 | own rule |
+| C | 2026-12-30 | Microsoft COBOL level 7: double-byte spaces of the source become two spaces | rests on no page; CONVSPACE is first in the book of level 9 | dos-help index | T0816 | 1 | small |

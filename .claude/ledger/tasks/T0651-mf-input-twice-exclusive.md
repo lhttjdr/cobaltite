@@ -2,7 +2,7 @@
 id: T0651
 title: Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE
 short: 同一文件打开两次
-state: review
+state: ready-to-merge
 priority: high
 owner: manual-researcher
 size: S
@@ -11,6 +11,8 @@ depends: [T0641]
 batch: 299
 worktree: ../koopa-rs-t0651-exclusive
 branch: t0651-exclusive
+commits: [9514ea08c, 17061d480]
+progress: 100
 ---
 
 ## Brief
@@ -25,6 +27,8 @@ Two OPENs for INPUT on one path give 00, also with LOCKING IS EXCLUSIVE and the 
 
 - 2026-12-30 07:41 → 2026-12-30 08:41 runtime-engineer (60 min)
 
+- after the return, both tasks together: 2026-12-30 08:58 → 2026-12-30 09:19 runtime-engineer
+
 ## Log
 
 - 2026-12-26 09:42 pm: created from the review of T0641.
@@ -36,6 +40,8 @@ Two OPENs for INPUT on one path give 00, also with LOCKING IS EXCLUSIVE and the 
 - 2026-12-30 08:41 runtime-engineer: precheck of 9514ea08c ok; self-check whole; logs in selfcheck/T0651-logs.
 
 ## Result
+
+- 2026-12-30 09:19 after the return: 17061d480: FBR-128, 130, 133 run in each way; FBR-125 is a row of its own, unsettled. Precheck of ef29c73c1 ok, self-check whole.
 
 Commit 9514ea08c in t0651-exclusive. Rows FBR-120 to 124 and 127 to 136 (132 to 136 are new ids, taken here: please enter them in row-ids.md).
 

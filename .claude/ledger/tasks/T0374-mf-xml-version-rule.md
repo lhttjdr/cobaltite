@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: S
 actual_min: 0
-progress: 0
+progress: 50
 state: running
 worktree: ../koopa-rs-t0374-suppress
 branch: t0374-suppress

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0374-suppress
 branch: t0374-suppress
 depends: []
 claims: []
-progress: 0
+progress: 50
 batch: 299
 ---
 
