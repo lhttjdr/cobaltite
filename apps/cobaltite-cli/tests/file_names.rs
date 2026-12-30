@@ -1,0 +1,289 @@
+//! [MF] A program called by the name of its file (design/mf-file-names-of-programs.md), where a case of `file_name_cases.txt` cannot show it: another
+//! platform, directives and a description given to the command, CICS, IBM MQ, Pro*COBOL, and what `check`, `lint` and the graph know. Each program is
+//! `run` and compiled.
+
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+mod native;
+
+struct Folder(PathBuf);
+
+/// Whether it ended well, what it shows and what it tells.
+type Done = (bool, String, String);
+
+fn done(o: &Output) -> Done {
+    (o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).to_string())
+}
+
+impl Folder {
+    fn with(name: &str, files: &[(&str, &str)]) -> Folder {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("file-names-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = Folder(dir);
+        files.iter().for_each(|(name, text)| f.write(name, text));
+        f
+    }
+
+    fn write(&self, name: &str, text: &str) {
+        let file = self.0.join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+
+    fn cobaltite(&self, arguments: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap()
+    }
+
+    fn run(&self, options: &[&str], files: &[&str]) -> Done {
+        done(&self.cobaltite(&[&["run", "--format", "free", "--dialect", "MF"], options, files].concat()))
+    }
+
+    /// The compiled program, which has to do the same as `run`; `described`: the description of the input.
+    fn both(&self, options: &[&str], described: Option<&str>, files: &[&str]) -> Done {
+        let input: Vec<&str> = described.into_iter().flat_map(|d| ["--input", d]).collect();
+        let run = self.run(&[options, &input].concat(), files);
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(native) => {
+                let made = done(&self.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"], options, &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program"], files].concat()));
+                assert!(made.0, "{}", made.2);
+                let mut program = Command::new(self.0.join("program"));
+                program.current_dir(&self.0).envs(described.map(|d| ("COBALTITE_INPUT", d)));
+                let compiled = done(&program.output().unwrap());
+                assert_eq!((run.0, &run.1), (compiled.0, &compiled.1), "{}\n{}", run.2, compiled.2);
+            }
+        }
+        run
+    }
+
+    /// The texts with this ID which a command gives as JSON.
+    fn told(&self, command: &[&str], id: &str, files: &[&str]) -> Vec<String> {
+        let o = self.cobaltite(&[command, &["--json", "--format", "free", "--dialect", "MF"], files].concat());
+        let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
+        document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == id).map(|d| d["text"].as_str().unwrap().to_string()).collect()
+    }
+
+    /// The programs which the graph of a project with these files calls, and whether a CALL finds none.
+    fn graph(&self, more: &str, files: &[&str]) -> (Vec<String>, bool, Vec<serde_json::Value>) {
+        let _ = files;
+        self.write("cobaltite.toml", &format!("[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n{more}"));
+        let _ = std::fs::remove_dir_all(self.0.join("graph"));
+        let o = self.cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", "graph"]);
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        let all: Vec<serde_json::Value> = std::fs::read_to_string(self.0.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let mut called: Vec<String> = all.iter().filter(|v| v["label"] == "CALLS").map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect();
+        called.sort();
+        let missed = all.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
+        (called, missed, all)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// M, which does this.
+fn main(first: &str, statements: &str) -> String {
+    format!("{first}program-id. M.\ndata division.\nworking-storage section.\n01 x pic x(12).\n01 a pic x(2) value \"ab\".\nprocedure division.\n{statements}\nstop run.\n")
+}
+
+fn call(name: &str) -> String {
+    format!("call \"{name}\" on exception display \"none\" end-call\n")
+}
+
+/// It shows how often it was called.
+fn bar(first: &str) -> String {
+    format!("{first}program-id. bar.\ndata division.\nworking-storage section.\n01 n pic 9 value 0.\nprocedure division.\nadd 1 to n\ndisplay \"bar\" n\ngoback.\n")
+}
+
+const WINDOWS: &str = "format = 1\nname = 'windows-mf'\nextends = ['MF']\nplatform = 'windows'\n[storage]\naddress = 4\n";
+
+/// CALLS-1563 (article 10994 of the vendor's community, KB 4108): for Windows foo.cbl is found in any letters with NOCASE, and only by its own with CASE. The
+/// same for check and the graph.
+#[test]
+fn windows_and_the_letters_of_a_file_kb_4108() {
+    for (n, first, shown) in [(0, "$set nocase\n", ["bar1", "bar1"]), (1, "$set case\n", ["bar1", "none"])] {
+        let f = Folder::with(&format!("windows-{n}"), &[("windows.toml", WINDOWS), ("foo.cbl", &bar(first))]);
+        for (name, shown) in ["foo", "FOO"].into_iter().zip(shown) {
+            for by_item in [false, true] {
+                let statements = if by_item { format!("move \"{name}\" to x\ncall x on exception display \"none\" end-call") } else { call(name) };
+                f.write("m.cbl", &main(first, &statements));
+                let (ended, out, errors) = f.both(&["--rules", "windows.toml"], None, &["m.cbl", "foo.cbl"]);
+                assert_eq!((ended, out.trim_end()), (true, shown), "{first}{name} {by_item}: {errors}");
+                let (called, missed, _) = f.graph("rules = [\"windows.toml\"]\n", &["m.cbl", "foo.cbl"]);
+                assert_eq!((called.len(), missed), if shown == "none" { (0, true) } else { (1, false) }, "{first}{name} {by_item}: {called:?}");
+            }
+        }
+        // check compares the argument with the program which the run calls.
+        f.write("foo.cbl", &format!("{first}program-id. bar.\ndata division.\nlinkage section.\n01 l pic x(5).\nprocedure division using l.\ndisplay l\ngoback.\n"));
+        f.write("m.cbl", &main(first, "call \"FOO\" using a on exception display \"none\" end-call"));
+        assert_eq!(f.told(&["check", "--rules", "windows.toml"], "check.calls.size", &["m.cbl", "foo.cbl"]).len(), 1 - n, "{first}");
+    }
+}
+
+/// CALLS-1578, 1595 (HRCDRHCDIR3R): INT, GNT and OBJ, given to the command, which name another file, and those which keep that of the source.
+#[test]
+fn executable_file_named_by_a_directive_hrcdrhcdir3r() {
+    let f = Folder::with("executable", &[("m.cbl", &main("", &call("FOO"))), ("FOO.cbl", &bar(""))]);
+    for (directive, shown) in [("INT\"OTHER\"", "none"), ("GNT\"OTHER.gnt\"", "none"), ("OBJ\"lib/OTHER.o\"", "none"), ("INT\"lib/\"", "bar1"), ("INT\"lib/FOO.int\"", "bar1"), ("INT()", "bar1"), ("INT\"OTHER\" NOINT", "bar1")] {
+        let (ended, out, errors) = f.run(&["--directives", directive], &["m.cbl", "FOO.cbl"]);
+        assert_eq!((ended, out.trim_end()), (true, shown), "{directive}: {errors}");
+    }
+}
+
+/// CALLS-1579, 1589 (prcall of Server Express 2.0): an answer of the description comes before the file; one which does not tell of the name does not end the run.
+#[test]
+fn a_description_of_the_input_and_a_file_prcall() {
+    let f = Folder::with("described", &[("m.cbl", &main("", &call("FOO"))), ("FOO.cbl", &bar("")), ("empty.toml", "format = 1\n"), ("answers.toml", "format = 1\n[[calls]]\nprogram = \"FOO\"\n")]);
+    for (description, shown) in [("empty.toml", "bar1\n"), ("answers.toml", "")] {
+        let (ended, out, errors) = f.both(&[], Some(description), &["m.cbl", "FOO.cbl"]);
+        assert_eq!((ended, out.as_str()), (true, shown), "{description}: {errors}");
+    }
+}
+
+/// CALLS-1582 (prcall of Server Express 2.0): the file with the statement and that of the program both have to be of Micro Focus.
+#[test]
+fn files_of_two_dialects_prcall() {
+    let f = Folder::with("dialects", &[("m.cbl", &main("", &call("FOO"))), ("FOO.cbl", &bar(""))]);
+    for file in ["m.cbl", "FOO.cbl"] {
+        let (called, missed, _) = f.graph(&format!("\n[[override]]\nfiles = \"{file}\"\ndialect = \"ibm\"\n"), &["m.cbl", "FOO.cbl"]);
+        assert_eq!((called.len(), missed), (0, true), "{file}: {called:?}");
+        let (_, out, errors) = done(&f.cobaltite(&["run", "--project", ".", "m.cbl", "FOO.cbl"]));
+        assert_eq!(out.lines().next(), Some("none"), "{file}: {errors}");
+    }
+}
+
+/// CALLS-1585 (prcall of Server Express 2.0): the file is the one given to the command, not the copybook which has the program.
+#[test]
+fn a_program_from_a_copybook_prcall() {
+    let f = Folder::with("copybook", &[("m.cbl", &main("", &(call("FOO") + &call("BODY")))), ("FOO.cbl", "copy \"BODY.cpy\".\n"), ("BODY.cpy", &bar(""))]);
+    let (ended, out, errors) = f.both(&["--preprocess"], None, &["m.cbl", "FOO.cbl"]);
+    assert_eq!((ended, out.as_str()), (true, "bar1\nnone\n"), "{errors}");
+}
+
+/// CALLS-1584 (ours: as today): LINK names a program of the table of CICS, and no file.
+#[test]
+fn cics_names_no_file_prcall() {
+    let link = "exec cics link program(\"FOO\") resp(r) end-exec\nif r = dfhresp(pgmiderr) display \"pgmiderr\" end-if\nexec cics return end-exec";
+    let source = main("", link).replace("01 x pic", "01 r pic s9(8) comp.\n01 x pic");
+    let f = Folder::with("link", &[("m.cbl", &source), ("FOO.cbl", &bar("")), ("cics.toml", "format = 1\n[cics]\n[[calls]]\nprogram = 'FOO'\nmissing = true\n")]);
+    let (_, out, errors) = f.run(&["--input", "cics.toml"], &["m.cbl", "FOO.cbl"]);
+    assert_eq!(out.trim_end(), "pgmiderr", "{errors}");
+}
+
+/// CALLS-1592 (ours: as for CALL "bar" at two levels): each link level of CICS has its own program, and its own name for it.
+#[test]
+fn each_link_level_has_its_own_name_prcall() {
+    let source = main("", "call \"bar\"\nexec cics link program(\"SECOND\") end-exec\ncall \"bar\"\nexec cics return end-exec");
+    let second = "program-id. SECOND.\nprocedure division.\ncall \"FOO\"\nexec cics return end-exec.\n";
+    let f = Folder::with("levels", &[("m.cbl", &source), ("second.cbl", second), ("FOO.cbl", &bar("")), ("cics.toml", "format = 1\n[cics]\n")]);
+    let (ended, out, errors) = f.both(&[], Some("cics.toml"), &["m.cbl", "second.cbl", "FOO.cbl"]);
+    assert_eq!((ended, out.as_str()), (true, "bar1\nbar1\nbar2\n"), "{errors}");
+}
+
+/// CALLS-1590 (HRCDRHCDIR6S; HRLHLHPDF804): what is refused for the program which is called is refused by either name.
+#[test]
+fn conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s() {
+    let kept = "$set sticky-linkage\"2\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay \"bar\"\ngoback.\n";
+    let f = Folder::with("kept", &[("FOO.cbl", kept)]);
+    let mut all = Vec::new();
+    for name in ["bar", "FOO"] {
+        f.write("m.cbl", &main("", &format!("call \"{name}\" using by content a")));
+        let (ended, out, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
+        assert_eq!((ended, out.as_str()), (true, "bar\n"), "{name}: {errors}");
+        let (made, _, errors) = done(&f.cobaltite(&["java", "--format", "free", "--dialect", "MF", "-o", "out", "m.cbl", "FOO.cbl"]));
+        assert!(!made && errors.contains("STICKY-LINKAGE\"2\""), "{name}: {errors}");
+        if let Ok(native) = native::options() {
+            let (made, _, errors) = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+            assert!(!made && errors.contains("STICKY-LINKAGE\"2\""), "{name}: {errors}");
+        }
+        all.push(ended);
+    }
+    assert_eq!(all, [true, true]);
+}
+
+/// CALLS-1657 (ours: a name of a routine is never that of a file): a CALL of the MQI is told and refused as without a file of that name.
+#[test]
+fn a_call_of_the_mqi_is_no_file_prcall() {
+    let f = Folder::with("mqi", &[("m.cbl", &main("", "call \"MQPUT\" using a")), ("MQPUT.cbl", &bar("")), ("mq.toml", "format = 1\n[mq]\nmode = \"ibm-mq\"\n")]);
+    for options in [&["--input", "mq.toml"][..], &[]] {
+        let [without, with] = [&["m.cbl"][..], &["m.cbl", "MQPUT.cbl"]].map(|files| f.run(options, files));
+        assert!(!with.0 && !with.1.contains("bar"), "{with:?}");
+        assert_eq!(without, with, "{options:?}");
+    }
+    let sized = "program-id. bar.\ndata division.\nlinkage section.\n01 l pic x(5).\nprocedure division using l.\ndisplay l\ngoback.\n";
+    f.write("MQPUT.cbl", sized);
+    assert!(f.told(&["check"], "check.calls.size", &["m.cbl", "MQPUT.cbl"]).is_empty());
+    assert!(f.graph("", &["m.cbl", "MQPUT.cbl"]).0.iter().all(|c| c != "program:BAR"));
+}
+
+/// CALLS-1596 (ours: a CALL as others): WHENEVER ... DO CALL of the name of a file, up to the check before the run; `check` compares nothing else.
+#[test]
+fn whenever_do_call_of_a_file_prcall() {
+    // Pro*COBOL reads the format VARIABLE (FORMAT=VARIABLE, from 11.1 on) for a source of Micro Focus in free format, which is not ANSI.
+    let source = concat!(
+        "       program-id. M.\n",
+        "       data division.\n",
+        "       working-storage section.\n",
+        "       01 x pic x(12).\n",
+        "       01 a pic x(2) value \"ab\".\n",
+        "       exec sql include sqlca end-exec.\n",
+        "       procedure division.\n",
+        "           exec sql whenever sqlerror do call \"FOO\" end-exec\n",
+        "           exec sql commit end-exec\n",
+        "           stop run.\n",
+    );
+    let called = concat!(
+        "       program-id. bar.\n",
+        "       data division.\n",
+        "       working-storage section.\n",
+        "       01 n pic 9 value 0.\n",
+        "       procedure division.\n",
+        "           add 1 to n\n",
+        "           display \"bar\" n\n",
+        "           goback.\n",
+    );
+    let f = Folder::with("whenever", &[("m.cbl", source), ("FOO.cbl", called), ("sql.toml", "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n")]);
+    let o = f.cobaltite(&["run", "--format", "VARIABLE", "--dialect", "MF", "--sql", "oracle", "--precompiler-option", "FORMAT=VARIABLE", "--preprocess", "--input", "sql.toml", "m.cbl", "FOO.cbl"]);
+    let (ended, out, errors) = done(&o);
+    assert_eq!((ended, out.as_str()), (true, "bar1\n"), "{errors}");
+}
+
+/// CALLS-1660 (ours: as for two programs of one name): `check --for` tells two files of one name, at the CALL, and nothing of two names for one, as only the
+/// run knows what is there.
+#[test]
+fn check_before_the_run_prcall() {
+    let f = Folder::with("before", &[("a/FOO.cbl", &bar("")), ("b/FOO.cbl", &bar("").replace("program-id. bar", "program-id. zed"))]);
+    f.write("m.cbl", &main("", &call("FOO")));
+    let of = |files: &[&str]| f.told(&["check", "--for", "run,compile,java"], "run.program.shared-name", files);
+    let told = of(&["m.cbl", "a/FOO.cbl", "b/FOO.cbl"]);
+    assert!(told.len() == 1 && told[0].starts_with("there are several programs FOO"), "{told:?}");
+    f.write("m.cbl", &main("", &(call("FOO") + &call("bar"))));
+    assert!(of(&["m.cbl", "a/FOO.cbl"]).is_empty());
+    let o = done(&f.cobaltite(&["check", "--json", "--for", "run,compile,java", "--format", "free", "--dialect", "MF", "m.cbl", "a/FOO.cbl"]));
+    assert!(!o.1.contains("UCA083"), "{}", o.1);
+}
+
+/// CALLS-1583, GRF-142 (prcall and cycomp of Server Express 2.0; HRLHLHPDF804): check and lint compare the arguments, and the graph has CALLS and PASSES, for the
+/// first program of the file; not for SET ... TO ENTRY.
+#[test]
+fn check_lint_and_graph_know_the_file_prcall() {
+    let takes = "program-id. bar.\ndata division.\nlinkage section.\n01 l pic x(5).\nprocedure division using l.\ndisplay l\ngoback.\nend program bar.\nprogram-id. two.\nprocedure division.\ngoback.\nend program two.\n";
+    let f = Folder::with("known", &[("FOO.cbl", takes)]);
+    for statements in ["call \"FOO\" using a", "move \"FOO\" to x\ncall x using a"] {
+        f.write("m.cbl", &main("", statements));
+        for command in ["check", "lint"] {
+            assert_eq!(f.told(&[command], "check.calls.size", &["m.cbl", "FOO.cbl"]), ["BAR uses 5 bytes of L, but a has only 2 bytes"], "{command} {statements}");
+        }
+        let (called, missed, all) = f.graph("", &["m.cbl", "FOO.cbl"]);
+        assert_eq!((called, missed), (vec!["program:BAR".to_string()], false), "{statements}");
+        assert!(all.iter().any(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:M/A" && v["end"]["id"] == "data:BAR/L"), "{statements}");
+        assert!(!all.iter().any(|v| v["id"] == "program:FOO" || v["id"] == "missing:FOO"), "{statements}");
+    }
+    f.write("m.cbl", &main("", "set p to entry \"FOO\"").replace("01 x pic", "01 p procedure-pointer.\n01 x pic"));
+    assert!(f.graph("", &["m.cbl", "FOO.cbl"]).0.is_empty());
+}

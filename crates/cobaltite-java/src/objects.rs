@@ -492,6 +492,9 @@ impl<'a> Translator<'a> {
         if calls_back && known.as_deref().is_none_or(|k| is_left(k) || asks(k)) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
+            if let Some(files) = self.files_called_back() {
+                self.method.line(format!("Cobol.Objects.files = {files};"));
+            }
         }
         let to_instance = self.world.numbers && matches!(invoke.target, Invoked::Object(_));
         let is_base = |k: &str| ["CompatibilityError", "malloc", "dealloc"].iter().any(|m| m.eq_ignore_ascii_case(k));

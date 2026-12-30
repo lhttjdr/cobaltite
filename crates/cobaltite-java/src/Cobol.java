@@ -2093,6 +2093,71 @@ final class Cobol {
     }
 
     /**
+     * [MF] By which name a program is there whose file has a name of its own: "own", or "file" after a CALL by the name of the file. Two names for one file
+     * are the point UCA083, whose text each call brings, as `one_name` of cobaltite_runtime::programs.
+     */
+    static final class LoadedAs {
+        private static final java.util.Map<String, String> THERE = new java.util.HashMap<>();
+
+        private LoadedAs() {
+        }
+
+        /** A run starts, with this program if its file has a name of its own. */
+        static void start(String... program) {
+            THERE.clear();
+            for (String p : program) {
+                THERE.put(p, "own");
+            }
+        }
+
+        /** Before a CALL by the name of the program. */
+        static void calls(String program, String text) {
+            only(program, "own", text);
+            THERE.put(program, "own");
+        }
+
+        /** Before a CALL by a pointer, which finds it by whichever name it is there. */
+        static void callsByPointer(String program) {
+            THERE.putIfAbsent(program, "own");
+        }
+
+        /** Before a CALL by the name of the file. */
+        static void callsFile(String program, String text) {
+            only(program, "file", text);
+            THERE.put(program, "file");
+        }
+
+        /** Before a CANCEL by the name of the program. */
+        static void cancels(String program, String text) {
+            only(program, "own", text);
+            THERE.remove(program);
+        }
+
+        /** Before a CANCEL by the name of the file: whether the program is there. */
+        static boolean cancelsFile(String program, String text) {
+            only(program, "file", text);
+            return THERE.remove(program) != null;
+        }
+
+        private static void only(String program, String name, String text) {
+            String there = THERE.get(program);
+            if (there != null && !there.equals(name)) {
+                throw new IllegalStateException(text);
+            }
+        }
+
+        /**
+         * Whether a name in an item, which nothing else has, is that of this file. `fold`: "u" where the name of a CALL is in capitals, "l" in small
+         * letters, or "". `anyLetters`: on Windows where letters do not count.
+         */
+        static boolean isFile(String name, String file, String fold, boolean anyLetters) {
+            String n = charsOfUtf8(name).strip();
+            String wanted = fold.equals("u") ? n.toUpperCase(java.util.Locale.ROOT) : fold.equals("l") ? n.toLowerCase(java.util.Locale.ROOT) : n;
+            return anyLetters ? wanted.equalsIgnoreCase(file) : wanted.equals(file);
+        }
+    }
+
+    /**
      * [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, as `cobaltite_runtime::letters` has it. The
      * texts and what each reading finds come from the translation.
      */
@@ -14397,6 +14462,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
+        static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
+
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
 
@@ -14810,7 +14878,7 @@ final class Cobol {
             String which = receiver != 0 ? "Callback" : "entryCallback";
             Entered entered;
             if (receiver == 0) {
-                entered = entries.apply(message);
+                entered = files.apply(message, entries.apply(message));
                 if (entered == null) {
                     throw fail("not supported: \"invoke\" of an entryCallback for " + q(message) + ", which is not a program of this run");
                 }
