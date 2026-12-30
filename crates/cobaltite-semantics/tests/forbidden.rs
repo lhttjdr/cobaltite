@@ -1,10 +1,10 @@
-//! CONSTANT, REDEFINES and names of level 78 which the pages of Micro Focus forbid (design/data-descriptions.md). The programs of the
+//! CONSTANT, REDEFINES, VALUE and names of level 78 which the pages of Micro Focus forbid (design/data-descriptions.md). The programs of the
 //! rows are in `data_cases.txt` of cobaltite-cli; here is what a row for each cause would only repeat.
 
 use cobaltite_parser::{CobolParser, Dialect as Syntax, ParserConfig, SourceFormat};
 use cobaltite_semantics::*;
 
-const IDS: [&str; 3] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES];
+const IDS: [&str; 4] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE];
 const NONE: [&str; 0] = [];
 
 fn model_by(name: &str, dialect: Dialect, source: &str, change: impl Fn(&mut Rules, &mut Options)) -> Model {
@@ -43,6 +43,14 @@ fn program(data: &str, procedure: &str) -> String {
 
 fn working(data: &str, procedure: &str) -> String {
     program(&format!("WORKING-STORAGE SECTION.\n{data}"), procedure)
+}
+
+/// A program with an XD of the XML syntax, whose items have no VALUE and no EXTERNAL (BKDIDIXMLES004), which is told where they are built.
+fn of_xd(record: &str) -> String {
+    let source = format!("$SET PREPROCESS(PREXML) ENDP\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN \"f.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\nPROCEDURE DIVISION.\nSTOP RUN.\n");
+    let model = model_by("MF", Dialect::MicroFocus, &source, |_, _| {});
+    assert_eq!(model.programs[0].issues.iter().filter(|i| i.id == ids::DATA_XD).count(), 1, "{source}");
+    source
 }
 
 #[track_caller]
@@ -314,6 +322,7 @@ fn beside_a_gap_nothing_is_sure() {
         ("01 K CONSTANT PIC X VALUE \"A\".\n", "MOVE \"B\" TO K"),
         ("01 T TYPEDEF CONSTANT.\n 05 TA PIC X.\n01 U USAGE T.\n", "MOVE \"B\" TO U"),
         ("LINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 C REDEFINES A PIC X.\n", "CONTINUE"),
+        ("01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".\n", "CONTINUE"),
     ] {
         let source = working(data, procedure);
         let sure = told(&source);
@@ -453,14 +462,103 @@ fn the_words_for_a_constant_before_its_entry() {
     one(&working("78 K VALUE K.", "CONTINUE"), "write a value which does not need K");
 }
 
+/// VALUE at or below an entry with REDEFINES (HRLHLHPDF40K, HRLHLHPDF40R): each form of the clause and place of the entry, and what to do.
+#[test]
+fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
+    const B: &str = "B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out";
+    const A: &str = "01 A PIC X(4).\n";
+    for entry in [
+        "01 B REDEFINES A PIC X(4) VALUE \"ABCD\".",
+        "01 B REDEFINES A PIC X(4) VALUE IS SPACES.",
+        "01 B REDEFINES A PIC X(4) VALUE ALL \"*\".",
+        "01 B REDEFINES A VALUE \"ABCD\".",
+        "01 B PIC X(4) REDEFINES A VALUE \"ABCD\".",
+        "01 B REDEFINES A PIC X(4) VALUES ARE \"ABCD\".",
+        "01 B REDEFINES A COMP-1 VALUE ZERO.",
+        "78 K VALUE 5.\n01 B REDEFINES A PIC 9 VALUE K.",
+        "01 B REDEFINES A PIC 9(4) VALUE 1.\n 88 ONE VALUE 1.",
+    ] {
+        one(&working(&format!("{A}{entry}"), "CONTINUE"), &format!("{B}, and give it to A"));
+    }
+    one(&working("77 A PIC X.\n77 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
+    one(&program("THREAD-LOCAL-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
+    // A string which Pro*COBOL makes a group of: told once, at its entry.
+    let varying = told_by_pro_cobol(&working("01 A PIC X(9).\n01 B REDEFINES A.\n 05 V PIC X(5) VARYING VALUE \"V\".", "CONTINUE"));
+    assert!(varying.len() == 1 && varying[0].starts_with("V cannot have VALUE, as B, which it is in, redefines A ("), "{varying:?}");
+    // What to do, by the item which has the storage first.
+    for (first, what) in [
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX.", ", and give it to A or to items in it"),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX VALUE \"A2\".", ", as the storage has the first value of A"),
+        ("01 A POINTER.", ", and give the value with a statement, such as MOVE"),
+        ("01 A INDEX.", ", and give the value with a statement, such as MOVE"),
+        ("01 T TYPEDEF PIC X(4).\n01 A USAGE T.", ", and give the value with a statement, such as MOVE"),
+    ] {
+        let source = working(&format!("{first}\n01 B REDEFINES A PIC X(4) VALUE \"ABCD\"."), "CONTINUE");
+        assert_eq!(told(&source), [format!("{B}{what}")], "{first}");
+    }
+    // Each VALUE once, by the nearest redefinition around it.
+    let two = working("01 A PIC X(4).\n01 B REDEFINES A.\n 05 C PIC XX VALUE \"CC\".\n 05 D REDEFINES C PIC XX VALUE \"DD\".", "CONTINUE");
+    assert_eq!(
+        told(&two),
+        [
+            "C cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A",
+            "D cannot have VALUE, as it redefines C (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A",
+        ]
+    );
+    // What the types refuse is not told twice: VALUE in a type, and beside one.
+    for (data, id) in [
+        ("01 T TYPEDEF.\n 05 A PIC X.\n 05 B REDEFINES A PIC X VALUE \"B\".\n01 I USAGE T.", ids::TYPES_VALUE_IN_TYPE),
+        ("01 T TYPEDEF PIC X.\n01 A PIC X.\n01 B REDEFINES A USAGE T VALUE \"B\".", ids::TYPES_REFUSED),
+    ] {
+        let model = model_by("MF", Dialect::MicroFocus, &working(data, "CONTINUE"), |_, _| {});
+        let sure: Vec<_> = model.programs[0].issues.iter().filter(|i| i.certainty == Certainty::Sure).map(|i| i.id).collect();
+        assert_eq!(sure, [id], "{data}");
+    }
+    nothing(&of_xd("01 R.\n 05 A PIC X.\n 05 B REDEFINES A PIC X VALUE 'a'."));
+    // The record behind a CD lies on its area without the clause.
+    nothing(&program("COMMUNICATION SECTION.\nCD CI FOR INPUT.\n01 A PIC X(87) VALUE \"A\".", "CONTINUE"));
+    // No VALUE of a redefinition: condition-names, constants, and entries behind it.
+    for data in [
+        "01 A PIC X.\n01 B REDEFINES A PIC 9.\n 88 ONE VALUE 1.\n 88 MORE VALUES 2 THRU 5 7.",
+        "01 A PIC X.\n01 B REDEFINES A.\n 05 C PIC 9.\n 78 K VALUE 1.\n01 D PIC X VALUE \"D\".",
+        "01 G.\n 05 A.\n  10 A1 PIC X VALUE \"1\".\n 05 B REDEFINES A PIC X.\n 05 C PIC X VALUE \"C\".",
+        "01 A VALUE \"AB\".\n 05 A1 PIC X.\n 05 A2 PIC X.\n01 B REDEFINES A PIC XX.\n77 C PIC X VALUE \"C\".",
+    ] {
+        nothing(&working(data, "CONTINUE"));
+    }
+    nothing(&program("WORKING-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X.\nLOCAL-STORAGE SECTION.\n01 C PIC X VALUE \"C\".", "CONTINUE"));
+}
+
+/// The copybooks which Cobaltite has, with their VALUEs, and SQLWARNA, which redefines, in the SQLCA of OpenESQL.
+#[test]
+fn records_of_the_precompilers_have_their_values() {
+    for (name, text) in [
+        ("DFHAID", include_str!("../../cobaltite-copybooks/builtin/cics/DFHAID.cpy")),
+        ("SQLCA", include_str!("../../cobaltite-copybooks/builtin/openesql/SQLCA.cpy")),
+        ("SQLCA of Oracle", include_str!("../../cobaltite-copybooks/builtin/oracle/SQLCA.cpy")),
+        ("ORACA", include_str!("../../cobaltite-copybooks/builtin/oracle/ORACA.cpy")),
+    ] {
+        // The lines of the copybook without the area of the sequence number and with comments in free format.
+        let lines: Vec<String> = text.lines().filter(|l| !matches!(l.as_bytes().get(6), Some(b'*' | b'/'))).map(|l| l.get(6..).unwrap_or("").to_string()).collect();
+        let model = model_by("MF", Dialect::MicroFocus, &working(&lines.join("\n"), "CONTINUE"), |_, _| {});
+        assert!(model.programs[0].items.len() > 3, "{name}");
+        assert_eq!(model.programs[0].items.iter().any(|i| i.redefines.is_some()), name == "SQLCA", "{name}");
+        assert_eq!(issues(&model), NONE, "{name}");
+    }
+}
+
 /// The rules are of Micro Focus alone.
 #[test]
 fn other_dialects_are_as_before() {
     let redefines = working("01 G.\n 05 A PIC XX.\n 05 C PIC X.\n 05 B REDEFINES A PIC XX.\n01 X PIC X.\n01 Y PIC X.\n01 Z REDEFINES X PIC X.", "CONTINUE");
     let level_78 = working("01 G.\n 05 A PIC XX.\n78 L VALUE LENGTH OF G.\n01 N PIC 9 VALUE K.\n78 K VALUE 1.", "CONTINUE");
+    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".", "CONTINUE");
     for (name, dialect) in [("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol), ("ISO:1985", Dialect::Iso1985), ("RM", Dialect::Rm), ("FUJITSU", Dialect::Fujitsu)] {
-        assert_eq!(issues(&model_by(name, dialect, &redefines, |_, _| {})), NONE, "{name}");
+        for source in [&redefines, &value] {
+            assert_eq!(issues(&model_by(name, dialect, source, |_, _| {})), NONE, "{name}");
+        }
     }
     assert_eq!(issues(&model_by("GC", Dialect::GnuCobol, &level_78, |_, _| {})), NONE);
     nothing(&format!("$SET DIALECT\"ACU\"\n{redefines}"));
+    nothing(&format!("$SET DIALECT\"ACU\"\n{value}"));
 }

@@ -1,8 +1,8 @@
-# CONSTANT、REDEFINES 或级别 78 被拒绝时
+# CONSTANT、REDEFINES、VALUE 或级别 78 被拒绝时
 
 本文是英文版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) 的翻译，以英文版为准。
 
-Micro Focus 程序因为 `CONSTANT`、`REDEFINES` 或级别 78 的常量被拒绝，而用旧版 Cobaltite 能运行时，应该修改或设置什么。
+Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE` 或级别 78 的常量被拒绝，而用旧版 Cobaltite 能运行时，应该修改或设置什么。
 
 相关：[规则及其页面](../dialects/compatibility/README.md#micro-focus-的-perform缩写条件和-set-to-true) · [没有手册能决定的点](../unspecified-behaviour.md#已登记的点) · [有两个数的 VALUE](value.md) · [文档目录](../README.md#文档目录)
 
@@ -20,6 +20,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES` 或级别 78 的常量被拒�
 | `CONSTANT` 不在级别 01、位于其他节、没有 `VALUE`，或与 `COMP-1`、`COMP-2`、`PIC 1`、指针、`REDEFINES`、`EXTERNAL-FORM`、索引名、`THREAD-LOCAL` 或表中的表同用 | 与没有该词的项相同 | `K cannot have CONSTANT, as it has no VALUE`，或其他原因 | 按消息所说：大多是去掉 `CONSTANT` 或加上 `VALUE` |
 | 对带 `CONSTANT` 的项使用 `REDEFINES` | 它位于该常量之上 | `B cannot redefine K, which is described with CONSTANT` | 去掉两个子句之一：去掉 `CONSTANT` 一词，或去掉 `REDEFINES` 并把常量传送到另一个项 |
 | `REDEFINES` 与其对象之间有另一个项 | 它位于其对象之上 | `C cannot redefine A, as B, which is between the two, has storage of its own` | [紧接在对象之后](#位于另一个项之后的-redefines) |
+| 带 `REDEFINES` 的项或其中的项带有 `VALUE`。条件名（级别 88）的 `VALUE` 除外 | 它覆盖了被重定义项的初值 | `C cannot have VALUE, as B, which it is in, redefines A` | [把它写在被重定义的项上](#重定义中的-value) |
 | `78 L VALUE LENGTH OF G`，而组项 `G` 之后还没有任何项 | 整个组项的长度，也包括常量之后的项 | `L has LENGTH OF G, a group which is not complete there` | [把级别 78 放在下一个项之后](#组项的长度) |
 | 对后面才描述的项使用 `LENGTH OF`、`SIZE OF` 或 `START OF` | 该项的值 | `L has LENGTH OF G, which is described only after it` | 把级别 78 放在该项之后 |
 | 在描述之前使用级别 78：在 `VALUE`、条件名、文件描述、`SELECT`、屏幕或另一个级别 78 中 | 它的值 | `K is used before it has been described` | 把它的描述项放在前面，或直接写值。对于文件描述，可以放在 `FILE SECTION` 之前的 `WORKING-STORAGE SECTION` 中；在 `ENVIRONMENT DIVISION` 中只能写值 |
@@ -114,3 +115,27 @@ rules = { UDT074 = "unguaranteed" }
 消息是 `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT`。
 
 - 把 `AMOUNT-N` 的那一行紧接在 `AMOUNT` 之后：程序显示 0042。
+
+## 重定义中的 VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-DATE PIC X(8).
+       01 ORDER-PARTS REDEFINES ORDER-DATE.
+           05 ORDER-YEAR PIC 9(4) VALUE 2026.
+           05 ORDER-MONTH PIC 99 VALUE 12.
+           05 ORDER-DAY PIC 99 VALUE 31.
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-DATE
+           STOP RUN.
+```
+
+消息是 `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE`，另外两个项也各有一条同样的消息。
+
+- 去掉这三个 `VALUE` 子句，写成 `01 ORDER-DATE PIC X(8) VALUE "20261231".` 程序显示 20261231。
+- 如果两者的值相同，去掉重定义的 `VALUE`：结果不变。
+- 如果被重定义的项已经有另一个 `VALUE`，旧版以重定义的值开始。如果程序本应以前一个值开始，就去掉重定义的 `VALUE`；否则用它替换前一个值。
+- 如果被重定义的项不能有 `VALUE`，例如使用 `TYPEDEF` 的项，就在程序开始处用 `MOVE` 赋值。

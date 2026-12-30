@@ -145,6 +145,7 @@
 | `check.data.redefines` | REDEFINES 的对象不是同级的前一个项，或其后有其他存储 |
 | `check.data.level-78` | 级别 78 在其描述项之前被使用，或测量了后面才描述的或尚不完整的项 |
 | `check.data.constant-item` | 不能有 CONSTANT 的项带有 CONSTANT，或带有它的项可能被改变 |
+| `check.data.value-place` | 重定义另一个项的项或其中的项带有 VALUE |
 | `check.data.renames-record` | RENAMES 整个记录 |
 | `check.data.renames` | RENAMES 的对象不在该记录里 |
 | `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |

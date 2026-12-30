@@ -1,8 +1,8 @@
-# CONSTANT、REDEFINES、レベル 78 が拒否されるとき
+# CONSTANT、REDEFINES、VALUE、レベル 78 が拒否されるとき
 
 この文書は英語版 [`docs/using/data-descriptions.md`](../../using/data-descriptions.md) の翻訳です。正式なのは英語版です。
 
-Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
+Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、またはレベル 78 の定数のために拒否され、古い版の Cobaltite では動いたとき、何を直し、何を設定するか。
 
 関連：[規則とそのページ](../dialects/compatibility/README.md#micro-focus-の-perform略記した条件set-to-true) · [どのマニュアルでも決まらない点](../unspecified-behaviour.md#登録済みの点) · [数が 2 つある VALUE](value.md) · [文書の目次](../README.md#文書の目次)
 
@@ -20,6 +20,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、またはレベル 
 | レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
 | `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
+| `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした | `C cannot have VALUE, as B, which it is in, redefines A` | [再定義される項目に書く](#再定義の中の-value) |
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
@@ -114,3 +115,27 @@ rules = { UDT074 = "unguaranteed" }
 メッセージは `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT` です。
 
 - `AMOUNT-N` の行を `AMOUNT` の行のすぐ後ろに置きます。プログラムは 0042 を表示します。
+
+## 再定義の中の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-DATE PIC X(8).
+       01 ORDER-PARTS REDEFINES ORDER-DATE.
+           05 ORDER-YEAR PIC 9(4) VALUE 2026.
+           05 ORDER-MONTH PIC 99 VALUE 12.
+           05 ORDER-DAY PIC 99 VALUE 31.
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-DATE
+           STOP RUN.
+```
+
+メッセージは `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE` です。ほかの 2 つの項目にも同じ形のメッセージが出ます。
+
+- 3 つの `VALUE` 句を取り、`01 ORDER-DATE PIC X(8) VALUE "20261231".` と書きます。プログラムは 20261231 を表示します。
+- 両方の値が同じなら、再定義の `VALUE` を取ります。結果は変わりません。
+- 再定義される項目にすでに別の `VALUE` があるとき、古い版は再定義の値で始まりました。前の値で始まるはずのプログラムなら、再定義の `VALUE` を取ります。そうでなければ、前の値をそれに置き換えます。
+- `TYPEDEF` の項目のように、再定義される項目に `VALUE` を書けないときは、プログラムの初めに `MOVE` で値を入れます。

@@ -18,7 +18,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 | `crates/cobaltite-semantics/src/storage.rs`, `layout.rs` | The bytes of a usage by the rules of the dialect; offsets, slack bytes, redefinitions | all, and `layout` and the graph |
 | `crates/cobaltite-semantics/src/constant_expressions.rs` | Values of level 78 | all |
 | `crates/cobaltite-semantics/src/number_clauses.rs` | Which entries can have BLANK WHEN ZERO, and which pictures S | all |
-| `crates/cobaltite-semantics/src/forbidden.rs` | CONSTANT, REDEFINES and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
+| `crates/cobaltite-semantics/src/forbidden.rs` | CONSTANT, REDEFINES, VALUE and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
 | `crates/cobaltite-semantics/src/types.rs` | Which VALUE fits which item | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/lower.rs` | An item as the kind which the operations work with; first values; what is not executed | run, compiled, Java |
 | `crates/cobaltite-java/src/data.rs` | The items as fields and views | Java |
@@ -240,7 +240,7 @@ One node gets one issue of these rules: a second finding at the same node is dro
 ### Certainty and the end of the lowering
 
 - **Beside a gap everything here is unsure.** If the program with the item, or the one with the statement, has a gap (`Program::gaps`), each issue of these rules is `Certainty::Unsure`, with the same words, and no point of the registry is asked. The lost text can hold the item which completes a group, a VALUE, the entry of a constant or the object of a REDEFINES. `Builder::certainty` does the same for REDEFINES today. The gap itself stops the program (DAT-600). For a constant before its entry a gap in a program around counts too, as the lost text can have a constant of the name.
-- **The end of the lowering is that of [BLANK WHEN ZERO](#where-the-lowering-stops).** It stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All three IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
+- **The end of the lowering is that of [BLANK WHEN ZERO](#where-the-lowering-stops).** It stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
 - **What is told with both in place:** every sure issue of every program of the model, what is not understood, and the gaps, each once. Two faults of one entry, such as BLANK WHEN ZERO on a signed number and CONSTANT at level 02, are both told. What only the lowering finds is not told until the data description is right: DAT-494 has the message of CONSTANT alone, and not `K has the picture 1`.
 - `forbidden::check` runs behind `number_clauses::check`, which stands directly behind `layout::compute`. Neither reads the issues of the other. `Program::doubt` treats the issues here as all others.
 
@@ -377,6 +377,21 @@ Two sections differ for the records without a parent:
 
 `redefines` is the nearest earlier item of the name with the same parent and section, also when that redefines another one itself, so a chain needs no rule of its own. A table DEPENDING ON in one of the two is not looked at here.
 
+### VALUE where an entry cannot have it
+
+`value`, in `check`, ID `check.data.value-place`, at the `valueClause` of the entry: `C cannot have VALUE, as <why> (<page>): leave VALUE out<what to do>`. The clause counts which the item has by itself or by the type which its USAGE names (`DataItem::value_clause`); one of the type is told at the entry of the item, with `leave VALUE out of its type`. Condition-names and constants have a clause of their own entries, and are no items.
+
+The first line which holds is told, once for each VALUE:
+
+| Why | Page | What to do |
+| --- | --- | --- |
+| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | By the item which has the storage first, behind all redefinitions around and below (`value_of_first`): `, and give it to A`, with ` or to items in it` for a group; `, as the storage has the first value of A` where that or an item in it has a VALUE; else, if it has a type, an address or an index, `, and give the value with a statement, such as MOVE` |
+
+- **It asks for the clause, and not for `redefines` alone.** The records of a file share their storage without the clause and can have a VALUE each (DAT-828), and the record behind a CD has `redefines` by its place.
+- Every section counts, also those where VALUE only tells INITIALIZE something: the two pages name none as an exception.
+- Not told here, as it is told already: VALUE of an item in a TYPEDEF (`check.types.value-in-type`), VALUE beside a type (`check.types.refused`) and in an XD (`check.data.xd`).
+- Two faults of one entry are two messages: REDEFINES behind other storage is told at its clause, and VALUE at its own.
+
 ### LENGTH, SIZE and START in a level 78
 
 `check`, ID `check.data.level-78`, at the entry of the constant, whether anything uses it or not. For each constant whose node is a `constantEntry` with a `constantValueClause`, each name behind LENGTH, SIZE or START is looked up with `named_item` of `constant_expressions.rs`; one it does not find is told where it is told today. The entries are those of `entries_in` of the same file. An item which its type gives is where the item with the type is written: go up `parent` to the first written one.
@@ -440,6 +455,8 @@ What to do is by the place of the name; the first that holds:
   - `the_words_for_a_constant_before_its_entry`: each of the four places;
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
   - `other_dialects_are_as_before`: the programs of DAT-121, 511, 530 and 545 with IBM and GnuCOBOL have no issue with these three IDs. DAT-530 and 545 only where the dialect has level 78;
+  - `a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r`: the forms of the clause, the sections, what to do by the first item, one message for each VALUE, and the entries beside which are valid;
+  - `records_of_the_precompilers_have_their_values`: the copybooks which Cobaltite has have no issue. The SQLCA which OpenESQL makes without one is no item of the program.
 - `points_of_constants_and_redefines_udt073` in `data_cases.rs`: `check --json` names the code of each point at the default, and each way tells it once; at `unguaranteed` each way warns once.
 - `forbidden_forms_are_told_once_guid_7f6b6b3b` there: run, compile, java, `check` and `lint` tell the words once.
 - `guide_on_data_descriptions` in `data_cases.rs` runs the examples of the guide and each remedy as it is written there, in run, compiled and Java, and tries the setting of the page.
@@ -462,6 +479,7 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | A constant before its entry, with a GLOBAL one of the program around (`UDT077`) | The outer one in PICTURE and OCCURS, the own one in VALUE and a condition-name | Put the entry before, or give one of the two another name, or set the point | DAT-677, DAT-678, DAT-675 |
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
+| VALUE at an item with REDEFINES, or at one in it | The first value of the redefined item was overwritten | Give it to the redefined item, or leave it out | DAT-815, DAT-816, DAT-832 |
 | Level 78 with LENGTH OF a group which no item follows yet | The length of the whole group, also of the items behind the constant | Put the level 78 behind the next item | DAT-531, DAT-533 |
 | Level 78 with LENGTH, SIZE or START OF a later item | The value of that item | Put the level 78 behind it | DAT-534 |
 | A constant before its level 78 entry in VALUE, a condition-name, a file description, SELECT, a screen or the subscript of another level 78 | Its value | Put the level 78 before it, or write the value; in the Environment Division only the value | DAT-553, DAT-554, DAT-622, DAT-623 |
@@ -541,7 +559,7 @@ So one item with NO BLANK SCREEN does not keep the screen when another one shown
 | BLANK WHEN ZERO of a group, of a picture which is no number or has S, and of a USAGE which is not DISPLAY, in items, reports and screens, in every dialect; but not of a screen group of Micro Focus; of a screen item of GnuCOBOL which shows a number without PICTURE: not yet | `crates/cobaltite-semantics/src/number_clauses.rs`: [the rule](#blank-when-zero), `check.data.blank-when-zero`; the last one in `crates/cobaltite-ir/src/screens/gnucobol.rs`; `UDT072` for S with ISO:1985 |
 | S in a picture with other symbols than 9, V and P | the same file, order 0, `check.data.picture` |
 | Any sure issue of a data description or of a type | `lower_as` of `crates/cobaltite-ir/src/lower.rs`: the lowering ends [before a first value is computed](#where-the-lowering-stops) |
-| CONSTANT, REDEFINES and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
+| CONSTANT, REDEFINES, VALUE and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
 | `SET ADDRESS OF` a CONSTANT item, and EXEC CICS which sets its address; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | A constant before its entry, where a program around has a GLOBAL one of the name | `forbidden.rs`, the point `UDT077` |
 | INITIALIZE of a group with an item whose type has CONSTANT: not yet | `forbidden.rs`, `kept_by_initialize` |

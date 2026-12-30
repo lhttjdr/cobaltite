@@ -29,7 +29,7 @@
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
 - [有两个数的 `VALUE`](using/value.md)：`VALUE 10 -1` 或 `VALUE 1 1` 被拒绝时，应该修改什么。
-- [`CONSTANT`、`REDEFINES` 和级别 78](using/data-descriptions.md)：Micro Focus 程序中它们被拒绝时，应该修改或设置什么。
+- [`CONSTANT`、`REDEFINES`、`VALUE` 和级别 78](using/data-descriptions.md)：Micro Focus 程序中它们被拒绝时，应该修改或设置什么。
 - [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。

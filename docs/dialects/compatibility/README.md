@@ -953,9 +953,10 @@ Three rules differ from those of other compilers.
   - A group of the Screen Section of Micro Focus can have the clause: it counts for the numbers in it (HRLHLHPDF501; [screens](screens.md#the-screen-of-micro-focus)).
   - Not yet refused: the clause with `*`, as `PIC **9`, in other dialects than Micro Focus. The program runs, and the item is blank when it is zero.
   - Not yet: the compile option S of RM/COBOL; the clause at a screen item of GnuCOBOL which shows a number and has no `PICTURE`.
-- `CONSTANT`, `REDEFINES` and level 78 of Micro Focus are refused before the run where their pages forbid them, in every version, by `check` too. What to do: [the user guide](../../using/data-descriptions.md).
+- `CONSTANT`, `REDEFINES`, `VALUE` and level 78 of Micro Focus are refused before the run where their pages forbid them, in every version, by `check` too. What to do: [the user guide](../../using/data-descriptions.md).
   - `CONSTANT` is for items of level 01 of the `WORKING-STORAGE` and `LINKAGE SECTION`, not with `COMP-1`, `COMP-2`, `PIC 1`, pointers, `REDEFINES`, `EXTERNAL-FORM`, index-names or `THREAD-LOCAL`, and with `VALUE` (GUID-7F6B6B3B). No statement can name it as an operand which it could change (bfc1742953038379); an item whose elementary `TYPEDEF` has the clause is such a constant (HRLHLHPDF40Q).
   - Between `REDEFINES` and its object no entry has storage of its own (HRLHLHPDF40K).
+  - No item which redefines another, and none in it, has a `VALUE`; condition-names have theirs (HRLHLHPDF40K, HRLHLHPDF40R).
   - `LENGTH OF` and `SIZE OF` in a level 78 take a group which a later item has completed, and an item described before (HRLHLHPDF40R). A constant is described before it is used (HRLHLHCLANU014F005).
   - Refused by default, as no page settles it: [UDT073, UDT074, UDT075 and UDT077](../../unspecified-behaviour.md#registered-points).
   - Not yet refused: `CONSTANT` with `REENTRANT"2"`. Not yet done, and refused: `INITIALIZE` of a group with an item whose type has `CONSTANT`, which keeps its value (HRLHLHPDF90B); a statement with an item which has the name `CONSTANT`.

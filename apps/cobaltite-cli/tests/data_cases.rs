@@ -642,7 +642,7 @@ fn points_of_constants_and_redefines_udt073() {
 #[test]
 fn forbidden_forms_are_told_once_guid_7f6b6b3b() {
     let all = cases("data_cases");
-    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570"] {
+    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570", "DAT-122", "DAT-814"] {
         let case = all.iter().find(|c| c.id == id).unwrap();
         let words = case.told.as_ref().unwrap();
         for o in made(&format!("once-{id}"), &case.source, &["--dialect", "MF"]) {
@@ -673,8 +673,8 @@ fn guide_on_data_descriptions() {
     ];
     let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
     let [english, chinese, japanese] = pages.map(of);
-    assert!(english == chinese && english == japanese && english.len() == 4);
-    let (settings, constant, length, redefines) = (&english[0], &english[1], &english[2], &english[3]);
+    assert!(english == chinese && english == japanese && english.len() == 5);
+    let (settings, constant, length, redefines, value) = (&english[0], &english[1], &english[2], &english[3], &english[4]);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
     let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
     // What each way makes of a program in fixed format, and does when it is made.
@@ -723,6 +723,12 @@ fn guide_on_data_descriptions() {
     tells(redefines, "AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT");
     let counter = "       01 COUNTER PIC 9(4).\n";
     shows(&redefines.replace(counter, "").replace("       PROCEDURE", &format!("{counter}       PROCEDURE")), "0042");
+    tells(value, "ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE");
+    let entry = "01 ORDER-DATE PIC X(8) VALUE \"20261231\".";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    let without = value.replace(" VALUE 2026", "").replace(" VALUE 12", "").replace(" VALUE 31", "");
+    shows(&without.replace("01 ORDER-DATE PIC X(8).", entry), "20261231");
+    shows(&without.replace("           DISPLAY", "           MOVE 2026 TO ORDER-YEAR\n           MOVE 12 TO ORDER-MONTH\n           MOVE 31 TO ORDER-DAY\n           DISPLAY"), "20261231");
     // The short messages of the table, each with the row whose program tells it.
     let all = cases("data_cases");
     for (id, message) in [
@@ -736,6 +742,7 @@ fn guide_on_data_descriptions() {
         ("DAT-545", "K is used before it has been described"),
         ("DAT-637", "not yet: INITIALIZE of V, in which V1 would have to keep its value"),
         ("DAT-502", "B cannot redefine K, which is described with CONSTANT"),
+        ("DAT-122", "C cannot have VALUE, as B, which it is in, redefines A"),
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
         let case = all.iter().find(|c| c.id == id).unwrap();

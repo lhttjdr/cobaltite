@@ -1,5 +1,5 @@
-//! [MF] CONSTANT, REDEFINES and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES and
-//! names of level 78 which the pages forbid"). What is told here is an error of the program, so nothing of it runs.
+//! [MF] CONSTANT, REDEFINES, VALUE and names of level 78 where the pages forbid them (design/data-descriptions.md, "Constants, REDEFINES
+//! and names of level 78 which the pages forbid"). What is told here is an error of the program, so nothing of it runs.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -44,7 +44,7 @@ fn is_for(p: &Program) -> bool {
 /// Tells one thing at a node: a second one there is dropped. Beside a gap nothing is sure, as the missing text can have what is
 /// asked for, and no point is asked. Gives whether the registry has a value for the point, so that nothing is told.
 fn tell(p: &mut Program, has_gap: bool, found: Found) -> bool {
-    const OURS: [&str; 3] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES];
+    const OURS: [&str; 4] = [ids::DATA_CONSTANT_ITEM, ids::DATA_LEVEL_78, ids::DATA_REDEFINES, ids::DATA_VALUE_PLACE];
     if p.issues.iter().any(|i| OURS.contains(&i.id) && Rc::ptr_eq(&i.node, &found.node)) {
         return false;
     }
@@ -111,7 +111,8 @@ fn with_groups(p: &Program, id: ItemId) -> impl Iterator<Item = ItemId> + '_ {
 
 // -- the descriptions alone --------------------------------------------------
 
-/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, and what a level 78 measures.
+/// Once the items are laid out: what CONSTANT cannot be on, REDEFINES behind other storage, VALUE where it cannot be, and what a level 78
+/// measures.
 pub(crate) fn check(p: &mut Program) {
     if !is_for(p) {
         return;
@@ -120,6 +121,7 @@ pub(crate) fn check(p: &mut Program) {
     for id in (0..p.items.len()).filter(|&i| is_written(&p.items[i])) {
         found.extend(constant_entry(p, id));
         found.extend(redefinition(p, id));
+        found.extend(value(p, id));
     }
     measured_too_early(p, &mut found);
     for f in found {
@@ -245,6 +247,57 @@ fn redefinition(p: &Program, id: ItemId) -> Option<Found> {
     }
     let text = format!("{name} cannot redefine {of}, as {other}, which is between the two, has storage of its own (HRLHLHPDF40K): put {name} right behind {of}");
     Some(Found::new(ids::DATA_REDEFINES, &clause, text))
+}
+
+/// The item which the REDEFINES clause of `id` names. The record behind a CD, which redefines its area, has no such clause.
+fn redefined(p: &Program, id: ItemId) -> Option<ItemId> {
+    p.items[id].redefines.filter(|_| p.items[id].node.has_child("redefinesClause"))
+}
+
+/// VALUE, of the entry or of its type, in an entry which cannot have it. The clause of a condition-name is none of the item. What is in a type
+/// is told there (HRLHLHPDF40P), and VALUE beside such a type or in an XD where the item is built.
+fn value(p: &Program, id: ItemId) -> Option<Found> {
+    let item = &p.items[id];
+    if item.value_clause.is_none() || p.is_in_type(id) {
+        return None;
+    }
+    let own = item.node.child_named("valueClause");
+    let at = own.as_ref().unwrap_or(&item.node);
+    if p.issues.iter().any(|i| [ids::DATA_XD, ids::TYPES_REFUSED].contains(&i.id) && Rc::ptr_eq(&i.node, at)) {
+        return None;
+    }
+    let (why, page, what) = unfit_value(p, id)?;
+    let from = if own.is_some() { "" } else { " of its type" };
+    Some(Found::new(ids::DATA_VALUE_PLACE, at, format!("{} cannot have VALUE, as {why} ({page}): leave VALUE out{from}{what}", name_of_item(item))))
+}
+
+/// Why the item `id` cannot have VALUE, the pages, and what to do instead.
+fn unfit_value(p: &Program, id: ItemId) -> Option<(String, &'static str, String)> {
+    let in_it = |g: ItemId| if g == id { "it".to_string() } else { format!("{}, which it is in,", name_of_item(&p.items[g])) };
+    // "In a data description entry that contains a REDEFINES clause or in an entry that is subordinate to" one (HRLHLHPDF40R).
+    let mut redefinitions = with_groups(p, id).filter_map(|g| Some((g, redefined(p, g)?)));
+    if let Some((group, of)) = redefinitions.next() {
+        let outermost = redefinitions.last().map_or(of, |(_, of)| of);
+        let first = std::iter::successors(Some(outermost), |&i| redefined(p, i)).last().unwrap_or(outermost);
+        let why = format!("{} redefines {}", in_it(group), name_of_item(&p.items[of]));
+        return Some((why, "HRLHLHPDF40K, HRLHLHPDF40R", value_of_first(p, first)));
+    }
+    None
+}
+
+/// What to do with the VALUE of a redefinition of `first`, which redefines nothing itself.
+fn value_of_first(p: &Program, first: ItemId) -> String {
+    let (item, name) = (&p.items[first], name_of_item(&p.items[first]));
+    let has_value = item.value_clause.is_some() || below(p, first).iter().any(|&i| p.items[i].value_clause.is_some());
+    if has_value {
+        return format!(", as the storage has the first value of {name}");
+    }
+    // Beside a type there can be none (HRLHLHPDF40Q), and a pointer or an index has another one than its redefinition.
+    if item.type_of.is_some() || item.usage.is_pointer() || item.usage == Usage::Index {
+        return ", and give the value with a statement, such as MOVE".to_string();
+    }
+    let or_in_it = if item.is_group() { " or to items in it" } else { "" };
+    format!(", and give it to {name}{or_in_it}")
 }
 
 /// LENGTH, SIZE and START in a level 78 of an item which is described later, or of a group which is not complete (HRLHLHPDF40R).

@@ -2874,7 +2874,7 @@ END PROGRAM M.
 --- told
 B cannot redefine A, as C, which is between the two, has storage of its own
 === DAT-122 VALUE under a REDEFINES is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2887,6 +2887,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+C cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A
 === DAT-123 level 88 under a REDEFINES has a VALUE (HRLHLHPDF40K (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -14433,3 +14435,364 @@ END PROGRAM "sub".
 xyz
 --- items
 REC=3
+=== DAT-814 VALUE beside REDEFINES, a number over characters, is refused: it would be the first value of both (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A PIC 9(4) VALUE 1234.
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, as the storage has the first value of A
+=== DAT-815 the VALUE at the redefined item, a number over characters (ours: the remedy of DAT-814)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "1234".
+01 B REDEFINES A PIC 9(4).
+PROCEDURE DIVISION.
+DISPLAY A
+ADD 1 TO B
+DISPLAY A B
+STOP RUN.
+END PROGRAM M.
+--- out
+1234
+12351235
+--- items
+A=4
+B=4
+=== DAT-816 the VALUE at the redefined item, with a redefinition which is longer (ours: the remedy of DAT-122)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(2) VALUE "AB".
+01 B REDEFINES A.
+ 02 C PIC X(4).
+PROCEDURE DIVISION.
+MOVE "CD" TO C(3:2)
+DISPLAY A C
+STOP RUN.
+END PROGRAM M.
+--- out
+ABABCD
+--- items
+A=2
+B=4
+C=4
+=== DAT-817 level 88 with VALUE at the entry with REDEFINES, below it and in its type (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF.
+ 02 U PIC 9.
+  88 TWO VALUE 2.
+01 A PIC XX VALUE "12".
+01 B REDEFINES A PIC 99.
+ 88 TWELVE VALUE 12.
+01 C REDEFINES A.
+ 02 C1 PIC 9.
+  88 ONE VALUE 1.
+ 02 C2 PIC 9.
+01 D PIC X VALUE "2".
+01 E REDEFINES D USAGE T.
+PROCEDURE DIVISION.
+IF TWELVE DISPLAY "B" END-IF
+IF ONE DISPLAY "C" END-IF
+IF TWO OF E DISPLAY "E" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+B
+C
+E
+--- items
+B=2
+C1=1
+E=1
+=== DAT-818 VALUE behind a redefinition: of the next item of its level, of a lower level, of level 77, and of a level 78 within it; a level 66 of the record (HRLHLHPDF40K (ED 2.1 en) (general rule 1); HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A.
+  03 A1 PIC X VALUE "1".
+  03 A2 PIC X VALUE "2".
+ 02 B REDEFINES A.
+  03 C PIC 9.
+ 78 K VALUE 3.
+ 02 E PIC X VALUE "E".
+ 66 R RENAMES A1 THRU E.
+01 H PIC X VALUE "H".
+77 I PIC X VALUE "I".
+77 J REDEFINES I PIC X.
+77 L PIC X VALUE "L".
+PROCEDURE DIVISION.
+DISPLAY G
+DISPLAY B K
+DISPLAY R H J L
+STOP RUN.
+END PROGRAM M.
+--- out
+12E
+13
+12EHIL
+--- items
+G=3
+B=1
+E=1
+H=1
+L=1
+=== DAT-819 the VALUE of an item which another one redefines, and which is in a redefinition itself, is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A.
+ 02 C PIC XX VALUE "CC".
+ 02 D REDEFINES C PIC XX.
+ 02 E PIC XX.
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot have VALUE, as B, which it is in, redefines A
+=== DAT-820 VALUE of a redefinition of a redefinition is refused, and the first item is named (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(2).
+01 B REDEFINES A PIC 9(2).
+01 C REDEFINES B PIC X(2) VALUE "CD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot have VALUE, as it redefines B (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A
+=== DAT-821 VALUE of a table in a redefinition is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A.
+ 02 C PIC X OCCURS 4 VALUE "*".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot have VALUE, as B, which it is in, redefines A
+=== DAT-822 VALUE FROM of a table in a redefinition is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en) (format 4))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A.
+ 02 C PIC X OCCURS 4 VALUE "*" FROM (2).
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot have VALUE, as B, which it is in, redefines A
+=== DAT-823 VALUE of an item without a name in a redefinition without a name is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 REDEFINES A.
+ 02 PIC X(2) VALUE "CD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+FILLER cannot have VALUE, as FILLER, which it is in, redefines A
+=== DAT-824 VALUE NULL of a pointer which redefines is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(8).
+01 B REDEFINES A POINTER VALUE NULL.
+PROCEDURE DIVISION.
+IF B = NULL DISPLAY "N" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A
+=== DAT-825 VALUE of a redefinition in the Local-Storage Section is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A PIC X(4) VALUE "ABCD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A
+=== DAT-826 VALUE of a redefinition in the Linkage Section is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X.
+01 B REDEFINES A PIC X VALUE "Z".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A
+=== DAT-827 VALUE of a redefinition within a record of a file is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R.
+ 02 A PIC X.
+ 02 B REDEFINES A PIC X VALUE "Z".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A
+=== DAT-828 two records of a file with VALUE and without REDEFINES (HRLHLHPDF40R (ED 2.1 en) (general rules of format 1))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R1 PIC X(3) VALUE "ABC".
+01 R2 PIC X(3) VALUE "DEF".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+R1=3
+R2=3
+=== DAT-829 a missing copybook between REDEFINES and a VALUE: nothing is certain beside the gap (ours: the copybook can begin a new record; HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A.
+COPY "missing.cpy".
+ 02 C PIC X(4) VALUE "ABCD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+something is missing here: COPY
+=== DAT-830 VALUE of a type whose item redefines another is refused at the item (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF40P (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF PIC X VALUE "T".
+01 A PIC X VALUE "A".
+01 B REDEFINES A USAGE T.
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out of its type
+=== DAT-831 VALUE of a redefinition, refused in Visual COBOL 2.1 too (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "WXYZ".
+01 B REDEFINES A.
+ 02 C PIC X(4) VALUE "ABCD".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot have VALUE, as B, which it is in, redefines A
+=== DAT-832 MOVE in place of the VALUE of a redefinition of an item with a type (ours: the remedy where the first item can have no VALUE; HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF PIC X(4).
+01 A USAGE T.
+01 B REDEFINES A PIC 9(4).
+PROCEDURE DIVISION.
+MOVE 1234 TO B
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+1234
+--- items
+A=4
+B=4

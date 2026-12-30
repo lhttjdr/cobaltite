@@ -1,6 +1,6 @@
-# When CONSTANT, REDEFINES or a level 78 is refused
+# When CONSTANT, REDEFINES, VALUE or a level 78 is refused
 
-What to change or set when a program of Micro Focus is refused because of `CONSTANT`, `REDEFINES` or a constant of level 78, and ran with an older build of Cobaltite.
+What to change or set when a program of Micro Focus is refused because of `CONSTANT`, `REDEFINES`, `VALUE` or a constant of level 78, and ran with an older build of Cobaltite.
 
 Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [points no manual settles](../unspecified-behaviour.md#registered-points) · [VALUE with two numbers](value.md) · [all docs](../README.md)
 
@@ -18,6 +18,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
 | `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
+| `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item | `C cannot have VALUE, as B, which it is in, redefines A` | [Give it to the redefined item](#value-in-a-redefinition) |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
@@ -112,3 +113,27 @@ The message is `CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete t
 The message is `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT`.
 
 - Put the line of `AMOUNT-N` right behind that of `AMOUNT`: the program shows 0042.
+
+## VALUE in a redefinition
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 ORDER-DATE PIC X(8).
+       01 ORDER-PARTS REDEFINES ORDER-DATE.
+           05 ORDER-YEAR PIC 9(4) VALUE 2026.
+           05 ORDER-MONTH PIC 99 VALUE 12.
+           05 ORDER-DAY PIC 99 VALUE 31.
+       PROCEDURE DIVISION.
+           DISPLAY ORDER-DATE
+           STOP RUN.
+```
+
+The message is `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE`, and one like it for each of the other two.
+
+- Leave the three `VALUE` clauses out, and write `01 ORDER-DATE PIC X(8) VALUE "20261231".` The program shows 20261231.
+- If both have the same value, leave out that of the redefinition: nothing changes.
+- If the redefined item has another `VALUE` already, older builds started with that of the redefinition. Leave that out where the program was meant to start with the first one; else put it in place of the first one.
+- If the redefined item can have no `VALUE`, as one with a `TYPEDEF`, give the value with `MOVE` at the start of the program.
