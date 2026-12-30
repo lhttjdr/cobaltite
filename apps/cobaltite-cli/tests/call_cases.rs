@@ -357,7 +357,11 @@ fn all_ways(file: &str, least: usize) {
             let project = format!("[source]\nformat = \"free\"\ndialect = \"{own}\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"{called}\"\n{rules}");
             fs::write(here.join("cobaltite.toml"), project).unwrap();
         }
-        case.others.iter().for_each(|(name, text)| fs::write(here.join(name), text).unwrap());
+        for (name, text) in &case.others {
+            let file = here.join(name);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
         let levels: &[bool] = if !case.unspecified.is_empty() { &[false, true] } else { &[true] };
         for &accepts in levels {
             let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(if accepts { f.to_string() } else { format!("{f}-refused") }));

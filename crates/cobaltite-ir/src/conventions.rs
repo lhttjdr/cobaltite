@@ -300,7 +300,7 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
                 Finding::Nothing | Finding::SeveralPrograms | Finding::SeveralEntries => None,
             };
             let in_capitals = letters.as_ref().and_then(|l| l.name_in_capitals.as_ref());
-            let refused = match &called(programs, i, &Wanted { name, in_capitals, by: By::Call, is_dynamic }, is_routine)[..] {
+            let refused = match &findings(programs, i, &Wanted { name, in_capitals, by: By::Call, is_dynamic })[..] {
                 [one] => refused_by(one),
                 // The readings of a name without quotation marks do not agree (UCA082): refused before the run only if no reading lets it go on.
                 // The CALL is checked again when it is executed, for the program which is called then.

@@ -649,7 +649,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let unpacked = translators.iter().filter(|t| t.program.items.iter().any(|i| i.usage == cobaltite_semantics::Usage::Unpacked));
     // [MF] STICKY-LINKAGE: a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
     let lowered: Vec<&ir::Program> = translators.iter().map(|t| t.ir).collect();
-    let kept = ir::programs::keep_links_to_copies(&lowered, &cobaltite_description::services::is_routine);
+    let kept = ir::programs::keep_links_to_copies(&lowered);
     let errors: Vec<Error> = comp
         .flat_map(|t| t.refused(COMP_OVERFLOW))
         .chain(unpacked.flat_map(|t| t.refused(COMP_UNPACKED)))

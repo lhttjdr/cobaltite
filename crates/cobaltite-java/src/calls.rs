@@ -471,9 +471,15 @@ impl<'a> World<'a> {
         (0..self.all.len()).filter(|&i| is_micro_focus && self.has_file(i)).collect()
     }
 
-    /// [MF] Whether the file of another of these programs has the name of that of this one: a CALL of it ends the run.
-    fn is_file_shared(&self, all: &[usize], id: usize) -> bool {
-        all.iter().any(|&i| i != id && self.all[i].1.file_name == self.all[id].1.file_name)
+    /// [MF] Whether the file of another of these programs has the name of that of this one, as `by_file` compares them: a CALL of it ends the run.
+    fn is_file_shared(&self, from: usize, all: &[usize], id: usize) -> bool {
+        let p = self.all[from].1;
+        let any = p.windows == Some(true) && !p.rules.program_names.has_case();
+        let file = self.all[id].1.file_name.as_deref().unwrap_or_default();
+        all.iter().any(|&i| {
+            let other = self.all[i].1.file_name.as_deref().unwrap_or_default();
+            i != id && (file == other || any && file.to_uppercase() == other.to_uppercase())
+        })
     }
 
     /// [MF] The text of UCA083 for a CALL or CANCEL, `verb`, of the program by this name while it is there by the other one, for a statement in `from`.
@@ -494,7 +500,8 @@ impl<'a> World<'a> {
         };
         let is_any = p.windows == Some(true) && !p.rules.program_names.has_case();
         let file = crate::encoded::quoted_text(self.all[id].1.file_name.as_deref().unwrap_or_default());
-        format!("Cobol.LoadedAs.isFile({shown}, {file}, \"{fold}\", {is_any})")
+        let library = p.library.map_or("", |l| l.kind());
+        format!("Cobol.LoadedAs.isFile({shown}, {file}, \"{fold}\", {is_any}, CobolLibrary.routine(\"{library}\"))")
     }
 
     /// The text with which the run ends at a doubt, for the name `shown`.
@@ -1091,7 +1098,7 @@ impl<'a> Translator<'a> {
             } else {
                 self.method.open(&format!("if ({test})"));
             }
-            if world.is_file_shared(&all, id) {
+            if world.is_file_shared(self.id, &all, id) {
                 let text = crate::encoded::quoted_text(&several_programs(""));
                 self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text} + {shown});\n}}"));
             } else if !here.contains(&id) {
@@ -1123,16 +1130,16 @@ impl<'a> Translator<'a> {
         if all.is_empty() {
             return None;
         }
-        let (name, found) = (self.method.names.add("name"), self.method.names.add("found"));
+        let (name, found, message) = (self.method.names.add("name"), self.method.names.add("found"), self.method.names.add("message"));
         let own = |&i: &usize| format!("if ({found} == {}) Cobol.LoadedAs.calls(\"{}\", {}); ", self.object_of(i), world.classes[i], world.two_names(self.id, i, "CALL", ByName::Own));
         let file = |&i: &usize| {
-            let test = world.is_file(self.id, i, &name);
-            match world.is_file_shared(&all, i) {
-                true => format!("if ({test}) throw new IllegalStateException({} + {name}.trim()); ", crate::encoded::quoted_text(&several_programs(""))),
+            let test = world.is_file(self.id, i, &message);
+            match world.is_file_shared(self.id, &all, i) {
+                true => format!("if ({test}) throw new IllegalStateException({} + {message}.trim()); ", crate::encoded::quoted_text(&several_programs(""))),
                 false => format!("if ({test}) {{ Cobol.LoadedAs.callsFile(\"{}\", {}); return {}; }} ", world.classes[i], world.two_names(self.id, i, "CALL", ByName::File), self.object_of(i)),
             }
         };
-        Some(format!("({name}, {found}) -> {{ if ({found} != null) {{ {}return {found}; }} {}return null; }}", all.iter().map(own).collect::<String>(), all.iter().map(file).collect::<String>()))
+        Some(format!("({name}, {found}) -> {{ String {message} = Cobol.Objects.textOfUtf8({name}); if ({found} != null) {{ {}return {found}; }} {}return null; }}", all.iter().map(own).collect::<String>(), all.iter().map(file).collect::<String>()))
     }
 
     /// A CALL which ends the run when it is executed, whatever its phrases are.
@@ -1333,6 +1340,11 @@ impl<'a> Translator<'a> {
             _ => None,
         };
         let Some(id) = found else {
+            // [MF] The routine of the library ends the run when the action is done: before the file.
+            if let Some(text) = self.lacks_routine(called, "CALL") {
+                self.may_end_here(&text);
+                return Ok(());
+            }
             // [MF] The program whose file has the name, as for a CALL.
             match self.world.by_file(self.id, called, !self.ir.calls_statically) {
                 Ok(Some(id)) => {
@@ -1344,11 +1356,6 @@ impl<'a> Translator<'a> {
                     self.may_end_here(&text);
                     return Ok(());
                 }
-            }
-            // [MF] The routine of the library ends the run when the action is done.
-            if let Some(text) = self.lacks_routine(called, "CALL") {
-                self.may_end_here(&text);
-                return Ok(());
             }
             return self.no(format!("CALL of {called}, which is not among the given programs"));
         };
@@ -3540,9 +3547,11 @@ impl<'a> Translator<'a> {
         self.case_of_several(shared, several_programs, &called);
         self.method.open("default ->");
         let world = self.world;
-        let files = world.with_files(self.id);
-        for &id in files.iter().filter(|&&i| !world.is_file_shared(&files, i)) {
-            self.method.open(&format!("if ({})", world.is_file(self.id, id, &called)));
+        let from = self.id;
+        let files = world.with_files(from);
+        let members: Vec<usize> = files.iter().copied().filter(|&i| !world.is_file_shared(from, &files, i)).collect();
+        for id in members {
+            self.method.open(&format!("if ({})", world.is_file(from, id, &called)));
             self.cancels_file(id);
             self.method.close("");
         }

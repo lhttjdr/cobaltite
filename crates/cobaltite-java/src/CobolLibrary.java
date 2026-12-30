@@ -58,6 +58,17 @@ final class CobolLibrary {
         return EXECUTED.getOrDefault(library, "").lines().anyMatch(line -> line.split("\t", 2)[0].equalsIgnoreCase(name));
     }
 
+    /** Whether a name is that of a routine, executed or not, of the library or of the run-time system: `by_file` of cobaltite-runtime. */
+    static boolean isRoutine(String library, String name) {
+        String key = hasCase(library) ? name : name.toUpperCase(Locale.ROOT);
+        return of(library).containsKey(key) || RUN_TIME_SYSTEM.contains(name.toUpperCase(Locale.ROOT));
+    }
+
+    /** The same, as the test which `Cobol.LoadedAs.isFile` takes, without a lambda at the call in a generated program. */
+    static java.util.function.Predicate<String> routine(String library) {
+        return name -> isRoutine(library, name);
+    }
+
     private static boolean isNumber(String name) {
         return name.length() == 5 && name.startsWith("X\"") && name.endsWith("\"");
     }

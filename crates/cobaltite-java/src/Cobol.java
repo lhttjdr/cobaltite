@@ -2147,13 +2147,17 @@ final class Cobol {
         }
 
         /**
-         * Whether a name in an item, which nothing else has, is that of this file. `fold`: "u" where the name of a CALL is in capitals, "l" in small
-         * letters, or "". `anyLetters`: on Windows where letters do not count.
+         * Whether a name in an item, which nothing else has, is that of this file: as `by_file` of cobaltite-runtime, `routine` tells the
+         * names of a routine of the library or of the run-time system; `fold`: "u" where a CALL of a literal is in capitals, "l" in small
+         * letters, or ""; `anyLetters`: on Windows where letters do not count.
          */
-        static boolean isFile(String name, String file, String fold, boolean anyLetters) {
-            String n = charsOfUtf8(name).strip();
-            String wanted = fold.equals("u") ? n.toUpperCase(java.util.Locale.ROOT) : fold.equals("l") ? n.toLowerCase(java.util.Locale.ROOT) : n;
-            return anyLetters ? wanted.equalsIgnoreCase(file) : wanted.equals(file);
+        static boolean isFile(String name, String file, String fold, boolean anyLetters, java.util.function.Predicate<String> routine) {
+            String n = Cobol.trimmedName(name);
+            if (routine.test(n)) {
+                return false;
+            }
+            String wanted = fold.equals("u") ? Cobol.upperCase(n) : fold.equals("l") ? Cobol.lowerCase(n) : n;
+            return anyLetters ? wanted.toUpperCase(java.util.Locale.ROOT).equals(file.toUpperCase(java.util.Locale.ROOT)) : wanted.equals(file);
         }
     }
 

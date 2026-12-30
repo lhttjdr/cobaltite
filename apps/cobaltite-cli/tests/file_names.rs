@@ -58,6 +58,22 @@ impl Folder {
         run
     }
 
+    /// The translated Java program, compiled by javac and run; `class` is the class of its main program.
+    fn java(&self, options: &[&str], files: &[&str], class: &str) -> Done {
+        let dir = self.0.join("java");
+        let _ = std::fs::remove_dir_all(&dir);
+        let made = self.cobaltite(&[&["java", "--format", "free", "--dialect", "MF"], options, &["-o", "java"], files].concat());
+        if !made.status.success() {
+            return done(&made);
+        }
+        let files: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let compiled = Command::new("javac").args(["-nowarn", "-encoding", "UTF-8", "-d", "."]).args(&files).current_dir(&dir).output().unwrap();
+        if !compiled.status.success() {
+            return done(&compiled);
+        }
+        done(&Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", class]).current_dir(&dir).output().unwrap())
+    }
+
     /// The texts with this ID which a command gives as JSON.
     fn told(&self, command: &[&str], id: &str, files: &[&str]) -> Vec<String> {
         let o = self.cobaltite(&[command, &["--json", "--format", "free", "--dialect", "MF"], files].concat());
@@ -125,6 +141,38 @@ fn windows_and_the_letters_of_a_file_kb_4108() {
     }
 }
 
+/// CALLS-1563, 1574 (article 10994 of the vendor's community, KB 4108; HRLHLHPDF804): on Windows with NOCASE, FOO.cbl and foo.cbl are two files
+/// of one name, so an item CALL and invoke stop with several programs, and an item CANCEL does nothing, in Java too.
+#[test]
+fn windows_and_two_files_in_other_letters_prcall() {
+    let item = |statements: &str| format!("program-id. M.\ndata division.\nworking-storage section.\n01 n pic x(8) value \"FOO\".\nprocedure division.\n{statements}\nstop run.\n");
+    let invoke = "program-id. M.\nenvironment division.\nobject section.\nclass-control.\nentryCallback is class \"entrycll\".\ndata division.\nworking-storage section.\n01 c object reference.\n01 n pic x(80) value \"FOO\".\nprocedure division.\ninvoke entryCallback \"new\" using n returning c\ninvoke c \"invoke\"\ndisplay \"done\"\nstop run.\n";
+    let f = Folder::with("windows-two", &[("windows.toml", WINDOWS), ("FOO.cbl", &bar("")), ("foo.cbl", &bar("").replace("program-id. bar", "program-id. zed"))]);
+    for (name, statements) in [
+        ("call", item("call n on exception display \"none\" end-call")),
+        ("invoke", invoke.to_string()),
+        ("cancel", item("call \"bar\"\ncancel n\ncall \"bar\"")),
+    ] {
+        f.write("m.cbl", &statements);
+        let expected = match name {
+            "cancel" => "bar1\nbar2\n",
+            _ => "",
+        };
+        let (ended, out, errors) = f.both(&["--rules", "windows.toml"], None, &["m.cbl", "FOO.cbl", "foo.cbl"]);
+        if name == "cancel" {
+            assert_eq!((ended, out.as_str()), (true, expected), "{name}: {errors}");
+        } else {
+            assert!(!ended && out.is_empty() && errors.contains("there are several programs FOO"), "{name}: {ended} {out:?} {errors}");
+        }
+        let (jended, jout, jerrors) = f.java(&["--rules", "windows.toml"], &["m.cbl", "FOO.cbl", "foo.cbl"], "M");
+        if name == "cancel" {
+            assert_eq!((jended, jout.as_str()), (true, expected), "{name} java: {jerrors}");
+        } else {
+            assert!(!jended && jout.is_empty() && jerrors.contains("there are several programs FOO"), "{name} java: {jended} {jout:?} {jerrors}");
+        }
+    }
+}
+
 /// CALLS-1578, 1595 (HRCDRHCDIR3R): INT, GNT and OBJ, given to the command, which name another file, and those which keep that of the source.
 #[test]
 fn executable_file_named_by_a_directive_hrcdrhcdir3r() {
@@ -185,25 +233,65 @@ fn each_link_level_has_its_own_name_prcall() {
     assert_eq!((ended, out.as_str()), (true, "bar1\nbar1\nbar2\n"), "{errors}");
 }
 
-/// CALLS-1590 (HRCDRHCDIR6S; HRLHLHPDF804): what is refused for the program which is called is refused by either name.
+/// CALLS-1590 (HRCDRHCDIR6S; HRLHLHPDF804; HHMXCHMIXL19): what is refused for the program which is called is refused by either name;
+/// STICKY-LINKAGE"2" is refused for the own name by compiled programs and Java, not for a name only a file has, and the call
+/// convention 1024 in both programs runs in the three ways as for the own name (Java refuses the convention itself).
 #[test]
 fn conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s() {
     let kept = "$set sticky-linkage\"2\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay \"bar\"\ngoback.\n";
     let f = Folder::with("kept", &[("FOO.cbl", kept)]);
-    let mut all = Vec::new();
     for name in ["bar", "FOO"] {
         f.write("m.cbl", &main("", &format!("call \"{name}\" using by content a")));
         let (ended, out, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
         assert_eq!((ended, out.as_str()), (true, "bar\n"), "{name}: {errors}");
-        let (made, _, errors) = done(&f.cobaltite(&["java", "--format", "free", "--dialect", "MF", "-o", "out", "m.cbl", "FOO.cbl"]));
-        assert!(!made && errors.contains("STICKY-LINKAGE\"2\""), "{name}: {errors}");
-        if let Ok(native) = native::options() {
-            let (made, _, errors) = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
-            assert!(!made && errors.contains("STICKY-LINKAGE\"2\""), "{name}: {errors}");
+        let (jended, jout, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+        match name {
+            "bar" => assert!(!jended && jerrors.contains("STICKY-LINKAGE\"2\""), "{name} java: {jended} {jout:?} {jerrors}"),
+            _ => assert_eq!((jended, jout.as_str()), (true, "bar\n"), "{name} java: {jerrors}"),
         }
-        all.push(ended);
+        if let Ok(native) = native::options() {
+            let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+            if name == "bar" {
+                assert!(!made.0 && made.2.contains("STICKY-LINKAGE\"2\""), "{name}: {made:?}");
+            } else {
+                assert!(made.0, "{name}: {}", made.2);
+                let ran = done(&Command::new(f.0.join("program")).current_dir(&f.0).output().unwrap());
+                assert_eq!((ran.0, ran.1.as_str()), (true, "bar\n"), "{name}: {}", ran.2);
+            }
+        }
     }
-    assert_eq!(all, [true, true]);
+    // An answer of the description comes before the file: a file-named program which is never called is no refusal of compiled programs.
+    let f = Folder::with("kept-described", &[("FOO.cbl", kept), ("answers.toml", "format = 1\n[[calls]]\nprogram = \"FOO\"\n")]);
+    f.write("m.cbl", &main("", "call \"FOO\" using by content a"));
+    let (ended, out, errors) = f.both(&[], Some("answers.toml"), &["m.cbl", "FOO.cbl"]);
+    assert_eq!((ended, out.as_str()), (true, ""), "sticky described: {errors}");
+    let convention = "$set defaultcalls\"1024\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay \"bar\"\ngoback.\n";
+    let f = Folder::with("convention", &[("FOO.cbl", convention)]);
+    for name in ["bar", "FOO"] {
+        f.write("m.cbl", &main("$set defaultcalls\"1024\"\n", &format!("call \"{name}\" using a\ndisplay \"done\"")));
+        let (ended, out, errors) = f.both(&[], None, &["m.cbl", "FOO.cbl"]);
+        assert_eq!((ended, out.as_str()), (true, "bar\ndone\n"), "{name}: {errors}");
+        let (jended, _, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+        assert!(!jended && jerrors.contains("the call convention 1024"), "{name} java: {jended} {jerrors}");
+    }
+    // A CALL by the name of a file is not refused before the run for the convention of the program which it finds:
+    // the run shows what is before the CALL, and the CALL tells UCA018. The own name is refused before anything.
+    let plain = "$set defaultcalls\"1024\"\nprogram-id. bar.\ndata division.\nprocedure division.\ndisplay \"bar\"\ngoback.\n";
+    let calls = "program-id. M.\ndata division.\nworking-storage section.\n01 r pic 9(5).\nprocedure division.\ndisplay \"start\"\ncall \"NAME\" returning r\ndisplay \"done\"\nstop run.\n";
+    let f = Folder::with("convention-mismatch", &[("FOO.cbl", plain)]);
+    f.write("m.cbl", &format!("$set defaultcalls\"1024\"\n{}", calls.replace("NAME", "FOO")));
+    let (ended, out, errors) = f.both(&[], None, &["m.cbl", "FOO.cbl"]);
+    assert!(!ended && out == "start\n" && errors.contains("UCA018"), "FOO: {ended} {out:?} {errors}");
+    f.write("answers.toml", "format = 1\n[[calls]]\nprogram = \"FOO\"\nreturning = 0\n");
+    let (ended, out, errors) = f.both(&[], Some("answers.toml"), &["m.cbl", "FOO.cbl"]);
+    assert_eq!((ended, out.as_str()), (true, "start\ndone\n"), "FOO described: {errors}");
+    f.write("m.cbl", &format!("$set defaultcalls\"1024\"\n{}", calls.replace("NAME", "bar")));
+    let (ended, out, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
+    assert!(!ended && out.is_empty() && errors.contains("UCA018"), "bar: {ended} {out:?} {errors}");
+    if let Ok(native) = native::options() {
+        let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+        assert!(!made.0 && made.2.contains("UCA018"), "bar compile: {:?}", made);
+    }
 }
 
 /// CALLS-1657 (ours: a name of a routine is never that of a file): a CALL of the MQI is told and refused as without a file of that name.

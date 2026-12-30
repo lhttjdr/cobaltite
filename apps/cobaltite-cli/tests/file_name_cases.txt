@@ -1445,3 +1445,270 @@ goback.
 bar1
 --- told
 CALL of BAR, the name of a program which this run has under its file name bar
+=== calls-1568-unicode a name in other characters: CALL and CANCEL of an item (prcall of Server Express 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "Ä".
+procedure division.
+display "s" no advancing
+call n on exception display "none" end-call
+cancel n
+call n on exception display "none" end-call
+stop run.
+*>file Ä.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+sbar1
+bar1
+=== calls-1567-level two names for one file: UCA083 has no level to accept it (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes unspecified UCA083
+program-id. M.
+procedure division.
+call "FOO"
+call "bar"
+display "done"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+goback.
+--- out
+--- told
+UCA083
+=== calls-1586-active "active" and "finalize" of an entryCallback ask by the own name alone (clentr01 of Server Express 4.0 SP2; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+invoke c "finalize" returning d
+display "end"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+000
+end
+=== calls-1586-active-in-bar "active" of an entryCallback while its program runs by the name of its file (clentr01 of Server Express 4.0 SP2; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 d object reference.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke" using c
+invoke c "finalize" returning d
+display "end"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+linkage section.
+01 c2 object reference.
+working-storage section.
+01 f pic 99 comp-5.
+procedure division using c2.
+invoke c2 "active" returning f
+display f
+goback.
+--- out
+000
+end
+=== calls-1560-ebcdic an item of one letter in EBCDIC data: number_for_letter is asked before the file (prnals 8.11 of Server Express 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set charset"ebcdic"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "A".
+procedure division.
+call x on exception display "none" end-call
+stop run.
+*>file A.cbl
+$set charset"ebcdic"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1657-item a routine of the MQI in an item, with a file of that name (ours: a name of a routine is never that of a file)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "MQPUT".
+procedure division.
+call n on exception display "none" end-call
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+done
+=== calls-1657-cancel CANCEL of a routine of the MQI in an item, with a file of that name (ours: as without the file)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "MQPUT".
+procedure division.
+call "bar"
+cancel n
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+done
+=== calls-1568-nul an item whose name has NULs after it (ours: as the run, which trims spaces and NULs)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+move x"464F4F0000000000" to n
+call n on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1657-invoke "invoke" of an entryCallback with a routine of the MQI in a file of that name (ours: a name of a routine is never that of a file)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "MQPUT".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+--- told
+"invoke" of an entryCallback for "MQPUT", which is not a program of this run
+=== calls-1657-cbl-or a routine of the library in an item, with a file of that name (ours: a name of a routine is never that of a file)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "CBL_OR".
+01 a pic x(2) value "ab".
+procedure division.
+call n using a a on exception display "none" end-call
+display "done"
+stop run.
+*>file CBL_OR.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+--- told
+CALL "CBL_OR"
+=== calls-1586-unicode "invoke" of an entryCallback with a name in other characters (prcall of Server Express 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "Ä".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+display "done"
+stop run.
+*>file Ä.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+done

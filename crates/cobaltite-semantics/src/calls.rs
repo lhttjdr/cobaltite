@@ -2587,9 +2587,14 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
     let can_leave = l.can_leave();
     let findings = (0..files.len()).map(|f| (0..files[f].len()).flat_map(|u| l.findings(f, u, can_leave)).collect()).collect();
     let mut settled: Settled = l.public.iter().map(|(&(by_cics, name), ids)| ((by_cics, name.to_string()), ids.iter().map(|&id| l.settled(id)).collect())).collect();
-    // [MF] Under the name of its file too, which the unit has as `Unit::file_name`.
+    // [MF] Under the name of its file too, which the unit has as `Unit::file_name`. A program whose own name is that of its file
+    // is there under one name, as `by_file` is asked only where nothing has the name.
     for (file, ids) in &l.files_named {
-        settled.entry((false, file.clone())).or_default().extend(ids.iter().map(|&id| l.settled(id)));
+        let units = settled.entry((false, file.clone())).or_default();
+        let own = l.public.get(&(false, file.as_str())).map_or(&[][..], Vec::as_slice);
+        for &id in ids.iter().filter(|id| !own.contains(id)) {
+            units.push(l.settled(id));
+        }
     }
     (findings, settled)
 }

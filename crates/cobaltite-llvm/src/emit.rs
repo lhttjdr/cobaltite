@@ -670,7 +670,7 @@ impl<'a> Gen<'a> {
         }
         // [MF] STICKY-LINKAGE"2", or "1" with an ENTRY (HRCDRHCDIR6S): a link kept from a call which passed a copy BY CONTENT is to what was made
         // for that call; the interpreter refuses the call which would use it, compiled code would read the old copy.
-        for (i, value) in cobaltite_ir::programs::keep_links_to_copies(&programs.iter().collect::<Vec<_>>(), &cobaltite_native::is_routine) {
+        for (i, value) in cobaltite_ir::programs::keep_links_to_copies(&programs.iter().collect::<Vec<_>>()) {
             let before = std::mem::replace(&mut self.program, i);
             self.refuse(format_args!("{} with STICKY-LINKAGE\"{value}\" which is called with copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", programs[i].name));
             self.program = before;

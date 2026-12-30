@@ -4,7 +4,7 @@ What to change when a `CALL` finds no program or another one than with an earlie
 
 Related: [CALL refused because of a prototype](calls.md) · [your own rule files](rule-files.md) · [the rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program or of a routine of the run-time system such as `MQCONN`, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
+**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program or of a routine of the run-time system such as `MQCONN`, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`, or a `CALL` or `CANCEL` whose name is that of a source file.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `CANCEL` by the name of the file of a program which was entered by its `PROGRAM-ID` or a pointer | Micro Focus | it did nothing | the run stops: `UCA083` | [Write the `PROGRAM-ID`, or remove the `CANCEL`](#a-program-called-by-the-name-of-its-file) |
 | Two files `FOO.cbl` in different folders, and `CALL "FOO"` | Micro Focus | `ON EXCEPTION` was executed | the run stops: `there are several programs FOO` | [Give only one to the command](#a-program-called-by-the-name-of-its-file) |
 | UNIX, `CASE`, `bar.cbl` with `PROGRAM-ID. BAR.`, and `CALL "BAR"` and `CALL "bar"` | Micro Focus | `ON EXCEPTION` was executed for `"bar"` | the run stops at the second one: `UCA083` | [Write the same letters](#a-program-called-by-the-name-of-its-file) |
+| `CALL "FOO"` of `FOO.cbl` whose first program has a record of the `LINKAGE SECTION` which is not a parameter and gets an address, in Java | Micro Focus, in Java | `ON EXCEPTION` was executed, or the run stopped: `there is no program "FOO"` | the translation is refused: `not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | Use `cobaltite run` or compiled programs |
 | Arguments of a `CALL` by the name of a file | Micro Focus, `check` and `lint` | nothing was told | they are compared, which can be an error | Correct the arguments |
 | A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
 
@@ -444,10 +445,11 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 ```
 
 - **Remedy:** write one of the two names in every `CALL` and `CANCEL`. After a `CANCEL` the program can be called by either.
+- A `CANCEL` by the other name stops the same way: `CANCEL "TAKE-ORDER"` after `CALL "ORDERS"`, and `CANCEL "ORDERS"` after `CALL "TAKE-ORDER"`, also after a `CALL` of a pointer or for the main program. A `CANCEL` by a file name which nothing has loaded does nothing.
 - If it is not the program which is meant, give the file another name, or leave it out of the command.
 - On UNIX the letters of the file count, and without `CASE` the name in a `CALL` is in capitals: `CALL "orders"` finds `ORDERS.cbl` and not `orders.cbl`. On Windows letters count only with `CASE`. Where the rules name no platform it is as on UNIX.
 - `SET … TO ENTRY` and `ADDRESS OF PROGRAM` take no name of a file. With `PROGID-INT-NAME`, or `INT`, `GNT` or `OBJ` with another name, the file has no name of its own.
-- Not yet: a folder or an extension in the name, as `CALL "FOO.int"`; the index of a project (`find`, `export`) and the language server do not know the name of a file.
+- Not yet: a folder or an extension in the name, as `CALL "FOO.int"`; the index of a project (`find`, `export`) and the language server do not know the name of a file; an `ENTRY` of a program which was not called ends the run; `"active"` and `"finalize"` of an `entryCallback` ask by the program's own name alone; with `CASE`, `PROGRAM-ID. sub.` in `SUB.cbl` and `CALL "SUB"` with a phrase is the point UCA082; all sources given count as loaded; the phrase of a `CALL` which is never done is still lowered.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

@@ -179,8 +179,9 @@ impl Found {
 /// it was made for, each with the value of STICKY-LINKAGE (HRCDRHCDIR6S). The interpreter refuses the call which would use
 /// such a link; compiled programs and Java, which do not see it then, refuse these programs. A copy comes from a CALL of the
 /// program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY too, as
-/// only that keeps links. `is_routine`: as for [`called`].
-pub fn keep_links_to_copies(programs: &[&Program], is_routine: &dyn Fn(&str) -> bool) -> Vec<(usize, &'static str)> {
+/// only that keeps links. A CALL which only a file names is not counted: a description of the input (`is_described` of the
+/// interpreter) can answer before the file.
+pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)> {
     let kept: Vec<(usize, &'static str)> = programs.iter().enumerate().filter_map(|(i, p)| Some((i, p.keeps_links()?))).collect();
     if kept.is_empty() {
         return kept;
@@ -190,11 +191,7 @@ pub fn keep_links_to_copies(programs: &[&Program], is_routine: &dyn Fn(&str) -> 
         let Ok(name) = programs[from].name_of_bytes(name) else { return Found(None) };
         let in_capitals = letters.and_then(|l| l.name_in_capitals.as_ref());
         let wanted = Wanted { name: name.trim_matches([' ', '\0']), in_capitals, by: By::Call, is_dynamic };
-        let mut all = cobaltite_runtime::letters::findings(programs, &programs[from].rules, from, &wanted);
-        if all == [Finding::Nothing] {
-            let file = cobaltite_runtime::programs::by_file(programs, caller(programs[from]), wanted.name, is_dynamic, is_routine);
-            all = file.ok().flatten().map_or(all, |id| vec![Finding::Program(id)]);
-        }
+        let all = cobaltite_runtime::letters::findings(programs, &programs[from].rules, from, &wanted);
         Found(Some(all).filter(|all| !all.iter().any(|f| matches!(f, Finding::SeveralPrograms | Finding::SeveralEntries))))
     };
     let ends = || programs.iter().enumerate().flat_map(|(from, p)| p.blocks.iter().map(move |b| (from, &b.end)));

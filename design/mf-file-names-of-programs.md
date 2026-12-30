@@ -34,7 +34,7 @@ A program without PROGRAM-ID has the basename as its own name (CALLS-1356, 1357)
 
 ## Which program
 
-`by_file(programs, rules, windows, name, is_dynamic) -> Result<Option<usize>, String>` in `crates/cobaltite-runtime/src/programs.rs`, for `Named` with a new `file_name()`. Nobody compares file names in another place.
+`by_file<P: Named>(programs: &[P], caller: Caller<'_>, name: &str, is_dynamic: bool, is_routine: impl Fn(&str) -> bool) -> Result<Option<usize>, String>` in `crates/cobaltite-runtime/src/programs.rs`, for `Named` with `file_name()`. `Caller` is `rules`, `library` and `windows` of the program with the CALL. The same rules are in `by_file` of `crates/cobaltite-graph/src/calls.rs` (summaries), in `Linker::by_file` of `crates/cobaltite-semantics/src/calls.rs` (check, lint, data flow) and in `Cobol.LoadedAs.isFile` of Java for a name in an item, which takes `CobolLibrary.routine(library)` from the generated call.
 
 - Nothing if the rules are not those of Micro Focus.
 - Nothing for a name of a routine, whether it is executed or not, and whatever the mode of the run is: `libraries::routine` for the library, `services::is_routine` (now `pub`) for DL/I, SQLLIB, OpenTP1, the MQI and the unit tests. The caller passes the second as a function, as `cobaltite-runtime` does not know it. Check, lint and the graph have the same names from `libraries::RUN_TIME_ROUTINES` of `cobaltite-rules`, which a test of `cobaltite-description` compares with those.
@@ -82,19 +82,19 @@ For each program with a `file_name` the run keeps by which name it is there, `Op
 | --- | --- |
 | Lowering | `file_name` in `lower.rs` beside `name` |
 | Run, CALL | `Machine::call`, branch `Callable::Described`: behind the class extension and before `if self.answers(&name)`. If `is_described` is false and `by_file` gives a program: `counts_prototype`, the note, and on with its `id` as from `Callable::Program` |
-| Run, CANCEL | where `find` gives nothing, before `is_no_function` |
-| Compiled | `cbl_find_by_file(ctx, caller, name, len, what) -> i32`, which asks `is_described` and `by_file`. In `call_finding` for `Finding::Nothing` and in the branch for an item: behind `extension`, before `cbl_with_1024` and before `described`, whose first lines look at the arguments. A `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits has no such code. A CANCEL which finds nothing asks the same function. The note: `cbl_loaded_as`, before `call_found`, only for a program with a `file_name`. `VERSION` up by one |
+| Run, CANCEL | where `find` gives nothing, after `is_no_function`: `found_by_file` gives the program of the file or none for several; it is cancelled only if `there_by` has it |
+| Compiled | `cbl_find_by_file(ctx, caller, name, len, what) -> i32`, which asks `found_by_file` (`is_described` and `by_file`), notes `File` and UCA083 and returns the id, or -1. In `called_by_file` (`call_finding` for `Finding::Nothing` and the branch for an item): behind `extension`, before `cbl_with_1024` and before `described`, whose first lines look at the arguments; a `switch` over the programs with a `file_name`, each by `call_found`. A literal which no file name fits has no such code. CANCEL by a name which finds nothing asks `cbl_cancel_by_file`. `VERSION` is 56 |
 | Java, literal | `call_missing`, behind the routines and before `not_given`, whose `check_given` looks at the arguments; the program goes on in `call_one` |
-| Java, item | first in `default ->`, behind the class extensions: `if (Cobol.isFile(name, "FOO", anyLetters))`, before `refuses_routine` and the line for a description |
-| Java, `WHENEVER … DO CALL` | its own search at `calls.rs`, "WHENEVER ... DO CALL": the same as for a literal. In run and compiled it is a CALL like others |
-| Java, the note | `Cobol.Names`, set back by `start` |
+| Java, item | in `default ->`, behind the class extensions: `open_files` tests each program with a `file_name` by `Cobol.LoadedAs.isFile(name, file, fold, anyLetters, CobolLibrary.routine(library))`, with the name decoded and trimmed like the run (`Cobol.trimmedName`) and folded in ASCII; false for a routine name and true for a file by the same letters as `by_file`; then `refuses_routine` and the line for a description. `files_called_back` for "invoke" and `cancel_by_item` use the same test; a name which several files match throws `there are several programs` |
+| Java, `WHENEVER … DO CALL` | its own search at `calls.rs`, "WHENEVER ... DO CALL": the same as for a literal, `lacks_routine` before `by_file`. In run and compiled it is a CALL like others |
+| Java, the note | `Cobol.LoadedAs.start` at the start of `main` (from `letters::start`), `calls`/`callsFile`/`cancels`/`cancelsFile`/`callsByPointer` before a CALL or CANCEL; UCA083 text from `two_names` |
 
 ## Who else asks for a program
 
 | Place | The file | Why |
 | --- | --- | --- |
 | `can_find`, `can_miss` in `cobaltite-ir` | no | their callers ask for names of routines, before which no file comes: `library.rs` (`follow_statuses`, `refused_routines`), `mq.rs`, `opentp1.rs`, `emit/mq.rs`, `untold_arguments`; `described_data` of `emit.rs` keeps more items than it needs; `pointers.rs` asks for `ADDRESS OF PROGRAM` |
-| `refused_calls`, `keep_links_to_copies` | yes | what is refused for the program which is called |
+| `refused_calls`, `keep_links_to_copies` | no | a description of the input can answer before the file (`is_described`): a CALL which only a file has is not used for these refusals of a program found by its own name or an ENTRY |
 | `shared_names` | yes | `there are several programs FOO` for a CALL of a literal, before the run (CALLS-1574, 1660) |
 | `open_letters` | no | UCA082 comes first |
 | `called_by_literal`, `seen_from`, `by_item` of Java | yes | which programs can be running, and which are translated as called |

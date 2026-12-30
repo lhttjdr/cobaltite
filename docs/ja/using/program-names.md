@@ -4,7 +4,7 @@
 
 関連：[プロトタイプのために CALL が拒否されるとき](calls.md) · [自分の規則ファイル](rule-files.md) · [規則](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
-**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
+**影響があるのは、`PROGRAM-ID` に `AS` があるソース、内側のプログラムが自分の名前を呼び出すソース、存在しないプログラムや `MQCONN` のような実行時システムのルーチンの `SET … TO ENTRY` があるソース、そして Java では、まだ戻っていないプログラムの `CANCEL` があるソース、`entryCallback` が `INITIAL` のプログラムを呼び出すソース、同じ名前のプログラムが二つあるソース、Micro Focus では指令 `CASE` か `FOLD-CALL-NAME"LOWER"` を使うソース、またはソースファイルの名前で `CALL` や `CANCEL` をするソースだけです。** 以前の Cobaltite は `AS` を無視していました。指令 `MAPNAME` が変える名前など、`AS` のそのほかの影響は [AS の後に名前があるプログラム](calls.md#a-program-with-a-name-after-as)にあります。
 
 | ソースにあるもの | 方言 | 以前の結果 | 今の結果 | すること |
 | --- | --- | --- | --- | --- |
@@ -42,6 +42,7 @@
 | `PROGRAM-ID` かポインタで入ったプログラムの、ファイルの名前による `CANCEL` | Micro Focus | 何もしなかった | 実行が止まる：`UCA083` | [`PROGRAM-ID` を書くか、`CANCEL` を取り除く](#a-program-called-by-the-name-of-its-file) |
 | 別々のフォルダーに二つの `FOO.cbl` があり、`CALL "FOO"` がある | Micro Focus | `ON EXCEPTION` を実行した | 実行が止まる：`there are several programs FOO` | [コマンドには一つだけ渡す](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`、`bar.cbl` に `PROGRAM-ID. BAR.` があり、`CALL "BAR"` と `CALL "bar"` がある | Micro Focus | `"bar"` では `ON EXCEPTION` を実行した | 二つめで実行が止まる：`UCA083` | [大文字と小文字をそろえる](#a-program-called-by-the-name-of-its-file) |
+| Java で、`CALL "FOO"` の `FOO.cbl` の最初のプログラムに、パラメーターではないのにアドレスを与えられる `LINKAGE SECTION` のレコードがある | Micro Focus、Java で | `ON EXCEPTION` を実行した。または実行が止まった：`there is no program "FOO"` | 翻訳が拒否される：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | `cobaltite run` か、コンパイルしたプログラムを使う |
 | ファイルの名前による `CALL` の引数 | Micro Focus、`check` と `lint` | 何も知らせなかった | 比べるので、エラーになることがある | 引数を直す |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
 
@@ -444,10 +445,11 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 ```
 
 - **対処：** すべての `CALL` と `CANCEL` に同じ名前を書きます。`CANCEL` の後は、どちらの名前でも呼び出せます。
+- もう一方の名前で `CANCEL` しても同じように止まります。`CALL "ORDERS"` の後の `CANCEL "TAKE-ORDER"`、また `CALL "TAKE-ORDER"` の後の `CANCEL "ORDERS"` です。ポインタによる `CALL` や主プログラムも同じです。ファイルの名前で、読み込まれていないプログラムを `CANCEL` しても何も起きません。
 - 意図したプログラムでなければ、ファイルの名前を変えるか、コマンドに渡さないでください。
 - UNIX ではファイルの大文字と小文字を区別し、`CASE` がなければ `CALL` の名前は大文字になります。`CALL "orders"` は `ORDERS.cbl` を見つけ、`orders.cbl` は見つけません。Windows では `CASE` のときだけ区別します。規則にプラットフォームがなければ UNIX と同じです。
 - `SET … TO ENTRY` と `ADDRESS OF PROGRAM` はファイルの名前を受け取りません。`PROGID-INT-NAME` があるとき、または `INT`、`GNT`、`OBJ` が別の名前を与えるとき、ファイルは自分の名前を持ちません。
-- 未対応：`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。
+- 未対応：`CALL "FOO.int"` のような、名前の中のフォルダーと拡張子。プロジェクトの索引（`find`、`export`）と言語サーバーはファイルの名前を知りません。呼ばれていないプログラムの `ENTRY` は実行を終わらせます。`entryCallback` の `"active"` と `"finalize"` はプログラム自身の名前だけで探します。`CASE` があるとき、`SUB.cbl` の `PROGRAM-ID. sub.` と句のある `CALL "SUB"` は UCA082 です。与えられたソースはすべて読み込まれていると見なします。実行されない `CALL` の句も依然として下降されます。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル
