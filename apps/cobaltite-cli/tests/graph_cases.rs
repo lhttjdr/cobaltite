@@ -2019,8 +2019,8 @@ fn shared_items_which_a_count_moves_sc27_8713_03_p_206() {
 }
 
 /// DFL-1031 (ours): 300 and 3000 items behind a table, 3000 MOVE to and from them and 30 changes of the count, in own and in GLOBAL storage, with one count and with three:
-/// the time beside that without ODOSLIDE. Our bound, measured: at most 3 times the time and 500 MB of peak memory for 300 items with up to three
-/// counts, including GLOBAL, and at most 1.2 times for 3,000 items. Ignored by default: run it by name in release with
+/// the time beside that without ODOSLIDE. Our bound, measured: at most 2.5 times the time and 500 MB of peak memory for 300 items with up to three
+/// counts, including GLOBAL, and at most 1.5 times for 3,000 items (the ratio depends on machine load; the bounds leave margin). Ignored by default: run it by name in release with
 /// `cargo test --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves`.
 #[test]
 #[ignore = "cost: run by name in release"]
