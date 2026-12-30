@@ -38,7 +38,7 @@ The function of a key is that of the default configuration: GUID-405EF5D3 (ED 7.
 | Delete | 17 | 17 | as before |
 | ClearToEnd | 19 | 19 | clears from the cursor to the end of the line; the cursor stays |
 | ClearField | 20 | 20 | clears the line; the cursor goes to its start |
-| Insert | 23 | 58 | changes between typing over and inserting; it does nothing in numbers |
+| Insert, and Ctrl+T at a terminal of UNIX | 23 | 58 | changes between typing over and inserting; it does nothing in numbers |
 | Undo | 25 | 25 | the line is again as it was when the cursor last came into it |
 | Esc, F1 to F12, PgUp, PgDn | user keys | none | end the `ACCEPT` if they are switched on, else refused |
 
@@ -57,14 +57,23 @@ The keystrokes differ by system, in uiadis (SE 4.0 SP2, UNIX) and BKCICIADISS042
 | 16 Insert character | Ctrl+O | Insert (KEY_IC), Ctrl+V | not yet: Insert at a terminal of UNIX is passed over |
 | 18 Restore character | Ctrl+R | Ctrl+U | not yet |
 | 21, 22 Clear to end of screen, Clear screen | Ctrl+End, Ctrl+Home | Ctrl+D, Ctrl+E | not yet; the keys are passed over |
-| 23 Set insert mode | Insert | Ctrl+T, KEY_IL | Insert on Windows, Ctrl+T not yet |
+| 23 Set insert mode | Insert | Ctrl+T, KEY_IL | the same: Insert on Windows, Ctrl+T on UNIX |
 | 24 Set Replace mode, 27 Move to mouse | none | none | none |
 | 26 Start of field | none | Ctrl+W | not yet |
 
 "Not yet": these functions are more than places of the cursor, or need to know the system. A key which is not here is passed over without the bell, and does not start a time-out again.
 
 - Keys 0, 11, 12 and 24 are mapped to 255, "Undefined", in both tables of mappings, so passing over what belongs to them is right and no gap.
-- Insert at a terminal of UNIX: `key_of` still gives `Key::Insert`, which GnuCOBOL needs. `Executes::waited` leaves it out and waits again where the key came from a terminal, the program runs on UNIX (`cfg!(unix)`) and `has_screens_of_gnucobol` is false. At such a terminal there is no insert mode for Micro Focus until Ctrl+T is there; the guide says so.
+- Insert and Ctrl+T have to stay two keys, as each means something else by dialect and system. `key_of` gives `Key::Insert` for the one and a new `Key::InsertMode` for Ctrl+T, on every system. One function in `crates/cobaltite-description/src/screens.rs` says what a key of a terminal is, with the dialect and whether the system is UNIX (`cfg!(unix)`, handed in, so that a test can ask for both):
+
+| Key of a terminal | Micro Focus, UNIX | Micro Focus, Windows | GnuCOBOL |
+| --- | --- | --- | --- |
+| `Insert` | passed over | as it is | as it is |
+| `InsertMode` | as it is | passed over | passed over: in cobc 3.2 Ctrl+T does nothing |
+| any other | as it is | as it is | as it is |
+
+- It is asked at each of the three places where a key comes from a terminal: `terminal_key`, `waited`, and `typed_for_gnucobol` with a time. Passed over means to wait again for what is left of the time, counted from the start of the wait, also with `BEFORE TIME`.
+- For `Form::key` of Micro Focus `InsertMode` is `Insert`. It never reaches the form of GnuCOBOL. Where the time of `TIME-OUT` starts again it is a key which enters no character, `USC050`, as Insert is. A description has no name for it: `{Insert}` is there.
 - `{Insert}` in a description is key 23 on every system, so that a description gives the same everywhere.
 
 Function 26 is not that of Home, though BKCICIADISS043 calls it "Home": key 26 is "Start of field", and key 7 is mapped to function 7, "Move to start of screen".
@@ -113,6 +122,8 @@ Enter:
 
 Down, in full: from the place shown, go down by one line at a time in the same column. The first place which is in a field is taken, with the rule for protected places. It can be in the current field, if that has more lines. Fields in another column are passed over. Up is the same upwards.
 
+A character typed into the last place goes on to the first character of the next field if the field has `skips`, as before: each field of a group but the last one, and a field with `AUTO`, with which the last one ends the `ACCEPT`. Else the cursor is on the last character.
+
 ## PROMPT: the end of what was typed
 
 HRLHLHPDF50N: with `PROMPT` on "you cannot move the cursor past the end of the field, which is marked by prompt characters. An attempt to do so moves the cursor to the next field". The field has z places, and what was typed or was there has n characters: up to its last character which is no space, or up to the last place typed into, if that is further. So a space typed at the end counts: the prompt is for places "into which you have not yet entered data" (uiadcf, SE 4.0 SP2, option 3). A key which takes characters away (Backspace, Delete, the clears) sets n back to the last character which is no space, Undo to what it was. What is shown stays as it is: prompt characters for all spaces at the end.
@@ -121,9 +132,9 @@ HRLHLHPDF50N: with `PROMPT` on "you cannot move the cursor past the end of the f
 
 | Key | In a field which is partly filled, 0 < n < z | Empty, n = 0 |
 | --- | --- | --- |
-| Right | up to n; from n to the next field, in the last field refused | to the next field |
+| Right | up to n; from n, or from a place behind it, to the next field, in the last field refused | to the next field |
 | End | to n, or to the end of the line if n is on a later line; at n it stays, as the cursor is behind the last character and not on it | there is no last character: to the start of the last field |
-| Tab in the last field | to n, and refused | stays, and is refused |
+| Tab in the last field | to n, and refused | to its start, and refused |
 | Left from the field behind | to n | to the start |
 | Up, Down onto a place of another field behind n | to n of that field, which functions 5 and 6 name | to its start |
 | Up, Down onto a place of the same field behind n | that line is passed over, and the search goes on; with nothing further on it is refused | the same |
@@ -140,7 +151,7 @@ No page tells the place n, nor that of Undo, in so many words. They are the poin
 
 1. A point can have a `default` in its file, here `default = "unguaranteed"`. `Policy::level_of` takes it where neither the command line nor the project says anything: a `default = "refuse"` of the project comes before it. It is allowed only for a point with a choice, and the reader of the file checks that. Every other point keeps `refuse`. The record area after a failed `READ` needs the same.
 2. What carries levels to run time keeps only those which are not `refuse` (`Levels::of` in `screen/program.rs`, `sql_levels` in `cobaltite-ir`). It has to keep those which are not the default of the point, or a chosen `refuse` is lost. Both points belong to `RUNNING`.
-3. `Form` has `doubt`, a point or none. It is set when End or Tab left the cursor at n, or Left, Right, Up or Down moved it there, in a partly filled field; when Up or Down passed over a line of the same field; and by Undo, unless the cursor was at the start and came in there.
+3. `Form` has `doubt`, a point or none. It is set when End or Tab left the cursor at n, or Left, Right, Up or Down moved it there, in a partly filled field; when Up or Down passed over a line of the same field, partly filled or empty, also if the search then ends refused, but not if it is refused with the cursor at n already, as every reading has it there; and by Undo, unless the cursor was at the start of the field or line and came in there.
 4. The next key uses the place, but for Home, Enter and a function key; these three use it if there is a `CURSOR` item. The end by the time counts as Enter. Then `accept_on_screen` asks `decide` before the key is carried out: accepted, the notice is noted (`unspecified::note`) and the key goes on; refused, the run ends with the text, and no item has been changed. Then `doubt` is empty again.
 5. `run` and compiled programs print the notices already. `unsettled` in `screen/program.rs` says that no point of the screen can be accepted; its comment gets these two as exceptions.
 
@@ -201,12 +212,12 @@ Examples, with fields X(5) at the start of lines 1 and 2, and Enter at the end; 
 | `keys` in a description, or somebody at a terminal, with one of the keys above | the results in state `defect` | those of the table |
 | a text in a field with `PROMPT`, or Undo, and then another key | no word | one warning for each point after the run |
 | Ctrl+Home and Ctrl+End at a terminal, Micro Focus and GnuCOBOL | as Home and End | passed over |
-| Insert at a terminal of UNIX, Micro Focus | changes the mode of typing | passed over |
+| Insert at a terminal of UNIX, Micro Focus | changes the mode of typing | passed over; Ctrl+T changes the mode |
 | `CURSOR` after typing into a number with a decimal point | the column behind the point | the column of the point |
 
-The guide (`docs/using/screens.md`, en, zh, ja) tells it with the code: who is affected, these examples, both warnings and how to choose `refuse`; and the keys of the table above which are not there yet, first Insert on UNIX. The compatibility page of the screens has the lists of points and gets both under "Readings taken where the pages are silent", with the same list of keys. [docs/unspecified-behaviour.md](../docs/unspecified-behaviour.md) says that a point can have another default than `refuse`.
+The guide (`docs/using/screens.md`, en, zh, ja) tells it with the code: who is affected, these examples, both warnings and how to choose `refuse`; and the keys of the table above which are not there yet. First: "At a terminal of UNIX the Insert key does nothing in an `ACCEPT` of Micro Focus. Press Ctrl+T to change between typing over and inserting. On Windows it is the Insert key." The compatibility page of the screens has the lists of points and gets both under "Readings taken where the pages are silent", with the same list of keys. [docs/unspecified-behaviour.md](../docs/unspecified-behaviour.md) says that a point can have another default than `refuse`.
 
-Tests which hold the old result: BackTab in `crates/cobaltite-interp/tests/screens.rs`, `typing`, and in `apps/cobaltite-cli/tests/compile/screens-accept-mf.toml` (`x{Tab}1{BackTab}z{Enter}` needs `{BackTab}` twice for the same result). `undo_and_then_backspace_bkciciadiss043` in `crates/cobaltite-runtime/src/screen.rs` stays as it is. The lists of points, and of those which are accepted, in `crates/cobaltite-rules/tests/unspecified_screens.rs` get two more.
+Tests which hold the old result: BackTab in `crates/cobaltite-interp/tests/screens.rs`, `typing`, and in `apps/cobaltite-cli/tests/compile/screens-accept-mf.toml` (`x{Tab}1{BackTab}z{Enter}` needs `{BackTab}` twice for the same result). `undo_and_then_backspace_bkciciadiss043` in `crates/cobaltite-runtime/src/screen.rs` stays as it is. `what_the_items_have_hrlhlhpdf801` in `crates/cobaltite-interp/tests/screens_time_out.rs` sends `Key::Insert` from a terminal of its own; on UNIX it has to be `Key::InsertMode`. The lists of points, and of those which are accepted, in `crates/cobaltite-rules/tests/unspecified_screens.rs` get two more.
 
 ## Known limits
 
