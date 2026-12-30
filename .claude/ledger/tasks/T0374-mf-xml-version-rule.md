@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0374-suppress
 branch: t0374-suppress
 depends: T0364
 claims: crates/cobaltite-rules MF rules files, markup lowering
-batch: 299
+batch: 300
 estimate_h: 1
 ---
 

@@ -2,7 +2,7 @@
 id: T1172
 title: MF: GENERATE D1 OF R1 does not parse
 short: MF：GENERATE 用报表名限定被拒
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -13,7 +13,7 @@ branch: t1172-report-names
 depends: []
 claims: []
 progress: 100
-batch: 299
+batch: 300
 commits: [b51b47eed, afa560d4f, 68328731d]
 updated: 2026-12-30 10:16
 ---
