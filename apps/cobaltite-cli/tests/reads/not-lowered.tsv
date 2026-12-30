@@ -150,3 +150,4 @@ mf/dfl931	not supported: CONTROL Y
 rm/dfl600	it is not known how RM executes this: there is no rule for r
 rm/dfl601	it is not known how RM executes this: there is no rule for r
 rm/dfl920	not supported: ACCEPT X LINE 1 POSITION 1
+mf/dfl988	not supported: the section S1 as a function in PERFORM

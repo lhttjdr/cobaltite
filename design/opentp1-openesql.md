@@ -16,7 +16,7 @@ What a program of OpenESQL sees over several statements: cursors, connections, t
 | `crates/cobaltite-description/src/sql.rs` | `Session` (`open`, `prepared`, `connection`, `autocommit`), `closes_cursors`, `autocommits`, `connection_change`; the path with the answers of a description, for run and compiled programs |
 | `crates/cobaltite-description/src/sql/connections.rs` | `Connections`: which connections are left; the cursors which end with one, and what a statement gets without one; only with answers. `connection_at`, the connection of a statement, is for both |
 | `crates/cobaltite-description/src/sql/open_esql_errors.rs` | What a `FETCH` of a cursor which is not open gives, a NULL without an indicator, and the rows of `EXECUTE IMMEDIATE` |
-| `crates/cobaltite-description/src/sql/to_odbc.rs`, `odbc.rs` | The same statements with a database through ODBC, for run and compiled programs |
+| `crates/cobaltite-description/src/sql/to_odbc.rs`, `odbc.rs` | The same statements with a database through ODBC, for run |
 | `crates/cobaltite-java/src/CobolSql.java` | The path with answers, in Java. Java refuses a database through ODBC |
 | `crates/cobaltite-description/src/opentp1/tx.rs`, `opentp1.rs` | The calls of TX, and `Session::serve`, which makes a service a branch |
 
@@ -56,6 +56,8 @@ Before 1, a statement whose answer does not tell its SQLCODE goes through `by_it
 - **-19519 is the SQLCODE of a `FETCH` of a cursor which is not open.** The page of `ANSI92ENTRY` has only the SQLSTATE; the default SQLCODE mappings have -19519 for -501 of Db2, which is that error, as they have -19516 for -502.
 - **A NULL without an indicator leaves the host variable not known**: the page of `FETCH` has the SQLCODE, the SQLSTATE and the flag, not the value. `run` and Java mark it; a compiled program refuses the `FETCH`.
 - **Too long a text and a wrong number of values are mistakes of the answer**, not what the database does with them: the run stops.
+
+- **A host variable has no subscript**, nor its indicator, for every precompiler but Pro*COBOL (`Lowerer::no_subscript` of cobaltite-ir, beside the rule of Pro*COBOL): the grammar puts what is in parentheses beside the host variable, and without the check it stands for its whole table. The name of a procedure in `CALL :NAME (...)` is let out, and so is a cast of PostgreSQL, `::NUMERIC(9, 3)`.
 
 ## Refusals
 

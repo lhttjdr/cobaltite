@@ -2887,7 +2887,6 @@ T
 Q is called, but it does not have the address of a program
 --- items
 program:M data:M/P=? program:T data:T/Q=? program:S
-
 === PGA-138 SET P TO ENTRY "MQCONN" IF P NOT = NULL, then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run

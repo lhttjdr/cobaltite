@@ -770,3 +770,38 @@ batch	task	first review	cause of each return
 302	T0048	pass	design round 2
 303	T1145	pass	design round 2
 303	T0702	pass	design round 2, with a condition
+302	T0377	return	code: "the only page" without the release notes of the version before
+302	T1197	pass	design round 3
+302	T1158	pass	unit round 2
+302	T1158	pass	design, code round 2
+303	T1125	return	design: a rule right for one group of statements taken for all
+302	T0614	return	design round 2: references to rows after a renumbering
+302	T1196	return	code round 2: a condition wider than its comment, one of four places tried
+303	T1182	pass	design round 3, both parts
+302	T0614	pass	design round 3
+302	T1189	pass	design, code, unit round 2
+302	T1211	return	code: a list of changed ids from the programs at hand, not from every statement
+302	T1141	return	unit: an expected result taken from the output; a way out for all, tried for one
+302	T1070	pass	code round 2
+302	T1089	pass	code round 2
+302	T1141	return	code: the page behind the cited one; a refusal without a test
+302	T1142	return	design round 2: one scope written differently in two rules
+302	T1143	pass	design round 2
+302	T0739	return	code round 4: the order of a list taken from the text; result and parameter together not tried
+302	T1160	pass	round 2: all
+302	T1215	return	code: the called program that never uses the item
+302	T1196	return	code round 3: a rewrite inside a small correction; cut off as T1245
+302	T1142	pass	design round 3
+302	T1141	pass	code, unit round 2
+303	T1125	return	design round 2: which earlier operand moves the place; the task is cut
+302	T1211	pass	round 2
+302	T1196	pass	design returned 4 times: a rule wider than its sentence; words
+303	T1125	pass	design round 4
+302	T0377	return	round 2: forms of a hook in the code not listed against table and guide; words only
+303	T1217	return	study: record format not looked at
+303	T1221	return	design round 1: how the run ended not a dimension; cut in 3
+302	T1192	return	design round 2: states decide when to show; turned round: doubt hides
+302	T0048	return	code round 1: RETURNING with OCCURS DEPENDING ON compiled; guide on Java; MQ and remedies without test
+303	T1221	return	design round 2: rules on IR blocks, evidence on Java lines; rules cut
+302	T0739	pass	code round 5, with a matrix of 257 cells
+302	T1212	return	design: a group, `with`, a procedure name in a host variable not in the matrix

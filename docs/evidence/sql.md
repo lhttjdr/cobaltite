@@ -504,6 +504,15 @@ Searched without result (2026-12-23):
 - NULL: wyi1742952484157 (`FETCH`) has the SQLCODE, the SQLSTATE and `SQLWARN2`. Searched without result, in all pages of 12.0 with "null" or "indicator": what the host variable has then, a NULL in `SELECT INTO` (ahi1742952516498), and the text of -19425.
 - Without `ANSI92ENTRY` no page tells what a `FETCH` or a `CLOSE` of a cursor which is not open gives. The examples of `OPEN`, `CLOSE`, `FETCH` and `DELETE (Positioned)` do not show it.
 
+## A host variable with a subscript
+
+No precompiler whose manual is at hand takes one, so it is refused.
+
+- **OpenESQL**: Host Variable Groups and Indicator Arrays (iwu1742952492283 of Visual COBOL 12.0; the same text in `dbedb2.htm` of Net Express and Server Express): "subscripting is not allowed in SQL statements". COBES0124 (njz1743377762425 of Visual COBOL 10.0, GUID-F6FF1760 of 3.0 to 8.0, HRDBRHSQLE01): "should not be defined in EXEC SQL statement using a subscript", of the host and the indicator variable. No page has an example with a subscript in EXEC SQL.
+- **Db2 12 for z/OS**: Application Programming and SQL Guide (SC27-8845-02), p. 290: no figurative constants, symbolic characters, reference modification and subscripts in SQL statements.
+- **NetCOBOL**: Language Reference V11.1 (B1WD-3304-05ENZ0), 8.3.5, rule 4: "A host variable cannot be reference modified or subscripted in an SQL statement"; the same in B1WD-3304-01ENZ0 and B1WD-3477-04ENZ0.
+- **HiRDB**: its UAP Development Guide is not in `reference/`; see [HiRDB: binary host variables](#hirdb-binary-host-variables). Refused, and the message says so.
+
 ## OpenESQL: a number for a host variable of characters
 
 No page tells what a `PIC X` host variable gets from a number, so it is refused ([openesql.md](../using/input/openesql.md)).
@@ -1158,6 +1167,7 @@ A browser search found one guide not held before, the Pro\*COBOL guide of Oracle
 Five points of OPEN and of positioned statements are refused, because the Micro Focus pages searched do not say what OpenESQL does there. A browser search of the web (T0547) found no page that settles them, so they stay refusals, the choice of SCROLL and OPTIMISTIC as the point `USQ079` since T0545 ([search records](README.md#exec-sql-browser-search-t0547)). The choice among the options of the driver and the read-back are pinned by unit tests of the description library (`scroll_and_optimistic_options_through_odbc_vrs1742952484075`, `attributes_read_back_through_odbc_vrs1742952484075`), as psqlODBC reaches only some of their cases.
 
 - **A concurrency without a scroll option** (`DECLARE C CURSOR LOCKCC FOR …`, `UPD_CONCURRENCY` on a cursor of type FORWARD): DECLARE CURSOR (vrs1742952484075) lists the options but not their combination; BEHAVIOR (HRDBRHSQLO08) gives defaults per DBMS only; RO_CURSOR, UPD_CONCURRENCY, UPD_CURSOR (BKDBDBESQL08F004, F005, F006) say "standard ODBC types". None says what happens when the driver changes the concurrency (psqlODBC changes LOCK and VALUES to ROWVER, 01S02).
+- **`WHERE CURRENT OF` in dynamic SQL**: at which connection, and with a cursor which is not open. Searched: PREPARE (jmt1742952515913), EXECUTE (xhp1742952515067), EXECUTE IMMEDIATE (ezh1742952515167), UPDATE and DELETE (Positioned) (bmh1742952517431, fut1742952514698) of Visual COBOL 12.0; all pages of `reference/micro-focus` which have both `CURRENT OF` and `PREPARE` or `EXECUTE IMMEDIATE`. No example and no sentence of a positioned statement in dynamic SQL. The web was not searched: nothing is refused for it, the driver answers.
 - **The ODBC cursor name with NOCURSORCASE**: UPDATE (Positioned) (bmh1742952517431) and DELETE (Positioned) (fut1742952514698) say OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names"; CURSORCASE (HRDBRHSQLO0F) says how COBOL cursor names compare, not in which case the ODBC name is set. With NOCURSORCASE, WHERE CURRENT OF a cursor whose DECLARE writes its name in lower case is refused.
 - **SCROLL and OPTIMISTIC with more than one option the driver supports**: DECLARE CURSOR (vrs1742952484075) says OpenESQL picks an option the driver supports, not which one. With one option it is taken; with none the cursor is refused; several are the point `USQ079` (T0545), refused by default, at `unguaranteed` the first which the driver supports of `KEYSET`, `STATIC` and `DYNAMIC`, and `OPTCC` before `OPTCCVAL`.
 - **A read only cursor with kind = "sqlserver" and no RO_CURSOR**: BEHAVIOR (HRDBRHSQLO08) gives the default "FORWARD or IC_FH", and RO_CURSOR (BKDBDBESQL08F004) says IC_FH becomes FORWARD on a connection with MARS. Whether the connection has MARS is not in the description of the input, so the cursor is refused rather than taken as FORWARD.

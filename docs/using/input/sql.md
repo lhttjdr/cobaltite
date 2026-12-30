@@ -47,7 +47,7 @@ With Pro\*COBOL, after a `PREPARE` whose answer is an error, `EXECUTE`, `DESCRIB
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
 structure one for each item in it. Tables get one row in each occurrence. `{ null = true }` needs an indicator, and leaves the variable as
-it was. For the host tables of Pro*COBOL `rows` and a negative `sqlcode` are an error in a row: the rows before it are given, and `SQLERRD(3)` counts them (10.2, 7-6, 8-8). These can be there as well:
+it was. A host variable has [no subscript](openesql.md#host-variables-with-a-subscript). For the host tables of Pro*COBOL `rows` and a negative `sqlcode` are an error in a row: the rows before it are given, and `SQLERRD(3)` counts them (10.2, 7-6, 8-8). These can be there as well:
 
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
   an error if it is not there, and one of the programs uses `SQLSTATE`. Any name of its storage counts: a

@@ -1,0 +1,18 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "{call P(?, ? out)}"
+with = { N = 4 }
+sqlcode = 0
+sets = { D = "FOUR" }
+
+[[sql]]
+statement = "{call P(?, ? out)}"
+with = { N = 5 }
+rows = [["A1"]]
+
+[[sql]]
+statement = "CLOSE C1"
+sqlcode = 0
+sets = { D = "FIVE" }

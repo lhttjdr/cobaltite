@@ -41,7 +41,7 @@ sqlstate = "40001"
 
 使用 Pro\*COBOL 时，如果 `PREPARE` 的答案是错误，之后对该语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN` 得到 -1003，"no statement parsed"，与[使用数据库时](databases.md#prepare)相同，不需要条目。其他预编译器则拒绝。
 
-有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。对 Pro*COBOL 的宿主表，`rows` 与负的 `sqlcode` 一起表示某一行出错：给出它之前的行，`SQLERRD(3)` 计这些行（10.2, 7-6, 8-8）。还可以有以下内容：
+有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。宿主变量[不带下标](openesql.md#带下标的宿主变量)。对 Pro*COBOL 的宿主表，`rows` 与负的 `sqlcode` 一起表示某一行出错：给出它之前的行，`SQLERRD(3)` 计这些行（10.2, 7-6, 8-8）。还可以有以下内容：
 
 - `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。其存储区的任何名称都算：它下面的条件名（88 层）或数据项、包含它的组、重定义它的项。只给它赋值（如 `INITIALIZE SQLCA`）、或只整体移动或传递 SQLCA 的程序不需要它：见[整个 SQLCA](#整个-sqlca)。
 - `row-count`：用于 `SQLERRD(3)`，规则相同，其存储区的任何名称都算，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。

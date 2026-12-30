@@ -555,7 +555,7 @@ pub(crate) fn addressed_places(program: &crate::nest::Program, ir: &cobaltite_ir
     for b in &ir.blocks {
         for (o, _) in &b.operations {
             match o {
-                cobaltite_ir::Operation::Sql(s) => crate::sql::held_places(s).into_iter().for_each(|p| add(&Address::Of(p.clone()))),
+                cobaltite_ir::Operation::Sql(s) => crate::sql::held_places(s, ir).into_iter().for_each(|p| add(&Address::Of(p.clone()))),
                 cobaltite_ir::Operation::Point { to, .. } if !to.is_empty() && to.iter().all(of_parameter) => {}
                 cobaltite_ir::Operation::Point { at, .. } => add(at),
                 _ => {}

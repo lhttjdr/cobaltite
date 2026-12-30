@@ -5,3 +5,4 @@
 4. DLI-177, second half (GNP with CUST = 001): p. 19 speaks of levels above the parent: keep today's result as an `unsettled` row.
 5. The result of the web search (studies/points-web/T1182.md) for UCI053, UCI055, UDL005 goes in when it is there.
 CICS is submitted alone and coded after its own pass.
+6. Web result (studies/points-web/T1182.md): **UCI055 is settled: ILLOGIC (21, RESP2 110)** where no record begins at the RBA: CICS/MVS 2.1.2 APR p. 80, CICS for iSeries V5 p. 120, SC23-6852-01 p. 135; for READ, STARTBR, RESETBR, READNEXT with a changed RIDFLD, with and without GTEQ. So no point; the decision "NOTFND, not ILLOGIC" is turned round (CDL rows), the cited p. 81 is p. 80. UCI053 stays (reference and guide differ in 4.1, 5.2, 5.3). UDL005 stays for HERE; F with RULES=LAST: LAST counts (SH20-9026-4 p. 3.5); EXEC DLI takes only one of FIRST and LAST (SC18-7811-02 p. 53).

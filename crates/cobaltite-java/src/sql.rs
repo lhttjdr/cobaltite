@@ -43,12 +43,20 @@ struct PlaceOf<'a> {
 }
 
 /// The places whose address SET DESCRIPTOR keeps for later statements: those of the host variables after REF
-/// (Pro*COBOL Programmer's Guide 10.2, 10-6).
-pub(crate) fn held_places(s: &Sql) -> Vec<&Place> {
+/// (Pro*COBOL Programmer's Guide 10.2, 10-6). And those of OPEN USING for a prepared statement of OpenESQL, which can be a call of a
+/// stored procedure, for its CLOSE (HRDBRHESQL0L of Visual COBOL 11.0).
+pub(crate) fn held_places<'s>(s: &'s Sql, ir: &cobaltite_ir::Program) -> Vec<&'s Place> {
     let mut places = Vec::new();
     if let SqlAction::SetDescriptor { set: AnsiSet::Value { items, .. }, .. } = &s.action {
         for (_, _, host) in items.iter().filter(|(_, is_ref, _)| *is_ref) {
             host.map(&mut |p| places.push(p));
+        }
+    }
+    if let (SqlAction::Open { cursor }, true) = (&s.action, s.open_esql.is_some()) {
+        if matches!(ir.cursors[*cursor].query, cobaltite_runtime::sql::Query::Prepared(_)) {
+            s.uses.iter().for_each(|host| {
+                host.map(&mut |p| places.push(p));
+            });
         }
     }
     places
@@ -218,7 +226,7 @@ impl<'a> Translator<'a> {
         let ir = self.ir;
         // A parameter of a parameterized section which Java has as a copy of the argument has not its address. That of a
         // program is the storage of its argument (`Sharing::addressed`).
-        for item in held_places(s).into_iter().filter_map(|p| p.item) {
+        for item in held_places(s, ir).into_iter().filter_map(|p| p.item) {
             let record = self.record_of(item);
             if self.is_section_parameter(record) {
                 self.check_not_parameter(record)?;

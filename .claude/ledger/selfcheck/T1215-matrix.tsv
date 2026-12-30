@@ -1,0 +1,544 @@
+how the program is called	item after RETURNING or GIVING	what the program called does with its own item	its storage	dialect, header	run	compiled	Java	rows; each combination was run: selfcheck/T1215-logs/matrix2.log (24 kinds of items) and matrix.log (names in items, pointers)
+literal	whole elementary item RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445 (one row for each part of the combination)
+literal	whole elementary item GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451 (one row for each part of the combination)
+literal	whole elementary item RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450 (one row for each part of the combination)
+literal	whole elementary item GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455 (one row for each part of the combination)
+literal	element of a table RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446 (one row for each part of the combination)
+literal	element of a table GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1451 (one row for each part of the combination)
+literal	element of a table RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+literal	element of a table GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+literal	part RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447 (one row for each part of the combination)
+literal	part GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1451 (one row for each part of the combination)
+literal	part RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1450 (one row for each part of the combination)
+literal	part GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1447, 1455 (one row for each part of the combination)
+literal	group of varying length RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1465 (one row for each part of the combination)
+literal	group of varying length GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1465 (one row for each part of the combination)
+literal	group of varying length RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1465 (one row for each part of the combination)
+literal	group of varying length GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1465 (one row for each part of the combination)
+literal	pointer RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1467 (one row for each part of the combination)
+literal	pointer GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1467 (one row for each part of the combination)
+literal	pointer RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+literal	pointer GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+literal	object reference RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+literal	object reference GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	whole elementary item RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452 (one row for each part of the combination)
+name in an item	whole elementary item GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1452 (one row for each part of the combination)
+name in an item	whole elementary item RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1452 (one row for each part of the combination)
+name in an item	whole elementary item GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1452, 1455 (one row for each part of the combination)
+name in an item	element of a table RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1452 (one row for each part of the combination)
+name in an item	element of a table GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1452 (one row for each part of the combination)
+name in an item	element of a table RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1452 (one row for each part of the combination)
+name in an item	element of a table GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1452, 1455 (one row for each part of the combination)
+name in an item	part RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1452 (one row for each part of the combination)
+name in an item	part GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1452 (one row for each part of the combination)
+name in an item	part RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1452 (one row for each part of the combination)
+name in an item	part GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1452, 1455 (one row for each part of the combination)
+name in an item	group of varying length RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1452, 1465 (one row for each part of the combination)
+name in an item	group of varying length GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1452, 1455, 1465 (one row for each part of the combination)
+name in an item	pointer RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1452, 1467 (one row for each part of the combination)
+name in an item	pointer GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1452, 1455, 1467 (one row for each part of the combination)
+name in an item	object reference RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+name in an item	object reference GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	whole elementary item RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453 (one row for each part of the combination)
+pointer	whole elementary item GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1453 (one row for each part of the combination)
+pointer	whole elementary item RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1453 (one row for each part of the combination)
+pointer	whole elementary item GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1453, 1455 (one row for each part of the combination)
+pointer	element of a table RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1453 (one row for each part of the combination)
+pointer	element of a table GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1453 (one row for each part of the combination)
+pointer	element of a table RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1453 (one row for each part of the combination)
+pointer	element of a table GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1453, 1455 (one row for each part of the combination)
+pointer	part RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1453 (one row for each part of the combination)
+pointer	part GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1453 (one row for each part of the combination)
+pointer	part RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1453 (one row for each part of the combination)
+pointer	part GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1453, 1455 (one row for each part of the combination)
+pointer	group of varying length RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1453, 1465 (one row for each part of the combination)
+pointer	group of varying length GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1453, 1455, 1465 (one row for each part of the combination)
+pointer	pointer RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1453, 1467 (one row for each part of the combination)
+pointer	pointer GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1453, 1467 (one row for each part of the combination)
+pointer	pointer RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1453, 1467 (one row for each part of the combination)
+pointer	pointer GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1453, 1455, 1467 (one row for each part of the combination)
+pointer	object reference RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference GIVING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+pointer	object reference GIVING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (an object reference after RETURNING of a CALL), so nothing runs
+INVOKE	whole elementary item RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1451, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+INVOKE	whole elementary item RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1451, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1446, 1450, 1461 (one row for each part of the combination)
+INVOKE	element of a table RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1446, 1455, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1447, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1451, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1447, 1450, 1461 (one row for each part of the combination)
+INVOKE	part RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1447, 1455, 1461 (one row for each part of the combination)
+INVOKE	group of varying length RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	group of varying length RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	refused 1	none: Java refuses the translation, as before (INVOKE with a group whose length depends on an item), so nothing runs
+INVOKE	pointer RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1461, 1467 (one row for each part of the combination)
+INVOKE	pointer RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1455, 1461, 1467 (one row for each part of the combination)
+INVOKE	object reference RETURNING	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1445, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	stores into it	storage gone	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1451, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	stores into it	storage too short	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1450, 1461, 1468 (one row for each part of the combination)
+INVOKE	object reference RETURNING	stores into it	storage there	MF, RETURNING in the header	callee ran 0 to the end	callee ran 0 to the end	callee ran 0 to the end	CALLS-1455, 1461, 1468 (one row for each part of the combination)
+literal	element of a GLOBAL record, in a contained program	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1449
+literal	parameter of the caller	stores into it	address taken away	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1460
+literal	item the program never uses; it ends with STOP RUN	never names it, STOP RUN	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1448
+literal, RECURSIVE program	element	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1459
+literal	element, and an argument without an address	stores into it	no address	MF, RETURNING in the header	stops before 3	stops before 3	stops before 3	CALLS-1466
+literal and name in an item, no such program, ON EXCEPTION and ON OVERFLOW	element	stores into it	no address	MF	goes on 0	goes on 0	goes on 0	CALLS-1454
+literal	binary item	stores into it	no address	MF, no RETURNING in the header	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1456
+literal	element	stores into it	no address	IBM	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1457
+literal	binary item	stores into it	no address	GC, no RETURNING in the header	callee ran, then stops 3	callee ran, then stops 3	callee ran, then stops 3	CALLS-1458
+any	any	any	no address	GC, RETURNING in the header	refused	refused	refused	none: refused before the run in each way, as cobc gives the item no storage (selfcheck/T1215-logs/before.log)
+any	item of WORKING-STORAGE or LOCAL-STORAGE	any	there	any	runs	runs	runs	none: it always has storage; CALLS-1463 tests that its Java has no look
+CALL	record, one item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467 (one row for each part of the combination)
+INVOKE	record, one item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+INVOKE	record, one item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+INVOKE	record, one item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467 (one row for each part of the combination)
+INVOKE	record, one item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+INVOKE	record, one item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+INVOKE	record, one item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467, 1461 (one row for each part of the combination)
+CALL	record, one item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1467, 1469 (one row for each part of the combination)
+INVOKE	record, one item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	record, one item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1467, 1469 (one row for each part of the combination)
+INVOKE	record, one item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	record, one item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1467, 1469 (one row for each part of the combination)
+INVOKE	record, one item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	item of a group	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	item of a group	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	item of a group	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	item of a group	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	item of a group	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	item of a group	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	item of a group	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	item of a group	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	item of a group	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	item of a group	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	item of a group	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	item of a group	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	item of a group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	item of a group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	item of a group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	item of a group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	item of a group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	item of a group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	number, zoned	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	number, zoned	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	number, zoned	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	number, zoned	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	number, zoned	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	number, zoned	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	number, zoned	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	number, zoned	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	number, zoned	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	number, zoned	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	number, zoned	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	number, zoned	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	number, zoned	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	number, zoned	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	number, zoned	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	number, zoned	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	number, zoned	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	number, zoned	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	number, COMP-5	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	number, COMP-5	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	number, COMP-5	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	number, COMP-5	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	number, COMP-5	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	number, COMP-5	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	number, COMP-5	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	number, COMP-5	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	number, COMP-5	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	number, COMP-5	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	edited item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	edited item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	edited item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	edited item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	edited item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	edited item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	edited item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	edited item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	edited item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	edited item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	edited item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	edited item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	edited item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	edited item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	edited item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	edited item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	edited item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	edited item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446 (one row for each part of the combination)
+INVOKE	element, subscript in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+INVOKE	element, subscript in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+INVOKE	element, subscript in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446 (one row for each part of the combination)
+INVOKE	element, subscript in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+INVOKE	element, subscript in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+INVOKE	element, subscript in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1448, 1469 (one row for each part of the combination)
+INVOKE	element, subscript in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1446, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	element, subscript in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1446, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	element, subscript in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1446, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	element, subscript in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1446, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446 (one row for each part of the combination)
+INVOKE	element of two subscripts	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+INVOKE	element of two subscripts	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+INVOKE	element of two subscripts	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446 (one row for each part of the combination)
+INVOKE	element of two subscripts	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450 (one row for each part of the combination)
+INVOKE	element of two subscripts	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1450, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455 (one row for each part of the combination)
+INVOKE	element of two subscripts	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1446, 1455, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1448, 1469 (one row for each part of the combination)
+INVOKE	element of two subscripts	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1446, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1446, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	element of two subscripts	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1446, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	element of two subscripts	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1446, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	element of two subscripts	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1446, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	part, literal start	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1464, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1464, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1464, 1469, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1464, 1469, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1464, 1469, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1464, 1469, 1474, 1461 (one row for each part of the combination)
+CALL	part, literal start	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1464, 1469, 1474 (one row for each part of the combination)
+INVOKE	part, literal start	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1464, 1469, 1474, 1461 (one row for each part of the combination)
+CALL	part, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	part, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1473 (one row for each part of the combination)
+INVOKE	part, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	part of an element, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1473 (one row for each part of the combination)
+INVOKE	part of an element, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1473, 1461 (one row for each part of the combination)
+CALL	group	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	group	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	group	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	group	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	group	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	group	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	group	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	group	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	group	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	group	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	group	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	group	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	group of varying length	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1465 (one row for each part of the combination)
+INVOKE	group of varying length	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1465, 1469 (one row for each part of the combination)
+INVOKE	group of varying length	never names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1465, 1469 (one row for each part of the combination)
+INVOKE	group of varying length	never names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	group of varying length	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1465, 1469 (one row for each part of the combination)
+INVOKE	group of varying length	never names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: LG, whose length depends on an item
+CALL	element of OCCURS UNBOUNDED	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	element of OCCURS UNBOUNDED	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1475 (one row for each part of the combination)
+INVOKE	element of OCCURS UNBOUNDED	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	part of an element of OCCURS UNBOUNDED	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1475 (one row for each part of the combination)
+INVOKE	part of an element of OCCURS UNBOUNDED	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1475, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	REDEFINES in the record	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	REDEFINES in the record	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of several items	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of several items	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of several items	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1472 (one row for each part of the combination)
+INVOKE	RENAMES of several items	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1472, 1461 (one row for each part of the combination)
+CALL	RENAMES of several items	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1472 (one row for each part of the combination)
+INVOKE	RENAMES of several items	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1472, 1461 (one row for each part of the combination)
+CALL	RENAMES of several items	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1472 (one row for each part of the combination)
+INVOKE	RENAMES of several items	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1472, 1461 (one row for each part of the combination)
+CALL	RENAMES of one text	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one text	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one text	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of one text	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of one text	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of one text	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of one text	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of one text	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of one number	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of one number	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of one number	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1470 (one row for each part of the combination)
+INVOKE	RENAMES of one number	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1470, 1461 (one row for each part of the combination)
+CALL	RENAMES of one number	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1470 (one row for each part of the combination)
+INVOKE	RENAMES of one number	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1470, 1461 (one row for each part of the combination)
+CALL	RENAMES of one number	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1470 (one row for each part of the combination)
+INVOKE	RENAMES of one number	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1470, 1461 (one row for each part of the combination)
+CALL	RENAMES of a group	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	RENAMES of a group	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	RENAMES of a group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of a group	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of a group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of a group	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1461 (one row for each part of the combination)
+CALL	RENAMES of a group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469 (one row for each part of the combination)
+INVOKE	RENAMES of a group	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1461 (one row for each part of the combination)
+CALL	part of RENAMES, literal start	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, literal start	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, literal start	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1471 (one row for each part of the combination)
+INVOKE	part of RENAMES, literal start	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1469, 1471, 1461 (one row for each part of the combination)
+CALL	part of RENAMES, literal start	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1471 (one row for each part of the combination)
+INVOKE	part of RENAMES, literal start	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1469, 1471, 1461 (one row for each part of the combination)
+CALL	part of RENAMES, literal start	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1471 (one row for each part of the combination)
+INVOKE	part of RENAMES, literal start	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1469, 1471, 1461 (one row for each part of the combination)
+CALL	part of RENAMES, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	never names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	never names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	part of RENAMES, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+INVOKE	part of RENAMES, start in an item	never names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL with LR
+CALL	pointer	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467 (one row for each part of the combination)
+INVOKE	pointer	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+INVOKE	pointer	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+INVOKE	pointer	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467 (one row for each part of the combination)
+INVOKE	pointer	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467 (one row for each part of the combination)
+INVOKE	pointer	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467 (one row for each part of the combination)
+INVOKE	pointer	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1467, 1461 (one row for each part of the combination)
+CALL	pointer	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1467, 1469 (one row for each part of the combination)
+INVOKE	pointer	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	pointer	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1467, 1469 (one row for each part of the combination)
+INVOKE	pointer	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	pointer	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1467, 1469 (one row for each part of the combination)
+INVOKE	pointer	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1467, 1469, 1461 (one row for each part of the combination)
+CALL	object reference	stores	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	stores	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	stores	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	stores	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	stores	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	stores	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1450, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1445, 1455, 1468, 1461 (one row for each part of the combination)
+CALL	object reference	never names	no address	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	never names	no address	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1445, 1448, 1468, 1469, 1461 (one row for each part of the combination)
+CALL	object reference	never names	too short	MF, RETURNING in the header	stops before	stops before	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	never names	too short	MF, RETURNING in the header	stops before	stops before	stops before	CALLS-1448, 1450, 1468, 1469, 1461 (one row for each part of the combination)
+CALL	object reference	never names	there	MF, RETURNING in the header	goes on	goes on	refused	none: the translation refuses it, on main too: CALL of S with LG after RETURNING, which is an object reference
+INVOKE	object reference	never names	there	MF, RETURNING in the header	goes on	goes on	goes on	CALLS-1448, 1455, 1468, 1469, 1461 (one row for each part of the combination)
+CALL	national item	stores	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	stores	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	stores	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	stores	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	stores	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	stores	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	names	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	names	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	names	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	names	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	never names	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	never names	no address	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	never names	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	never names	too short	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	national item	never names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+INVOKE	national item	never names	there	MF, RETURNING in the header	refused	refused	refused	none: USAGE NATIONAL is refused for Micro Focus before the run in each way
+CALL	part of RENAMES, start in an item, with SSRANGE"2"	never names it	there, too short	MF, RETURNING in the header	goes on, stops before	goes on, stops before	goes on, stops before	CALLS-1477
+CALL USING	part, start in an item; group with OCCURS UNBOUNDED	never names it	there, no address	MF	goes on, stops before	goes on, stops before	goes on, stops before	CALLS-1476
+CALL USING	group with OCCURS UNBOUNDED for a parameter which has it too	never names it	there	MF	goes on	goes on	javac refuses the class	CALLS-1478 (defect, on main too)
+CALL USING	part, literal start	never names it	too short	MF	stops before	stops before	program runs	CALLS-1479 (defect, on main too)

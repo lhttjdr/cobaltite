@@ -317,7 +317,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
     - ホスト変数だけの実引数（標識変数も含む）は `update`。方向を知っているのはプロシージャだけだからである。`IN OUT` のバインドとカーソル変数も同じ。
     - 式である実引数（`P(:A + 1)` など）とホスト表の添字は `read`。
-    - `EXECUTE ... USING` のホスト変数は、準備したテキストが値を与えうるとき `update`（Pro*COBOL Programmer's Guide 10.2、9-22）：PL/SQL ブロック、CALL、RETURNING、またはファイルの中でリテラルでないテキスト。それ以外は `read` で、Db2 と OpenESQL では常に `read`。
+    - `EXECUTE ... USING` のホスト変数は、準備したテキストが値を与えうるとき `update`（Pro*COBOL Programmer's Guide 10.2、9-22）：PL/SQL ブロック、CALL、RETURNING、またはファイルの中でリテラルでないテキスト。それ以外は `read` で、Db2 では常に `read`。OpenESQL で値を与えるのは、`OUT`、`OUTPUT`、`INOUT`、`? =` のある呼び出し（Visual COBOL 12.0 の cdz1742952471651）と、ファイルの中でリテラルでないテキストだけです。そのような呼び出しのカーソルの `CLOSE` が `OPEN ... USING` のホスト変数に与える値は示しません。
     - OpenESQL では、CALL のパラメーターは書かれた方向に従い、書かれていなければ入力である。EXECSP のパラメーターは OUT または OUTPUT があるときだけ出力である（Visual COBOL 11.0、HRDBRHESQL04、HRDBRHESQL0F）。
     - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
   - INDEXED BY の指標名は、それだけで 1 つの `DataItem` になり、`usage: index-name` と `index_of`（その表の ID）を持つ。レコードの一部ではないので（HRLHLHPDF40F）、`level`、`offset`、`length` はない。SET、PERFORM VARYING、添字は、項目と同じように使う。SEARCH はその表の指標を、VARYING が同じ表の指標を指すときはその指標を、`implicit` 付きで読み書きする。SEARCH ALL は前の値を読まない（HRLHLHPDFC01）。
@@ -673,7 +673,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 | ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
-| Pro*COBOL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
+| Pro*COBOL と OpenESQL の `EXECUTE ... USING :A` | `read` | `update`。準備したテキストが読むだけなら `read` |
 | クラスやオブジェクトのデータ | メソッドの間に `REACHES` がない | `REACHES` がある。ほかのクラスが使えるものは `unknown` に `external` |
 | WITH DATA があり、クラス名に数字がある | 受け継いだデータがない、または別のクラスのデータ | 書かれた名前のクラスのデータ。わからないときは `unknown` に `inherited-data` |
 | GETTER または SETTER の後の文 | 欠けている | グラフにあり、それぞれに入口がある |

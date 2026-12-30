@@ -1,0 +1,96 @@
+HIT-019: The same file: COMP; `WRITE ... AFTER ADVANCING 1`; LINAGE; `STOP 'A'`
+    HIT-018: A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NO
+HIT-022: HIT-020 in the record of a file, `WRITE`, and the file read as characters
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-022: HIT-020 in the record of a file, `WRITE`, and the file read as characters
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-028: HIT-027 with `URR071=unguaranteed`
+    HIT-027: `COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed
+HIT-030: HIT-027 with ADD, SUBTRACT, MULTIPLY, the step of PERFORM VARYING; ROUNDED with -0.4
+    HIT-027: `COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed
+HIT-035: HIT-020, 021 and 027 with MF, IBM, RM and GC
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-035: HIT-020, 021 and 027 with MF, IBM, RM and GC
+    HIT-021: The same to PIC S9(3) COMP-3, seen through its group
+HIT-035: HIT-020, 021 and 027 with MF, IBM, RM and GC
+    HIT-027: `COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed
+HIT-035: HIT-020, 021 and 027 with MF, IBM, RM and GC
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-036: A run of two sources: an IBM program that calls one of Micro Focus with HIT-020; one of Micro Focus that calls
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-038: USAGE INDEX in a group which is moved to a group of the same form, and SET from there: valid, not yet
+    HIT-037: USAGE INDEX in a group whose REDEFINES is compared with LOW-VALUES
+HIT-039: A rule file without run.sign-of-zero: `MOVE` of S9(5) to S9(4) whose group is displayed; the same without the 
+    HIT-018: A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NO
+HIT-040: HIT-020 with SIGN LEADING, SIGN LEADING SEPARATE and TRAILING SEPARATE, seen through the group
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-041: HIT-027 with SIGN LEADING and with SIGN SEPARATE; `MOVE A TO G` as the only use of A
+    HIT-027: `COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed
+HIT-045: HIT-042 and 043 with ISO:1985 and RM
+    HIT-042: `STRING ... INTO T(3:)`
+HIT-045: HIT-042 and 043 with ISO:1985 and RM
+    HIT-043: `UNSTRING S(4:) DELIMITED BY ',' INTO A B`
+HIT-057: HIT-020 with `DISPLAY A` and URR070 accepted
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-065: HIT-062 in PERFORM UNTIL, SEARCH WHEN and EVALUATE
+    HIT-062: `IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`
+HIT-067: HIT-062 with IBM, MF, RM, GC
+    HIT-062: `IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`
+HIT-069: The file of HIT-018: `NOT >= C OR D`
+    HIT-018: A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NO
+HIT-069: The file of HIT-018: `NOT >= C OR D`
+    HIT-018: A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NO
+HIT-075: STRING and UNSTRING into the group of HIT-073 with its number outside
+    HIT-073: OCCURS 1 TO 5 DEPENDING ON C, C in the group, 3 then 2: MOVE to and from the group
+HIT-085: An item behind the table of HIT-073
+    HIT-073: OCCURS 1 TO 5 DEPENDING ON C, C in the group, 3 then 2: MOVE to and from the group
+HIT-093: `check` of HIT-003, 010, 047, 062
+    HIT-003: `DIVIDE B INTO A`; `COMPUTE C = A / B`; `IF A / B > 3`
+HIT-093: `check` of HIT-003, 010, 047, 062
+    HIT-010: PIC S9(4) with BINARY, COMP, COMP-4, used in WORKING-STORAGE
+HIT-093: `check` of HIT-003, 010, 047, 062
+    HIT-047: `DISPLAY A`, A PIC 9(3) without a sign
+HIT-093: `check` of HIT-003, 010, 047, 062
+    HIT-062: `IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`
+HIT-108: HIT-101 in SORT USING and GIVING
+    HIT-101: ASSIGN TO an item with `f.dat rest`; with X'00' behind the name; a literal with a space
+HIT-109: HIT-100 with GC, IBM, RM and MF
+    HIT-100: ASSIGN TO 'two.dat' with DD_two.dat and two.dat set in the environment
+HIT-112: HIT-111 in SORT USING and GIVING
+    HIT-111: ASSIGN TO ' ' and ASSIGN TO ' e.dat', the literal, with and without FILE STATUS
+HIT-118: Two records of 5 bytes, the way to write HIT-116
+    HIT-116: Two records of 5 and 8 bytes; also with RECORD CONTAINS 8
+HIT-131: READ, REWRITE, CLOSE after HIT-130, each alone; STOP RUN after it
+    HIT-130: 12 bytes, records of 5, READ three times with FILE STATUS
+HIT-132: HIT-130 with AT END and NOT AT END
+    HIT-130: 12 bytes, records of 5, READ three times with FILE STATUS
+HIT-133: HIT-130 without FILE STATUS and USE
+    HIT-130: 12 bytes, records of 5, READ three times with FILE STATUS
+HIT-140: HIT-130, 131, 134, 137 and 139 with IBM, MF and GC
+    HIT-130: 12 bytes, records of 5, READ three times with FILE STATUS
+HIT-140: HIT-130, 131, 134, 137 and 139 with IBM, MF and GC
+    HIT-131: READ, REWRITE, CLOSE after HIT-130, each alone; STOP RUN after it
+HIT-140: HIT-130, 131, 134, 137 and 139 with IBM, MF and GC
+    HIT-134: OPEN INPUT, OUTPUT, I-O, EXTEND of a folder
+HIT-140: HIT-130, 131, 134, 137 and 139 with IBM, MF and GC
+    HIT-137: OPEN OUTPUT in a missing folder; OPTIONAL with EXTEND and I-O there; with and without FILE STATUS
+HIT-140: HIT-130, 131, 134, 137 and 139 with IBM, MF and GC
+    HIT-139: WRITE to a full device, CLOSE
+HIT-147: Another READ after HIT-145
+    HIT-145: READ at the end without phrase, USE and FILE STATUS
+HIT-148: HIT-145 with FILE STATUS; with a USE procedure for the file, and for INPUT
+    HIT-145: READ at the end without phrase, USE and FILE STATUS
+HIT-149: HIT-145 inside IF, PERFORM and a loop which ends by a counter
+    HIT-145: READ at the end without phrase, USE and FILE STATUS
+HIT-153: HIT-145 with IBM, MF and GC
+    HIT-145: READ at the end without phrase, USE and FILE STATUS
+HIT-157: SORT GIVING a folder with FILE STATUS; MERGE as HIT-154
+    HIT-154: SORT USING a missing file with FILE STATUS
+HIT-157: SORT GIVING a folder with FILE STATUS; MERGE as HIT-154
+    HIT-154: SORT USING a missing file with FILE STATUS
+HIT-161: A file of 7n and 3n digits written by HIT-141 and read again
+    HIT-141: A negative number in a record
+HIT-171: HIT-020 and 027 with `run.sign-of-zero = 'dropped'`, for a program compiled with -MinusZero
+    HIT-020: `MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification 
+HIT-171: HIT-020 and 027 with `run.sign-of-zero = 'dropped'`, for a program compiled with -MinusZero
+    HIT-027: `COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed
