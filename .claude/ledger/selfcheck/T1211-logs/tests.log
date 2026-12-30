@@ -138,3 +138,27 @@ test agent_sessions_merge_and_reports ... ok
    Compiling regex v1.13.2
    Compiling serde v1.0.230
    Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+test search_all_is_refused_as_without_coverage ... ok
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+test java_classes_carry_the_cobol_lines ... ok
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test jacoco_report_maps_to_the_cobol ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+test jacoco_report_maps_phrases_to_their_statements ... ok
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.02s
+test compiled_program_counts_into_the_same_file ... ok
+test counts_are_added_by_their_statements ... ok
+test ids_are_those_of_the_graph ... ok
+test search_all_is_counted ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
+
+commit   ok        1 s
+text     ok        0 s
+check    ok       15 s

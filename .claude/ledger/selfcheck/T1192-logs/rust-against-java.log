@@ -1,3 +1,11 @@
 21725
+warning: unused import: `rows::ROWS`
+  --> /home/demo/.cobaltite/scratch-moved/T1192/w/src/password.rs:22:9
+   |
 22 | pub use rows::ROWS;
-SAME
+   |         ^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+

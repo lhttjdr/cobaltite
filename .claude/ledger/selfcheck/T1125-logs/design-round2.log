@@ -216,3 +216,12 @@ utow MF J: AFTER 2|1   |   |   |111|7qr|-~-- status 0~
 ## TALLYING and REPLACING (tar), GENERATE (xml, jso), a value given before (ao), part and count in a short record (bp, bc), part MF (mop); cobc 3.2 with each byte known (cb)
 tarz GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
 tarz GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+tarw GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+tarw GC J: a subscript of TN or EX is 0, and has to be from 1 to 3~-- status 3~
+taro GC R: ppb     ~AFTER 2|1   |   |   |111|pqr|-~
+taro GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+talv GC R: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the 
+talv GC J: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all~-- status 3~
+xmlz MF R: a subscript of TN is 0, and has to be from 1 to 3~
+xmlz MF J: a subscript of TN or E is 0, and has to be from 1 to 3~-- status 3~
+xmlw MF R: TN does not have a valid number in it, but X"00" (error 163, COBRT163: the characters of a numeric item do not

@@ -908,3 +908,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:32	T1070	pass	unit	a42e334645407276d	round 2: rows, guide example, logs read	
 2026-12-30 14:32	T1089	submit	unit	a09eb66cb098ea4fb	71003ab04, precheck of 71003ab04	
 2026-12-30 14:32	T1089	pass	unit	a42e334645407276d	round 2: rows, guide example, logs read	
+2026-12-30 14:32	T1142	return	design	design-reviewer	round 2, one point: STICKY-LINKAGE"2" with an argument left out asks only what the unit itself gives the function; KG GLOBAL REDEFINES K, K given in the outer unit, KG + F (X) in the contained one shows the changed value without a word (000018, run and compiled); matrix cell GLOBAL x STICKY 'runs' is wrong. All else of f9c791a5f read and right	
+2026-12-30 14:32	T1143	pass	design	design-reviewer	95809af6a: diff, matrix (316 cells), points of review 1 and decisions; callers of is_plain_group compared with a search; pages HRLHLHDBCS0ZU902, 2s8S, vka1742953022502, HRCDRHCDIR2J; cobc log	
+2026-12-30 14:33	T1212	pass	study	ab75db6a48a1b1bdd	pages of OpenESQL, Db2, NetCOBOL read (feasibility by the author; study by the PM)	
+2026-12-30 14:33	T0739	submit	code	ab75db6a48a1b1bdd	small: 4d02d21a0	

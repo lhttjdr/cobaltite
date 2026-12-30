@@ -506,3 +506,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T0614, claim: rows renumbered: search every row, page and self-check line that names an old id, and open the row it names now (two rows pointed to others and expected the wrong result).
 - 2026-12-30 T0614, reader: a name of a file given as a literal and one in an item go two ways in Java: each stop for a name has a row for both.
 - 2026-12-30 T1141, claim: never change an expected result to what the program shows: read the page and the page behind it (IMS13 219, then 220), then write a defect row or correct the program.
+- 2026-12-30 T1142, reader: "what the unit gives away": the same scope in every rule (the unit, those around it, those contained): an item which may not be given can be read under another name, by a GLOBAL REDEFINES.
