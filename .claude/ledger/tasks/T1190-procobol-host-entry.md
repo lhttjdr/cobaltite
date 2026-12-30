@@ -2,7 +2,7 @@
 id: T1190
 title: "Pro*COBOL: what the precompiler reads of a host variable's entry"
 short: "Pro*COBOL：宿主变量条目里 REPLACE、JUSTIFIED 误收"
-state: blocked
+state: running
 priority: medium
 size: S
 estimate_h: 1.5
@@ -11,8 +11,8 @@ claims: [crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-rules/src
 branch: t1190-host
 worktree: ../koopa-rs-t1190-host
 batch: 304
-progress: 80
-updated: 2026-12-30 21:11
+progress: 82
+updated: 2026-12-30 22:50
 ---
 
 ## Brief
@@ -34,6 +34,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 21:05 procobol engineer: scratchpad/T1190 was deleted by somebody else; lost are the generator of the cases and the script which tried them (the cases themselves are in the worktree, their run in code-programs.log), and the output of the first compile check. The second one runs; logs now in ~/.cobaltite/scratch-moved/T1190/code.
 - 2026-12-30 21:10 procobol engineer: compiled in the pool (cargo check --tests of cli, semantics, rules, ir, interp, java): no error, no warning, selfcheck/T1190-logs/code-check.log. No test run. Uncommitted in t1190-host, base 7f36032cc. Ready for the review by reading; the submit waits for the design (R11 to R13, B4 to B6 on the page, rows).
 - 2026-12-30 21:11 feasibility-checker: **for the coder: c6c5cd7cb in t1193-forms has R11 to R13 and B6.** To change in the worktree: (1) `is_below(.. "descriptorName")`: left out are only a reference whose node is `descriptorName` itself (no colon), and any name below `describeOracle` or `describeInto`; `INTO :SEL` runs today (PHV-442), `DESCRIPTOR :A` of ANSI dynamic SQL is refused (PHV-441). (2) `typed`: by a `varStatement` with `externalDataType`, and only of the program of the statement and those around it (PHV-440). 800 is right. B4 and B5 are on the page too; the guide stays with you.
+- 2026-12-30 22:50 procobol-engineer: resumed after the pause, pool machine i-0092a60435f5f4496 (seed c0ba18f03). Checked the uncommitted C1 to C5 corrections already in the worktree (rs 21:16, txt and pro_cobol.rs 21:23): reading them against points C1 to C5, rows need the cases C3 and C4 named and the proof renewed; then compile and tests in the pool.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -83,3 +84,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 20:26 → 2026-12-30 21:10 procobol engineer (code, by the decision above; part of it waiting for the local line)
 - 2026-12-30 20:27 → 2026-12-30 20:44 feasibility-checker (G1, G2; 12 min of it waiting for the local tests)
 - 2026-12-30 20:57 → 2026-12-30 21:11 feasibility-checker (R11 to R13, B6)
+- 2026-12-30 22:47 → (open) procobol-engineer

@@ -2,7 +2,7 @@
 id: T1194
 title: "Pro*COBOL: a NULL host variable that a block only reads keeps its value"
 short: "Pro*COBOL：块只读的 NULL 变量被填空格"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ claims: []
 branch: t1194-sql
 batch: 304
 progress: 70
-updated: 2026-12-30 20:37
+updated: 2026-12-30 22:47
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
+- 2026-12-30 22:47 → (open) procobol-engineer (resumed after the pause; T1194 and T1260 in this time)
 
 ## Log
 
@@ -37,6 +38,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 20:37 procobol-engineer: a small second point of the design: PLS-00363 can be of a literal of the CALL and not of the bind variable (CALL P(1, :A), the first OUT, by a descriptor): then it is refused as "gives :A a value", though the CALL would fail by itself. No value is lost. Coded as the design says.
 - 2026-12-30 20:45 procobol-engineer: code after return 1: P22 order of the sentences in sql.md in en, zh, ja; P23 PCN-068, PCN-069 and two lines in sqlca.md in three languages; P24 proof renewed. No product code changed.
 - 2026-12-30 21:20 procobol-engineer: PAUSED. NOT submitted again. P22 to P24 corrected, uncommitted in koopa-rs-t1194-sql, same tree as T1260 (see there). No pool run is under way. Next: the compile check named there, then submit; it does not depend on the decision on P22 of T1260.
+- 2026-12-30 22:47 procobol-engineer: resumed after the pause; 32-core pool machine i-0092a60435f5f4496 (seed c0ba18f03) up. Checking compile with tests and the docs tests in the pool, then the test list, commit, precheck, submit.
 
 ## Run after midnight (T1194 and T1260 together)
 

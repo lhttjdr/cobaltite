@@ -2,7 +2,7 @@
 id: T1260
 title: "Pro*COBOL: a prepared CALL P(:A) with OUT gives nothing back, SQLCODE 0"
 short: "Pro*COBOL：预编译的 CALL 取不回 OUT 参数"
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4
@@ -12,7 +12,7 @@ branch: t1194-sql
 batch: 304
 progress: 70
 actual_min: 81
-updated: 2026-12-30 20:37
+updated: 2026-12-30 22:47
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:12 → 2026-12-30 19:14 feasibility-checker (second return; T1260 and T1250 in this time)
 - 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
+- 2026-12-30 22:47 → (open) procobol-engineer (resumed after the pause; T1194 and T1260 in this time)
 
 ## Log
 - 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.
@@ -44,6 +45,7 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
   - P21 measured (design/probes/procobol-calls/questions.txt): a strong cursor parameter takes SYS_REFCURSOR, IN and OUT are told. PCN-071 is ok with three programs in oracle.rs; the exception is out of sql.md (en, zh, ja) and design/procobol-host-variables.md. NOT compiled since: the pool run was lost with its machine (pool-check2.log), none is under way.
   - P22 measured: CALL P(DECODE(1, 1, 2), :A) runs, its question has PLS-00204. So NotCompiled is wrong there: with a descriptor, or a value in Java, the CALL is refused after it ran. PCN-072 is a defect. A design decision, not coded: PLS-00204 as Unknown (refused before it runs; the block is no remedy there, as PL/SQL has no DECODE: write CASE), or a question which parses the CALL itself (not measured).
   - Next: `bash` the two commands in the pool: cargo check --locked --tests -p cobaltite-cli --features cobaltite-cli/oracle, and cobaltite-rules --test docs_contents --test manual_pages --test design_cases; proof line P21 P22 renewed; the decision on P22; then submit.
+- 2026-12-30 22:47 procobol-engineer: resumed after the pause; 32-core pool machine i-0092a60435f5f4496 (seed c0ba18f03) up. Checking compile with tests and the docs tests in the pool. P22 decision of the PM: measure at Oracle whether asking by parsing the CALL itself tells the modes; if not, PLS-00204 is Unknown (refused before the CALL runs) with CASE as the remedy.
 
 ## Run after midnight (T1194 and T1260 together)
 
