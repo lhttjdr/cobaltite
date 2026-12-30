@@ -281,9 +281,9 @@ These tell of the same and change with it: `docs/translation/native.md` (en, zh,
 `apps/cobaltite-cli/tests/dli_cases.txt` has the programs, in the form of `library/mod.rs` (free format, `--- input` for the description, `--- out`, `--- told`; `java refused`), and `dli_cases` in `dli_cases.rs` runs each with `run` and compiled, and has Java refuse it. `cases()` of `library/mod.rs` takes the names of its files, and the body of `library_cases` which runs a case in both ways moves there. `rows_and_programs` compares table and programs in both directions; `COBALTITE_CASES` selects, and [README.md](README.md#running-single-cases) lists the test.
 
 - A case `dli-041-read` is one of the row DLI-041. "Both kinds" in a row means two cases: `-read`, for IBM, where the bytes behind are the undefined rest of a record after a shorter READ; and `-memory`, for Micro Focus, where they are new memory of `CBL_ALLOC_MEM` (`UCA072`).
-- In the rows before DLI-120 A is an item of 40 bytes (an AIB: 128) with only the bytes named known. The PSB has the I/O PCB, an express alternate PCB to PRINTER1, a modifiable one and a DB PCB with PROCOPT=AP. The database has CUST (6 bytes, key CUSTNO 1-3), under it ORDER (5, key ORDNO 1-2) and NOTE (4 to 12, variable), with the records 001AAA, 01xxx, NOTE-1 and 002BBB.
+- In the other rows A is an item of 40 bytes (an AIB: 128) with only the bytes named known. The PSB has the I/O PCB, an express alternate PCB to PRINTER1, a modifiable one and a DB PCB with PROCOPT=AP. The database has CUST (6 bytes, key CUSTNO 1-3), under it ORDER (5, key ORDNO 1-2) and NOTE (4 to 12, variable), with the records 001AAA, 01xxx, NOTE-1 and 002BBB.
 - A refused row checks that nothing is on the standard output but what stood there before the CALL.
-- The rows from DLI-120 on are about [hold, place and parentage](#hold-the-place-of-a-new-segment-and-parentage). Their programs are in the same file and run by the same test, each with a description of its own: the rules of insertion, equal keys, `HDAM` or two PCBs. All bytes are known in them but in DLI-133.
+- The rows DLI-120 to 179 and from 200 on are about [hold, place and parentage](#hold-the-place-of-a-new-segment-and-parentage). Their programs are in the same file and run by the same test, each with a description of its own: the rules of insertion, equal keys, `HDAM` or two PCBs. All bytes are known in them but in DLI-133.
 
 ## Hold, the place of a new segment, and parentage
 
@@ -297,7 +297,7 @@ For both CALLs and for `EXEC DLI`, in every dialect which executes them: no rule
 | --- | --- |
 | `path`, `cursor` | as now; `ISRT` puts the position right behind the new segment (IMS10 p. 87) |
 | `held` | set by a Get Hold (each `GU`, `GN`, `GNP` of `EXEC DLI` is one); emptied by `release` and by `delete`; a segment which another PCB deletes leaves it |
-| `parentage` | set by `GU`, `GN`, and by `P` or `SETPARENT`; ended by an unsuccessful `GU` or `GN`, by the delete of the parent, and by `insert`, below |
+| `parentage` | set by `GU`, `GN`, and by `P` or `SETPARENT`; ended by an unsuccessful `GU` or `GN` unless the level with the code is satisfied, by the delete of the parent, and by `insert`: [below](#parentage) |
 | `parent_by_code: bool`, new | `P` or `SETPARENT` set `parentage`. Set wherever `get` sets `parentage`; false in `default()` |
 
 ### Hold for REPL and DLET
@@ -312,23 +312,26 @@ So the second `REPL` asks for the bytes of the segments still held, as the table
 
 ### The place of a new segment (`insert`, `place`)
 
-The rule for each inserted segment is that of `insert` of the description (RULES of the DBD, `LAST` if it is not there), after its own command code or option:
+The rule for each inserted segment is that of `insert` of the description (RULES of the DBD, `LAST` if it is not there), after its own command code or option. The code counts for a dependent of any database and for a root of `HDAM` and `PHDAM` (IMS13 p. 28); for a root of any other organization it is not looked at, and the first column holds.
 
-| `insert` | none | `F`, `FIRST` | `L`, `LAST` |
-| --- | --- | --- | --- |
-| first | first | first | **last** |
-| last | last | last | last |
-| here | here, as now | **first** | **last** |
+| `insert` | none | `F`, `FIRST` | `L`, `LAST` | `F` and `L` |
+| --- | --- | --- | --- | --- |
+| first | first | first | **last** | **last** |
+| last | last | last | last | last |
+| here | here, as now | **first** | **last** | refused, `UDL005` |
 
 - First and last are among all twins if the segment has no key, else among those with an equal key. With a unique key the key alone decides, and the code changes nothing (IMS13 p. 27).
-- `F` and `L` in one search argument of an inserted segment whose key is not unique, or which has none: refused, `UDL005`. It is asked for all inserted segments before the first one is inserted.
+- `F` and `L` in one search argument: with `insert = "first"` only `L` overrides, with `"last"` none does, so the place is certain. With `"here"` both do, and no page tells which counts. That is refused only if the two places differ: the code counts for this segment, its key is not unique, and one of its group is there already. Only the first segment of a path can have one, so nothing is inserted before the refusal.
 - `F` and `L` of a segment above the inserted ones belong to the search for the parent and stay as they are (`ILLNESS*L`, IMS13 p. 219).
-- **A root of `HDAM`, `PHDAM` or `DEDB`** (`random`): if roots with an equal key are there, or it has no key, the table holds among them: first is before the first of these, last is behind the last. `here` is the place of the position if that is at one of them, else before the first (IMS13 p. 28). A key which nobody has goes to the end, as now. `has_new_roots` is set in each case, so going on to another root is refused as now.
+- **A root of `HDAM`, `PHDAM` or `DEDB`** (`random`): if roots with an equal key are there, or it has no key, the rule holds among them, and for `HDAM` and `PHDAM` the codes too: first is before the first of these, last is behind the last. `here` is the place of the position if that is at one of them, else before the first (IMS13 p. 28). A key which nobody has goes to the end, as now. `has_new_roots` is set in each case, so going on to another root is refused as now.
 
 ### Parentage
 
 1. `insert`, when it has inserted: if there is a parentage, `parent_by_code` is false and the first new segment is not under the parent (`Tree::is_under`), `parentage` becomes none. `II`, `GE`, `V1` and every other status insert nothing and change no parentage.
-2. `get` with `GNP` and search arguments takes the segments above the search from the tree, from the root down to the parent, and not from `path`: after an `ISRT` elsewhere `path` is that of the new segment, which is another one or too short.
+2. **A Get which ends with `GE`** and has `P` or `SETPARENT` at a level which is satisfied: the segment of that level is the parent, with `parent_by_code` (IMS13 p. 222: "P is still valid"). It is that of `Missed::path` at the lowest level with the code; if the path does not reach it, `GU` and `GN` end the parentage as now, and `GNP` leaves it as it was. For `GU`, `GN` and `GNP`. `GB` ends the parentage as now.
+3. **`GNP` with search arguments**, d being the level of the parent:
+   - The qualified ones for the levels 1 to d are tested against the position at that level, `path` (IMS13 p. 19). One which it does not satisfy, or a level where there is no position, gives `GE`, and the position stays. Unqualified and missing ones ask for nothing.
+   - The search then begins at the parent. The segments above it are taken from the tree, from the root down to the parent, not from `path`: after an `ISRT` elsewhere `path` is that of the new segment, another one or too short.
 
 ### ISRT without a search argument
 
@@ -341,15 +344,17 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 - **A second `DLET` is `DJ`**: "multiple REPL calls or a DLET call following a REPL call are valid, but multiple DLET calls are not" (MC6 p. 1028). That sentence wins over "more than one REPL or DLET call" of IMS13 p. 15.
 - **`EXEC DLI` keeps one `REPL` and one `DLET` for each Get** (HLPI pp. 36, 61, 62), though both use `replace`.
 - **`F` does not override `LAST`, and does not stop either.** IMS13 p. 28 names what each code overrides: `F` only HERE. Page 232 says of `R` that it "overrides all insert rules, including LAST", and IMS10 p. 343 the same of `GETFIRST`, which `F` is not said to do. `LAST` is the default of the description, so `F` with it is common: it goes on as before. HLPI p. 57 allows `FIRST` only with HERE and gives no status; p. 54 lets RULES decide.
+- **The codes do not count for roots of `HIDAM`, `PHIDAM`, `HISAM` and `DEDB`.** IMS13 p. 28: "This is true for HDAM and PHDAM root segments and for dependent segments in any type of database". Pages 219 and 220 have the same list. Their roots go by the rule alone (p. 27).
 - **HERE is not decided here.** IMS13 p. 27 can be read as before or behind the segment of the position. The place is as before, and no row calls it right.
 - **Parentage of `P` stays after `ISRT`.** IMS13 p. 222, the page of `P`: it "is not affected by ISRT, DLET, or REPL calls". Page 18 speaks of parentage in general.
+- **A search argument for the parent itself is tested against the position**, as those above it: page 19 says it of the levels above, and nothing else for this one. So after `P` at CUST 002 and an `ISRT` under CUST 001, `GNP` with CUST = 002 is `GE`, and with CUST = 001 it gives the next dependent of CUST 002, as the search is limited to the parent (p. 17). Both are so today; only the key in the PCB changes.
 - **After such an `ISRT`, `GNP` goes on from the new segment**, as that is the position (IMS10 p. 87). Page 17 of IMS13 names only `GU`, `GN` and `GNP` as calls which establish it; the page about the position after `ISRT` wins.
 
 ### The point UDL005
 
 | Point | Name, class | Where | Words of the place | What to write instead |
 | --- | --- | --- | --- | --- |
-| `UDL005` | `unspecified.dli.first-and-last-of-insert`, unknown | `insert`, before anything is inserted | `not supported: ISRT of {segment} with the command codes F and L together, as no manual tells which of them counts` | Only one of them |
+| `UDL005` | `unspecified.dli.first-and-last-of-insert`, unknown | `insert`, before anything is inserted | `not supported: ISRT of {segment}, which has insert = "here", with the command codes F and L together, as no manual tells which of them counts` | Only one of them |
 
 No level accepts it. `EXEC DLI` cannot reach it.
 
@@ -360,15 +365,16 @@ No level accepts it. `EXEC DLI` cannot reach it.
 | `REPL` or `DLET` after a `REPL` | Expects `DJ` there | `DJ`, and the database unchanged | Blanks, and the change is made | Test the first status; leave out the second call |
 | `REPL` or `DLET` after a call which was rejected | Get Hold, then a call with a wrong search argument, `AM` or `AH`, then `REPL` | Blanks | `DJ` | Get Hold again before `REPL` |
 | `F`, `L`, `FIRST`, `LAST` of `ISRT` | Segments with `insert = "here"`, or `L` with `"first"` | The code was not used, without a word | First or last | Leave the code out for the old order |
-| Roots of `HDAM`, `PHDAM`, `DEDB` with equal keys | `insert = "first"` or `"here"`, or `F` | The last one | The first one | `insert = "last"` |
-| `F` and `L` together | `ISRT` | Not used | Stops, `UDL005` | One of them |
+| Roots of `HDAM`, `PHDAM`, `DEDB` with equal keys | `insert = "first"` or `"here"`; for `HDAM` and `PHDAM` also `F` | The last one | The first one | `insert = "last"` |
+| `F` and `L` together | `ISRT` of a segment with `insert = "here"`, where others of its type are | Not used | Stops, `UDL005` | One of them |
+| `P`, `SETPARENT` | `GU`, `GN` or `GNP` which ends with `GE` below the level of the code, then `GNP` | `GP`, or for `GNP` the next one under the old parent; `EXEC DLI` ended the program | The dependents of the segment with the code | Test the status of the first call |
 | Parentage | `GNP` after an `ISRT` of a segment which is not under the parent | The next one under the old parent, or `GE` | `GP`; with `EXEC DLI` the program ends, as it does not get `GP` | `GU` or `GN` again, or `P` or `SETPARENT` at the parent |
-| `GNP` with search arguments after `P` and an `ISRT` elsewhere | - | A wrong key and level in the PCB, or a crash | Those of the segment | - |
+| `GNP` with search arguments after `P` and an `ISRT` elsewhere | - | A wrong key and level in the PCB, or a crash | Those of the segment; `GE` where a qualified argument finds no position at its level | - |
 | `ISRT` without a search argument | Tests `AJ` | `AJ` | `AH` | Test `AH` |
 
 ### What the guide tells of it
 
-- `docs/execution/dli.md` (en, zh, ja): the table above as a section of its own with an example for each row that stops or gives another status; under "How it works" the lines on `REPL` and `DLET`, on parentage and on roots; in "The description" what `insert` does with the command codes.
+- `docs/execution/dli.md` (en, zh, ja): the table above as a section of its own with an example for each row that stops or gives another status; under "How it works" the lines on `REPL` and `DLET`, on parentage (`GU` or `GN` which finds nothing ends it, but for `P` and `SETPARENT` at a level which is satisfied) and on roots; in "The description" what `insert` does with the command codes.
 - `docs/using/other-results.md`: one line, with a link there. `docs/unspecified-behaviour.md` and its inventory: a row; `docs/evidence/cics-mq.md`: the search. `Unspecified.java` is generated anew.
 
 ## Known limits
@@ -382,4 +388,5 @@ No level accepts it. `EXEC DLI` cannot reach it.
 - After a path call, `DLET` of one segment ends the hold of the others too; no page speaks of a `REPL` then.
 - `QUERY` and `RETRIEVE` of `EXEC DLI` between a Get and `REPL` do not end the hold, though HLPI p. 61 speaks of any command. Not yet.
 - `ISRT` without a search argument and without the I in PROCOPT is `AH`; which of `AH` and `AM` comes first no page tells.
+- `GN` which ends with `GB` though the level of `P` was satisfied ends the parentage: whether that call is `GE` (IMS13 p. 217) is decided with the command code D, not yet.
 - A status which the description forces for a call changes neither hold nor position.
