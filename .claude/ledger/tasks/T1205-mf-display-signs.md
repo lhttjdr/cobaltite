@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 90
 batch: 302
-updated: 2026-12-30 17:09
+updated: 2026-12-30 17:48
 ---
 
 ## Brief
@@ -59,6 +59,7 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 - 2026-12-30 14:10 → 2026-12-30 15:20 coder (70 min)
 - 2026-12-30 15:59 → 2026-12-30 16:05 coder, after the break
 - 2026-12-30 16:09 → 2026-12-30 17:09 coder, return of the code (much of it waiting for a local place)
+- 2026-12-30 17:10 → 2026-12-30 17:48 coder, return 2 and the join in batch302-try (much of it waiting for a local place)
 
 ## Log
 - 2026-12-30 13:40 design finished, not submitted yet (gate.py: the study waits for its review): 5a3ed2a81 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11 (selfcheck/T1205-logs/design-docs.log); no code.
@@ -78,3 +79,5 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
   `~/.cobaltite/scratch-moved/T1205/after.sh`
   Exit code 0 only if all is green; whole log in after.log beside it. After it: `git branch -f t1205-display-signs t1205-return-1`.
 - 2026-12-30 17:09 coder, found and left, one task: `COMP (4)`, `BINARY (4)`, `COMP-5 (4)` are not known to other tests of the usage: a text item in a group with `COMP (4)` is refused where one in a group with `COMP` is DISPLAY (build.rs 2310; seen with the build of main); a user function with such a parameter is refused as not yet (user_functions.rs 584); sizes of a call prototype (semantics/prototypes.rs 1253, ir/prototypes.rs 193), types.rs 1853 and calls.rs 1146, 509 tell nothing of them; bitwise operators refuse a level 66 of a COMP-5 item (bitwise.rs, by reading).
+- 2026-12-30 17:48 coder: return 2 (words) is 6f4f45e5f in t1205-return-1, submitted. Joined into batch302-try (koopa-rs-b302try): merge 720bb90da, and 181ace7be with the six points "After T0377", done. Here green: all rules tests, docs, check of interp and cli without warnings; hashes.tsv written by its test (52 rows against the tree before, all of T1205). Not run: everything which needs a pool.
+- 2026-12-30 17:48 coder: commands of T1205 for the one run of the joined tree: `~/.cobaltite/scratch-moved/T1205/in-join.sh` (its lines run inside the machine). The command of 17:09 (after.sh) is for the branch alone and not needed if the joined tree runs.

@@ -11,3 +11,9 @@ Before the gate of the code is recorded:
 - The guide row for CBL_OPEN_FILE was not in the patch. It is a changed result, so it has to be in the commit, en, zh, ja, with old and new for run/compiled and for Java apart, as they differ. It does not hold the run (docs only).
 
 Does not hold the run, for Known limits: in Java `isWithOthers` gives the lock of an own mark back for a moment. If the other run closes its file in just that moment, it removes the mark, and this run's mark is lost until its file is closed: a third run which comes by another hard link does not find this reader then. Three openings by two names and a gap of microseconds; Rust on UNIX has no such gap.
+
+## Addition: the lock of CBL_OPEN_FILE (FBR-206, review3-passed.patch against review1.patch of 17:45): PASS by reading, it stays in the run
+
+- Right: `Alone` is dropped before the lock and after the file is closed, on each way out of the call and at CBL_CLOSE_FILE, in Rust and Java. `Drop` of `Lease` keeps for OPEN what the count in `Alone` did before: the last file goes with the lock alone, else readers are let in. The last byte handle weakens the lock for a moment before it goes; its data is written by then, so nothing is lost.
+- The guide rows (en, zh, ja) and the limit of Java are there. Words only, does not hold the run: the first row holds where the first handle lets others write (deny-mode 3); with deny-mode 1 the run itself denies the second one, 14657, before and now. Say "which the run reads with deny-mode 3".
+- Nothing of it has run yet, FBR-206 neither.

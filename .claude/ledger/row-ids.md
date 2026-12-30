@@ -143,7 +143,7 @@
 | SCR | 001 to 299 | T1197 |
 | DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
 | GRF | 125 to 134 | T1149 |
-| FBR | 140 to 205 | T0702, T1209 |
+| FBR | 140 to 206 | T0702, T1209 |
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
@@ -176,7 +176,7 @@
 | GRF | 135, 136 | B302 it |
 | STR | 287, 288 | B302 it |
 | CALLS | 1480 to 1483 | B302 it |
-| DBL | 001 to 099 (new table debugging-lines) | T1213 |
+| DBL | 001 to 119 (new table debugging-lines) | T1213 |
 | FILES | 1170 to 1239 | T1217 |
 | OES | 080 to 087 | T1212 |
 | OES | 088, 089, 091 | T1212 |

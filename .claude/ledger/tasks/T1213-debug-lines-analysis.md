@@ -26,6 +26,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 16:23 → 16:48 feasibility-checker as internal-designer, round 2 (both tasks in one session)
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 - 2026-12-30 17:07 → 17:36 parser-engineer (code)
+- 2026-12-30 17:44 → (open) parser-engineer (code, round 2)
 
 ## Log
 

@@ -23,6 +23,9 @@ Worktree koopa-rs-t1192-passwords on b3038e6fc; the same as ~/.cobaltite/patches
 - core: passwords_in_host_variables_of_dynamic_statements, passwords_of_statements_of_oracle_and_what_is_none (what is joined beside a password), passwords_of_connect_bcj1764777205979 and passwords_in_host_variables_of_connect_bcj1764777205979 (`'PWD=x'` in a SELECT is hidden).
 - interp: passwords_of_statements_of_oracle_are_not_shown (the user's name in a block).
 
+## Run here
+Reader alone 16 of 16; Rust against Java the same; docs tests 11 of 11; `cargo check --tests` of cobaltite-interp, -java, -semantics, -cli without warnings.
+
 ## Not run with this code
 interp, Java, json, graph, precheck, golden, Oracle. Commands:
 1. `cd /home/demo/Workspaces/koopa-rs-t1192-passwords && git add -A && git commit`, message "Passwords of SQL Server and Db2: in doubt a value is hidden", trailer Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
