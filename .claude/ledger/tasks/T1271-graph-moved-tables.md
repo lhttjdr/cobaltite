@@ -2,7 +2,7 @@
 id: T1271
 title: "Data flow: tables which a count moves: before and after each single change of the count"
 short: "数据流图：表里项目位移后读写配对"
-state: running
+state: review
 priority: high
 branch: t1187-graph
 batch: 304
@@ -10,8 +10,9 @@ size: M
 estimate_h: 3
 depends: [T1187]
 claims: []
-progress: 0
-updated: 2026-12-30 20:31
+actual_min: 28
+progress: 65
+updated: 2026-12-30 20:59
 ---
 
 ## Brief
@@ -21,10 +22,27 @@ Slice 3 of T1187, cut out: its rule keeps one before and one after set per count
 ## Time
 
 - 2026-12-30 19:27 → 2026-12-30 19:58 design (after T1268; about 12 minutes of it waiting for a place of local-run)
-- 2026-12-30 20:31 → (open) semantics-engineer (code)
+- 2026-12-30 20:31 → 2026-12-30 20:59 semantics-engineer (code, 28 min)
 
 ## Log
 
 - 2026-12-30 19:58: design in 0adbc7ae0 (koopa-rs-t1268-places): design/dataflow.md "An item which the count moves", rows DFL-993 to 1011, 1028 to 1031, 1035 to 1049, 1055 to 1063. A bit for each count "changed since" in place of the pairs. Model and logs: selfcheck/T1271-logs (model.py, model.log, why.log, controls.log).
 - 2026-12-30 20:14: return 1 answered in 20c8fa5d8 (rows in c3255c383): P14 to P17; model.py reads the expected values from the table; DFL-1068 to 1072; a mark for a write by another name too. Submitted again.
 - 2026-12-30 20:31 semantics-engineer: code started in koopa-rs-t1187-graph, on slice 1 of T1187; no pool machine is up.
+- 2026-12-30 20:59 semantics-engineer: code handed to the review: `git diff refs/review/T1187-code refs/review/T1271-code` in koopa-rs-t1187-graph (69c7e633d). The library of cobaltite-graph compiled with moved.rs, data.rs and shared.rs at 20:45, without a warning; after that covers and Renewed were changed (writes by the name of a linkage item) and are not compiled; graph_cases.rs has never been compiled. The third check waits (17 in the line). No test has run.
+
+## Result
+
+`moved.rs` solves a storage with an item which a count moves, by the passed model; every other storage stays with the solver of before. `counts::moved` tells the items, their counts and rooms; `addresses.given_at` has the unknown addresses too; shared.rs has the whole table of the nodes without the order. B1: DFL-1060 has a second program and the page a sentence. B2: DFL-1068 has a second program with ACCEPT. B3: the guide in en, zh, ja. B4: `cost_of_items_which_a_count_moves`, ignored, own storage and GLOBAL, one count and three: not measured. The rows are in four tests of graph_cases.rs with their programs in the text, not in the folder `cases`; `after-a-table` is out of known.tsv.
+
+Two things are not as the page has them: a storage with a change in a node takes a second write of the same statement as the end of the first, one without a change as before; the room of an element by its literals is not made smaller in a record with SYNCHRONIZED, whose slack bytes depend on the counts.
+
+## Commands for the pool (after midnight UTC+9, after the review)
+
+W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any $W"
+
+1. `$R 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases -- items_which_a_count_moves what_changes_the_count order_in_a_statement shared_items_which_a_count rows_and_lines_agree'`
+2. `$R 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases --test graph --test flow_trace --test reads'`: every row of the graph, and the reads and writes of `run`, which show an edge that is missing.
+3. DFL-1031, on an idle machine: `$R 'cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves'`; memory: `/usr/bin/time -v` before the same.
+4. The controls of selfcheck/T1271-code.tsv in one build with MUT.
+5. `$R tools/dev/precheck.sh 5c24400ea`, with everything committed; one run for T1187 and T1271.
