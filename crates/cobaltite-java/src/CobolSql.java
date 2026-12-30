@@ -4226,12 +4226,6 @@ final class CobolSql {
     private record QuotedText(int from, int to, int next, int start) {
     }
 
-    /** `is_alphanumeric` of Rust. */
-    private static boolean isAlphanumeric(int c) {
-        int type = Character.getType(c);
-        return Character.isAlphabetic(c) || type == Character.DECIMAL_DIGIT_NUMBER || type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER;
-    }
-
     /** `quoted_at`: the literal or the name which `c` opens at `at`. */
     private static QuotedText quotedAt(String text, int at, char c) {
         int word = at;
