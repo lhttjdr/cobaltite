@@ -3144,9 +3144,7 @@ impl<'a> Lowerer<'a> {
         // does not fit into them, which fewer bytes than the picture needs allow.
         // With IBMCOMP the bytes are those of the next word.
         if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
-            let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
-            let base = text.split('(').next().unwrap_or_default().trim();
-            let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
+            let is_native = item.usage.is_comp_5();
             if is_native {
                 self.needs("run.comp-5", &item.node)?;
             }

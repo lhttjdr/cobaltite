@@ -155,9 +155,10 @@ fn comp_3_with_a_sign_and_the_mainframe_udt078_kb_2315() {
 }
 
 /// A rule file which has another value for the signs keeps it with a directive of the mainframe (MDN-062). With the highest byte first COMP-5 has
-/// the bytes of COMP-X, and both are shown alike (MDN-025; HRLHLHCLANU943).
+/// the bytes of COMP-X, and both are shown alike (MDN-025; HRLHLHCLANU943). With the number of its bytes, and by a level 66 of it, COMP-5 stays
+/// COMP-5, also with a sign (MDN-070; HRLHLHPDF40Q).
 #[test]
-fn rule_files_and_numbers_hrlhlhclanu943() {
+fn rule_files_and_numbers_hrlhlhclanu943_hrlhlhpdf40q() {
     let dir = folder("rules");
     let ways = |name: &str, run: &str, source: &str, out: &str, java_refuses: Option<&str>| {
         let rules = dir.join(format!("{name}.toml"));
@@ -184,6 +185,12 @@ fn rule_files_and_numbers_hrlhlhclanu943() {
     }
     let both = program("", "01 A PIC 9(6) COMP-X VALUE 9.\n01 B PIC 9(6) COMP-5 VALUE 9.", "DISPLAY A ' ' B");
     ways("order", "byte-order = \"big-endian\"", &both, "0000009 0000009\n", None);
+    let items = "01 A PIC S9(4) COMP-5 (4) VALUE -5.\n01 B PIC S9(4) COMPUTATIONAL-5 (2) VALUE -5.\n01 C PIC 9(4) COMP-5 (4) VALUE 5.\n01 D PIC S9(4) COMP (2) VALUE -7.\n\
+                 01 E PIC S9(4) BINARY (4) VALUE 7.\n01 G COMP-5 (4).\n 05 H PIC S9(4) VALUE -8.\n01 I.\n 05 J PIC S9(4) COMP-5 VALUE -9.\n 05 K PIC X.\n66 L RENAMES J.";
+    let given = program("", items, "DISPLAY A ' ' B ' ' C ' ' D ' ' E ' ' H ' ' J ' ' L");
+    for order in ["big-endian", "little-endian"] {
+        ways(order, &format!("byte-order = \"{order}\""), &given, "-00005 -00005 00005 -0007 +0007 -00008 -00009 -00009\n", None);
+    }
     fs::remove_dir_all(&dir).unwrap();
 }
 

@@ -1041,6 +1041,11 @@ impl Rules {
         all.meant(version).is_none_or(|r| all.descends(r.name, "VC-4.0"))
     }
 
+    /// [MF] Whether DISPSIGN has the value "ROCKET", which came with 11.0 (its release notes; gwe1742953112886), by directives/MF.toml.
+    pub fn mf_has_dispsign_rocket(&self) -> bool {
+        options::has_value(self, "DISPSIGN", "ROCKET")
+    }
+
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC
     /// X(255) (fhname from Net Express 3.0 and Server Express 1.0 on, BKFHFHNAMES005), and up to level 10 PIC X(65) (Dynamic File
     /// Assignment of B2433-90044; 2.2.2 of fhname of Object COBOL 4.1).

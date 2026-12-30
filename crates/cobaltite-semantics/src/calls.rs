@@ -571,11 +571,12 @@ fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, t
         for (q, a) in e.parameters.iter().zip(arguments).filter(|(q, _)| e.does.is_byte_stream() || q.bytes == Some(1)) {
             let (Some(bytes), Some(node)) = (q.bytes, a.place.child_named("identifier")) else { continue };
             let Some(i) = item(&node) else { continue };
-            let wanted = if q.name == "file-handle" { Usage::NativeBinary } else { Usage::CompX };
+            let is_handle = q.name == "file-handle";
+            let is_wanted = if is_handle { i.usage.is_comp_5() } else { i.usage == Usage::CompX };
             let is_byte = bytes == 1 && matches!(i.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX);
-            if is_text(&node, i) || i.usage != wanted && !is_byte {
+            if is_text(&node, i) || !is_wanted && !is_byte {
                 let picture = if bytes == 1 { "X".to_string() } else { format!("X({bytes})") };
-                let of = if wanted == Usage::NativeBinary { "COMP-5" } else { "COMP-X" };
+                let of = if is_handle { "COMP-5" } else { "COMP-X" };
                 let text = format!("{}, which is passed for {} of CALL {name}, is not {picture} {of}: the routine takes its bytes as they are ({})", a.text, q.name, e.routine.page);
                 out.push(Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text });
             }

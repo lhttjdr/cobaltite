@@ -243,6 +243,12 @@ pub(crate) fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str
     directive_files::micro_focus().missing(name, release_of_micro_focus(rules))
 }
 
+/// Whether the release has this value of a directive, also by a rule file which says so.
+pub(crate) fn has_value(rules: &Rules, name: &str, value: &str) -> bool {
+    let of_file = rules.layers.directives().find_map(|d| d.says_missing_form(name, Some(value), own_release(rules)));
+    of_file.unwrap_or_else(|| directive_files::micro_focus().missing_form(name, Some(value), release_of_micro_focus(rules))).is_none()
+}
+
 /// Whether the books up to level 12 have a directive, and the contents of Visual COBOL and Enterprise Developer 5.0 to
 /// 11.0 (level 20 on) do not.
 pub(crate) fn only_up_to_level_12(name: &str) -> bool {

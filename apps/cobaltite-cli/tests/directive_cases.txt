@@ -18343,7 +18343,7 @@ display a " " b
 goback.
 --- out
 +000000152 -000000813
-=== mdn-052-notrunc COMP with NOTRUNC: one digit more (HRLHLHPDF80D; KB 2487)
+=== mdn-078 COMP with NOTRUNC: one digit more (HRLHLHPDF80D; KB 2487)
 --- status 0 run yes compiled yes java no
 --- not yet not supported in Java: A by the rule run.binary = "bytes"
 $set notrunc
@@ -18851,3 +18851,244 @@ goback.
 --- release VC-3.0
 --- out
 -0005 -00005 013
+=== mdn-071-4.0 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-compat COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-sep COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-rocket COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-3.0 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-3.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-ebcdic COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-071-vsc2 COMP-X with a sign with the directives of the mainframe: its own refusal, not that of DISPSIGN (HRLHLHCLANU943)
+--- status stops run yes compiled yes java yes
+$set vsc2
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-x value 5.
+procedure division.
+display a
+goback.
+--- release VC-12.0
+--- out
+--- told not supported: DISPLAY of A, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or describe it as COMP-5
+=== mdn-072-osvs-dosvs DOSVS, OSVS and NOOSVS: OSVS sets NODOSVS, so nothing is left (HRCDRHCDIR8N)
+--- status 0 run yes compiled yes java yes
+$set dosvs osvs noosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+-005
+=== mdn-072-dosvs-osvs OSVS, DOSVS and NOOSVS: DOSVS is left (HRCDRHCDIR8N)
+--- status stops run yes compiled yes java yes
+$set osvs dosvs noosvs
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) comp-3 value -5.
+procedure division.
+display a
+goback.
+--- out
+--- told not supported: DISPLAY of A, COMP-3 with a sign, with a directive or dialect of the IBM mainframe
+=== mdn-073-4.0 the message of UDI076 at 4.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-4.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC" or DISPSIGN"SEP" it is known
+=== mdn-073-10.0 the message of UDI076 at 10.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-10.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC" or DISPSIGN"SEP" it is known
+=== mdn-073-11.0 the message of UDI076 at 11.0: the values which the release has (GUID-D16C5A95, gwe1742953112886)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+--- told not supported: DISPLAY of A with DISPSIGN"COMPAT" and SIGN"ASCII": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN"EBCDIC", DISPSIGN"SEP" or DISPSIGN"ROCKET" it is known
+=== mdn-073-with-ebcdic what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd sign"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+00N
+=== mdn-073-with-sep what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: DISPLAY of A by the rule run.display-numbers = "micro-focus-sep"
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+-005
+=== mdn-073-with-rocket what the message tells to write (GUID-D16C5A95, gwe1742953112886)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic s9(3) value -5.
+procedure division.
+display a
+goback.
+--- release VC-11.0
+--- out
+005-
+=== mdn-074 TRUNC"ACU": MOVE to COMP-5 with the number of its bytes, and to a level 66 of a COMP-5 item, is cut to the picture as to COMP-5 (GUID-04C1CFF2, HRLHLHPDF40Q)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: MOVE to A, which is COMP-5, by the rule run.comp-5-moves = "picture", which TRUNC"ACU" sets
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(4) comp-5 (4).
+01 b pic 9(4) comp-5.
+01 g.
+ 05 c pic 9(4) comp-5.
+ 05 d pic x.
+66 e renames c.
+01 n pic 9(9) value 123456789.
+01 r pic 9(10).
+procedure division.
+move n to a
+move a to r
+display r
+move n to b
+move b to r
+display r
+move n to e
+move c to r
+display r
+goback.
+--- out
+0000006789
+0000006789
+0000006789

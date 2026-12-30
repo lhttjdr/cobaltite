@@ -134,10 +134,9 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     // As the intermediate representation has them: COMP-5 and COMP-X which keep the last bytes, and
     // BINARY (n) of Micro Focus with n bytes.
     let wrapped = |is_little| Repr::Wrapped { is_little: is_little && p.is_little_endian };
-    if let (Some(_), Usage::Other(text)) = (i.usage.given_bytes(), &i.usage) {
+    if i.usage.given_bytes().is_some() {
         let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
-        let is_native = matches!(text.split('(').next().unwrap_or_default().trim(), "COMP-5" | "COMPUTATIONAL-5");
-        let repr = match (is_native, p.cuts_binaries, p.wraps_binaries) {
+        let repr = match (i.usage.is_comp_5(), p.cuts_binaries, p.wraps_binaries) {
             (true, _, true) => wrapped(true),
             (true, _, false) => native,
             (false, true, _) => Repr::Binary,

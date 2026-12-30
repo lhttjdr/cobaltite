@@ -1255,9 +1255,9 @@ impl Lowerer<'_> {
 
     /// Whether a MOVE to it goes through a packed number: [`Self::cut_comp_5`].
     fn is_cut_comp_5(&self, p: &Place) -> bool {
-        let item = p.item.filter(|_| self.rules.cuts_comp_5_moves && p.part.is_none()).map(|i| &self.owner(p).program.items[i]);
+        let item = self.item_described(p).filter(|_| self.rules.cuts_comp_5_moves);
         let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
-        item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
+        item.is_some_and(|i| i.usage.is_comp_5()) && numeric && matches!(&*p.kind, Kind::Number(_))
     }
 
     /// Whether a receiver of MOVE gets its value from a number of its own, which comes after the operation for the others.
@@ -1728,9 +1728,19 @@ impl Lowerer<'_> {
         })
     }
 
-    /// Whether the place is an item declared COMP-5 (or COMPUTATIONAL-5), whatever its bytes look like.
+    /// The item which describes the place, unless it is a part of one: of a level 66 which renames one item, that one.
+    fn item_described(&self, place: &Place) -> Option<&sem::DataItem> {
+        let items = &self.owner(place).program.items;
+        let mut item = &items[place.item.filter(|_| place.part.is_none())?];
+        while let Some((first, _)) = item.renames.filter(|(first, last)| first == last) {
+            item = &items[first];
+        }
+        Some(item)
+    }
+
+    /// Whether the place is an item declared COMP-5 (or COMPUTATIONAL-5), also with the number of its bytes, whatever its bytes look like.
     fn is_comp_5(&self, place: &Place) -> bool {
-        place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].usage == sem::Usage::NativeBinary)
+        self.item_described(place).is_some_and(|i| i.usage.is_comp_5())
     }
 
     /// Whether it is known what DISPLAY shows of an item.
@@ -1758,6 +1768,17 @@ impl Lowerer<'_> {
             let what = format!("not supported: DISPLAY of {}, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign (the rule run.display-numbers)", place.name);
             return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDT049", &self.program.settings.rules.unspecified), &what));
         }
+        // [MF] The sign and the order of the bytes are "the only differences between" COMP-X and COMP-5 (bhx1742953021833, HRLHLHCLANU943),
+        // so without a sign it is shown as COMP-5. With the highest byte first (run.byte-order big-endian, as on SPARC) COMP-5 has the bytes
+        // of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5. Asked before DISPSIGN, whose values do not help it.
+        let is_comp_x = |n: &Number| n.repr == Repr::Wrapped { is_little: false } && !self.is_comp_5(place);
+        if self.rules.shown.follows_micro_focus() && matches!(&*place.kind, Kind::Number(n) if n.signed && is_comp_x(n)) {
+            return error(node, format!(
+                "not supported: DISPLAY of {}, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its picture, or \
+                 describe it as COMP-5",
+                place.name
+            ));
+        }
         // [MF] With DISPSIGN of the dialects of the IBM mainframe the place of the sign is told, but for these (GUID-D16C5A95).
         let by_dispsign = matches!(self.rules.shown, Shown::MicroFocusCompat | Shown::MicroFocusSep);
         if let Kind::Number(n) = &*place.kind {
@@ -1783,6 +1804,7 @@ impl Lowerer<'_> {
             if is_compat && n.signed && signs.is_some_and(|s| !s.in_positive_digits()) {
                 let (by, remedy) = match is_packed_compat {
                     true => (" as with DISPSIGN\"COMPAT\", which UDT078 takes,", "SIGN\"EBCDIC\""),
+                    false if self.program.settings.rules.mf_has_dispsign_rocket() => (" with DISPSIGN\"COMPAT\"", "SIGN\"EBCDIC\", DISPSIGN\"SEP\" or DISPSIGN\"ROCKET\""),
                     false => (" with DISPSIGN\"COMPAT\"", "SIGN\"EBCDIC\" or DISPSIGN\"SEP\""),
                 };
                 let what = format!(
@@ -1804,16 +1826,6 @@ impl Lowerer<'_> {
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Decimal if !by_dispsign => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
-                // [MF] The sign and the order of the bytes are "the only differences between" COMP-X and COMP-5 (bhx1742953021833,
-                // HRLHLHCLANU943), so without a sign it is shown as COMP-5. With the highest byte first (run.byte-order big-endian, as
-                // on SPARC) COMP-5 has the bytes of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5.
-                Repr::Wrapped { is_little: false } if self.rules.shown.follows_micro_focus() && n.signed && !self.is_comp_5(place) => {
-                    return error(node, format!(
-                        "not supported: DISPLAY of {}, COMP-X with a sign, which the page does not allow (HRLHLHCLANU943); leave the S out of its \
-                         picture, or describe it as COMP-5",
-                        place.name
-                    ));
-                }
                 Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,
             },

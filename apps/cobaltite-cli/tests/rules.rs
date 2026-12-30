@@ -364,13 +364,25 @@ fn moved_floats_are_told_where_a_program_has_them() {
             assert!(is_right && !format!("{out}{error}").contains("assumed"), "{command} {data}{procedure}: {out}{error}");
         }
     }
+    // MDN-075: `java` tells it too, when it translates, and once.
     let told = "What the program does may depend on rules which are only assumed: run.moved-floats\n";
     for (data, procedure) in [(float, "MOVE 2.3 TO D MOVE D TO N"), (with_value, "MOVE D TO N")] {
-        for (command, more) in [("run", Some(vec![])), ("compile", native.clone())] {
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone()), ("java", Some(vec!["-o", "java"]))] {
             let Some(more) = more else { continue };
             let (out, error, is_right) = cobaltite(command, &ibm, &more, data, procedure);
             assert!(is_right && error == told, "{command} {data}{procedure}: {out}{error}");
         }
+    }
+    // The guide quotes the line, in each language. With RM/COBOL the order of the bytes is assumed, for every program (Java does not
+    // translate it with the signs of the dialect); with GnuCOBOL nothing.
+    for page in [include_str!("../../../docs/using/rule-files.md"), include_str!("../../../docs/zh/using/rule-files.md"), include_str!("../../../docs/ja/using/rule-files.md")] {
+        assert!(page.replace('\r', "").contains(&format!("```text\n{told}```")), "{page}");
+    }
+    let (out, error, is_right) = cobaltite("run", &["--dialect", "RM"], &[], "", "DISPLAY N");
+    assert!(is_right && error == told.replace("run.moved-floats", "run.byte-order"), "{out}{error}");
+    for (command, more) in [("run", vec![]), ("java", vec!["-o", "java"])] {
+        let (out, error, is_right) = cobaltite(command, &["--dialect", "GC"], &more, float, "MOVE 2.3 TO D MOVE D TO N");
+        assert!(is_right && !error.contains("assumed"), "{command}: {out}{error}");
     }
     // The rules of GC+COBOL85 and GC+GCOS leave more open, which all programs need: here the values of GC for them, and its DISPLAY, which Java has.
     std::fs::write(

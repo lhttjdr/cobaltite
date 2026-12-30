@@ -1175,13 +1175,15 @@ impl Settings {
         )
     }
 
-    /// [MF] Keeps which directives with the name of a compiler of the mainframe are on: each NO form takes its own out, and DOSVS
-    /// sets OSVS too (HRCDRHCDIR8N, HRCDRHCDIR4Y).
+    /// [MF] Keeps which directives with the name of a compiler of the mainframe are on: each NO form takes its own out, DOSVS
+    /// sets OSVS too (HRCDRHCDIR4Y), and OSVS sets NODOSVS (HRCDRHCDIR8N). The pages of the others name none of the seven.
     fn keep_mainframe_word(&mut self, name: &str) {
         if let Some(word) = MAINFRAME_WORDS.iter().find(|w| **w == name) {
             self.mainframe_words.insert(word);
             if *word == "DOSVS" {
                 self.mainframe_words.insert("OSVS");
+            } else if *word == "OSVS" {
+                self.mainframe_words.remove("DOSVS");
             }
         } else if let Some(word) = name.strip_prefix("NO") {
             self.mainframe_words.remove(word);

@@ -141,6 +141,16 @@ impl Usage {
         (binary.contains(&base.trim()) && (1..=16).contains(&bytes)).then_some(bytes)
     }
 
+    /// COMP-5, also `COMP-5 (4)` of Micro Focus, whose number of bytes is given (HRLHLHPDF40Q). BINARY-LONG and the like, which
+    /// are the same as a COMP-5 item, are told by [`Usage::as_native`].
+    pub fn is_comp_5(&self) -> bool {
+        match self {
+            Usage::NativeBinary => true,
+            Usage::Other(text) => self.given_bytes().is_some() && matches!(text.split('(').next().unwrap_or_default().trim(), "COMP-5" | "COMPUTATIONAL-5"),
+            _ => false,
+        }
+    }
+
     /// Whether it goes without a picture.
     pub fn is_self_describing(&self, rules: &Rules) -> bool {
         match self {
@@ -408,6 +418,17 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// HRLHLHPDF40Q: the number of bytes behind the word does not make another usage of COMP-5; of COMP and BINARY neither.
+    #[test]
+    fn comp_5_with_the_number_of_its_bytes_hrlhlhpdf40q() {
+        for text in ["COMP-5", "COMPUTATIONAL-5", "COMP-5 (4)", "COMP-5(2)", "COMPUTATIONAL-5 (16)"] {
+            assert!(Usage::from_text(text).is_comp_5(), "{text}");
+        }
+        for text in ["COMP", "COMP (4)", "BINARY (4)", "COMP-4 (2)", "COMP-X", "COMP-X (4)", "COMP-5 (17)", "BINARY-LONG", "DISPLAY"] {
+            assert!(!Usage::from_text(text).is_comp_5(), "{text}");
+        }
+    }
     use cobaltite_rules::Dialect;
     use crate::picture::PictureSettings;
 

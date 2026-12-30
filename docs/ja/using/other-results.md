@@ -50,6 +50,9 @@
 | Micro Focus：[画面節の集団項目に書いた句](#画面の集団項目の句)。例：`01 S BLANK SCREEN JUSTIFIED` | 集団項目そのものにだけ効く句があり、`JUSTIFIED` はまったく効かなかった | 各項目に書いたときと同じく、集団の中の項目に効く。`BELL`、`ERASE`、`BLANK LINE`、`SIGN` は集団項目では拒否する（`USC051`、`USC052`） | 句を、必要な項目に書く |
 | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
 | Micro Focus 3.0（`MF:VC-3.0`）で IBM メインフレームの `DIALECT`：[`S` があり `SEPARATE` のない `USAGE DISPLAY` の数の `DISPLAY`](numbers.md#30-とメインフレームの方言) | -12 は `012-` | `01K`。格納されている文字のまま。`CHARSET"ASCII"` では `01r` | `SIGN TRAILING SEPARATE` と書くか、編集項目を表示する |
+| `java`、IBM と Micro Focus の方言：[仮定にすぎない規則](rule-files.md#仮定にすぎない規則)に依存するプログラム | メッセージなし | 変換のときエラー出力に 1 行出る。Java のコードと終了状態は同じ | エラー出力ではなく終了状態を見る |
+| Micro Focus の `TRUNC"ACU"`（`DIALECT"ACU"` によるものも）：`PIC 9(4) COMP-5 (4)` のようにバイト数を与えた `COMP-5` の項目への `MOVE`、または `COMP-5` の項目のレベル 66 を通した `MOVE` | 数は切り捨てられず、123456789 のまま | `COMP-5` と同じく PICTURE の桁数に切り捨てて 6789。`java` は拒否する | 数の桁数で項目を記述する |
+| Micro Focus：`$SET DOSVS` の後の `$IF OSVS SET`（HRCDRHCDIR4Y） | 成り立たない | 成り立つ。`DOSVS` は `OSVS` を設定するため | 二つを区別するときは、先に `$IF DOSVS SET` で調べる |
 
 ## 30 桁を超える途中の結果
 

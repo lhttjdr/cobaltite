@@ -58,4 +58,4 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Known limits
 
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
-- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.
+- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits. With the directives which take these back a number with a sign is shown if the sign is separate, at 3.0, or with `DISPSIGN"ROCKET"` from 11.0 on.

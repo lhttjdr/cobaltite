@@ -33,7 +33,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, has_value, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -3341,9 +3341,22 @@ mod tests {
                 ("NOVSC2", MicroFocus),
                 ("VSC2 COBOL370 NOVSC2", MicroFocusComp3Compat),
                 ("DOSVS NODOSVS", MicroFocusComp3Compat),
+                ("DOSVS NOOSVS", MicroFocusComp3Compat),
+                ("DOSVS OSVS", MicroFocusComp3Compat),
+                ("DOSVS OSVS NOOSVS", MicroFocus),
+                ("OSVS DOSVS NOOSVS", MicroFocusComp3Compat),
                 ("DIALECT\"ENTCOBOL\" DIALECT\"MF\" VSC2", MicroFocusComp3Compat),
             ] {
                 assert_eq!(shown_with(syntax, MicroFocus, line), shown, "{syntax} {line}");
+            }
+        }
+        // `$IF` knows the same of these words (options/in_effect.rs): what each one sets of the others.
+        // NOMVS first, as DIALECT"MF" does not list it, so that its default is not known there.
+        for given in MAINFRAME_WORDS {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set(format!("DOSVS {given}")), Place::BeforeAll), [""; 0], "{given}");
+            for asked in MAINFRAME_WORDS {
+                assert_eq!(is_set(&["NOMVS".into(), format!("DOSVS {given}")], asked, None), Ok(s.mainframe_words.contains(asked)), "DOSVS {given}: {asked}");
             }
         }
         // Where the value is from: the directive, and it is assumed.
