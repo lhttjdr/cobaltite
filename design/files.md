@@ -94,7 +94,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 
 ### WRITE without ADVANCING beside WRITE with it
 
-Rows `FILES-1170` to `FILES-1229`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
+Rows `FILES-1170` to `FILES-1233`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
 
 **In a file on disk whose records are without doubt of fixed format, a WRITE without the phrase writes the whole record area and no control character.** HRLHLHPDFC0E (ED 2.1 en): only "when output is directed to a list device" it is as AFTER ADVANCING 1 LINE, and with fixed-length records "the entire record area is written to the file". system-reference-2-54 (COBOL for UNIX 5.0), Fixed Format Sequential Structure: "No additional control characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements", and each record has "the same length as the maximum length record".
 
@@ -107,7 +107,7 @@ All of these have to hold; else the record is written as with AFTER ADVANCING 1 
 | clauses | none, `RECORDING MODE F`, `RECORD CONTAINS`; several lengths too | `RECORDING MODE V`, `RECORD VARYING` | description |
 | `OCCURS DEPENDING ON` in a record | with `RECORDING MODE F` | without | description |
 | `CHARSET` | `"ASCII"` | `"EBCDIC"`: with the phrase the file is in ASCII, without it in EBCDIC | description |
-| what is open | a regular file, whichever way it is named: literal, item, `DYNAMIC`, `EXTERNAL`, `DISK`, `VALUE OF FILE-ID` | a device, a process (`>`, `<`, `\|`), and the files `LPT1` and `LPT2` on UNIX, the names of printers | `OPEN` |
+| what is open | a regular file, whichever way it is named: literal, item, `DYNAMIC`, `EXTERNAL`, `DISK`, `VALUE OF FILE-ID` | a device; every name below `/dev/`, also where the output is redirected to a file; a process (`>`, `<`, `\|`); `LPT1` and `LPT2`, the names of printers, which are files on UNIX: as the name in ASSIGN or as that of the file which is opened | `OPEN` |
 | the other programs with an `EXTERNAL` file | the description of each holds too | one of them does not | before the run |
 
 What no page tells, and is kept as it was:
@@ -117,8 +117,17 @@ What no page tells, and is kept as it was:
 
 **Two places decide, each one part:**
 
-- `ir::File::plain_write`, an `enum PlainRecord { NextLine, Alone, WholeArea }`, by the lines "description" above. It is set at the end of the description of the file in `ir/src/files.rs`, behind LINAGE, REPORT and the formats, and before any statement is lowered: the first ADVANCING makes the organization `Print` later (there, in `nested.rs`, and in the connectors of EXTERNAL files), and the format cannot be told any more. `Alone` is `same-line` of GnuCOBOL. For `same-line` of Micro Focus (`lines_of_micro_focus`): `WholeArea` where the organization is `Fixed`, `record_lengths` is `RecordLengths::Fixed`, no record has OCCURS DEPENDING ON below it, in the middle or at the end (asked of the items, as `cut` is only for one at the end), or `says_fixed` holds, and the program is not `ebcdic`; else `NextLine`. The lengths of the records do not tell it: `RECORDING MODE V` with one record has one length too.
-- `Connection::writes_area_alone()` for "what is open": `WholeArea`, and `OPEN` got a file which is a regular one by its metadata and whose name is not `LPT1` or `LPT2`. False while the file is closed.
+- `ir::File::plain_write`, an `enum PlainRecord { NextLine, Alone, WholeArea }`, by the lines "description" above. It is set at the end of the description of the file in `ir/src/files.rs`, behind LINAGE, REPORT and the formats, and before any statement is lowered: the first ADVANCING makes the organization `Print` later (there, in `nested.rs`, and in the connectors of EXTERNAL files), and the format cannot be told any more. `Alone` is `same-line` of GnuCOBOL. For `same-line` of Micro Focus (`lines_of_micro_focus`) it is `WholeArea` if all four hold, else `NextLine`:
+  1. the organization is `Fixed`;
+  2. `record_lengths` is `RecordLengths::Fixed`, which is RECMODE"F"; RECORDING MODE F in the program does not stand in for it;
+  3. one of the two: no record has OCCURS DEPENDING ON below it, in the middle or at the end (asked of the items, as `cut` is only for one at the end); or RECORDING MODE F is given (`says_fixed`), and then it may;
+  4. the program is not `ebcdic`.
+
+  The lengths of the records do not tell it: `RECORDING MODE V` with one record has one length too.
+- `Connection::writes_area_alone()` for "what is open": `WholeArea`, and `OPEN` got a file for which all of these hold. False while the file is closed. The same in `CobolFile` of Java.
+  - It is no device and no process of the run, and a regular one by its metadata.
+  - Its path, made absolute, does not begin with `/dev/`: `/dev/stdout` is a regular file by its metadata where the output is redirected.
+  - Neither the name in ASSIGN, or in the item, nor the last part of the path which is opened is `LPT1` or `LPT2`, in letters of any case: a name can be mapped to another one (`dd_LPT1`).
 
 `rules/MF-run.toml` gets `same-line`, with these pages in its comment. `Shape` gets `plain_write`, and `FileRules::writes_without_line` goes.
 
