@@ -96,3 +96,11 @@
 | MDV | 270 to 283 | T1174 |
 | PHC | 070 to 089 | T1175 |
 | REPORT | 100 to 124 | T1172 |
+| CALLS | 1400 to 1409 | integration B299 |
+| PHC | 090 to 099 | integration B299 |
+| DAT | 805 to 809 | integration B299 |
+| GRF | 112 to 115 | integration B299 |
+| STR | 264 to 269 | integration B299 |
+| FBR | 137 to 139 | integration B299 |
+| MDV | 284 to 285 | integration B299 |
+| PRT | 052 to 055 | integration B299 |

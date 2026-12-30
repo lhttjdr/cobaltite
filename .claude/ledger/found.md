@@ -109,7 +109,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | MF, MERGE USING two exclusive files of one path | runs; HRLHLHPDFA01 does not say whether both are open at once | HRLHLHPDFA01 | T0651 | 1 | open question |
 | B | 2026-12-30 | MF, EXTERNAL file: a program called after the OPEN still counts for its record locks | research says it should not | FBR-130 study | T0651 | 1 | own rule |
 | C | 2026-12-30 | Microsoft COBOL level 7: double-byte spaces of the source become two spaces | rests on no page; CONVSPACE is first in the book of level 9 | dos-help index | T0816 | 1 | small |
-| A | 2026-12-30 | Java, CALL P where P points to a separate S and the calling program contains an S | by reading: seen_from hides it, the program is not found; SET TO ENTRY too | HRLHLHPDFC03 | T1108 | 1 | tried in the round of T1108 |
 | B | 2026-12-30 | EXTERNAL files of two dialects in one run (emit.rs:872) | the rule of one of them decides without a word, as for records | - | T1151 | 1 | own task; rare |
 | C | 2026-12-30 | lint: EXTERNAL names of a project which differ only in letters | nothing tells them (MF: two records) | HRLHLHCLANU005 | T1151 | 1 | a lint rule |
 | B | 2026-12-30 | tests: `each_in_every_way` marks `graph yes` as soon as graph.ndjson exists when a case has no `--- items` | hollow yes in the case tables; by a search 723 of 1079: table_cases 606, structure_cases 98, data_cases 19 (batch299) | - | T0374, T1151 | 2 | let rows_and_programs refuse graph yes without items, then fill or write read |

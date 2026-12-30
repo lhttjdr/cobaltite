@@ -6,7 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 1
-actual_min: 125
+actual_min: 145
 owner: grammar-engineer
 worktree: ../koopa-rs-t1172-report-names
 branch: t1172-report-names
@@ -14,8 +14,8 @@ depends: []
 claims: []
 progress: 100
 batch: 300
-commits: [b51b47eed, afa560d4f, 68328731d]
-updated: 2026-12-30 10:16
+commits: [b51b47eed, afa560d4f, 68328731d, 25806fba9]
+updated: 2026-12-30 10:38
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ One rule: a detail group named in GENERATE can be qualified by its report-name (
 - 2026-12-30 07:53 grammar-engineer: code, 38 rows with programs, guide, compatibility, design, tests of grammar, options, graph, flow trace written; not compiled yet
 - 2026-12-30 09:11 grammar-engineer: rows green, suites, golden full, 13 dropped conditions, precheck ok; self-check whole
 - 2026-12-30 10:11 grammar-engineer: return of the three reviews done in 68328731d: points 1 to 8; REPORT-100 to 124
+- 2026-12-30 10:38 grammar-engineer: second return done in 25806fba9, joined with T1173 and batch299; REPORT-125 to 170
 
 ## Cases
 
@@ -39,14 +40,12 @@ What study and points missed, each with a row: a printed item without SUM never 
 - 2026-12-30 07:41 → 07:55 grammar-engineer (14 min)
 - 2026-12-30 08:25 → 09:11 grammar-engineer (47 min)
 - 2026-12-30 09:13 → 10:16 grammar-engineer (64 min)
+- 2026-12-30 10:18 → 10:38 grammar-engineer (20 min)
 
 ## Result
-Commits b51b47eed, afa560d4f, 68328731d on t1172-report-names (base e9ce3a176). Logs: selfcheck/T1172-logs/ (tests.log is of 68328731d).
-Rows: REPORT-029 to 069 and 100 to 124: 91 with 001 to 028 in table_cases; 040 in graph_cases, 063 and 068 in file_cases. 068 and 120 are defects of Java.
-Suites: 151 binaries ok, golden full 971 files, 0 differ, on the code of 68328731d; precheck ok on the commit.
+Branch t1172-report-names at 25806fba9: b51b47eed, afa560d4f, 68328731d, merges of a0193e60b (T1173) and 24d9bbef6 (batch299), 25806fba9.
+Rows: REPORT-029 to 069 and 100 to 170. 137 of 137 REPORT rows of table_cases, report_copy_cases, guide, graph and flow tests green on 25806fba9 (tests.log); precheck: two machines went away during it, runs again.
+Golden full ran on 68328731d without its row ids (suites-2.log); no grammar changed since.
 
 ## Notes for others
-- Merge with T1173 (a0193e60b): both change `design/cases/reports.tsv` (REPORT-068: take that of T1173) and `design/reports.md` (Known limits: drop my line on REPORT-068). In `names_of_two_reports_as_the_guide_tells_hrlhlhrwri17` of file_cases.rs the pinned Java total 0 becomes 100.
-- Java, IBM, also before: `CONTROL IS S` with a sum counter gives a program which javac refuses (REPORT-120, defect).
-- Wrong result in Java, also on main: an RD with SUM in a copybook has the total 0 (REPORT-068). `is_before` in crates/cobaltite-java/src/reports.rs:262 wants the file of the statement. Program: selfcheck/T1172-logs/java-copybook/one.cbl.
-- row-ids.md: REPORT 100 to 124 are taken by this task (070 to 079 are those of T1173).
+- row-ids.md: REPORT 100 to 170 are taken by this task (070 to 079 are those of T1173).

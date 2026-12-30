@@ -123,6 +123,10 @@ row(67,"gnucobol-counter-moved","GnuCOBOL: MOVE of a sum counter with the name o
 row(69,"generate-of-self","GENERATE D1 OF SELF: SELF is no report",MFG+ED,told="D1 OF SELF is not a report of this program",body=g("d1 of self"),**b2)
 import rows2
 rows2.add(row,base,D,F,g,rows,(MFG,UP,Q,US,GE,IBM,ISO,MEAS,ED,VC,b2,gcb,MFP))
+for r in rows:
+    if 70<=r['n']<=94: r['n']+=30
+import rows3
+rows3.add(row,base,D,F,g,rows,(MFG,UP,Q,US,GE,IBM,ISO,MEAS,ED,VC,b2,gcb,MFP))
 rows.sort(key=lambda r:r["n"])
 T="apps/cobaltite-cli/tests/table_cases.rs::table_cases"
 if __name__=="__main__":
@@ -131,10 +135,10 @@ if __name__=="__main__":
         ok=r["out"] is not None
         cite=r["src"].replace(ED,"").replace(VC,"").replace(" (ED 9.0 ja)","")
         cite="measured with cobc 3.2" if cite.startswith("measured") else cite
-        text=f"=== report-{r['n']:03d} {r['name']}: {r['what']} ({cite})\n--- status {'0' if ok else 'stops'} dialect {r['d']} run yes compiled yes java {r.get('java','yes')} check yes graph {r['graph'] if ok else 'yes'}\n{r['prog']}--- out\n"+(r['out']+"\n" if ok else "--- told\n"+r['told']+"\n")
+        text=f"=== report-{r['n']:03d} {r['name']}: {r['what']} ({cite})\n--- status {'0' if ok else 'stops'} dialect {r['d']} run yes compiled yes java {r.get('java','yes')} check yes graph {r['graph'] if ok else 'yes'}\n{('--- not yet (java) not supported in Java: S, an item with SUM, as a control: move it to an item of WORKING-STORAGE, and name that in CONTROL\n') if r.get('java') else ''}{r['prog']}--- out\n"+(r['out']+"\n" if ok else "--- told\n"+r['told']+"\n")
         if how=="cases": sys.stdout.write(text)
         elif how=="rows":
             exp="status 0, shown: "+r["out"].replace("\n"," / ") if ok else "refused before anything runs, told: "+r["told"]
-            if r.get("java"): exp+=". Java gives a program which javac refuses, as a number is both a text and a number there"
-            print("\t".join([f"REPORT-{r['n']:03d}",r["what"],exp,r["src"],"yes","yes","yes",T,"defect" if r.get("java") else "ok" if ok else "refused","","yes","yes"]))
+            pass
+            print("\t".join([f"REPORT-{r['n']:03d}",r["what"],exp,r["src"],"yes","yes",r.get("java","yes"),T,"ok" if ok else "refused","","yes","yes"]))
         else: open(os.path.join(sys.argv[2],f"r{r['n']:03d}-{r['d'].replace(':','')}.cbl"),"w").write(r["prog"])

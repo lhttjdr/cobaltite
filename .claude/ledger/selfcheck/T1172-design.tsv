@@ -28,3 +28,11 @@ claim	cobc 3.2: UPON D1 and SUM S1 ambiguous with the name in both reports: refu
 claim	Java: an RD with SUM in a copybook has 0, pinned in the guide test (REPORT-068); a counter as control of IBM gives a program which javac refuses (REPORT-120, defect)	selfcheck/T1172-logs/tests.log ; apps/cobaltite-cli/tests/file_cases.rs
 control	11 new conditions, each dropped alone: each has a red row	selfcheck/T1172-logs/mutants-2.log
 claim	the ids in the logs before 68328731d are 30 lower for the rows 100 to 124	selfcheck/T1172-logs/tests.log
+cause	second return: the table of clauses was filled from the pages of Micro Focus and the other dialects taken along. Now each cell has the page of its own book, a measurement with cobc or "refused, not yet", and a row; a script compares the row numbers of the table with reports.tsv in both directions	design/reports.md ; design/cases/reports.tsv REPORT-125 to 170
+claim	IBM: SUM and UPON of another report p. 175 and 282, unqualified the own one p. 168, CONTROL p. 56, counters p. 113 and 127; opened in the book for each cell	design/reports.md
+claim	cobc 3.2: each GnuCOBOL cell, SUM S1 of both reports (116) too	selfcheck/T1172-logs/before-2.txt
+refusal	IBM SUM S OF R1 and UPON D1 OF R1 in R2, not yet; each remedy of the message runs as a program of its own (REPORT-125 to 128)	selfcheck/T1172-logs/tests.log
+refusal	Java, IBM: a sum counter as a control is refused in its own words, javac never sees it (REPORT-120); a field of a report read as text that is a number has no other use	crates/cobaltite-java/src/places.rs ; selfcheck/T1172-logs/tests.log
+told	the guide said that GC refuses only UPON and SUM: SOURCE of any total too; corrected in en, zh, ja; IBM not yet and Java added	docs/using/report-totals.md ; docs/zh/using/report-totals.md ; docs/ja/using/report-totals.md
+control	new conditions, named by reading: the rule of IBM (REPORT-148, 149), has_qualifier (150, 151), is_of_other (170); Java: the number (every report with CONTROL, 046, 052)	selfcheck/T1172-logs/tests.log
+reader	joined with T1173 (a0193e60b) and batch299 (24d9bbef6): REPORT-068 is that of T1173, report_copy_cases green, the pinned 0 is 100 now	selfcheck/T1172-logs/tests.log

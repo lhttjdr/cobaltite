@@ -1,0 +1,6 @@
+pool-run: took i-0bc5e5670584d428c (4 other runs there)
+commit   ok        1 s
+text     ok        6 s
+check    ok       37 s
+clippy   ok       35 s
+rules    ok       22 s
