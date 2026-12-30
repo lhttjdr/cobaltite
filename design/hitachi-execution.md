@@ -103,6 +103,8 @@ Kinds of evidence: `manual` is H or X; `standard` is S; `open` is a value of whi
 
 A program compiled with `-MinusZero` has +0 in each case (H 838): its user gives `run.sign-of-zero = "dropped"` in a rule file, and nothing is asked then.
 
+No case can show these values yet, as what reads them is refused: `division-by-zero`, `remainder`, `numval-comma` and `integer-dates` (HIT-003, 004, 008), `comp-5-moves`, `byte-order` and the binary size errors (HIT-013), `files.too-large-length` (HIT-116, 117). A test of the rule file holds them with their pages. `configuration`, `length-digits` and `zoned-moves` make no difference in a program with a defined result. Each other value has its row.
+
 Pages of S for `integer-dates`: the function gives the days since 31 December 1600, so 1 January 1601 is day 1.
 
 ### Rules without a value, and what the message adds
@@ -280,6 +282,8 @@ It has X'00' in each byte, also FILLER, `SIGN SEPARATE` and what a group leaves 
 4. The description of the input is asked with the cut name, then the path is taken. No environment variable is read.
 5. Messages show the cut name.
 
+In Java the cut is at the one place where a name enters `CobolFile`: a method `asWritten()` of the chain that makes the file sets the rule and cuts `assigned`, which the constructor has from a literal; `named` cuts the name of an item, and `fail` that of `nameNow`. `isNameless`, which `open` asks before it touches anything, then finds the empty name of a literal too, and has the words of step 2 for this rule. Without that a literal of a space makes a file of that name, as it does in Java for the other dialects, which this work leaves as they are.
+
 `assigned_name` (`ir/src/files.rs`), for this value and a word that is no item, of a file which is not for `SORT`: `not supported: the file <F> is assigned to the device <WORD>, whose path is in the environment variable CBL_<WORD> (3021-3-602-50, p. 126), which is not done yet: write the path as a literal, or move it to a data item and assign the file to that`. In the variable a hyphen is written `_`. For a file with an `SD` the word is taken as it is, as `SORT` opens no file of that name.
 
 The same name goes through `SORT` with `USING` and `GIVING`, as `located` is the one place.
@@ -315,7 +319,7 @@ In `describe_file`, in this order, before the program runs:
 
 The two stops are pseudo-statuses beside `NO_NAME` in `files.rs`, which `not_known` turns into words, so `connection::done` ends the run in both `run` and compiled programs, with `FILE STATUS` or without:
 
-- `!E`: `not supported: <what> <F>, as a READ gave the status 30 before, and no page tells the status of a further statement for the file (3021-3-602-50, p. 183; ISO/IEC FCD 1989:2001, p. 153, item 5)`
+- `!E`: `not supported: <what> <F>, as a READ gave the status 30 before, and no page tells the status of a further statement for the file (3021-3-602-50, p. 183; ISO/IEC FCD 1989:2001, p. 153, item 5); STOP RUN closes the file`
 - `!D`: `not supported: opening <F>, as its folder is not there: the file is not made (3021-3-602-50, p. 125), and no page tells the status`
 
 The files left open at `STOP RUN` are closed without a status, so a program that ends after a 30 ends well.
@@ -390,7 +394,7 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 - A group with an item of `USAGE INDEX` cannot be moved, compared or shown.
 - `INITIALIZE` of a group in which something stands behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `CBLD_<file>` with `SAMENDIO` or `SAMAADV` (H 183, 199) is not read, so a run with it behaves as without.
-- The rules of `run.external-records`, `run.collating-sequence` for a contained program and `run.files.external-after-cancel` need `CALL`. Their cases run with a rule file which extends `HITACHI64` and gives `program-names`, `finding-programs` and nothing else. So does that of `run.files.first-declarative`.
+- The rules of `run.external-records`, `run.collating-sequence` for a contained program and `run.files.external-after-cancel` need `CALL`. So does that of `run.files.first-declarative`. Their cases run with a rule file which gives `program-names` and `finding-programs` too. From the line that ships the other values on it has nothing else: line 7 of section 8 for HIT-077 and 091, line 13 for HIT-165 and 166.
 - In Java an item behind a table with `OCCURS DEPENDING ON` is refused, as for IBM.
 - `check`, `lint` and the graph read no rule for executing but those below, so they tell none of these refusals. `check` and `lint` tell the operands of `STRING` and `UNSTRING`. The graph follows `QUOTE` as an apostrophe in the names a program builds, and no longer keeps the old value of a receiver after a division, as a division by zero ends the program (`may_keep_target`).
 
