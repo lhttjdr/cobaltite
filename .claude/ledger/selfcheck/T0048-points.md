@@ -18,3 +18,6 @@ P13 A parameter with 01 B REDEFINES A longer than A, OCCURS DEPENDING ON, UNBOUN
 P14 Slice 2: does a run with SET ADDRESS OF and a CALL with a record of one length still start (`g/keepone`)? Does compiled arithmetic stay inlined?
 P15 (design review) Java: each question "does a program behind the one called pass its parameter on" asked for the argument of THIS CALL alone: a CALL by an item with a longer program which is never called, a chain which passes something else, A(1:N) within its length. Does the message say what is true?
 P16 (design review) A place taken out of `call_forgotten` is also read by `looks.rs` (`read_by_looks`): RETURNING E(I) in PERFORM VARYING I in Java still translates?
+P17 (code review) The item of RETURNING is a group with OCCURS DEPENDING ON whose number is outside of it: do run and compiled take the marks from the same bytes (those it has now), or from its maximum length?
+P18 (code review) Each thing which the guide names beside `[[calls]]` (DL/I, MQ): a row, and a test or `read` with the reason? Each remedy of the guide run as it is written, also in Java?
+P19 (code review) What the guide says of Java for a longer parameter: by a literal, by a name in an item, and where the program called does not use what is longer?

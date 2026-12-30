@@ -1,0 +1,290 @@
+pool-run: took i-0d1bd53cba1272875 (2 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.84s
+  Executable tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/dli_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9e6a63f6f9a3cabc/out/dli_cases-9e6a63f6f9a3cabc)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test example_of_the_guide_on_an_area_filled_in_part ... ok
+test check_and_lint_do_not_know_the_bytes ... ok
+test dli_cases ... FAILED
+
+failures:
+
+---- dli_cases stdout ----
+
+thread 'dli_cases' (2060699) panicked at apps/cobaltite-cli/tests/dli_cases.rs:51:5:
+2 of 371 cases differ:
+dli-099-memory the name in small letters (ours: capital and small letters are the same)
+java: Some(1)
+m.cbl:14:1: not supported in Java: passing on IOPCB, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet
+
+
+dli-099-memory-item the name in an item (ours: capital and small letters are the same)
+java: Some(1)
+m.cbl:14:1: not supported in Java: passing on IOPCB, a formal parameter which can be omitted here, as the program which is called then finds it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    dli_cases
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test dli_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test dli_cases`
+=== WHOLE DONE
+=== MUT 5 DLI-115
+2 of 2 cases differ:
+dli-115-memory the function GU in a part of 2 bytes (IMS 10 Application Programming Guide, SC18-9698-01, p. 47)
+run: Some(0)
+compiled: Some(0)
+dli-115-memory-blank the function GU and one blank in a part of 3 bytes (IMS 10 Application Programming Guide, SC18-9698-01, p. 47)
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.39s
+error: test failed, to rerun pass `-p cobaltite-cli --test dli_cases`
+error: 1 target failed:
+=== MUT 15 DLI-005,DLI-006,DLI-007,DLI-008,DLI-009
+4 of 7 cases differ:
+dli-006-memory a look at that field after the CALL (IMS 10 Application Programming Guide, SC18-9698-01, p. 58: "It is not used by the application program")
+run: Some(0)
+compiled: Some(0)
+dli-007-memory a look at that field after EXEC DLI (IMS 10 Application Programming Guide, SC18-9698-01, p. 58; ours: what DL/I does not write is not known)
+run: Some(0)
+compiled: Some(0)
+dli-008-memory-reserved bytes 9-10 of that PCB, which GU does not set (IMS 13 Application Programming APIs, SC19-3647-01, p. 113; IMS 10 Application Programming
+run: Some(0)
+compiled: Some(0)
+dli-009-memory-reserved bytes 9-10 of that PCB after CHKP (IMS 13 Application Programming APIs, SC19-3647-01, p. 39)
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.41s
+error: test failed, to rerun pass `-p cobaltite-cli --test dli_cases`
+error: 1 target failed:
+=== MUT 20 DLI-115,DLI-117
+2 of 8 cases differ:
+dli-115-memory-blank the function GU and one blank in a part of 3 bytes (IMS 10 Application Programming Guide, SC18-9698-01, p. 47)
+run: Some(0)
+compiled: Some(0)
+dli-117-memory-blanks a gap in the segment name, whose first bytes fit one, and byte 9 is known (IMS 10 Application Programming Guide, SC18-9698-01, p. 67)
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.41s
+error: test failed, to rerun pass `-p cobaltite-cli --test dli_cases`
+error: 1 target failed:
+=== MUT 21 DLI-117
+1 of 6 cases differ:
+dli-117-memory-small a gap in the segment name, whose first bytes fit one, and byte 9 is known (IMS 10 Application Programming Guide, SC18-9698-01, p. 67)
+run: Some(0)
+compiled: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.46s
+error: test failed, to rerun pass `-p cobaltite-cli --test dli_cases`
+error: 1 target failed:
+=== OTHERS
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+error[E0425]: cannot find function `folder` in this scope
+   --> apps/cobaltite-cli/tests/library_routines.rs:293:16
+    |
+293 |     let here = folder(&work, case);
+    |                ^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  5 + use crate::library::folder;
+    |
+
+error[E0425]: cannot find function `cobaltite` in this scope
+   --> apps/cobaltite-cli/tests/library_routines.rs:300:24
+    |
+300 |             let made = cobaltite("compile", case, &here).args(options).args(["-o", "program"]).output().unwrap();
+    |                        ^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  5 + use crate::library::cobaltite;
+    |
+
+error[E0425]: cannot find function `cobaltite` in this scope
+   --> apps/cobaltite-cli/tests/library_routines.rs:308:23
+    |
+308 |         let out = ran(cobaltite("run", case, &here));
+    |                       ^^^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  5 + use crate::library::cobaltite;
+    |
+
+error[E0425]: cannot find function `differs` in this scope
+   --> apps/cobaltite-cli/tests/library_routines.rs:309:18
+    |
+309 |         assert!(!differs(case, case.told.as_ref(), &out), "run, {mode}: {}", shown(&out));
+    |                  ^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  5 + use crate::library::differs;
+    |
+
+error[E0425]: cannot find function `differs` in this scope
+   --> apps/cobaltite-cli/tests/library_routines.rs:312:22
+    |
+312 |             assert!(!differs(case, case.told.as_ref(), &out), "compiled, {mode}: {}", shown(&out));
+    |                      ^^^^^^^ not found in this scope
+    |
+help: consider importing this function
+    |
+  5 + use crate::library::differs;
+    |
+
+warning: unused import: `warns`
+  --> apps/cobaltite-cli/tests/library_routines.rs:16:47
+   |
+16 | use library::{cases, run_and_compiled, shown, warns, work, LIBRARY, WARNING};
+   |                                               ^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+For more information about this error, try `rustc --explain E0425`.
+warning: `cobaltite-cli` (test "library_routines") generated 1 warning
+error: could not compile `cobaltite-cli` (test "library_routines") due to 5 previous errors; 1 warning emitted
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 24.30s
+  Executable tests/cics_options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/a634282b697295a0/out/cics_options-a634282b697295a0)
+  Executable tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
+  Executable tests/dli_and_screen_texts_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-interp/d30b069def6211ea/out/dli_and_screen_texts_in_source_encoding-d30b069def6211ea)
+  Executable tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c1433fe488eab129/out/micro_focus_conventions-c1433fe488eab129)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/cics_options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/a634282b697295a0/out/cics_options-a634282b697295a0)
+
+running 24 tests
+test item_not_placed_in_a_record_of_the_eib_dfhp4_address ... ok
+test gnucobol_unaddressed_argument_with_cics ... ok
+test exec_dli_with_dli_apg_page_87_and_execdli_guid_32a6b455 ... ok
+test nocicsecm_after_linkage_no_hrcdrhcdir9k ... ok
+test charset_ebcdic_link_and_xctl_to_described_hrcdrhcdir1t ... ok
+test charset_ebcdic_assign_numbers_and_keys_hrcdrhcdir1t ... ok
+test eib_to_a_described_routine_apr_pages_38_39 ... ok
+test eib_field_and_bytes_before_it_apr_pages_38_39 ... ok
+test xopts_nolinkage_apg_pages_89_91 ... ok
+test eib_passed_by_call_apr_pages_38_39 ... ok
+test cicsecm_linkage_hrcorhcpre04_hrcdrhcdir9k ... ok
+test nolinkage_call_and_link_apg_pages_89_91 ... ok
+test charset_ebcdic_refused_hrcdrhcdir1t ... ok
+test eib_passed_by_call_refused_apr_pages_38_39 ... ok
+test eib_field_passed_by_call_apr_pages_38_39 ... ok
+test cicsecm_function_hrcorhcpre02_hcomcmdeves009 ... ok
+test charset_ebcdic_eib_hcomcmjclos027_apr_appendix_a ... ok
+test unbounded_groups_which_commands_fill_hrlhlhpdf40f ... ok
+test nolength_apg_page_91_apr_page_10 ... ok
+test eib_through_own_records_apr_pages_38_39 ... ok
+test address_of_a_commarea_which_is_not_there_apg_pages_34_89 ... ok
+test eib_passed_outside_the_run_apr_pages_38_39 ... ok
+test unlisted_options_cobec1210_cobec1213_hrcorhcpre05 ... ok
+test charset_ebcdic_commands_as_in_ascii_hrcdrhcdir1t ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/dli.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4cbb713fa87c1dc6/out/dli-4cbb713fa87c1dc6)
+
+running 22 tests
+test names_of_the_description_are_ascii ... ok
+test chng_to_a_destination_which_is_not_ascii ... ok
+test the_pcb_when_the_program_starts ... ok
+test names_which_are_not_ascii_name_nothing ... ok
+test statuses_from_the_description ... ok
+test path_calls_and_command_codes ... ok
+test exec_dli_in_a_batch_program ... ok
+test a_roll_back_forgets_changes_and_messages ... ok
+test get_next_goes_through_the_database ... ok
+test messages_of_a_transaction ... ok
+test the_aib_names_the_pcb ... ok
+test get_unique_and_get_next_in_parent ... ok
+test exec_dli_in_cics ... ok
+test changes_with_hold ... ok
+test statuses_which_end_the_program ... ok
+test what_the_description_needs ... ok
+test undefined_bytes_sent_by_exec_dli ... ok
+test what_is_refused ... ok
+test unbounded_groups_which_commands_fill_hrlhlhpdf40f ... ok
+test keys_shorter_than_the_concatenated_key_udl004_sc18_7811_02_p_40 ... ok
+test groups_with_occurs_depending_on_without_their_length_p_205 ... ok
+test returning_of_a_call_of_dli_uca040_hrlhlhpdf804_sc18_9698_01 ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/dli_and_screen_texts_in_source_encoding.rs (/home/ubuntu/t/debug/build/cobaltite-interp/d30b069def6211ea/out/dli_and_screen_texts_in_source_encoding-d30b069def6211ea)
+
+running 9 tests
+test ims_texts_with_sources_in_different_encodings_refused_guid_12d27cd2 ... ok
+test screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2 ... ok
+test screen_keys_no_part_of_a_character_stays_guid_12d27cd2 ... ok
+test screen_keys_refused_guid_12d27cd2 ... ok
+test screen_keys_in_the_encoding_of_the_source_hrlhlhpdf801 ... ok
+test ims_texts_messages_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+test ims_texts_segments_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+test ims_texts_refused_guid_12d27cd2 ... ok
+test ims_texts_message_length_counted_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c1433fe488eab129/out/micro_focus_conventions-c1433fe488eab129)
+
+running 31 tests
+test national_items_after_returning_are_refused ... ok
+test call_as_before_level_12_hrlhlhpdf804 ... ok
+test returning_address_of_with_1024_uca020_hrlhlhpdf804 ... ok
+test invoke_returns_edited_items_and_shares_them_hrlhlhdpf602_hrlhlhpdf907 ... ok
+test the_item_of_returning_in_recursive_programs_hrlhlhdpf602_hrlhlhpdfx02 ... ok
+test headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51 ... ok
+test methods_and_cics_with_1024_uca021_hrlhlhpdf90d ... ok
+test entry_callback_of_a_program_with_1024_uca021_clentr08 ... ok
+test object_references_with_the_standard_convention_hrlhlhpdf620s008 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test the_item_of_returning_is_read_and_shared_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test status_of_the_run_not_comp_5_of_another_size_uca041_hrlhlhpdfc06_hrlhlhpdf907 ... ok
+test described_programs_give_items_of_any_type_with_1024_sjz1742952238557 ... ok
+test returning_is_the_first_parameter_hhmxchmixl19_hrcdrhcdir2m_rmz1742952253454 ... ok
+test nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557 ... ok
+test calls_by_name_pointer_and_entry_with_1024_hrlhlhpdf804_hrlhlhpdf902 ... ok
+test returning_of_x_af_uca040_hrclrhcall6w_hrlhlhpdf804 ... ok
+test mnemonic_names_of_call_convention_hrlhlhpdf205_hrlhlhdpf602 ... ok
+test other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205 ... ok
+test nonnumeric_returning_in_a_header_with_the_standard_convention_hrlhlhdpf602_hrlhlhpdf620s007_guid_96d1ff11 ... ok
+test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
+test nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602 ... ok
+test returning_in_one_program_only_uca018_hhmxchmixl19 ... ok
+test object_reference_after_returning_of_a_prototype_hrlhlhdpf602_hhmxchmixl19_hrlhlhpdf620s008 ... ok
+test other_convention_in_the_called_program_uca019_hrlhlhpdf804_hrlhlhdpf602 ... ok
+test routines_of_the_run_time_system_with_1024_uca021_iik1742952253329 ... ok
+test nonnumeric_returning_in_a_header_with_a_prototype_of_1024_sjz1742952238557_hrlhlhdpf602 ... ok
+test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
+test returned_object_is_checked_in_the_first_argument_hhmxchmixl19_hrlhlhpdf620s008 ... ok
+test nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_hrlhlhpdf620s008 ... ok
+test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+pool-run: sccache: Compile requests 27 Cache hits 14 Cache misses 2 Non-cacheable calls 10 
+exit 0

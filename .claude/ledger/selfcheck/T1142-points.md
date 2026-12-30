@@ -20,3 +20,4 @@ P15 The register of F left over: first activation gets 4 from its CALL with 4 in
 P16 (review 1) Registers beside F in a unit which can be called again: LINAGE-COUNTER, JSON-CODE and each other register which can be an operand, not only RETURN-CODE and an index. Refused by rule 4, each a row.
 P17 (review 1) F calls, but passes none of its parameters (own items, or BY CONTENT): is B behind the argument reached? One answer in the page, and a row.
 P18 (review 1) The register of the unit with the reference has a number which is not told (failed CBL_ routine before, UCA053 / UCA051), and F has the mark: what is compared? A row.
+P19 (review 2, missed before) STICKY-LINKAGE"2" with an argument left out: is what a unit around this one, or one contained there, gave to the function reached too? `01 KG REDEFINES K GLOBAL`, `F (X K)` in the outer unit, `KG + F (X)` in the contained one.

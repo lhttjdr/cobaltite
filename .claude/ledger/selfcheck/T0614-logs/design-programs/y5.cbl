@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 1.
+       01 S PIC X(5) VALUE "2,abc".
+       01 T. 02 E PIC X(3) OCCURS 3.
+       PROCEDURE DIVISION.
+       M.
+           MOVE SPACES TO T.
+           UNSTRING S DELIMITED BY "," INTO I E(I). DISPLAY T "<".
+           STOP RUN.

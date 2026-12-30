@@ -1,0 +1,9 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X.
+       PROCEDURE DIVISION.
+       M.
+           MOVE FUNCTION CHAR(66) TO X. DISPLAY X.
+           STOP RUN.
