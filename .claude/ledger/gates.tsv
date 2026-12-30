@@ -1058,3 +1058,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:41	T1193	submit	study	task-investigator	studies/T1193.md: 3 of 5 forms valid and refused, one done, one not valid; 5 slices, 6.5 h; points and matrix (71 lines)	
 2026-12-30 18:41	T1195	submit	study	task-investigator	studies/T1195.md: matrix of 1650 lines directive x place; REMAINDER, RETRYLOCK, SWITCH-TYPE; 4 slices, 5 h; points	
 2026-12-30 18:41	T1190	submit	study	task-investigator	studies/T1190.md: REPLACE done by T1175, JUSTIFIED forbidden up to 11.2 only; 1 slice, 1.5 h; points and matrix	
+2026-12-30 18:43	T1256	submit	study	task-investigator	studies/T1256.md, selfcheck/T1256-matrix.tsv, T1256-points.md: 400 pairs of programs with and without the size; slices A to F	
+2026-12-30 18:43	T1253	submit	study	task-investigator	studies/T1256.md section 9, selfcheck/T1256-matrix.tsv slice F: cobc 3.2.0 measured in 14 programs	

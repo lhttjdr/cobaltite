@@ -5,12 +5,13 @@ short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
 state: running
 priority: high
 size: M
-estimate_h: 3
+estimate_h: 6
 depends: [T1205]
 claims: []
 batch: 304
-progress: 0
-updated: 2026-12-30 18:12
+actual_min: 31
+progress: 10
+updated: 2026-12-30 18:43
 ---
 
 ## Brief
@@ -18,7 +19,8 @@ updated: 2026-12-30 18:12
 Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. Better one place: usage and size apart. List with lines in tasks/T1205; example: a text item in a group with COMP (4) is refused, COMP allows it.
 
 ## Time
-- 2026-12-30 18:12 → (open) task-investigator
+- 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
 
 ## Log
 - 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)
+- 2026-12-30 18:43 task-investigator: study handed in: studies/T1256.md (T1253: section 9), selfcheck/T1256-matrix.tsv (371 cells), T1256-points.md. Slices A to F, 8.5 h for both. Progress 10 % = loop 0 of 4. Open: web search for decisions 2 and 4 (no browser in this session)

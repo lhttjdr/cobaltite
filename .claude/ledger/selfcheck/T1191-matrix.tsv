@@ -1,29 +1,34 @@
 CALL	dialect	where it is told	what run finds	today	answer
-MAIN -> INNER of another file	MF; IBM; GC	find callers, callees, unresolved, path	none	found empty, known yes; `external.csv` has it, so has `find callers INNER`	slice 1: told as contained elsewhere
-MAIN -> INNER of another file	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none	found empty, known yes; `external.csv` has it, so has `find callers INNER`	slice 1: told as contained elsewhere
-MAIN -> separate INNER, contained one in another file	MF; IBM; GC	find callers, callees, unresolved, path	separate	found has the separate one	slice 1: must stay
-MAIN -> separate INNER, contained one in another file	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	separate	found has the separate one	slice 1: must stay
-OUTER -> own INNER	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/INNER	found empty; listed as external	slice 1
-OUTER -> own INNER	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/INNER	found empty; listed as external	slice 1
-SIB (COMMON) -> INNER beside it, not COMMON	MF; IBM; GC	find callers, callees, unresolved, path	none	found empty, known yes	slice 1
-SIB (COMMON) -> INNER beside it, not COMMON	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none	found empty, known yes	slice 1
-INNER -> SIB COMMON	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/SIB	found empty; listed as external	slice 1
-INNER -> SIB COMMON	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/SIB	found empty; listed as external	slice 1
-OUTER -> own INNER, separate INNER too	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/INNER	found has the separate one (study T1161, tried)	slice 1
-OUTER -> own INNER, separate INNER too	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/INNER	found has the separate one (study T1161, tried)	slice 1
-two INNER in OUTER and OUT2	MF; IBM; GC	find callers, callees, unresolved, path	each its own	`find callees INNER` mixes both; `find path MAIN SIB` goes through them, a false chain	slice 1
-two INNER in OUTER and OUT2	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	each its own	`find callees INNER` mixes both; `find path MAIN SIB` goes through them, a false chain	slice 1
-INNER calls INNER, RECURSIVE or not	MF; IBM; GC	find callers, callees, unresolved, path	own or separate	not tried	slice 1
-INNER calls INNER, RECURSIVE or not	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	own or separate	not tried	slice 1
-CALL of an item with two values, one contained	MF; IBM; GC	find callers, callees, unresolved, path	one	not tried	slice 1
-CALL of an item with two values, one contained	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	one	not tried	slice 1
-LINK or XCTL to a contained program	MF; IBM; GC	find callers, callees, unresolved, path	none, CICS knows none	not tried	slice 1
-LINK or XCTL to a contained program	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none, CICS knows none	not tried	slice 1
-name in lower case, AS "x", CASE	MF; IBM; GC	find callers, callees, unresolved, path	as T1221	not tried	slice 1
-name in lower case, AS "x", CASE	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	as T1221	not tried	slice 1
-MAIN -> INNER, contained one in a file already taken	all	desktop, run: `called_from`, workspace.rs:174	separate	a contained program counts as found, the separate file is left out; by reading	slice 2
-go to a program	all	language server, lib.rs:400, analysis.rs:289	by scope	any program of the name in the file, then separate ones; by reading	slice 2
-definers, callers	all	desktop, project.ts:164, 168; inspector.ts:160, 317	by scope	by name alone; by reading	slice 2
+MAIN -> INNER of another file	MF; IBM; GC	find callers, callees, unresolved, path	none	found empty, known yes; `external.csv` has it, so has `find callers INNER`	IDX-001, IDX-013, IDX-017, IDX-019, IDX-020
+MAIN -> INNER of another file	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none	found empty, known yes; `external.csv` has it, so has `find callers INNER`	IDX-001, IDX-013, IDX-014, IDX-015
+MAIN -> separate INNER, contained one in another file	MF; IBM; GC	find callers, callees, unresolved, path	separate	found has the separate one	IDX-006, IDX-017, IDX-019, IDX-020
+MAIN -> separate INNER, contained one in another file	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	separate	found has the separate one	IDX-006, IDX-014, IDX-015
+OUTER -> own INNER	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/INNER	found empty; listed as external	IDX-002, IDX-017, IDX-019, IDX-020
+OUTER -> own INNER	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/INNER	found empty; listed as external	IDX-002, IDX-014, IDX-015
+SIB (COMMON) -> INNER beside it, not COMMON	MF; IBM; GC	find callers, callees, unresolved, path	none	found empty, known yes	IDX-005, IDX-017, IDX-019, IDX-020
+SIB (COMMON) -> INNER beside it, not COMMON	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none	found empty, known yes	IDX-005, IDX-014, IDX-015
+INNER -> SIB COMMON	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/SIB	found empty; listed as external	IDX-004, IDX-017, IDX-019, IDX-020
+INNER -> SIB COMMON	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/SIB	found empty; listed as external	IDX-004, IDX-014, IDX-015
+OUTER -> own INNER, separate INNER too	MF; IBM; GC	find callers, callees, unresolved, path	OUTER/INNER	found has the separate one (study T1161, tried)	IDX-006, IDX-017, IDX-019, IDX-020
+OUTER -> own INNER, separate INNER too	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	OUTER/INNER	found has the separate one (study T1161, tried)	IDX-006, IDX-014, IDX-015
+two INNER in OUTER and OUT2	MF; IBM; GC	find callers, callees, unresolved, path	each its own	`find callees INNER` mixes both; `find path MAIN SIB` goes through them, a false chain	IDX-003, IDX-016, IDX-017, IDX-019, IDX-020
+two INNER in OUTER and OUT2	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	each its own	`find callees INNER` mixes both; `find path MAIN SIB` goes through them, a false chain	IDX-003, IDX-016, IDX-014, IDX-015
+INNER calls INNER, RECURSIVE or not	MF; IBM; GC	find callers, callees, unresolved, path	own or separate	not tried	IDX-008, IDX-017, IDX-019, IDX-020
+INNER calls INNER, RECURSIVE or not	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	own or separate	not tried	IDX-008, IDX-014, IDX-015
+CALL of an item with two values, one contained	MF; IBM; GC	find callers, callees, unresolved, path	one	not tried	IDX-009, IDX-010, IDX-017, IDX-019, IDX-020
+CALL of an item with two values, one contained	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	one	not tried	IDX-009, IDX-010, IDX-014, IDX-015
+LINK or XCTL to a contained program	MF; IBM; GC	find callers, callees, unresolved, path	none, CICS knows none	not tried	IDX-011, IDX-017, IDX-019, IDX-020
+LINK or XCTL to a contained program	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	none, CICS knows none	not tried	IDX-011, IDX-014, IDX-015
+name in lower case, AS "x", CASE	MF; IBM; GC	find callers, callees, unresolved, path	as T1221	not tried	IDX-012; the letters of a separate program with CASE: named as not yet, IDX-017, IDX-019, IDX-020
+name in lower case, AS "x", CASE	MF; IBM; GC	calls.csv, call-graph.csv, external.csv	as T1221	not tried	IDX-012; the letters of a separate program with CASE: named as not yet, IDX-014, IDX-015
+MAIN -> INNER, contained one in a file already taken	all	desktop, run: `called_from`, workspace.rs:174	separate	a contained program counts as found, the separate file is left out; by reading	IDX-025, IDX-026
+go to a program	all	language server, lib.rs:400, analysis.rs:289	by scope	any program of the name in the file, then separate ones; by reading	IDX-027
+definers, callers	all	desktop, project.ts:164, 168; inspector.ts:160, 317	by scope	by name alone; by reading	IDX-028
 any	all	graph, analyze	by scope	right since T1161	none: right today, tried
 any	all	check, lint	by scope	right (calls.rs:2322)	none: right today, by reading
-index kept by an older cobaltite	all	.cobaltite/index.json	-	the key has the hash of the executable (index_cache.rs:109)	none: made anew
+index kept by an older cobaltite	all	.cobaltite/index.json	-	the key has the hash of the executable (index_cache.rs:109)	IDX-024, IDX-029
+two levels: OUTER, MID, INNER	MF; IBM; GC	calls.csv, find	MID its INNER	found empty	IDX-007
+the folder of an earlier version	all	export	-	a new first row would be refused	IDX-022, IDX-023
+A/B as an argument	all	find	-	no row	IDX-017, IDX-018
+a project with many calls	all	time	-	not measured	IDX-030
+two separate programs of one name	all	find path	either	through both	IDX-021
