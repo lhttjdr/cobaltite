@@ -111,7 +111,7 @@
 | `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` 与 `cobaltite.toml` 给文件指定的编码不同；文件按 `cobaltite.toml` 的编码读取。每个这样的文件一条，文件名在文本里 |
 | `check.program.none` | 没有找到程序、类或其他源单元的源程序（[什么都不执行的源程序](source-units.md)） |
-| `check.program.lost-text` | Micro Focus 中写在所属程序或类的头之前的部，它们自成一个什么都不做的程序，或吞没其 PROGRAM-ID；以及吞没下一个程序的 PROGRAM-ID 的程序。`run`、`compile` 和 `java` 在启动运行的源程序中拒绝它们；在其他源程序中以此 ID 警告，类别为 `uncertain` |
+| `check.program.lost-text` | Micro Focus 中写在所属程序或类的头之前的部，它们自成一个什么都不做的程序，或吞没其 PROGRAM-ID；以及吞没下一个程序的 PROGRAM-ID 的程序。`run`、`compile` 和 `java` 在启动运行的源程序中拒绝它们。在其他源程序中，PROGRAM-ID 被吞没的情况同样被拒绝，其余的只以此 ID 警告，类别为 `uncertain` |
 | `check.program.not-executed` | 没有 PROGRAM-ID、因此不是程序的文本，或只有语句的程序，它们不会执行 |
 | `check.program.does-nothing` | Micro Focus 中没有过程部的程序，它没有名字，或包含另一个程序，或在另一个程序之前 |
 | `check.names.undefined` | 没有定义的名字 |

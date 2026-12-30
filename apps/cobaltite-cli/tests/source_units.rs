@@ -71,11 +71,16 @@ impl Folder {
     /// Starts what `way` makes of the sources, of which the first program is `class` in Java: how it ends, what it shows, and what was
     /// told of it, by the command and by the program.
     fn starts(&self, way: &[&str], dialect: &str, files: &[&str], class: &str) -> Done {
-        let done = self.free(way, dialect, files);
+        self.started(way, &[way, &["--format", "free", "--dialect", dialect], files].concat(), class)
+    }
+
+    /// The same with all arguments of the command.
+    fn started(&self, way: &[&str], args: &[&str], class: &str) -> Done {
+        let done = self.command(args);
         if way[0] == "run" {
             return done;
         }
-        assert_eq!((done.status, &*done.out), (Some(0), ""), "{way:?} {files:?}: {done:?}");
+        assert_eq!((done.status, &*done.out), (Some(0), ""), "{args:?}: {done:?}");
         let o = if way[0] == "java" { self.java(class) } else { Command::new(self.0.join("made.exe")).output().unwrap() };
         let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace('\r', "");
         Done { status: o.status.code(), out: text(&o.stdout), err: done.err + &text(&o.stderr) }
@@ -745,6 +750,54 @@ fn the_word_program_id_elsewhere_is_no_heading() {
         let done = f.command(&[command, "--dialect", "MF", "--sql", "oracle", "Q.cbl"]);
         assert!(done.status == Some(0) && !done.out.contains("the text before") && !done.out.contains(": problem: "), "{command}: {done:?}");
     }
+}
+
+/// STR-263 (HRLHLHPDFX01): text of the Environment and Data Divisions which is no COBOL has the word behind a period: a cursor of SQL,
+/// EXEC HTML, what REPLACE and COPY replace, comments, literals, directives and a part which `$IF` leaves out. The program runs, with a
+/// name and without one, and nothing is told.
+#[test]
+fn the_word_program_id_in_other_text_is_no_heading() {
+    let storage = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC X(3).\n";
+    let body = "PROCEDURE DIVISION.\nDISPLAY \"A\"\nGOBACK.\n";
+    let f = Folder::new("other-text", &[("cp/BOOK.cpy", "       01 X PIC X.\n       01 Y PIC X.\n")]);
+    // In fixed format, as Pro*COBOL reads it; `$` and `*` stand in column 7.
+    let fixed = |text: &str| -> String { text.lines().map(|l| format!("{}{l}\n", if l.starts_with(['$', '*']) { "      " } else { "       " })).collect() };
+    let mut wrong = Vec::new();
+    for (text, options) in [
+        (format!("{storage}    EXEC SQL DECLARE C CURSOR FOR SELECT T.PROGRAM-ID FROM T\n    END-EXEC.\n"), &["--sql", "oracle"][..]),
+        (format!("{storage}    EXEC SQL DECLARE C CURSOR FOR SELECT T . PROGRAM-ID X FROM T\n    END-EXEC.\n01 Z PIC X.\n"), &["--sql", "oracle"]),
+        (format!("{storage}    EXEC HTML SEE. PROGRAM-ID. X END-EXEC.\n"), &[]),
+        (format!("{storage}REPLACE ==. PROGRAM-ID. Q== BY ==. R==.\n01 Z PIC X.\n"), &["--preprocess"]),
+        (format!("{storage}COPY BOOK REPLACING ==X. PROGRAM-ID. Q== BY ==X==.\n"), &["--preprocess", "-I", "cp"]),
+        (format!("{storage}* SEE THE MANUAL. PROGRAM-ID. X.\n01 Z PIC X. *> SEE. PROGRAM-ID. X.\n"), &[]),
+        (format!("{storage}01 L PIC X(20) VALUE \". PROGRAM-ID. X\".\n01 N PIC Z9.9.\n"), &[]),
+        (format!("{storage}$DISPLAY SEE. PROGRAM-ID. X\n01 Z PIC X.\n"), &[]),
+        ("SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n$IF NOWHERE DEFINED\nPROGRAM-ID. X.\n$END\n".to_string(), &[]),
+    ] {
+        for name in ["", "PROGRAM-ID. S.\n"] {
+            f.write("S.cbl", &fixed(&format!("{name}{text}{body}")));
+            let command = |way: &[&str]| -> Vec<String> { way.iter().chain(&["--dialect", "MF"]).chain(options).map(|w| w.to_string()).collect() };
+            for check in ["check", "lint"] {
+                let args = command(&[check]);
+                let done = f.command(&args.iter().map(|a| &**a).chain(["S.cbl"]).collect::<Vec<_>>());
+                if done.status != Some(0) && check == "check" || done.out.contains(": problem: ") || done.out.contains(": uncertain: ") {
+                    wrong.push(format!("{name}{text}{check}: {done:?}"));
+                }
+            }
+            for (way, _) in ways() {
+                let args = command(&way);
+                let done = f.started(&way, &args.iter().map(|a| &**a).chain(["S.cbl"]).collect::<Vec<_>>(), "S");
+                if (done.status, &*done.out) != (Some(0), "A\n") {
+                    wrong.push(format!("{name}{text}{way:?}: {done:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // What the statements stand before is still found.
+    f.write("S.cbl", &fixed(&format!("PROGRAM-ID. A.\n{storage}SCREEN SECTION.\n    EXEC HTML SEE. PROGRAM-ID. X END-EXEC.\nPROGRAM-ID. B.\n{body}")));
+    let done = f.command(&["check", "--dialect", "MF", "S.cbl"]);
+    assert!(done.status == Some(1) && done.out.contains("PROGRAM-ID A takes in PROGRAM-ID B,"), "{done:?}");
 }
 
 /// STR-262 (HRLHLHPDF102): a program which has a name takes in the PROGRAM-ID of the next one too, if it has no END PROGRAM before that:

@@ -139,6 +139,14 @@ fn taken_in(p: &Program) -> Option<String> {
     let definition = p.node.child_named("programDefinition").filter(|_| !has_left_over(p))?;
     let mut words = Vec::new();
     of_environment_and_data(&definition, &mut words);
+    // From EXEC to END-EXEC it is another language, also where the grammar skips the statement.
+    let mut is_other = false;
+    words.retain(|w| {
+        is_other |= w.eq_ignore_ascii_case("EXEC") || w.eq_ignore_ascii_case("EXECUTE");
+        let is_cobol = !is_other;
+        is_other &= !w.eq_ignore_ascii_case("END-EXEC");
+        is_cobol
+    });
     let at = words.windows(2).position(|w| w[0] == "." && w[1].eq_ignore_ascii_case("PROGRAM-ID"))?;
     let name = words[at + 2..].iter().find(|w| *w != ".")?.trim_matches(['"', '\'']);
     Some(format!("PROGRAM-ID {}", name.to_uppercase()))
@@ -154,6 +162,8 @@ fn of_environment_and_data(node: &Rc<Tree>, out: &mut Vec<String>) -> bool {
             None if c.is_node_named("procedureDivision") => return false,
             // Its paragraphs have entries of comments, in which a heading can stand as well.
             None if c.is_node_named("identificationDivision") || crate::syntax::is_unit(&c) => {}
+            // What they replace, which begins and ends anywhere.
+            None if is_of_preprocessor(&c) => out.push(".".into()),
             None if !of_environment_and_data(&c, out) => return false,
             None => {}
         }
@@ -161,9 +171,13 @@ fn of_environment_and_data(node: &Rc<Tree>, out: &mut Vec<String>) -> bool {
     true
 }
 
+fn is_of_preprocessor(node: &Tree) -> bool {
+    ["copyStatement", "replaceStatement"].iter().any(|n| node.is_node_named(n))
+}
+
 /// Whether a statement for the preprocessor is left over in a unit.
 fn has_left_over(p: &Program) -> bool {
-    p.gaps.iter().any(|g| ["copyStatement", "replaceStatement"].iter().any(|n| g.is_node_named(n)) || g.name().is_some_and(|n| n.starts_with("exec")))
+    p.gaps.iter().any(|g| is_of_preprocessor(g) || g.name().is_some_and(|n| n.starts_with("exec")))
 }
 
 /// Whether what the grammar skips in a program is its own PROGRAM-ID, which is told with its cause ([`taken_in`]) in a source of Micro
