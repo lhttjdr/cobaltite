@@ -1,5 +1,5 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. OSET.
+       PROGRAM-ID. OSE.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 TD PIC X(8) TYPEDEF.
@@ -12,4 +12,4 @@
            STOP RUN.
        S1 SECTION (REFERENCE H AS TD).
            MOVE H(3:6) TO V(1:6).
-       END PROGRAM SECT.
+       END PROGRAM OSE.

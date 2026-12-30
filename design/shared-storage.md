@@ -60,7 +60,7 @@ Lines are those of the commit which this page was written on. "Needs" is what th
 | `ir/undefined.rs` `overlap` of `called` and `refused_calls`, all readers of `global_storage` | undefined bytes | untouched: `given_storage` is a field of its own, and none of them reads it |
 | `semantics/given.rs` `runs`, `beside`, `share_byte`, `shares`; `uses.rs` `ways_beside` | words of remarks, the graph, Micro Focus | untouched: 1b leaves `find`, `gives_away` and `ways` as they are |
 | `semantics/forbidden.rs` | whether a CONSTANT is changed or its address is taken | untouched: asks about names |
-| `java/sent.rs` `can_touch`, `distance_now`, `shares_now`, `within`; `java/calls.rs` `can_move`; `java/undefined.rs` `found_before` | areas and order in Java | `shares_now` and `distance_now` get more pairs by 1b, see "Java" in section 4; the others untouched |
+| `java/sent.rs` `can_touch`, `distance_now`, `shares_now`, `within`; `java/calls.rs` `can_move`; `java/undefined.rs` `found_before` | areas and order in Java | `can_touch` follows the arguments of PERFORM, and `shares_now` and `distance_now` get more pairs by 1b, see "Java" in section 4; the others untouched |
 | `runtime/shared.rs`, `Cobol.shareBytes`, `Cobol.isUndefined`, `Cobol.withinCopy` | real addresses | untouched |
 
 ### cobaltite-java: places of all programs
@@ -144,7 +144,7 @@ Each level asks the one below first and can only make `Maybe` narrower.
 
 - is GLOBAL or EXTERNAL, or of a GLOBAL or EXTERNAL file;
 - has its address taken: `ADDRESS OF` in any statement, also in a command of CICS;
-- is an argument by reference of a CALL or INVOKE, or of `OB::M(A)`, or stands after RETURNING of one (SHS-001, 068);
+- is an argument by reference of a CALL, or for Micro Focus of an INVOKE, or stands after RETURNING of one (SHS-001, 068). `OB::M(A)` gives its argument away too, but is not executed yet. An INVOKE of IBM passes `BY VALUE` only (Enterprise COBOL 6.4 Language Reference, "BY VALUE phrase", p. 363);
 - is an argument of a user function which is an item (SHS-069);
 - is an argument of PERFORM for a parameter `BY REFERENCE` of a section (SHS-066);
 - is the COMMAREA of LINK or XCTL (SHS-067). START and RETURN pass a copy.
@@ -179,7 +179,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 
 - A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
-- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093).
+- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for STRING and UNSTRING in Java and for COMPUTE in compiled programs, see below).
 
 `Operation::Shares` finds both places of each pair at the start today, and stops where one is not there. What changes:
 
@@ -190,16 +190,23 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - **The three engines:**
   - The interpreter: `Operation::Shares` and `shares_late` take the error of `range` for "not there". No other error comes out of `range`.
   - Compiled programs: while a pair is asked, `emit.rs` has a label for "not there" (`self.absent`). Each stop on the way of `place_with` goes there instead: the parameter without an argument, the record without an address, `occurrence`, `left_out`, `part_in`, `stays_within` and the end of the storage. The checks which are made in a function of the runtime (`cbl_occurrence`, `cbl_part`, `cbl_based`, `cbl_reached`) get a parameter `asks`, with which they give -1. A place which is always there (own storage, constant subscripts) has none of this, and its code stays as it is.
+    - `COMPUTE OWN = 1 / Z + M` stops in compiled programs after 1a too, with a pair or without one: after a division by zero `cbl_occurrence` and the numbers are skipped (`Ctx::skips`), but `cbl_based` is not. It stays `defect` in that column (SHS-061); the DIVIDE runs.
   - Java: `pair_is_there` gives the condition instead of the stop, `Cobol.hasBytes` of the areas and the range of each subscript, and the pair stands in an `if` with it. A subscript is read there without its own check.
+    - What a pair leaves for the statement after it is declared before that `if`: `int distance` of `check_copy` and of `Allows::Fill` in `shares_now`, which `notMovedOver` and the MOVE read. It is 0 when the pair was dropped, as `Cobol.withinCopy` and `Cobol.fillsFromCopy` give for two items which are apart.
+    - **STRING and UNSTRING of Java read each sender and find each receiver before the statement begins**, with a pair or without one. So SHS-058 to 060 and 065 stop in Java after 1a too, by that read and not by the pair. They stay `defect` in the column of Java; reading each operand when the statement comes to it is a rule of its own and not part of the slices here. SHS-061, 064, 092 and 093 run in Java.
   - The looks before an operation (`looks.rs`, `missing.rs` of Java, `checks.rs` of the lowering) leave out the places of a pair: they are those of the operation, which has its own. The variable `first` of a `Late` pair is null where it is not there, and `all_shares_asked` counts such a pair as asked.
 - **A copy of a MOVE** (`filled`, `sent_at`) whose pair was dropped goes on as for an item which is apart.
 
 ### Java, with the pairs of what is given away
 
-Tried on main with every own item taken for given away, MF and IBM. `find_shared` already gives the own item and the parameter an area wherever a call of the run can make them one storage, so the pair is asked with `Cobol.isUndefined` and stops as `run` does (SHS-001 to 005, 091, 103). Where no call can, `can_touch` says so and nothing is written. So 1b needs no new area, but:
+Tried on main with every own item taken for given away, MF and IBM. `find_shared` already gives the own item and the parameter an area wherever a call or an INVOKE of the run can make them one storage, so the pair is asked with `Cobol.isUndefined` and stops as `run` does (SHS-001 to 005, 068, 091, 103). Where no call can, `can_touch` says so and nothing is written. One place answers too little:
 
-- **A parameter `BY REFERENCE` of a section is a copy in Java** (`sections.rs`), which cannot be asked: Java shows a result where `run` stops (SHS-066). Such a section is refused by the translation, not yet, if a statement in it has a pair of that parameter and an item which one of its PERFORMs gives for it: `PERFORM S1 with V for H, which S1 uses beside H`. With another item it runs (SHS-104).
-- What stays an error of the translation, "which can be one storage and are not in areas", has to be reached by no program: a method, a user function and an occurrence get their own items in SHS-068, 069 and 103.
+- **A parameter `BY REFERENCE` of a section.** It is a `Cobol.Area` which has the storage of the argument (`shareWith`, `sections.rs`), and `shared_by_sections` puts the argument into an area too. So the pair can be asked. But `can_touch` knows only calls, not PERFORM, and says "never": Java shows a result where `run` stops (SHS-066, 107).
+  - `can_touch` gets a third question: whether a record is in both sets of `records_of(a)` and `records_of(b)`. `records_of(p)` has the record of the item and, where that is a parameter `BY REFERENCE` of a section, the record of each argument which an `Operation::Point` for its pointer gives it; for an argument which is such a parameter itself, those of that one, until nothing is added (SHS-106, 107).
+  - The question counts whole records, as the argument can be any part of one. Whether a byte is shared is asked in the run: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
+  - Nothing is refused by the translation for it.
+- **A user function** is not translated to Java yet: the program is refused, whatever it gives away (SHS-069).
+- **"which can be one storage and are not in areas"** stays an error of the translation, and no program known reaches it: `is_viewed` has to hold for both sides wherever `can_touch` says yes. SHS-066, 068, 103, 106 and 107 are the programs which try it: a section, two of them in a row, a method which calls the program again, a method which gets an item of its object, and an occurrence.
 
 ## 5. LINKAGE items and addresses
 
@@ -319,7 +326,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058, 060 to 063, 065, 093; 059, 064, 092 stay | programs which stopped run |
-| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104 | programs which ran to the end stop with URR061 |
+| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 108 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
