@@ -587,7 +587,7 @@ fn three_ways() {
         }
     }
     // The cases of the tables have tests which run them in the three ways, so only a selection takes them.
-    let mut of_table = selection::Known::new();
+    let mut of_table = selection::KnownOf::new();
     let mut need_more = Vec::new();
     if let Some(s) = &selection {
         for c in selection::table_cases(&root(), &Path::new(env!("CARGO_MANIFEST_DIR")).canonicalize().unwrap().join("tests")) {
@@ -829,8 +829,10 @@ fn no_other_program_of_the_tests_has_text_before_it() {
     }).collect();
     assert!(seen > 1000, "{seen} programs in the files of cases");
     let found: BTreeSet<String> = in_tests.chain(of_files).filter(|id| !["source_units.rs", "guide_source_units.rs"].iter().any(|f| id.starts_with(&format!("apps/cobaltite-cli/tests/{f}::")))).collect();
-    let rows: BTreeSet<String> = (206..=216).map(|n| format!("STR-{n}")).collect();
-    assert_eq!(found, rows);
+    let rows = (206..=216).map(|n| format!("STR-{n}"));
+    // PGA-135: the address of such a text is NULL (HRLHLHPDF101).
+    let address = "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101";
+    assert_eq!(found, rows.chain([address.to_string()]).collect());
 }
 
 /// A program of a test whose text is one line of more than 256 bytes (HRLHLHINTR01U008) runs, with the name of that text; one of a test about

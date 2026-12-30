@@ -40,6 +40,12 @@ Tab-separated, with this header:
 
 A table can have three more columns behind these, `forms	check	graph`. `check` (check and lint) and `graph` (`analyze`, and `sql`) have the words of `run`, for areas which are about them. `forms` names forms of the syntax diagrams (below) and can be empty.
 
+**A case which says `graph yes` names what the graph has to have**, behind `--- items` in `table_cases.txt`, `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt`, `json_cases.txt` and `report_copy_cases.txt`: programs, sections and paragraphs, and the items with their lengths (`apps/cobaltite-cli/tests/graph_items/mod.rs`).
+
+- A length is worked out from the picture, the usage and the page, never copied from the graph. `=?` is a length which the graph must not tell.
+- Without items nothing would be compared, so `rows_and_programs` and `graph_has_items` refuse the case. `table_cases.txt` has `graph read` for a row about nothing which the graph tells, as the description of the item is what is refused: the graph is made, and has the program.
+- Where the graph has another length or lacks a node, the mark becomes `no` or `wrong` and the items stay: it is a defect.
+
 The expected result is what the page says, and not what the code does. Where the page says "undefined" or nothing, a value of ours is not `ok`: it is a refusal, a point of [unspecified behaviour](../docs/unspecified-behaviour.md), a `measured:` source or a `defect`. The situation has only what the named tests run; the rest is a row of its own with `no-test`.
 
 The test `design_cases` of `cobaltite-rules` checks the tables: header, ids, words of the fixed columns, a source in each row, that each page ID is in the edition named, and that the named test, file and case are there. Of the pages it checks that the files, links and page IDs they name exist, that each links its table, and that each table has a page. The editions are in `crates/cobaltite-rules/tests/pages/editions.tsv`; after new manuals in `reference/` write it with `tools/dev/editions.py`.
