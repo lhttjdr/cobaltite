@@ -1,0 +1,12 @@
+reader	P2 who asks "is it only read": grep raw_reads, table_reads, raw_kept, compiles_blocks	crates/cobaltite-description/src/sql/to_database.rs:2181 crates/cobaltite-description/src/sql/to_database.rs:2223 crates/cobaltite-description/src/sql/to_database.rs:2024 crates/cobaltite-description/src/sql/oracle.rs:853 crates/cobaltite-description/src/sql/interpreted.rs:1777 ; give_back and null_into ask nothing
+reader	P12 Java	crates/cobaltite-java/src/CobolDatabase.java:6034 crates/cobaltite-java/src/CobolDatabase.java:6045 crates/cobaltite-java/src/CobolDatabase.java:6117 crates/cobaltite-java/src/CobolSql.java:11763
+reader	P6 P18 the interpreter knows the modes by the text	crates/cobaltite-plsql/src/run.rs:13354 crates/cobaltite-plsql/src/run.rs:4653 ~/.cobaltite/scratch-moved/T1194/run-s.txt ; PCN-043, PCN-044, PCN-056
+valid	P9 P10 OUT, IN OUT, := NULL stay blanks and -1405	~/.cobaltite/scratch-moved/T1194/run-varchar2.txt ~/.cobaltite/scratch-moved/T1194/run-s.txt PCN-044, PCN-050
+valid	P13 CHARF, numbers, VARYING, PIC N	~/.cobaltite/scratch-moved/T1194/run-charf.txt PCN-053
+refusal	none: the task refuses nothing new	no refusal added
+claim	P1 P3 the state of today of each row: NULL, blanks, length 0, with an indicator and without	~/.cobaltite/scratch-moved/T1194/run-varchar2.txt ~/.cobaltite/scratch-moved/T1194/runq.txt ~/.cobaltite/scratch-moved/T1194/run-s.txt ~/.cobaltite/scratch-moved/T1194/run-u.txt
+claim	P14 the reading is ours; the database proves only the modes	studies/T1194.md design/procobol-calls-and-nulls.md
+when	P11 the question is asked only for BindKind::Text which is NULL or empty, and a short RAW, where the text is Perhaps	design page, "Only read"; an empty text costs one question for each execution
+told	P15 pages which tell the state before	docs/using/input/sqlca.md:193 and the table below it, zh and ja 195; design/procobol-host-variables.md:69 ("or the interpreter of PL/SQL runs the block, an argument counts as returned"); corrected with the code
+control	each condition by its row	empty beside NULL: PCN-045, PCN-047; reads_only first: PCN-040; bind_order: PCN-057; elements empty: PCN-051; only_uses before the run: PCN-056 and PCN-054
+question	P4 P5 P7 P8 P16 P17 forms, one item twice, exception, tables, prepared CALL, indicator 0	PCN-042, PCN-044, PCN-043, PCN-041, PCN-051, PCN-001, PCN-048

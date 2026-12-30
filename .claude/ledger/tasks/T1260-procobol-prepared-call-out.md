@@ -2,17 +2,25 @@
 id: T1260
 title: "Pro*COBOL: a prepared CALL P(:A) with OUT gives nothing back, SQLCODE 0"
 short: "Pro*COBOL：预编译的 CALL 取不回 OUT 参数"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 2.5
 depends: []
 claims: []
+branch: t1194-sql
 batch: 304
-progress: 0
-updated: 2026-12-30 18:32
+progress: 25
+updated: 2026-12-30 18:50
 ---
 
 ## Brief
 
 Found by the study of T1194: tried with the interpreter; database and Java by reading. EXECUTE USING, OPEN USING, DESCRIBE BIND, methods 2 to 4.
+
+## Time
+
+- 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
+
+## Log
+- 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.

@@ -191,3 +191,6 @@
 | PCN | 001 to 099 (new table procobol-calls-and-nulls) | T1260 (001 to 039), T1194 (040 to 099) |
 | OSD | 001 to 099 (new table openesql-sqlda) | T1250 |
 | USQ | 142, 143 (points) | T1250 |
+| FILES | 1243 to 1265 | T1254 (from the study) |
+| FILES | 1270 to 1277 | T1226 (from the study) |
+| FILES | 1290 to 1292 | T1230 (from the study) |

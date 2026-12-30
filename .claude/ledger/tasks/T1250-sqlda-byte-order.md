@@ -2,15 +2,16 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3.5
 depends: [T1212]
 claims: []
+branch: t1194-sql
 batch: 304
-progress: 0
-updated: 2026-12-30 18:31
+progress: 25
+updated: 2026-12-30 18:50
 ---
 
 ## Brief
@@ -20,7 +21,9 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 ## Time
 
 - 2026-12-30 18:12 → 18:31 task-investigator (study; both T1194 and T1250 in this time, 19 min)
+- 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 
 ## Log
 
 - 2026-12-30 18:31 task-investigator: Study done: studies/T1250.md, 3.5 h in 2 slices. OpenESQL settled by cck1742952470485: COMP-5 plain, 8192 for a COMP item, 4096 for a COMP indicator. COMP items with a plain SQLTYPE run right today and change. Open: web search for Db2 LUW and level 49, ODBC not run, decisions 1 to 4.
+- 2026-12-30 18:50 feasibility-checker: Study passed, design handed over: OSD-001 to 028 in design/openesql-sqlda.md, USQ142, USQ143, warning for COMP items. HiRDB and no --sql fall under USQ142. Est. 4 h for the code (warning included). Open: web search, ODBC run.

@@ -9,10 +9,18 @@ estimate_h: 2
 depends: [T0948]
 claims: []
 batch: 304
-progress: 0
-updated: 2026-12-30 17:03
+progress: 15
+updated: 2026-12-30 18:49
 ---
 
 ## Brief
 
 Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against MOVE and WRITE, for each record, sender and directive, in the three ways.
+
+## Log
+
+- 2026-12-30 18:49 task-investigator: study written: studies/T1254.md, points, matrix. FROM leaves out more than the brief says: the table of MOVE (IBM, MF, GC; nothing in check), index, object reference; bits and DBCS literals are refused though valid. New size 5 h in 3 slices. T1226 first (the same line of record_of).
+
+## Time
+
+- 2026-12-30 18:12 → 2026-12-30 18:49 task-investigator, study of T1226, T1230 and T1254 together

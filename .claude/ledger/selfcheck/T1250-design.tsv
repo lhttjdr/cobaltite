@@ -1,0 +1,13 @@
+reader	P6 P12 makers and readers of Descriptor: grep "Descriptor {", in_sqlda, inSqlda, binary_floats	crates/cobaltite-ir/src/sql.rs:1954 crates/cobaltite-runtime/src/sql.rs:1219 crates/cobaltite-description/src/sql.rs:6532 crates/cobaltite-java/src/CobolSql.java:690
+reader	P9 the ODBC type follows from the kind	crates/cobaltite-description/src/sql/to_odbc.rs:2748 ; OSD-014, one run in the pool
+reader	who else reads the bytes in big-endian order: search of the study, section 3	studies/T1250.md
+valid	P5 P14 big-endian rules and the rules of IBM: unchanged	~/.cobaltite/scratch-moved/T1250/all.tsv ; OSD-015, OSD-024
+valid	P11 P17 COMP items with a plain SQLTYPE run right today and change, with a warning	~/.cobaltite/scratch-moved/T1250/all.tsv ; OSD-008, OSD-011, OSD-012
+refusal	P13 P16 USQ142: remedy 484 with COMP-3 and 452 with PIC X, sent, with --sql db2	tried: 11 for 7 in p/p484-c5-none-in.cbl and p/t452-c5-none-in.cbl of T1250; USQ142=unguaranteed after the code: OSD-020
+refusal	P13 USQ143: remedy 452 with PIC X	tried with OpenESQL, t452 in all.tsv; the flag 8192 after the code: OSD-017
+claim	P10 today: 1792 for 7, with db2, hirdb and no --sql too; COMP right; flags refused	~/.cobaltite/scratch-moved/T1250/all.tsv ~/.cobaltite/scratch-moved/T1250/jc.txt
+claim	the remedy "add 8192" is refused today, so it could not be tried: a row demands it	none: OSD-009
+when	little-endian rules (run.byte-order) and the precompiler: Big, OpenEsql, Open	page, "Data"; OSD-015, OSD-020, OSD-024
+told	P15 pages which tell the state before: search SQLDA and SQLTYPE in docs/using and design	docs/using/input/openesql.md:699 in en, zh, ja; docs/dialects/compatibility/README.md and execution.md (USING DESCRIPTOR); docs/unspecified-behaviour.md and docs/unspecified-inventory.tsv get USQ142, USQ143; docs/evidence/sql.md gets the search
+control	each condition by its row	8192: OSD-003; 4096: OSD-004; both: OSD-005; only odd: OSD-007; is_little: OSD-015; OpenESQL or not: OSD-020; palindrome: OSD-018, OSD-021; REDEFINES and address: OSD-012; order of the item: OSD-008, OSD-010
+question	P1 P2 P3 P4 P7 P8 every element of a table, both directions, values which show the order, DESCRIBE then FETCH	OSD-001 to OSD-006, OSD-013, OSD-025

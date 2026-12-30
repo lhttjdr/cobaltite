@@ -1065,3 +1065,8 @@ time	task	verb	gate	who	what	back to
 2026-12-30 18:46	T1261	submit	study	task-investigator	studies/T1256.md sections 3 E and 8 E: the size of a group also goes to items with a USAGE of their own in RM and with DIALECT"RM" (build.rs:2338)	
 2026-12-30 18:48	T1187	submit	design	feasibility-checker	9ba84f44b in koopa-rs-t1187-graph: returning-item-flow.md, dataflow.md, reads.md; rows RIF-053..078, DFL-993..1026, RDS-012..019; matrix 909 cells; docs tests green	
 2026-12-30 18:48	T1191	submit	design	feasibility-checker	9ba84f44b in koopa-rs-t1187-graph: design/index.md, IDX-001..030; matrix 33 cells; docs tests green	
+2026-12-30 18:49	T1194	pass	study	feasibility-checker	studies/T1194.md section 9: assumptions 2, 3 proved by reading to the end, 1 open (Oracle Free); cause of the prepared CALL refuted, T1260; 21 more blocks tried	
+2026-12-30 18:49	T1250	pass	study	feasibility-checker	studies/T1250.md section 9: page read, one maker and reader; HiRDB and no --sql run as Db2, tried; the run can know a COMP item by its place	
+2026-12-30 18:49	T1260	submit	study	feasibility-checker	studies/T1260.md, points, matrix; about 45 programs with the interpreter and answers, Java with answers; no database run	
+2026-12-30 18:50	T1194	submit	design	feasibility-checker	t1194-sql 9c0e8bb87: design/procobol-calls-and-nulls.md (Only read), PCN-040 to 057; matrix, proof; local-run docs green	
+2026-12-30 18:50	T1250	submit	design	feasibility-checker	t1194-sql 9c0e8bb87: design/openesql-sqlda.md, OSD-001 to 028, points USQ142, USQ143, a warning for COMP items; matrix, proof; local-run docs green	

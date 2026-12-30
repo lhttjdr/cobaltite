@@ -9,10 +9,18 @@ estimate_h: 1.5
 depends: [T0948]
 claims: []
 batch: 304
-progress: 0
-updated: 2026-12-30 14:02
+progress: 15
+updated: 2026-12-30 18:49
 ---
 
 ## Brief
 
 Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, Java.
+
+## Log
+
+- 2026-12-30 18:49 task-investigator: study written: studies/T1230.md, points, matrix. The premise of FILES-1113 does not hold: SORT fills records of one length with spaces (X3.23-1985 XI-17, HRLHLHPDFC04), IBM is silent. The real defect is RETURN from an SD with records of several lengths. Decisions D1, D2.
+
+## Time
+
+- 2026-12-30 18:12 → 2026-12-30 18:49 task-investigator, study of T1226, T1230 and T1254 together
