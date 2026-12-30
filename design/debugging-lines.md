@@ -55,8 +55,11 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
 
 1. `DebuggingMode::new(source, reach)`. `reach` is `DebuggingReach::{Program, File, Nothing}`; without a dialect `File`. With `Nothing` the stage is not made.
 2. The stage looks at the words of the program text: no comments, no directives, no literals, and no pseudo-text. Pseudo-text is what stands between `==` and `==` in a COPY or REPLACE statement; the words in it are for another place, or for none (`Level78` of the same crate knows both already: its reading of the statement is taken out into a type which both use). Lines which became text are looked at as all others.
-3. It keeps the kind and the name of the last unit begun: `PROGRAM-ID`, `FUNCTION-ID`, `CLASS-ID`, `INTERFACE-ID` or `METHOD-ID`, a period, and the name, a word or a literal without its quotation marks, in capitals. Another word with that name, as an item CLASS-ID, is followed by no period and a name, and stands behind the clause of its program anyway.
-4. The clause (`MODE` behind `DEBUGGING` in the SOURCE-COMPUTER paragraph) turns it on, if it is not on, and keeps that unit as its owner. With `Program`, `END` with the kind and the name of the owner turns it off, at the period. Nothing else does: neither the end of a contained program, nor a unit without END, which contains the next one in the grammar too.
+3. It keeps the kind and the name of the last unit begun: `PROGRAM-ID`, `FUNCTION-ID`, `CLASS-ID`, `INTERFACE-ID` or `METHOD-ID`, a period or none, and the next word, which is the name: a word, or a literal without its quotation marks, in capitals. An item of that name, as CLASS-ID, stands behind the clause of its program, and what comes behind it is not the name of the owner.
+4. The clause (`MODE` behind `DEBUGGING` in the SOURCE-COMPUTER paragraph) turns it on, if it is not on, keeps that unit as its owner, and begins a count at 0. With `Program`, while it is on:
+   - a unit of the kind and the name of the owner which begins adds 1, as a contained program can have the name of the outer one (HRLHLHPDF102 (ED 2.1 en): its end marker comes before that of the outer one);
+   - `END` with the kind of the owner and its name, or with the kind and no name (`END CLASS.`), takes 1 off; at 0 it turns the clause off instead, at the period.
+   - Nothing else does: neither the end of another contained program, nor a unit without END, which contains the next one in the grammar too.
    - Where the name of the owner is not in the text, as REPLACE makes `PROGRAM-ID` or `END PROGRAM`, it stays on. So nothing which runs is lost by a mistake here, and a line behind it is refused (W4).
    - Copybooks which are read come through the stage: a clause, a name or END PROGRAM in one counts. What REPLACE and COPY REPLACING make comes later and does not count.
 5. COPY, REPLACE and EXEC SQL INCLUDE take a statement only behind a space or at the start. An indicator `D` or `d` counts as a space there: one function in `preprocessing/statement.rs`, asked by `copy_include.rs`, `replace.rs` and `sql_include.rs` in place of `is_blank_text` for the token before.
@@ -89,7 +92,7 @@ Semantics:
 ## Decisions
 
 - **The end of a program is found among the tokens, not in the tree.** COPY on a debugging line has to be known as a statement before there is a tree.
-- **By its name, not by counting units.** A count goes wrong with each PROGRAM-ID which REPLACE makes, and could end the clause too early, in a program which runs. A name which is not found only leaves it on.
+- **By its name, not by counting units.** A count goes wrong with each PROGRAM-ID which REPLACE makes, and could end the clause too early, in a program which runs. A name which is not found only leaves it on. The count is for units of the same name alone.
 - **One stage, no second reading in check.** Taking lines for text after the parse would need the parse again.
 - **A clause which REPLACE or COPY REPLACING makes or takes away is refused, not carried out.** IBM, ISO 1985 and Fujitsu decide "after all COPY and REPLACE statements have been processed" (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141; B1WD-3442-06, PDF page 60); the pages of Micro Focus and RM/COBOL do not say it. That needs the rule behind REPLACE, whose own statements can be on such lines. GnuCOBOL reads the clause before them: both forms run.
 - **EXEC SQL is as all other text.** For Db2 the coprocessor follows the COBOL rules (SC27-8845-02, PDF page 308). The guides of Pro\*COBOL do not name debugging lines; run, check and graph are the same there.
@@ -103,7 +106,7 @@ Before anything runs, by the lowering, at the first such line; `check --for` has
 | W1 | `not supported: the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as such lines are only allowed after the OBJECT-COMPUTER paragraph` |
 | W2 | `not supported: the debugging line in line 9 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program: write the clause itself in the source or the copybook` |
 | W3 | `not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program: take the clause itself out of the source or the copybook, or do not replace it` |
-| W4 | `not supported: the debugging line in line 16 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found: write PROGRAM-ID and END PROGRAM of that one in the source or a copybook, with the same name, and not by REPLACE` |
+| W4 | `not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found: write PROGRAM-ID and END PROGRAM of that one in the source or a copybook, with the same name, and not by REPLACE`; for a function `FUNCTION-ID and END FUNCTION`, for a class `CLASS-ID and END CLASS`, by the node of the unit which has the clause |
 
 These are only told, never refused:
 
