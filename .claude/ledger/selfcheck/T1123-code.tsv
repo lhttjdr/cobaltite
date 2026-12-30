@@ -41,3 +41,10 @@ told	graph README, "Data flow" and the table of older versions, in en, zh, ja; t
 control	slice 2: ALL at its place (DFL-933, 936 to 938), JSON only (940), last subscript (939), inner table (940)	selfcheck/T1123-logs/mutants-4.log
 control	slice 3: where items stay (943), but for the length (947), the table itself (941, 946), elements with a table (945), what a clause names (file-places-ibm)	selfcheck/T1123-logs/mutants-5.log
 question	one operation with several receivers, CORRESPONDING, INITIALIZE: the read goes by the item of each use, so each is asked; a test of its own only for MOVE and SET	crates/cobaltite-semantics/src/counts.rs
+cause	return of slice 3: I dropped the condition on REDEFINES because the pages bar the program, though check lets it through and it runs. A condition goes now only when no program which runs comes there	crates/cobaltite-semantics/src/counts.rs
+reader	P11: placing counts from the first of the chain of REDEFINES, as Lowerer::left_out_before does; DFL-950 (R1), 951 (behind both), 952 (level 01)	crates/cobaltite-semantics/src/counts.rs crates/cobaltite-ir/src/lower.rs
+claim	P11, the pages: IBM SC27-8713-03 p. 226: neither can contain an OCCURS DEPENDING ON; HRLHLHPDF40K: no item of variable size in either, but at level 01. Both were read whole; check refuses neither	design/dataflow.md
+told	P12: the comment of is_empty_group stands over its function again; accept-hidden is under the lines which cover more than their cause	crates/cobaltite-semantics/src/layout.rs design/flow-trace.md
+when	U2: dialects whose rules do not tell whether items move keep the read, as ours: DFL-953 (Fujitsu); only IBM, MF, GC+IBM and GC+MVS have a value; told in design and guide, en, zh, ja	docs/ai/graph-export/README.md design/dataflow.md
+told	U1: DFL-943 says nothing of the group any more; DFL-954 is `defect` for DISPLAY G, as HRLHLHPDF40F is clear on it	design/cases/dataflow.tsv
+control	the redefined item as the start, dropped: DFL-950, 951 red	selfcheck/T1123-logs/mutants-6.log
