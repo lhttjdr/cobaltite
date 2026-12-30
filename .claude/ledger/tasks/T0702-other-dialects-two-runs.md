@@ -26,6 +26,7 @@ From the final review of T0676: in a folder without write permission CLOSE now w
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 15:02 runtime-engineer: process 2534563 on i-028999688ff54d86c was mine and is ended, 100 others of the same kind before it: the case program of a failed test looped at ACCEPT, as GnuCOBOL leaves the item at the end of the input. No lock was waited for. The program ends with its input now, and a session ends its run when its test fails. Commit 1 made, tested alone next.
 - 2026-12-30 14:28 runtime-engineer: main merged; Rust and Java of T0702 written, tests in two_runs/dialects.rs; first build in the pool. MADE stays for the order of the keys only: without it the order of duplicates is wrong where the file has its orders (FBR-184, tried: scratch T0702/code/MADE.cbl).
 - 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
 - 2026-12-30 13:10 task-investigator: study: true in main (GC and IBM lose the first update). ACU, RM, Fujitsu and Hitachi do not run such programs: nothing to do. studies/T0702.md; D1 to D3 wait for the PM; 3.5 h and 1.5 h.

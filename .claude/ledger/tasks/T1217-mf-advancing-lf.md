@@ -24,3 +24,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 ## Log
 
 - 2026-12-30 14:48: study in studies/T1217.md, 275 lines of table, 18 points; the page decides: a WRITE without the phrase advances only to a list device; one value in MF-run.toml, tried with a rule file; UFI052 must go in the same batch (Java). Hand-over: decisions D1 to D5 of the study.
+- 2026-12-30 15:02: feasibility-checker: study returned; record format is missing in the table (records of several lengths, mode V, VARYING), D6 for the PM; section 9 of the study.

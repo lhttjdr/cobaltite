@@ -797,3 +797,7 @@ batch	task	first review	cause of each return
 302	T1211	pass	round 2
 302	T1196	pass	design returned 4 times: a rule wider than its sentence; words
 303	T1125	pass	design round 4
+302	T0377	return	round 2: forms of a hook in the code not listed against table and guide; words only
+303	T1217	return	study: record format not looked at
+303	T1221	return	design round 1: how the run ended not a dimension; cut in 3
+302	T1192	return	design round 2: states decide when to show; turned round: doubt hides
