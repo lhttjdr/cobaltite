@@ -964,10 +964,10 @@ impl<'a> Translator<'a> {
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
             let access = if self.is_called() { "" } else { "private " };
             fields.push(format!("    {access}{java} returnCode;"));
-            if self.ir.follows_statuses {
-                fields.push("    /** What a routine for byte-stream files did not tell of RETURN-CODE is marked here (UCA051, UCA053). */".into());
-                fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS));
-            }
+            // The marks of its bytes: what a routine for byte-stream files did not tell (UCA051, UCA053), and what a move of
+            // characters carries to RETURN-CODE (a group move, or one from a record which READ left undefined).
+            fields.push("    /** The marks of the bytes of RETURN-CODE. */".into());
+            fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area({});", crate::library::CODE_MARKS, self.ir.return_code.size));
         }
         if self.program.parent.is_none() {
             fields.extend(self.markup_registers.iter().map(|name| format!("    private int {name};")));

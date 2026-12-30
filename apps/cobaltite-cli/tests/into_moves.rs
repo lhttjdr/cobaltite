@@ -124,7 +124,8 @@ fn settings() -> Vec<Setting> {
         set("host-nummove", "MF", "HOSTFD HOST-NUMMOVE", zoned(), RECEIVERS.to_vec()),
         set("de-edit", "MF", "HOSTFD DE-EDIT\"1\"", zoned(), RECEIVERS.to_vec()),
         set("trunc-acu", "MF", "HOSTFD TRUNC\"ACU\"", NUMBERS.to_vec(), RECEIVERS.to_vec()),
-        set("rm", "MF", "HOSTFD RM", zoned(), RECEIVERS.to_vec()),
+        // RM sets SEQUENTIAL"LINE": the record description of a line is padded with spaces, and the written MOVE of a shorter description differs.
+        set("rm", "MF", "HOSTFD RM SEQUENTIAL\"RECORD\"", zoned(), RECEIVERS.to_vec()),
         set("odoslide", "MF", "HOSTFD ODOSLIDE", vec![TEXTS[6]], RECEIVERS.to_vec()),
         set("dbcs", "MF", "HOSTFD DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec()),
         set("nodbspace", "MF", "HOSTFD NODBSPACE DBCS(3)", OF_DBCS.to_vec(), TO_DBCS.to_vec()),
@@ -174,7 +175,7 @@ fn program(pairs: &[Pair], is_into: bool) -> String {
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}SELECT OUT-FILE ASSIGN TO 'out'.\n\
          DATA DIVISION.\nFILE SECTION.\n{files}FD OUT-FILE.\n01 O PIC X(20).\nWORKING-STORAGE SECTION.\n01 TWO PIC 9 VALUE 2.\n01 THREE PIC 9 VALUE 3.\n01 N PIC S9(9) SIGN LEADING SEPARATE.\n\
-         {items}PROCEDURE DIVISION.\nP1.\nOPEN OUTPUT OUT-FILE\n{body}CLOSE OUT-FILE\nDISPLAY 'done'\nSTOP RUN.\n"
+         {items}PROCEDURE DIVISION.\nP1.\nOPEN OUTPUT OUT-FILE\n{body}CLOSE OUT-FILE\nDISPLAY 'done' UPON SYSOUT\nSTOP RUN.\n"
     )
 }
 
@@ -250,7 +251,7 @@ fn names(folder: &Path) -> Vec<String> {
 
 fn javac(folder: &Path, classes: Option<&Path>, sources: &[String]) {
     let mut c = Command::new("javac");
-    c.args(["-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
     if let Some(classes) = classes {
         c.arg("-cp").arg(classes);
     }
@@ -360,7 +361,9 @@ fn into_is_the_written_move() {
         let count = first.iter().filter(|f| f.1).count();
         assert!(count > 0, "{}: no program runs", setting.name);
         eprintln!("{}: {} pairs, {count} run, {} in Java", setting.name, first.len(), first.iter().filter(|f| f.2).count());
-        let runs = |in_java: bool| numbered.iter().zip(&first).filter(|(_, f)| f.1 && (!in_java || f.2)).map(|((_, p), _)| *p).collect::<Vec<_>>();
+        // Compiled programs do not execute bit data items (docs/dialects/compatibility/README.md): their chunks hold none.
+        let has_bits = |p: &Pair| p.0.0.contains("BIT") || p.1.is_some_and(|t| t.0.contains("BIT")) || p.2.is_some_and(|w| w.contains("BIT"));
+        let runs = |in_java: bool| numbered.iter().zip(&first).filter(|(_, f)| f.1 && (!in_java || f.2)).map(|((_, p), _)| *p).filter(|p| in_java || !has_bits(p)).collect::<Vec<_>>();
         wrong.extend(first.iter().filter_map(|f| f.0.clone()));
         let ways: Vec<(&str, Vec<Pair>)> = [("compiled", runs(false)), ("java", runs(true))].into_iter().filter(|(w, all)| (*w == "java" || is_compiled) && !all.is_empty()).collect();
         // A method of Java has 64 KB at most.

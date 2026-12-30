@@ -311,7 +311,7 @@ impl Lowerer<'_> {
         let into = match s.child_named("into") {
             Some(into) => {
                 let node = part(&into, "identifier")?;
-                Some((self.target(&node)?, node))
+                Some((self.into_place(&node)?, node))
             }
             None => None,
         };

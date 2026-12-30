@@ -1622,7 +1622,7 @@ impl Lowerer<'_> {
                 Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
-                    "identifier_format2" | "identifier" => into = Some((self.target(&n)?, n)),
+                    "identifier_format2" | "identifier" => into = Some((self.into_place(&n)?, n)),
                     // Fujitsu: KEY with more data names, which is not done.
                     "qualifiedDataName" if key.is_some() => return unsupported(s),
                     "qualifiedDataName" => key = Some(n),
@@ -1798,7 +1798,20 @@ impl Lowerer<'_> {
     pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
         let Some((to, node)) = into else { return Ok(()) };
         // That it is not there is an error already.
-        let Some(f) = self.files[file].clone() else { return Ok(()) };
+        let Some(f) = self.files[file].clone() else {
+            // The description failed (such as a record which is a bit data item): what the MOVE of INTO refuses is still told.
+            let (program, description) = self.described(file);
+            let (records, name) = (description.records.clone(), description.name.clone());
+            if let ([one], Some((_, l))) = (&records[..], self.around(program)) {
+                if l.is_bits(*one) {
+                    if let Ok(place) = self.bits_place_of(program, *one, &node, Vec::new()) {
+                        let place = Place { name: l.program.items[*one].name.clone().unwrap_or_else(|| name), ..place };
+                        self.move_into(place, to, &node, false, true, s)?;
+                    }
+                }
+            }
+            return Ok(());
+        };
         let (_, description) = self.described(file);
         let has_lines = matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
         if let Some(clause) = cobaltite_semantics::into::varying_clause(description) {
@@ -1832,7 +1845,7 @@ impl Lowerer<'_> {
             (Sent::Item { item, bytes: Some(bytes) }, Some(length)) => {
                 let (short, whole, after) = (self.block(), self.block(), self.block());
                 self.end(End::Branch { condition: compared(Relation::Less, length, item.size), yes: short, no: whole }, s, short);
-                self.move_to_all(Operand::Item(bytes), vec![(to.clone(), node.clone())], s)?;
+                self.move_into(bytes, to.clone(), &node, is_number, true, s)?;
                 self.end(End::Jump(after), s, whole);
                 self.move_into(item, to, &node, is_number, true, s)?;
                 self.end(End::Jump(after), s, after);
@@ -1861,11 +1874,59 @@ impl Lowerer<'_> {
         };
         let name = from.name.clone();
         let from = Operand::Item(from);
+        // A bit data item, a pointer or an index is handled in a MOVE by the statement itself; INTO does the same.
+        if self.program.settings.rules.has_micro_focus_bits() {
+            let has_bits = |p: &Place| matches!(&*p.kind, Kind::Bits(_));
+            if matches!(&from, Operand::Item(p) if has_bits(p)) || has_bits(&to) {
+                if matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    return error(node, format!("not supported: moving {} to a bit data item", name));
+                }
+                if matches!(&*to.kind, Kind::Pointer(_)) {
+                    return error(node, format!("{} is a pointer, and cannot be used here", to.name));
+                }
+                return self.move_bits(from, false, vec![(to, node.clone())], s);
+            }
+        }
+        if matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+            if self.move_address(&Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
+                return Ok(());
+            }
+        }
+        if self.program.settings.rules.run.surroundings == Some(cobaltite_rules::Surroundings::MicroFocus) {
+            let is_index = |p: &Place| {
+                p.item.is_some_and(|i| self.owner(p).program.items[i].usage == Usage::Index)
+            };
+            let indexed = match &from {
+                Operand::Item(p) if is_index(p) => Some(p.name.clone()),
+                _ if is_index(&to) => Some(to.name.clone()),
+                _ => None,
+            };
+            if let Some(indexed) = indexed {
+                return error(node, format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", indexed.to_uppercase()));
+            }
+        }
+        if matches!(&*to.kind, Kind::Pointer(_)) {
+            return error(node, format!("{} is a pointer, and cannot be used here", to.name));
+        }
         self.check_moved(&from, s);
         self.move_to_all(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
             true => Error { text: e.text + &cobaltite_semantics::into::as_move(verb, &name, is_number), ..e },
             false => e,
         })
+    }
+
+    /// The item of INTO: a bit data item or bit group as bits, as a MOVE takes it; otherwise as any name.
+    pub(crate) fn into_place(&self, node: &Rc<Tree>) -> Result<Place> {
+        if self.program.settings.rules.has_micro_focus_bits() {
+            if let Some(place) = self.bits_place(node)? {
+                return Ok(place);
+            }
+        }
+        let place = self.any_place(node, Length::Received)?;
+        if matches!(&*place.kind, Kind::Pointer(_)) {
+            return Ok(place);
+        }
+        self.target(node)
     }
 
     /// The record of a file which has one description, with the name of that.
@@ -1874,7 +1935,10 @@ impl Lowerer<'_> {
         let (&[one], Some((_, l))) = (description.records.as_slice(), self.around(program)) else { return Ok(None) };
         let item = &l.program.items[one];
         let name = item.name.clone().unwrap_or_else(|| description.name.clone());
-        let place = self.place_in(Some(Target { program, definition: Definition::Item(one) }), node, Vec::new(), Length::Sent)?;
+        let place = match l.is_bits(one) {
+            true => self.bits_place_of(program, one, node, Vec::new())?,
+            false => self.place_in(Some(Target { program, definition: Definition::Item(one) }), node, Vec::new(), Length::Sent)?,
+        };
         Ok(Some(Place { name, ..place }))
     }
 
@@ -1894,6 +1958,11 @@ impl Lowerer<'_> {
             None => Place { kind, size, ..f.record.clone() },
         };
         let characters = |kind: Rc<Kind>, size: usize| match &f.length_read {
+            // A record description which has an OCCURS DEPENDING ON has its own length, as MOVE has it.
+            Some(_) if one.is_some_and(|p| p.cut.is_some() || p.slides.is_some()) => match one {
+                Some(item) => Place { kind, ..item.clone() },
+                None => whole(kind, size),
+            },
             Some(length) => as_read(kind, size, length),
             None => whole(kind, size),
         };

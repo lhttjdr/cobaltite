@@ -1366,7 +1366,7 @@ impl Lowerer<'_> {
             // With RM of Micro Focus characters go to a numeric item as to one which is alphanumeric and
             // justified right, filled with spaces on the left (BKCGCGRMCIS002F002 of Visual COBOL 8.0,
             // HRLHLHDRMF01U917). The pages show it for USAGE DISPLAY only.
-            let is_characters = matches!(&from, Operand::Text(_)) || matches!(&from, Operand::Item(p) if *p.kind == Kind::Text);
+            let is_characters = matches!(&from, Operand::Text(_)) || matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText));
             let place = match &*place.kind {
                 Kind::Number(_) if is_characters && self.program.settings.rm.is_some() => {
                     if !crate::conditions::is_zoned(&place) {

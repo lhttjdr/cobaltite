@@ -757,7 +757,8 @@ impl Translator<'_> {
         let target = self.path(to)?;
         let (size, right) = (to.size, matches!(&*to.kind, Kind::RightNational));
         let code = match from {
-            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::National(t) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalAll({}, {size})", quoted(t)),
             Operand::Figurative(f) => match f {
                 Figurative::Space => format!("Cobol.nationalOf(\" \".repeat({}), {size}, {right})", size / 2),
                 Figurative::Zero => format!("Cobol.nationalOf(\"0\".repeat({}), {size}, {right})", size / 2),
@@ -1083,7 +1084,12 @@ impl Translator<'_> {
                 Ok(Num::literal(Decimal::parse(text).expect("digits")))
             }
             _ => {
-                let text = self.text(from, 1)?;
+                let mut text = self.text(from, 1)?;
+                // National characters are those of the same ones in ASCII, as `narrow` of national.rs.
+                if self.is_national_operand(from) {
+                    let narrow = format!("Cobol.narrow({})", text.full);
+                    text = Text { code: format!("Cobol.strip({narrow})"), full: narrow, size: text.size / 2, ..text };
+                }
                 Ok(self.number_of_digits(&text))
             }
         }

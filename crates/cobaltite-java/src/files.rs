@@ -1153,8 +1153,20 @@ impl<'a> Translator<'a> {
         } else if let Some(record) = self.fields.file_records[file] {
             let place = self.place_of_item(record);
             self.note_numbers(&place);
-            let code = self.put_bytes(&place, text)?;
-            self.method.line(code + ";");
+            match self.put_bytes(&place, text) {
+                Ok(code) => self.method.line(code + ";"),
+                Err(e) => {
+                    // What the MOVE of INTO refuses is told too, as a program which reads and then moves tells it.
+                    if let Some(into) = into {
+                        let saved = self.method.lines.len();
+                        if let Err(also) = self.into(file, into, text) {
+                            self.fail(also);
+                        }
+                        self.method.lines.truncate(saved);
+                    }
+                    return Err(e);
+                }
+            }
         }
         // A shorter record whose rest is not followed ends the program
         // (`cobaltite_ir::undefined::refused_short`).
@@ -1230,7 +1242,9 @@ impl<'a> Translator<'a> {
         let record = &self.ir.files[file].record;
         let Operand::Item(p) = from else { return Ok(false) };
         let is_as_read = self.ir.files[file].length_read.as_ref().is_some_and(|l| matches!(p.cut.as_deref(), Some(cut) if matches!(&cut.count, Expression::Item(n) if n.area == l.area && n.address == l.address)));
-        let has_text = is_as_read || matches!(&*p.kind, Kind::Text | Kind::RightText) || p.item.is_none_or(|i| p.size != size_of(&self.program.items[i]));
+        // An item with an OCCURS DEPENDING ON has its own length: it goes as the written MOVE has it.
+        let has_text = is_as_read
+            || p.cut.is_none() && p.slides.is_none() && (matches!(&*p.kind, Kind::Text | Kind::RightText) || p.item.is_none_or(|i| p.size != size_of(&self.program.items[i])));
         if p.area != record.area || p.address != record.address || !has_text {
             return Ok(false);
         }

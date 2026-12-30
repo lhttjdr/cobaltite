@@ -26863,7 +26863,6 @@ file section.
 fd w1 recording mode v.
 01 w1-1 pic x(2).
 01 w1-2 pic x(4).
-01 w1-3 pic x(6).
 fd g1 recording mode v.
 01 r1 pic 9(4).
 fd nw record varying from 1 to 2.
@@ -26993,9 +26992,12 @@ program-id. M.
 environment division.
 input-output section.
 file-control.
+select w1 assign to "f1.dat".
 select g1 assign to "f1.dat".
 data division.
 file section.
+fd w1.
+01 xr pic x(4).
 fd g1.
 01 r1 pic 9(4).
 working-storage section.
@@ -27003,10 +27005,10 @@ working-storage section.
 01 x1 redefines t1 pic x(8).
 procedure division.
 p1.
-open output g1
-move "1a2b" to r1(1:4)
-write r1
-close g1
+open output w1
+move "1a2b" to xr
+write xr
+close w1
 open input g1
 move all "?" to x1
 read g1 into t1
