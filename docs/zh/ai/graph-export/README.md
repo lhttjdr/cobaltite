@@ -440,7 +440,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 增删一条语句会给同一段落里其后的语句重新编号，所以含其中某个写的集合都得到新 ID；写全在它之前的集合保留原 ID（两种情况都有测试，`--jobs 1` 和 `--jobs 4`）。
   - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
 
-旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 什么都不说明、没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；GnuCOBOL 与 1985 年的标准在旧图中对 `GIVING Q` 单独不读（ISO:1985）或不读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
+旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 时 `check` 什么都不说明、状态 0，图中给出 `parameter`，没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；旧图中 `GIVING Q` 单独的 GOBACK 对 GnuCOBOL 读取，对 1985 年的标准不读；现在两者都读。源程序是 Micro Focus、规则是另一种方言且 `syntax = "MF"` 时旧图取规则的线；格式 28 的图有 Storage 而没有 `returning`，所以结果项给出 `parameter`，`GIVING Q` 单独给出 CAL002 状态 0，`CALL "SUB" GIVING R` 给出 `parameter` 且 `check` 状态 0，带 RETURNING 的首部没有 next-call，`GIVING Q` 单独的 GOBACK 不读 RETURN-CODE。
 
 
     ```cypher
@@ -478,7 +478,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
     | 方言 | `PASSES` | 头部没有这样的项时 |
     | --- | --- | --- |
-    | Micro Focus | 双向，因为两者是同一存储（HRLHLHDPF602） | 没有，也不说明：该项得到程序的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804） |
+    | Micro Focus | 有 `returning`（Micro Focus 的规则）时双向；以另一种方言的规则代替时没有 `returning`：没有 `PASSES`，有 `parameter`（RIF-107）。两者是同一存储（HRLHLHDPF602） | 没有，也不说明：该项得到程序的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804） |
     | RM/COBOL | 双向：它只是多一个实参（Language Reference 12，第 283 页） | 没有，也不说明：该短语被忽略（第 190 页） |
     | IBM、ILE COBOL、Fujitsu、Hitachi、2002 年起的标准 | 只从程序指向 CALL，带 `back: true`（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 323 页） | 没有，CALL 的 `unknown` 中有 `parameter` |
     | GnuCOBOL、ACUCOBOL-GT、NonStop COBOL、1985 年的标准 | 没有，并有 `parameter`：没有资料说明返回什么 | 相同 |

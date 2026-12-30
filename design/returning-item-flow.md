@@ -48,7 +48,7 @@ It tells what a CALL and the program which it calls do with the item after RETUR
 
 | `ResultOfCall` | Dialect | `PASSES` with `order` 0 and `passing` `returning` | The header has no such item | Page |
 | --- | --- | --- | --- | --- |
-| `Storage` | MF | both ways, if both have one call convention | nothing told: the item gets the system area | HRLHLHDPF602, HRLHLHPDF804 (VC 11.0 ja) |
+| `Storage` | MF | both ways, if both have one call convention, when `returning` is there (the rules of MF); with another dialect's rules standing in, `returning` is absent: no `PASSES`, `parameter` (RIF-107) | nothing told: the item gets the system area | HRLHLHDPF602, HRLHLHPDF804 (VC 11.0 ja) |
 | `Argument` | RM | both ways | nothing told: the phrase "is ignored" | RM/COBOL Language Reference 12, pp. 189, 190, 283 |
 | `Back` | IBM, ILE, FUJITSU, HITACHI, ISO from 2002 on | from the item of the header to that of the CALL, with `back` | `parameter`: the header "must specify" it | Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 323; ILE COBOL Reference 6.1, pp. 241, 242, 322, 323; B1WD-3304-05ENZ0, p. 64; 3021-3-605-50, pp. 324, 326 of the PDF; ISO/IEC FCD 1989:20xx (2010), p. 419 |
 | `Unknown` | GC, ACU, TANDEM, ISO:1985 and what else there is | none | `parameter` | none tells what comes back between two programs. ACUCOBOL-GT moves RETURN-CODE to the item (Reference Manual 8.1.3, p. 6-116) |
