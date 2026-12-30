@@ -1,4 +1,4 @@
-directive or program	where the $SET stands	$SET of its page (ED 11.0 ja)	today (check; with programs: run / compiled / java / check / lint / graph)	expected	row
+directive, form or program	where the $SET stands (and release where it differs)	$SET of its page (ED 11.0 ja unless a release is named)	today (check; with programs: run / compiled / java / check / lint / graph)	expected	row
 64KPARA"1"	before	no page found by name	refused: the option 64KPARA"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 64KPARA"1"	statements	no page found by name	refused: the option 64KPARA"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 64KSECT"1"	before	no page found by name	refused: the option 64KSECT"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
@@ -1499,8 +1499,8 @@ CANCELLBR	before	任意	taken	taken	none: right today
 CANCELLBR	statements	任意	taken	taken	none: right today
 FCD3	before	なし	taken	taken, told by check and lint with its page	MDR-622
 FCD3	statements	なし	taken	taken, told by check and lint with its page	MDR-622
-JVMCLASSPATH"1"	before	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-JVMCLASSPATH"1"	statements	no page found by name	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMCLASSPATH"1"	before	GUID-1DEEB8CC (2.3 to 2.3 U2: $set 不可; 11.0: $SET: 最初の行)	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place, MDR-615 for NOJVMCLASSPATH	none: refused by its form in every place; MDR-615
+JVMCLASSPATH"1"	statements	GUID-1DEEB8CC (2.3 to 2.3 U2: $set 不可; 11.0: $SET: 最初の行)	refused: the option JVMCLASSPATH"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place, MDR-615 for NOJVMCLASSPATH	none: refused by its form in every place; MDR-615
 BRIEF"1"	before	任意	taken	taken	none: right today
 BRIEF"1"	statements	任意	taken	taken	none: right today
 CHANGEMESSAGE"1"	before	任意	taken	taken	none: right today
@@ -1543,8 +1543,8 @@ INFORETURN"1"	before	任意	taken	taken	none: right today
 INFORETURN"1"	statements	任意	taken	taken	none: right today
 INT"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
 INT"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
-LIST"1"	before	任意 (LIST および NOLIST)	taken	taken	none: right today
-LIST"1"	statements	任意 (LIST および NOLIST)	taken	taken	none: right today
+LIST"1"	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken in the source with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST"1"	statements	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken in the source with the PRT003 warning (form-level never, no change here)	MDR-618
 LISTWIDTH"1"	before	no page found by name	taken	taken	none: right today
 LISTWIDTH"1"	statements	no page found by name	taken	taken	none: right today
 LW"1"	before	no page found by name	taken	taken	none: right today
@@ -1559,8 +1559,8 @@ OPT"1"	before	no page found by name	taken	taken	none: right today
 OPT"1"	statements	no page found by name	taken	taken	none: right today
 PREPLIST"1"	before	なし	taken	taken, told by check and lint with its page	MDR-622
 PREPLIST"1"	statements	なし	taken	taken, told by check and lint with its page	MDR-622
-PRINT"1"	before	任意	taken	taken	none: right today
-PRINT"1"	statements	任意	taken	taken	none: right today
+PRINT"1"	before	任意; the comment: destination or () is not allowed in $SET	taken	taken in the source with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT"1"	statements	任意; the comment: destination or () is not allowed in $SET	taken	taken in the source with the PRT003 warning (form-level never, no change here)	MDR-618
 PROFILE"1"	before	不可	taken	taken, told by check and lint with its page	MDR-622
 PROFILE"1"	statements	不可	taken	taken, told by check and lint with its page	MDR-622
 QUERY"1"	before	任意	taken	taken	none: right today
@@ -1715,3 +1715,72 @@ DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
 * NOSYNC	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused from 12.0 on, before as today	MDR-620, 628
 * NOTRUNCALLNAME	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
 * XMLPARSE"XMLSS"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+NOJVMCLASSPATH	before, MF:VC-2.1	no page here; treated never (page 2.3 GUID-1DEEB8CC says $set 不可)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-2.1	no page here; treated never (page 2.3 GUID-1DEEB8CC says $set 不可)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-2.3	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-2.3	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-2.3-U1	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-2.3-U1	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-2.3-U2	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-2.3-U2	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-5.0	no page here; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-5.0	no page here; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-10.0	no page here; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-10.0	no page here; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-11.0	$SET: 最初の行 (GUID-1DEEB8CC)	taken	taken, no warning	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-11.0	$SET: 最初の行 (GUID-1DEEB8CC)	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-12.0	no page here; follows 11.0	taken	taken, no warning	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-12.0	no page here; follows 11.0	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
+NODOTNET	before, MF:VC-2.1	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-2.1	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	before, MF:VC-2.3	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-2.3	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	before, MF:VC-2.3-U2	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-2.3-U2	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	before, MF:VC-11.0	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-11.0	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	before, MF:VC-12.0	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-12.0	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+DOTNET	before, MF	HRCDRHCDIRCR: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+DOTNET	statements, MF	HRCDRHCDIRCR: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+NOILGEN	before, MF:VC-2.1	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-2.1	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	before, MF:VC-2.3	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-2.3	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	before, MF:VC-2.3-U2	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-2.3-U2	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	before, MF:VC-11.0	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-11.0	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	before, MF:VC-12.0	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-12.0	HRCDRHCDIRBL says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+ILGEN	before, MF	HRCDRHCDIRBL: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+ILGEN	statements, MF	HRCDRHCDIRBL: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+NOJVMGEN	before, MF:VC-2.1	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-2.1	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-2.3	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-2.3	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-2.3-U2	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-2.3-U2	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-11.0	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-11.0	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-12.0	no page here for 12.0; GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-12.0	no page here for 12.0; GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+JVMGEN	before, MF	GUID-A042F670: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+JVMGEN	statements, MF	GUID-A042F670: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
+LIST	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken, no warning	MDR-617
+LIST	statements	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken, no warning	MDR-617
+NOLIST	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken, no warning	MDR-617
+NOLIST	statements	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken, no warning	MDR-617
+LIST"a.lst"	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST"a.lst"	statements	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST()	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST()	statements	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT	before	任意; comment: destination or () is not allowed in $SET	taken	taken, no warning	MDR-617
+PRINT	statements	任意; comment: destination or () is not allowed in $SET	taken	taken, no warning	MDR-617
+NOPRINT	before	任意; comment: destination or () is not allowed in $SET	taken	taken, no warning	MDR-617
+NOPRINT	statements	任意; comment: destination or () is not allowed in $SET	taken	taken, no warning	MDR-617
+PRINT"a.lst"	before	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT"a.lst"	statements	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT()	before	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT()	statements	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST"a.lst", LIST(), PRINT"a.lst", PRINT(), NOJVMCLASSPATH	--directives and outside the source, MF:VC-2.3	HRCDRHCDIR43, HRCDRHCDIR57, GUID-1DEEB8CC	taken without a word	taken without a word	MDR-623, MDR-615

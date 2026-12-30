@@ -6,15 +6,15 @@ state: running
 priority: high
 size: S
 estimate_h: 2.5
-actual_min: 84
+actual_min: 108
 depends: []
 claims: []
 batch: 304
 branch: t1227-calls
 worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
 commits: [eaf94b798, 259f40149, f7ef776ae]
-progress: 82
-updated: 2026-12-30 23:17
+progress: 88
+updated: 2026-12-30 23:43
 ---
 
 ## Brief
@@ -48,7 +48,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 21:14 → 2026-12-30 21:20 runtime-engineer (6 min, round 2 of the code, paused)
 - 2026-12-30 22:46 → 22:57 runtime-engineer (11 min, round 2 resumed after the pause)
 - 2026-12-30 23:10 → 23:18 runtime-engineer (8 min, round 3 after the return of code round 2)
-- 2026-12-30 23:19 → (open) runtime-engineer (unit loop)
+- 2026-12-30 23:19 → 23:43 runtime-engineer (24 min, unit loop)
 
 ## Log
 
@@ -70,7 +70,8 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 22:49 runtime-engineer: resumed: Affected, selfcheck/T1227-matrix.tsv and selfcheck/T1227-code.tsv get the lines for P19 and P20; then local-run.sh docs, pool cargo check, commit, precheck base eaf94b798.
 - 2026-12-30 22:56 runtime-engineer: 259f40149 in t1227-calls (on eaf94b798): P19 and P20 corrected. local-run.sh docs 11 of 11; pool cargo check --workspace --tests 0 warnings (T1227-logs/check.log); precheck 259f40149 against eaf94b798: commit ok, text ok (T1227-logs/precheck-text.log). No test of the new code has run: it waits for the code review. Progress 78: code, cases, docs, matrix and proof are done; the run is left.
 - 2026-12-30 23:17 runtime-engineer: return of code round 2 (P21, P22, P23). P21 corrected in T1227-code.tsv and tried by a trial with item.size (T1227-logs/control-p19.log: CALLS-1749-odo panic in copy_from_slice 2 into 4; CALLS-1755-odo stop with "R has 8 bytes"). P22 cases calls-1766-rem-gc and -rem-ibm for MOVE 7 TO RETURN-CODE and GOBACK with 7 in all three ways. P23 the RETURNING form: cases calls-1766-ret and -ret-iso, row CALLS-1766, matrix lines, calls.md, java.md, design/calls.md (en, zh, ja). f7ef776ae in t1227-calls; local-run.sh docs 11 of 11; precheck f7ef776ae against 259f40149 commit ok, text ok; pool call_cases (mixed_dialects_cases 62 cases and the guide test): 2 passed, 0 failed, 0 skipped (T1227-logs/tests.log). Progress 82: code and cases done; "Pool commands" 2 to 4 wait for the code review pass.
-- 2026-12-30 23:19 runtime-engineer: code round 3 passed by the reviewer (by reading: P21, P22, P23 answered). Unit loop: "Pool commands" 2 and 3 in one run (T1227-logs/suites.log), then precheck.sh 88eeb9a61 (T1227-logs/precheck.log).
+- 2026-12-30 23:19 runtime-engineer: code round 3 passed by the reviewer (by reading: P21, P22, P23 answered). Unit loop: "Pool commands" 2 and 3 in one run, then precheck.sh 88eeb9a61.
+- 2026-12-30 23:43 runtime-engineer: precheck f7ef776ae against 88eeb9a61 (T1227-logs/precheck-base-reds.log, 384 s): commit, text, check, clippy, rules (46 of 46) ok; results FAILED only by the 331 untold programs of the batch 302 trial base (2 told before this branch, none new from T1227); tests FAILED only on base reds: call_cases 44 passed 2 failed (contained_cases CALLS-1537, own_part_cases OWP-036), cobaltite-ir --lib when::tests::the_first_receiver_with_a_turn (base T1125), cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang (Cobol.java Runtime, base). Our mixed_dialects_cases (62 cases), the guide test and policy_of_file passed in the precheck; tests.log has them green with no Skipped. Same base reds as T1188, T1190 and T1269 reported; nothing red belongs to T1227, so no commit. Unit handed over.
 
 ## Pool commands
 
@@ -95,9 +96,11 @@ One case alone: `COBALTITE_CASES=CALLS-1740 cargo test --locked -p cobaltite-cli
 - For T1275: the cases of CALLS-1749, 1753, 1755 have the marks `wrong` for what is not yet right; they turn red when it is done.
 - Round 2 (259f40149): P19 `refused_returning_item` compares and prints `given.len()`; CALLS-1749 and CALLS-1755 with a group of OCCURS DEPENDING ON (2 and 4 bytes now, IBM and MF). P20 "Not yet in Java" for GOBACK GIVING and EXIT PROGRAM GIVING of Micro Focus with the remedy, in calls.md, compatibility README and java.md (en, zh, ja), design/calls.md and defect row CALLS-1766 with three cases. 58 cases in all; check 0 warnings; docs 11 of 11; precheck commit and text ok; tests wait for the code review.
 - Round 3 (f7ef776ae): P21, P22, P23. P21 control tested by a trial (T1227-logs/control-p19.log): with item.size, CALLS-1749-odo panic in copy_from_slice (2 into 4) and CALLS-1755-odo stop with "R has 8 bytes". P22 cases calls-1766-rem-gc and -rem-ibm for the remedy MOVE 7 TO RETURN-CODE and GOBACK with 7 in all three ways. P23 the RETURNING form of the Java gap: cases calls-1766-ret and -ret-iso, row CALLS-1766, matrix, calls.md en zh ja, java.md and design/calls.md. 62 cases in all; docs 11 of 11; precheck f7ef776ae against 259f40149 commit ok, text ok.
+- Unit (f7ef776ae): pool call_cases `mixed_dialects_cases` (62 cases in three ways: run, compiled, Java) and `the_guide_on_return_code_of_another_dialect`: 2 passed, 0 failed, no Skipped (T1227-logs/tests.log); they also pass inside the whole call_cases binary in precheck. Pool commands 2 and 3 (T1227-logs/suites-base-reds.log): policy_of_file 1/1, library_routines programs_of_two_dialects 1/1, arithmetic_cases the_guide_on_other_results 1/1, address_beside_parameters 7/7 green; call_cases 12/14, two_runs 49/51, mixed_sources 4/9, three_ways selection 3/4, hitachi_cases 7/8 red only on base reds of 88eeb9a61 (list under Notes for others, same as T1188/T1190/T1269). precheck f7ef776ae against 88eeb9a61 (T1227-logs/precheck-base-reds.log): commit, text, check, clippy, rules 46/46 ok; results (331 untold base programs) and tests red only on base reds; nothing red from T1227; no commit.
 
 ## Notes for others
 
 - Java defect of main, told in row CALLS-1766 (defect, not corrected here): a caller of GnuCOBOL or ISO 1985 of a program of Micro Focus which gives 7 with `GOBACK GIVING 7` or `EXIT PROGRAM GIVING 7` keeps its `RETURN-CODE`, and the item after `RETURNING` gets the `RETURN-CODE` of the called program (0); `run` and compiled programs give 7. crates/cobaltite-java/src/calls.rs, `call_one`: `area` is only for callers of Micro Focus, and the line which sets returnCode leaves out programs which give (`!gives`).
 - To look at: GC calls Micro Focus with RETURNING X, X `S9(4) COMP-5` and the item of the header `S9(4) COMP`: 1792 for 7 with `run`, without a word; the same for S9(9). Described alike it is right, as the new message asks for.
 - crates/cobaltite-java/src/calls.rs is shared with T1257, T1258 and T1188 (same base).
+- Base reds of 88eeb9a61 seen by the unit commands, none from T1227 (T1227-logs/suites-base-reds.log, precheck-base-reds.log): T1203/T1215 CALLS-1537 contained_cases java right now, write yes); T1242 OWP-036 length_of_part splits a reference modification at the first colon of a nested one); T0702/T1209 two_runs: a_hard_link_to_write_beside_another_reader expects (data) for G assigned to hard, every_pair_of_opens_in_one_run indexed-longer I and I gives 39 where all read; T1221 Cobol.java:307 javac -Werror; T1213 debugging_lines_cases.txt parsed as a three_ways table; T0614 HIT-196b (fixed on t0614-hitachi-run df449f273); cobaltite-ir --lib when::tests::the_first_receiver_with_a_turn; cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang; 331 untold run results of the batch 302 trial base. Same as T1188/T1190/T1269.

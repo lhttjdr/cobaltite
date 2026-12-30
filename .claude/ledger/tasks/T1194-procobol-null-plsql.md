@@ -40,6 +40,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 21:20 procobol-engineer: PAUSED. NOT submitted again. P22 to P24 corrected, uncommitted in koopa-rs-t1194-sql, same tree as T1260 (see there). No pool run is under way. Next: the compile check named there, then submit; it does not depend on the decision on P22 of T1260.
 - 2026-12-30 22:47 procobol-engineer: resumed after the pause; 32-core pool machine i-0092a60435f5f4496 (seed c0ba18f03) up. Checking compile with tests and the docs tests in the pool, then the test list, commit, precheck, submit.
 - 2026-12-30 23:14 procobol-engineer: compile check (cli with oracle) and docs tests (5+3+3) green in the pool; local-run docs and check description/java/cli green. Tests 1-7 running in the pool; after they are green commit and precheck, then submit T1194.
+- 2026-12-30 23:39 procobol-engineer: first pool run green for cobaltite-plsql + cobaltite-description (111) and compile/format/rules; interp sql 3 of our failures fixed in tests: PCN-068 expected +00002 for PIC S9(4); PCN-018/034 repeated answer; guide RATE VALUE 0 in three languages; our SQLDA test needed OCCURS 1 TIMES. After that the targeted interp and Java tests pass (tests2/tests3 logs). Java sql needed the base fix of Cobol.java:307 from 32829f0ba (T1221); 5 base reds of the trial tree remain (T1192 dynamic_statements, T1212 GI x2 + with_for_one_item, flow_trace the_graph). Oracle suites running.
 
 ## Run after midnight (T1194 and T1260 together)
 

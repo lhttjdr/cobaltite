@@ -22,6 +22,7 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 19:26 → 2026-12-30 21:20 semantics engineer (code; with the start of T1256)
+- 2026-12-30 22:42 → (open) semantics engineer
 
 ## Log
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
@@ -41,6 +42,7 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 21:20 P16 found: with extends = ["MF-run", "RM"] no 9/018 comes but one record more; guide (en, zh, ja), rows and test corrected. New rows UBY-037, UBY-038 (P13). NOT submitted again yet; T1261-code.tsv has no lines for P13 to P16 yet
 - 2026-12-30 21:20 P15: 7 new rows, 2 changed alone (DIALECT"RM", "rm"), 26 changed `after`, all of them options with a DIALECT (logs/hashes-check.txt). That each course has DIALECT"RM" is not shown yet: the pool run logs/both.log compares the texts of base and now (behind ==CMP==); it goes on by itself
 - 2026-12-30 21:20 Next: read both.log, delete W/t1261-both.sh, proof lines, new ref refs/wip/t1261-2 of W, `gate.py submit T1261 code`. The scratch folder of the older log lines in /tmp is gone; use ~/.cobaltite/scratch-moved/T1261
+- 2026-12-30 23:43 semantics engineer: resumed. C corrections carried to the final tree; P15 script over the full dump texts of base f926dbb54 and now: 4266 blocks differ, 7 new rows, 2 alone/under, 26 after; every changed line that changes a rule value is in a block whose label has DIALECT"RM" (or DIALECT"rm"), 0 wrong; outside only rules.known...group-bytes.file in course after DIALECT"ACU" (provenance of without-dialect, same lines exist in base for names.assign-devices.file): selfcheck/T1261-logs/p15.txt. Tests on pool (logs/t1261-tests-3.log, p15-4.log): data_cases usage_bytes_cases (67s), rows_and_programs, dialect_rm, a_rule_file_with/without_group_bytes, guide_on_the_number_of_a_group all pass; semantics rm_dialect 16/16, model 50/50 after the R USAGE COMP(3) expectation updated to G 4+2, C 4+2; interp micro_focus_dialects dialect_rm 4/4; graph layout_of_dialect_rm; rules files bytes_of_a_group; options dump COBALTITE_GOLDEN=full passes on the new dump (77s) and old dump (59s). Java micro_focus rm fails in 12 tests on this machine's javac -Werror try-with-resources warning (Cobol.java:307), not on this change. Commit 4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17 on t1261-rm. T1261-code.tsv has P13 to P16; proof whole. Progress 90 % = code, tests, docs, commit; precheck on the branch tip follows with T1256
 
 ## Pool run (after midnight, UTC+9)
 

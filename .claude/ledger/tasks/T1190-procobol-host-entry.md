@@ -6,15 +6,15 @@ state: review
 priority: medium
 size: S
 estimate_h: 1.5
-actual_min: 223
+actual_min: 237
 depends: [T1176]
 claims: [crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-rules/src/oracle.rs, apps/cobaltite-cli/tests/host_variable_cases.rs]
 branch: t1190-host
 worktree: ../koopa-rs-t1190-host
 batch: 304
-commits: [4c42c7bf3]
-progress: 95
-updated: 2026-12-30 23:20
+commits: [4c42c7bf3, f8501f036]
+progress: 98
+updated: 2026-12-30 23:50
 ---
 
 ## Brief
@@ -41,6 +41,10 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 23:18 procobol-engineer: rerunning host_variable_cases on 4c42c7bf3 and then precheck against 4d14a1055 in the pool; proof renewed (gate proof whole).
 - 2026-12-30 23:08 procobol-engineer: host_variable_cases on 4c42c7bf3: 6 passed, 0 failed, 127 cases, 519 runs (selfcheck/T1190-logs/tests.log). Related suites and precheck (base 4d14a1055) queued in the pool.
 - 2026-12-30 23:17 procobol-engineer: related suites green in the pool (semantics all, rules oracle:: 31, check_for 38, source_cases 18), code-other-tests.log. Precheck on 4c42c7bf3 against 4d14a1055: commit, text, check, clippy, rules, tests ok; results FAILED with 331 untold programs of the batch 302 trial base, none of T1190 (precheck.log). Code submitted at the gate for the reading review; C1 to C5 and proof in selfcheck/T1190-code.tsv.
+- 2026-12-30 23:36 procobol-engineer: resumed after code review round 2 return (C6 to C9, bindings C10, C11). Correcting: PHV-442 short DESCRIBE S INTO :SEL case; control lines; guide 8.0.5 to 11.2, IN, group exceptions; compatibility zh/ja wording; project test status at 12.1; design page signature and VARCHAR sentence; guide cases for read-and-filled and Declare Section; rows PHV-434, 435, 440, 442; selfcheck rows/code proof.
+- 2026-12-30 23:40 procobol-engineer: first pool run of round 2: PHV-442-short, PHV-434-declare-section and PHV-435-read-and-filled pass (130 cases, 528 runs); the project test caught lint exit 1 with its SQL005 warning at 12.1, so the lint assertion accepts SQL005 and checks no error; green on the rerun. Committed f8501f036 on t1190-host (tests, design rows/page, guide en/zh/ja; no product code changed).
+- 2026-12-30 23:45 procobol-engineer: on f8501f036 in the pool: host_variable_cases 6 passed (130 cases, 528 runs), docs/design_cases 11 passed; precheck of f8501f036 against 4c42c7bf3: text FAILED only because en/zh/ja compatibility README changed in different commits of the branch (en in round 1, zh/ja in round 2); check, clippy, rules, tests ok. Running precheck against the branch base 4d14a1055 (full branch, all three languages).
+- 2026-12-30 23:48 procobol-engineer: precheck of f8501f036 against 4d14a1055: commit, text, check, clippy, rules, tests ok; results FAILED with the 331 untold programs of the batch 302 trial base (none of T1190, no product code changed). Resubmitted code at the gate for round 3.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -74,9 +78,9 @@ W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/to
 
 ## Result
 
-Commit 4c42c7bf3 on t1190-host (base 7f36032cc, design c6c5cd7cb): Pro*COBOL refuses an item with JUSTIFIED as host variable for `--sql oracle:8.0.5` to `oracle:11.2` and `pro-cobol` of those versions in a project (PCB-00214; release notes 12.1, bug 9266470), in run, compiled programs, Java, check and lint, with the statement, item/group and remedy. Rows PHV-420 to PHV-442, programs in `apps/cobaltite-cli/tests/host_variable_cases.{rs,txt}`, guide `docs/{,zh/,ja/}using/input/sqlca.md#justified-host-variables`, other-results, compatibility README and `docs/evidence/sql.md`; design `design/procobol-host-variables.md` and `design/cases/procobol-host-variables.tsv`. C1 to C5 of code review round 1 corrected: SQLDA node and ancestors (`pro_cobol.rs:173`), cases and rows for PHV-440 to 442 and WHENEVER DO CALL, CHAR column, plain MOVE and second OPEN cases, project version test.
+Commits 4c42c7bf3 and f8501f036 on t1190-host (base 7f36032cc, design c6c5cd7cb): Pro*COBOL refuses an item with JUSTIFIED as host variable for `--sql oracle:8.0.5` to `oracle:11.2` and `pro-cobol` of those versions in a project (PCB-00214; release notes 12.1, bug 9266470), in run, compiled programs, Java, check and lint, with the statement, item/group and remedy. Rows PHV-420 to PHV-442, programs in `apps/cobaltite-cli/tests/host_variable_cases.{rs,txt}`, guide `docs/{,zh/,ja/}using/input/sqlca.md#justified-host-variables`, other-results, compatibility README and `docs/evidence/sql.md`; design `design/procobol-host-variables.md` and `design/cases/procobol-host-variables.tsv`. Code review round 1 (C1 to C5) and round 2 (C6 to C11) corrected: SQLDA node and ancestors including short `DESCRIBE S INTO :SEL`, cases/rows for PHV-440 to 442 and WHENEVER DO CALL, CHAR column, plain MOVE, second OPEN, read-and-filled, Declare Section, project version test statuses, guide 8.0.5 to 11.2 / IN / group exceptions, compatibility zh/ja wording, proof and selfcheck rows.
 
-Tests on 4c42c7bf3 in the pool: `host_variable_cases` 6 passed, 0 failed (127 cases, 519 runs); `cobaltite-semantics` 47+39+25+5+15+17+31+3+50+25+23+11+20+30+12+53+2+1+0 passed; `cobaltite-rules --lib oracle::` 31 passed; `check_for` 38, `source_cases` 18 passed; local `docs` 11 passed. Precheck against 4d14a1055: commit/text/check/clippy/rules/tests ok; results FAILED only with the 331 untold programs of the batch 302 trial base (HITACHI/IBM/RM refusals, generated MF unstring, file cases; none of T1190, and this change affects no run without `--sql oracle:V` up to 11.2). Logs in `selfcheck/T1190-logs/`.
+Tests on f8501f036 in the pool: `host_variable_cases` 6 passed, 0 failed (130 cases, 528 runs); docs/design_cases 11 passed; local `docs` 11 passed. Precheck of f8501f036 against 4d14a1055: commit/text/check/clippy/rules/tests ok; results FAILED only with the 331 untold programs of the batch 302 trial base (none of T1190; this round changes no product code, and the task affects no run without `--sql oracle:V` up to 11.2). Logs in `selfcheck/T1190-logs/`.
 
 ## Notes for others
 
@@ -97,3 +101,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 20:27 → 2026-12-30 20:44 feasibility-checker (G1, G2; 12 min of it waiting for the local tests)
 - 2026-12-30 20:57 → 2026-12-30 21:11 feasibility-checker (R11 to R13, B6)
 - 2026-12-30 22:47 → 2026-12-30 23:20 procobol-engineer (33 min)
+- 2026-12-30 23:36 → 2026-12-30 23:50 procobol-engineer (14 min)

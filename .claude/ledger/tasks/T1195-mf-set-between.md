@@ -12,7 +12,7 @@ branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
 progress: 80
-updated: 2026-12-30 21:13
+updated: 2026-12-30 23:41
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:27 engineer: PM: RETRYLOCK is cut out as T1282 (way A); the other three rules go on.
 - 2026-12-30 20:44 engineer: rows, tests and docs of the three rules written; 42 programs for 25 rows. ILCLR, JVMCLASSPATH (first line) and ILINCREMENTALBUILD (never) added to the table: their pages say so and the 68 of the design do not have them. In the local queue: check of 9 crates, rules, docs. Progress 75: written and proof whole, not compiled yet.
 - 2026-12-30 21:13 engineer: code handed in, uncommitted in t1195-set (patch: selfcheck/T1195-logs/code.patch). Pool: cargo check of the workspace with tests green, 0 warnings. precheck text clean. Of the docs tests design_cases (5) and docs_contents (3) green; manual_pages 2 of 3, an exemption (GUID-1A961A27) was no longer needed and is taken out, not run again. No other test has run.
+- 2026-12-30 23:41 feasibility-checker: design corrected for P23/P24, 5ed77a945: JVMCLASSPATH never at 2.3 to 2.3 U2 (GUID-1DEEB8CC), treated never for 2.1 to 2.2 and 5.0 to 10.0, first-line from 11.0; DOTNET, ILGEN, JVMGEN never (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670); LIST/PRINT by form (plain any, destination or () never by form, PRT003 warning), 74 entries, rows MDR-615 to 618, MDR-625; docs corrections in design. Dimension added to matrix: release of page, form of directive. docs tests green (design_cases 5, docs_contents 3, manual_pages 3). No product code.
 
 ## Affected
 
@@ -45,6 +46,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 20:12 → 2026-12-30 20:26 engineer (code) (14 min)
 - 2026-12-30 20:27 → 2026-12-30 21:13 engineer (code) (46 min, waiting for the local queue and a usage limit among them)
+- 2026-12-30 23:25 → 2026-12-30 23:41 feasibility-checker (design correction) (16 min)
 
 ## Notes for others
 

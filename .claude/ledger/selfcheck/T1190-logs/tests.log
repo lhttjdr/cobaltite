@@ -1,19 +1,15 @@
-pool-run: no place for a run on i-0092a60435f5f4496; waiting
-pool-run: running now
-    Finished `test` profile [optimized] target(s) in 0.13s
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/host_variable_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/030e2f0d4174edca/out/host_variable_cases-030e2f0d4174edca)
 
 running 6 tests
 test selection::selection_of_cases ... ok
 test the_guide_in_three_languages_pcb_00214 ... ok
 test every_row_has_its_case ... ok
-    Finished `dev` profile [optimized] target(s) in 0.17s
+    Finished `dev` profile [optimized] target(s) in 0.10s
 test the_graph_is_that_of_12_1_pcb_00214 ... ok
 test the_version_of_a_project_pcb_00214 ... ok
-127 cases, 519 runs
+130 cases, 528 runs
 test host_variable_cases ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.57s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.36s
 
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
-EXIT=0

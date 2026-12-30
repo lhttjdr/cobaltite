@@ -20,3 +20,5 @@ PHV-437	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variab
 PHV-438	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
 PHV-439	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
 PHV-440	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok
+PHV-441	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	refused
+PHV-442	yes	yes	yes	apps/cobaltite-cli/tests/host_variable_cases.rs::host_variable_cases	ok

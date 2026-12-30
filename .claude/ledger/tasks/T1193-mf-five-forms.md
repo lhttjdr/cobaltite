@@ -11,8 +11,8 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 85
-updated: 2026-12-30 22:51
+progress: 90
+updated: 2026-12-30 23:42
 ---
 
 ## Brief
@@ -39,6 +39,10 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 22:51 parser-engineer: resumed. Docs tests locally: design_cases 5, docs_contents 3, manual_pages 3, all ok. Branch side of the tree comparison started in the pool (trees-code.log), waiting for a build place.
 - 2026-12-30 23:19 parser-engineer: Tree comparison (P18, KGFILE-023) done: trees-base.log vs trees-code.log (164,420 lines each): only free c06389 and c06457 differ, in all 7 dialects: the programs of PGA-052 (EVALUATE P WHEN ADDRESS OF PROGRAM "S") and PGA-134 (INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"); incomplete parse before, parsed now (xml-check.log: addressOf under when/replacing). Nothing beyond the named rows differs. Golden full log read: koopa 1/1, koopa_free 1/1, cobol85_pp 459/459, cobol85 510/510, 0 differ, 0 skipped.
 - 2026-12-30 23:19 parser-engineer: Pool run A (runA.log): DATA 1 of 777 differ (DAT-914); PGA cases ok; CALL cases ok; guide data cases 4 ok; evaluate_when 14 ok; graph 106 ok + 1 known base red (passwords_of_statements_of_sql_server_and_db2: T1192, red on base too in T1187/T1191 logs); gui_texts 4 ok; guide_program_names 10 ok; program_address 25 ok + 1 red (items_whose_names_begin_with_program: MF java). java-check.log: Java translates and runs M, prints PROG/PROC/FUNC/UNDE/same, rc 0. The two reds are design-row/test-expectation conflicts, not code: DAT-914 row/case expect "G cannot be given a value, as V1, ..." but design page B3 and code give "V0 ..." (initialized_by_category gives items one by one; B3 where a target shares its bytes); PGA-180 row says java no / "MF in Java: not yet, as PGA-181", but Java runs M (lib.rs refuses only called programs' unlinked LINKAGE records; M is the main, S of PGA-181 is called). Cannot commit red; needs design to correct the two rows and their case/test text. Run B started.
+- 2026-12-30 23:36 parser-engineer: Run B (runB.log) read. Green: core/kg/grammars/parser/description all; diagrams 14/14 (syntax_diagram_overview_is_current ok, no page to regenerate); ODBC both rows pass (runC.log: calls_through_odbc_iaq1742951816041 ok, refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651 ok; script needs no test-name arg). Reds not of T1193 (base): debugging_lines (T1213 trial), pointer_dereferencing, every_rule_of_micro_focus_is_tested (T0614), sql answers_for_a_group/answers_for_tables/with_for_one_item + odbc a_group_in_every_statement ("GI is ambiguous", T0739/T1212), dynamic_statements (T1192), passwords...graph (T1192), java javac -Werror Cobol.java:307 (T1221, 3 OES java tests cannot run). Own reds: (1) semantics --test forbidden items_which_are_constant_by_their_type_hrlhlhpdf40q expected "V cannot be given a value, as V1..." vs code "V0 cannot be given a value, as V1..." (same design conflict as DAT-914; unit test and row/case disagree with design/data-descriptions.md table); (2) program_address::items_whose_names_begin_with_program (PGA-180) MF java expects refusal, Java runs correctly; OES test parameters_with_and_without_parentheses used GROUP_IN_SQL's GI which clashes with DATA's G-INDS/GI (base red T0739/T1212), corrected to unique names GI2/GJ2 and passes (runC.log: 1 passed). No commit: two design faults go back to loop 1 (the design is wrong in the row, not the code). No precheck, no gate submit.
+- 2026-12-30 23:36 PM ruling: (1) DAT-914 and forbidden.rs: code and design/data-descriptions.md B3 right, V0; correct row/case/unit-test text; (2) PGA-180: Java runs it, row java yes, drop note, test expects output; (3) GI2/GJ2 accepted. Applied; running the three corrected tests (runD.log) then commit, precheck in pool, gate submit.
+- 2026-12-30 23:42 parser-engineer: runD.log green: DAT-914 ok (1/1), forbidden items_which_are_constant_by_their_type ok (1/1), program_address items_whose_names_begin_with_program ok (1/1). Docs/design_cases local 11/11 ok after row edits. Committed 901ce4570 in t1193-code. Precheck (base fb16ea9b9) started in the pool.
+- 2026-12-30 23:50 parser-engineer: first precheck: commit, text, check, clippy ok; rules FAILED: dialect_questions asks mf_level in forbidden.rs (make it a rule). Added Rules::mf_constant_is_reserved in cobaltite-rules/src/lib.rs (surroundings MF and level >= 21, fac1742952204520) and forbidden.rs uses it; local check of rules and semantics no warning, cobaltite-rules tests green. Amended commit 009788990; precheck run again (base fb16ea9b9).
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -89,4 +93,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)
 - 2026-12-30 19:51 → 2026-12-30 21:20 parser-engineer (89 min, waiting for the local line included)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
-- 2026-12-30 22:51 → (running) parser-engineer
+- 2026-12-30 22:51 → 2026-12-30 23:36 parser-engineer (45 min; blocked on two design rows)

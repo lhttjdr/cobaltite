@@ -4,11 +4,11 @@ Each program below was run in MF, IBM and GnuCOBOL: selfcheck/T1190-logs/design-
 
 ## docs/using/input/sqlca.md, the line "`JUSTIFIED` has no effect" (en 196, zh and ja 198)
 
-en: - An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. Up to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
+en: - An item with `JUSTIFIED` is a host variable from release 12.1 on (release notes of 12.1, bug 9266470). The text is at the left, with blanks behind it: no page tells its place for such an item, it is inferred from 4-4 and 4-24. From 8.0.5 to 11.2 Pro\*COBOL refuses the item with PCB-00214, and so does Cobaltite with `--sql oracle:8.0.5` to `oracle:11.2`: [what to do](#justified-host-variables), which also puts the text at the right.
 
-zh: - 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。11.2 及更早的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
+zh: - 从 12.1 版起，带 `JUSTIFIED` 的数据项可以作宿主变量（12.1 发行说明，bug 9266470）。文本靠左存放，后面补空格：没有手册说明这种数据项里文本的位置，这是从 4-4 和 4-24 推断的。8.0.5 至 11.2 版的 Pro\*COBOL 以 PCB-00214 拒绝它，Cobaltite 用 `--sql oracle:8.0.5` 至 `oracle:11.2` 时也拒绝：[处理办法](#justified-host-variables)，用同样的办法也能让文本靠右。
 
-ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。11.2 までの Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
+ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変数にできます（12.1 のリリースノート、バグ 9266470）。テキストは左に置かれ、後ろは空白です。この種の項目での位置を述べたページはなく、4-4 と 4-24 からの推論です。8.0.5 ～ 11.2 の Pro\*COBOL は PCB-00214 で拒否し、Cobaltite も `--sql oracle:8.0.5` ～ `oracle:11.2` では拒否します：[対処](#justified-host-variables)。右に寄せる方法も同じです。
 
 ## A new part of the same page, before "Programs whose numbers and texts change"
 
@@ -18,7 +18,7 @@ ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変�
 
 ### Host variables with JUSTIFIED
 
-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group.
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group and the group is not one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), except one which redefines another.
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -32,7 +32,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 Keep the indicators as they are: use yours with the new item, and add none where there was none.
 
-**The SQL reads the item** (`VALUES`, `WHERE`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
+**The SQL reads the item** (`VALUES`, `WHERE`, `IN`, `USING`, `PREPARE FROM`, `CONNECT`, also a block or `CALL` which only reads it): move it to an item without the clause first, for a cursor before its `OPEN`. The statement gets the same characters as before.
 
 ```cobol
        01 A-SQL PIC X(5).
@@ -83,7 +83,7 @@ Keep the indicators as they are: use yours with the new item, and add none where
 
 ### 带 JUSTIFIED 的宿主变量
 
-**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内。
+**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），或该数据项重定义其他数据项。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -97,7 +97,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 指示变量保持原样：新数据项用程序原有的指示变量；原来没有的，不要添加。
 
-**SQL 读取该数据项**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
+**SQL 读取该数据项**（`VALUES`、`WHERE`、`IN`、`USING`、`PREPARE FROM`、`CONNECT`，以及只读取它的块或 `CALL`）：先把它移到不带该子句的数据项；用于游标时，在 `OPEN` 之前移动。语句得到的字符与以前相同。
 
 ```cobol
        01 A-SQL PIC X(5).
@@ -148,7 +148,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 ### JUSTIFIED の付いたホスト変数
 
-**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。
+**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、または項目が別の項目を再定義するときは対象外です。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -162,7 +162,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 標識変数はそのままにします。新しい項目には元の標識変数を使い、なかったところには付け加えないでください。
 
-**SQL が項目を読む場合**（`VALUES`、`WHERE`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
+**SQL が項目を読む場合**（`VALUES`、`WHERE`、`IN`、`USING`、`PREPARE FROM`、`CONNECT`、および項目を読むだけのブロックや `CALL`）：先に、この句のない項目に転記します。カーソルでは `OPEN` の前です。文に渡る文字は以前と同じです。
 
 ```cobol
        01 A-SQL PIC X(5).

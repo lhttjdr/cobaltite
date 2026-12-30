@@ -1,0 +1,67 @@
+base lines 164420 code lines 164406 only-base 28 only-code 14
+only-base by kind/dialect: {('free', 'FUJITSU'): 2, ('free', 'GC'): 2, ('free', 'HITACHI'): 2, ('free', 'IBM'): 2, ('free', 'ISO:1985'): 2, ('free', 'MF'): 2, ('free', 'RM'): 2, ('told', 'free'): 14}
+only-code by kind/dialect: {('free', 'FUJITSU'): 2, ('free', 'GC'): 2, ('free', 'HITACHI'): 2, ('free', 'IBM'): 2, ('free', 'ISO:1985'): 2, ('free', 'MF'): 2, ('free', 'RM'): 2}
+DIFF ('free', 'FUJITSU', 'c06389.xml')
+   base free FUJITSU c06389.xml cf1608548200b30f4d74729a4023955c
+   code free FUJITSU c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'FUJITSU', 'c06457.xml')
+   base free FUJITSU c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free FUJITSU c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'GC', 'c06389.xml')
+   base free GC c06389.xml cf1608548200b30f4d74729a4023955c
+   code free GC c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'GC', 'c06457.xml')
+   base free GC c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free GC c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'HITACHI', 'c06389.xml')
+   base free HITACHI c06389.xml cf1608548200b30f4d74729a4023955c
+   code free HITACHI c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'HITACHI', 'c06457.xml')
+   base free HITACHI c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free HITACHI c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'IBM', 'c06389.xml')
+   base free IBM c06389.xml cf1608548200b30f4d74729a4023955c
+   code free IBM c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'IBM', 'c06457.xml')
+   base free IBM c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free IBM c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'ISO:1985', 'c06389.xml')
+   base free ISO:1985 c06389.xml cf1608548200b30f4d74729a4023955c
+   code free ISO:1985 c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'ISO:1985', 'c06457.xml')
+   base free ISO:1985 c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free ISO:1985 c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'MF', 'c06389.xml')
+   base free MF c06389.xml cf1608548200b30f4d74729a4023955c
+   code free MF c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'MF', 'c06457.xml')
+   base free MF c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free MF c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('free', 'RM', 'c06389.xml')
+   base free RM c06389.xml cf1608548200b30f4d74729a4023955c
+   code free RM c06389.xml 438845c811f16a9d2ee430b508d85b65
+DIFF ('free', 'RM', 'c06457.xml')
+   base free RM c06457.xml e0ad6ebf7428a914941b572a27b3b75a
+   code free RM c06457.xml 3ad3453ce54b0e8c509a804d43331380
+DIFF ('told', 'free', 'FUJITSU')
+   base told free FUJITSU /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatem
+   base told free FUJITSU /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifi
+DIFF ('told', 'free', 'GC')
+   base told free GC /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatement <
+   base told free GC /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifier < 
+DIFF ('told', 'free', 'HITACHI')
+   base told free HITACHI /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatem
+   base told free HITACHI /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifi
+DIFF ('told', 'free', 'IBM')
+   base told free IBM /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatement 
+   base told free IBM /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifier <
+DIFF ('told', 'free', 'ISO:1985')
+   base told free ISO:1985 /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateState
+   base told free ISO:1985 /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identif
+DIFF ('told', 'free', 'MF')
+   base told free MF /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatement <
+   base told free MF /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifier < 
+DIFF ('told', 'free', 'RM')
+   base told free RM /c06389.cbl: error: 9:29: Incomplete parse. Last successful match: likeCondition < simpleCondition < negation < conjunction < disjunction < condition < object < when < evaluateStatement <
+   base told free RM /c06457.cbl: error: 7:55: Incomplete parse. Last successful match: cobolWord < justAName < dataName < pointerAtStart < identifier < dataAddressIdentifier < plainIdentifier < identifier < 
+total changed keys 21

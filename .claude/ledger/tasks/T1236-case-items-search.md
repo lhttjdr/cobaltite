@@ -2,7 +2,7 @@
 id: T1236
 title: "Micro Focus CASE: names in items (slice 3); find, export, language server, SCP003, SCP004 (slice 4)"
 short: "Micro Focus CASE：变量里的程序名与查找命令"
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7.5
@@ -10,8 +10,9 @@ depends: [T1149, T1223]
 branch: t1236-names
 claims: []
 batch: 304
-progress: 90
-updated: 2026-12-30 23:26
+progress: 95
+updated: 2026-12-30 23:44
+commits: [43329fd9d]
 ---
 
 ## Brief
@@ -54,11 +55,17 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - Not from T1236: graph_cases rows_and_lines_agree: DFL-970, 971 are rows of the base without a program.
 - Next: find that cause (first the same two commands with the binary of the base), then the red tests and graph_cases again, precheck, commit, submit unit.
 
-## Result (code, before compile)
+## Result
 
-Both slices are written with a test for each row. Proved so far: the rule `names_from` in scratch (200000 cases, 0 false, 0 lost), the run column of 53 and 30 programs with the binary of main. Not proved: that it compiles, and every result of check, lint, graph and index.
+Branch t1236-names, commit 43329fd9d (T1236 slices 0 and 1: Held/names_from for names in items of every dialect, letters of names and Asked pairs, graph summaries FORMAT 28, B1 rows CALLS-1764 and 1765, B2 VALUE texts worked out once). Not included: slices 2 to 4 (not designed).
 
-Corrections of the design's words, no rule changed: CALLS-1620 (`partly`, not `no`), the condition of the letters in "it can name", two pairs for a file of another dialect.
+Tests (pool, pool/5.log = selfcheck/T1236-logs/unit.log; all green): semantics calls 43, given_away 31, cobaltite-graph 44, names_in_items 3 (CALLS-1621 with 18446744073709551615 as length and as start, B3: no panic), lint 22, name_letters 19, graph_cases 58, library_routines 20, check_for 38, project 14, guide_program_names 10, graph old_base_format_is_refused 1. Docs tests green (design_cases, docs_contents, manual_pages).
+
+Red on the base 28234d40b too (run without the commit, selfcheck/T1236-logs/base-28234d40b.log and base-28234d40b-2.log), not from T1236: own_part_checks, parameters_which_are_items_of_another_program, qualified_argument_with_case_hrcdrhcdir1r, rows_and_lines_agree, names::tests::the_runtime_uses_these_of_java_lang, passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph. The precheck results step (331 programs) is also on the base tree (selfcheck/T1236-logs/base-results.log).
+
+Precheck (`precheck.sh 5c24400ea`, the trial commit the branch was cut from; selfcheck/T1236-logs/precheck-43329fd9d-base-reds.log): commit ok, text ok, check ok, clippy ok, rules ok (46 passed), results FAILED (331, on base), tests FAILED (the 6 base reds above; 216 passed + 5 failed in cli, 44 graph, 9+1 java, 90 semantics). With the default base main it compared against 944 files of the trial base and failed the same way plus UDT078 and a clippy of cobaltite-core, all on base.
+
+Corrections of the design's words, no rule changed: CALLS-1620 (`partly`, not `no`), the condition of the letters in "it can name", two pairs for a file of another dialect; CALLS-1764 and 1765 for the two defect rows; the guide example of lint.md en/zh/ja uses overlapping parts (MOVE "X" TO OTHER (1:1); MOVE "SUBB" TO OTHER (1:4)) because MOVE "S" TO OTHER (1:1) changes nothing in SUBA and goes by the rule; names_in_items graph/index tests use sources = ["."] (a source is a folder).
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

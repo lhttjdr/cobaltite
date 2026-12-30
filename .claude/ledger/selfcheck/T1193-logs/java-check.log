@@ -1,0 +1,27 @@
+--- run
+What the program does may depend on rules which are only assumed: run.byte-orderPROG
+PROC
+FUNC
+UNDE
+same
+
+rc=0
+--- java
+What the program does may depend on rules which are only assumed: run.byte-order
+rc=0
+Cobol.java
+CobolDatabase.java
+CobolDescription.java
+CobolSql.java
+Functions.java
+HexFloat.java
+M.java
+Unspecified.java
+javac rc=0
+PROG
+PROC
+FUNC
+UNDE
+same
+java rc=0
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

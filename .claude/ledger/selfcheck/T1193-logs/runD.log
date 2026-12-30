@@ -1,0 +1,41 @@
+=== DAT-914 ===
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test data_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 53.83s
+
+rc=0
+=== forbidden ===
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 16.11s
+  Executable tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/9bcedb48254d6285/out/forbidden-9bcedb48254d6285)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/9bcedb48254d6285/out/forbidden-9bcedb48254d6285)
+
+running 1 test
+test items_which_are_constant_by_their_type_hrlhlhpdf40q ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.22s
+
+rc=0
+=== program_address ===
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.40s
+  Executable tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/program_address.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a53790b0fec65053/out/program_address-a53790b0fec65053)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test items_whose_names_begin_with_program_hrlhlhclanu005 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 14.22s
+
+rc=0
+pool-run: sccache: Compile requests 9 Cache hits 2 Cache misses 1 Non-cacheable calls 5 
