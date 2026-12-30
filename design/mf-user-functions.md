@@ -16,8 +16,8 @@ It is built in slices. Each can be coded and tested alone, in this order; the la
 | --- | --- | --- |
 | 1 Core | Definition, names, arguments by reference and by content, result, state, end. One reference in a statement, also in `IF` with one simple condition | 97 rows: MUF-001 to 008, 010 to 013, 015, 020 to 022, 024 to 038, 040 to 042, 048, 049, 053, 058, 059, 061 to 066, 069, 070, 072 to 074, 076, 084, 085, 088 to 090, 093 to 096, 113, 129, 130, 140, 147 to 149, 241, 251, 271, 274, 277 to 285, 290, 294, 296 to 299, 301 to 311 |
 | 1b Call | `CALL` in a function: [slice 1b](#slice-1b-call-in-a-function) | 39 rows: MUF-078, 103, 104, 330 to 365 |
-| 1c Numbers | A number of any binary or packed `USAGE` as parameter and result: [slice 1c](#slice-1c-numbers-of-every-usage) | 16 rows: MUF-134, 370 to 384; the cases NUM-720 to 722 |
-| 1d Groups | A group as result: [slice 1d](#slice-1d-a-group-as-result) | 17 rows: MUF-068, 139, 237, 238, 385 to 397 |
+| 1c Numbers | A number of any binary or packed `USAGE` as parameter and result: [slice 1c](#slice-1c-numbers-of-every-usage) | 17 rows: MUF-134, 370 to 384, 400; the cases NUM-720 to 723 |
+| 1d Groups | A group as result: [slice 1d](#slice-1d-a-group-as-result) | 19 rows: MUF-068, 139, 237, 238, 385 to 399 |
 | 2 Order | A reference beside another one, inside another one, or beside an operand that the function can reach; `EXTERNAL`, files and `RETURN-CODE` in a function | 41 rows: MUF-075, 077, 079, 081, 082, 112, 114, 131 to 133, 143, 226 to 233, 236, 239, 240, 245 to 247, 252 to 260, 264, 275, 276, 289, 291, 292, 300 |
 | 3 Forms | `BY VALUE`, groups, more kinds of arguments and results, the other statements, lint, graph | 68 rows: MUF-009, 014, 016 to 019, 023, 039, 043 to 047, 050 to 052, 054 to 057, 060, 067, 086, 087, 091, 092, 097 to 100, 105 to 107, 115 to 118, 120 to 128, 135 to 138, 141, 142, 144 to 146, 242 to 244, 261 to 263, 265 to 268, 286, 288, 295 |
 | 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions | 17 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293 |
@@ -150,7 +150,7 @@ A number of any binary or packed `USAGE` is a parameter and a result: `COMP`, `C
 | The class of a result | `result`, same file | `DISPLAY` and `(1:2)` of a `BINARY-LONG` result are refused as those of `PIC 9` |
 | The kind of a parameter | `argument`, same file, three uses | text for `BINARY-LONG` or `PIC X(2) COMP-X` is refused, and an expression is taken. The remedy names `(X + 0)` only if the argument is a number too: today it is told for `PIC X(4)` as well, where it is refused again (MUF-377) |
 | The class of an argument of `CALL` | `class_of` (prototypes.rs) | asks it, behind its rule for `BLANK WHEN ZERO`; the same answers as today |
-| `ADD` and `SUBTRACT CORRESPONDING` | `is_number` (uses.rs), which goes | **a wrong result today:** a pair of `BINARY-LONG` items, or of `PIC X(2) COMP-X`, is left out without a word, by `run`, compiled programs and Java, and `uses` and the graph do not have it. All of them take their pairs from `correspond`, so this one change corrects all (NUM-720 to 722) |
+| `ADD` and `SUBTRACT CORRESPONDING` | `is_number` (uses.rs), which goes | **a wrong result today:** a pair of `BINARY-LONG` items, or of `PIC X(2) COMP-X`, is left out without a word, by `run`, compiled programs and Java, and `uses` and the graph do not have it. All of them take their pairs from `correspond`, so this one change corrects all (NUM-720 to 723, MUF-400) |
 
 The lowering and the ways of running ask `Kind::Number` for results and copies already. Nothing changes there; a result of `BINARY-LONG` is an expression like one of `PIC 9`, so `MOVE` to characters, a comparison with text and a class condition are refused with the words of MUF-304 to 306.
 
@@ -160,7 +160,8 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 | --- | --- | --- | --- | --- |
 | NUM-720 | `ADD CORRESPONDING G1 TO G2`, then `SUBTRACT CORRESPONDING G1 FROM G2`; each group has A `BINARY-LONG` and B `PIC 9(4)`, 1 in G1 and 5 in G2; the same with `BINARY-CHAR UNSIGNED` and `BINARY-DOUBLE` | A 6 and B 6, then 5 and 5 | A stays 5 | HRLHLHPDF60U and HRLHLHPDF40Q (ED 2.1 en), `imk1742953048351` (VC 12.0 en): "both of the data items are elementary numeric data items" |
 | NUM-721 | the same `ADD` with A `PIC X(2) COMP-X`, and `PIC X(2) COMP-5`; A `PIC 9(4)` in G1 and `PIC X(2) COMP-X` in G2; A `PIC X(2)` without a usage in G1 | A 6 and B 6 in the first three; in the last A is no pair and stays 5 | A stays 5 in all | the same; "an integer item" |
-| NUM-722 | GnuCOBOL: NUM-720 with `BINARY-LONG` | A 6 and B 6, then 5 and 5 | A stays 5 | measured with cobc 3.2, `-std=default` and `mf` |
+| NUM-722 | GnuCOBOL: NUM-720 with each usage | A 6 and B 6, then 5 and 5 | A stays 5 | measured with cobc 3.2, `-std=default` and `mf`, also NUM-721 |
+| NUM-723 | IBM and RM/COBOL: NUM-720 with `BINARY-LONG` | the same | A stays 5 | ours: no Language Reference of the two has the usage (searched: Enterprise COBOL 3.1 to 6.4, where it is a reserved word only, and RM/COBOL 7.5 to 12), but Cobaltite takes it there, as a number |
 
 **Whether two descriptions are the same** (`is_same`, prototypes.rs) compares the text of the usage. `BINARY-LONG SIGNED` is `BINARY-LONG`, so two usages of `as_native` are the same if the first word and the sign are (MUF-376). `UNSIGNED` differs.
 
@@ -191,17 +192,34 @@ The cases of `CORRESPONDING` go into `apps/cobaltite-cli/tests/arithmetic_cases.
 
 1. `Activated` becomes a structure with the place, the modifier and `is_group`, which `activate` takes from the returning item.
 2. One function, `result_is_group(place) -> Option<bool>`, gives it for a place which is the whole hidden item of a reference of this statement (no item, `Area::Own`, the same address, no part), and `None` for every other place.
-3. **Both questions about groups ask it first:** `is_group` inside `move_to` (statements.rs), and `is_plain_group` (national.rs), which MOVE to and comparison with DBCS items, `ZEROLENGTHFALSE` and `DBSPACE"MIXED"` use. Today `is_plain_group` says yes for every hidden item, so it takes a `PIC X` result for a group too.
+3. **Both questions about groups ask it first:** `is_group` inside `move_to` (statements.rs), and `is_plain_group` (national.rs). Today `is_plain_group` says yes for every hidden item, so it takes a `PIC X` result for a group too.
 
+Every place which asks `is_plain_group`, for a `PIC X` result and for a group result:
+
+| Place | Question | `PIC X` result, today and then | Group result |
+| --- | --- | --- | --- |
+| `check_micro_focus_dbcs`, national.rs | may it be compared with an item of class DBCS or NCHAR | **ran as a group, is refused then** (MUF-395) | runs |
+| `texts`, conditions.rs | `DBSPACE"MIXED"`: is it an alphanumeric data item | runs, and has to go on: see below (MUF-398) | runs, as a group item |
+| `compared_as_is`, conditions.rs, for national and DBCS operands | are the bytes compared as they are | not reached: Micro Focus takes the first line | the same |
+| `move_to`, statements.rs, a wide receiver | are the bytes moved as they are | the same bytes both ways: the DBCS rule comes before it (MUF-395) | the same |
+| `move_to`, two questions about the receiver | | a result is no receiver | the same |
+| `unless_empty` and `zero_length_false`, conditions.rs | a group which can have the length 0 | the hidden item has a fixed length: no change (`IF F (X) = SPACES` with `ZEROLENGTHFALSE`, MUF-398) | no change |
+| `item_in_system_area`, statements.rs, two places | the item behind `GIVING` of `GOBACK` | a function there is refused (MUF-283) | the same |
+| `is_group_of`, bits.rs | with an item only | no change | bit groups are refused |
+
+- **`DBSPACE"MIXED"`:** the page has its rules for "a data item" which is alphanumeric (HRCDRHCDIR2J), and what a function gives is "a temporary data item" described as its returning item (`vka1742953022502`, HRLHLHCLANU045F004). So `is_alphanumeric` in `texts` says yes for each hidden result of a function of the user, `result_is_group(p).is_some()`, `PIC X` or group. `IF F (X) = SPACES` with the result X"8140" stays true.
 - With `(1:2)` a result is an elementary alphanumeric item, as every part.
-- **One program changes** (MUF-395): `IF F (X) = N1`, a `PIC X` result compared with an item of class DBCS, runs today. The page allows only a group or an item of class DBCS there (HRLHLHDBCS0ZU902), and the same comparison of a `PIC X` item is refused. It is refused then with those words. The way out: `MOVE` the result to a group, and compare that.
+- **One form stops which runs today** (MUF-395): a `PIC X` result compared with an item of class DBCS, or of class NCHAR with `NCHAR"2"`. "Each operand must be either a group item or of class DBCS" (HRLHLHDBCS0ZU902; `2s8S~et3iHn1YyA5TkIE8Q` of Visual COBOL 12.0), and the same comparison of a `PIC X` item is refused. It gets those words. The way out: `MOVE` the result to a group, and compare that. In Visual COBOL 2.3 Update 2 the page was not found; Enterprise Developer 2.1 has it.
 
 **Bytes without a value.** The marks are those of single bytes, so a group is known where the function set it (MUF-237, 238). A `MOVE` of the whole group looks at all its bytes. So these stop with UCA081, by default:
 
 | Bytes | Way out in the function |
 | --- | --- |
 | Elements which an `OCCURS DEPENDING ON` leaves out: the greatest length counts (MUF-139, 390) | `INITIALIZE R` before the count and the elements are set |
-| `FILLER`, and the bytes in front of a `SYNCHRONIZED` item (MUF-391) | `MOVE SPACES TO R`, or `MOVE LOW-VALUES TO R`, before the items are set. Not `INITIALIZE`: it leaves `FILLER` as it was |
+| `FILLER` (MUF-391) | `INITIALIZE R WITH FILLER`, or `MOVE SPACES TO R`, before the items are set. Not `INITIALIZE R`: it leaves `FILLER` as it was (HRLHLHPDF90B) |
+| The bytes in front of a `SYNCHRONIZED` item (MUF-391) | `MOVE LOW-VALUES TO R` before the items are set |
+
+A `CALL` in the function which passes the group is a look at all its bytes too, and has the same ways out (MUF-399). A program which only fills the group is called behind one of them.
 
 - **`INITIALIZE` in a compiled program:** `Operation::Fill` clears the marks of the whole item there (`after_operation`, llvm `undefined.rs`), but those of its pieces in `run`. A `FILLER` without a value would pass in the compiled program without a word. The branch for HOSTFD, which forgets the marks of READ in the whole item and then those of each piece, is taken always: that is what `run` does (MUF-391).
 - `unguaranteed` fills the group with spaces, as MUF-237 has it.
@@ -223,7 +241,7 @@ Each row of a later slice is refused in slice 1 by one row of the gate, or is ab
 | MUF-279 | a receiver which is reached | 131 to 133, 260 |
 | MUF-280 | definition and name | 009, 014, 016 to 019, 060, 086, 087, 244, 265, 266 |
 | MUF-281 | parameters and arguments | 023, 039, 043 to 047, 050 to 052, 054 to 057, 092, 105 to 107, 242, 243, 262, 263; until slice 1c 370 to 384 with a parameter which is not taken yet |
-| MUF-282 | results | 067, 125, 135 to 138; until slice 1c 134 and 370 to 384, until slice 1d 068, 139, 237, 238 and 385 to 397 |
+| MUF-282 | results | 067, 125, 135 to 138; until slice 1c 134 and 370 to 384, until slice 1d 068, 139, 237, 238 and 385 to 399 |
 | MUF-283 | the statement and the place in it | 115 to 118, 120 to 124, 126 to 128, 240, 264, 267, 268, 288 |
 | MUF-284 | the unit with the reference | 100, 141, 142 |
 | MUF-290 | a part of a parameter which can go beyond it | 291, 292 |
@@ -516,5 +534,5 @@ How:
 - A row with "the same at VC 2.3 U2" runs at both releases.
 - The rows of the gate (MUF-251, 271, 274, 277 to 284, 290, 294, 299, 302) have a program for each form, with the words of its refusal, and lose the form when its slice is built. One more test goes through all statements of the grammar and compares them with the list.
 - The user's side is the page [functions.md](../docs/using/functions.md), in three languages: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example. For a part it says: "A function with a part such as `P (1:N)`, which can go beyond its parameter, is not taken yet. From 3.0 on, give `$SET SSRANGE"2"` in front of the function: the run then ends at a part which goes beyond its item. Before 3.0, describe a table on the parameter, `01 V REDEFINES P. 05 C PIC X OCCURS n.`, and use `C (I)`." Its examples are MUF-297 and 303.
-- **The guide with slices 1c and 1d** (en, zh, ja): "Parameters and results" of "What is not there yet" loses these forms: a parameter is a number but `COMP-1` and `COMP-2`, or `PIC X`; a result these or a group. A section "A group as result" has an example with `OCCURS DEPENDING ON` and `FILLER` (MUF-396), the two ways out above, and the comparison with a DBCS item. `other-results.md` gets two rows: that comparison, and `ADD` and `SUBTRACT CORRESPONDING` with `BINARY-LONG` items or `PIC X(n) COMP-X` and `COMP-5`, whose pairs were left out (all dialects; the way out for the older result: other names for these items), with the program of NUM-720 in `numbers.md`.
+- **The guide with slices 1c and 1d** (en, zh, ja): "Parameters and results" of "What is not there yet" loses these forms: a parameter is a number but `COMP-1` and `COMP-2`, or `PIC X`; a result these or a group. A section "A group as result" has an example with `OCCURS DEPENDING ON` and `FILLER` (MUF-396), the two ways out above, and the comparison with a DBCS or NCHAR item. The sentence on an item which is described in another way than its parameter says "an expression, as `(X + 0)`, if both are numbers; else `MOVE` it to an item described as the parameter". `other-results.md` gets two rows: that comparison, and `ADD` and `SUBTRACT CORRESPONDING` with `BINARY-LONG` items or `PIC X(n) COMP-X` and `COMP-5`, whose pairs were left out (all dialects; the way out for the older result: other names for these items), with the program of NUM-720 in `numbers.md`.
 - **The guide with slice 1b** (en, zh, ja): `CALL` leaves the list of "What is not there yet". A section "A function which calls a program" has the program of MUF-355 with its output; the programs which stop, each with its message and what to write: the item or register beside the reference (MUF-340 to 343, 356, 360), the look at `RETURN-CODE` behind the reference, the end of the run included (MUF-346, 347, with `GIVING`, whose item has the size of `RETURN-CODE`: `PIC S9(9) COMP-5`, and `PIC S9(18) COMP-5` where it has 8 bytes), the function reached again (MUF-103), and the returning item passed before it has a value (MUF-332: `MOVE` a value to it first). The quoted text of UCA081 is that of `no_value_text`. `guide_on_functions` counts the examples. The row of functions in the compatibility README stays, as it says "some of their forms" by a link.
