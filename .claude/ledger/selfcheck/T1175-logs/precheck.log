@@ -5,3 +5,4 @@ text     ok        9 s
 check    ok       40 s
 clippy   ok       31 s
 rules    ok       18 s
+results  ok      155 s

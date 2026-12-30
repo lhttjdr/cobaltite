@@ -674,3 +674,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 11:18	T1172	submit	unit	a1fda7843983aa127	ad048f41a	
 2026-12-30 11:18	T1172	pass	unit	af8936dc2aca1c81b	25806fba9; rows 171 to 176 by a940153f5b3091374	
 2026-12-30 11:33	B300	submit	itdesign	a4c388e5200c0d562	15 cases	
+2026-12-30 11:35	B300	return	itdesign	af8936dc2aca1c81b	a pair missing (T1151 x T1108); 80 not the full size; 68 source	
+2026-12-30 11:35	B300	submit	itdesign	a4c388e5200c0d562	16 cases, corrected	
