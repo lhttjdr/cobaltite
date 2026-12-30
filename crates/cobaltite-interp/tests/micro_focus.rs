@@ -471,6 +471,13 @@ fn unsettled_parts_of_the_run_rules() {
         ("01 A PIC 9(3)V9 VALUE 5.", "DISPLAY A.", &[]),
         ("01 A PIC S9(3) VALUE -5.", "DISPLAY A.", &[]),
         ("01 A PIC S9(3) SIGN LEADING SEPARATE VALUE -5.", "DISPLAY A.", &[]),
+        ("01 A PIC S9(3) SIGN LEADING VALUE -5.", "DISPLAY A.", &[]),
+        // The place of the sign of COMP-3 is no page's; COMP-X of one byte is printed by one (mzy1742953323607), and longer ones go by COMP-5.
+        ("01 A PIC S9(3) COMP-3 VALUE -5.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC X COMP-X VALUE 13.", "DISPLAY A.", &[]),
+        ("01 A PIC 99 COMP-X VALUE 13.", "DISPLAY A.", &[]),
+        ("01 A PIC X(4) COMP-X VALUE 13.", "DISPLAY A.", &[COMP_5]),
+        ("01 A PIC 9V9 COMP-X VALUE 1.3.", "DISPLAY A.", &[COMP_5]),
         // Not shown, so nothing depends on how it would be.
         ("01 A PIC S9(4) COMP VALUE 1. 01 B PIC S9(4) COMP-3 VALUE 1.", "ADD A TO B.", &[]),
         ("01 A PIC X.", "DISPLAY RETURN-CODE.", &[NUMBERS]),
@@ -539,6 +546,14 @@ fn unsettled_parts_of_the_run_rules() {
         let found = used(lowered(data, procedure));
         if found.as_ref() != Ok(&expected) {
             wrong.push(format!("{data} {procedure}: {found:?}, not {expected:?}"));
+        }
+    }
+    // A dialect of the mainframe: before 3.0 no book tells the place of a sign in a digit, at 3.0 the release notes do (2879364).
+    for (syntax, item, expected) in [("MF:VC-2.2", "", &[NUMBERS][..]), ("MF:VC-3.0", "", &[]), ("MF:VC-3.0", " COMP", &[NUMBERS]), ("MF:VC-3.0", " SIGN LEADING", &[])] {
+        let source = fixed("DIALECT\"ENTCOBOL\" NOOUTDD", &format!("01 A PIC S9(3){item} VALUE -5."), "    DISPLAY A");
+        let found = used(lowered_at(&source, syntax));
+        if found.as_deref() != Ok(expected) {
+            wrong.push(format!("{syntax}{item}: {found:?}, not {expected:?}"));
         }
     }
     // The header, classes, and an entryCallback, whose "invoke" calls a program by its name (clentr08).

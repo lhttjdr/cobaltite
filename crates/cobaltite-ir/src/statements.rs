@@ -1856,16 +1856,22 @@ impl Lowerer<'_> {
         // What no page settles. A number of USAGE DISPLAY is shown as it is without a sign and with a separate one; where a sign goes which is
         // in a digit is told from 11.0 on (its release notes, p. 9; gwe1742953112886_2 of 12.0; HRLHLHPDF80D has "separate sign"). COMP-5 with a sign is printed with 5
         // digits for S9(4) (16-bit `int`, 12.2.1.3 of prh2cp of Object COBOL 4.1) and with 10 for S9(9) (kft1742952402734,
-        // vlkfnvUf_D5mIsajCK~khA).
+        // vlkfnvUf_D5mIsajCK~khA). COMP-X is shown as COMP-5 without a sign, and of one byte a page prints it: "013" of PIC X COMP-X with 13
+        // (mzy1742953323607). At 3.0 a dialect of the mainframe has an included sign as it is stored (its release notes, 2879364).
         match &*place.kind {
             Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) && self.rules.shown.follows_micro_focus() => {
                 let is_in_digit = n.signed && !matches!(n.repr, Repr::Zoned(SignPlace::Leading | SignPlace::Trailing));
-                if is_in_digit && !self.program.settings.rules.mf_page_places_included_sign() {
+                let is_told = self.rules.shown == Shown::MicroFocusAsStored || self.program.settings.rules.mf_page_places_included_sign();
+                if is_in_digit && !is_told {
                     self.uses_unsettled("run.display-numbers");
                 }
             }
             Kind::Number(n) if matches!(n.repr, Repr::Native { .. } | Repr::Wrapped { .. }) => {
-                if !(n.signed && n.scale == 0 && matches!(n.digits, 4 | 9)) {
+                let is_told = match is_comp_x(n) {
+                    true => place.size == 1 && n.scale == 0 && n.digits_shown(1) == 2,
+                    false => n.signed && n.scale == 0 && matches!(n.digits, 4 | 9),
+                };
+                if !is_told {
                     self.uses_unsettled("run.display-comp-5");
                 }
             }

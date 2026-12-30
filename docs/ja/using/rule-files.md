@@ -118,6 +118,6 @@ What the program does may depend on rules which are only assumed: run.moved-floa
 
 - エラーではありません。プログラムは実行または生成され、終了状態は変わらず、コンパイルしたプログラムにも Java のコードにもこの行は入りません。
 - `run` は最初の文の前に、`compile` と `java` は変換のときに知らせます。`test` は一度だけ知らせ、`--json` では種類が `assumed` の項目になります。
-- IBM の方言では、`MOVE` や `VALUE` で `COMP-1` か `COMP-2` の項目に数値を入れるプログラムで出ます。Micro Focus と RM/COBOL の方言では、ほとんどのプログラムで出ます。GnuCOBOL の規則は測定したものなので、出ません。
+- IBM の方言では、`MOVE` や `VALUE` で `COMP-1` か `COMP-2` の項目に数値を入れるプログラムで出ます。Micro Focus の方言では、マニュアルが述べていない部分で [4 つの規則](../execution/semantic-rules.md#micro-focus-の仮定の規則)のどれかを使うプログラムで出ます。例えば `CALL`、ポインタ、`COMP-5`、`COMP` の `DISPLAY` です。RM/COBOL では、バイトの順序が関わるプログラムで出ます。GnuCOBOL の規則は測定したものなので、出ません。
 - 以前の Cobaltite の `java` は知らせませんでした。エラー出力の文字をすべて失敗とみなすスクリプトは、終了状態を見るようにしてください。
 - 値がお手元のマニュアルやコンパイラからわかっているなら、上のように根拠とともに規則ファイルに書いてください。その規則は挙げられなくなります。
