@@ -627,7 +627,7 @@ User files, DAM files and TAM tables (3000-3-D55-A0 with the guide 3000-3-D51-A0
   - Beside a run which updates a file, or locks it for an update, every use of its data by another run is refused at the call, with `which another run has: separate runs can have it together only as long as all of them read it`. So is an update of a file which another run reads. Nothing of the call is done. The refused run fails: what it did not commit is not in the files, and its blocks of a DAM file with `recoverable = false` stay.
   - A run has a file from its first use of it until the run ends, also after a commit or a rollback. No page tells of two systems with one file, so there is no status code for it, and the run does not wait. Start such runs one after the other, or give each one copies of the files.
   - The lock is the one on `<name>.cobaltite-lock` beside the data, by which runs keep files of Micro Focus programs apart too: an OPEN in another run which does not go with it has the status 9/065 (HRLHLHPDFA07). The system frees it however the run ends. It goes by the name: two hard links of one file are not seen as one.
-  - A program of another dialect which has the file in another run as a file of COBOL does not look at the lock. Do not run it at the same time.
+  - A program of GnuCOBOL, IBM or ISO 1985 which has the file in another run as a relative or indexed file goes by the lock too ([61, 93, or the run stops](../other-results.md#a-relative-or-indexed-file-which-another-run-has-open)). One which has it as a sequential file does not look at the lock: do not run it at the same time.
   - Changes of a relative or indexed file of Micro Focus which a killed run left in `<name>.cobaltite-records` are not in the data file. The first call which uses such a DAM file or TAM table is refused, with `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`. Open the file `I-O` and close it in a program of Micro Focus first: that puts the changes into it. A `<name>.cobaltite-records` of a later version, or one which cannot be read, is refused as at an `OPEN`.
   - Where no file can be made beside the data, the run goes on without the lock, and an update gives a warning.
 - **CBLDCDAM** (PCBL0039 to PCBL0048): OPEN, CLOS, READ, REWT, WRIT, STAT, and STRT and END for files which are not recoverable.
@@ -1047,6 +1047,8 @@ The services and programs:
 
 ## Files which another run has open (Micro Focus)
 
+For the relative and indexed files of GnuCOBOL, IBM and ISO 1985 see [A relative or indexed file which another run has open](../other-results.md#a-relative-or-indexed-file-which-another-run-has-open).
+
 A program of Micro Focus whose file another run has open gets the file status 9/065 at `OPEN`, or its run ends there. The rules are in [Two runs of Micro Focus with one relative or indexed file](../../dialects/compatibility/execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file). The status 9/065 is the character `9` and a byte with the value 65, `X"3941"`.
 
 Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MANUAL` or `AUTOMATIC`, or without any clause in a program with `AUTOLOCK`, `FILESHARE` or `RM"ANSI"`. `SHARING WITH ALL OTHER` in the `SELECT` or the `OPEN` shares a record sequential file too, but to write it the file needs one of these two `LOCK MODE` clauses as well; `SHARING WITH READ ONLY` lets in only runs which read. **Two runs which have one sequential file open without sharing it, and of which one writes it, do not go together**: this is so for a program which sets nothing at all.
@@ -1355,7 +1357,7 @@ The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effe
 
 ## A record which another file of the run deleted
 
-This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
+This holds for the relative files of every dialect, and for the indexed files of Micro Focus, IBM and ISO 1985. When two such files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
 
 <a id="a-point-accepted-for-some-files-only"></a>
 ## A point accepted for some files only

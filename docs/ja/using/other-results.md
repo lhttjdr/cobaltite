@@ -77,6 +77,11 @@
 | Micro Focus：[利用者関数の `PIC X` の結果](functions.md#結果としての集団項目)と、DBCS クラスの項目、または `NCHAR"2"` での NCHAR クラスの項目との比較 | 集団項目と同じように動いた | `PIC X` の項目と同じように、実行の前に拒否する | 結果を集団項目に `MOVE` し、それを比較する |
 | `EXEC CICS`：[ブラウズ、入力順ファイルと相対ファイルの `READ`、`EIBRCODE`、`START` の `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 総称キーのブラウズでレコードが抜けたり、もう一度出たりした。レコードのないアドレスや番号は次のレコードを与えた。ブラウズ中の `NOTFND` の後も実行が続いた | CICS のページのとおり。ページからレコードが決まらないところで止まる（`UCI053`、`UCI054`、`UCI056`） | そこの表を見る。止まる場合ごとに例がある |
 | DL/I：[ほかの呼び出しの後の `REPL` と `DLET`、新しいセグメントの場所、親子関係](../execution/dli.md#calls-which-changed) | 二つ目の `REPL` は `DJ`。`ISRT` のコマンドコードは使われなかった。別のところの `ISRT` の後も `GNP` が続いた | IMS のページのとおり。`F` と `L` を一緒に使い、どのページからも決まらないところで止まる（`UDL005`） | そこの表と例を見る |
+| GnuCOBOL、IBM、ISO 1985：[2 つの実行が同時に 1 つの相対ファイルか索引ファイルを使い](#別の実行が開いている相対ファイルと索引ファイル)、一方が書く | どちらも状態 00 で、変更が何も知らされずに失われることがあった | 2 つ目の `OPEN` の状態は 61（GnuCOBOL）か 93（IBM）。ISO 1985 では 2 つ目の実行が止まる | 順に実行するか、状態を調べて後で実行し直す |
+| Micro Focus：[相対ファイルか索引ファイルの `OPEN`](#ほかの方言のプログラムから呼ばれたときのファイル)。呼び出し側の GnuCOBOL、IBM、ISO 1985 のプログラムがそのファイルを開いている場合で、`run` とコンパイルしたプログラム | 状態 00 | 9/065。両方が `INPUT` なら 00。Java は以前からこのとおり | `CALL` の前にファイルを `CLOSE` する |
+| Micro Focus：ある実行が deny-mode 3 で読んでいるファイルを、書くためにもう一度 [`CBL_OPEN_FILE`](library-routines.md) で開き、別の実行もそのファイルを読んでいる | `run` とコンパイルしたプログラム：どの場合も実行が止まった。Java：どの場合も 14657 | 別の実行が書き込みを拒否していれば 14657。両方がファイルを使える場合は、ここでは対応していないので、Java でも実行が止まる | 先に別の実行でファイルを閉じるか、`RETURN-CODE` が 14657 かどうかを調べて後でやり直す |
+| Micro Focus：別の実行が読んでいるファイルを `CBL_OPEN_FILE` で読む。その実行の書くためのハンドルは、開けなかったか、閉じられている | 拒否されるか、実行が止まった | 開ける | なし |
+| IBM と ISO 1985：同時に開いている、[1 つの実行の 2 つの `SELECT` が同じ索引ファイルを使い](#1-つの索引ファイルの-2-つの-select)、一方が書く | 先に閉じた側の変更が何も知らされずに失われ、もう一方は古いレコードを読んだ | どちらの変更も残り、互いの書いたものを読める。キーかレコード長が違えば、2 つ目は 39 | 両方に同じキーと同じレコード長を書く |
 
 ## 30 桁を超える途中の結果
 
@@ -978,6 +983,146 @@ not supported: moving zero with the sign of a negative number to or from a numer
 ```
 
 すること：その `MOVE` の前に `ADD 0 TO A` と書きます。その結果はゼロで、負ではないためです。または `--unspecified UAR022=unguaranteed` で受け入れます。どちらでも、続けて `[    0]` と表示します（[負の符号を持つゼロ](numbers.md#負の符号を持つゼロ)）。
+
+
+## 別の実行が開いている相対ファイルと索引ファイル
+
+**ある実行が書いている相対ファイルと索引ファイルは、ほかの実行では開けません。読んでいるファイルは、ほかの実行では `INPUT` でだけ開けます。** 以前の Cobaltite はどちらにも状態 00 で開かせ、最後に閉じた実行が、もう一方の書いたものを打ち消していました。これは GnuCOBOL、IBM メインフレームの方言、ISO 1985 に当てはまり、`run`、コンパイルしたプログラム、Java で同じです。互いに同時に実行しても同じです。これらの方言の順ファイルは以前と同じように開きます。Micro Focus には[独自の規則](input/README.md#別の実行が開いているファイルmicro-focus)があります。
+
+| 方言 | 失敗する `OPEN` | 根拠 |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 が相対ファイルで返す状態。Berkeley DB の索引ファイルは cobc では両方が開け、変更の一方が失われる。ここでは同じく 61 |
+| IBM | 93 | QSAM 以外のすべてのファイルで "Resource unavailable"（Enterprise COBOL 6.5 Language Reference、312 ページ）。`SHAREOPTIONS(1)` と同じく、1 つの実行が書くか、複数が読む（SC23-6855-02、199 ページ） |
+| ISO 1985 | 状態なし。実行は終了コード 3 で止まる | 規格は番号を作成者に任せていて（VIII-5、IX-6）、ここには番号がない |
+
+失敗した `OPEN` は何も変えません。`OPEN OUTPUT` もファイルを空にしません。プログラムは状態を調べられます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+`--dialect GC` か `IBM` では、別の実行がファイルを開いている間は次のように表示し、そうでなければレコードを表示します。
+
+```text
+STOCK is in use, start this program again later
+```
+
+`--dialect ISO:1985` では、`FILE STATUS` や `USE` 手続きがあっても、実行は次のメッセージで止まります。
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **`FILE STATUS` も `USE` 手続きもない場合**、実行は終了コード 3 で止まり、`opening STOCK (stock.dat) failed with the status 61`、または `93` と表示します。`FILE STATUS` を加えるか、実行を順に始めてください。
+- **読むだけのプログラム**、たとえば一覧や報告書も、別の実行がファイルを書いている間は開けません。もう一方がファイルを閉じてから始めるか、コピーを使ってください。
+- **`SORT` の `USING` か `GIVING`** がそのようなファイルを使う場合、GnuCOBOL では `SORT-RETURN` が 16 になり、整列しません。ISO 1985 では実行が止まります。IBM でも `opening STOCK (stock.dat) failed with the status 93` で止まります。そのファイルに `USE` 手続きがあれば先に実行し、それが `SORT-RETURN` に 16 を入れればプログラムは続きます。
+- **2 つの `SELECT` で同じファイルを読み書きする実行**は、書く側が閉じるまでほかの実行を締め出します。その後、読む側だけが開いている間は、ほかの実行も読めます。
+- **GnuCOBOL の共有の句は何も変えません**。cobc 3.2 と同じです：`LOCK MODE`、`SHARING`、`WITH LOCK`。IBM の `SHAREOPTIONS` 2 から 4 と `DISP` はプログラムにないので、指定できません。
+- **実行がファイルを作れないフォルダー**では、実行は以前と同じように続き、書く実行は警告 `other runs are not kept from the file` を出します。フォルダーにファイルを作る権限を実行に与えてください。ロックはデータの隣の空のファイル `stock.dat.cobaltite-lock` です。
+- **強制終了された実行**は、ほかの実行を妨げません。システムがそのロックを解放します。
+- **Windows では試していません。** 終わったばかりの実行のロックがしばらく残ることがあるので、書くための `OPEN` は、失敗する前に 0.2 秒の間やり直します。
+
+## ほかの方言のプログラムから呼ばれたときのファイル
+
+**同じ実行の別のプログラムが開いている相対ファイルか索引ファイルを Micro Focus のプログラムが開くと、相手がどの方言でも状態は 9/065 になります。両方が `INPUT` なら 00 です。** `OPEN` の表はすべてのファイル結合子に当てはまります（HRLHLHPDFA07）。`run` とコンパイルしたプログラムでは、以前は `OPEN` が 00 になり、索引ファイルへの 2 つの変更の一方が失われていました。`CALL` の前にファイルを `CLOSE` してください。
+
+- そのようなファイルに対する Micro Focus のプログラムの `CBL_COPY_FILE`、`CBL_OPEN_FILE`、`DELETE FILE` は実行を止めます（`UCA060`、`UCA056`、`UFI069`）。Micro Focus のファイルと同じです。先に `CLOSE` してください。
+- COBOL 3.2、Object COBOL 4.1、レベル 10 以下は、自分の実行単位のファイルを調べません。これらの版のプログラムは、両方が `INPUT` でなければ `OPEN` で `UFI024` により止まります。以前は 00 でした。`CALL` の前にファイルを `CLOSE` するか、`--unspecified UFI024=unguaranteed` で両方が開くことを受け入れてください。その場合、索引ファイルの内容は最後の `CLOSE` で決まります。
+- 逆に、Micro Focus のプログラムが実行の中で開いたままにしたファイルを GnuCOBOL、IBM、ISO 1985 のプログラムが開くと、以前と同じく 00 です。そのプログラムが `LOCK MODE IS AUTOMATIC` などでファイルを共有していて、レコードを変更していれば、`OPEN` は `has changes of Micro Focus programs which are not in the data file yet` で拒否されます。これも以前と同じです。先に Micro Focus のプログラムでファイルを `CLOSE` してください。
+
+## 1 つの索引ファイルの 2 つの SELECT
+
+**IBM と ISO 1985 では、1 つの実行で同じ索引ファイルを開いている 2 つのファイルは、そのレコードを共有します。** 互いの書いたものがすぐに見え、どの順に閉じても変更は失われません。2 つが 1 つのプログラムにあっても、呼び出し合うプログラムにあっても同じです。相対ファイルは以前からこのとおりでした。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWICE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS F-KEY
+               FILE STATUS IS S.
+           SELECT G ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS G-KEY
+               FILE STATUS IS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-RECORD.
+          02 F-KEY PIC X.
+          02 F-TEXT PIC X(4).
+       FD G.
+       01 G-RECORD.
+          02 G-KEY PIC X.
+          02 G-TEXT PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "1 old" TO F-RECORD. WRITE F-RECORD.
+           MOVE "2 old" TO F-RECORD. WRITE F-RECORD.
+           CLOSE F.
+           OPEN I-O F.
+           OPEN I-O G.
+           MOVE "1 new" TO F-RECORD. REWRITE F-RECORD.
+           MOVE "2 new" TO G-RECORD. REWRITE G-RECORD.
+           CLOSE F.
+           CLOSE G.
+           OPEN INPUT F.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           CLOSE F.
+           STOP RUN.
+```
+
+`--dialect IBM` か `ISO:1985` では、両方の変更を表示します。以前の Cobaltite は `1 old` を表示しました。
+
+```text
+1 new
+2 new
+```
+
+1 つのデータセットに 1 組の制御ブロック構造を使うのが VSAM の既定です（SC23-6855-02、194 ページ）。`REWRITE` はファイルの中のレコードを置き換えます（X3.23-1985、IX-33）。
+
+| プログラムで | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| 両方が同じキーのレコードを書く | どちらも 00 | 2 つ目は 22 |
+| 2 つの記述で副レコードキーかレコード長が違い、一方が書ける | どちらも 00 | 2 つ目の `OPEN` は 39（Enterprise COBOL 6.5 Programming Guide、207 ページ。X3.23-1985、IX-11、XVII-75） |
+| 同じ場合で、両方が `INPUT` で開いているか、一方が閉じている | 00 | 00 |
+| 同じ場合で、一方が `INPUT` で開いていて、もう一方が `OPEN OUTPUT`：ファイルを変換するプログラム | 00 | 00。読む側は持っていたレコードを保つ |
+| 一方が `I-O`、`OUTPUT`、`EXTEND` で開いている間の、もう一方の `OPEN OUTPUT` | 開いていた側の `CLOSE` が古いレコードを書き戻した | 両方にとってファイルは空になる |
+| 一方が `INPUT` で開いている間の、もう一方の `OPEN OUTPUT` | 読む側は持っていたレコードを保つ | 同じ。一方の `SELECT` で読み、もう一方で書き直せる |
+| もう一方が `READ` の後に削除したレコードに対する、順アクセスの `REWRITE` か `DELETE` | 00 で、変更は失われた | 実行が止まる（[`UFI028`](input/README.md#同じ実行の別のファイルが削除したレコード)） |
+
+- **副レコードキーの順序と `WITH DUPLICATES` は違ってもかまいません。** 別の記述とはみなしません。それぞれの `WRITE` は、使っている `SELECT` に従います。
+- **1 つのファイルの 2 つの名前は 1 つのファイルとして扱います。** シンボリックリンクもハードリンクも同じです。ネットワークのドライブには、名前がどのファイルを指すかを示さないものがあります。そこでは 2 つのハードリンクがそれぞれ自分のレコードを持ち、最後の `CLOSE` が残ります。Windows でも、変更したファイルを `CLOSE` した後は同じです。`CLOSE` はその名前に新しいファイルを作り、もう一方のハードリンクには古いレコードが残ります。両方に同じ名前を使ってください。
+- **39 は、間違っているのが 1 つ目でも、2 つ目の `OPEN` に返ります。** データファイルは自分のキーを示しません。キーの違う `SELECT` を単独で開くと以前と同じく 00 で、そのときは正しいほうが 39 になります。両方に同じキーと同じレコード長を書いてください。
+- **GnuCOBOL は変わりません。** Berkeley DB を使う cobc 3.2 と同じく、それぞれが自分の `OPEN` のときの内容を持ち、最後の `CLOSE` が残ります。2 つ目が書く前に 1 つ目を `CLOSE` してください。
 
 ## Java のクラスの名前
 

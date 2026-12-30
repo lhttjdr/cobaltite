@@ -3197,6 +3197,7 @@ class CobolFile {
                 publishFreed();
             }
             OPEN.add(this);
+            staysAlone();
             // GnuCOBOL says it for new files with lines as well.
             boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
             result = wasMissing && tells ? "05" : "00";
@@ -4412,6 +4413,8 @@ class CobolFile {
         private final FileChannel channel;
         private FileLock lock;
         private int users = 1;
+        /** How many files of this run need it for this run alone, see {@link #giveAlone}. */
+        private int alone;
 
         private RunLock(Path path, FileChannel channel) {
             this.path = path;
@@ -4601,7 +4604,11 @@ class CobolFile {
          * remove the file, whose lock is worth nothing then.
          */
         boolean strengthen() throws IOException {
-            if (lock != null && !lock.isShared()) {
+            if (lock == null) {
+                // It was lost, and is not had again: another run can have changed the file, and what this run read under the lock is old.
+                return false;
+            }
+            if (!lock.isShared()) {
                 return true;
             }
             if (lock(true) && channel.size() == 0) {
@@ -4611,6 +4618,66 @@ class CobolFile {
                 giveBack();
             }
             return false;
+        }
+
+        /** A file of the run needs it for this run alone. */
+        void needAlone() {
+            alone++;
+        }
+
+        /**
+         * That file is closed, or its OPEN failed: with the last one the others of the run, which only read, let readers of other runs in again, as `Alone` there. Another run can
+         * come between and keep it, as Java has to give the lock back first. Who only reads goes on with the records which it has, and the run does not open the file again before that
+         * one is closed ({@link #strengthen}), so nothing is written from them.
+         */
+        void giveAlone() {
+            // The file itself is among the users still.
+            if (--alone > 0 || users < 2) {
+                return;
+            }
+            weaken();
+        }
+
+        /**
+         * As `is_with_others` there: whether another run has this lock too, one together with others. With the gate, as it is free for a moment.
+         */
+        boolean isWithOthers(int tries) {
+            if (lock != null && !lock.isShared()) {
+                return false;
+            }
+            try {
+                for (int tried = 1; lock != null && tried <= tries; tried++) {
+                    if (strengthen()) {
+                        weaken();
+                        return false;
+                    }
+                    if (tried < tries) {
+                        pause();
+                    }
+                }
+            } catch (IOException e) {
+                // It cannot be asked for: another one can have it.
+            }
+            return true;
+        }
+
+        private void weaken() {
+            if (lock == null || lock.isShared()) {
+                return;
+            }
+            try {
+                for (int tried = 1; tried <= TRIES; tried++) {
+                    if (lock(false)) {
+                        if (channel.size() != 0) {
+                            giveBack();
+                        }
+                        return;
+                    }
+                    pause();
+                }
+            } catch (IOException e) {
+                // It has none any more.
+            }
         }
 
         private void giveBack() throws IOException {
@@ -5658,8 +5725,14 @@ class CobolFile {
         }
     }
 
+    /** A relative or indexed file of another dialect than Micro Focus, as `Shape::one_writer` of cobaltite-runtime: one run writes it, or several read it. */
+    boolean isForOneWriter;
+    /** With that: the status of an OPEN which another run keeps out, or null where the dialect has none, so that the run ends. */
+    String refusedStatus;
     /** What keeps other runs away while the file is open, and tells them that it is shared with those who write too; or null. */
     private RunLock runLock;
+    /** That this file needs it for this run alone: with it goes what only this file needs. */
+    private boolean needsAlone;
     private RunLock sharedLock;
     /** What tells the other group of sequential files that this one is open, see {@link #isMarked}. */
     private RunLock markLock;
@@ -5734,10 +5807,21 @@ class CobolFile {
         }
     }
 
+    /** [MF] After an OPEN which went well: the run has the file alone until its last file is closed, if it has it so, as `stays_alone` there. */
+    final void staysAlone() {
+        if (microFocus) {
+            needsAlone = false;
+        }
+    }
+
     final void freeForRuns() {
         if (member != null) {
             member.leave();
             member = null;
+        }
+        if (needsAlone) {
+            needsAlone = false;
+            runLock.giveAlone();
         }
         for (RunLock lock : new RunLock[] {runLock, sharedLock, markLock, namesLock}) {
             if (lock != null) {
@@ -5813,8 +5897,12 @@ class CobolFile {
                 member.leave();
                 member = null;
             }
-            if (replacesRecords() && !hasLockAlone(isOwn)) {
-                throw new IllegalStateException(refusedBesideARun() + ", and no locks for records can be had at " + place + ": " + e + "; the file was not opened");
+            if (replacesRecords()) {
+                if (!hasLockAlone(isOwn)) {
+                    throw new IllegalStateException(refusedBesideARun() + ", and no locks for records can be had at " + place + ": " + e + "; the file was not opened");
+                }
+                runLock.needAlone();
+                needsAlone = true;
             }
             unlocked = e.toString();
             unlockedAt = place;
@@ -5897,12 +5985,29 @@ class CobolFile {
     final boolean isTakenFromRuns(Path path) {
         // Before anything is taken or changed.
         refuseLaterVersion(path);
-        if (!isTaken(path)) {
-            return false;
+        // As `take_for_one_writer` there: in Windows the lock of a process which has ended can stay for a moment. For one who reads it is tried again already.
+        int tries = isForOneWriter && Cobol.onWindows() && openedAs != OpenMode.INPUT ? RunLock.TRIES : 1;
+        for (int tried = 1; !isTaken(path); tried++) {
+            if (tried >= tries) {
+                return false;
+            }
+            RunLock.pause();
         }
         // With the lock: no run which still has the file is in the middle of it.
         refuseLaterVersion(path);
         return true;
+    }
+
+    /** What an OPEN gives which {@link #isTakenFromRuns} refused; the run ends where the dialect has no status for it. */
+    final String refusedByRuns() {
+        if (!isForOneWriter) {
+            return FILE_LOCKED;
+        }
+        if (refusedStatus == null) {
+            throw new IllegalStateException(refusedBesideARun() + ": X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here;"
+                    + " the file was not opened. Start this run again when the other one has closed it");
+        }
+        return refusedStatus;
     }
 
     /**
@@ -5995,7 +6100,7 @@ class CobolFile {
     private boolean isTaken(Path path) {
         unlocked = null;
         isWithoutRecords = false;
-        if (!microFocus || isOtherThanFile(path)) {
+        if (!microFocus && !isForOneWriter || isOtherThanFile(path)) {
             return true;
         }
         long[] number = RunLock.numberOfLinked(path);
@@ -6007,12 +6112,17 @@ class CobolFile {
         boolean isAlone = shares.contains(Shares.NO_OTHER);
         boolean forReaders = sharesForReadersOnly();
         boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers() && !forReaders;
-        // With UFI025 accepted the general rule counts, not the words of SHARING.
-        boolean isShared = canBeShared(point("UFI025")[1].equals("accept"));
+        // With UFI025 accepted the general rule counts, not the words of SHARING. The others have no such words.
+        boolean isShared = microFocus && canBeShared(point("UFI025")[1].equals("accept"));
         // Those of this run were looked at before.
         RunLock own = RunLock.ofThisRun(place);
         try {
             boolean isTaken = false;
+            if (own != null && !own.isHeld()) {
+                // Another run came between, see `strengthen`: what the open files of this one have can be old. So it is until they are closed.
+                freeForRuns();
+                return false;
+            }
             if (own != null) {
                 if (isExclusive ? own.strengthen() : own.isHeld()) {
                     runLock = own.another();
@@ -6020,6 +6130,9 @@ class CobolFile {
                     RunLock shared = RunLock.ofThisRun(placeOfShared);
                     sharedLock = shared == null ? null : shared.another();
                     isTaken = true;
+                } else if (!own.isHeld()) {
+                    freeForRuns();
+                    return false;
                 }
             } else {
                 sharedLock = isShared ? takenShared(placeOfShared) : null;
@@ -6027,6 +6140,11 @@ class CobolFile {
                 isTaken = runLock != null;
             }
             if (isTaken) {
+                if (isExclusive) {
+                    // From here on each way out gives it back.
+                    runLock.needAlone();
+                    needsAlone = true;
+                }
                 if (!isExclusive && !isMarked(path)) {
                     freeForRuns();
                     return false;
@@ -6053,7 +6171,8 @@ class CobolFile {
         if (openedAs == OpenMode.OUTPUT || !canBeShared(false)) {
             return false;
         }
-        if (RunLock.ofThisRun(placeOfShared) == null && isFree(placeOfShared)) {
+        RunLock ownShared = RunLock.ofThisRun(placeOfShared);
+        if (ownShared != null ? !ownShared.isWithOthers(RunLock.TRIES) : isFree(placeOfShared)) {
             return false;
         }
         // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
@@ -6136,12 +6255,15 @@ class CobolFile {
                     if (!mark.startsWith("w") && !mark.startsWith("r")) {
                         continue;
                     }
-                    // Two which only read go together, but where one of them has the file for itself, and those of this run were looked at before.
-                    if (!writes && !isAlone && !mark.startsWith("w") && !mark.equals("ra") || RunLock.ofThisRun(other) != null) {
+                    // Two which only read go together, but where one of them has the file for itself.
+                    if (!writes && !isAlone && !mark.startsWith("w") && !mark.equals("ra")) {
                         continue;
                     }
+                    // What the files of this run may was looked at before; but another run can have the mark of this one too, as both read by that name.
+                    RunLock ownMark = RunLock.ofThisRun(other);
+                    int tries = gate == null ? RunLock.TRIES : 1;
                     try {
-                        if (RunLock.isFree(other, gate == null ? RunLock.TRIES : 1)) {
+                        if (ownMark != null ? !ownMark.isWithOthers(tries) : RunLock.isFree(other, tries)) {
                             continue;
                         }
                     } catch (IOException e) {
@@ -6192,10 +6314,11 @@ class CobolFile {
         return shares.stream().anyMatch(how -> written(how) == words);
     }
 
-    /** Whether another run has this mark. Those of this run were looked at before. */
+    /** Whether another run has this mark, also where this run has it too. What the files of this run may was looked at before. */
     private static boolean hasMark(Path path, String of, int tries) {
         Path place = RunLock.beside(path, of);
-        return Files.exists(place) && RunLock.ofThisRun(place) == null && isMarkedBy(place, tries);
+        RunLock own = RunLock.ofThisRun(place);
+        return own != null ? own.isWithOthers(tries) : Files.exists(place) && isMarkedBy(place, tries);
     }
 
     private static boolean isMarkedBy(Path theirs, int tries) {

@@ -18,7 +18,7 @@ use cobaltite_rules::unspecified::{registry, Policy};
 use crate::library::{place, text_up_to, At, Changed, End};
 use crate::one_path::{self, is_same, LOCK};
 use crate::record_locks::run_unit;
-use crate::run_lock::{self, RunLock, Taken, TRIES};
+use crate::run_lock::{self, Alone, RunLock, Taken, TRIES};
 
 /// "always the standard ANSI'74 file status", the first byte times 256 and the second (HRCLRHCALL04, HRCLRHCALL7J): 1/0.
 const AT_END: u16 = 0x3130;
@@ -176,8 +176,8 @@ const SHARED: &str = ".cobaltite-bytes";
 struct Lease {
     shared: RefCell<Option<RunLock>>,
     /// Of a reader which denies writing.
-    mark: RefCell<Option<RunLock>>,
-    lock: Option<RunLock>,
+    mark: RefCell<Option<Rc<RunLock>>>,
+    lock: Option<Rc<RunLock>>,
 }
 
 #[derive(Debug)]
@@ -187,6 +187,8 @@ struct Handle {
     file: File,
     path: PathBuf,
     mode: Mode,
+    /// That it needs the lock for this run alone. It goes before the lock.
+    _alone: Option<Alone>,
     lease: Rc<Lease>,
 }
 
@@ -345,7 +347,8 @@ impl Call<'_> {
             same.map(|h| changes.goes_with(h.mode).then(|| h.lease.clone())).collect::<Option<Vec<_>>>()
         });
         let Some(shared) = shared else { return Ok(number(DENIED)) };
-        let lease = match self.lease(&path, changes, shared.into_iter().next())? {
+        // `alone` is given back on each way out from here on.
+        let (lease, alone) = match self.lease(&path, changes, shared.into_iter().next())? {
             Some(lease) => lease,
             None => return Ok(number(DENIED)),
         };
@@ -364,7 +367,7 @@ impl Call<'_> {
         };
         let handle = FILES.with_borrow_mut(|f| {
             f.last += 1;
-            f.open.push(Handle { number: f.last, unit: run_unit(), file, path, mode, lease });
+            f.open.push(Handle { number: f.last, unit: run_unit(), file, path, mode, _alone: alone, lease });
             f.last
         });
         Ok(Done { changed: vec![Changed { which: 4, start: 0, bytes: handle.to_ne_bytes().to_vec() }], ..number(0) })
@@ -373,19 +376,20 @@ impl Call<'_> {
     /// Keeps other runs from the file, as far as the deny modes tell; `own`: what other handles of this run have. None if another
     /// run has it so that this call is denied. The lock is that of COBOL files, which the ones which only read have together
     /// ([`crate::one_path`]).
-    fn lease(&self, path: &Path, mode: Mode, own: Option<Rc<Lease>>) -> Result<Option<Rc<Lease>>, String> {
+    fn lease(&self, path: &Path, mode: Mode, own: Option<Rc<Lease>>) -> Result<Option<(Rc<Lease>, Option<Alone>)>, String> {
         if std::fs::metadata(path).is_ok_and(|m| !m.is_file()) {
-            return Ok(Some(own.unwrap_or_default()));
+            return Ok(Some((own.unwrap_or_default(), None)));
         }
         let place_of_lock = run_lock::beside(path, LOCK);
         let is_alone = !mode.only_reads();
+        let before = own.clone();
         let taken = match own {
             Some(lease) => match &lease.lock {
                 Some(lock) if is_alone && !lock.wait_to_strengthen(TRIES).unwrap_or(false) => None,
                 _ => Some(lease),
             },
             None => match run_lock::take(&place_of_lock, is_alone, TRIES) {
-                Ok(Taken::Lock(lock)) => Some(Rc::new(Lease { lock: Some(lock), ..Lease::default() })),
+                Ok(Taken::Lock(lock)) => Some(Rc::new(Lease { lock: Some(Rc::new(lock)), ..Lease::default() })),
                 Ok(Taken::Busy) => None,
                 Err(why) => {
                     if is_alone {
@@ -399,11 +403,17 @@ impl Call<'_> {
         let Some(lease) = taken else {
             // Who denies writing is denied by one who has the lock alone: that one writes, or denies reading.
             let is_certain = mode.denies_writing && (mode.denies_reading || mode.only_reads());
-            if is_certain || !mark.exists() || run_lock::is_free(&mark, TRIES).unwrap_or(true) {
+            // This run can have the mark itself, which does not tell that another one has it.
+            let is_without_it = || match before.as_ref().and_then(|l| l.shared.borrow().as_ref().map(|own| !own.is_with_others(TRIES))) {
+                Some(is_free) => is_free,
+                None => run_lock::is_free(&mark, TRIES).unwrap_or(true),
+            };
+            if is_certain || !mark.exists() || is_without_it() {
                 return Ok(None);
             }
             return Err(place(self.e, &format!("of the file {}, which another run has open with a deny-mode by which both could have it: that is not done here, and nothing was opened", path.display())));
         };
+        let alone = lease.lock.as_ref().filter(|_| is_alone).map(Alone::of);
         if mode.only_reads() && mode.denies_writing && lease.lock.is_some() && lease.mark.borrow().is_none() {
             match one_path::mark_of_reader(path) {
                 Ok(mark) => *lease.mark.borrow_mut() = mark,
@@ -415,7 +425,7 @@ impl Call<'_> {
                 *lease.shared.borrow_mut() = Some(lock);
             }
         }
-        Ok(Some(lease))
+        Ok(Some((lease, alone)))
     }
 
     /// The numbers of CBL_READ_FILE or CBL_WRITE_FILE, each read once, and that these can be. With flags 128 CBL_READ_FILE uses

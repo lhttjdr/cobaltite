@@ -75,6 +75,11 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus: [a comparison of the `PIC X` result of a function of the user](functions.md#a-group-as-result) with an item of class DBCS, or of class NCHAR with `NCHAR"2"` | Ran, as with a group | Refused before the run, as with a `PIC X` item | `MOVE` the result to a group, and compare that |
 | `EXEC CICS`: [browses, `READ` of entry-sequenced and relative files, `EIBRCODE`, and `EIBRSRCE` of `START`](../execution/cics.md#browses-which-changed) | A generic browse left out records or gave them again; an address or number without a record gave the next one; the run went on after `NOTFND` in a browse | As the pages of CICS have it; the run stops where they leave the record open (`UCI053`, `UCI054`, `UCI056`) | See the table there, with an example for each stop |
 | DL/I: [`REPL` and `DLET` after other calls, the place of a new segment, and parentage](../execution/dli.md#calls-which-changed) | `DJ` for a second `REPL`; the command codes of `ISRT` were not used; `GNP` went on after an `ISRT` elsewhere | As the pages of IMS have it; `F` and `L` together stop where no page decides (`UDL005`) | See the table there, with examples |
+| GnuCOBOL, IBM and ISO 1985: [two runs at once with one relative or indexed file](#a-relative-or-indexed-file-which-another-run-has-open), of which one writes it | Status 00 for both, and a change could be lost without a word | The second `OPEN` has the status 61 (GnuCOBOL) or 93 (IBM); with ISO 1985 the second run stops | Run them one after the other, or ask for the status and come again later |
+| Micro Focus: [`OPEN` of a relative or indexed file](#a-file-of-a-calling-program-of-another-dialect) which a calling program of GnuCOBOL, IBM or ISO 1985 has open, with `run` and compiled | Status 00 | 9/065, unless both are open `INPUT`, as in Java before | `CLOSE` the file before the `CALL` |
+| Micro Focus: a second [`CBL_OPEN_FILE`](library-routines.md) of one run, to write a file which the run reads with deny-mode 3, while another run reads it too | `run` and compiled programs: the run stopped in each case. Java: 14657 in each case | 14657 where the other run denies writing. Where both could have the file the run stops, in Java too, as that is not done here | Close the file in the other run first, or ask for `RETURN-CODE` 14657 and try again later |
+| Micro Focus: `CBL_OPEN_FILE` to read a file which another run reads, after a handle of that run to write it could not be opened or was closed | Denied, or the run stopped | The file is opened | Nothing |
+| IBM and ISO 1985: [two `SELECT`s of one run on one indexed file](#two-selects-on-one-indexed-file) which are open together, one of them to write | The change of the one closed first was lost without a word, and the other one read old records | Both changes are kept, and each reads what the other one wrote. 39 for the second where the two have other keys or another record length | The same keys and record length in both |
 
 ## More than 30 digits on the way
 
@@ -976,6 +981,146 @@ not supported: moving zero with the sign of a negative number to or from a numer
 ```
 
 What to do: write `ADD 0 TO A` before that `MOVE`, as its result is zero, which is not negative, or accept it with `--unspecified UAR022=unguaranteed`. Both show `[    0]` then ([zero with a minus sign](numbers.md#zero-with-a-minus-sign)).
+
+
+## A relative or indexed file which another run has open
+
+**A relative or indexed file which one run writes is opened by no other run, and one which a run reads is opened by others for `INPUT` only.** An earlier Cobaltite opened it for both with status 00, and the run which closed it last undid what the other one had written. This holds for GnuCOBOL, the dialects of the IBM mainframe and ISO 1985, for `run`, compiled programs and Java, also beside each other. Their sequential files are opened as before. Micro Focus has [rules of its own](input/README.md#files-which-another-run-has-open-micro-focus).
+
+| Dialect | The `OPEN` which fails | Why |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 gives it for relative files. An indexed file with Berkeley DB is opened by both there, and one change is lost; here it has 61 too |
+| IBM | 93 | "Resource unavailable" for all files but QSAM (Enterprise COBOL 6.5 Language Reference, p. 312). One run writes, or several read, as with `SHAREOPTIONS(1)` (SC23-6855-02, p. 199) |
+| ISO 1985 | None: the run stops with exit code 3 | The standard leaves the number to the implementor (VIII-5, IX-6), and there is none here |
+
+The `OPEN` which fails changes nothing, `OPEN OUTPUT` does not empty the file. A program can ask for the status:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+With `--dialect GC` or `IBM` it shows this while another run has the file open, and the record otherwise:
+
+```text
+STOCK is in use, start this program again later
+```
+
+With `--dialect ISO:1985` the run stops with this message, whatever `FILE STATUS` or `USE` procedure the program has:
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **Without `FILE STATUS` and `USE` procedure** the run stops with exit code 3 and `opening STOCK (stock.dat) failed with the status 61`, or `93`. Add a `FILE STATUS`, or start the runs one after the other.
+- **A program which only reads**, such as a list or a report, is kept out too while another run writes the file. Start it when the other run has closed the file, or give it a copy.
+- **`SORT` with `USING` or `GIVING`** of such a file: with GnuCOBOL `SORT-RETURN` is 16 and nothing is sorted; with ISO 1985 the run stops. With IBM it stops too, with `opening STOCK (stock.dat) failed with the status 93`; a `USE` procedure for the file is performed first, and the program goes on after it if that puts 16 into `SORT-RETURN`.
+- **A run which reads and writes the file** by two `SELECT`s keeps the others out until the one which writes is closed. While only the other one is open, other runs can read too.
+- **Clauses for sharing change nothing** in GnuCOBOL, as with cobc 3.2: `LOCK MODE`, `SHARING` and `WITH LOCK`. `SHAREOPTIONS` 2 to 4 and `DISP` of IBM are not in the program, and cannot be told.
+- **A folder in which the run can make no file**: the run goes on as before, and one which writes gives the warning `other runs are not kept from the file`. Give the run the right to make files in the folder: the lock is an empty file beside the data, `stock.dat.cobaltite-lock`.
+- **A run which was killed** keeps nobody out: the system frees its lock.
+- **On Windows this has not been tried.** The system can keep the lock of a run which has just ended for a moment; an `OPEN` which writes is tried again for 0.2 seconds before it fails.
+
+## A file of a calling program of another dialect
+
+**A program of Micro Focus gets 9/065 for a relative or indexed file which another program of its run has open, whatever dialect that one has, unless both are open `INPUT`.** The table of `OPEN` is for every file connector (HRLHLHPDFA07). With `run` and compiled programs the `OPEN` had 00 before, and one of the two changes to an indexed file was lost. `CLOSE` the file before the `CALL`.
+
+- `CBL_COPY_FILE`, `CBL_OPEN_FILE` and `DELETE FILE` of the Micro Focus program stop the run for such a file (`UCA060`, `UCA056`, `UFI069`), as for a file of Micro Focus. `CLOSE` it first.
+- COBOL 3.2, Object COBOL 4.1 and the levels up to 10 do not look at the files of their run unit. A program of these versions stops at the `OPEN` with `UFI024`, unless both are open `INPUT`; before, it had 00. `CLOSE` the file before the `CALL`, or accept that both have it open with `--unspecified UFI024=unguaranteed`: then the `CLOSE` which comes last decides what is in an indexed file.
+- The other way round, a program of GnuCOBOL, IBM or ISO 1985 which opens a file that a Micro Focus program left open in the run has 00, as before. If that program shares the file, with `LOCK MODE IS AUTOMATIC` for example, and has changed a record, the `OPEN` is refused with `has changes of Micro Focus programs which are not in the data file yet`, also as before: `CLOSE` the file in the Micro Focus program first.
+
+## Two SELECTs on one indexed file
+
+**With IBM and ISO 1985 two files of one run which are open on one indexed file have its records together.** Each finds at once what the other one wrote, and no change is lost, in whatever order they are closed. It does not matter whether the two are in one program or in programs which call each other. Relative files were so before.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWICE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS F-KEY
+               FILE STATUS IS S.
+           SELECT G ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS G-KEY
+               FILE STATUS IS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-RECORD.
+          02 F-KEY PIC X.
+          02 F-TEXT PIC X(4).
+       FD G.
+       01 G-RECORD.
+          02 G-KEY PIC X.
+          02 G-TEXT PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "1 old" TO F-RECORD. WRITE F-RECORD.
+           MOVE "2 old" TO F-RECORD. WRITE F-RECORD.
+           CLOSE F.
+           OPEN I-O F.
+           OPEN I-O G.
+           MOVE "1 new" TO F-RECORD. REWRITE F-RECORD.
+           MOVE "2 new" TO G-RECORD. REWRITE G-RECORD.
+           CLOSE F.
+           CLOSE G.
+           OPEN INPUT F.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           CLOSE F.
+           STOP RUN.
+```
+
+With `--dialect IBM` or `ISO:1985` it shows both changes. An earlier Cobaltite showed `1 old`:
+
+```text
+1 new
+2 new
+```
+
+One control block structure for one data set is the default of VSAM (SC23-6855-02, p. 194), and `REWRITE` replaces the record in the file (X3.23-1985, IX-33).
+
+| In the program | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| Both write a record with one key | 00 for both | 22 for the second |
+| The two describe the file with other alternate keys or another record length, and one of them can write | 00 for both | 39 for the `OPEN` of the second (Enterprise COBOL 6.5 Programming Guide, p. 207; X3.23-1985, IX-11, XVII-75) |
+| The same, while both are open `INPUT`, or one is closed | 00 | 00 |
+| The same, one is open `INPUT` and the other one `OPEN OUTPUT`: a program which converts the file | 00 | 00: the reader keeps the records which it had |
+| `OPEN OUTPUT` of one while the other one is open `I-O`, `OUTPUT` or `EXTEND` | The `CLOSE` of the other one put its old records back | The file is emptied for both |
+| `OPEN OUTPUT` of one while the other one is open `INPUT` | The reader keeps the records which it had | The same: a program can read the file by one `SELECT` and write it anew by the other |
+| `REWRITE` or `DELETE` with sequential access of a record which the other one deleted after the `READ` | 00, and the change was lost | The run stops ([`UFI028`](input/README.md#a-record-which-another-file-of-the-run-deleted)) |
+
+- **The order of the alternate keys and `WITH DUPLICATES` may differ**: that is no other description. Each `WRITE` goes by the `SELECT` which it names.
+- **Two names of one file count as one**, a symbolic link and a hard link. Some drives of a network do not tell which file a name leads to: there two hard links have their records each for itself, and the `CLOSE` which comes last wins. So it is on Windows after the `CLOSE` of a changed file, which gives the name a new file: the other hard link keeps the old records. Use the same name in both.
+- **39 is for the second `OPEN`, also where the first one is wrong.** The data file does not tell its keys. A `SELECT` with other keys which is open alone gets 00, as before, and the right one has 39 then. Write the same keys and the same record length in both.
+- **GnuCOBOL stays as it is**, as cobc 3.2 with Berkeley DB does it: each of the two has the file as it was at its `OPEN`, and the `CLOSE` which comes last wins. `CLOSE` the first one before the second one writes.
 
 ## Names of classes of Java
 
