@@ -2,7 +2,7 @@
 id: T1190
 title: "Pro*COBOL: what the precompiler reads of a host variable's entry"
 short: "Pro*COBOL：宿主变量条目里 REPLACE、JUSTIFIED 误收"
-state: blocked
+state: running
 priority: medium
 size: S
 estimate_h: 1.5
@@ -53,3 +53,4 @@ With `--sql oracle:8.0.5` to `oracle:11.2` a program whose SQL uses an item with
 - 2026-12-30 20:12 → 2026-12-30 20:21 feasibility-checker
 - 2026-12-30 20:22 → 2026-12-30 20:25 procobol engineer (code, stopped at the design)
 - 2026-12-30 20:26 PM, decided: G1 as proposed (only varStatement and arraylenStatement are exempt; rows PHV-424, 432). G2 as proposed (the clause counts only where copy_of is empty; typed groups and SAME AS in PHV-426). The message names the item as its entry has it, with the group behind OF, and the statement; one message for each entry, so two for a group with one item from a copybook and one with JUST. The code goes on meanwhile.
+- 2026-12-30 20:26 → (open) procobol engineer (code, by the decision above)

@@ -7,7 +7,7 @@ priority: high
 size: M
 estimate_h: 6
 depends: [T1205]
-branch: t1256-usage
+branch: t1261-rm
 claims: []
 batch: 304
 actual_min: 56
