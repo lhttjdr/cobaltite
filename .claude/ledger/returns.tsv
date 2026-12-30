@@ -667,3 +667,5 @@ batch	task	first review	cause of each return
 299	T1169	return	code round 4: words of EXEC SQL read as COBOL
 299	T0374	return	code: a rule file of the user without the new key not told
 299	T1151	return	code: a rule file without the new key stops every program
+299	T0374	return	unit: graph yes compares nothing without items
+299	T1151	return	unit: graph yes compares nothing; mix of dialects and a refusal without a row
