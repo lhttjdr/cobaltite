@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(5) JUSTIFIED RIGHT.
+       88 C1 VALUE "AB".
+       PROCEDURE DIVISION.
+       M.
+           SET C1 TO TRUE. DISPLAY "[" X "]".
+           STOP RUN.

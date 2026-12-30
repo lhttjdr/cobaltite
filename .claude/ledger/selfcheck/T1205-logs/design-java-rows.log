@@ -1,0 +1,67 @@
+#### z12 
+== run
+000-
+-- status 0
+== java
+000-
+-- status 0
+#### z13 
+== run
+005 005
+-- status 0
+== java
+005 005
+-- status 0
+#### z15 
+== run
+z15.cbl:8:29: A does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== java
+A does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+#### z19  $SET COMP-6"2" 
+== run
+-005 005
+-- status 0
+== java
+-005 005
+-- status 0
+#### z30 
+== run
+-005
+A = -005 X = 013
+-005
+-005
+-- status 0
+== java
+A = -005 X = 013
+-005
+-005
+-005
+-- status 0
+#### z3 
+== run
+-005
+-105
+-- status 0
+== java
+-005
+-105
+-- status 0
+#### z42  $SET DIALECT"ENTCOBOL" DISPSIGN"SEP" 
+== run
+z42.cbl:11:12: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"ENTCOBOL"
+-- status 1
+== java
+z42.cbl:11:12: not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD"SYSOUT 132 L" after DIALECT"ENTCOBOL"
+-- java refuses, status 1
+#### z43  $SET DIALECT"ENTCOBOL" NOOUTDD 
+== run
+005 013 -005
+-- status 0
+== java
+z43.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+z43.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+z43.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### z43j  $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC  $SET ARITHMETIC"VSC2" NOOUTDD 

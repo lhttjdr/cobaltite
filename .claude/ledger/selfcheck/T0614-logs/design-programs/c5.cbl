@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(3) COMP-3.
+       01 X PIC X(3).
+       01 G. 02 X2 PIC X(2). 02 Y PIC X VALUE "q".
+       PROCEDURE DIVISION.
+       M.
+           IF X = LOW-VALUES DISPLAY "LOW". IF X2 = LOW-VALUES DISPLAY "LOW2".
+           DISPLAY Y. ADD 1 TO N.
+           STOP RUN.

@@ -1,0 +1,65 @@
+== progs
+x
+zero
+b
+x
+zero
+b
+      paragraph:CA//MAIN run 1 java 1
+      statement:CA//MAIN#1 run 1 java 1
+      statement:CA//MAIN#2 run 1 java 1
+      statement:CA//MAIN#3 run 1 java 1
+      statement:CA//MAIN#4 run 0 java 0
+      statement:CA//MAIN#5 run 1 java 1
+      statement:CA//MAIN#6 run 1 java None
+      statement:CA//MAIN#2 true 8 run 1 java 1
+      statement:CA//MAIN#2 false 8 run 0 java 0
+      paragraph:CB//MAIN run 1 java 1
+FALSE paragraph:CB//NEVER run 0 java 1
+      statement:CB//MAIN#1 run 1 java 1
+      statement:CB//MAIN#2 run 1 java 1
+FALSE statement:CB//NEVER#1 run 0 java 1
+FALSE statement:CB//NEVER#2 run 0 java 1
+FALSE statement:CB//NEVER#3 run 0 java 1
+      statement:CB//NEVER#4 run 0 java 0
+FALSE statement:CB//NEVER#2 true 22 run 0 java 1
+      statement:CB//NEVER#2 false 22 run 0 java 0
+== one
+x
+zero
+x
+zero
+      paragraph:CC//MAIN run 1 java 1
+FALSE paragraph:CC//ONE run 0 java 1
+      paragraph:CC//TWO run 1 java None
+      paragraph:CC//NEVER-ENDS run 0 java 0
+      paragraph:CC//ENDS run 1 java None
+      statement:CC//MAIN#1 run 1 java 1
+FALSE statement:CC//MAIN#2 run 1 java 0
+      statement:CC//MAIN#3 run 0 java 0
+      statement:CC//ONE#1 run 1 java 1
+      statement:CC//ONE#2 run 1 java 1
+      statement:CC//ONE#3 run 1 java 1
+      statement:CC//ONE#4 run 0 java 0
+      statement:CC//NEVER-ENDS#1 run 0 java 0
+      statement:CC//NEVER-ENDS#2 run 1 java 1
+      statement:CC//NEVER-ENDS#3 run 0 java 0
+      statement:CC//ONE#2 true 12 run 0 java None
+      statement:CC//ONE#2 false 12 run 0 java 0
+      statement:CC//ONE#2 true 14 run 1 java None
+      statement:CC//ONE#2 false 14 run 0 java 0
+      statement:CC//NEVER-ENDS#1 true  run 0 java 0
+      statement:CC//NEVER-ENDS#1 false  run 0 java 0
+== stop2
+p
+p
+      paragraph:CF//MAIN run 1 java 1
+      paragraph:CF//P run 1 java 1
+      paragraph:CF//NEVER-ENDS run 0 java 0
+      statement:CF//MAIN#1 run 1 java 1
+FALSE statement:CF//MAIN#2 run 1 java 0
+      statement:CF//P#1 run 1 java 1
+      statement:CF//NEVER-ENDS#1 run 0 java 0
+      statement:CF//NEVER-ENDS#2 run 0 java 0
+      statement:CF//NEVER-ENDS#1 true  run 0 java 0
+      statement:CF//NEVER-ENDS#1 false  run 0 java 0

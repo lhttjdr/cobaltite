@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9(18) VALUE 7.
+       01 C PIC 9(18).
+       PROCEDURE DIVISION.
+       M.
+           MULTIPLY A BY A GIVING C.
+           STOP RUN.

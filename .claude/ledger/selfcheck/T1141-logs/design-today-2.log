@@ -1,0 +1,146 @@
+count        IBM part 3 m.cbl:16:17: F1 is used, but UNDEF
+count        IBM less 3 m.cbl:16:17: AN is used, but UNDEF
+count        IBM full 0 IO=   ALT=   MOD=     DB=  
+count        MF  part 0 IO=   ALT=   MOD=     DB=  
+count        MF  less 3 m.cbl:16:17: AN is used, but UCA072
+count        MF  full 0 IO=   ALT=   MOD=     DB=  
+aib-gu       IBM part 3 m.cbl:16:17: A is used, but UNDEF
+aib-gu       IBM less 3 m.cbl:16:17: A is used, but UNDEF
+aib-gu       IBM full 0 000000000 000000000 / 000000006 / IO=   ALT=   MOD=     DB=  
+aib-gu       MF  part 3 m.cbl:16:17: A is used, but UCA072
+aib-gu       MF  less 3 m.cbl:16:17: A is used, but UCA072
+aib-gu       MF  full 0 +000000000 +000000000 / +000000006 / IO=   ALT=   MOD=     DB=  
+aib-ge       IBM part 3 m.cbl:16:17: A is used, but UNDEF
+aib-ge       IBM less 3 m.cbl:16:17: A is used, but UNDEF
+aib-ge       IBM full 0 000002304 / 538976288 / IO=   ALT=   MOD=     DB=GE
+aib-ge       MF  part 3 m.cbl:16:17: A is used, but UCA072
+aib-ge       MF  less 3 m.cbl:16:17: A is used, but UCA072
+aib-ge       MF  full 0 +000002304 / +538976288 / IO=   ALT=   MOD=     DB=GE
+aib-name     IBM part 3 m.cbl:16:17: A is used, but UNDEF
+aib-name     IBM less 3 m.cbl:16:17: A is used, but UNDEF
+aib-name     IBM full 0 000000260 000000520 / IO=   ALT=   MOD=     DB=  
+aib-name     MF  part 3 m.cbl:16:17: A is used, but UCA072
+aib-name     MF  less 3 m.cbl:16:17: A is used, but UCA072
+aib-name     MF  full 0 +000000260 +000000520 / IO=   ALT=   MOD=     DB=  
+aib-xrst     IBM part 3 m.cbl:16:19: A is used, but UNDEF
+aib-xrst     IBM less 3 m.cbl:16:19: A is used, but UNDEF
+aib-xrst     IBM full 0 000000000 000000000 / IO=   ALT=   MOD=     DB=  
+aib-xrst     MF  part 3 m.cbl:16:19: A is used, but UCA072
+aib-xrst     MF  less 3 m.cbl:16:19: A is used, but UCA072
+aib-xrst     MF  full 0 +000000000 +000000000 / IO=   ALT=   MOD=     DB=  
+aib-sync     IBM part 3 m.cbl:16:19: A is used, but UNDEF
+aib-sync     IBM less 3 m.cbl:16:19: A is used, but UNDEF
+aib-sync     IBM full 0 DL/I SYNC / 000000000 000000000 / IO=   ALT=   MOD=     DB=  
+aib-sync     MF  part 3 m.cbl:16:19: A is used, but UCA072
+aib-sync     MF  less 3 m.cbl:16:19: A is used, but UCA072
+aib-sync     MF  full 0 DL/I SYNC / +000000000 +000000000 / IO=   ALT=   MOD=     DB=  
+aib-purg     IBM part 3 m.cbl:17:19: A is used, but UNDEF
+aib-purg     IBM less 3 m.cbl:17:19: A is used, but UNDEF
+aib-purg     IBM full 0 DL/I message to PRINTER1: 'FIRST' / 000000000 000000000 / IO=   ALT=   MOD=     DB=  
+aib-purg     MF  part 3 m.cbl:17:19: A is used, but UCA072
+aib-purg     MF  less 3 m.cbl:17:19: A is used, but UCA072
+aib-purg     MF  full 0 DL/I message to PRINTER1: 'FIRST' / +000000000 +000000000 / IO=   ALT=   MOD=     DB=  
+aib-rolb     IBM part 3 m.cbl:17:19: A is used, but UNDEF
+aib-rolb     IBM less 3 m.cbl:17:19: A is used, but UNDEF
+aib-rolb     IBM full 0 DL/I ROLB / 000000000 000000000 / IO=   ALT=   MOD=     DB=  
+aib-rolb     MF  part 3 m.cbl:17:19: A is used, but UCA072
+aib-rolb     MF  less 3 m.cbl:17:19: A is used, but UCA072
+aib-rolb     MF  full 0 DL/I ROLB / +000000000 +000000000 / IO=   ALT=   MOD=     DB=  
+table        IBM part 3 m.cbl:17:19: T is used, but UNDEF
+table        IBM less 3 m.cbl:17:19: T is used, but UNDEF
+table        IBM full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: X'C1C2C3C4C5'
+table        MF  part 3 m.cbl:17:19: T is used, but UCA072
+table        MF  less 3 m.cbl:17:19: T is used, but UCA072
+table        MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1: X'C1C2C3C4C5'
+one-record   IBM part 3 m.cbl:16:17: SEG is used, but UNDEF
+one-record   IBM less 3 m.cbl:16:17: SEG is used, but UNDEF
+one-record   IBM full 0 001AAA / IO=   ALT=   MOD=     DB=  
+one-record   MF  part 3 m.cbl:16:17: SEG is used, but UCA072
+one-record   MF  less 3 m.cbl:16:17: SEG is used, but UCA072
+one-record   MF  full 0 001AAA / IO=   ALT=   MOD=     DB=  
+over         IBM part 3 m.cbl:16:17: A is used, but UNDEF
+over         IBM less 3 m.cbl:16:17: A is used, but UNDEF
+over         IBM full 0 001AAA / IO=   ALT=   MOD=     DB=  
+over         MF  part 3 m.cbl:16:17: A is used, but UCA072
+over         MF  less 3 m.cbl:16:17: A is used, but UCA072
+over         MF  full 0 001AAA / IO=   ALT=   MOD=     DB=  
+dlet-path    IBM part 3 m.cbl:16:18: A is used, but UNDEF
+dlet-path    IBM less 3 m.cbl:16:18: A is used, but UNDEF
+dlet-path    IBM full 0 IO=   ALT=   MOD=     DB=  
+dlet-path    MF  part 3 m.cbl:16:18: A is used, but UCA072
+dlet-path    MF  less 3 m.cbl:16:18: A is used, but UCA072
+dlet-path    MF  full 0 IO=   ALT=   MOD=     DB=  
+dlet-second  IBM part 0 IO=   ALT=   MOD=     DB=GE
+dlet-second  IBM less 3 m.cbl:17:1: A is used, but UNDEF
+dlet-second  IBM full 0 IO=   ALT=   MOD=     DB=GE
+dlet-second  MF  part 0 IO=   ALT=   MOD=     DB=GE
+dlet-second  MF  less 3 m.cbl:17:43: MSG is used, but UCA072
+dlet-second  MF  full 0 IO=   ALT=   MOD=     DB=GE
+repl-n2      IBM part 3 m.cbl:17:1: A is used, but UNDEF
+repl-n2      IBM less 3 m.cbl:17:1: A is used, but UNDEF
+repl-n2      IBM full 0 001AAA01yyy / IO=   ALT=   MOD=     DB=  
+repl-n2      MF  part 3 m.cbl:17:67: MSG is used, but UCA072
+repl-n2      MF  less 3 m.cbl:17:67: MSG is used, but UCA072
+repl-n2      MF  full 0 001AAA01yyy / IO=   ALT=   MOD=     DB=  
+repl-two     IBM part 3 m.cbl:17:19: A is used, but UNDEF
+repl-two     IBM less 3 m.cbl:17:19: A is used, but UNDEF
+repl-two     IBM full 0 001ZZZ01yyy / IO=   ALT=   MOD=     DB=  
+repl-two     MF  part 3 m.cbl:17:19: A is used, but UCA072
+repl-two     MF  less 3 m.cbl:17:19: A is used, but UCA072
+repl-two     MF  full 0 001ZZZ01yyy / IO=   ALT=   MOD=     DB=  
+pcb-mark     MF  part 3 m.cbl:16:44: DBPCB is used, but UCA072
+pcb-mark     MF  full 0 CUST001 / IO=   ALT=   MOD=     DB=  
+pcb-mark2    MF  part 3 m.cbl:16:44: DBPCB is used, but UCA072
+pcb-mark2    MF  full 0      / IO=   ALT=   MOD=     DB=  
+no-area      IBM part 3 m.cbl:16:17: GU needs an I/O area
+no-area      IBM full 3 m.cbl:16:17: GU needs an I/O area
+no-area      MF  part 3 m.cbl:16:17: GU needs an I/O area
+no-area      MF  full 3 m.cbl:16:17: GU needs an I/O area
+om-area      IBM part 3 m.cbl:16:17: the I/O area of GU has 0 bytes, but what it gets has 9
+om-area      IBM full 3 m.cbl:16:17: the I/O area of GU has 0 bytes, but what it gets has 9
+om-area      MF  part 3 m.cbl:16:17: the I/O area of GU has 0 bytes, but what it gets has 9
+om-area      MF  full 3 m.cbl:16:17: the I/O area of GU has 0 bytes, but what it gets has 9
+om-purg      IBM part 3 DL/I message to PRINTER1: 'FIRST' / m.cbl:17:19: the I/O area of PURG does not start with its length LL, from 4 to 0
+om-purg      IBM full 3 DL/I message to PRINTER1: 'FIRST' / m.cbl:17:19: the I/O area of PURG does not start with its length LL, from 4 to 0
+om-purg      MF  part 3 DL/I message to PRINTER1: 'FIRST' / m.cbl:17:19: the I/O area of PURG does not start with its length LL, from 4 to 0
+om-purg      MF  full 3 DL/I message to PRINTER1: 'FIRST' / m.cbl:17:19: the I/O area of PURG does not start with its length LL, from 4 to 0
+om-mod       IBM part 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(): 'FIRST'
+om-mod       IBM full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(): 'FIRST'
+om-mod       MF  part 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(): 'FIRST'
+om-mod       MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to LTERM1 MOD(): 'FIRST'
+calls        IBM part 3 m.cbl:16:17: A is used, but UNDEF
+calls        IBM full 0 IO=   ALT=   MOD=     DB=  
+calls        MF  part 3 m.cbl:16:17: A is used, but UCA072
+calls        MF  full 0 IO=   ALT=   MOD=     DB=  
+own          IBM part 3 m.cbl:16:17: A is used, but UNDEF
+own          IBM full 0 OWN / IO=   ALT=   MOD=     DB=  
+own          MF  part 0 OWN / IO=   ALT=   MOD=     DB=  
+own          MF  full 0 OWN / IO=   ALT=   MOD=     DB=  
+linkage      IBM part 3 m.cbl:16:1: A is used, but UNDEF
+linkage      IBM less 3 m.cbl:16:1: A is used, but UNDEF
+linkage      IBM full 0 IO=   ALT=   MOD=     DB=   / DL/I message to PRINTER1: X'C1C2C3C4C5'
+linkage      MF  part 3 m.cbl:22:1: R is used, but UCA072
+linkage      MF  less 3 m.cbl:22:1: R is used, but UCA072
+linkage      MF  full 0 IO=   ALT=   MOD=     DB=   / DL/I message to PRINTER1: X'C1C2C3C4C5'
+chng-short   IBM part 0 IO=   ALT=   MOD=PR   DB=  
+chng-short   IBM less 3 m.cbl:16:19: A is used, but UNDEF
+chng-short   IBM full 0 IO=   ALT=   MOD=PR   DB=  
+chng-short   MF  part 0 IO=   ALT=   MOD=PR   DB=  
+chng-short   MF  less 3 m.cbl:16:19: A is used, but UCA072
+chng-short   MF  full 0 IO=   ALT=   MOD=PR   DB=  
+others       IBM part 3 m.cbl:16:19: A is used, but UNDEF
+others       IBM full 3 m.cbl:16:19: not supported: the call INQY of DL/I
+others       MF  part 3 m.cbl:16:19: A is used, but UCA072
+others       MF  full 3 m.cbl:16:19: not supported: the call INQY of DL/I
+v1           IBM part 0 IO=   ALT=   MOD=     DB=V1
+v1           IBM less 3 m.cbl:16:19: A is used, but UNDEF
+v1           IBM full 0 IO=   ALT=   MOD=     DB=V1
+v1           MF  part 0 IO=   ALT=   MOD=     DB=V1
+v1           MF  less 3 m.cbl:16:19: A is used, but UCA072
+v1           MF  full 0 IO=   ALT=   MOD=     DB=V1
+two-count    IBM part 0 IO=   ALT=   MOD=     DB=  
+two-count    IBM less 0 IO=   ALT=   MOD=     DB=  
+two-count    IBM full 0 IO=   ALT=   MOD=     DB=  
+two-count    MF  part 0 IO=   ALT=   MOD=     DB=  
+two-count    MF  less 0 IO=   ALT=   MOD=     DB=  
+two-count    MF  full 0 IO=   ALT=   MOD=     DB=  

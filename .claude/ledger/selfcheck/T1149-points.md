@@ -12,3 +12,9 @@ P7 Unchanged, each with a row or a named test: contained programs in any letters
 P8 A name in an item: its letters are not known here yet, so it stays joined in any letters. The row says `defect`, the guide says it, and no comment claims more.
 P9 A CALL that is joined no more: what is said of its arguments (`can_leave`, the "unless" of the remarks, DAT001 to DAT003, CAL003 for a routine whose name a program has in other letters)? A program per rule, not a sentence.
 P10 Told in one way: "check, lint and graph" in mf-names-of-programs.md, its known limits, compatibility/README.md:174 in en, zh, ja. The graph links and the index are still as before until slices 2 and 4, and the text says which reader does what. An index cache from before the change is not taken.
+
+Found in review 1, could have been named before:
+
+P11 Files of two dialects in one project, one of them MF with CASE: MF `CALL "sub"` and an IBM `PROGRAM-ID. SUB`; IBM `CALL "SUB"` and an MF `"sub"`. `run` shows `none` for both. Do check, lint and graph join them (`Entry::letters` and `Call::letters` are None for the other dialect)? D1 is about projects of GnuCOBOL and LONGMIXED alone.
+P12 UCA082 at `unguaranteed`: the name is as it is written, so `CALL "SUB"` does not find `PROGRAM-ID. sub`. Do check, lint and graph ask the policy of the file, or join by either reading at every level?
+P13 `--base` of a Cobaltite before the change, format 25, with a source that is incomplete now: its summary is kept from the base and has no `letters` for an ENTRY. What does `CALL "e"` of ENTRY "e" get then?

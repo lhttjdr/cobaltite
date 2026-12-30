@@ -31,7 +31,7 @@
 | CALLS | 1280 to 1359 | T0997 |
 | CALLS | 1360 to 1379 | T1118 |
 | PGA | 001 to 119 | T1108 |
-| PGA | 138 to 163 | T1160 |
+| PGA | 138 to 169 | T1160 |
 | MDV | 200 to 269 | T1001 |
 | UDI | 084 (point) | T1001 |
 | ODC | 001 to 099 | T0739 |
@@ -113,3 +113,34 @@
 | DFL | 950 to 954 | T1123 |
 | DAT | 814 to 899 | T1158 |
 | ODY | 001 to 099 | T0739 |
+| CALLS | 1410 to 1439 | T1149 |
+| GRF | 116 to 124 | T1149 |
+| COV | 001 to 019 | T1189 |
+| COV | 020 to 029 | T1211 |
+| PWD | 001 to 060 | T1192 |
+| TLK | 043 to 049 | T1196 |
+| FML | 124 to 131 | T1196 |
+| DFL | 955 to 958 | T1196 |
+| MDR | 584 to 585 | T1196 |
+| MUF | 322 | T1196 |
+| NUM | 710 to 719 | T1070 |
+| SRL | 010 to 029 | T1089 |
+| RAD | 070 to 073 | T0377 |
+| FILES | 1042 to 1099 | T0948 |
+| CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
+| DLI | 120 to 179 | T1182 |
+| UKC | 070 to 127 | T0048 |
+| MUF | 330 to 369 | T1142 |
+| MUF | 370 to 409 | T1143 |
+| NUM | 720 to 724 | T1143 |
+| UDT | 078 (point) | T1205 |
+| MDN | 001 to 069 | T1205 |
+| SCR | 001 to 199 | T1197 |
+| DLI | 001 to 119, 180 to 199 (dli.tsv) | T1141 |
+| GRF | 125 to 134 | T1149 |
+| FBR | 140 to 189 | T0702, T1209 |
+| ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
+| ODY | 060 to 099 | T0739, T1212 |
+| OES | 060 to 079 | T1212 |
+| CALLS | 1445 to 1469 | T1215 |
+| HIT | 001 to 169 (new table hitachi) | T0614 |

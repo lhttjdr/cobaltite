@@ -1,0 +1,40 @@
+# T1158 slices 1 to 4: VALUE in a redefinition (1), in a group with VALUE (2), in an EXTERNAL record (3); EXTERNAL out of its place (4)
+reader	run, compiled, Java, check, lint read the issue of semantics; the lowering ends at each sure issue check.data.* before storage is laid out, so ir, interp, llvm, native and java have no rule	crates/cobaltite-semantics/src/forbidden.rs (check, value, external_clause); selfcheck/T1158-logs/precheck.log (data_cases 32 passed; the names in selfcheck/T1158-logs/first-run-red-row-836.txt): forbidden_forms_are_told_once (DAT-122, 814, 138, 238, 240 in all five)
+reader	graph and formatter: tell no error and do not change; rows have n/a	design/data-descriptions.md, "analyze refuses nothing"
+reader	who else refuses the same: VALUE in a type and beside one (build.rs), VALUE and EXTERNAL in an XD (build.rs xd_entry), EXTERNAL in THREAD-LOCAL-STORAGE (build.rs walk), EXTERNAL here (ir lower.rs, other dialects) P7	crates/cobaltite-semantics/src/build.rs:1669; crates/cobaltite-semantics/tests/forbidden.rs: of_xd, "What the types refuse", "Told where the item is built"; DAT-858
+valid	P1 level 88 at the entry, below it, in its type; level 78 behind; level 66 of the record. By the node: conditions and constants are no items	DAT-817, DAT-818; selfcheck/T1158-logs/precheck.log (data_cases 32 passed; the names in selfcheck/T1158-logs/first-run-red-row-836.txt)
+valid	P2 end of the redefinition: next item of the level, lower level, 77, next section; VALUE of and in the redefined item	DAT-818; crates/cobaltite-semantics/tests/forbidden.rs a_value_in_a_redefinition; the redefined item inside of a redefinition stops: DAT-819
+valid	P3 records of one FD with VALUE and the record behind a CD: the rule asks for the clause (fn redefined), not for redefines	DAT-828; crates/cobaltite-semantics/tests/forbidden.rs (CD CI FOR INPUT)
+valid	items beside and behind a group with VALUE, levels 88 and 78 in it, VARYING of Pro*COBOL with VALUE	DAT-837, DAT-839; crates/cobaltite-semantics/tests/forbidden.rs a_value_in_a_group_with_value
+valid	VALUE of a group with COMP, JUSTIFIED, SYNCHRONIZED items (decision of the PM): runs	DAT-139, DAT-140, DAT-333; selfcheck/T1158-logs/precheck.log (data_cases 32 passed; the names in selfcheck/T1158-logs/first-run-red-row-836.txt)
+valid	EXTERNAL at 01 with AS and BY, a type, OCCURS below, GLOBAL, in a contained program; EXTERNAL of an FD	DAT-855 to 857; crates/cobaltite-semantics/tests/forbidden.rs an_external_clause_out_of_its_place
+valid	P8 entries nobody wrote: DFHAID, SQLCA of OpenESQL (SQLWARNA redefines) and Oracle, ORACA. The SQLCA made for OpenESQL is registers and no items; classes are left out by is_for	crates/cobaltite-semantics/tests/forbidden.rs records_of_the_precompilers_have_their_values
+refusal	P10 VALUE in a redefinition: at A; A with a type: MOVE; longer and numeric redefinitions	DAT-815, 816, 832; guide_on_data_descriptions (VALUE1)
+refusal	VALUE in a group with VALUE: both remedies	DAT-835, 836; guide (VALUE2)
+refusal	VALUE in an EXTERNAL record: MOVE	DAT-844; guide (VALUE3)
+refusal	EXTERNAL: level 01, at the redefined item, at the FD	DAT-855, 856, 857; guide (EXTERN1)
+claim	P10 what older builds gave: A had the value of the redefinition; group and item; spaces in EXTERNAL; EXTERNAL dropped at 02, LINKAGE, REDEFINES, and working at 77 and with THREAD-LOCAL	~/.cobaltite/scratch-moved/T1158/try (r1, gz, ev2, e02, el2, ered, e77, etl; target/debug/cobaltite of 2026-12-30 12:41, run only)
+claim	no example of the manuals has one of the forms	~/.cobaltite/scratch-moved/T1158/vendor.txt (scan.py; each line read); docs/evidence/micro-focus.md
+claim	the records of an FD are subordinate to it	HRLHLHPDF40D in reference/micro-focus/enterprise-developer-2.1-en/HRLHLHPDF40D.html
+when	P9 Micro Focus only, every release (VC 2.1: DAT-831, 841, 849, 859), not with DIALECT"ACU", not in classes; IBM, GC, ISO 1985, RM, Fujitsu unchanged	other_dialects_are_as_before; DAT-858
+when	P4 each section: WORKING-STORAGE, LOCAL-STORAGE, LINKAGE, FILE, THREAD-LOCAL-STORAGE. The message names no effect, so it is true where VALUE only serves INITIALIZE; an INITIALIZE TO VALUE of such an item stops too, by the page	DAT-825, 826, 827; crates/cobaltite-semantics/tests/forbidden.rs
+when	P6 beside any gap of the program: unsure, as T1063	DAT-829; beside_a_gap_nothing_is_sure (each of the four rules)
+told	guide, compatibility notes, EXTERNAL row of execution.md, json.md, contents, in en, zh, ja; searched: EXTERNAL.*VALUE, REDEFINES.*VALUE, "EXTERNAL here", titles of the guide page	corrected in the same commits; docs/dialects/typedef.md:35 speaks of GnuCOBOL and stays true
+control	redefinesClause asked (redefined): without it the CD record and DAT-828 stop	a_value_in_a_redefinition (CD CI)
+control	is_in_type: without it two issues for one VALUE	"What the types refuse", id list == [TYPES_VALUE_IN_TYPE]
+control	TYPES_REFUSED, DATA_XD, TYPES_BESIDE_TYPEDEF, threadLocalStorageSection: without each a second message	"What the types refuse"; of_xd (both clauses); "Told where the item is built"
+control	value_of_first: value of A, of the group around it, type, pointer, index, external	list `first` in a_value_in_a_redefinition; last `one` with G in a_value_in_a_group_with_value; DAT-848
+control	skip(1) for the group with VALUE: without it each VALUE stops	DAT-836
+control	external of a file: without the clause of the FD	DAT-847 beside DAT-846
+question	P5 forms of VALUE: figurative, ALL, NULL, FROM, VALUES ARE, level 78 as literal, no PICTURE, REDEFINES behind PICTURE, FILLER, no name	DAT-822 to 824; list `entry` in a_value_in_a_redefinition
+question	"a refusal stops programs which run right today": yes: the same VALUE in both places, and EXTERNAL at level 77 or with THREAD-LOCAL; the guide says so	docs/using/data-descriptions.md
+question	"a page is cited for a refusal: every condition of the sentence": the record of an EXTERNAL or GLOBAL FD without a name is in the sentence of HRLHLHPDF402 and is not refused yet	design/data-descriptions.md, "Not yet"
+# after review 1: C1 to C5, U1
+cause	the remedy was derived from the page alone and tried for one kind of item: each remedy is now decided by bytes and kind, and each branch has a case	fn in_place_of_value, fn unfit_external; crates/cobaltite-semantics/tests/forbidden.rs
+refusal	P11 (C1, C2) other kinds: COMP, COMP-1, COMP-3, pointer over characters: MOVE or SET; same bytes and description: VALUE there; all bytes with a value: none; partly: the item of A or MOVE	DAT-860 to 867, DAT-824; lists `entry`, `first`, `first, second` in a_value_in_a_redefinition
+refusal	P12 (C3) two faults: REDEFINES first; the words have all that lacks; no "give it to A" where A cannot have it (level, section, VALUE); nested groups with VALUE are all named	DAT-868, 869, 872, 873; an_external_clause_out_of_its_place, "Two faults"
+valid	P13 (C4) EXTERNAL in a method runs; VALUE in a redefinition in a method is refused; instance data: not yet	DAT-870, DAT-871; design/data-descriptions.md; docs/dialects/compatibility/README.md
+claim	C5 the probes hold the rows up to DAT-813	design/data-descriptions.md
+claim	U1 INITIALIZE TO VALUE used the VALUE of EXTERNAL and of LINKAGE redefinitions; at the start neither had it; without the VALUE the statement leaves the item (HRLHLHPDF90B)	~/.cobaltite/scratch-moved/T1158/try/init.cbl, init2.cbl, lv.cbl (old build, run); guide_on_data_descriptions (with_initialize); DAT-874
+control	is_covered, is_table, same bytes, is_alike (usage, sign, picture, JUSTIFIED, OCCURS), can_have (type, VALUE in it, no name)	one entry for each in the three lists of a_value_in_a_redefinition; type: ("01 T TYPEDEF…", MOVE); external: DAT-848
+question	a VALUE counts once and a MOVE at each CALL	DAT-875; docs/using/data-descriptions.md

@@ -1,0 +1,10 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D PIC 9(6).
+       01 X PIC X(8).
+       PROCEDURE DIVISION.
+       M.
+           ACCEPT D FROM DATE. ACCEPT X FROM TIME. DISPLAY "OK".
+           STOP RUN.
