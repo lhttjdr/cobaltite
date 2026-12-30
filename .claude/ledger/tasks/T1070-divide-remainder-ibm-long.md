@@ -2,16 +2,18 @@
 id: T1070
 title: IBM: DIVIDE with REMAINDER where the quotient has more than 30 digits - run cuts, Java does not
 short: IBM：超长商的 REMAINDER
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 1.5
+actual_min: 18
+commits: [02a250d4f]
 owner: java-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1070-t1089
 branch: t1070-t1089
 depends: [T0942]
 claims: [crates/cobaltite-java]
-progress: 0
+progress: 95
 batch: 302
 ---
 
@@ -22,9 +24,12 @@ Found by reading in T0942 (Notes for others). Settle by the IBM page on intermed
 ## Log
 - 2026-12-30 13:10 task-investigator: study: true in main, only Java is wrong. 1.5 h, points written. The REWRITE of GC is 00 only for OCCURS DEPENDING ON out of its range: a line for found.md. studies/T1070.md.
 
+- 2026-12-30 13:47 HAND-OVER 02a250d4f in t1070-t1089, base f31079017. precheck of 864cc53db: all steps ok but the_table_has_the_cases (words of three rows); corrected, that and all changed tests green on the last commit. Golden full 0 differ (510, 459 files), semantics and interp green, results: 0 of 48093 programs changed. three_ways::no_other_program_of_the_tests_has_text_before_it is red in main too (T1177).
+
 ## Time
-- 2026-12-30 13:11 → (open) java-engineer
+- 2026-12-30 13:11 → 2026-12-30 13:47 java-engineer (18 min, half of a session shared with the other of T1070 and T1089)
 
 ## Result
+Java cuts quotient, product and difference of DIVIDE with REMAINDER as limited_division does (IBM), only where the numbers can reach 30 digits; warning as run. Rows NUM-710 to 719, a test of the generated text, guide (en, zh, ja) with a tested example. The limit of dmax is written in design/move-arithmetic.md. In NUM-712 the value of the remainder changes too (0 before, .999994 now, as run).
 
 ## Notes for others

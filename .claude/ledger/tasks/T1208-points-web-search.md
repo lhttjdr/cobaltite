@@ -18,3 +18,5 @@ Asked by the user on 2026-12-30. studies/points-web/BRIEF.md; one report for eac
 - 2026-12-30 pm: USQ098 (KB 6919: QUERYTIME holds for the thread, subprograms included): the value source-file goes; DATE and TIME stay a point. USQ055, UXJ005, 013, 023 settled: studies/points-web/openesql-markup.md.
 - 2026-12-30 14:05 pm: group cics-opentp1-hitachi: 6 settled (UCI051, 036, 035, 031, 023, 049), 14 narrowed. They go into T1183 (points of CICS). GC34-7283-00 (Messages and Codes) into reference/ and the S3 folder if its page allows it like the other IBM manuals there.
 - 2026-12-30 pm: group objects: 23 settled (T1216), 14 narrowed, 47 open.
+- 2026-12-30 pm: group procobol: 3 settled, 9 narrowed, 56 open (T0955).
+- 2026-12-30 pm: group files, screens: 2 settled, 2 narrowed, 83 open (T1217, T1218); no published result for T1186.

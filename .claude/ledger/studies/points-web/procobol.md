@@ -58,7 +58,7 @@ Pro\*C results are used where SQLLIB decides. Pages read are saved in `~/.cobalt
 
 ## 2. Still open
 
-Reach: usual = searched deeply (two or more queries, also in Japanese or Chinese); seldom = once; hardly = only by the way.
+Reach and what each got: usual = two or more queries for USQ057, 097, 127, 129, 138 (127, 129 and 138 also in Chinese, 127 and 129 in Japanese), one for the others; seldom = one at most; hardly = none. So the search is thin for USQ080, 115, 119, 123, 126, 134, 140.
 
 - **Usual**: USQ057, 080, 097, 115, 119, 123, 126, 127, 129, 134, 138, 140. Rest of the guides only, or posts without the statement:
   - USQ138: ORA-24333 "if the count = 0" in Pro\*C, https://www.orafaq.com/forum/t/65787/ (2006-07-05), the statement is not shown: a hint against `success-of-no-rows`, no proof.
