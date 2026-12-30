@@ -330,7 +330,7 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 1. `insert`, when it has inserted: if there is a parentage, `parent_by_code` is false and the first new segment is not under the parent (`Tree::is_under`), `parentage` becomes none. `II`, `GE`, `V1` and every other status insert nothing and change no parentage.
 2. **A Get which ends with `GE`** and has `P` or `SETPARENT` at a level which is satisfied: the segment of that level is the parent, with `parent_by_code` (IMS13 p. 222: "P is still valid"). It is that of `Missed::path` at the lowest level with the code; if the path does not reach it, `GU` and `GN` end the parentage as now, and `GNP` leaves it as it was. For `GU`, `GN` and `GNP`. `GB` ends the parentage as now.
 3. **`GNP` with search arguments**, d being the level of the parent:
-   - The qualified ones for the levels 1 to d are tested against the position at that level, `path` (IMS13 p. 19). One which it does not satisfy, or a level where there is no position, gives `GE`, and the position stays. Unqualified and missing ones ask for nothing.
+   - The qualified ones for the levels 1 to d are tested against the position at that level, `path` (IMS13 p. 19 for those above d; for d itself as before). One which it does not satisfy, or a level where there is no position, gives `GE`, and the position stays. Unqualified and missing ones ask for nothing.
    - The search then begins at the parent. The segments above it are taken from the tree, from the root down to the parent, not from `path`: after an `ISRT` elsewhere `path` is that of the new segment, another one or too short.
 
 ### ISRT without a search argument
@@ -343,11 +343,11 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 - **A `REPL` which ended with `DA`, `V1`, `AC` or `AJ` does not end it.** The preceding call is then a `REPL`, which the sentence of p. 9 allows, and `REPL` never changes the position (IMS10 pp. 87, 89). So the corrected `REPL` works.
 - **A second `DLET` is `DJ`**: "multiple REPL calls or a DLET call following a REPL call are valid, but multiple DLET calls are not" (MC6 p. 1028). That sentence wins over "more than one REPL or DLET call" of IMS13 p. 15.
 - **`EXEC DLI` keeps one `REPL` and one `DLET` for each Get** (HLPI pp. 36, 61, 62), though both use `replace`.
-- **`F` does not override `LAST`, and does not stop either.** IMS13 p. 28 names what each code overrides: `F` only HERE. Page 232 says of `R` that it "overrides all insert rules, including LAST", and IMS10 p. 343 the same of `GETFIRST`, which `F` is not said to do. `LAST` is the default of the description, so `F` with it is common: it goes on as before. HLPI p. 57 allows `FIRST` only with HERE and gives no status; p. 54 lets RULES decide.
+- **`F` does not override `LAST`, and does not stop either.** IMS13 p. 28 names what each code overrides: `F` only HERE. Page 232 says of `R` that it "overrides all insert rules, including LAST", and IMS10 p. 343 the same of `GETFIRST`, which `F` is not said to do. `LAST` is the default of the description, so `F` with it is common: it goes on as before. The table of IMS/VS 1.2 Application Programming Reference SH20-9026-4 (1976), p. 3.5, has it in words: for `F` with LAST "Rule overrides". HLPI p. 57 allows `FIRST` only with HERE and gives no status; p. 54 lets RULES decide.
 - **The codes do not count for roots of `HIDAM`, `PHIDAM`, `HISAM` and `DEDB`.** IMS13 p. 28: "This is true for HDAM and PHDAM root segments and for dependent segments in any type of database". Pages 219 and 220 have the same list. Their roots go by the rule alone (p. 27).
 - **HERE is not decided here.** IMS13 p. 27 can be read as before or behind the segment of the position. The place is as before, and no row calls it right.
 - **Parentage of `P` stays after `ISRT`.** IMS13 p. 222, the page of `P`: it "is not affected by ISRT, DLET, or REPL calls". Page 18 speaks of parentage in general.
-- **A search argument for the parent itself is tested against the position**, as those above it: page 19 says it of the levels above, and nothing else for this one. So after `P` at CUST 002 and an `ISRT` under CUST 001, `GNP` with CUST = 002 is `GE`, and with CUST = 001 it gives the next dependent of CUST 002, as the search is limited to the parent (p. 17). Both are so today; only the key in the PCB changes.
+- **A search argument for the parent itself** is tested against the position as before, though IMS13 p. 19 says it only of "levels above the established parent level". It matters after `P` at CUST 002 and an `ISRT` under CUST 001: `GNP` with CUST = 002 is `GE`, with CUST = 001 it gives the next dependent of CUST 002. No page has this case, so both stay as they are and no row calls them right; only the key and level in the PCB change.
 - **After such an `ISRT`, `GNP` goes on from the new segment**, as that is the position (IMS10 p. 87). Page 17 of IMS13 names only `GU`, `GN` and `GNP` as calls which establish it; the page about the position after `ISRT` wins.
 
 ### The point UDL005
@@ -356,7 +356,7 @@ The rule for each inserted segment is that of `insert` of the description (RULES
 | --- | --- | --- | --- | --- |
 | `UDL005` | `unspecified.dli.first-and-last-of-insert`, unknown | `insert`, before anything is inserted | `not supported: ISRT of {segment}, which has insert = "here", with the command codes F and L together, as no manual tells which of them counts` | Only one of them |
 
-No level accepts it. `EXEC DLI` cannot reach it.
+No level accepts it. The table of SH20-9026-4 p. 3.5 has a line for each code with each rule and none for both; later books up to IMS 14 have none either. `EXEC DLI` cannot reach it, as FIRST and LAST are alternatives of one choice (HLPI p. 53).
 
 ### What changes for programs
 
