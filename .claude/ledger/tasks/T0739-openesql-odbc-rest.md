@@ -61,6 +61,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 12:50 PM decisions: claim run only (compiled is T1154, the docs stop saying it); A: a dynamic WHERE CURRENT OF goes to the current connection as written, the driver answers (replaces the decision of 2026-12-29); a CALL without braces is refused with its page; E stays refused, not now; FETCH ABSOLUTE stays. Order B, then A.
 - 2026-12-30 12:49 procobol-engineer: slice C is on main with its review (81fcab8a3, caac30234, 53a20e324; nothing left over). New branch t0739-abe from main 3a76b547c in the same worktree, for A, B, E.
 - 2026-12-30 02:24 procobol-engineer: 53a20e324: -19516 of an answer closes nothing (Rust, Java); OES-058.
 - 2026-12-30 02:20 procobol-engineer: review of slice C answered, caac30234: a failed OPEN of OpenESQL ends the old entry (`closed_by_failed_open`, Java alike); OES-057, ODD-035, ODC-076. PostgreSQL 86/86, interp sql 467/467, Java sql 508/508. Precheck to its end: also red are `compile::a_table_of_tables_is_no_host_table` (red on be4a2960f too, run there) and `results`, 15 programs without EXEC SQL (not run on the base).

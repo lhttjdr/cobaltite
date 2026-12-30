@@ -25,6 +25,7 @@ Slices 2 to 5 of studies/T1063.md. Decided: 5 = refuse a table DEPENDING ON in a
 
 ## Time
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
+- 2026-12-30 12:49 → (open) runtime-engineer (slices 1 to 4, code)
 
 ## Result
 
