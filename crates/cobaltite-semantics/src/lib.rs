@@ -62,6 +62,7 @@ pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
 mod sort_places;
+pub mod source_units;
 pub mod areas;
 pub mod registers;
 mod report_groups;
@@ -310,6 +311,9 @@ pub struct Program {
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
+    /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
+    /// [`source_units::is_not_the_start`].
+    pub is_text: bool,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
@@ -1131,7 +1135,10 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                // The heading of the unit, which is told with its cause (source_units).
+                if !source_units::is_own_heading(p, &s.text) {
+                    p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                }
                 break;
             }
             up = node.parent();
@@ -1239,6 +1246,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
             p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
+    source_units::check(&mut model);
     number_signs::check(&mut model, tree);
     model
 }

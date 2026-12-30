@@ -2,7 +2,7 @@
 //! by the settings of the project for that file (docs/using/gui-features.md), and the settings of the linter
 //! for it (docs/using/lint.md).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cobaltite_api::{ParserSettings, SqlPrecompiler};
@@ -35,6 +35,17 @@ pub struct Read {
     pub lint: Settings,
     /// Why the storage rules are not known at its version, where they are not (T0415): check warns and goes on.
     pub storage: Option<String>,
+    /// Whether the file is a copybook by its extension or its folder, so that it is no fault that no program is in it.
+    pub is_copybook: bool,
+}
+
+/// Whether a file is a copybook as the parser and the list of the files of a project have it ([`Project::files`]): by its
+/// extension, or in a folder of copybooks without a PROGRAM-ID.
+fn is_copybook<'a>(file: &Path, folders: impl IntoIterator<Item = &'a Path>) -> bool {
+    let whole = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let folder = || file.parent().map(|f| whole(if f.as_os_str().is_empty() { Path::new(".") } else { f }));
+    cobaltite_cobol::CobolFiles::with_current(|f| f.is_copybook_file(file))
+        || folder().is_some_and(|here| folders.into_iter().any(|f| whole(f) == here)) && !cobaltite_core::util::is_program(file)
 }
 
 /// What went wrong, told, and the exit code.
@@ -186,7 +197,8 @@ impl Reading {
                     encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o) })
+                let is_copybook = is_copybook(file, o.config.copybook_paths.iter().chain(&o.config.cobcpy).map(PathBuf::as_path));
+                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o), is_copybook })
             }
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
@@ -224,7 +236,8 @@ impl Reading {
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 let storage = cobaltite_project::storage_unknown(&settings);
-                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage })
+                let is_copybook = is_copybook(file, settings.copybook_paths.iter().chain(&settings.cobcpy).map(Path::new));
+                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage, is_copybook })
             }
         }
     }
