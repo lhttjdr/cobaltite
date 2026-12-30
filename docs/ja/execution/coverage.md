@@ -146,6 +146,7 @@ JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置
 - メソッド（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)、形式 19）。
 - `AT END` のある `SEARCH` の中とその後の文。古い版では `WHEN` の番号が `AT END` より前でした。
 - `ON EXCEPTION` と `NOT ON EXCEPTION` の両方がある `CALL` や `INVOKE` の中とその後の文。古い版では後者の番号が前者より前でした。
+- `NOT ON SIZE ERROR` を `ON SIZE ERROR` より前に書いた算術文の中とその後の文。
 - 宣言部分の節の最初の段落より前の文。今は `USE` が最初の文です。
 - 節の最初の段落より前の文。古い版では `statement:SHOP/MAIN#1` で、`#` の前に `/` がありません。
 - 一つの段落で同じ copybook を 2 回目に複写した後の文。
