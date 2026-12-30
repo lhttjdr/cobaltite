@@ -4,11 +4,13 @@ told SHOWN | CREATE LOGIN L WITH /* old: PASSWORD = 'Secret9' */ PASSWORD = '***
 told SHOWN | CREATE LOGIN L WITH PASSWORD = '***' -- was 'Secret9'
 told SHOWN | UPDATE T SET B = 1 WHERE A = 1 LOGIN L WITH X = 1, PASSWORD = 'Secret9'
 told SHOWN | UPDATE T SET B = 1 "ALTER" LOGIN L WITH NAME = V, PASSWORD = 'Secret9'
-told SHOWN | SELECT A FROM T WHERE URL = 'http://U:Secret9@H/P'
 told SHOWN | BEGIN EXECUTE IMMEDIATE 'BEGIN P(:A); END;' USING A, 'Secret9'; END;
 told SHOWN | EXECUTE IMMEDIATE 'ALTER USER A /* IDENTIFIED BY Secret9 */ PROFILE P'
 told SHOWN | EXEC ('CREATE LOGIN L WITH PASSWORD = ''***'' -- PASSWORD = ''Secret9''')
 told SHOWN | BEGIN PKG.RUN(REPLACE(S, 'x', 'y'), 'Secret9'); END;
 told SHOWN | EXEC sp_rename 'Secret9', 'b'
 told SHOWN | EXEC sp_addrole 'R', 'Secret9'
-341 bad 1
+told SHOWN | EXEC MINE 'x', 'Secret9'
+BAD  SHOWN | BEGIN DECLARE P VARCHAR(9) DEFAULT 'Secret9'; SET ENCRYPTION PASSWORD = ***; END
+told SHOWN | 'U'; 'Secret9'
+424 bad 2
