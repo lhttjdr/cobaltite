@@ -94,7 +94,9 @@ is refused, with the message that a newer version of Cobaltite is needed.
    need ourselves, it is not good enough.
 2. **Unknown stays unknown.** What neither a file nor those it extends say is
    reported as not known, and never guessed. `"unknown"` takes back an inherited
-   value.
+   value. For three rules under `run` a file which extends no other, or one
+   without them as `FUJITSU` and `common`,
+   [has a value without naming it](../using/rule-files.md#which-value-counts).
 3. **Mistakes are errors.** An unknown key or value is reported with its line, as in
    `cobaltite.toml`.
 4. **A value is replaced as a whole.** Tables such as `signed` above are one value.
@@ -166,8 +168,11 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - Evidence for something which has no value is an error.
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
+- `"standard"` is for a value from the standard which the vendor's manual says that the compiler has, where that manual itself
+  is silent. It counts as `manual` everywhere; only `cobaltite rules` shows the difference.
 - `"open"` is for a standard which leaves something to compilers, or a manual which tells that the result
-  cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
+  cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these. A value of GnuCOBOL which cobc is measured to do
+  otherwise in some cases has it too, with the cases in the file (`run.sign-of-zero`).
 
 What follows from an `assumed` rule is not certain:
 
@@ -996,6 +1001,36 @@ display-comp-5 = "as-described"
 
 Up to level 12 (`syntax = "MF:LEVEL-12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
+### Hitachi COBOL2002
+
+**Programs of Hitachi COBOL2002 are not executed yet**: `HITACHI-run.toml` has values for few rules, so `run`, `compile` and `java` refuse
+them as a whole ([the guide](../using/hitachi.md)). These are the rules which it will have otherwise than the other dialects, or for
+which no value fits. What depends on one without a value will be refused with its name, the page and what to write instead.
+
+- `binary-byte-order = "big-endian"`: `BINARY`, `COMP` and `COMP-4` have the highest byte first, for IBM, Micro Focus, RM/COBOL and
+  GnuCOBOL. `byte-order` is that of `COMP-5`. Hitachi COBOL2002 has the lowest byte first on Linux and Windows (3021-3-602-50,
+  p. 824), which no value has. `"big-endian"` in a rule file is for programs compiled with `-BigEndian,Bin`.
+- `stop-with-text = "shown"`: `STOP` with a literal shows it on the standard output, and waits for a line of the standard input. For
+  Hitachi COBOL2002 the literal goes to the standard error output with a message (3021-3-602-50, p. 225), which no value has.
+- `sign-of-zero`: whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of
+  `USAGE DISPLAY` or `COMP-3`. As a number it is zero in any case.
+  - `"kept"`: by every statement, for Micro Focus (HRLHLHDPF60RS005).
+  - `"dropped"`: for IBM, RM/COBOL and GnuCOBOL. GnuCOBOL has it otherwise in a `MOVE` between items of `USAGE DISPLAY`, by
+    `zoned-moves = "by-characters"`; cobc 3.2 keeps the sign in more cases, where digits in front are cut (measured).
+  - `"kept-by-move"`: `MOVE` keeps it, an edited item takes the zero as positive, and for arithmetic it is the point
+    [URR071](../unspecified-behaviour.md#registered-points), for Hitachi COBOL2002 (3021-3-602-50, pp. 837 and 838). Its option
+    `-MinusZero` is `"dropped"`.
+  - In a run with programs of two dialects the rule is that of the program with the statement.
+- `string-operands = "no-parts-of-target"`: as `"no-parts"`, but `UNSTRING` can take a part of an item apart, as
+  `UNSTRING S(4:)`; the target of `STRING` still has no reference modification (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+- `abbreviated-not` has no value: whether `NOT` before `>=` and `<=` belongs to the operator which a later operand takes over is told
+  in two ways, and for `<>` no page of Hitachi tells it. `A NOT >= C AND D` and `A NOT >= (B OR C)` are refused; `A NOT >= D` and
+  `NOT A >= C OR D` are the same by both.
+- `display-numbers` has no value: what `DISPLAY` shows of a number is the point
+  [URR070](../unspecified-behaviour.md#registered-points).
+- `files.write-without-advancing` and `files.lines-of-page`: only `ADVANCING`, `LINAGE` and `END-OF-PAGE` depend on them, so a
+  rule file without them runs all other programs.
+
 ### The double-byte environment of Micro Focus
 
 `dbcs-environment` tells whether the run is in a double-byte environment, which is the system's and
@@ -1110,7 +1145,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for most of the rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `finding-programs`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, `binary-byte-order` and `stop-with-text`, measured by hand with cobc 3.2, `sign-of-zero`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

@@ -947,6 +947,7 @@ impl Lowerer<'_> {
     /// None if it is not such an item, or if there are no such digits.
     pub fn shown_varying_length(&mut self, node: &Rc<Tree>, s: &Tree) -> Result<Option<Operand>> {
         let Some(length) = self.length_of(node) else { return Ok(None) };
+        self.can_show_number(&text_of(node), node)?;
         let (Value::Expression(e), Some(digits)) = (length?, self.rules.length_digits) else { return Ok(None) };
         let number = Number { repr: Repr::Binary, signed: false, ..Number::counter(digits) };
         let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter("LENGTH OF", digits) };
@@ -1102,10 +1103,16 @@ impl Lowerer<'_> {
         // [MF] A DBCS literal can be where an alphanumeric one can (HRLHLHDBCS01S014): its bytes are shown.
         Ok(match self.value_or_dbcs_literal(node)?.0 {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
+                self.can_show_number(&text_of(node), node)?;
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
+                if self.unknown.has_point("run.display-numbers") && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
+                    let text = "not supported: DISPLAY of a numeric literal with a sign or decimals, as no page tells what is shown: write it in quotation marks";
+                    return error(node, text);
+                }
+                self.can_show_number(&text_of(node), node)?;
                 if self.rules.shown.follows_micro_focus() && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
                     let place = "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown";
                     return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR002", &self.program.settings.rules.unspecified), place));

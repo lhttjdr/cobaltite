@@ -44,6 +44,7 @@ pub mod held;
 mod initialize;
 pub mod library;
 mod length;
+pub(crate) mod looked_at;
 mod lower;
 mod markup;
 mod national;
@@ -926,6 +927,16 @@ pub struct Store {
     pub rounded: bool,
     /// If not simply the value: has [`Expression::Value`] in it.
     pub with: Option<Expression>,
+    /// [HI] It is a target of an arithmetic statement, and the program looks at its bytes, so that whether zero has a minus sign is
+    /// asked when it is stored (URR071): see [`looked_at`].
+    pub asks_sign_of_zero: bool,
+}
+
+impl Store {
+    /// The bits for this target, from those `of` the statement.
+    pub fn unchecked(&self, of: Unchecked) -> Unchecked {
+        if self.asks_sign_of_zero { Unchecked::new(of.bits() | Unchecked::SIGN_OF_ZERO) } else { of }
+    }
 }
 
 pub use cobaltite_runtime::connection::Closing;

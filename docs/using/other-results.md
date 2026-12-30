@@ -64,6 +64,8 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | `java`, with the dialects of IBM and Micro Focus: a program which depends on [a rule which is only assumed](rule-files.md#rules-which-are-only-assumed) | No message | A line on the error output when it is translated; the Java code and the exit status are the same | Look at the exit status, not at the error output |
 | Micro Focus with `TRUNC"ACU"`, also by `DIALECT"ACU"`: `MOVE` to a `COMP-5` item whose bytes are given, as `PIC 9(4) COMP-5 (4)`, or through a level 66 of a `COMP-5` item | The number was not cut to the picture: of 123456789 the 4 bytes of `COMP-5 (4)` kept all, and the 2 bytes of `PIC 9(4) COMP-5` through the level 66 kept 52501 | Cut to the digits of the picture, 6789, as for `COMP-5`; `java` refuses it | Describe the item with as many digits as the number has |
 | Micro Focus: `$IF OSVS SET` after `$SET DOSVS` (HRCDRHCDIR4Y) | Not true | True, as `DOSVS` sets `OSVS` | Ask `$IF DOSVS SET` first, where the two are to be told apart |
+| A run with programs of Micro Focus and of another dialect: [a number below zero whose digits are cut to zero](#the-minus-sign-of-a-zero-in-a-run-of-two-dialects), such as `MOVE` of -10000 to `PIC S9(3) COMP-3` | Whether the zero keeps its minus sign went by the first program of the run | By the program with the statement: one of Micro Focus keeps it, one of another dialect does not. So a program of Micro Focus which another one calls can show `-0`, and stops with `UAR022` at a `MOVE` of such a zero to an edited item which shows signs | Write `ADD 0 TO` the item before that `MOVE`, or accept it with `--unspecified UAR022=unguaranteed`; look at groups and files which both dialects use |
+| [A rule file of your own](rule-files.md#which-value-counts) which extends a dialect and gives another `environment`: a number below zero whose digits are cut to zero | The zero kept its minus sign if the `environment` was `"micro-focus"` | It goes by the dialect: with `extends = ["IBM"]` zero has no minus sign, with `extends = ["MF"]` it has it | Add `sign-of-zero = "kept"` or `"dropped"` under `[run]` for the result of before |
 
 ## More than 30 digits on the way
 
@@ -795,6 +797,99 @@ tab
 - `--tab-length n`, or `tab-length` of the project, gives other stops, as `-ftab-width=n` of cobc. With `--tab-stops` a tab goes to those stops; cobc has no such option.
 - The other dialects but Micro Focus, which has [`SOURCETABSTOP`](../dialects/compatibility/options.md), keep the tab as `X"09"`. For NetCOBOL that is the rule (J2UL-2305-03Z0, p. 583), and the manuals of IBM and the standard of 1985 do not tell of a tab. RM/COBOL (User's Guide 12, p. 150), ACUCOBOL-GT (Reference Manual 8.1.3, p. 2-10) and Hitachi (3021-3-602-50, p. 741) have spaces there too, which is not yet done here: write the spaces, or `X"09"`.
 - In a literal of `EXEC SQL` of Pro\*COBOL [a tab is still refused](input/procobol-options.md#procobol-tab) (`USQ052`).
+
+## The minus sign of a zero in a run of two dialects
+
+**Whether a number below zero keeps its minus sign when its digits are cut to zero goes by the program with the statement.** Micro Focus keeps it (HRLHLHDPF60RS005), the dialects of the IBM mainframe do not. As a number the item is zero in both. Its bytes differ, an edited item shows the sign, and a `MOVE` of such a zero to an edited item which shows signs stops the program of Micro Focus, as it does when that program runs alone.
+
+```toml
+[source]
+format = "fixed"
+dialect = "ibm"
+
+[[override]]
+files = "*MF.cbl"
+dialect = "mf"
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTIBM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTIBM: MINUS'
+           ELSE DISPLAY 'CUTIBM: PLUS' END-IF
+           CALL 'CUTMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUTMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 G.
+          05 A PIC S9(3) COMP-3.
+       PROCEDURE DIVISION.
+           MOVE B TO A
+           IF G = X'000D' DISPLAY 'CUTMF: MINUS'
+           ELSE DISPLAY 'CUTMF: PLUS' END-IF
+           GOBACK.
+```
+
+`cobaltite run --project . CUTIBM.cbl CUTMF.cbl` shows this, and so do the programs translated to Java. An earlier `run` showed `CUTMF: PLUS`, as it starts with a program of IBM. `compile` refuses the two together, with `not supported when compiling: programs which are compiled with different rules for CALL`.
+
+```text
+CUTIBM: PLUS
+CUTMF: MINUS
+```
+
+A program of Micro Focus which is called by one of IBM and edits such a number:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWIBM.
+       PROCEDURE DIVISION.
+           CALL 'SHOWMF'
+           GOBACK.
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWMF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(5) COMP-3 VALUE -10000.
+       01 A PIC S9(3) COMP-3.
+       01 E PIC -(4)9.
+       PROCEDURE DIVISION.
+           MOVE B TO E
+           DISPLAY '[' E ']'
+           MOVE B TO A
+           MOVE A TO E
+           DISPLAY '[' E ']'
+           GOBACK.
+```
+
+An earlier `run` showed `[    0]` twice. Now `cobaltite run --project . SHOWIBM.cbl SHOWMF.cbl`, and the programs translated to Java, show this:
+
+```text
+[   -0]
+```
+
+and stop at the second `MOVE` to `E`, as no page tells whether that zero counts as negative there ([UAR022](../unspecified-behaviour.md#registered-points)):
+
+```text
+not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)
+```
+
+What to do: write `ADD 0 TO A` before that `MOVE`, as its result is zero, which is not negative, or accept it with `--unspecified UAR022=unguaranteed`. Both show `[    0]` then ([zero with a minus sign](numbers.md#zero-with-a-minus-sign)).
 
 ## Names of classes of Java
 

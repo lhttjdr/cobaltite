@@ -304,7 +304,15 @@ impl<'a> Translator<'a> {
     /// [MF] The statement with which `main` tells the runtime the rules of the numbers of Micro Focus
     /// (HRLHLHDPF60RS005), with what is decided at the points UAR020 and UAR022.
     pub(crate) fn micro_focus_numbers(program: &cobaltite_ir::Program) -> Option<String> {
-        (program.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus).then(|| format!("        Cobol.microFocusNumbers({});", points_of_numbers(program)))
+        let (half, zero) = points_of_numbers(program);
+        (program.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus).then(|| format!("        Cobol.microFocusNumbers({half}, {zero});"))
+    }
+
+    /// The statement with which a program of another dialect that keeps the sign of a zero tells it, before its first statement: also one
+    /// which Java code starts, without a `main`.
+    pub(crate) fn sign_of_zero(program: &cobaltite_ir::Program) -> Option<String> {
+        let is_mf = program.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        (keeps_sign_of_zero(program) && !is_mf).then(|| format!("        Cobol.keepsSignOfZero({});", points_of_numbers(program).1))
     }
 
     /// [MF] The most that KEYCHECK=ON of the file handler configuration file is for the programs which describe the file: an EXTERNAL one is one
@@ -1367,14 +1375,17 @@ fn has_unused_half(world: &crate::calls::World) -> bool {
     world.all.iter().any(|(p, _)| crate::unused_half::has_item(p))
 }
 
-/// What the program decides at the points of its numbers, as two arrays of Java: UAR020 and UAR022 for Micro Focus; UAR027 and null
-/// for the others.
-fn points_of_numbers(program: &cobaltite_ir::Program) -> String {
-    let decided = |code| decided_by(code, &program.unspecified);
-    if program.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
-        return format!("new String[] {{{}}}, null", decided("UAR027"));
-    }
-    format!("new String[] {{{}}}, new String[] {{{}}}", decided("UAR020"), decided("UAR022"))
+fn keeps_sign_of_zero(program: &cobaltite_ir::Program) -> bool {
+    program.rules.sign_of_zero != cobaltite_rules::SignOfZero::Dropped
+}
+
+/// What the program decides at the points of its numbers, as two arrays of Java: UAR020 for Micro Focus and UAR027 for the others; UAR022
+/// where an edited item can show a zero as negative, else null.
+fn points_of_numbers(program: &cobaltite_ir::Program) -> (String, String) {
+    let decided = |code| format!("new String[] {{{}}}", decided_by(code, &program.unspecified));
+    let is_mf = program.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+    let is_edited = program.rules.sign_of_zero == cobaltite_rules::SignOfZero::Kept;
+    (decided(if is_mf { "UAR020" } else { "UAR027" }), if is_edited { decided("UAR022") } else { "null".into() })
 }
 
 /// The statement with which a program takes its own decisions at those points, and the end of the block around the
@@ -1382,12 +1393,15 @@ fn points_of_numbers(program: &cobaltite_ir::Program) -> String {
 pub(crate) fn takes_points_of_numbers(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
     let is_mf = world.all.iter().any(|(_, l)| l.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus);
     let has_point = is_mf || world.all.iter().any(|(p, l)| matches!(l.unused_half, UnusedHalf::NotTold | UnusedHalf::Numeric) && crate::unused_half::has_item(p));
+    // Those which keep the sign of a zero, and those which do not.
+    let has_point = has_point || world.all.iter().any(|(_, l)| keeps_sign_of_zero(l));
     let own = points_of_numbers(world.all[id].1);
-    if !has_point || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
+    let keeps = keeps_sign_of_zero(world.all[id].1);
+    if !has_point || world.all.iter().all(|(_, l)| points_of_numbers(l) == own && keeps_sign_of_zero(l) == keeps) {
         return None;
     }
     let after = ["        } finally {".into(), "            Cobol.pointsOfNumbersAgain(numbers$);".into(), "        }".into()];
-    Some((format!("        String[][] numbers$ = Cobol.pointsOfNumbers({own});"), after))
+    Some((format!("        String[][] numbers$ = Cobol.pointsOfNumbers({}, {}, {keeps});", own.0, own.1), after))
 }
 
 /// The method which reads the file handler configuration file, see [`handler_method`].

@@ -255,9 +255,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(meta.programs.iter().map(|p| p.comma_is_point).collect());
+    cobaltite_runtime::set_signs_of_zero(meta.programs.iter().map(|p| p.rules.sign_of_zero).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, and the digits of characters.
+    // [MF] The digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // A packed item with an unused half byte which is not zero.
     cobaltite_runtime::set_unused_half(meta.programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));

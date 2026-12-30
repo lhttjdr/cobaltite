@@ -116,6 +116,9 @@ invalid-zoned = "error-163"
 # Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
 # the two values of zoned-moves move the same.
 zoned-moves = "by-value"
+# The sign is moved "independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to
+# be zero but for the sign to be negative" (HRLHLHDPF60RS005).
+sign-of-zero = "kept"
 # (HRLHLHCLANU020)
 length-digits = 9
 # Unless the environment variable MAINFRAME_FLOATING_POINT, or the tuner mainframe_floating_point, asks for the
@@ -290,6 +293,11 @@ dbcs-environment = "system"
 # of these: others can differ, and one which does, as SPARC, needs a rule file (docs/execution/semantic-rules.md). The run names the
 # rule only for a program which uses it; that page says which.
 byte-order = "little-endian"
+# BINARY, COMP and COMP-4: COMP-X is stored "using the same storage scheme as BINARY items, that is with the high-order bytes
+# stored at the lowest addresses" (HRLHLHCLANU943).
+binary-byte-order = "big-endian"
+# The text on the standard output, and the run waits for a line of the standard input.
+stop-with-text = "shown"
 # DIALECT"MF" has both APOST and QUOTE in its list in Visual COBOL, and each is told to be the
 # default (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). In Server Express 4.0 SP2 its list has NOAPOST
 # and QUOTE, and QUOTE is the default of APOST (cyadir).
@@ -500,6 +508,7 @@ initialize-depending = "all"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"
+"run.sign-of-zero" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.moved-floats" = "manual"
@@ -528,6 +537,7 @@ initialize-depending = "all"
 "run.objects" = "manual"
 "run.dbcs-environment" = "manual"
 "run.byte-order" = "assumed"
+"run.binary-byte-order" = "manual"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"

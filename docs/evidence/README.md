@@ -2815,3 +2815,12 @@ Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind
   - IBM: Language Reference 6.4 and 6.5 and Programming Guide 6.5 of Enterprise COBOL (only the code of the character in tables), COBOL for Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5.
   - The standards: X3.23-1985 (FIPS 21-2), X3.23a-1989, X3.23b-1993, the drafts of 2001, 2009 and 2010 and the samples of 2014 and 2023.
   - HPE COBOL for TNS/E and TNS/X.
+
+## Hitachi: the sign of a result cut to zero
+
+The section on `-MinusZero` of COBOL2002 使用の手引 手引編 (3021-3-602-50, pp. 837 and 838) gives -0 for `COMPUTE A = B - 0.1` with B = 0 and adds that the result is not always -0 (演算結果が必ず-0になるとは限りません). No page tells on what that depends, so it is the point `URR071`.
+
+- **The same example and note** in four other editions: 3021-3-602-20, 3021-3-600-40, 3021-3-601-50 and 3020-3-D61-40. COBOL85 has the option as `-Dz` (3021-3-600-30).
+- **Certain in these pages:** a `MOVE` keeps the sign (example 2); with `-MinusZero` each result is +0; as a number -0 is 0, and only the bytes and `DISPLAY` show it.
+- **Searched without a result:** the whole text of 3021-3-602-50, 3021-3-605-60 and 3020-3-D45-Q0 for 負の符号を持つゼロ, ゼロの符号 and -0; the pages on the differences from VOS3 COBOL85 (3021-3-605-40, 3020-3-D45-Q0).
+- **On the web**, in Japanese, English and Chinese (負のゼロ, マイナスゼロ, `-MinusZero`, `-Dz`, COMPUTE; Qiita, teratail, OKWAVE, 知恵袋, Hatena, Zenn, GitHub): only the manuals of Hitachi, and results about other compilers. comp.lang.cobol to 2013 has nothing on it.

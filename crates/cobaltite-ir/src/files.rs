@@ -24,6 +24,8 @@ type Part = crate::syntax::Part;
 /// The most bytes of the name of a file on Linux (NAME_MAX) and characters on Windows, the "maximum length the operating
 /// system allows" of ASSIGN-PRINTER (sej1742953123279).
 const LONGEST_FILE_NAME: usize = 255;
+/// What the lines and pages of a printer depend on: WRITE with ADVANCING, and LINAGE.
+const RULES_OF_LINES: [&str; 2] = ["run.files.write-without-advancing", "run.files.lines-of-page"];
 
 /// What can only be told when all statements are known. `rewrites_lines`: lines can be opened
 /// I-O, as GnuCOBOL and Micro Focus have it.
@@ -145,6 +147,7 @@ impl Lowerer<'_> {
     fn describe_linage(&mut self, id: FileId) -> Result<Option<Linage>> {
         let description = self.program.files[id].description.as_ref();
         let Some(clause) = description.and_then(|d| d.child_named("linageClause")) else { return Ok(None) };
+        self.needs_all(&RULES_OF_LINES, "LINAGE", &clause)?;
         let number = |l: &Self, n: &Rc<Tree>| match n.name().unwrap_or_default() {
             "dataName" => Ok(Expression::Item(l.number_of_bytes(n)?)),
             _ => l.number_of(l.number_value(n)?, n),
@@ -2052,6 +2055,9 @@ impl Lowerer<'_> {
             return error(s, format!("WRITE is not possible for {}, as it is for reports", f.name));
         }
         let has_page = s.has_child("atEndOfPage") || s.has_child("notAtEndOfPage");
+        if advance.is_some() || has_page {
+            self.needs_all(&RULES_OF_LINES, "WRITE for lines and pages of a printer", s)?;
+        }
         if let (true, Some(f)) = (has_page, &self.files[file]) {
             // For GnuCOBOL a page without LINAGE has no end.
             if f.keyed.is_some() || f.linage.is_none() && !self.rules.pages_have_whole_lines {

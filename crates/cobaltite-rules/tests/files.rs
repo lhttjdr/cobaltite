@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -349,8 +349,8 @@ fn rules_for_executing() {
     let sets = [&["GC"][..], &["IBM"], &["GC", "GC+IBM"], &["GC", "GC+MF"]];
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
-    // These are for Micro Focus, the standard, or for options of IBM.
-    let others_have = ["remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
+    // These are for Micro Focus, the standard, Hitachi, or for options of IBM.
+    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -358,7 +358,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 85);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 88);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -367,12 +367,57 @@ fn rules_for_executing() {
     assert_eq!(Rules::of(Dialect::MicroFocus).run.recursion, Some(cobaltite_rules::Recursion::MicroFocus));
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
-    // Programs which do not depend on these can be executed.
+    // Programs which do not depend on these can be executed. Three of those of Fujitsu have a value where no file says one.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 85);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 88 - 3);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
+}
+
+/// Three rules which files of users that extend no other, or one without them, can leave out (docs/using/rule-files.md). For the sign of a zero the environment
+/// of the file counts (HRLHLHDPF60RS005 for Micro Focus). Not with the syntax of Hitachi COBOL2002, whose manual tells something else for
+/// each (3021-3-602-50, pp. 225, 824, 837 and 838), not for a rule which the file calls unknown, and not where a dialect is extended.
+#[test]
+fn rules_which_a_file_of_a_user_leaves_out() {
+    const THREE: [&str; 3] = ["run.binary-byte-order", "run.stop-with-text", "run.sign-of-zero"];
+    let f = Folder::new("left-out");
+    let file = |dialect: Dialect, syntax: &str, more: &str| {
+        let rules = Rules::of(dialect);
+        let is_told = |key: &str| THREE.contains(&key) || more.lines().any(|l| l.starts_with(&format!("{key} = ")));
+        let lines = rules.known.iter().filter(|(key, _)| !is_told(key)).map(|(key, k)| format!("{key} = {}\n", k.value));
+        f.write("user.toml", &format!("format = 1\nname = 'user'\nsyntax = '{syntax}'\n{more}{}", lines.collect::<String>()));
+        f.load(&["user.toml"]).unwrap()
+    };
+    for (dialect, syntax, more, sign) in [
+        (Dialect::MicroFocus, "MF", "", SignOfZero::Kept),
+        (Dialect::MicroFocus, "MF", "run.environment = 'none'\n", SignOfZero::Dropped),
+        (Dialect::Ibm, "IBM", "", SignOfZero::Dropped),
+        (Dialect::Ibm, "IBM", "run.environment = 'micro-focus'\n", SignOfZero::Kept),
+        (Dialect::Ibm, "IBM", "run.sign-of-zero = 'kept'\n", SignOfZero::Kept),
+        (Dialect::MicroFocus, "MF", "run.sign-of-zero = 'dropped'\n", SignOfZero::Dropped),
+    ] {
+        let decided = file(dialect, syntax, more).for_programs().unwrap();
+        assert!(!decided.unknown.iter().any(|k| THREE.contains(k)), "{syntax} {more}{:?}", decided.unknown);
+        assert_eq!((decided.rules.sign_of_zero, decided.rules.has_big_endian_binaries, decided.rules.shows_stop_text), (sign, true, true), "{syntax} {more}");
+    }
+    // `common` and FUJITSU have none of the three, so a file which extends one of them is as one which extends no other.
+    for (extends, syntax) in [("common", "IBM"), ("FUJITSU", "FUJITSU")] {
+        let decided = file(Dialect::Ibm, syntax, &format!("extends = ['{extends}']\n")).for_programs().unwrap();
+        assert!(!decided.unknown.iter().any(|k| THREE.contains(k)), "{extends}: {:?}", decided.unknown);
+        assert_eq!((decided.rules.sign_of_zero, decided.rules.has_big_endian_binaries, decided.rules.shows_stop_text), (SignOfZero::Dropped, true, true), "{extends}");
+    }
+    // Every program can come to the sign of a zero, so none runs without that rule.
+    assert_eq!(file(Dialect::Ibm, "IBM", "run.sign-of-zero = 'unknown'\n").for_programs().unwrap_err(), ["run.sign-of-zero"]);
+    assert!(file(Dialect::Ibm, "HITACHI", "").for_programs().unwrap_err().contains(&"run.sign-of-zero"));
+    let of_hitachi = file(Dialect::Ibm, "HITACHI", "run.sign-of-zero = 'kept-by-move'\n").for_programs().unwrap().unknown;
+    let unknown = file(Dialect::Ibm, "IBM", "run.binary-byte-order = 'unknown'\nrun.stop-with-text = 'unknown'\n").for_programs().unwrap().unknown;
+    assert!(THREE[..2].iter().all(|k| of_hitachi.contains(k) && unknown.contains(k)), "{of_hitachi:?} {unknown:?}");
+    // One which extends a dialect has the value of that, whatever its environment is.
+    f.write("child.toml", "format = 1\nname = 'child'\nextends = ['IBM']\n[run]\nenvironment = 'micro-focus'\n");
+    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap().rules.sign_of_zero, SignOfZero::Dropped);
+    f.write("child.toml", "format = 1\nname = 'child'\nextends = ['MF']\n[run]\nsign-of-zero = 'unknown'\n");
+    assert_eq!(f.load(&["child.toml"]).unwrap().for_programs().unwrap_err(), ["run.sign-of-zero", "run.sort.sort-return"]);
 }
 
 /// What becomes of a PERFORM which is left (`run.performs-left`), measured with cobc 3.2 for each layer: only with -std=ibm
@@ -458,8 +503,39 @@ fn how_rules_are_known() {
         f.load(&["x.toml"]).map(|_| ()).unwrap_err()
     };
     assert!(wrong("'storage.comp-1' = 'manual'").contains("there is no such rule with a value"));
-    assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"assumed\""));
+    assert!(wrong("'storage.address' = 'guessed'").contains("\"measured\", \"manual\", \"standard\", \"assumed\""));
     assert!(wrong("storage.address = 'manual'").contains("the key in quotes"));
+}
+
+/// A value from the standard which the manual of the compiler names is known as one from the manual: nothing calls it uncertain. The
+/// five kinds are told where a file has another word.
+#[test]
+fn the_standard_is_evidence() {
+    let f = Folder::new("standard");
+    let known = |how: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['ISO1985']\n[storage]\naddress = 8\n[evidence]\n'storage.address' = '{how}'\n"));
+        f.load(&["x.toml"])
+    };
+    let rules = known("standard").unwrap();
+    assert_eq!(rules.known["storage.address"].evidence.map(|e| (e, e.name())), Some((Evidence::Standard, "standard")));
+    assert!(!rules.assumed().any(|key| key == "storage.address"));
+    assert_eq!(rules.without_assumed().unwrap().storage.address, Some(8));
+    assert_eq!(known("open").unwrap().without_assumed().unwrap().storage.address, None);
+    let wrong = known("norm").map(|_| ()).unwrap_err();
+    assert!(wrong.starts_with("x.toml:7: ") && wrong.contains(r#""measured", "manual", "standard", "assumed", "open""#), "{wrong}");
+}
+
+/// The reasons why Hitachi COBOL2002 has no value for a rule yet (design/hitachi-execution.md, section 3) are for rules which it has none
+/// for, each once, and no other dialect has one.
+#[test]
+fn reasons_are_for_rules_without_a_value() {
+    let missing = Rules::of(Dialect::Hitachi64).missing();
+    for (i, (scope, key, why)) in cobaltite_rules::NOT_YET.iter().enumerate() {
+        assert_eq!((*scope, missing.contains(key)), ("HI", true), "{key}");
+        assert_eq!(cobaltite_rules::not_yet("HI", key), Some(*why));
+        assert!(!cobaltite_rules::NOT_YET[..i].iter().any(|(_, k, _)| k == key), "{key} twice");
+        assert_eq!(cobaltite_rules::not_yet("RM", key), None);
+    }
 }
 
 #[test]

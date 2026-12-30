@@ -728,7 +728,10 @@ impl Translator<'_> {
         if let Kind::Edited(e) = &*to.kind {
             if e.is_numeric {
                 let mut n = self.moved_number(from, to)?;
-                // [MF] The point UAR022, where the item shows signs.
+                // [MF] The point UAR022, where the item shows signs; for the others it is zero there.
+                if n.can_be_negative_zero && self.ir.rules.sign_of_zero != cobaltite_rules::SignOfZero::Kept {
+                    n = n.without_sign_of_zero();
+                }
                 if n.can_be_negative_zero && e.has_sign() {
                     n = Num { code: format!("Cobol.movedToEdited({})", n.argument()), precedence: PRIMARY, can_be_negative_zero: false, ..n };
                 }

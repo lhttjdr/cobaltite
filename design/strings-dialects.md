@@ -20,6 +20,7 @@ What the four rules for strings of `run.` have for each dialect. Micro Focus: [s
 | `numval-comma` | `exchanged` | `exchanged` | `not-supported`: no functions | `exchanged-and-passed-over` |
 | `string-operands` | `groups-allowed` | `no-parts` | `no-parts-any-pointer` | `not-checked` |
 
+- **Hitachi COBOL2002** has `not-supported`, `display-and-functions`, `exchanged` and, of its own, `no-parts-of-target`: a reference modification of the target of `STRING` alone is an error ([hitachi-execution.md](hitachi-execution.md), 4.7).
 - **IBM's Language Reference** demands an integer as the position. Its Programming Guide tells what happens with another value, and that decides.
 - **An elementary receiver of STRING** is a rule of Micro Focus alone.
 - **Two points, refused at every level at the statement:** UAR023, a position in floating point which ends in exactly .5 (IBM), and UAR024, a position with decimals (RM/COBOL).

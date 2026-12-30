@@ -194,7 +194,7 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 to.put_signed(target, from.get(bytes)?, false, false, true);
                 return Ok(());
             }
-            Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric && e.has_sign() && from.is_negative_zero(bytes) => crate::number::negative_zero_edited()?,
+            _ if kind.zero_sign() == crate::ZeroSign::Shown && from.is_negative_zero(bytes) => crate::number::negative_zero_edited()?,
             _ => {}
         }
     }

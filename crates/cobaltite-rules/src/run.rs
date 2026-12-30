@@ -92,6 +92,20 @@ pub enum StringOperands {
     NoParts,
     /// The same as that, but any POINTER of UNSTRING.
     NoPartsAnyPointer,
+    /// As [`StringOperands::NoParts`], but a reference modification of what UNSTRING takes apart is allowed, as in the standard of 2002
+    /// (ISO/IEC FCD 1989:2001, pp. 542 and 551).
+    NoPartsOfTarget,
+}
+
+/// Whether a number below zero whose digits are cut to zero keeps its minus sign, in an item with a sign of USAGE DISPLAY or COMP-3.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SignOfZero {
+    /// Zero has no sign.
+    Dropped,
+    /// It keeps the sign by every statement. [MF] Whether it is negative for an edited item no page tells (UAR022).
+    Kept,
+    /// It keeps the sign by MOVE; for an arithmetic statement no page settles it (URR071). An edited item takes it as zero.
+    KeptByMove,
 }
 
 /// Which digits an intermediate result has.
@@ -803,6 +817,8 @@ const SELDOM_NEEDED: Run = Run {
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
+    // An abbreviated condition with NOT before >= or <=.
+    negates_relations: Some(false),
     // Asked for by a record with a literal after AS or BY.
     external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
@@ -811,6 +827,9 @@ const SELDOM_NEEDED: Run = Run {
     objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
+    // WRITE with ADVANCING, and LINAGE.
+    writes_without_line: Some(false),
+    pages_have_whole_lines: Some(false),
     // For rules which do not have it: the run refuses what depends on it when it gets there, as a
     // message can be sent to any object.
     dbcs_environment: Some(None),
@@ -826,8 +845,11 @@ const SELDOM_NEEDED: Run = Run {
     program_names: Some(ProgramNames::AnyCase),
     // For rule files which do not have it: asked for only by a program in another one.
     finds_like_gnucobol: Some(false),
-    // COMP-5 items.
+    // COMP-5 items, and BINARY, COMP and COMP-4.
     wraps_binaries: Some(false),
+    has_big_endian_binaries: Some(true),
+    // STOP with a literal.
+    shows_stop_text: Some(true),
     // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
     has_binary_floats: Some(true),
     rounds_moved_floats: Some(false),
@@ -877,7 +899,49 @@ pub const POINTS: &[(&str, &str, &str)] = &[
     // whether the case of a name counts for CALL (UG p. 240; LRM p. 21).
     ("RM", "run.arithmetic", "URR041"),
     ("RM", "run.program-names", "URR042"),
+    // HITACHI-run.toml: no page tells what DISPLAY shows of a number, also of one without a sign (3021-3-602-50, p. 674;
+    // 3021-3-605-60, p. 107; ISO/IEC FCD 1989:2001, p. 442).
+    ("HI", "run.display-numbers", "URR070"),
 ];
+
+/// Why a rule which the rules of a dialect leave without a value has none, for the message: its manual tells the behaviour, or
+/// there is something to tell of what it leaves open, but no value has it. The scope of the dialect, the key and the reason.
+/// cobaltite-ir puts it behind its refusal, before what a point of the registry adds.
+pub const NOT_YET: &[(&str, &str, &str)] = &[
+    ("HI", "run.arithmetic", "3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are"),
+    ("HI", "run.binary-byte-order", "on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = \"big-endian\" in a rule file"),
+    ("HI", "run.comp-5", "COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet"),
+    ("HI", "run.abbreviated-not", "whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again"),
+    ("HI", "run.program-names", CALLS_OF_HITACHI),
+    ("HI", "run.finding-programs", CALLS_OF_HITACHI),
+    ("HI", "run.by-value", CALLS_OF_HITACHI),
+    ("HI", "run.accept", "3021-3-602-50, pp. 219 and 220, which is not done yet"),
+    ("HI", "run.floating-point", "3021-3-605-60, chapter 6, which is not done yet"),
+    ("HI", "run.recursion", "3021-3-602-50, p. 364, which is not done yet"),
+    ("HI", "run.stop-with-text", "3021-3-602-50, p. 225: the message KCCC2003R-I and the literal go to the standard error output, and the run waits for an input, which is not done yet; write DISPLAY, or STOP RUN"),
+    ("HI", "run.pointers", NOT_DONE),
+    ("HI", "run.objects", NOT_DONE),
+    ("HI", "run.debug-item", NOT_DONE),
+    ("HI", "run.debug-subjects", NOT_DONE),
+    ("HI", "run.sort.sort-return", NOT_DONE),
+    ("HI", "run.reports", NOT_DONE),
+    ("HI", "run.files.external-names", OUTSIDE_NAMES),
+    ("HI", "run.external-record-names", OUTSIDE_NAMES),
+    ("HI", "run.files.line-sequential", "text files, 3021-3-602-50, pp. 145 and 146, which are not done yet"),
+    ("HI", "run.files.length-of-record", "the records of this file have different lengths: such a file has a header of 128 bytes, and 4 bytes with the length before each record, 3021-3-602-50, p. 204, and no page tells where the values stand in the header, nor whether the length counts its own 4 bytes; describe records of one length"),
+    ("HI", "run.files.write-without-advancing", LINES_OF_HITACHI),
+    ("HI", "run.files.lines-of-page", LINES_OF_HITACHI),
+];
+
+const CALLS_OF_HITACHI: &str = "calls of Hitachi programs are not done yet";
+const NOT_DONE: &str = "not done yet";
+const OUTSIDE_NAMES: &str = "whether small letters count in the outside name is not looked up yet";
+const LINES_OF_HITACHI: &str = "lines for a printer end with X'0D', 3021-3-602-50, p. 137, which is not done yet; without ADVANCING, POSITIONING, LINAGE and REPORT the records are written one after another";
+
+/// The reason in [`NOT_YET`] why the rule `key` has no value in the rules of `scope`.
+pub fn not_yet(scope: &str, key: &str) -> Option<&'static str> {
+    NOT_YET.iter().find(|(s, k, _)| *s == scope && *k == key).map(|(_, _, why)| *why)
+}
 
 /// The code of the point of the rule `key` without a value in the rules of `scope`.
 pub fn point_of(scope: &str, key: &str) -> Option<&'static str> {
@@ -1011,7 +1075,26 @@ impl crate::Rules {
 
     /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
     pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
-        self.run.for_programs(self.scope(), &self.unspecified)
+        self.run.or(&self.without_words()).for_programs(self.scope(), &self.unspecified)
+    }
+
+    /// The values of three rules of which no file says anything (docs/using/rule-files.md), as where a file of a user extends no dialect,
+    /// or FUJITSU, which has none of them; IBM, Micro Focus, RM/COBOL, GnuCOBOL and the standard say all three. They are the only
+    /// value of two of them, and for the sign of a zero what goes with the environment of the file. Not for Hitachi COBOL2002, which has
+    /// none of these, nor for a rule which a file calls `"unknown"`.
+    fn without_words(&self) -> Run {
+        if self.scope() == Some("HI") {
+            return Run::NONE;
+        }
+        let is_micro_focus = self.run.surroundings == Some(Surroundings::MicroFocus);
+        let sign_of_zero = if is_micro_focus { SignOfZero::Kept } else { SignOfZero::Dropped };
+        let leaves_out = |key: &str| !self.layers.has_said(key);
+        Run {
+            has_big_endian_binaries: leaves_out("run.binary-byte-order").then_some(true),
+            shows_stop_text: leaves_out("run.stop-with-text").then_some(true),
+            sign_of_zero: leaves_out("run.sign-of-zero").then_some(sign_of_zero),
+            ..Run::NONE
+        }
     }
 }
 
@@ -1114,6 +1197,9 @@ run_rules! {
     /// TRUNC"ACU" of Micro Focus does from Visual COBOL 12.0. Otherwise it stores it as
     /// other statements do.
     cuts_comp_5_moves: bool = "comp-5-moves", |v| choice(v, &[("as-others", false), ("picture", true)]);
+    /// BINARY, COMP and COMP-4 have the highest byte first. No value has the lowest first, as on Intel with Hitachi COBOL2002
+    /// (3021-3-602-50, p. 824), so there the rule is not known; `byte-order` is that of COMP-5.
+    has_big_endian_binaries: bool = "binary-byte-order", |v| choice(v, &[("big-endian", true)]);
     /// What a DISPLAY, COMP-3 or COMP-6 target of an arithmetic statement without ON SIZE ERROR gets
     /// after a size error; numeric-edited and national ones the same, but with `host-arithmetic` as
     /// with `undefined`, as HRCDRHCDIR8C does not name them.
@@ -1143,6 +1229,10 @@ run_rules! {
     /// A MOVE from a numeric item of USAGE DISPLAY to another one: the number, which `invalid-zoned` reads,
     /// or the characters, aligned by the point, as GnuCOBOL moves them.
     zoned_moves: ZonedMoves = "zoned-moves", |v| choice(v, &[("by-value", ZonedMoves::ByValue), ("by-characters", ZonedMoves::ByCharacters)]);
+    /// See [`SignOfZero`]. GnuCOBOL keeps it in a MOVE between items of USAGE DISPLAY by `zoned-moves`, which is asked before.
+    sign_of_zero: SignOfZero = "sign-of-zero", |v| {
+        choice(v, &[("dropped", SignOfZero::Dropped), ("kept", SignOfZero::Kept), ("kept-by-move", SignOfZero::KeptByMove)])
+    };
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {
@@ -1175,6 +1265,9 @@ run_rules! {
     /// number of its occurrences in it. For other statements it ends where it
     /// does before them. Otherwise it is the whole for all.
     only_moves_fill_groups: bool = "whole-groups", |v| choice(v, &[("if-changed", false), ("only-for-move", true)]);
+    /// STOP with a literal shows it on the standard output, waits for a line of the standard input and goes on. No value has
+    /// what Hitachi COBOL2002 does (3021-3-602-50, p. 225), so there the rule is not known.
+    shows_stop_text: bool = "stop-with-text", |v| choice(v, &[("shown", true)]);
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
@@ -1339,6 +1432,7 @@ run_rules! {
             ("groups-allowed", StringOperands::GroupsAllowed),
             ("no-parts", StringOperands::NoParts),
             ("no-parts-any-pointer", StringOperands::NoPartsAnyPointer),
+            ("no-parts-of-target", StringOperands::NoPartsOfTarget),
         ])
     };
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement

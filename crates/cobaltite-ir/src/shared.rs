@@ -438,7 +438,7 @@ impl Lowerer<'_> {
         let is_read = matches!(statement, "readStatement" | "returnStatement");
         pairs.retain_mut(|p| {
             let late = p.late.take();
-            let mut on = Vec::new();
+            let mut on: Vec<&Place> = Vec::new();
             inside(&p.b, &mut on);
             // The item of INTO is found after the record was read (HRLHLHPDFB02, HRLHLHPDFB04; pp. 453 and 459).
             if is_read && !on.is_empty() {

@@ -171,6 +171,7 @@ crates/cobaltite-ir/src/shared.rs	@arithmetic cli:file_cases cli:call_cases inte
 crates/cobaltite-ir/src/strings.rs	@strings
 crates/cobaltite-ir/src/syntax.rs	@language
 crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
+crates/cobaltite-ir/src/looked_at.rs	cli:hitachi_cases
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-ir/src/unused_half.rs	@arithmetic

@@ -41,7 +41,7 @@ All in `crates/cobaltite-rules`. Everything that reads a program uses it: run, c
 ### Rules
 
 - A rule has a value or none. None is "not known" and is never filled by a guess. `"unknown"` in a file takes an inherited value back.
-- `Rules::known` has for each key the value as text, the file it is from and its evidence: `measured`, `manual`, `assumed`, `open`, or none noted.
+- `Rules::known` has for each key the value as text, the file it is from and its evidence: `measured`, `manual`, `standard`, `assumed`, `open`, or none noted.
 - A value is replaced as a whole, tables too.
 - A file that changes a rule also takes away the evidence its parent gave for it.
 

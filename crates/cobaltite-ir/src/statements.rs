@@ -675,6 +675,7 @@ impl Lowerer<'_> {
             }
             "stopStatement" => match parts(&s).as_slice() {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
+                    self.needs("run.stop-with-text", &s)?;
                     // [MF] Also a DBCS literal, shown as it is (HRLHLHDBCS18, HRLHLHDBCS01S014).
                     let text = match self.operand_or_dbcs_literal(n)?.0 {
                         // As it is written.
@@ -796,7 +797,7 @@ impl Lowerer<'_> {
                         let number = self.untold_return_code();
                         after.push((number.clone(), std::mem::replace(&mut to, number), n));
                     }
-                    stores.push(Store { to, rounded: false, with: None });
+                    stores.push(Store { to, rounded: false, with: None, asks_sign_of_zero: false });
                 }
                 let wanted = decimals(&value);
                 self.shaped(&mut value, wanted, s)?;
@@ -869,7 +870,7 @@ impl Lowerer<'_> {
                 return error(&n, format!("not supported: moving the number from a function to {}", to.name));
             }
             let (result, to, n) = self.result_in_turn(to, n);
-            stores.push(Store { to: result.clone(), rounded: false, with: None });
+            stores.push(Store { to: result.clone(), rounded: false, with: None, asks_sign_of_zero: false });
             turns.push((result, to, n));
         }
         let wanted = decimals(&value);
@@ -1680,10 +1681,19 @@ impl Lowerer<'_> {
         }
         match self.value(node)? {
             Value::Operand(o) => {
+                // The length of something.
+                if let Operand::Number(..) = &o {
+                    self.can_show_number(&text_of(node), node)?;
+                }
                 self.can_show(&o, node)?;
                 Ok(self.shown(o))
             }
             Value::Address(a) => self.displayed_address(a, node),
+            // MAX of numbers and the like, for a dialect in which no page tells what is shown of a number.
+            Value::Expression(_) if self.unknown.has_point("run.display-numbers") && !self.knows("run.arithmetic") => {
+                self.can_show_number(&text_of(node), node)?;
+                Err(self.unknown_rule("run.arithmetic", "it has a function", node))
+            }
             // Its Language Reference only has those with characters there.
             Value::Expression(_) if !self.rules.is_exact() => {
                 error(node, "not supported: DISPLAY of a function which gives a number, for IBM and Micro Focus")
@@ -1761,7 +1771,9 @@ impl Lowerer<'_> {
         // Without the rule only a zoned number without a sign and without P is shown. Its bytes are its digits,
         // which DISPLAY of RM/COBOL shows as they are (LRM pp. 301, 306), and so does the value which the run
         // has without the rule, `micro-focus` (`SELDOM_NEEDED`); `readable` would put in a decimal point.
+        // Not where the rule is a point: no page of Hitachi tells what is shown of any number (URR070).
         if let Kind::Number(n) = &*place.kind {
+            self.can_show_number(&place.name, node)?;
             if !self.knows("run.display-numbers") && !(matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale >= 0) {
                 let why = format!("{} is a number which has a sign, is not of USAGE DISPLAY or has P in its picture", place.name);
                 return Err(self.unknown_rule("run.display-numbers", &why, node));
@@ -1869,6 +1881,15 @@ impl Lowerer<'_> {
             ),
             Kind::Number(Number { repr: Repr::Native { .. }, .. }) => self.needs("run.display-comp-5", node),
             _ => Ok(()),
+        }
+    }
+
+    /// The same for a number which is no item, or an item of any description: refused where `run.display-numbers` is a point which the
+    /// policy refuses.
+    pub(crate) fn can_show_number(&self, what: &str, node: &Tree) -> Result<()> {
+        match self.unknown.is_refused("run.display-numbers") {
+            true => Err(self.unknown_rule("run.display-numbers", &format!("{what} is a number"), node)),
+            false => Ok(()),
         }
     }
 
@@ -2224,7 +2245,9 @@ impl Lowerer<'_> {
             return self.arithmetic(s, binary(Operator::Divide, dividend, divisor), targets, Update::Replace, context);
         };
         // The quotient of which the remainder is computed is not shaped as an expression.
-        self.needs("run.arithmetic", s)?;
+        if !self.knows("run.arithmetic") {
+            return Err(self.unknown_rule("run.arithmetic", crate::operands::DIVIDES, s));
+        }
         let remainder = self.targets(&remainder)?.pop();
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);
@@ -2284,7 +2307,7 @@ impl Lowerer<'_> {
         }
         self.reports_with_acos(s)?;
         let checked = self.is_checked(s);
-        let quotient = Store { to: t.place, rounded: t.rounded, with: None };
+        let quotient = Store { to: t.place, rounded: t.rounded, with: None, asks_sign_of_zero: false };
         let unchecked = self.unchecked(s, &[&dividend, &divisor]);
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
         self.on_size_error(s, context)
@@ -2413,7 +2436,7 @@ impl Lowerer<'_> {
                     Some(e)
                 }
             };
-            stores.push(Store { to: t.place, rounded: t.rounded, with });
+            stores.push(Store { asks_sign_of_zero: self.may_ask_sign_of_zero(&t.place), to: t.place, rounded: t.rounded, with });
         }
         let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
         let unchecked = Unchecked::new(self.unchecked(s, &values).bits() | adds);
@@ -2457,13 +2480,20 @@ impl Lowerer<'_> {
         Unchecked::ADDS_SINGLE | if is_small { Unchecked::ADDS_SMALL } else { 0 }
     }
 
-    /// For the program's own assignments, and those without other phrases.
-    pub fn assign(&mut self, to: Place, value: Expression, node: &Tree) {
-        self.assign_as(to, value, Unchecked::CUT, node)
+    /// [HI] Whether an arithmetic statement which stores into the item can leave zero with a minus sign there. Once all programs of the
+    /// source are lowered, only the targets whose bytes the program looks at still ask ([`crate::looked_at::settle`]).
+    fn may_ask_sign_of_zero(&self, to: &Place) -> bool {
+        self.rules.sign_of_zero == cobaltite_rules::SignOfZero::KeptByMove && to.kind.zero_sign() == cobaltite_runtime::ZeroSign::Stored
     }
 
-    /// `unchecked`: what is added to the item, for the step of PERFORM VARYING.
-    fn assign_as(&mut self, to: Place, mut value: Expression, unchecked: Unchecked, node: &Tree) {
+    /// For the program's own assignments, and those without other phrases.
+    pub fn assign(&mut self, to: Place, value: Expression, node: &Tree) {
+        self.assign_as(to, value, Unchecked::CUT, false, node)
+    }
+
+    /// `unchecked`: what is added to the item, for the step of PERFORM VARYING. That is arithmetic (`is_step`), which can ask for the
+    /// sign of a zero.
+    fn assign_as(&mut self, to: Place, mut value: Expression, unchecked: Unchecked, is_step: bool, node: &Tree) {
         // [MF] SET and PERFORM VARYING with RETURN-CODE, whose size is not told, see `check_untold_return_code`.
         if self.program.settings.return_code_untold && self.is_return_code(&to) {
             let number = self.untold_return_code();
@@ -2485,7 +2515,7 @@ impl Lowerer<'_> {
             self.fail(e);
             return;
         }
-        let stores = vec![Store { to: target.place, rounded: false, with: None }];
+        let stores = vec![Store { asks_sign_of_zero: is_step && self.may_ask_sign_of_zero(&target.place), to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked }, node);
     }
 
@@ -2826,7 +2856,7 @@ impl Lowerer<'_> {
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
             let adds = Unchecked::new(l.adds_to_half(&v.by));
-            l.assign_as(v.item.clone(), sum, adds, &v.node);
+            l.assign_as(v.item.clone(), sum, adds, true, &v.node);
             l.debug_loop(&v.set, &v.node)
         };
         for v in all {

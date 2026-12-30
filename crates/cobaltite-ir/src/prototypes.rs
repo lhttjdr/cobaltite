@@ -164,6 +164,7 @@ impl Lowerer<'_> {
     /// parameter, and gets the argument by a COMPUTE without ROUNDED if the parameter is numeric, else by a MOVE (HRLHLHDPF602,
     /// general rules of formats 1 and 3; HRLHLHPDF620S005).
     fn converted_argument(&mut self, node: &Rc<Tree>, formal: &Formal, s: &Tree) -> Result<Argument> {
+        self.needs_order_of(&formal.usage, node)?;
         let kind = self.kind_of_formal(formal).or_else(|why| error(node, format!("not supported: {} as an argument of CALL by the header of the program, whose parameter {why}", text_of(node))))?;
         let is_number = matches!(kind, Kind::Number(_));
         let Value::Operand(from) = self.value(node)? else { return unsupported(node) };
@@ -203,6 +204,7 @@ impl Lowerer<'_> {
     fn binary_argument(&mut self, node: &Rc<Tree>, binary: &Binary, s: &Tree) -> Result<Argument> {
         self.needs("run.by-value", node)?;
         self.needs("run.comp-5", node)?;
+        self.needs_order_of(&binary.usage, node)?;
         let Value::Operand(Operand::Item(from)) = self.value(node)? else { return unsupported(node) };
         let Kind::Number(own) = *from.kind else { return unsupported(node) };
         let Some(own_is_little) = cobaltite_runtime::is_little(&own) else { return unsupported(node) };
@@ -230,6 +232,7 @@ impl Lowerer<'_> {
         let giving = s.child_named("giving");
         let node = giving.as_deref().unwrap_or(s);
         self.needs("run.comp-5", node)?;
+        self.needs_order_of(&binary.usage, node)?;
         let what = format!("{} of a CALL whose call prototype has a binary item of another size or usage there (HRCDRHCDIR7K)", text_of(node));
         if is_first {
             return error(node, format!("not supported: {what}, with the call convention 1024, by which it is the first parameter (HHMXCHMIXL19)"));
@@ -287,6 +290,11 @@ impl Lowerer<'_> {
         self.for_the_call(&now);
         let then = std::mem::replace(value, Expression::Item(now.clone()));
         self.assign(now, then, s);
+    }
+
+    /// Asks for the order of the bytes of a parameter of BINARY, COMP or COMP-4, as the kind of an item does.
+    fn needs_order_of(&self, usage: &Usage, node: &Tree) -> Result<()> {
+        if *usage == Usage::Binary { self.needs("run.binary-byte-order", node) } else { Ok(()) }
     }
 
     /// The kind of a parameter of the prototype, which is an item of another program, as `kind_of` has it for an item.

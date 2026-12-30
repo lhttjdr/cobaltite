@@ -35,6 +35,8 @@ pub struct Options {
 /// rule for storage which matters there.
 pub(crate) struct Unknown {
     name: String,
+    /// That of the registry for the dialect ([`cobaltite_rules::Rules::scope`]).
+    scope: Option<&'static str>,
     keys: Vec<&'static str>,
     /// Of those, the ones whose point of the registry the resolver refused (docs/unspecified-behaviour.md):
     /// their refusal says how the user can accept them.
@@ -45,6 +47,54 @@ pub(crate) struct Unknown {
     /// The bytes of an address.
     address: Option<u64>,
     pub(crate) addresses: Rc<crate::one_storage::Addresses>,
+}
+
+impl Unknown {
+    /// Whether the rule `key` is not known.
+    pub(crate) fn lacks(&self, key: &str) -> bool {
+        self.keys.contains(&key)
+    }
+
+    /// Whether the rule `key` is a point of the registry for this dialect, whatever was decided.
+    pub(crate) fn has_point(&self, key: &str) -> bool {
+        self.scope.is_some_and(|s| cobaltite_rules::point_of(s, key).is_some())
+    }
+
+    /// Whether it is one which the resolver refused.
+    pub(crate) fn is_refused(&self, key: &str) -> bool {
+        self.refused.iter().any(|(k, _)| *k == key)
+    }
+
+    /// Whether the manuals of the dialect tell the order of the bytes of BINARY, COMP and COMP-4 alone, and not that of USAGE INDEX,
+    /// BINARY-LONG and the like: Hitachi COBOL2002 (3021-3-602-50, p. 824).
+    pub(crate) fn tells_no_native_form(&self) -> bool {
+        self.scope == Some("HI")
+    }
+
+    /// Why what depends on the rule `key` is refused, if it is not known.
+    pub(crate) fn without_rule(&self, key: &str) -> Option<String> {
+        self.lacks(key).then(|| self.told(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.name)))
+    }
+
+    /// `text` with the reasons why `keys` have no value yet ([`cobaltite_rules::NOT_YET`]), each once, and then with the refusals of
+    /// the points of `keys` which the resolver refused, which say how the user can accept them (`Refusal::with`,
+    /// docs/unspecified-behaviour.md).
+    fn told(&self, keys: &[&str], mut text: String) -> String {
+        let mut reasons: Vec<&str> = Vec::new();
+        for why in keys.iter().filter_map(|k| cobaltite_rules::not_yet(self.scope?, k)) {
+            if !reasons.contains(&why) {
+                reasons.push(why);
+            }
+        }
+        if !reasons.is_empty() {
+            text += &format!(" ({})", reasons.join("; "));
+        }
+        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
+        match refusals.as_slice() {
+            [] => text,
+            all => format!("{text} ({})", all.join("; ")),
+        }
+    }
 }
 
 /// More than any compiler allows.
@@ -341,7 +391,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     let known = |settings: &cobaltite_rules::options::Settings| {
         let rules = &settings.rules;
         match rules.for_programs() {
-            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), scope: rules.scope(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addresses: addresses.clone() })),
             Err(missing) => {
                 let what = match missing.as_slice() {
                     all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -426,6 +476,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
                 refused => Err(refused),
             },
             other => other,
+        };
+        let lowered = match (lowered, &lowerer) {
+            (Ok(mut p), Some(l)) => match crate::looked_at::settle(&mut p, &rules[id].1, l) {
+                errors if errors.is_empty() => Ok(p),
+                errors => Err(errors),
+            },
+            (lowered, _) => lowered,
         };
         known.push(lowerer.map(Rc::new));
         match lowered {
@@ -1306,9 +1363,9 @@ impl<'a> Lowerer<'a> {
 
     /// The same where the program does not depend on what of the rule no page settles: nothing is kept for [`crate::Program::unsettled`].
     pub(crate) fn has_rule(&self, key: &str, node: &Tree) -> Result<()> {
-        match self.unknown.keys.contains(&key) {
-            true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
-            false => Ok(()),
+        match self.unknown.without_rule(key) {
+            Some(text) => error(node, text),
+            None => Ok(()),
         }
     }
 
@@ -1384,16 +1441,15 @@ impl<'a> Lowerer<'a> {
     /// The error of [`needs`](Self::needs) for `key`, with what makes it needed here.
     pub(crate) fn unknown_rule(&self, key: &str, why: &str, node: &Tree) -> Error {
         let text = format!("it is not known how {} executes this: there is no rule for {key}, and {why}", self.unknown.name);
-        error::<()>(node, self.with_refusals(&[key], text)).unwrap_err()
+        error::<()>(node, self.unknown.told(&[key], text)).unwrap_err()
     }
 
-    /// `text` with the refusals of the points of `keys` which the resolver refused, which say how the
-    /// user can accept them (`Refusal::with`, docs/unspecified-behaviour.md).
-    fn with_refusals(&self, keys: &[&str], text: String) -> String {
-        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.unknown.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
-        match refusals.as_slice() {
-            [] => text,
-            all => format!("{text} ({})", all.join("; ")),
+    /// Why an expression which raises to a power needs the rule `run.arithmetic`. RM/COBOL has a point for it, as it only guarantees
+    /// digits (User's Guide, second edition, p. 448).
+    pub(crate) fn why_power(&self) -> &'static str {
+        match self.unknown.has_point("run.arithmetic") {
+            true => "it raises to a power, of which 18 digits are guaranteed",
+            false => "it raises to a power",
         }
     }
 
@@ -1435,7 +1491,7 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
     pub(crate) fn knows(&self, key: &str) -> bool {
-        !self.unknown.keys.contains(&key)
+        !self.unknown.lacks(key)
     }
 
     /// An error with all of `keys` which are not known, where `what` depends on all of them.
@@ -1443,8 +1499,8 @@ impl<'a> Lowerer<'a> {
         let unknown: Vec<&str> = keys.iter().copied().filter(|k| !self.knows(k)).collect();
         match unknown.as_slice() {
             [] => Ok(()),
-            [one] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
-            [all @ .., last] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
+            [one] => error(node, self.unknown.told(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
+            [all @ .., last] => error(node, self.unknown.told(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
         }
     }
 
@@ -3171,6 +3227,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
+            self.needs("run.binary-byte-order", &item.node)?;
             return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         if matches!(item.usage, Usage::Float | Usage::Double) {
@@ -3194,9 +3251,7 @@ impl<'a> Lowerer<'a> {
         // With IBMCOMP the bytes are those of the next word.
         if let Some(bytes) = item.usage.given_bytes().and_then(|n| sem::given_binary_size(n, &self.program.settings.rules)) {
             let is_native = item.usage.is_comp_5();
-            if is_native {
-                self.needs("run.comp-5", &item.node)?;
-            }
+            self.needs(if is_native { "run.comp-5" } else { "run.binary-byte-order" }, &item.node)?;
             let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
                 (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
                 (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
@@ -3227,6 +3282,9 @@ impl<'a> Lowerer<'a> {
         }
         if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
             self.needs("run.comp-5", &item.node)?;
+        }
+        if item.usage == Usage::Binary {
+            self.needs("run.binary-byte-order", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => Repr::Zoned(sign_place(item.sign)),
@@ -3485,6 +3543,24 @@ impl<'a> Lowerer<'a> {
             part: None,
             item: Some(id),
         })
+    }
+
+    /// The items of USAGE INDEX, BINARY-LONG and the like, each with its name, its usage and the bytes which all its occurrences have.
+    pub(crate) fn native_items(&self) -> Vec<(ItemId, String, String, (Area, std::ops::Range<usize>))> {
+        let of = |i: ItemId| {
+            let item = &self.program.items[i];
+            let layout = item.layout.filter(|_| !item.is_group())?;
+            let usage = match &item.usage {
+                Usage::Index => "INDEX".to_string(),
+                Usage::Other(text) if item.usage.as_native(layout.size).is_some() => text.clone(),
+                _ => return None,
+            };
+            let &(area, record) = (self.records.get(&self.program.record_of(i)))?;
+            let others: usize = self.tables(i).ok()?.iter().map(|(_, stride, occurrences)| stride * (*occurrences as usize - 1)).sum();
+            let start = record + layout.offset as usize;
+            Some((i, item.name.clone().unwrap_or_else(|| "FILLER".into()), usage, (area, start..start + layout.size as usize + others)))
+        };
+        (0..self.program.items.len()).filter_map(of).collect()
     }
 
     /// The subscripts of a place in these tables, whose record is at `record`. `is_checked`: each has to be from 1 to the number of

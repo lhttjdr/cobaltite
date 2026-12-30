@@ -4574,19 +4574,27 @@ final class Cobol {
     private static String[] negativeZeroEdited;
 
     /**
+     * Whether the running program keeps the sign of a negative number whose digits are cut to zero ([MF] HRLHLHDPF60RS005; [HI]
+     * 3021-3-602-50, pp. 837 and 838). A program with another rule than those which it calls sets it for itself.
+     */
+    private static boolean zeroKeepsSign;
+
+    /**
      * [MF] The numbers of Micro Focus: the sign of a negative number stays when its digits are cut to zero
      * (HRLHLHDPF60RS005), and an unused half byte of COMP-3 which is not zero is UAR020. The main method sets it.
      */
     static void microFocusNumbers(String[] half, String[] zero) {
-        decideNumbers(half, zero);
+        unusedHalf = half;
+        negativeZeroEdited = zero;
+        zeroKeepsSign = zero != null;
         unusedHalfIsNumeric = false;
         leavesOutUnusedHalf = false;
     }
 
-    /** Only what is decided at the points; how the numbers of the run are read stays as the main method told it. */
-    private static void decideNumbers(String[] half, String[] zero) {
-        unusedHalf = half;
-        negativeZeroEdited = zero;
+    /** The program keeps the sign of a zero, and is not one of Micro Focus; {@code edited} is what is decided at UAR022, or null. */
+    static void keepsSignOfZero(String[] edited) {
+        negativeZeroEdited = edited;
+        zeroKeepsSign = true;
     }
 
     /**
@@ -4600,23 +4608,38 @@ final class Cobol {
     }
 
     /**
-     * What a program of another source file decides at these points, from now on; what was decided before is given, for
-     * when the program comes back. Null where the numbers of the run have no such points.
+     * What a program of another source file decides at these points, and whether it keeps the sign of a zero, from now on; what was
+     * before is given, for when the program comes back. Where nobody told what becomes of an unused half byte, that stays so; how the
+     * numbers of the run are read stays as the main method told it.
      */
-    static String[][] pointsOfNumbers(String[] half, String[] zero) {
-        if (unusedHalf == null) {
-            return null;
-        }
-        String[][] before = {unusedHalf, negativeZeroEdited};
-        decideNumbers(half, zero);
+    static String[][] pointsOfNumbers(String[] half, String[] zero, boolean keepsSign) {
+        String[][] before = {unusedHalf, negativeZeroEdited, zeroKeepsSign ? new String[0] : null};
+        unusedHalf = unusedHalf == null ? null : half;
+        negativeZeroEdited = zero;
+        zeroKeepsSign = keepsSign;
         return before;
     }
 
     static void pointsOfNumbersAgain(String[][] before) {
-        if (before != null) {
-            decideNumbers(before[0], before[1]);
-        }
+        unusedHalf = before[0];
+        negativeZeroEdited = before[1];
+        zeroKeepsSign = before[2] != null;
     }
+
+    /**
+     * [HI] What an arithmetic statement stores in an item whose bytes the program looks at: whether a zero which is left of a negative
+     * number has its sign is the point URR071 (3021-3-602-50, pp. 837 and 838).
+     */
+    static BigDecimal signOfZero(BigDecimal value, String... point) {
+        if (value instanceof NegativeZero) {
+            decide(point, SIGN_OF_ZERO);
+        }
+        return value;
+    }
+
+    /** The text of `SIGN_OF_ZERO` in number.rs of cobaltite-runtime. */
+    private static final String SIGN_OF_ZERO = "not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item "
+            + "(3021-3-602-50, pp. 837 and 838)";
 
     /** [MF] Refuses at a point, or tells that it is accepted. */
     private static void decide(String[] point, String place) {
@@ -4672,12 +4695,12 @@ final class Cobol {
 
     /** What is left of {@code value}, with its sign where that is zero for Micro Focus. */
     private static BigDecimal signedAs(BigDecimal left, BigDecimal value) {
-        return negativeZeroEdited != null && left.signum() == 0 && hasMinus(value) ? new NegativeZero(left.scale()) : left;
+        return zeroKeepsSign && left.signum() == 0 && hasMinus(value) ? new NegativeZero(left.scale()) : left;
     }
 
     /** A number which was read, with its sign. */
     private static BigDecimal signed(BigInteger number, boolean isNegative, int scale) {
-        if (isNegative && number.signum() == 0 && negativeZeroEdited != null) {
+        if (isNegative && number.signum() == 0 && zeroKeepsSign) {
             return new NegativeZero(scale);
         }
         return new BigDecimal(isNegative ? number.negate() : number, scale);

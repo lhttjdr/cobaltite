@@ -41,6 +41,8 @@ invalid-zoned = "error"
 # Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
 # the two values of zoned-moves move the same.
 zoned-moves = "by-value"
+# A number below zero which is cut to zero has no sign.
+sign-of-zero = "dropped"
 length-digits = 9
 floating-point = "hexadecimal"
 # No page tells whether the digits which do not fit are rounded.
@@ -91,6 +93,10 @@ pointers = "ibm"
 # Binary data has the highest byte first (Language Reference 6.4, USAGE, BINARY), and COMP-5 is
 # binary data as well (COMPUTATIONAL-5), as are pointers.
 byte-order = "big-endian"
+# The same of BINARY, COMP and COMP-4.
+binary-byte-order = "big-endian"
+# The text on the standard output, and the run waits for a line of the standard input.
+stop-with-text = "shown"
 objects = "java"
 # For the class library of Micro Focus, whose "isDBCSEnvironment" asks the system.
 dbcs-environment = "system"
@@ -216,6 +222,7 @@ tables = "native"
 "run.by-value" = "manual"
 "run.pointers" = "manual"
 "run.byte-order" = "manual"
+"run.binary-byte-order" = "manual"
 "run.objects" = "manual"
 "run.recursion" = "manual"
 "run.finding-programs" = "manual"

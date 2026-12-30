@@ -70,7 +70,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 ### 原則
 
 1. **内蔵の方言もそのようなファイルです**。形式が私たち自身に必要なことを表せないなら、それは十分ではありません。
-2. **わからないものはわからないままです**。ファイルもそれが拡張するファイルも述べていないものは、わからないものとして報告され、推測されることはありません。`"unknown"` は継承した値を取り消します。
+2. **わからないものはわからないままです**。ファイルもそれが拡張するファイルも述べていないものは、わからないものとして報告され、推測されることはありません。`"unknown"` は継承した値を取り消します。`run` の下の三つの規則は、ほかを継承しないファイルや、これらの規則を持たない `FUJITSU`、`common` を継承するファイルでは[書かなくても値を持ちます](../using/rule-files.md#どの値が使われるか)。
 3. **誤りはエラーです**。知らないキーや値は、`cobaltite.toml` と同じように、その行とともに報告されます。
 4. **値は全体として置き換えられます**。上の `signed` のような表は一つの値です。もしマージされたら、親の大きさが新しいものの間に残ってしまいます。[`move` と `compare`](#転記と比較) の行は値ではありません：それぞれの組が一つの規則です。
 
@@ -115,7 +115,8 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - **継承したものにも使えます**。そのため、親の規則がこの環境について測定されたものだと述べることができます。ファイルが規則を変更すると、親がそれについて述べたことはもう有効ではありません。
 - 値を持たないものに対する根拠はエラーです。
 - 述べられていないものは `cobaltite rules` で `-` と表示され、わかっているものとして使われます。出所を記録していない内蔵ファイルの規則の一部も同様です。
-- `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。
+- `"standard"` は、規格から取った値のためのものです：ベンダーのマニュアルがコンパイラはその規格に従うと述べ、マニュアル自体には記述がない場合です。どこでも `manual` と同じ扱いで、違いを示すのは `cobaltite rules` だけです。
+- `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。GnuCOBOL の値で、cobc が場合によって違うことを実測したものにも使い、その場合をファイルに書きます（`run.sign-of-zero`）。
 
 `assumed` の規則から導かれることは確かではありません：
 
@@ -729,6 +730,22 @@ display-comp-5 = "as-described"
 
 レベル 12 まで（`syntax = "MF:LEVEL-12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
+### Hitachi COBOL2002
+
+**Hitachi COBOL2002 のプログラムはまだ実行できません**。`HITACHI-run.toml` に値のある規則は少なく、`run`、`compile`、`java` は全体を拒否します（[使い方](../using/hitachi.md)）。次は、他の方言と異なることになる規則、または合う値のない規則です。値のない規則に依存するものは、規則の名前、ページ、代わりの書き方を示して拒否することになります。
+
+- `binary-byte-order = "big-endian"`：`BINARY`、`COMP`、`COMP-4` は最上位バイトが先で、IBM、Micro Focus、RM/COBOL、GnuCOBOL 用です。`byte-order` は `COMP-5` のものです。Hitachi COBOL2002 は Linux と Windows で最下位バイトが先で（3021-3-602-50、824 ページ）、これを表す値はありません。規則ファイルの `"big-endian"` は `-BigEndian,Bin` でコンパイルするプログラム用です。
+- `stop-with-text = "shown"`：定数を持つ `STOP` は、それを標準出力に表示し、標準入力の 1 行を待ちます。Hitachi COBOL2002 では定数はメッセージとともに標準エラー出力に出ます（3021-3-602-50、225 ページ）。これを表す値はありません。
+- `sign-of-zero`：負の数の桁が切り捨てられてゼロになるとき、`USAGE DISPLAY` または `COMP-3` の符号付き項目が負号を保つかどうか。数としてはいつもゼロです。
+  - `"kept"`：どの文でも保ちます。Micro Focus 用です（HRLHLHDPF60RS005）。
+  - `"dropped"`：IBM、RM/COBOL、GnuCOBOL 用です。GnuCOBOL では `USAGE DISPLAY` の項目どうしの `MOVE` は `zoned-moves = "by-characters"` により異なります。cobc 3.2 は、先頭の桁が切り捨てられるもっと多くの場合に符号を保ちます（実測）。
+  - `"kept-by-move"`：`MOVE` は符号を保ち、編集項目はゼロを正として受け取り、算術文は [URR071](../unspecified-behaviour.md#登録済みの点) の点です。Hitachi COBOL2002 用です（3021-3-602-50、837、838 ページ）。オプション `-MinusZero` は `"dropped"` にあたります。
+  - 1 回の実行に二つの方言のプログラムがあるときは、文のあるプログラムの規則に従います。
+- `string-operands = "no-parts-of-target"`：`"no-parts"` と同じですが、`UNSTRING S(4:)` のように `UNSTRING` は項目の一部を分解できます。`STRING` の送り先には引き続き部分参照を付けられません（ISO/IEC FCD 1989:2001、542、551 ページ）。
+- `abbreviated-not` には値がありません。`>=` と `<=` の前の `NOT` が、後の作用対象が引き継ぐ演算子に属するかどうかは、資料に二通りの記述があり、`<>` について述べる Hitachi のページはありません。`A NOT >= C AND D` と `A NOT >= (B OR C)` は拒否します。`A NOT >= D` と `NOT A >= C OR D` はどちらでも同じです。
+- `display-numbers` には値がありません。`DISPLAY` が数をどう表示するかは [URR070](../unspecified-behaviour.md#登録済みの点) の点です。
+- `files.write-without-advancing` と `files.lines-of-page`：依存するのは `ADVANCING`、`LINAGE`、`END-OF-PAGE` だけなので、これらのない規則ファイルでも他のプログラムはすべて実行できます。
+
 ### Micro Focus の 2 バイト環境
 
 `dbcs-environment` は、実行が 2 バイト環境にあるかどうかを示します。これはコンパイラではなくシステムが決めます：Base の `isDBCSEnvironment` は "Answer true if we are in a DBCS environment otherwise return false" で（clbase14）、Personal COBOL for Windows 1.1 の base.cbl はそれを `CBL_GET_OS_INFO` に問い合わせます。UNIX ではロケールが `LANG` とそのコードページです（Server Express 4.0 SP2 の cyaenv）。
@@ -801,7 +818,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`finding-programs`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、cobc 3.2 で手で測った `binary-byte-order` と `stop-with-text`、`sign-of-zero`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
