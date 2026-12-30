@@ -2128,13 +2128,14 @@ impl Ctx {
     }
 
     /// What WRITE and REWRITE write of the record at `from`.
-    fn record_bytes(&mut self, file: u32, areas: &Areas, from: *const u8, length: u64, rewrites: bool) -> Option<Vec<u8>> {
+    /// `whole`: see [`connection::record_bytes`].
+    fn record_bytes(&mut self, file: u32, areas: &Areas, from: *const u8, length: u64, rewrites: bool, whole: bool) -> Option<Vec<u8>> {
         let given = areas.length.is_there().then(|| usize::try_from(self.integer_of(Some(areas), &areas.length)).ok());
         let at = self.record(areas);
         let f = &self.meta.files[file as usize];
         // SAFETY: the program gives the record and the area with their lengths.
         let (record, area) = unsafe { (bytes(from, length), bytes(at, f.shape.largest as u64)) };
-        let written = connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites);
+        let written = connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites, whole);
         self.check_written(from, length, written.as_ref().map(Vec::len));
         written
     }
@@ -2171,9 +2172,10 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
     ctx.files[file as usize].reversed(is_reversed);
     ctx.files[file as usize].starts_opening(mode);
     let path = ctx.located(file, areas, mode == OpenMode::Output);
+    let assigned = if path.as_ref().is_ok_and(Result::is_ok) { ctx.assigned_name(file, areas).0 } else { Vec::new() };
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
     let status = match path {
-        Ok(Ok(path)) => match ctx.files[file as usize].open(&ctx.meta.files[file as usize].name, &path, mode, locking) {
+        Ok(Ok(path)) => match ctx.files[file as usize].open(&ctx.meta.files[file as usize].name, &assigned, &path, mode, locking) {
             Ok(status) => status,
             Err(why) => ctx.fail(&why),
         },
@@ -2378,6 +2380,8 @@ pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32,
             None => ctx.fail("the number of lines to advance is not valid"),
         },
     };
+    // [MF] Then a page tells what is written (HRLHLHPDFC0E), and UFI052 is not asked.
+    let plain = if advance.is_none() && ctx.files[file as usize].writes_area_alone() { PLAIN_WRITTEN } else { plain };
     // For IBM the first byte could then be one which tells how to advance.
     let refused = match plain {
         PLAIN_POINT if ctx.meta.files[file as usize].shape.organization == Organization::Print => {
@@ -2400,7 +2404,8 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
     let (ctx, areas) = (&mut *ctx, &*areas);
     let (advance, next) = (ctx.advance.take(), ctx.page.take());
     let page = ctx.meta.files[file as usize].has_linage.then_some(next);
-    let bytes = ctx.record_bytes(file, areas, from, length, false);
+    let whole = advance.is_none() && ctx.files[file as usize].writes_area_alone();
+    let bytes = ctx.record_bytes(file, areas, from, length, false, whole);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
     ctx.pass_displayed(file);
@@ -2423,7 +2428,7 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
 #[no_mangle]
 pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Areas, from: *const u8, length: u64, handled: bool) {
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let bytes = ctx.record_bytes(file, areas, from, length, true);
+    let bytes = ctx.record_bytes(file, areas, from, length, true, false);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     refuse_state(ctx, file, "REWRITE", bytes.as_deref());
     let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
@@ -3163,7 +3168,7 @@ pub unsafe extern "C" fn cbl_sort_table(ctx: *mut Ctx, ptr: *mut u8, len: u64, s
 pub unsafe extern "C" fn cbl_release(ctx: *mut Ctx, file: u32, areas: *const Areas, ptr: *const u8, len: u64) {
     let ctx = &mut *ctx;
     let record = match areas.as_ref() {
-        Some(areas) => ctx.record_bytes(file, areas, ptr, len, false),
+        Some(areas) => ctx.record_bytes(file, areas, ptr, len, false, false),
         None => Some(bytes(ptr, len).to_vec()),
     };
     match record {

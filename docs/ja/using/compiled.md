@@ -7,7 +7,7 @@
 | プログラム | 以前 | 現在 | 対処 |
 | --- | --- | --- | --- |
 | `EXEC CICS` か `EXEC DLI` があるか、最初のプログラムに `DFHCOMMAREA` があり、入力の記述なしで始めた | 最初の `EXEC` まで動いた。`EXEC` に達しなければ最後まで動き、終了コードはプログラムのものだった | 何も実行せずに終わる。終了コードは 3。実行が `EXEC` に達しない場合も同じ | [入力の記述を渡す](#入力の記述のない-cics-や-dli) |
-| IBM と Micro Focus：レコード順の `EXTERNAL` のファイルを、あるプログラムは `ADVANCING` 付きで、別のプログラムはなしで書く | ファイルに書いた | `ADVANCING` のない `WRITE` で終わる。終了コードは 3 | [すべてのプログラムで `ADVANCING` を書く](#external-のファイルと-advancing) |
+| IBM と、Micro Focus の可変形式のファイル、装置、プロセス：レコード順の `EXTERNAL` のファイルを、あるプログラムは `ADVANCING` 付きで、別のプログラムはなしで書く | ファイルに書いた | `ADVANCING` のない `WRITE` で終わる。終了コードは 3 | [すべてのプログラムで `ADVANCING` を書く](#external-のファイルと-advancing) |
 | 再帰するプログラムで、パラメーターが前の呼び出しの `LOCAL-STORAGE SECTION` にある | 内側の呼び出しが戻った後、パラメーターの値が `X'00'` になった | パラメーターの値は変わらない | 不要 |
 | GnuCOBOL：アドレスのないレコードを引数にする | 終わった：`L is used, but it has no address` | cobc 3.2 と同じく、プログラムはアドレス `NULL` を受け取る | 不要 |
 
@@ -34,10 +34,13 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 
 ## EXTERNAL のファイルと ADVANCING
 
-**実行するプログラムの一つが `ADVANCING` 付きでそのファイルに書くなら、別のプログラムの句のない `WRITE` で実行が終わります。**
+**実行するプログラムの一つが `ADVANCING` 付きでそのファイルに書くなら、IBM では、別のプログラムの句のない `WRITE` で実行が終わります。Micro Focus でそうなるのは、ファイルがディスク上にないか、固定形式でないプログラムがある場合だけです。**
 
 - IBM：マニュアルがそう求めています（Enterprise COBOL 6.4 Language Reference の 474 ページ）。
-- Micro Focus：禁じるページはありませんが、何が書かれるかを述べたページもないので、既定では拒否します（`UFI052`）。
+- Micro Focus：すべてのプログラムがディスク上のファイルを[固定形式のレコード](files.md#advancing-のある-write-とない-write-が混在する帳票)で記述していれば、書きます。句のない `WRITE` はレコード領域だけを書きます（HRLHLHPDFC0E）。このファイルでは `UFI052` を問いません。`cobaltite run` も同じように変わりました：
+  - 設定がないとき、以前に作ったプログラムはそこで止まりました。現在はファイルに書きます。
+  - `UFI052=unguaranteed` を設定していたとき、以前は句のないレコードが `AFTER ADVANCING 1 LINE` と同じく新しい行に入り、警告が出ました。現在はすでにある内容のすぐ後に入り、警告は出ません。行を保つには、これらの `WRITE` すべてに `AFTER ADVANCING 1 LINE` と書いてください。
+- Micro Focus で、あるプログラムで可変形式のファイル、または装置やプロセス：何が書かれるかを述べたページがないので、既定では拒否します（`UFI052`）。
   - `ASSIGN TO PRINTER` のファイルには影響しません。そこでは句のない `WRITE` は `AFTER ADVANCING 1 LINE` と同じです（HRLHLHPDFC0E）。
 
 ```cobol
@@ -78,14 +81,23 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
        END PROGRAM S.
 ```
 
+`--dialect IBM` の場合：
+
 | 結果 | 表示 |
 | --- | --- |
 | 現在 | `OPEN`、続いて `writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING` |
 | 以前 | `OPEN`、`END` |
 
-**対処：** すべてのプログラムで、この句のないすべての `WRITE` に `AFTER ADVANCING 1 LINE` と書きます。句のない `WRITE` は、そこではその意味です。
+`--dialect MF` で、両方のプログラムの `OUTF` を `"OUTF"` と書くと、`OPEN` と `END` を表示します。ファイル `OUTF` の内容は次のとおりです。`<LF>` は x"0A" です：
 
-Micro Focus では、プログラムを変えないこともできます。その場合、ファイルには以前と同じく `AFTER ADVANCING 1 LINE` として書き、警告を出します：
+| 結果 | バイト |
+| --- | --- |
+| 現在 | `aaaa<LF>bbbbeeeecccc<LF>` |
+| 以前の `UFI052=unguaranteed` の場合と、現在、句のないすべての `WRITE` に `AFTER ADVANCING 1 LINE` と書いた場合 | `<LF>aaaa<LF>bbbb<LF>eeee<LF>cccc<LF>` |
+
+**対処：** すべてのプログラムで、この句のないすべての `WRITE` に `AFTER ADVANCING 1 LINE` と書きます。IBM では、句のない `WRITE` はその意味です。
+
+Micro Focus では、拒否されるプログラムを変えないこともできます。その場合、ファイルには以前と同じく `AFTER ADVANCING 1 LINE` として書き、警告を出します：
 
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program

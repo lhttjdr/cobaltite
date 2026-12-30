@@ -40,6 +40,21 @@ pub enum Organization {
     LineAdvancing,
 }
 
+/// What a WRITE without ADVANCING puts into a file which also has WRITEs with it ([`Organization::Print`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PlainRecord {
+    /// The record on a new line, as with AFTER ADVANCING 1 LINE.
+    #[default]
+    NextLine,
+    /// The record alone, whatever is open: GnuCOBOL.
+    Alone,
+    /// [MF] The whole record area alone, if a file on disk is open, see [`SequentialFile::writes_area_alone`]; else as `NextLine`. The
+    /// records are without doubt of fixed format: "the entire record area is written to the file" (HRLHLHPDFC0E), and "No additional control
+    /// characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements" (system-reference-2-54 of
+    /// COBOL for UNIX 5.0).
+    WholeArea,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OpenMode {
     Input,
@@ -413,6 +428,8 @@ struct Open {
     headed: Headed,
     /// For a printer: whether there is text on the line.
     in_line: bool,
+    /// [MF] See [`SequentialFile::writes_area_alone`].
+    area_alone: bool,
     /// For LINAGE, if the values for it were valid.
     page: Option<Page>,
     /// LINAGE-COUNTER. It is 0 if they were not.
@@ -432,7 +449,7 @@ type Printer = (bool, Option<Page>, usize, bool, bool, bool);
 impl Open {
     fn new(stream: Stream) -> Open {
         let (last_read, page) = (None, None);
-        Open { stream, at_end: false, last_read, reversed: None, record_at: None, replaced: 0, quiet: None, line_at: None, headed: Headed::of(0), in_line: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
+        Open { stream, at_end: false, last_read, reversed: None, record_at: None, replaced: 0, quiet: None, line_at: None, headed: Headed::of(0), in_line: false, area_alone: false, page, line: 0, is_above: false, is_new: true, is_at_top: true, held: None }
     }
 
     /// The process which it is open on, if it is on one.
@@ -454,8 +471,6 @@ impl Open {
 pub struct FileRules {
     /// The rest of the area stays as it is when a record is shorter.
     pub keeps_rest_of_area: bool,
-    /// What is written to a printer without ADVANCING just follows the rest.
-    pub writes_without_line: bool,
     /// The status codes are those of GnuCOBOL.
     pub has_gnucobol_statuses: bool,
     /// The status codes are those of Micro Focus, with extended ones: a full disk is [`DISK_FULL`].
@@ -481,6 +496,7 @@ pub struct FileRules {
 /// A file of a program.
 pub struct SequentialFile {
     organization: Organization,
+    plain_write: PlainRecord,
     largest: usize,
     smallest: usize,
     rules: FileRules,
@@ -538,6 +554,7 @@ impl SequentialFile {
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
         SequentialFile {
             organization,
+            plain_write: PlainRecord::NextLine,
             largest,
             smallest: 0,
             rules,
@@ -660,6 +677,32 @@ impl SequentialFile {
     /// a file which is [`Organization::Headed`].
     pub fn with_shortest(self, smallest: usize) -> SequentialFile {
         SequentialFile { smallest, ..self }
+    }
+
+    /// What a WRITE without ADVANCING does if the file also has WRITEs with it.
+    pub fn with_plain_write(self, plain_write: PlainRecord) -> SequentialFile {
+        SequentialFile { plain_write, ..self }
+    }
+
+    /// [MF] After an OPEN of the file at `path`, to which it is assigned by the name `assigned`: whether it is a file on disk, for
+    /// [`SequentialFile::writes_area_alone`]. A name below /dev/ is a device, whatever is behind it, as the redirected standard output; LPT1 and
+    /// LPT2 are printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2), by the one name or the other, as one can be mapped
+    /// to the other. No page tells whether these are list devices.
+    pub(crate) fn opened_at(&mut self, assigned: &[u8], path: &Path) {
+        let is_whole = self.plain_write == PlainRecord::WholeArea;
+        let Some(Open { stream: Stream::Writer(w), area_alone, .. }) = &mut self.open else { return };
+        let is_regular = match w.get_ref() {
+            Handle::File(file) | Handle::Whole { file, .. } => file.metadata().is_ok_and(|m| m.is_file()),
+            Handle::Shared { .. } | Handle::Device { .. } | Handle::Process(_) => false,
+        };
+        let is_printer = is_printer_on_unix(assigned) || path.file_name().is_some_and(|n| is_printer_on_unix(n.as_encoded_bytes()));
+        *area_alone = is_whole && is_regular && !is_printer && !is_below_dev(path);
+    }
+
+    /// [MF] Whether a WRITE without ADVANCING writes the whole record area and nothing else now: [`PlainRecord::WholeArea`], and a file on disk is
+    /// open. No page tells what it does on another place, nor to a closed file which another program writes with ADVANCING.
+    pub fn writes_area_alone(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| o.area_alone)
     }
 
     /// For records with their length in front: READ takes those with a length from
@@ -1545,7 +1588,7 @@ impl SequentialFile {
     fn write_record(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
         let converted = self.as_written(record);
         let record = &*converted;
-        let Some(Open { stream: Stream::Writer(w), in_line, headed, .. }) = &mut self.open else { return *b"48" };
+        let Some(Open { stream: Stream::Writer(w), in_line, area_alone, headed, .. }) = &mut self.open else { return *b"48" };
         let more = if self.organization == Organization::Varying { 4 } else { 0 };
         match self.organization {
             Organization::Fixed => self.rules.status(w.write_all(record)),
@@ -1573,7 +1616,7 @@ impl SequentialFile {
                 let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
                 self.rules.status(w.write_all(&record[..end]).and_then(|_| w.write_all(b"\n")))
             }
-            Organization::Print if advance.is_none() && self.rules.writes_without_line => self.rules.status(w.write_all(record)),
+            Organization::Print if advance.is_none() && (self.plain_write == PlainRecord::Alone || *area_alone) => self.rules.status(w.write_all(record)),
             Organization::Print => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
                 let moved = |w: &mut BufWriter<Handle>| match advance {
@@ -2501,6 +2544,58 @@ mod tests {
             f.close();
             assert_eq!(std::fs::read(path).unwrap(), b"\n\na \x0Cb \nc \n");
         });
+    }
+
+    /// A WRITE without ADVANCING beside one with it: on a new line, the record alone (GnuCOBOL), or [MF] alone only where a file on disk is
+    /// open (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0). After CLOSE nothing is told of the place any more.
+    #[test]
+    fn a_record_without_advancing_hrlhlhpdfc0e() {
+        let written = |path: &Path, plain: PlainRecord, assigned: Option<&[u8]>| {
+            let mut f = SequentialFile::new(Organization::Print, 2, FileRules::default()).with_plain_write(plain);
+            f.open(path, OpenMode::Output);
+            if let Some(assigned) = assigned {
+                f.opened_at(assigned, path);
+            }
+            let is_alone = f.writes_area_alone();
+            f.write(b"a ", None);
+            f.write(b"b ", Some((Advance::Lines(1), false)));
+            f.write(b"c ", None);
+            f.close();
+            assert!(!f.writes_area_alone());
+            (is_alone, String::from_utf8(std::fs::read(path).unwrap()).unwrap())
+        };
+        with_file("plain", |path| {
+            let (lines, alone) = ("\na \nb \nc \n".to_string(), "a \nb c \n".to_string());
+            assert_eq!(written(path, PlainRecord::NextLine, Some(b"plain")), (false, lines.clone()));
+            assert_eq!(written(path, PlainRecord::Alone, Some(b"plain")), (false, alone.clone()));
+            assert_eq!(written(path, PlainRecord::WholeArea, Some(b"plain")), (true, alone));
+            assert_eq!(written(path, PlainRecord::WholeArea, Some(b"lpt1")), (false, lines.clone()));
+            assert_eq!(written(path, PlainRecord::WholeArea, None), (false, lines));
+        });
+    }
+
+    /// What is behind the name of a file is looked at too: a link to a device is no file on disk.
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_device_is_no_file_on_disk() {
+        with_file("plain-link", |path| {
+            std::os::unix::fs::symlink("/dev/null", path).unwrap();
+            let mut f = SequentialFile::new(Organization::Print, 2, FileRules::default()).with_plain_write(PlainRecord::WholeArea);
+            assert_eq!(f.open(path, OpenMode::Output), OK);
+            f.opened_at(b"plain-link", path);
+            assert!(!f.writes_area_alone());
+        });
+    }
+
+    /// Which names are printers and which paths are below /dev/ for a WRITE without ADVANCING of Micro Focus.
+    #[test]
+    fn places_which_are_no_files_on_disk() {
+        assert!([&b"LPT1"[..], b"lpt2"].iter().all(|n| is_printer_on_unix(n)));
+        assert!([&b"LPT3"[..], b"LPT1.txt", b"xLPT1", b""].iter().all(|n| !is_printer_on_unix(n)));
+        if cfg!(unix) {
+            assert!(["/dev/stdout", "/dev/./fd/1", "//dev/stdout", "/tmp/../dev/stdout"].iter().all(|p| is_below_dev(Path::new(p))));
+            assert!(["/device/a", "/tmp/dev/a", "dev/a", "/dev/../tmp/a"].iter().all(|p| !is_below_dev(Path::new(p))));
+        }
     }
 
     #[test]
@@ -3545,6 +3640,25 @@ pub fn micro_focus_device(name: &str, windows: Option<bool>) -> Result<Option<De
             on_windows
         }
     }
+}
+
+/// Whether it is the name of a printer which is a file on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2), in letters of any case.
+fn is_printer_on_unix(name: &[u8]) -> bool {
+    [b"LPT1", b"LPT2"].iter().any(|p| name.eq_ignore_ascii_case(*p))
+}
+
+/// Whether the path is below /dev/, however it is written.
+fn is_below_dev(path: &Path) -> bool {
+    let mut place = PathBuf::new();
+    for part in std::path::absolute(path).unwrap_or_else(|_| path.into()).components() {
+        match part {
+            std::path::Component::ParentDir => {
+                place.pop();
+            }
+            part => place.push(part),
+        }
+    }
+    place.starts_with("/dev")
 }
 
 fn device_on_unix(name: &str) -> Result<Option<Device>, String> {

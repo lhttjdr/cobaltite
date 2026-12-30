@@ -9,7 +9,7 @@ use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_rules::PerformsLeft;
-use cobaltite_runtime::files::{OpenMode, Organization};
+use cobaltite_runtime::files::{OpenMode, Organization, PlainRecord};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
 use cobaltite_runtime::{Kind, UnusedHalf};
@@ -50,6 +50,14 @@ const WITH_ADVANCING: &str = "whether it is written with ADVANCING";
 fn plain_write_decided(program: &cobaltite_ir::Program, file: &File) -> Option<Decision<'static>> {
     use cobaltite_ir::externals::{plain_write, PlainWrite, PLAIN_WRITE};
     (plain_write(program, file) == PlainWrite::Point).then(|| registry().decide(PLAIN_WRITE, &program.unspecified))
+}
+
+/// How an EXTERNAL file is written which this program has only WRITEs without ADVANCING for, and another one some with it.
+enum Elsewhere {
+    /// [MF] The record area alone where a file on disk is open; UFI052 is asked elsewhere.
+    WholeArea,
+    /// [MF] As with AFTER ADVANCING 1 LINE: UFI052 is accepted, with this text.
+    NextLine(String),
 }
 
 /// Whether `program` does nothing with its record sequential `file` of fixed length but to write it: what else it does is
@@ -158,6 +166,13 @@ impl<'a> Translator<'a> {
     fn can_be_too_short(&self, f: &File, record: &Place, cut: &cobaltite_ir::Cut) -> bool {
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
         !is_text && f.smallest < f.record.size && record.size - (cut.max as usize * cut.stride).min(record.size) < f.smallest
+    }
+
+    /// What a WRITE without ADVANCING does to the file, if a WRITE of the run has it, see [`cobaltite_ir::externals::agreed`].
+    fn plain_record(&self, id: FileId) -> PlainRecord {
+        let (owner, home) = self.home_of(self.id, id);
+        let program = self.world.all[owner].1;
+        cobaltite_ir::externals::agreed(self.world.all.iter().map(|&(_, l)| l), program, &program.files[home])
     }
 
     /// The area of the records of a file, and only as much of it as the file has: files
@@ -630,12 +645,14 @@ impl<'a> Translator<'a> {
     /// An EXTERNAL file is one object, which the first program makes: what it
     /// is made with has to be the same in all of them. The interpreter finds
     /// other differences in the descriptions when a program is called.
-    /// [MF] UFI052 is asked at a WRITE of it, and these are refused before the run, as Java has one object for the file.
+    /// [MF] UFI052 is asked at a WRITE of it, and these are refused before the run, as Java has one object for the file; but not where all
+    /// describe it so that the record area is written alone, as then `CobolFile.writeWhole` asks if no file on disk is open.
     fn check_external(&mut self, id: FileId) {
         let (ir, world) = (self.ir, self.world);
         let file = &ir.files[id];
         let programs = world.all.iter().map(|&(_, l)| l).filter(|l| !std::ptr::eq(*l, ir));
         let others = programs.flat_map(|l| l.files.iter().map(move |g| (l, g)));
+        let is_alone = self.plain_record(id) == PlainRecord::WholeArea;
         let mut why = None;
         let mut refused = None;
         for (l, g) in others.filter(|(_, g)| cobaltite_ir::externals::is_same_file(ir, file, g)) {
@@ -646,6 +663,7 @@ impl<'a> Translator<'a> {
                     let (plain, of_plain) = if file.organization == Organization::Print { (l, g) } else { (ir, file) };
                     let is_global = world.all.iter().flat_map(|(_, l)| &l.files).any(|f| f.outer.is_some() && f.name.eq_ignore_ascii_case(&file.name));
                     match plain_write_decided(plain, of_plain) {
+                        _ if is_alone => (!only_writes(plain, of_plain, is_global)).then_some(WITH_ADVANCING),
                         Some(Decision::Accept { .. }) if only_writes(plain, of_plain, is_global) => None,
                         Some(Decision::Refuse(r)) => {
                             refused = Some(r);
@@ -665,17 +683,19 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// [MF] The text of UFI052 where it is accepted, for a file of this program which only another one writes with ADVANCING:
-    /// it is an object of that kind then, and each WRITE here tells the point.
-    fn printed_elsewhere(&self, id: FileId) -> Option<String> {
+    /// [MF] For a file of this program which only another one writes with ADVANCING, what a WRITE here does: it is an object of that kind then.
+    fn printed_elsewhere(&self, id: FileId) -> Option<Elsewhere> {
         let file = &self.ir.files[id];
         let others = self.world.all.iter().map(|&(_, l)| l).filter(|l| !std::ptr::eq(*l, self.ir)).flat_map(|l| &l.files);
         let mut same = others.filter(|g| cobaltite_ir::externals::is_same_file(self.ir, file, g));
         if file.organization == Organization::Print || !same.any(|g| g.organization == Organization::Print) {
             return None;
         }
+        if self.plain_record(id) == PlainRecord::WholeArea {
+            return Some(Elsewhere::WholeArea);
+        }
         match plain_write_decided(self.ir, file) {
-            Some(Decision::Accept { notice, .. }) => Some(notice.text),
+            Some(Decision::Accept { notice, .. }) => Some(Elsewhere::NextLine(notice.text)),
             _ => None,
         }
     }
@@ -1257,7 +1277,13 @@ impl<'a> Translator<'a> {
                 _ if is_short => format!("Cobol.pad({}, {})", text.code, record.size),
                 _ => text.full,
             };
-            if let Some(text) = &printed {
+            // [MF] The record area alone: what is written where no WRITE of the file has ADVANCING. A record which is shorter, or can be, has the
+            // rest of the area behind it (`connection::record_bytes`).
+            let is_printed = description.organization == Organization::Print || matches!(printed, Some(Elsewhere::WholeArea));
+            let is_alone = matches!(o, Operation::Write { advance: None, .. }) && is_printed && self.plain_record(file) == PlainRecord::WholeArea;
+            let has_rest = record.size < description.record.size || record.cut.is_some();
+            let whole = if is_alone && has_rest { self.area_text(file)?.full + ", " } else { String::new() };
+            if let Some(Elsewhere::NextLine(text)) = &printed {
                 self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(text)));
             }
             let lines = match o {
@@ -1282,7 +1308,12 @@ impl<'a> Translator<'a> {
                         }
                     }
                 }
-                Operation::Write { .. } if description.organization == Organization::Print && self.ir.rules.writes_without_line => {
+                Operation::Write { .. } if is_alone => match printed {
+                    // Elsewhere than on disk the file asks at the point when it happens.
+                    Some(_) => format!("writeWhole({whole}{code}, new String[] {{{}}})", self.decided_point("UFI052")),
+                    None => format!("writeWhole({whole}{code})"),
+                },
+                Operation::Write { .. } if description.organization == Organization::Print && description.plain_write == PlainRecord::Alone => {
                     format!("writeOnLine({code})")
                 }
                 Operation::Write { .. } => format!("write({code})"),

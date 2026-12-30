@@ -2,7 +2,7 @@
 //! in their descriptions. The interpreter finds this when a program is called for the first
 //! time, and compiled programs as well.
 
-use cobaltite_runtime::files::Organization;
+use cobaltite_runtime::files::{Organization, PlainRecord};
 
 use crate::{Area, External, File, Operand, Place, Position, Program};
 
@@ -75,8 +75,9 @@ pub const PLAIN_WRITE: &str = "UFI052";
 pub enum PlainWrite {
     /// It is written: the program itself writes the file with ADVANCING too, or the dialect tells what is written.
     Written,
-    /// [MF] No page forbids it, as IBM does, nor tells what is written (HRLHLHPDFC0E, HRLHLHPDF409): UFI052. A file which is
-    /// assigned to PRINTER has an organization of its own, and is not asked here.
+    /// [MF] No page forbids it, as IBM does, nor tells what is written (HRLHLHPDFC0E, HRLHLHPDF409): UFI052. It is not asked where the file
+    /// writes the record area alone (`Connection::writes_area_alone` of cobaltite-runtime). A file which is assigned to PRINTER has an
+    /// organization of its own, and is not asked here.
     Point,
     /// All programs have to write it with ADVANCING (Enterprise COBOL 6.4 Language Reference, p. 474).
     Refused,
@@ -85,10 +86,20 @@ pub enum PlainWrite {
 /// That for `file` as `program` describes it.
 pub fn plain_write(program: &Program, file: &File) -> PlainWrite {
     match () {
-        _ if file.organization == Organization::Print || program.rules.writes_without_line => PlainWrite::Written,
+        _ if file.organization == Organization::Print || file.plain_write == PlainRecord::Alone => PlainWrite::Written,
         _ if program.rules.lines_of_micro_focus => PlainWrite::Point,
         _ => PlainWrite::Refused,
     }
+}
+
+/// What a WRITE without ADVANCING does to `file` of `program` in a run of `programs`: [MF] if it is EXTERNAL, the record area is written alone only
+/// if each of the programs which have the file describes it with fixed format without doubt.
+pub fn agreed<'a>(programs: impl IntoIterator<Item = &'a Program>, program: &Program, file: &File) -> PlainRecord {
+    let mut same = programs.into_iter().flat_map(|p| &p.files).filter(|f| is_same_file(program, file, f));
+    if file.plain_write == PlainRecord::WholeArea && same.any(|f| f.plain_write != PlainRecord::WholeArea) {
+        return PlainRecord::NextLine;
+    }
+    file.plain_write
 }
 
 /// Why `file` of `p` cannot be the EXTERNAL file which `first` of `q` has made, if it cannot.

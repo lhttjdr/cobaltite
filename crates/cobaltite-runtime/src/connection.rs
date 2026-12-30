@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, SequentialFile, Status, NO_TAPE, OK};
+use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, PlainRecord, SequentialFile, Status, NO_TAPE, OK};
 use crate::file_keys;
 use crate::keyed::{Access, Direction, Key, KeyedFile, Start, UncheckedKeys};
 use crate::one_path::{self, Elsewhere, Locking, OnePath};
@@ -38,6 +38,9 @@ pub enum Reading {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Shape {
     pub organization: Organization,
+    /// What a WRITE without ADVANCING does, if the organization is [`Organization::Print`].
+    #[serde(default)]
+    pub plain_write: PlainRecord,
     /// The length of the longest record.
     pub largest: usize,
     pub smallest: usize,
@@ -196,6 +199,7 @@ impl<S> Opened<S> {
             }
             None => Opened::Sequential(
                 SequentialFile::new(shape.organization, shape.largest, shape.rules)
+                    .with_plain_write(shape.plain_write)
                     .with_shortest(shape.smallest)
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
@@ -642,9 +646,9 @@ impl<S> Connection<S> {
         (self.mode, self.opening.take())
     }
 
-    /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `Err`: why
-    /// it is refused.
-    pub fn open(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
+    /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `assigned`: the name to which
+    /// the file is assigned, which is that of `path` or is mapped to it. `Err`: why it is refused.
+    pub fn open(&mut self, name: &str, assigned: &[u8], path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
         self.opened.forget_broken();
         self.refused_open(name, path)?;
         let was_open = self.opened.is_open();
@@ -652,7 +656,15 @@ impl<S> Connection<S> {
         if !was_open && self.opened.is_open() && self.one_path.is_some() {
             self.path = Some(path.into());
         }
+        if let (false, Opened::Sequential(f)) = (was_open, &mut self.opened) {
+            f.opened_at(assigned, path);
+        }
         Ok(status)
+    }
+
+    /// [MF] Whether a WRITE without ADVANCING writes the whole record area and nothing else now, see [`SequentialFile::writes_area_alone`].
+    pub fn writes_area_alone(&self) -> bool {
+        matches!(&self.opened, Opened::Sequential(f) if f.writes_area_alone())
     }
 
     /// [MF] The next OPEN has REVERSED, or not: see [`SequentialFile::reversed`].
@@ -1037,10 +1049,11 @@ pub fn second_open(name: &str, mode: Option<OpenMode>, second: OpenMode, policy:
 
 /// What WRITE and REWRITE write of `record`, the place which they name, in a file whose record
 /// area is `area`. `length` is the value of the item which gives the length of records, if the
-/// file has one, `None` inside if that is not a length at all. `None` if the length is not valid.
-pub fn record_bytes(record: &[u8], area: &[u8], shape: &Shape, length: Option<Option<usize>>, cuts_lengths: bool, rewrites: bool) -> Option<Vec<u8>> {
+/// file has one, `None` inside if that is not a length at all. `whole`: a WRITE without ADVANCING where
+/// [`Connection::writes_area_alone`], which writes what it would if no WRITE of the file had the phrase. `None` if the length is not valid.
+pub fn record_bytes(record: &[u8], area: &[u8], shape: &Shape, length: Option<Option<usize>>, cuts_lengths: bool, rewrites: bool, whole: bool) -> Option<Vec<u8>> {
     let Some(length) = length else {
-        let is_text = matches!(shape.organization, Organization::Lines | Organization::Print);
+        let is_text = matches!(shape.organization, Organization::Lines | Organization::Print) && !whole;
         return match record.len() < shape.smallest && !is_text {
             // They belong to the file as they are, whatever is there.
             true if shape.smallest == shape.largest => Some(area.to_vec()),
@@ -1116,6 +1129,34 @@ pub fn is_end_of_missing(status: Status, by: Reading) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A record of 2 in an area of 4: with ADVANCING, and for a printer, it has its own length; a WRITE without it gives the area where the file
+    /// writes that alone (HRLHLHPDFC0E), with the bytes which are there, as in a file without ADVANCING. A line has its own length always.
+    #[test]
+    fn a_short_record_beside_advancing_hrlhlhpdfc0e() {
+        let of = |organization, whole| {
+            let shape = Shape {
+                organization,
+                plain_write: PlainRecord::Alone,
+                largest: 4,
+                smallest: 4,
+                fits: None,
+                is_optional: false,
+                is_optional_for_update: false,
+                is_not_optional: false,
+                rules: FileRules::default(),
+                keyed: None,
+                is_opened: true,
+                unspecified: Default::default(),
+                writes_through: false,
+                one_path: None,
+                gnucobol: None,
+            };
+            String::from_utf8(record_bytes(b"AB", b"ABcd", &shape, None, false, false, whole).unwrap()).unwrap()
+        };
+        assert_eq!([of(Organization::Print, false), of(Organization::Print, true), of(Organization::Fixed, false)], ["AB", "ABcd", "ABcd"]);
+        assert_eq!(of(Organization::Lines, false), "AB");
+    }
 
     /// Which USE is for an OPEN of a file which is open already: one for the mode in which it is open, or for that of the OPEN
     /// (X3.23-1985, VII-51, general rule 5); with both in one program UFI044 (`second`); that of the program with the statement
