@@ -33,3 +33,6 @@ P28 (design review 1) Every kind of ASSIGN: item, DYNAMIC, EXTERNAL word, DISK, 
 P29 (design review 1) Two SELECTs of one path, one with the phrase and one without, OUTPUT then EXTEND, both orders.
 P30 (design review 1) CHARSET"EBCDIC" and DIALECT"ENTCOBOL" with a phrase which is never reached: ASCII or EBCDIC; Java refuses.
 Programs of the review: `~/.cobaltite/scratch-moved/T1217/review`.
+P31 (design review 2) /dev/stdout redirected to a file is a regular file by its metadata: the bytes must not depend on the redirection.
+P32 (design review 2) RECMODE"OSVS" with records of one length and ASCII: the only program which shows the RECMODE condition.
+P33 (design review 2) "LPT1" with dd_LPT1: which name is compared, that of ASSIGN or that of the file opened?

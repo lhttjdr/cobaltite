@@ -29,3 +29,5 @@ P24 (design review 1) The token before CLASS-ID, METHOD-ID, FUNCTION-ID: a comme
 P25 (design review 1) The COPY which was not read stands in the program around, or for GnuCOBOL in a program before: are the lines of the contained program told as unknown (`outer_unread.cbl`)?
 P26 (design review 1) The reason of an empty cell holds for its way: "run refuses CALL" and "is not executed" say nothing about check, lint and graph.
 Programs of the review: `~/.cobaltite/scratch-moved/T1213/review`.
+P27 (design review 2) A contained program with the name of the owner of the clause (`review/s.cbl`, runs today: DJ, J): its END PROGRAM must not end the clause (HRLHLHPDF102 pairs END markers of one name).
+P28 (design review 2) PROGRAM-ID, CLASS-ID without the period behind it (the grammar has it optional), END CLASS without a name, and an owner which is a class or function: is the name found, and does the text of W4 name the right words?

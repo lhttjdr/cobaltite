@@ -1014,3 +1014,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:48	T1217	submit	design	feasibility-checker	round 2, tip of t1217-plain-write: P26 to P30, the narrow rule (table Asked in design/files.md), 60 rows; matrix 506 cells	
 2026-12-30 16:48	T1221	submit	design	T1189-author	f1d39771e in t1221-jacoco: the two sentences of the row section, COV-134 to 136; model with ALTER and empty sections: 20641 zeros, 4152 ones, none wrong; the code of the record is begun	
 2026-12-30 16:50	T1197	submit	code	coder T1197	6a84a586f on 0d633e669: the 11 points of review 1; compiles without warnings, docs tests green; NO program executed (no machine), one collected command in the task file	
+2026-12-30 16:50	T1213	return	design	design-reviewer	round 2: END PROGRAM of a contained program with the owner's name ends the clause; a program which runs today would be refused (HRLHLHPDF102 pairs the markers); one sentence and one row	
+2026-12-30 16:50	T1217	return	design	design-reviewer	round 2: /dev/stdout redirected counts as a file on disk; the RECMODE condition has no row and its control line is not true; 60 matrix cells carry the bytes of another order	

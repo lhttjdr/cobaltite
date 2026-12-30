@@ -33,3 +33,4 @@ Slice 1 of studies/T0900.md (A1 to A7), pages and places there. Two tests of tod
 ## Time
 - 2026-12-30 14:17 → 2026-12-30 16:01 coder T1197 (with the wait of the usage limit)
 - 2026-12-30 16:09 → 2026-12-30 16:50 coder T1197, after review 1
+- PM 2026-12-30 16:53: CURSOR at a suppressed digit of ZZZ.99 with zero: the first place to the right is the decimal point (uiadis examples), so 5 gives 5.00 as today.
