@@ -686,3 +686,6 @@ batch	task	first review	cause of each return
 300	T1172	pass	unit: round 3
 300	T1127	return	design: a new question beside two old ones, not combined with them
 300	T1108	pass	unit: round 3
+300	T1175	return	unit: words of the guide without a program each; graph yes without a graph; a row ok which hides a defect
+300	T1175	return	design: the statement itself (REPLACE) can come from the copybook
+300	T1175	return	code: text which REPLACE takes away: the tag asked by the word it lands on

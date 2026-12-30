@@ -12,3 +12,9 @@ P7 Is the message true for each form (T1165 returned for this)? "EXEC SQL in a c
 P8 Does the design say what the pages leave open (EXEC SQL in a pseudo-text) and that the refusal rests on "Copy statements are not parsed"? Do USR013 and both evidence pages have bugs 706521, 903909 and 7288085, and does `searched` name only what was searched?
 P9 Only Pro*COBOL and COBSQL: R1 with OpenESQL and Db2 runs as before; CICS and DL/I untouched; MF, IBM and GC alike. R1 in a member of INCLUDE (R16) and in a nested COPY is refused.
 P10 run, compile, java, check, lint and `check --json --for` tell it once, before anything runs or is written; guide (en, zh, ja) and other-results.md have old, new and way out for blocks and for entries.
+
+## Unit review 2026-12-30 11:12 (a9f61cc449423208f, RETURN)
+U1 docs/using/replace.md: EXEC TOOLS and IAF by REPLACE, OCCURS of a level 78, COMP-4, BINARY, VARYING with COMP5=YES: a program each or take the words out.
+U2 graph `yes` of 074b-f, 075b, 077, 078 (but a), 079, 080, 081 (but c), 089: no graph is made: `read`, or make it; where it runs only OLDCOPY is looked for: say in the rows that the graph does not tell these refusals.
+U3 PHC-088 `ok` hides LOB COPY: a `defect` row of its own with a valid statement and today's message (T1176).
+U4 tests.log names no commit; precheck with tests on the final commit.
