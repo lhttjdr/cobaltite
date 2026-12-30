@@ -63,7 +63,7 @@ pub(crate) struct Lowerer<'a> {
     pub error_map: Option<String>,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
-    pub programs_named: Vec<String>,
+    pub programs_named: Vec<NamedProgram>,
     /// [MF] The programs of the source whose word IDENTIFIERLEN cuts: as it is written, and the name they have.
     pub cut_programs: Vec<crate::CutName>,
     /// [MF] See [`Program::called_names`].
@@ -359,7 +359,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     }));
     let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
-        return Err(whole("there is no program"));
+        return Err(whole(sem::source_units::NO_PROGRAM));
     }
     // [MF] A name such as A#C was read as two, so nothing else which would be told is about the program as it is meant.
     let no_names = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == sem::ids::NAMES_NUMBER_SIGN);
@@ -490,6 +490,13 @@ fn program<'a>(
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
+    if let Some((node, text)) = sem::source_units::cause(p) {
+        return Err(vec![Error { position: position(node), text: text.into() }]);
+    }
+    // Told with the program before it.
+    if sem::source_units::is_rest(model, id) {
+        return Err(Vec::new());
+    }
     // [MF] FUNCTION-ID; the other dialects do not execute it.
     let is_function = sem::user_functions::is_function(p) && p.settings.rules.dialect().user_functions;
     let unit = if is_function { Some("function") } else { crate::objects::unit_node(&p.node) };
@@ -511,11 +518,12 @@ fn program<'a>(
         // of a point names its code here too.
         let mut errors = crate::syntax::errors_of_gaps(p);
         errors.extend(p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }));
-        errors.extend(wrong(match (sem::operator_symbol(&p.node), p.name.as_str()) {
+        let text = match (sem::operator_symbol(&p.node), p.name.as_str()) {
             (Some(symbol), _) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
-            (None, "") => "not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)".into(),
+            (None, "") => sem::source_units::why_no_program(model, id),
             (None, name) => format!("not supported: {name} is not a program"),
-        }));
+        };
+        errors.push(Error { position: position(&sem::source_units::first_word(p)), text });
         return Err(errors);
     };
     // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
@@ -532,9 +540,8 @@ fn program<'a>(
     let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
     // [MF] "The Procedure Division is optional" in a program (HRLHLHPDF601): one without it does nothing.
     let can_be_without = unit.is_none() && p.settings.rules.optional_procedure_division == Some(true);
-    // Its sentences are in the tree of the program itself then, where nothing looks for them: without this it would do nothing.
-    if can_be_without && p.node.child_named("programDefinition").is_some_and(|d| d.has_child("procedureWithoutHeader")) {
-        return Err(wrong("not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".into()));
+    if let Some(why) = sem::source_units::sentences_alone(p) {
+        return Err(vec![Error { position: position(&sem::source_units::first_word(p)), text: why }]);
     }
     if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         // It can be in a copybook which was not read.
@@ -557,7 +564,7 @@ fn program<'a>(
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
-        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).map(|q| outside_name(q).map_or_else(|| q.name.clone(), |n| n.to_uppercase())).collect(),
+        programs_named: model.programs.iter().filter(|q| !q.is_prototype()).flat_map(NamedProgram::of).collect(),
         cut_programs: model.programs.iter().filter(|q| !q.is_prototype()).filter_map(cut_name).collect(),
         called_names: Default::default(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
@@ -894,6 +901,10 @@ fn program<'a>(
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
+        // [MF] Text before the program of another source of the run is as no program of that name: no name which a statement gives
+        // begins with a space.
+        Unit::Program if by_file && p.is_text => format!(" {}", p.name),
+        Unit::Program if by_file && rules.program_names.has_case() => sem::calls::letters_of_name(p),
         Unit::Program if by_file => p.name.clone(),
         Unit::Program => match l.name_with_prefix(&heading).map_err(|e| vec![e])? {
             Some(name) if rules.program_names.has_case() => name,
@@ -927,6 +938,12 @@ fn program<'a>(
         },
         _ => written_name.clone(),
     };
+    let name_in_capitals = sem::calls::open_capitals(p).filter(|_| matches!(unit, Unit::Program)).map(|capitals| crate::InCapitals {
+        name: by_mapname(p, &capitals),
+        program_id: written_name.clone(),
+    });
+    // MAPNAME can have made both the same, as it cuts the name.
+    let name_in_capitals = name_in_capitals.filter(|c| c.name != name);
     let name_without_as = outside_name(p).filter(|_| matches!(unit, Unit::Program)).map(|_| rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()));
     if matches!(unit, Unit::Program) && p.parent.is_some() {
         // Which CALL sees it from where, and whether it can have AS, depends on the rule.
@@ -950,6 +967,7 @@ fn program<'a>(
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
         name,
+        name_in_capitals,
         written_name,
         name_without_as,
         parent: p.parent,
@@ -1184,6 +1202,24 @@ pub(crate) fn sign_place(sign: Option<sem::Sign>) -> SignPlace {
 fn cut_name(p: &sem::Program) -> Option<crate::CutName> {
     let written = sem::whole_program_name(p).filter(|_| outside_name(p).is_none())?;
     Some(crate::CutName { written, cut: p.name.clone(), most: p.settings.identifier_length.unwrap_or_default() })
+}
+
+/// The name of a program of the source, as CALL finds it but for MAPNAME.
+pub(crate) struct NamedProgram {
+    pub name: String,
+    /// It is not in another program.
+    pub is_outer: bool,
+}
+
+impl NamedProgram {
+    /// Both names, if it has a second one: the point UCA082.
+    fn of(p: &sem::Program) -> Vec<NamedProgram> {
+        let is_outer = p.parent.is_none();
+        let letters = sem::calls::outside_letters(p);
+        // For a dialect without a rule a CALL is refused before anything asks for these.
+        let name = p.settings.rules.run.program_names.map_or_else(|| letters.to_uppercase(), |names| names.defined(&letters, is_outer));
+        [Some(name), sem::calls::open_capitals(p)].into_iter().flatten().map(|name| NamedProgram { name, is_outer }).collect()
+    }
 }
 
 /// Another outermost program of the source to which MAPNAME gives the same name.
@@ -1599,7 +1635,7 @@ impl<'a> Lowerer<'a> {
                 }
                 let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
                 let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
-                self.externals.push(External { name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
+                self.externals.push(External { name: "SQLCA".into(), external_name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
                 self.sqlca = parts;
             }
         }
@@ -1705,7 +1741,7 @@ impl<'a> Lowerer<'a> {
                             continue;
                         }
                     };
-                    self.externals.push(External { name, size, of_file: true, first: self.first_of_external(), nulls });
+                    self.externals.push(External { external_name: name.clone(), name, size, of_file: true, first: self.first_of_external(), nulls });
                     (Area::External(self.externals.len() - 1), 0)
                 }
                 _ if item.external => match self.external(i) {
@@ -1837,7 +1873,7 @@ impl<'a> Lowerer<'a> {
             let in_external = self.records.get(&p.record_of(p.indexes[i].item)).is_some_and(|r| matches!(r.0, Area::External(_)));
             if p.settings.external_indexes && in_external {
                 let name = format!("INDEX-NAME {}", p.indexes[i].name.to_uppercase());
-                self.externals.push(External { name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
+                self.externals.push(External { external_name: name.clone(), name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
                 self.indexes.push((Area::External(self.externals.len() - 1), 0));
                 continue;
             }
@@ -1859,10 +1895,15 @@ impl<'a> Lowerer<'a> {
         let Some(name) = item.name.clone().filter(|_| item.section == Section::WorkingStorage) else {
             return error(&item.node, "not supported: EXTERNAL here");
         };
-        let name = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
-            None | Some([]) => name,
+        let (name, external_name) = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
+            // "Folding the name to upper case" (HRLHLHCLANU005) is done: the names of items are in capitals from the parser on.
+            None | Some([]) => (name.clone(), name),
             Some([literal]) => match self.literal(literal)? {
-                Operand::Text(t) => self.name_of(&t, "EXTERNAL", literal)?,
+                Operand::Text(t) => {
+                    self.needs("run.external-record-names", literal)?;
+                    let name = self.name_of(&t, "EXTERNAL", literal)?;
+                    (name.clone(), name)
+                }
                 _ => return unsupported(literal),
             },
             _ => return unsupported(&item.node),
@@ -1881,7 +1922,7 @@ impl<'a> Lowerer<'a> {
         }
         let size = self.size_of_external(id)?;
         let nulls = self.nulls_of(&[id])?;
-        self.externals.push(External { name, size, of_file: false, first: self.first_of_external(), nulls });
+        self.externals.push(External { name, external_name, size, of_file: false, first: self.first_of_external(), nulls });
         Ok(self.externals.len() - 1)
     }
 

@@ -15,7 +15,7 @@ use cobaltite_semantics::chart::LinkKind;
 use cobaltite_semantics::dataflow::{self, Context, Executed, StoreKind};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{
-    analyze, cics, dli, hirdb, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
+    analyze, cics, dli, hirdb, ids, text_of, Certainty, Definition, ItemId, Model, Options, Outcome, Procedure, Program, Rules, Section, Target,
 };
 
 use crate::convert::Retained;
@@ -39,8 +39,48 @@ pub fn messages(retained: &Retained, model: &Model) -> Vec<Message> {
         .flat_map(|p| &p.issues)
         .map(|i| message(place(retained, &i.node), i.certainty, i.text.clone()))
         .collect();
+    // Not of a copybook, which has none, nor where the parser tells what is wrong.
+    if retained.is_whole && without_program(model) && retained.tree.as_ref().is_some_and(|t| !t.is_node_named("copybook")) {
+        let at = Place { start: None, end: None, line: Some(1), column: Some(1), resource: Some(retained.file.name.to_string()) };
+        messages.push(message(at, Certainty::Unsure, cobaltite_semantics::source_units::NO_PROGRAM_CHECKED.into()));
+    }
     messages.sort_by_key(|m| m.severity == Severity::Warning);
     messages
+}
+
+fn without_program(model: &Model) -> bool {
+    model.programs.is_empty()
+}
+
+/// What `analyze` tells of the programs of a source beside its graph, which shows the units as they are: a source without any,
+/// text which is a program of its own that does nothing, and a unit which is no program. As `check --json` has it.
+pub(crate) fn told_of_programs(retained: &Retained, model: &Model, file: &str) -> Vec<cobaltite_graph::Warning> {
+    if !retained.is_whole {
+        return Vec::new();
+    }
+    let kind = |certainty| if certainty == Certainty::Sure { "problem" } else { "uncertain" }.to_string();
+    if without_program(model) {
+        return vec![cobaltite_graph::Warning { file: file.to_string(), id: ids::PROGRAM_NONE.to_string(), kind: kind(Certainty::Unsure), text: cobaltite_semantics::source_units::NO_PROGRAM_CHECKED.into(), ..Default::default() }];
+    }
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| cobaltite_semantics::source_units::TOLD.contains(&i.id));
+    issues
+        .map(|i| {
+            // It is told at one word.
+            let (at, first) = (place(retained, &i.node), i.node.start_token());
+            cobaltite_graph::Warning {
+                is_error: i.certainty == Certainty::Sure,
+                file: at.resource.unwrap_or_else(|| file.to_string()),
+                line: at.line,
+                column: at.column,
+                end: first.as_ref().map(|word| crate::point(word.end())),
+                copy: first.as_ref().map(|t| crate::copied_through(t, &retained.file)).unwrap_or_default(),
+                id: i.id.to_string(),
+                kind: kind(i.certainty),
+                text: i.text.clone(),
+                ..Default::default()
+            }
+        })
+        .collect()
 }
 
 pub(crate) fn message(at: Place, certainty: Certainty, text: String) -> Message {

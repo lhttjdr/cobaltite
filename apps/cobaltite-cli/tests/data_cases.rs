@@ -1,5 +1,7 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
-//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on. `run`, the
+//! `program-structure.tsv`, ADDRESS OF PROGRAM, `mf-program-address.tsv`, those of `json-null.tsv` about SUPPRESS, and those of
+//! `reports.tsv` with a copybook, each a program in `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt`, `json_cases.txt`
+//! or `report_copy_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -10,7 +12,8 @@
 //! writes `yes`. `no` of the first three has the words of the refusal, `--- not yet` (`not_yet/mod.rs`). A row `unsettled` has `stops`, as no page decides; it can be executed today (`wrong`), until it is refused or is
 //! a registered point. The graph has `n/a` where the program is refused, and `check` where only a call at run time is.
 //! `--- told` is a part of the message, words which only the refusal of the row has. `--- file` is another file
-//! beside the source. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
+//! beside the source; `keys.toml` is the description of the input with the keys of a program which uses the screen, for `run` and the
+//! compiled program. `--- items` are the items of the program M, with `=` and the length where the page gives it, or the ids of
 //! nodes of the graph, as `paragraph:M/S1/P1`.
 
 use std::collections::BTreeMap;
@@ -25,7 +28,9 @@ mod parallel;
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 2] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure")];
+const TABLES: [(&str, &str); 5] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("program_address_cases", "mf-program-address"), ("json_cases", "json-null"), ("report_copy_cases", "reports")];
+/// A line of `program_address_cases.txt`, one for each warning which every way gives that carries the program out. Without a line there is none.
+const WARNED: &str = "--- warned ";
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -40,12 +45,16 @@ struct Case {
     out: String,
     told: Option<String>,
     items: Vec<(String, Option<i64>)>,
+    /// The beginning of each warning of ADDRESS OF PROGRAM, in their order.
+    warned: Vec<String>,
 }
 
 fn cases(file: &str) -> Vec<Case> {
     let text = not_yet::cases_of(&format!("{file}.txt"));
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
+        let warned: Vec<String> = case.lines().filter_map(|l| l.strip_prefix(WARNED)).map(String::from).collect();
+        let case: String = case.split_inclusive('\n').filter(|l| !l.starts_with(WARNED)).collect();
         let (title, rest) = case.split_once('\n').unwrap();
         let (options, rest) = match rest.strip_prefix("--- options ") {
             Some(rest) => rest.split_once('\n').unwrap(),
@@ -70,6 +79,7 @@ fn cases(file: &str) -> Vec<Case> {
             files,
             out: out.trim_end_matches('\n').to_string(),
             told,
+            warned,
             items: items
                 .split_whitespace()
                 .map(|i| i.split_once('=').map_or((i.to_string(), None), |(name, length)| (name.to_string(), Some(length.parse().unwrap()))))
@@ -89,6 +99,11 @@ impl Case {
         all.extend(self.options.iter().cloned());
         all.push("../M.cbl".to_string());
         all
+    }
+
+    /// The description of the input, from the folder where a way runs.
+    fn input(&self) -> Option<&'static str> {
+        self.files.iter().any(|f| f.0 == "keys.toml").then_some("../keys.toml")
     }
 
     /// The bytes of the source, in the encoding which the options name.
@@ -134,7 +149,8 @@ fn mark(case: &Case, did: &Did) -> &'static str {
             let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
             let nothing = o.stdout.is_empty() && o.status.code().is_some_and(|c| c != 0);
             match case.status {
-                Some(status) if o.status.code() == Some(status) && out.trim_end_matches('\n') == case.out => "yes",
+                // One which ends after it has shown something, with the words of `told`.
+                Some(status) if o.status.code() == Some(status) && out.trim_end_matches('\n') == case.out && (status == 0 || tells(case, &shown(o))) => "yes",
                 None if nothing && tells(case, &shown(o)) => "yes",
                 // `run` refuses with a status and without output, too.
                 _ if nothing => "no",
@@ -177,6 +193,8 @@ fn check(case: &Case, folder: &Path) -> (&'static str, String) {
         Some(_) if refused.contains(&true) => "no",
         // The program ends where a program it calls does not fit, which only the run finds.
         None if case.marks[3] == "n/a" && !refused.contains(&true) => "n/a",
+        // Java refuses it for another reason, not yet.
+        None if case.marks[2] == "no" && case.marks[3] == "n/a" && refused == [false, false, true] => "n/a",
         None if refused.contains(&false) => "wrong",
         None if !texts.iter().any(|t| tells(case, t)) => "no",
         _ => "yes",
@@ -217,6 +235,271 @@ fn data_cases() {
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
+}
+
+#[test]
+fn program_address_cases() {
+    each_in_every_way("program_address_cases");
+}
+
+const OTHER_NAME_OF_FILE: &str = "what it is assigned to is not the same for the EXTERNAL file F";
+const OTHER_FILE_IN_JAVA: &str = "the EXTERNAL file F, as its description is not the same in all programs";
+
+/// What `run` and the compiled program do, and what `java` tells, for a program in free format.
+fn ran_and_java(name: &str, source: &str, options: &[&str]) -> (Vec<Output>, Output) {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source).unwrap();
+    let cobaltite = |way: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way).args(["--format", "FREE"]).args(options).arg("M.cbl").args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let mut ran = vec![cobaltite("run", &[])];
+    match native::options() {
+        Ok(native) => {
+            let made = cobaltite("compile", &[&["-o", "program"], &native.iter().map(|o| &**o).collect::<Vec<_>>()[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            ran.push(Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let java = cobaltite("java", &["-o", "java"]);
+    fs::remove_dir_all(&folder).unwrap();
+    (ran, java)
+}
+
+/// DAT-763: the item with the name of an EXTERNAL file is AS "fname" in one program and AS "FNAME" in the other, so it is not the same
+/// (HRLHLHPDF409, HRLHLHCLANU005): the CALL ends the run, and Java, which has all programs, is not made. With the same letters it runs
+/// (DAT-762).
+#[test]
+fn items_of_an_external_file_by_letters_hrlhlhpdf409() {
+    let same = cases("data_cases").into_iter().find(|c| c.id == "DAT-762").unwrap().source;
+    let (first, second) = same.rsplit_once("\"fname\"").unwrap();
+    let (ran, java) = ran_and_java("file-letters", &format!("{first}\"FNAME\"{second}"), &["--dialect", "MF"]);
+    for o in &ran {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(OTHER_NAME_OF_FILE), "{}", shown(o));
+    }
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(&format!("not supported in Java: {OTHER_FILE_IN_JAVA}")), "{}", shown(&java));
+}
+
+/// DAT-768: with EXTINDEX the index I of a table in AS "rec" and of one in AS "REC" is EXTERNAL by its own name (cyadir of Object COBOL
+/// 4.1), so it is one index, though the tables are two (HRLHLHCLANU005). Java does not have such an index yet.
+#[test]
+fn index_of_two_external_tables_by_letters_hrlhlhclanu005() {
+    let source = r#"$SET EXTINDEX
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G EXTERNAL AS "rec".
+   05 R PIC X OCCURS 3 INDEXED BY I.
+PROCEDURE DIVISION.
+SET I TO 1 MOVE "a" TO R(I) SET I TO 2 MOVE "x" TO R(I) SET I TO 1
+CALL "S"
+DISPLAY "M[" R(I) "]"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 H EXTERNAL AS "REC".
+   05 Q PIC X OCCURS 3 INDEXED BY I.
+PROCEDURE DIVISION.
+DISPLAY "S[" Q(I) "]"
+MOVE "b" TO Q(I) SET I TO 2
+GOBACK.
+END PROGRAM S.
+"#;
+    let (ran, java) = ran_and_java("index-letters", source, &["--dialect", "MF:OC-4.1", "--rules", "MF"]);
+    for o in &ran {
+        assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "S[ ]\nM[x]\n"), "{}", shown(o));
+    }
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains("not supported in Java: the EXTERNAL index I, with EXTINDEX"), "{}", shown(&java));
+}
+
+/// docs/using/calls.md, a rule file without `external-record-names` (HRLHLHCLANU005): a record with a literal after AS is refused; an
+/// EXTERNAL record without one and a program without EXTERNAL run, and the lines of the page are enough.
+#[test]
+fn a_rule_file_without_external_record_names_hrlhlhclanu005() {
+    let pages = [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")];
+    let (line, told) = (block_of(pages, "toml", "external-record-names"), block_of(pages, "", "run.external-record-names"));
+    let source = |clause: &str| with_items(&format!("01 R PIC X {clause}."), "MOVE \"a\" TO R\nDISPLAY R");
+    let [without, with] = without_and_with_the_rule("rule-letters", &source("EXTERNAL AS \"rec\""), "MF", "external-record-names", &line);
+    assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{}", shown(&without));
+    assert_eq!((with.status.code(), String::from_utf8_lossy(&with.stdout).as_ref()), (Some(0), "a\n"), "{}", shown(&with));
+    for clause in ["EXTERNAL", ""] {
+        let [without, _] = without_and_with_the_rule("rule-letters", &source(clause), "MF", "external-record-names", &line);
+        assert_eq!((without.status.code(), String::from_utf8_lossy(&without.stdout).as_ref()), (Some(0), "a\n"), "{clause}: {}", shown(&without));
+    }
+}
+
+/// The program of docs/using/calls.md on the letters of an external name is that of DAT-750, which `data_cases` runs; the page has what
+/// it shows, the messages of DAT-759 and of a file (DAT-763), and its remedy, which makes one record of the two (HRLHLHCLANU005).
+#[test]
+fn guide_on_letters_of_external_names_hrlhlhclanu005() {
+    let all = cases("data_cases");
+    let [case, twice] = ["DAT-750", "DAT-759"].map(|id| all.iter().find(|c| c.id == id).unwrap());
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let page = page.replace('\r', "");
+        assert!(page.contains(&format!("```cobol\n{}```", case.source)) && case.out == "S[ ]\nM[a]" && page.contains("`S[ ]`") && page.contains("`M[a]`"));
+        for told in [twice.told.as_deref().unwrap(), OTHER_NAME_OF_FILE, OTHER_FILE_IN_JAVA] {
+            assert!(page.contains(&format!("`{told}")), "{told}");
+        }
+    }
+    let o = &made("letters-remedy", &case.source.replace("\"REC\"", "\"rec\""), &["--dialect", "MF"])[0];
+    assert_eq!(String::from_utf8_lossy(&o.stdout), "S[a]\nM[b]\n", "{}", shown(o));
+}
+
+/// What `run` gives for a source in free format with rules which are those of a dialect without one of them, as in a rule file of a user
+/// which was written before the rule, and then with `line` too, the lines which the guide has for it.
+fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str, line: &str) -> [Output; 2] {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source).unwrap();
+    fs::write(folder.join("without.toml"), format!("format = 1\nname = 'without'\nextends = ['{dialect}']\n[run]\n{key} = 'unknown'\n")).unwrap();
+    fs::write(folder.join("with.toml"), format!("format = 1\nname = 'with'\n{line}")).unwrap();
+    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let all = [run(&["--rules", "without.toml"]), run(&["--rules", "without.toml", "--rules", "with.toml"])];
+    fs::remove_dir_all(&folder).unwrap();
+    all
+}
+
+/// The block of a page of the guide in this language behind a heading or text, the same in all three pages.
+fn block_of(pages: [&str; 3], kind: &str, has: &str) -> String {
+    let of = pages.map(|p| p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).find(|b| b.contains(has)).unwrap_or_else(|| panic!("no {has}")));
+    assert!(of[0] == of[1] && of[0] == of[2]);
+    of[0].clone()
+}
+
+/// docs/using/json-null.md, a rule file without `json-all-suppressed` (GUID-EA039140): JSON GENERATE with SUPPRESS is refused, also where
+/// something is left; without SUPPRESS the program runs, and the lines of the page are enough.
+#[test]
+fn a_rule_file_without_json_all_suppressed_guid_ea039140() {
+    let pages = [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")];
+    let (line, told) = (block_of(pages, "toml", "json-all-suppressed"), block_of(pages, "", "run.json-all-suppressed"));
+    let source = |suppress: &str| with_items("01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC X VALUE \"b\".\n01 T PIC X(40).\n01 N PIC 99.", &format!("JSON GENERATE T FROM G COUNT IN N {suppress}\nDISPLAY T(1:N)"));
+    for (suppress, out) in [("SUPPRESS A", "{\"G\":{\"B\":\"b\"}}\n"), ("SUPPRESS A B", "{\"G\":{}}\n")] {
+        let [without, with] = without_and_with_the_rule("rule-json", &source(suppress), "MF", "json-all-suppressed", &line);
+        assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{}", shown(&without));
+        assert_eq!((with.status.code(), String::from_utf8_lossy(&with.stdout).as_ref()), (Some(0), out), "{}", shown(&with));
+    }
+    let [without, _] = without_and_with_the_rule("rule-json", &source(""), "MF", "json-all-suppressed", &line);
+    assert_eq!(String::from_utf8_lossy(&without.stdout), "{\"G\":{\"A\":\"a\",\"B\":\"b\"}}\n", "{}", shown(&without));
+}
+
+/// JSON GENERATE whose SUPPRESS leaves nothing (GUID-EA039140 of Visual COBOL 3.0 and 4.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0).
+#[test]
+fn json_cases() {
+    each_in_every_way("json_cases");
+}
+
+/// The program of docs/using/json-null.md on this is that of JNU-088, which `json_cases` runs, and of JNU-090 at 3.0; the page has the
+/// text of both, in each language (GUID-EA039140).
+#[test]
+fn guide_on_suppress_of_everything_guid_ea039140() {
+    let all = cases("json_cases");
+    let [now, first] = ["JNU-088", "JNU-090"].map(|id| all.iter().find(|c| c.id == id).unwrap());
+    assert!(now.source == first.source && now.options.is_empty() && first.options.contains(&"MF:VC-3.0".to_string()));
+    for page in [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")] {
+        let page = page.replace('\r', "");
+        assert!(page.contains(&format!("```cobol\n{}```", now.source)), "{page}");
+        assert!(page.contains(&format!("`{}`", now.out)) && page.contains(&format!("`{}`", first.out)), "{page}");
+    }
+}
+
+/// Reports whose RD, GENERATE or next statement is in a copybook (HRLHLHRWRI10, HRLHLHRWRI11): the programs of `report_copy_cases.txt`.
+#[test]
+fn report_copy_cases() {
+    each_in_every_way("report_copy_cases");
+}
+
+/// REPORT-077: `run` and the compiled program name the entry with SUM in its copybook, line 6 and column 2, for the number which GENERATE
+/// cannot add (HRLHLHRWRI10).
+#[test]
+fn a_sum_in_a_copybook_is_named_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = all.iter().find(|c| c.id == "REPORT-077").unwrap();
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sum-in-copybook-{}", std::process::id()));
+    case.write(&folder);
+    let here = folder.join("w");
+    fs::create_dir_all(&here).unwrap();
+    let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(case.arguments()).args(more).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+    let mut all = vec![cobaltite("run", &[])];
+    if let Ok(options) = native::options() {
+        let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+        let made = cobaltite("compile", &options);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap());
+    }
+    for o in all {
+        assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("list.cpy:6:2: A does not have a valid number in it"), "{}", shown(&o));
+    }
+    // In Java the message is that of the guide, docs/using/other-results.md in the three languages.
+    let o = in_java(&here, &cobaltite("java", &["-o", "j"]), None);
+    assert!(o.status.code() == Some(3) && o.stdout.is_empty(), "{}", shown(&o));
+    let message = format!("```text\n{}\n```", String::from_utf8_lossy(&o.stderr).trim_end().replace("\r\n", "\n"));
+    for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
+        assert!(page.replace('\r', "").contains(&message), "{message}");
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Compiles all classes of the folder `j`, which `made` has written, and starts `M`, with this description of the input.
+fn in_java(folder: &Path, made: &Output, input: Option<&str>) -> Output {
+    assert!(made.status.success(), "{}", shown(made));
+    let folder = folder.join("j");
+    let files = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java"));
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    Command::new("java").args(["-XX:-UsePerfData", "-XX:TieredStopAtLevel=1", "-cp", ".", "M"]).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+}
+
+/// EXEC SQL with its host variables in one copybook and the statement in another, which is copied twice, with an ADD before it: the same
+/// with `run`, compiled and in Java, by the answers of a description of the input. Each statement of a copy is executed once.
+#[test]
+fn exec_sql_in_copybooks() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-in-copybooks-{}", std::process::id()));
+    let source = "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n    exec sql begin declare section end-exec.\n\
+        copy \"vars.cpy\".\n    exec sql end declare section end-exec.\n01 n pic 9 value 0.\nprocedure division.\np.\n\
+        \x20   copy \"get.cpy\".\n    add 1 to n.\n    display \"T \" a \" \" b \" \" n.\n    copy \"get.cpy\".\n    add 1 to n.\n    display \"T \" a \" \" b \" \" n.\n    stop run.\n";
+    let answer = |row: &str| format!("[[sql]]\nstatement = \"SELECT QTY ...\"\nrows = [[{row}]]\n");
+    fs::create_dir_all(&folder).unwrap();
+    for (name, text) in [
+        ("M.cbl", source.to_string()),
+        ("vars.cpy", "01 a pic 9(4).\n01 b pic x(4).\n01 sqlcode pic s9(9) comp-5.\n".to_string()),
+        ("get.cpy", "    add 1 to n.\n    exec sql select qty, name into :a, :b from stock end-exec.\n".to_string()),
+        ("in.toml", format!("format = 1\n{}{}", answer("21, \"kg\""), answer("22, \"lb\""))),
+    ] {
+        fs::write(folder.join(name), text).unwrap();
+    }
+    let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--dialect", "MF", "--preprocess", "M.cbl"]).args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let mut all = vec![cobaltite("run", &["--input", "in.toml"]), in_java(&folder, &cobaltite("java", &["-o", "j"]), Some("../in.toml"))];
+    if let Ok(options) = native::options() {
+        let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+        let made = cobaltite("compile", &options);
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(folder.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+    }
+    for o in all {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "T 0021 kg   2\nT 0022 lb   4\n", "{}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The section of docs/using/other-results.md on reports in copybooks in Java, in the three languages: its copybooks, statements and lines
+/// are those of REPORT-068 and REPORT-072, which run in every way (HRLHLHRWRI10).
+#[test]
+fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
+    let all = cases("report_copy_cases");
+    let case = |id: &str| all.iter().find(|c| c.id == id).unwrap();
+    let (list, twice) = (case("REPORT-068"), case("REPORT-072"));
+    let copybook = &list.files.iter().find(|f| f.0 == "list.cpy").unwrap().1;
+    assert!(list.source.contains("copy \"list.cpy\".\n") && twice.source.contains("    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n"));
+    assert_eq!(twice.files.iter().find(|f| f.0 == "ag.cpy").unwrap().1, "    add 1 to a.\n    generate d1.\n");
+    for page in [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")] {
+        let page = page.replace('\r', "");
+        for block in [format!("```cobol\n{copybook}```"), format!("```text\n{}\n```", list.out), "```cobol\n    copy \"ag.cpy\".\n    copy \"ag.cpy\".\n```".to_string()] {
+            assert!(page.contains(&block), "{block}");
+        }
+    }
 }
 
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one
@@ -547,6 +830,282 @@ fn constant_without_value_before_a_missing_copybook_guid_7f6b6b3b() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The section of docs/using/other-results.md on the clauses of a group on the screen (HRLHLHPDF501, 505, 506, 50G), the same in the three
+/// languages: what its program shows with `run` and compiled, what it shows first, the program with BLANK SCREEN in an entry of its own,
+/// and the refusal it quotes with its remedy (HRLHLHPDF50A).
+#[test]
+fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    let [blocks, chinese, japanese] = pages.map(|p| {
+        let p = p.replace('\r', "");
+        let all: Vec<String> = p.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        let at = all.iter().position(|b| b.contains("PROGRAM-ID. GROUPED.")).unwrap();
+        all[at..at + 4].to_vec()
+    });
+    assert!(blocks == chinese && blocks == japanese);
+    let [program, shows, own_entry, message] = &blocks[..] else { unreachable!() };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-guide-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("in.toml"), "format = 1\nkeys = []\n").unwrap();
+    let cobaltite = |command: &str, name: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.args([command, "--dialect", "MF", name]).current_dir(&folder).stdin(Stdio::null());
+        c
+    };
+    let shown_by = |source: &str| -> Vec<String> {
+        fs::write(folder.join("m.cbl"), source).unwrap();
+        let mut all = vec![cobaltite("run", "m.cbl").args(["--input", "in.toml"]).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "m.cbl").args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folder.join("program")).env("COBALTITE_INPUT", "in.toml").current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        all.iter().map(|o| if o.status.success() { String::from_utf8_lossy(&o.stdout).to_string() } else { panic!("{}", shown(o)) }).collect()
+    };
+    let is = |source: &str, expected: &str| shown_by(source).iter().for_each(|out| assert_eq!(out, expected, "{source}"));
+    is(program, shows);
+    let second = "           MOVE 7 TO STOCK\n           DISPLAY F-STOCK\n";
+    assert!(program.contains(second));
+    is(&program.replace(second, ""), "--- screen at the end, cursor at 3,4 ---\n   kg\n\nend\n---\n");
+    let group = "       01 STOCK-FORM BLANK SCREEN JUSTIFIED BLANK WHEN ZERO.\n          05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.\n";
+    assert!(program.contains(group));
+    is(&program.replace(group, own_entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    // Refused, with the message of the page, and what it asks for.
+    let refused = program.replace("BLANK SCREEN JUSTIFIED BLANK WHEN ZERO", "ERASE EOS");
+    fs::write(folder.join("m.cbl"), &refused).unwrap();
+    for (command, more) in [("run", &[][..]), ("compile", &["-o", "program"])] {
+        let o = cobaltite(command, "m.cbl").args(more).output().unwrap();
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message.trim_end()), "{}", shown(&o));
+    }
+    let entry = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    let item = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.";
+    assert!(refused.contains(item));
+    is(&refused.replace("STOCK-FORM ERASE EOS.\n", "STOCK-FORM.\n").replace(item, entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Colours and REVERSE-VIDEO of a group on a terminal, which `script` gives, with `run` and compiled: its item is cyan, the colour 3, on
+/// red, the colour 4 (HRLHLHPDF501, HRLHLHPDF503, HRLHLHPDF50B, HRLHLHPDF50P). DAT-747: the screen of a description tells no colours.
+#[cfg(target_os = "linux")]
+#[test]
+fn colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-colours-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S FOREGROUND-COLOR 3 BACKGROUND-COLOR 4 REVERSE-VIDEO.\n 05 LINE 2 COL 1 PIC 99 FROM N.\n 05 LINE 3 COL 1 PIC 99 FROM N FOREGROUND-COLOR 2.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    for (way, text) in on_terminal(&folder, &["--dialect", "MF", "--format", "FREE", "m.cbl"]) {
+        // Cyan is 6, red is 1 and green is 2 for the terminal.
+        for look in ["\x1b[38;5;6m\x1b[48;5;1m\x1b[7m05", "\x1b[38;5;2m\x1b[48;5;1m\x1b[7m05"] {
+            assert!(text.contains(look), "{way}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The bell of DAT-704 and DAT-706 on a terminal, with `run` and compiled, as the screen of a description tells none: once for DISPLAY S,
+/// and not for DISPLAY J of DAT-704, whose group rings by USC051=unguaranteed only when it is displayed itself (HRLHLHPDF504).
+#[cfg(target_os = "linux")]
+#[test]
+fn bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504() {
+    let all = cases("data_cases");
+    for id in ["DAT-704", "DAT-706"] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("screen-group-bell-{id}-{}", std::process::id()));
+        case.write(&folder);
+        let here = folder.join("w");
+        fs::create_dir_all(&here).unwrap();
+        let arguments = case.arguments();
+        for (way, text) in on_terminal(&here, &arguments.iter().map(String::as_str).collect::<Vec<_>>()) {
+            assert_eq!(text.matches('\x07').count(), 1, "{id} {way}: {text:?}");
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+/// DAT-800: HIGHLIGHT with NO LOWLIGHT in the item of CONTROL, and LOWLIGHT with NO HIGHLIGHT, on a terminal with `run` and compiled: each
+/// clause stays, also with CONTROL at a group (HRLHLHPDF501, HRLHLHPDF509), so green, the colour 2, is bright, and 10, bright green, is not.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("control-light-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let items = "01 D PIC X(12) VALUE \"NO LOWLIGHT\".\n01 E PIC X(12) VALUE \"NO HIGHLIGHT\".\nSCREEN SECTION.\n01 S.\n 05 LINE 2 COL 1 VALUE \"bright\" FOREGROUND-COLOR 2 HIGHLIGHT CONTROL D.\n 05 LINE 3 COL 1 VALUE \"dark\" FOREGROUND-COLOR 10 LOWLIGHT CONTROL E.\n 05 CONTROL D.\n  10 LINE 4 COL 1 VALUE \"group-bright\" FOREGROUND-COLOR 2 HIGHLIGHT.\n 05 CONTROL E.\n  10 LINE 5 COL 1 VALUE \"group-dark\" FOREGROUND-COLOR 10 LOWLIGHT.";
+    fs::write(folder.join("m.cbl"), with_items(items, "DISPLAY S")).unwrap();
+    // Also for a source of another dialect with the rules of Micro Focus.
+    let sources = [&["--dialect", "MF"][..], &["--dialect", "ACU", "--rules", "MF"], &["--dialect", "RM", "--rules", "MF"], &["--dialect", "GC", "--rules", "MF"]];
+    let all = sources.iter().flat_map(|s| on_terminal(&folder, &[s, &["--format", "FREE", "m.cbl"][..]].concat()));
+    for (way, text) in all {
+        let (bright, dark) = ("\x1b[38;5;10m\x1b[48;5;0m", "\x1b[38;5;2m\x1b[48;5;0m");
+        for look in [format!("{bright}bright"), format!("{dark}dark"), format!("{bright}group-bright"), format!("{dark}group-dark")] {
+            assert!(text.contains(&look), "{way}: {look:?} in {text:?}");
+        }
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// What a program writes on a terminal of 25 lines and 80 columns, which `script` of util-linux gives, with `run` and compiled.
+#[cfg(target_os = "linux")]
+fn on_terminal(folder: &Path, arguments: &[&str]) -> Vec<(&'static str, String)> {
+    let mut commands = vec![("run", format!("{} run {}", env!("CARGO_BIN_EXE_cobaltite"), arguments.join(" ")))];
+    match native::options() {
+        Ok(options) => {
+            let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(arguments).args(options).args(["-o", "program"]).current_dir(folder).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            commands.push(("compiled", "./program".to_string()));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let shows = |(way, command): (&'static str, String)| {
+        let command = format!("stty rows 25 cols 80; {command}");
+        let o = Command::new("script").args(["-qec", &command, "/dev/null"]).env("TERM", "xterm-256color").current_dir(folder).stdin(Stdio::null()).output().expect("script of util-linux");
+        assert!(o.status.success(), "{way}: {}", shown(&o));
+        (way, String::from_utf8_lossy(&o.stdout).to_string())
+    };
+    commands.into_iter().map(shows).collect()
+}
+
+/// What a way made of a program and what that did: `is_made` tells whether there is something which runs, `told` has first what was told when it was made.
+struct Way {
+    name: &'static str,
+    is_made: bool,
+    status: Option<i32>,
+    out: String,
+    told: String,
+}
+
+/// `run`, `compile` with its program, and `java` with its classes for `M.cbl` in free format and the files beside it.
+fn in_each_way(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<Way> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(folder.join("j")).unwrap();
+    files.iter().for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+    let cobaltite = |way: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way[0]).args(["--format", "FREE"]).args(options).arg("M.cbl").args(&way[1..]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace('\r', "");
+    let of = |name, made: Option<&Output>, ran: Option<&Output>| {
+        let last = ran.or(made).unwrap();
+        let told = [made, ran].into_iter().flatten().map(|o| text(&o.stderr)).collect();
+        Way { name, is_made: made.is_none_or(|m| m.status.success()), status: last.status.code(), out: text(&last.stdout), told }
+    };
+    let mut all = vec![of("run", None, Some(&cobaltite(&["run"])))];
+    match native::options() {
+        Ok(native) => {
+            let made = cobaltite(&[&["compile", "-o", "program"], &native.iter().map(|o| &**o).collect::<Vec<_>>()[..]].concat());
+            let ran = made.status.success().then(|| Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+            all.push(of("compiled", Some(&made), ran.as_ref()));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let made = cobaltite(&["java", "-o", "j"]);
+    let ran = made.status.success().then(|| {
+        let files: Vec<PathBuf> = fs::read_dir(folder.join("j")).unwrap().map(|e| e.unwrap().path()).collect();
+        let classes = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "j"]).args(&files).current_dir(&folder).output().unwrap();
+        assert!(classes.status.success(), "{}", shown(&classes));
+        Command::new("java").args(["-XX:-UsePerfData", "-cp", "j", "M"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    });
+    assert!(made.status.success() || fs::read_dir(folder.join("j")).unwrap().next().is_none(), "{name}: java wrote something");
+    all.push(of("java", Some(&made), ran.as_ref()));
+    fs::remove_dir_all(&folder).unwrap();
+    all
+}
+
+/// The diagnostics of `check --json` for the same.
+fn checked(name: &str, files: &[(&str, &str)], options: &[&str]) -> Vec<serde_json::Value> {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-check-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    files.iter().for_each(|(file, text)| fs::write(folder.join(file), text).unwrap());
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--format", "FREE"]).args(options).arg("M.cbl").current_dir(&folder).output().unwrap();
+    fs::remove_dir_all(&folder).unwrap();
+    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    all["diagnostics"].as_array().unwrap().clone()
+}
+
+fn files_of(case: &Case) -> Vec<(&str, &str)> {
+    [("M.cbl", case.source.as_str())].into_iter().chain(case.files.iter().map(|(n, t)| (n.as_str(), t.as_str()))).collect()
+}
+
+const WITH_COPYBOOKS: [&str; 5] = ["--dialect", "MF", "--preprocess", "--rules", "unix.toml"];
+
+/// REPORT-183: a name in an item which is no program, asked for by a statement of a copybook which is copied twice: one warning at the end of the run,
+/// for both (HRLHLHCLANU045F012; ours: told as what is reached in a run, PGA-103).
+#[test]
+fn one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012() {
+    let case = cases("report_copy_cases").into_iter().find(|c| c.id == "REPORT-183").unwrap();
+    for way in in_each_way("copied-twice", &files_of(&case), &WITH_COPYBOOKS) {
+        let warnings: Vec<&str> = way.told.lines().filter(|l| l.contains("warning: ADDRESS OF PROGRAM")).collect();
+        assert!(way.status == Some(0) && warnings.len() == 1 && warnings[0].contains("NOWHERE") && warnings[0].contains("(reached 2 times)"), "{}: {}", way.name, way.told);
+    }
+}
+
+/// REPORT-180 to 184: `check` has no word of the items which these share with the report: V, D1 and Q (HRLHLHRWRI0Q, HRLHLHCLANU005), the name of the
+/// program in N (HRLHLHCLANU045F012), and what JSON GENERATE uses.
+#[test]
+fn check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q() {
+    let all = cases("report_copy_cases");
+    for (id, names) in [("REPORT-180", &["V", "D1", "Q"][..]), ("REPORT-181", &["V", "D1", "Q"]), ("REPORT-182", &["N", "A"]), ("REPORT-183", &["N", "A"]), ("REPORT-184", &["T", "N", "G", "A", "D1", "JSON", "GENERATE"])] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let found = checked(id, &files_of(case), &WITH_COPYBOOKS);
+        let of_names = |d: &&serde_json::Value| d["text"].as_str().unwrap().split(|c: char| !c.is_ascii_alphanumeric() && c != '-').any(|w| names.iter().any(|n| w.eq_ignore_ascii_case(n) && (w.len() > 1 || w == *n)) && w != "a");
+        let told: Vec<_> = found.iter().filter(of_names).collect();
+        assert!(told.is_empty(), "{id}: {told:?}");
+    }
+}
+
+/// PGA-130, 131: K is only read as the name of a program (HRLHLHCLANU045F012), so nothing is told of its CONSTANT (bfc1742953038379), nor of an address
+/// which is set (UDT073).
+#[test]
+fn nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012() {
+    for case in cases("program_address_cases").iter().filter(|c| ["PGA-130", "PGA-131"].contains(&c.id.as_str())) {
+        let mut all: Vec<String> = in_each_way(&format!("address-constant-{}", case.id), &files_of(case), &["--dialect", "MF"]).into_iter().map(|w| w.told).collect();
+        all.extend(checked(&case.id, &files_of(case), &["--dialect", "MF"]).iter().map(|d| d["text"].to_string()));
+        assert!(all.iter().all(|t| !t.contains("CONSTANT") && !t.contains("UDT073") && !t.contains("the address of K")), "{}: {all:?}", case.id);
+    }
+}
+
+/// JNU-126: rules with neither `external-record-names` (HRLHLHCLANU005) nor `json-all-suppressed` (GUID-EA039140), as in a rule file of a user from before
+/// both. A program which needs both is refused in each way before it runs or anything is written, with both messages, each once and at its place; one
+/// which needs one of them has only that; `check --for` tells the same. With the two lines of the guide it runs.
+#[test]
+fn a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140() {
+    let calls = [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")];
+    let json = [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")];
+    let needed = ["there is no rule for run.external-record-names", "there is no rule for run.json-all-suppressed"];
+    let with = |line: &str| format!("format = 1\nname = 'with'\n{line}");
+    let (of_names, of_json) = (with(&block_of(calls, "toml", "external-record-names")), with(&block_of(json, "toml", "json-all-suppressed")));
+    let without = "format = 1\nname = 'without'\nextends = ['MF']\n[run]\nexternal-record-names = 'unknown'\njson-all-suppressed = 'unknown'\n";
+    let source = |clause: &str, suppress: &str| with_items(&format!("01 G {clause}.\n   05 B PIC X.\n01 H.\n   05 A PIC X VALUE \"a\".\n01 T PIC X(40).\n01 N PIC 99."), &format!("MOVE \"b\" TO B\nJSON GENERATE T FROM H COUNT IN N {suppress}\nDISPLAY T(1:N)"));
+    let (literal, name) = ("EXTERNAL AS \"rec\"", "EXTERNAL");
+    let mut wrong = Vec::new();
+    // Whether the lines of the guide are given, how often each message is there, and what is shown.
+    for (n, (clause, suppress, has_lines, times, shows)) in [
+        (literal, "SUPPRESS A", false, [1, 1], ""),
+        (literal, "", false, [1, 0], ""),
+        (name, "SUPPRESS A", false, [0, 1], ""),
+        (name, "", false, [0, 0], "{\"H\":{\"A\":\"a\"}}\n"),
+        (literal, "SUPPRESS A", true, [0, 0], "{\"H\":{}}\n"),
+    ].into_iter().enumerate() {
+        let text = source(clause, suppress);
+        let files = [("M.cbl", text.as_str()), ("without.toml", without), ("names.toml", &of_names), ("json.toml", &of_json)];
+        let more: &[&str] = if has_lines { &["--rules", "names.toml", "--rules", "json.toml"] } else { &[] };
+        let options = [&["--dialect", "MF", "--rules", "without.toml"], more].concat();
+        let (at_literal, at_json) = (1 + text.lines().position(|l| l.starts_with("01 G ")).unwrap(), 1 + text.lines().position(|l| l.starts_with("JSON ")).unwrap());
+        let is_refused = times != [0, 0];
+        for way in in_each_way(&format!("two-rules-{n}"), &files, &options) {
+            let found = needed.map(|m| way.told.matches(m).count());
+            let places = [at_literal, at_json].iter().zip(needed).zip(times).all(|((line, m), times)| times == 0 || way.told.lines().any(|l| l.contains(m) && l.contains(&format!("M.cbl:{line}:"))));
+            if found != times || !places || way.out != shows || (way.status == Some(0)) == is_refused || is_refused && way.name != "run" && way.is_made {
+                wrong.push(format!("{n} {}: {:?} {}{}", way.name, way.status, way.out, way.told));
+            }
+        }
+        let found = checked(&format!("two-rules-{n}"), &files, &[&["--for", "run,compile,java"], &options[..]].concat());
+        let of_check = needed.map(|m| found.iter().any(|d| d["text"].as_str().unwrap().contains(m)));
+        if of_check != times.map(|t| t > 0) {
+            wrong.push(format!("{n} check: {found:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
@@ -577,6 +1136,17 @@ fn each_in_every_way(file: &str) {
         case.write(&here);
         let mut found: Vec<(usize, &str, String)> = Vec::new();
         let mut otherwise = Vec::new();
+        // What is told when the program is made comes first.
+        let warnings = |way: usize, all: &[&Output]| {
+            if file != "program_address_cases" || case.marks[way] != "yes" {
+                return None;
+            }
+            let errors: String = all.iter().map(|o| String::from_utf8_lossy(&o.stderr).to_string()).collect();
+            let found: Vec<String> = errors.lines().filter_map(|l| l.split_once("warning: ")).map(|(_, text)| text.to_string()).filter(|t| t.starts_with("ADDRESS OF PROGRAM")).collect();
+            let is_told = found.len() == case.warned.len() && found.iter().zip(&case.warned).all(|(is, wanted)| is.starts_with(wanted.as_str()));
+            (!is_told).then(|| format!("{} has the warnings {found:#?}, and the case {:#?}", WAYS[way], case.warned))
+        };
+        let mut other_warnings = Vec::new();
         let mut add = |way: usize, did: Did| {
             let (Did::Refused(o) | Did::Ran(o)) = &did;
             let mark = mark(case, &did);
@@ -587,22 +1157,35 @@ fn each_in_every_way(file: &str) {
             }
             found.push((way, mark, shown(o)));
         };
-        add(0, Did::Ran(cobaltite("run", case, &run).output().unwrap()));
+        let ran = cobaltite("run", case, &run).args(case.input().iter().flat_map(|i| ["--input", i])).output().unwrap();
+        other_warnings.extend(warnings(0, &[&ran]));
+        add(0, Did::Ran(ran));
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             add(1, match made.status.success() {
                 false => Did::Refused(made),
-                true => Did::Ran(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap()),
+                true => {
+                    let ran = Command::new(compiled.join("program")).envs(case.input().map(|i| ("COBALTITE_INPUT", i))).current_dir(&compiled).stdin(Stdio::null()).output().unwrap();
+                    other_warnings.extend(warnings(1, &[&made, &ran]));
+                    Did::Ran(ran)
+                }
             });
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         add(2, match made.status.success() {
             false => Did::Refused(made),
             true => {
+                let translated = made;
                 let made = javac(&java, Some(&runtime));
                 let classes = std::env::join_paths([java.as_path(), runtime.as_path()]).unwrap();
                 let start = || Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap();
-                Did::Ran(if made.status.success() { start() } else { made })
+                Did::Ran(if made.status.success() {
+                    let ran = start();
+                    other_warnings.extend(warnings(2, &[&translated, &ran]));
+                    ran
+                } else {
+                    made
+                })
             }
         });
         let (said, text) = check(case, &run);
@@ -624,6 +1207,7 @@ fn each_in_every_way(file: &str) {
         let mut wrong: Vec<String> =
             found.into_iter().filter(|(way, mark, _)| case.marks[*way] != *mark).map(|(way, mark, text)| format!("{} is {mark}, and {} in the case: {text}", WAYS[way], case.marks[way])).collect();
         wrong.extend(otherwise);
+        wrong.extend(other_warnings);
         (!wrong.is_empty()).then(|| format!("{}\nexpected: {}\n{}", case.title, case.out, wrong.join("\n")))
     })
     .into_iter()

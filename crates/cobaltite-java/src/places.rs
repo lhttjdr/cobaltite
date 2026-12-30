@@ -60,6 +60,10 @@ impl Translator<'_> {
                 return self.linage_counter(p);
             }
             if let Some(code) = self.report_place(p).filter(|_| p.area == Area::Own) {
+                // A control is compared and kept as text, and the field of a sum counter is a number.
+                if matches!(&*p.kind, Kind::Text) && self.is_number_of_report(p) {
+                    return self.no(format!("{}, an item with SUM, as a control: move it to an item of WORKING-STORAGE, and name that in CONTROL", p.name));
+                }
                 return Ok(code);
             }
             if let Some(name) = self.temporaries.get(&p.address).filter(|_| p.area == Area::Own) {

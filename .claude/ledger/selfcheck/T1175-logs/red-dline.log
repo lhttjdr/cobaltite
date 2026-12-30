@@ -1,0 +1,55 @@
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 23s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+44 of 747 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (2926562) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+2 rows:
+PHC-076v (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:12:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077v (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.21s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 20 Cache hits 0 Cache misses 18 Non-cacheable calls 2 

@@ -9,7 +9,7 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Section, Target};
 
 use crate::length::Length;
-use crate::lower::Lowerer;
+use crate::lower::{Lowerer, NamedProgram};
 use crate::operands::{address_untold, Value};
 use crate::pointers::pointer_in;
 use crate::statements::{part, Context};
@@ -735,7 +735,7 @@ impl Lowerer<'_> {
     fn cut_name(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let names = self.rules.program_names;
-        let long = self.programs_named.iter().map(String::as_str).filter(|n| n.len() > most).collect::<Vec<_>>();
+        let long = self.programs_named.iter().filter(|p| p.name.len() > most).collect::<Vec<_>>();
         match name {
             Operand::Text(mut t) => {
                 // As the backends take it: without the spaces and NULs at its ends.
@@ -746,9 +746,10 @@ impl Lowerer<'_> {
                 // Each byte as a character, so that names which are cut in the middle of one are
                 // still compared by their bytes.
                 let as_text = |bytes: &[u8]| bytes.iter().map(|b| *b as char).collect::<String>();
-                let called = names.defined(&as_text(&t), true);
-                let is_cut = |program: &str| names.defined(&as_text(&program.as_bytes()[..most]), true) == called;
-                if let Some(program) = long.iter().find(|n| is_cut(n)) {
+                let called = |is_outer: bool| names.referenced(&as_text(&t), is_outer, true);
+                let is_cut = |p: &NamedProgram| names.referenced(&as_text(&p.name.as_bytes()[..most]), p.is_outer, true) == called(p.is_outer);
+                if let Some(program) = long.iter().find(|p| is_cut(p)) {
+                    let (called, program) = (called(program.is_outer), &program.name);
                     return error(node, format!("not supported: CALL of {called}, which is the name of {program} cut to {most} characters with TRUNCCALLNAME, as it is not known whether the names of programs in the same source are cut as well"));
                 }
                 Ok(Operand::Text(t))
@@ -763,7 +764,7 @@ impl Lowerer<'_> {
                     return Ok(Operand::Item(p));
                 }
                 // The item can have the name of a program which is longer.
-                if let Some(program) = long.first() {
+                if let Some(NamedProgram { name: program, .. }) = long.first() {
                     return error(node, format!("not supported: CALL of a name in {} with TRUNCCALLNAME\"{most}\", as it is not known whether the names of programs in the same source are cut as well, and {program} is in the same source", p.name));
                 }
                 if p.part.is_none() {
@@ -939,7 +940,8 @@ impl Lowerer<'_> {
             Some(Returning::Item(place)) if returning_is_first => self.end_of(place),
             _ => None,
         };
-        self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
+        let letters = self.call_letters(prototyped.as_ref(), s)?;
+        self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise, letters }, s, after);
         let mut then = then;
         // [MF] The object which came back is checked, the number stored, or the address given to the other records of its storage,
         // before the statements of NOT ON EXCEPTION.
@@ -952,6 +954,29 @@ impl Lowerer<'_> {
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())
+    }
+
+    /// [MF] The second name of a program prototype which is called, and a call prototype which is that of this CALL by one reading of
+    /// UCA082 alone.
+    fn call_letters(&self, prototyped: Option<&cobaltite_semantics::prototypes::Prototyped>, node: &Rc<Tree>) -> Result<Option<Box<CallLetters>>> {
+        let Some(p) = prototyped else { return Ok(None) };
+        let mut name_in_capitals = None;
+        if let (Some(name), Some(capitals)) = (&p.program, &p.program_in_capitals) {
+            // MAPNAME and TRUNCCALLNAME change it as the name itself.
+            let name_of = |name: &str| -> Result<String> {
+                let mapped = self.mapped(Operand::Text(self.bytes_of_name(name, "CALL", node)?), node)?;
+                let Operand::Text(bytes) = self.cut_name(mapped, node)? else { unreachable!("a literal stays one") };
+                self.name_of(&bytes, "CALL", node)
+            };
+            name_in_capitals = Some(InCapitals { name: name_of(capitals)?, program_id: name.clone() });
+        }
+        let prototype = p.letters.as_ref().map(|l| CallPrototype {
+            counts: if l.in_capitals { cobaltite_runtime::letters::Reading::InCapitals } else { cobaltite_runtime::letters::Reading::AsWritten },
+            name: l.name.clone(),
+            in_capitals: InCapitals { name: l.capitals.clone(), program_id: l.name.clone() },
+        });
+        let is_open = name_in_capitals.is_some() || prototype.is_some();
+        Ok(is_open.then(|| Box::new(CallLetters { name_in_capitals, prototype })))
     }
 
     /// `CALL PROGRAM`, which does not come back, as CHAIN: a statement of ACUCOBOL-GT and RM/COBOL, and of Micro Focus with the
@@ -1414,6 +1439,10 @@ impl Lowerer<'_> {
     /// `size` is that of SIZE, which only a numeric literal can have (HRLHLHPDF804).
     fn value_argument(&mut self, node: &Rc<Tree>, size: Option<usize>, s: &Tree) -> Result<Argument> {
         self.needs("run.by-value", node)?;
+        // [MF] Not yet, as the other ways to pass it.
+        if cobaltite_semantics::is_program_address(node) || only(node).is_ok_and(|n| cobaltite_semantics::is_program_address(&n)) {
+            return unsupported(node);
+        }
         let text = text_of(node);
         let is_length = self.length_of(node).is_some();
         // "Use the BY VALUE LENGTH OF directory-name SIZE 4 construct" (HRCLRHCALL2C); HRLHLHPDF804 has SIZE after a literal.

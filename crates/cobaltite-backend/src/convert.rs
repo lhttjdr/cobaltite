@@ -35,6 +35,8 @@ pub struct Span {
 /// What is kept of a parse for later XPath queries.
 pub struct Retained {
     pub tree: Option<Rc<Tree>>,
+    /// Whether the whole text was parsed, so that a program which is not found is none.
+    pub is_whole: bool,
     pub mode: Mode,
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
@@ -192,10 +194,20 @@ struct Builder {
 impl Builder {
     fn tokens(&mut self, all: &[TokenRef]) {
         let mut previous_end = 0usize;
+        let mut operands: FastMap<(Option<Rc<str>>, i32), usize> = FastMap::default();
         for t in all {
             if self.index.contains_key(&key(t)) {
                 continue;
             }
+            // A word which REPLACING or REPLACE wrote over a copybook is the one of its operand, with a tag.
+            let place = (t.start().resource().cloned(), t.start().position_in_file);
+            if t.has_tag(Tag::OVER_COPYBOOK) && !t.is_replacement() {
+                if let Some(&operand) = operands.get(&place) {
+                    self.index.insert(key(t), operand);
+                    continue;
+                }
+            }
+            operands.entry(place).or_insert(self.tokens.len());
             let ranges: Vec<_> =
                 t.ranges().iter().filter(|r| self.file.has(&r.start)).collect();
             let from_main = !ranges.is_empty() && !t.is_replacement();
@@ -307,9 +319,9 @@ fn expansions(all: &[TokenRef], b: &Builder) -> Vec<Expansion> {
     let (mut inside, mut in_line) = (false, false);
     for t in all {
         let Some(&token) = b.index.get(&key(t)) else { continue };
-        // What REPLACING puts into the text is the very token of that
-        // phrase, each time.
-        let replaced = !seen.insert(key(t)) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
+        // What REPLACING puts into the text is the token of that phrase, each time: the very one, or the one of its place
+        // (`Builder::tokens`).
+        let replaced = !seen.insert(token) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
         let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.file.name);
         if !(replaced && inside) && source.is_none() {
             if inside {
@@ -572,7 +584,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
+        retained: Retained { tree: outcome.tree, is_whole: outcome.accepted, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
     }
 }
 

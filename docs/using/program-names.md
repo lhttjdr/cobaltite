@@ -4,7 +4,7 @@ What to change when a `CALL` finds no program or another one than with an earlie
 
 Related: [CALL refused because of a prototype](calls.md) · [your own rule files](rule-files.md) · [the rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
+**A source is affected only if it has `AS` in a `PROGRAM-ID`, a contained program that calls its own name, a `SET … TO ENTRY` of a missing program, or, in Java, a `CANCEL` of a program that has not come back, an `INITIAL` program that an `entryCallback` calls or two programs with the same name, or, for Micro Focus, the directive `CASE` or `FOLD-CALL-NAME"LOWER"`.** An earlier Cobaltite ignored `AS`. What else `AS` changes, as a name which the directive `MAPNAME` would change, is in [A program with a name after AS](calls.md#a-program-with-a-name-after-as).
 
 | Your source has | Dialect | Earlier result | Result | What to do |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,18 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `SET … TO ENTRY` of a missing program | Micro Focus | the run stopped at the `SET` | the run goes on and stops at the `CALL` of the address | [Add the program](#set-to-entry-of-a-missing-program) |
 | `CANCEL` of a program that has not come back | all, in Java | the `CANCEL` did nothing | as with `cobaltite run`, the run stops there: `MAIN is cancelled before it came back`. For IBM a program which no `CALL` found dynamically, such as the main program, is left as it is | Remove the `CANCEL` |
 | An `INITIAL` program that an `entryCallback` calls | Micro Focus, in Java | each call found the values of the call before | as with `cobaltite run`, each call starts with the first values (HRLHLHPDFX02) | Nothing. To keep the values, remove `INITIAL` |
+| `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
+| `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082` | [Put the name in quotation marks](#small-letters-with-case) |
+| `CASE`, `PROGRAM-ID. sub.` without quotation marks, which is executing, and `active` or `finalize` of an `entryCallback` with the name `sub` or `SUB` | Micro Focus | the name was taken as it is written | refused at the `INVOKE`, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
+| `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "SUB"` without `ON EXCEPTION` | Micro Focus | `there is no program "SUB"` | the program is called | Nothing |
+| `CASE`, and a call prototype `f` without quotation marks beside a program `"f"` or `"F"` | Micro Focus | the prototype counted | refused at the `CALL`, with `UCA082` | [Put the name of the prototype in quotation marks](#small-letters-with-case) |
+| A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA082` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
+| `CASE`, and a program without `PROGRAM-ID` in a file with small letters in its name, as `sub.cbl` | Micro Focus | its name was `SUB` | its name is `sub`, as the file is written (HRLHLHPDFX01, HRCDRHCDIR1R) | `CALL "sub"`, or `NOCASE` |
+| `CASE`, and a contained program named in other letters | Micro Focus | not found, or a separate program was called | the contained program is called (HRLHLHPDFX02) | Give the separate program another name |
+| `CASE`, and a call prototype `"f"` with `CALL "F"` | Micro Focus | the prototype counted | it does not count | Write the same letters |
+| `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
+| `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
+| `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 | A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
 
 <a id="as-in-a-contained-program"></a>
@@ -194,6 +206,86 @@ P is called, but there was no program "NOPE" when SET gave it the address (HRLHL
 An earlier Cobaltite stopped at the `SET`, with `there is no program "NOPE"`, and did not show `after SET`.
 
 - **Remedy:** give the program which has the name to the command, or correct the name.
+
+<a id="address-of-program"></a>
+## ADDRESS OF PROGRAM
+
+**For Micro Focus `ADDRESS OF PROGRAM` gives the address of the separate program with that name, or `NULL` if there is none** (HRLHLHCLANU045F012), from level 12 on (Net Express 4.0, Server Express 4.0). It is a value for `SET` and for conditions with `=` and `NOT =`. `ADDRESS.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 P PROCEDURE-POINTER.
+       01 N PIC X(8) VALUE "RATE".
+       PROCEDURE DIVISION.
+           SET P TO ADDRESS OF PROGRAM N
+           IF P = NULL
+               DISPLAY "no RATE"
+           ELSE
+               CALL P
+           END-IF
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```sh
+cobaltite run --dialect MF ADDRESS.cbl
+```
+
+```
+no RATE
+```
+
+```
+warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+```
+
+- **The warning** tells that `NULL` came from a program which was not given to the command. For a name in a literal it comes before the first statement, for one in an item after the run. Its ID is `run.program.not-given`.
+- **What is found:** only programs which are not in others. The name of a contained program or of an `ENTRY` gives `NULL`; `SET … TO ENTRY` finds an `ENTRY`.
+- **After `CANCEL`** of the program a `CALL` of the pointer stops the run (HRLHLHPDF804). Set the pointer again.
+- **The letters of the name** count as in `SET … TO ENTRY`: with `CASE` see [small letters](#small-letters-with-case), and with `FOLD-CALL-NAME"LOWER"` write the name in small letters.
+- **A routine** of the library or of the run-time system, such as `MQCONN`, stops the run there: Cobaltite executes it only for a `CALL` of its name.
+- **Not yet, and refused before the run:** as an argument of `CALL` or `INVOKE`, after `GIVING`, in `EVALUATE P WHEN`, with a program prototype, and with a national literal or item, as `N"S"` with `NSYMBOL"NATIONAL"`. In Java also a name in an item within a condition; put the address into a pointer with `SET` first.
+
+<a id="small-letters-with-case"></a>
+## Small letters with CASE
+
+**With `CASE`, write a program name with small letters in quotation marks.** Without them one page has the name as it is written (HRCDRHCDIR1R) and another has it in capitals (HRLHLHCLANU005). A statement whose result depends on it stops the run. `SMALL.cbl`:
+
+```cobol
+      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       PROCEDURE DIVISION.
+           CALL "sub" ON EXCEPTION DISPLAY "none" END-CALL
+           CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. sub.
+       PROCEDURE DIVISION.
+           DISPLAY "sub"
+           GOBACK.
+       END PROGRAM sub.
+```
+
+```sh
+cobaltite run --dialect MF SMALL.cbl
+```
+
+```
+CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+```
+
+- **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`, also in a call prototype. `SMALL.cbl` then shows `sub` and `none`.
+- Or set `FOLDCALLNAME"UPPER"` for all files, if no two names differ only in their letters. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
+- Or set `NOCASE` for all files, if no two names differ only in their letters.
+- A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
+- `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
+- To accept the name as it is written, set `UCA082` to `unguaranteed`. The translation to Java refuses that level.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

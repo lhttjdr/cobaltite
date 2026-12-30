@@ -72,8 +72,8 @@
 | `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど。`--preprocess` がないときは、読まなかった文があるファイルごとに 1 件（[コピーブック](copybooks.md#処理されなかった-copy-はプログラムを止める)） |
 | `problem` | `error` | はい | 確かな問題 |
 | `not-executable` | `error` | はい | 実行、コンパイル、変換ができないもの。`run` が示し、`check` も `--for` があれば示す |
-| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`） |
-| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
+| `not-executable` | `warning` | いいえ | そこに来たときにだけ実行を終わらせるもの。`--for run` または `compile` を付けた `check` が示す（`run.program.shared-name`、`run.program.letters`） |
+| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題、または別の意図かもしれないもの：ソースにプログラムがない、またはプログラムが何もしない |
 | `remark` | `info` | いいえ | 注記 |
 | `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
 | `unspecified` | 拒否なら `error`、受け入れなら `warning` | `error` がはい | 実行前に決まる、マニュアルが定めていない動作（下記）。IR への変換（lowering）での拒否は `not-executable` ではなくこの種類 |
@@ -110,6 +110,10 @@
 | `check.dialect.patch-unlisted` | 一覧にない方言のパッチ。その前のリリースとして扱われる（[規則ファイル](rule-files.md#一覧にないパッチ)）。どのファイルのものでもない |
 | `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` が、`cobaltite.toml` がファイルに指定するエンコーディングと違う。ファイルは `cobaltite.toml` のエンコーディングで読まれる。該当するファイルごとに 1 件で、ファイル名はテキストにある |
+| `check.program.none` | プログラムもクラスもほかのソース単位も見つからないソース（[何も実行しないソース](source-units.md)） |
+| `check.program.lost-text` | Micro Focus で、属するプログラムやクラスの見出しより前にある部。何もしない独立したプログラムになるか、その PROGRAM-ID を取り込む。次のプログラムの PROGRAM-ID を取り込むプログラムも含む。`run`、`compile`、`java` は実行を始めるソースでは拒否する。ほかのソースでは、PROGRAM-ID が取り込まれたものは同じく拒否し、そのほかはこの ID で警告するだけである（種類は `uncertain`） |
+| `check.program.not-executed` | PROGRAM-ID がなくプログラムではないテキスト、または文だけのプログラム。実行されない |
+| `check.program.does-nothing` | 手続き部のない Micro Focus のプログラムで、名前がないもの、別のプログラムを含むもの、または別のプログラムの前にあるもの |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |
@@ -151,7 +155,7 @@
 | `check.data.currency-symbol` | 通貨記号になれない記号 |
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
 | `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
-| `check.data.blank-when-zero` | 集団項目の BLANK WHEN ZERO、または USAGE DISPLAY の符号なし数字項目でも数字編集項目でもない項目の BLANK WHEN ZERO |
+| `check.data.blank-when-zero` | 集団項目（Micro Focus の画面の集団項目を除く）の BLANK WHEN ZERO、または USAGE DISPLAY の符号なし数字項目でも数字編集項目でもない項目の BLANK WHEN ZERO |
 | `check.data.external-name` | 一つのプログラムの二つの EXTERNAL の記述が同じ外部名を持つ |
 | `check.types.typedef-level` | レベル 01 でも 77 でもない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |
@@ -222,11 +226,13 @@
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
-| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY |
+| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
-| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL` や `SET ... TO ENTRY`（[ライブラリのルーチン](library-routines.md)） |
+| `run.call.library-routine` | Cobaltite にないコンパイラのライブラリのルーチンへの `CALL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`（[ライブラリのルーチン](library-routines.md)） |
+| `run.program.not-given` | 渡されていないプログラムの `ADDRESS OF PROGRAM`。値は `NULL` になる（[program-names.md](program-names.md#address-of-program)）。`run`、`test`、`compile`、`java`、`check --for` が示す |
 | `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 | `run.sql.not-done` | SQL 文が結果のほかに求め、行わなかったもの。トレースなど |
 
@@ -312,7 +318,8 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自身が見つけたエラー（定義されていない名前など）は繰り返されず、`refused_by` が付きます。
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
-- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 

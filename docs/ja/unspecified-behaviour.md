@@ -259,6 +259,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -305,7 +306,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
-| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
@@ -603,6 +603,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC048` | `unspecified.screens.two-times` | unknown | MF | refuse |
 | `USC049` | `unspecified.screens.time-out-status` | unknown | MF | refuse |
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
+| `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
+| `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -707,6 +709,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -872,6 +876,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA079`：関数の名前に対する `CALL` または `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。リテラルなら実行の前に、項目ならその文で拒否します。受け入れるレベルはありません。
   - `UCA080`：1 つのソースにある、同じ名前のプログラムと関数（HRLHLHPDFX08、HRLHLHPDF206）。実行の前に拒否します。受け入れるレベルはありません。
   - `UCA081`：この呼び出しで何も値を与えていない関数の返却項目を見ること（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数字項目はゼロ、ほかは空白です。コンパイルしたプログラムも同じです。Java はユーザー関数に対応していません。
+- `UCA082`（MF）：`CASE` を使うときのプログラム名の大文字と小文字。対処は[小文字を含む名前](using/program-names.md#small-letters-with-case)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-case-default)にあります。
+  - `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
+  - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
+  - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
@@ -902,6 +910,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。`MF` だけの場合、`NOMF` の後、リリース自身のレベルの後では何も変わらないので受け付けます。
   - `unguaranteed` は、リリースのレベルとその `DBCS"3"` および `DBSPACE` を設定し、警告を出します。
   - レベル 10 と 11 の製品は対象外です。そこでは `MF"10"` を設定します（cyadir）。
+  - レベル 8 と 9 の製品では、`MF` が `DBSPACE` を変えないので、`DBSPACE` については問われません（[製品ごとの DBSPACE](dialects/compatibility/option-effects.md#製品ごとの-dbspace)）。
 - `UDI071`（MF）：レベル 13 と 14 の製品で、`INITIALIZE` がポインタとオブジェクト参照を設定するかどうか。レベル 14 の手引きは一致しません。REUZE Developer 6.0d は設定し（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX は MF15 より下ではそのまま残します（HRLHLHPDF90B、[証拠](evidence/micro-focus.md#mf-level-effects)）。
   - 既定では拒否します。`measured` も、MF に実測できる情報源がないので拒否します。項目そのものも、それを含む集団も、何かを実行する前に拒否します。ほかの項類の `REPLACING` では拒否しません。
   - `unguaranteed` は、レベル 12 と同じく `NULL` にし、警告を出します。
@@ -1116,7 +1125,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：添字のある項目について `EXHIBIT NAMED` が示す名前が、書かれたとおりか添字の値か。また項目の一部の名前。ページには “including any qualifiers and subscripts” とだけあります（HRLHLHPDF906）。どのレベルも受け入れません（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：プログラムの `CANCEL` の前、または `INITIAL` プログラムの前回の呼び出しで実行された `EXHIBIT CHANGED` が、その後に何と比較するか。実行はその文で終わります。`unguaranteed` は最後に示した値を保ちます（[根拠](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：`DEPENDING ON` の後の項目が中にある、`OCCURS UNBOUNDED` のある集団項目の全体を文が変えること。HRLHLHPDF40F はこのような受取り側を最大の長さとしますが、上限のない集団項目にはそれがありません。既定では、何も実行する前に拒否します。`unguaranteed` は文の前の回数で長さを決め、警告を出します。IBM と同じです（Enterprise COBOL 6.5 Language Reference、p. 210）。次のものはこの点ではありません：長さを述べている IBM、記憶域の後ろまで書くためどのレベルでも拒否する GnuCOBOL。調査は [evidence](../evidence/README.md#mf-unbounded-receiver)、影響を受けるプログラムは[手引き](using/occurs-unbounded.md)にあります。テスト：`cobaltite-cli` の `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
-- `USC003` から `USC046` と、`USC048` から `USC050`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `USC003` から `USC046` と、`USC048` から `USC052`：Micro Focus の画面（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。`USC051` と `USC052`（下）を除き、どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `USC051`（MF）：画面節の集団項目の `BELL`、`ERASE`、`BLANK LINE`。それぞれのページは基本項目にだけ許し（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505）、HRLHLHPDF501 は集団項目のどの句も中の項目に渡します（[根拠](../evidence/micro-focus.md#mf-screen-group-clauses)）。既定ではプログラムの実行前に拒否します。`unguaranteed` は集団項目そのものを表示するときに句を一度実行します。書き換え方：[利用ガイド](using/other-results.md#画面の集団項目の句)。
+- `USC052`（MF）：画面節の集団項目の `SIGN`。同じく二つのページが合いません（HRLHLHPDF50R、HRLHLHPDF501）。既定ではプログラムの実行前に拒否します。`unguaranteed` は無視し、`S` のある項目には自分の `SIGN` が必要です。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
@@ -1200,7 +1211,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
     - `UXJ039`、`UXJ040`：標識への `NAME` と `SUPPRESS` は効果がありません。
     - `UXJ041`、`UXJ042`：テキストにある標識の名前は、項目のない名前として扱い、`JSON-STATUS` は 2 です。
     - `UXJ036` と `UXJ037`（互いに矛盾する `JSON PARSE` の句）と `UXJ038`（名前のある表への添字 `ALL`）は、どのレベルも受け入れません。
-  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
+  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則 `run.json-all-suppressed` が定めます。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
 
 ## EXEC SQL の点
 
@@ -1703,6 +1714,21 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 対処：項目ごとに標識を持つ集団項目の表を使います（7-15）。
 - テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
 - 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
+`USQ140`：レベル番号、名前、記述がプログラムにあり、記述項の中に `COPY` がある Pro\*COBOL のホスト変数で、記述項のうち `VALUE` 句か終止符だけがその `COPY` にあるか、何もないもの。たとえば `01 P PIC X(5) COPY VAL.`。Pro\*COBOL は `COPY` を解析せず、`COPY` のファイルは「should not contain definitions of Host variables」とされています（26、2.2.8、GUID-0499C071）。定義が登録集にない記述項を受け付けるかどうかを述べたページはありません。
+
+- 既定では、SQL 文がその項目を使うところでプログラムを拒否し、その前には何も実行しません。
+- `unguaranteed`：項目は記述項全体が表すホスト変数で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書いてください（[ガイド](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
+- この点ではないもの：`PICTURE` など、記述の語が登録集にある場合。それは登録集にある定義で、どの水準でも拒否します。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
+
+`USQ141`：Pro\*COBOL の COMP5=YES で、変更する、または必要とする部分をプリコンパイラがすべては読まない `COMP`、`COMP-4`、`BINARY` の項目。`USAGE` のある記述項か項目自身の記述項の一部が `COPY` にあるもの（`01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`、`01 G COMP.` の下の `05 N COPY P9.` など）と、`PICTURE` が登録集のレベル 78 を必要とするもの（`PIC S9(ML)` など）です。SQL 文が使わない場合も含みます。長さをプリコンパイラが作る `VARYING` の項目も同じです。ページの説明は一致しません。変換するのは「All COMP data items (if they are potential host variables)」（Getting Started for Windows 10.2、A96113-04、2-2）とも、「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）とも書かれています。すべては読まない記述項をプリコンパイラが変更するかどうかを述べたページはありません。全体を読む記述項は、登録集の集団項目の下にあっても変更します。登録集の項目は、そのような記述項から `USAGE` を受け継ぎます。
+
+- 既定では、何も実行する前にプログラムを拒否します。
+- `unguaranteed`：項目は COMP-5 で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書くか、項目を COMP-5 と宣言してください（[ガイド](using/input/procobol-options.md#procobol-comp5)）。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
 
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。
 

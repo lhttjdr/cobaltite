@@ -1,0 +1,839 @@
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+warning: unused variable: `is_of_oracle`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:229:9
+    |
+229 |     let is_of_oracle = |n: &Rc<Tree>| {
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_of_oracle`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 49s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+warning: unused variable: `is_of_oracle`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:229:9
+    |
+229 |     let is_of_oracle = |n: &Rc<Tree>| {
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_of_oracle`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+88 of 685 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (1662618) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+42 rows:
+PHC-070g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-070j (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:9:14: not supported: EXEC TOOLS GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:9:14: not supported: EXEC IAF GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-074d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-075a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-075b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077b (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077e (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076f (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077f (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077g (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077h (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076i (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077i (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076j (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077j (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077k (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076l (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :NEW-P FROM T
+
+
+PHC-077l (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076m (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T
+
+
+PHC-077m (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-078a (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/source-cases-1662617/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/source-cases-1662617/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078c (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(0)
+world
+a.cbl: warning: USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it: whole-entry is used, which no manual guarantees (the item is the host variable which its whole entry describes, as the compiler sees it; what is in the COPY tells nothing of its type or size)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079a (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080a (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079b (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080b (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079c (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080c (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079d (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-080d (Getting Started for Windows 10.2, A96113-04, 2-2): Some(0)
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.75s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+warning: unused variable: `is_of_oracle`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:229:9
+    |
+229 |     let is_of_oracle = |n: &Rc<Tree>| {
+    |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_of_oracle`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... FAILED
+
+failures:
+
+---- a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 stdout ----
+
+thread 'a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071' (1663277) panicked at apps/cobaltite-cli/tests/source_cases.rs:285:5:
+138 differ:
+PHC-070g ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-070g ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-070g ["java", "-o", "java"]: 0 times
+
+
+PHC-070g ["check"]: 0 times
+
+
+PHC-070g ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-070g/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-070g ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-070j ["run"]: 0 times
+a.cbl:9:14: not supported: EXEC TOOLS GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070j ["compile", "-o", "made"]: 0 times
+a.cbl:9:14: not supported: EXEC TOOLS GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070j ["java", "-o", "java"]: 0 times
+a.cbl:9:14: not supported: EXEC TOOLS GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070j ["check"]: 0 times
+
+
+PHC-070j ["lint"]: 0 times
+
+
+PHC-070j ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":14,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: EXEC TOOLS GET F VALUES (A) INTO (:P) END-EXEC"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+
+
+PHC-070k ["run"]: 0 times
+a.cbl:9:14: not supported: EXEC IAF GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070k ["compile", "-o", "made"]: 0 times
+a.cbl:9:14: not supported: EXEC IAF GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070k ["java", "-o", "java"]: 0 times
+a.cbl:9:14: not supported: EXEC IAF GET F VALUES (A) INTO (:P) END-EXEC
+
+
+PHC-070k ["check"]: 0 times
+
+
+PHC-070k ["lint"]: 0 times
+
+
+PHC-070k ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":14,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: EXEC IAF GET F VALUES (A) INTO (:P) END-EXEC"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+
+
+PHC-074c ["check", "--json", "--for", "run,compile,java"]: 1 times
+{"command":"check","diagnostics":[{"id":"check.syntax.warning","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"warning","text":"not supported: EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at /home/ubuntu/t/tmp/told-once-1663275/PHC-074c/a.cbl: line 9), which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\", neither the copybook nor REPLACING (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole block, from EXEC to END-EXEC, in the program or in a member of EXEC SQL INCLUDE"},{"id":"check.syntax.warning","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"warning","text":"/home/ubuntu/t/tmp/told-once-1663275/PHC-074c/CMT.cpy: line 1: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain ... embedded SQL statements. Instead, use the INCLUDE precompiler statement\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10; \"only INCLUDEd files are precompiled\", 8.0.5, 2-12); include the member with EXEC SQL INCLUDE"},{"id":"check.syntax.error","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"error","text":"not supported: EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at /home/ubuntu/t/tmp/told-once-1663275/PHC-074c/a.cbl: line 9), which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\", neither the copybook nor REPLACING (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole block, from EXEC to END-EXEC, in the program or in a member of EXEC SQL INCLUDE"},{"id":"check.syntax.unparsable","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"refused_by":["run","compile","java"],"severity":"error","text":"Could not parse a.cbl"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":2,"infos":0,"warnings":2},"version":1}
+
+
+PHC-074d ["run"]: 0 times
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["compile", "-o", "made"]: 0 times
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["java", "-o", "java"]: 0 times
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["check"]: 0 times
+
+
+PHC-074d ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[{"id":"run.program.not-executable","kind":"not-executable","position":{"column":17,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not understood: SQL"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: EXEC"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":2,"withheld":0},"java":{"complete":false,"refused":2,"withheld":0},"run":{"complete":false,"refused":2,"withheld":0}},"summary":{"errors":2,"infos":0,"warnings":0},"version":1}
+
+
+PHC-075a ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-075a ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-075a ["java", "-o", "java"]: 0 times
+
+
+PHC-075a ["check"]: 0 times
+
+
+PHC-075a ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-075a/a.cbl:11:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-075a ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076a ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076a ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076a ["java", "-o", "java"]: 0 times
+
+
+PHC-076a ["check"]: 0 times
+
+
+PHC-076a ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076a/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076a ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076b ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076b ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076b ["java", "-o", "java"]: 0 times
+
+
+PHC-076b ["check"]: 0 times
+
+
+PHC-076b ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076b/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076b ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076c ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076c ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076c ["java", "-o", "java"]: 0 times
+
+
+PHC-076c ["check"]: 0 times
+
+
+PHC-076c ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076c/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076c ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076d ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076d ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076d ["java", "-o", "java"]: 0 times
+
+
+PHC-076d ["check"]: 0 times
+
+
+PHC-076d ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076d/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076d ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076e ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076e ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076e ["java", "-o", "java"]: 0 times
+
+
+PHC-076e ["check"]: 0 times
+
+
+PHC-076e ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076e/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076e ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076f ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076f ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076f ["java", "-o", "java"]: 0 times
+
+
+PHC-076f ["check"]: 0 times
+
+
+PHC-076f ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076f/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076f ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076g ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076g ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076g ["java", "-o", "java"]: 0 times
+
+
+PHC-076g ["check"]: 0 times
+
+
+PHC-076g ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076g/a.cbl:11:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076g ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076h ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:11:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076h ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076h ["java", "-o", "java"]: 0 times
+
+
+PHC-076h ["check"]: 0 times
+
+
+PHC-076h ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076h/a.cbl:11:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076h ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076i ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076i ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076i ["java", "-o", "java"]: 0 times
+
+
+PHC-076i ["check"]: 0 times
+
+
+PHC-076i ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076i/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076i ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076j ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076j ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076j ["java", "-o", "java"]: 0 times
+
+
+PHC-076j ["check"]: 0 times
+
+
+PHC-076j ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076j/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076j ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076k ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076k ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076k ["java", "-o", "java"]: 0 times
+
+
+PHC-076k ["check"]: 0 times
+
+
+PHC-076k ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076k/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076k ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076l ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076l ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076l ["java", "-o", "java"]: 0 times
+
+
+PHC-076l ["check"]: 0 times
+
+
+PHC-076l ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076l/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076l ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-076m ["run"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+a.cbl:10:12: EXEC SQL is only executed with a description of the input, which has what it gives
+
+
+PHC-076m ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-076m ["java", "-o", "java"]: 0 times
+
+
+PHC-076m ["check"]: 0 times
+
+
+PHC-076m ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-076m/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-076m ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-078a ["run"]: 0 times
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078a ["compile", "-o", "made"]: 0 times
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078a ["java", "-o", "java"]: 0 times
+a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078a ["check"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl:10:36: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+
+
+PHC-078a ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl:10:36: problem: not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: "Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks "which are not opened by Pro*COBOL"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)
+/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl:10:12: warning: EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it [SQL005]
+
+
+PHC-078a ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[{"class":"unknown","id":"USQ140","kind":"unspecified","level":"refuse","name":"unspecified.sql.host-variable-goes-on-in-copy","position":{"column":36,"copy":[],"end_column":36,"end_line":10,"file":"a.cbl","line":10},"refused_by":["run","compile","java"],"severity":"error","source":null,"text":"not supported: the host variable P, whose entry has its definition in the program and goes on in the COPY at /home/ubuntu/t/tmp/told-once-1663275/PHC-078a/a.cbl: line 7 (/home/ubuntu/t/tmp/told-once-1663275/PHC-078a/VAL.cpy: line 1), which Pro*COBOL does not read, and no page tells whether it then takes P: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE (USQ140 unspecified.sql.host-variable-goes-on-in-copy, unknown: a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it is not settled by the manuals (searched: Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables\", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks \"which are not opened by Pro*COBOL\"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)); [unspecified] in cobaltite.toml or --unspecified USQ140=<level> accepts it with unguaranteed)"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":1,"infos":0,"warnings":0},"version":1}
+
+
+PHC-079a ["run"]: 0 times
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079a ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079a ["java", "-o", "java"]: 0 times
+
+
+PHC-079a ["check"]: 0 times
+
+
+PHC-079a ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079a/a.cbl:12:12: info: IF is not ended by END-IF [SCP001]
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079a/a.cbl:13:12: info: IF is not ended by END-IF [SCP001]
+
+
+PHC-079a ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-079b ["run"]: 0 times
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079b ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079b ["java", "-o", "java"]: 0 times
+
+
+PHC-079b ["check"]: 0 times
+
+
+PHC-079b ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079b/a.cbl:13:12: info: IF is not ended by END-IF [SCP001]
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079b/a.cbl:14:12: info: IF is not ended by END-IF [SCP001]
+
+
+PHC-079b ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-079c ["run"]: 0 times
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079c ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079c ["java", "-o", "java"]: 0 times
+
+
+PHC-079c ["check"]: 0 times
+
+
+PHC-079c ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079c/a.cbl:13:12: info: IF is not ended by END-IF [SCP001]
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079c/a.cbl:14:12: info: IF is not ended by END-IF [SCP001]
+
+
+PHC-079c ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+
+PHC-079d ["run"]: 0 times
+COMP-5
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079d ["compile", "-o", "made"]: 0 times
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+
+
+PHC-079d ["java", "-o", "java"]: 0 times
+
+
+PHC-079d ["check"]: 0 times
+
+
+PHC-079d ["lint"]: 0 times
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079d/a.cbl:13:12: info: IF is not ended by END-IF [SCP001]
+/home/ubuntu/t/tmp/told-once-1663275/PHC-079d/a.cbl:14:12: info: IF is not ended by END-IF [SCP001]
+
+
+PHC-079d ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[],"exit":0,"files":["a.cbl"],"for":{"compile":{"complete":true,"refused":0,"withheld":0},"java":{"complete":true,"refused":0,"withheld":0},"run":{"complete":true,"refused":0,"withheld":0}},"summary":{"errors":0,"infos":0,"warnings":0},"version":1}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 7.76s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 21 Cache hits 0 Cache misses 19 Non-cacheable calls 2 

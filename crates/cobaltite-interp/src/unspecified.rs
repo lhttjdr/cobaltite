@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 
 use cobaltite_ir::Position;
-use cobaltite_rules::unspecified::{any_reached, take_reached, Notices};
+use cobaltite_rules::unspecified::{any_reached, take_reached, take_told, Notices};
 
 thread_local! {
     static REACHED: RefCell<Notices<(usize, Position)>> = RefCell::new(Notices::default());
@@ -18,6 +18,7 @@ thread_local! {
 /// not of it; nor are the warnings of SQL statements (`cobaltite_description::sql::take_warnings`).
 pub(crate) fn begin() {
     take_reached();
+    take_told();
     cobaltite_description::sql::take_warnings();
     REACHED.with(|r| *r.borrow_mut() = Notices::default());
 }
@@ -31,6 +32,9 @@ pub(crate) fn place(program: usize, position: &Position) {
         let mut r = r.borrow_mut();
         for (notice, count) in take_reached() {
             r.record_times(&notice, count, || (program, position.clone()));
+        }
+        for (id, text, count) in take_told() {
+            r.record_told(id, text, count, || (program, position.clone()));
         }
     });
 }

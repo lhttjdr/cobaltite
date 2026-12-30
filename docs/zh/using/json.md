@@ -72,8 +72,8 @@
 | `preprocessing` | `warning` | 否 | 预处理的问题，例如找不到 copybook；没有 `--preprocess` 时，每个含有未读取语句的文件报告一条（[副本](copybooks.md#没有完成的-copy-会让程序停下)） |
 | `problem` | `error` | 是 | 确定的问题 |
 | `not-executable` | `error` | 是 | 不能执行、编译或翻译的内容：由 `run` 给出，`check` 在有 `--for` 时也给出 |
-| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`） |
-| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
+| `not-executable` | `warning` | 否 | 只有运行到该处才会使运行结束的内容：由带 `--for run` 或 `compile` 的 `check` 给出（`run.program.shared-name`、`run.program.letters`） |
+| `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题，或本意可能不同的情况：源程序中没有程序，或程序什么都不做 |
 | `remark` | `info` | 否 | 备注 |
 | `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
 | `unspecified` | 拒绝时为 `error`，接受时为 `warning` | `error` 为是 | 运行前判定的、手册没有确定的行为（见下）；降级（lowering）时的拒绝是这一类别，而不是 `not-executable` |
@@ -110,6 +110,10 @@
 | `check.dialect.patch-unlisted` | 未列出的方言补丁，按它之前的发行版处理（[规则文件](rule-files.md#未列出的补丁)）；不属于任何文件 |
 | `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
 | `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` 与 `cobaltite.toml` 给文件指定的编码不同；文件按 `cobaltite.toml` 的编码读取。每个这样的文件一条，文件名在文本里 |
+| `check.program.none` | 没有找到程序、类或其他源单元的源程序（[什么都不执行的源程序](source-units.md)） |
+| `check.program.lost-text` | Micro Focus 中写在所属程序或类的头之前的部，它们自成一个什么都不做的程序，或吞没其 PROGRAM-ID；以及吞没下一个程序的 PROGRAM-ID 的程序。`run`、`compile` 和 `java` 在启动运行的源程序中拒绝它们。在其他源程序中，PROGRAM-ID 被吞没的情况同样被拒绝，其余的只以此 ID 警告，类别为 `uncertain` |
+| `check.program.not-executed` | 没有 PROGRAM-ID、因此不是程序的文本，或只有语句的程序，它们不会执行 |
+| `check.program.does-nothing` | Micro Focus 中没有过程部的程序，它没有名字，或包含另一个程序，或在另一个程序之前 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |
 | `check.names.ambiguous` | 有多个定义的名字 |
@@ -151,7 +155,7 @@
 | `check.data.currency-symbol` | 不能作为货币符号的符号 |
 | `check.data.currency-case` | 只有大小写不同的两个货币符号 |
 | `check.data.bwz-star` | NOBWZSTAR 下图像中有 * 的项的 BLANK WHEN ZERO |
-| `check.data.blank-when-zero` | 组项的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
+| `check.data.blank-when-zero` | 组项（Micro Focus 屏幕的组项除外）的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO |
 | `check.data.external-name` | 一个程序中两个 EXTERNAL 描述的外部名相同 |
 | `check.types.typedef-level` | 既不是 01 级也不是 77 级的项上的 TYPEDEF |
 | `check.types.typedef-filler` | 没有名字的 TYPEDEF |
@@ -222,11 +226,13 @@
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
-| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL 或 SET ... TO ENTRY |
+| `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
-| `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL` 或 `SET ... TO ENTRY`（[编译器库的例程](library-routines.md)） |
+| `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM`（[编译器库的例程](library-routines.md)） |
+| `run.program.not-given` | `ADDRESS OF PROGRAM` 所指的程序没有给出，因此其值为 `NULL`（[program-names.md](program-names.md#address-of-program)）；由 `run`、`test`、`compile`、`java` 和 `check --for` 给出 |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
@@ -312,7 +318,8 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
-- `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
+- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
 
 对象 `for` 为每个写出的命令各有一项：
 

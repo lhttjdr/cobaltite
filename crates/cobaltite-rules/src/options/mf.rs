@@ -458,21 +458,107 @@ pub fn mapped_name(name: &str) -> String {
         .collect()
 }
 
-/// [MF] Whether a directive, by its name without hyphens in upper case and its arguments, turns DBSPACE
-/// on or off, also "immediately" as another directive's dependency: DBSPACE and NODBSPACE; DBCS"2",
-/// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
-/// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". Up to MF"7" NODBSPACE is only the default (HRCDRHCDIR2J),
-/// which counts if no directive before has turned it on or off (`is_given`). `None` if it does not change it.
-pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool) -> Option<bool> {
-    let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
-    match (name, arguments.len(), level) {
-        ("DBSPACE", 1, _) if is_mixed(arguments[0]) => Some(true),
-        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
-        ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(true),
-        ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(1..=7)) if !is_given => Some(false),
-        ("NODBSPACE", 0, _) => Some(false),
-        _ => None,
+/// What a directive does to DBSPACE.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Space {
+    On,
+    Off,
+    /// Only the default, which counts if no directive before has turned DBSPACE on or off.
+    OffByDefault,
+}
+
+/// A line of [`SETS_DBCS`]: with these names (without hyphens) and one of these values, or with none where `bare` is true, a directive given to a
+/// product of these levels sets DBCS to this level, 0 for NODBCS, and DBSPACE.
+struct SetsDbcs {
+    names: &'static [&'static str],
+    bare: bool,
+    values: std::ops::RangeInclusive<u8>,
+    products: std::ops::RangeInclusive<u32>,
+    dbcs: Option<u8>,
+    space: Option<Space>,
+}
+
+const NO_VALUE: std::ops::RangeInclusive<u8> = std::ops::RangeInclusive::new(1, 0);
+const EACH: std::ops::RangeInclusive<u32> = 0..=u32::MAX;
+const LEVELS: &[&str] = &["MF", "MFLEVEL", "LANGLEVEL"];
+
+/// [MF] Every directive which sets DBCS or DBSPACE, "immediately", by its page; the first line which fits counts. The pages by product are in
+/// design/mf-directive-values.md, "What sets DBCS and DBSPACE". Whether a product has the directive or the value at all is told by directives/MF.toml,
+/// which refuses it. DBSPACE"MIXED" is not here, as its value is a word.
+const SETS_DBCS: &[SetsDbcs] = &[
+    // HRCDRHCDIR2I; DBCS"2" "sets DBSPACE".
+    SetsDbcs { names: &["DBCS"], bare: false, values: 2..=2, products: EACH, dbcs: Some(2), space: Some(Space::On) },
+    SetsDbcs { names: &["DBCS"], bare: false, values: 1..=1, products: EACH, dbcs: Some(1), space: None },
+    SetsDbcs { names: &["DBCS"], bare: false, values: 3..=3, products: EACH, dbcs: Some(3), space: None },
+    SetsDbcs { names: &["NODBCS"], bare: true, values: NO_VALUE, products: EACH, dbcs: Some(0), space: None },
+    // HRCDRHCDIR2J.
+    SetsDbcs { names: &["DBSPACE"], bare: true, values: NO_VALUE, products: EACH, dbcs: None, space: Some(Space::On) },
+    SetsDbcs { names: &["NODBSPACE"], bare: true, values: NO_VALUE, products: EACH, dbcs: None, space: Some(Space::Off) },
+    // HRCDRHCDIR4J, HRCDRHCDIR8V: "2", which no value is.
+    SetsDbcs { names: &["NCHAR", "JAPANESE"], bare: true, values: 2..=2, products: EACH, dbcs: None, space: Some(Space::On) },
+    // HRCDRHCDIR97, which names no value.
+    SetsDbcs { names: &["SAA"], bare: true, values: 0..=u8::MAX, products: EACH, dbcs: Some(2), space: Some(Space::On) },
+    // VSC2 of the helps of Microsoft COBOL 4.5 and 5.0: "2" sets DBCS"1", "3" DBCS"2". From level 9 on each above 1 sets DBCS"2" (system-reference-2-44,
+    // HRCDRHCDIR76). No value is "3" up to level 9 and "4" later.
+    SetsDbcs { names: &["VSC2"], bare: false, values: 2..=2, products: 7..=8, dbcs: Some(1), space: Some(Space::On) },
+    SetsDbcs { names: &["VSC2"], bare: true, values: 2..=4, products: EACH, dbcs: Some(2), space: Some(Space::On) },
+    // HRCDRHCDIR8L, system-reference-2-33.
+    SetsDbcs { names: &["COBOL370"], bare: true, values: 1..=2, products: EACH, dbcs: Some(3), space: Some(Space::On) },
+    // HRCDRHCDIR9D, HRCDRHCDIR91, HRCDRHCDIR8Y; cyadir of Server Express 4.0 SP2.
+    SetsDbcs { names: &["ENTCOBOL", "OS390", "MVS"], bare: true, values: NO_VALUE, products: EACH, dbcs: Some(3), space: Some(Space::On) },
+    // HRCDRHCDIR7E: "4", which no value is, has "DBCS"3"".
+    SetsDbcs { names: &["XOPEN"], bare: true, values: 4..=4, products: EACH, dbcs: Some(3), space: None },
+    // HRCDRHCDIR4E. The pages of the levels 8 and 9 do not name DBSPACE (help of Microsoft COBOL 5.0; system-reference-2-35 and 2-38), and up to "7"
+    // NODBSPACE is only the default (HRCDRHCDIR2J).
+    SetsDbcs { names: LEVELS, bare: false, values: 7..=7, products: 8..=9, dbcs: Some(2), space: None },
+    SetsDbcs { names: LEVELS, bare: false, values: 8..=u8::MAX, products: 8..=9, dbcs: Some(3), space: None },
+    SetsDbcs { names: LEVELS, bare: false, values: 1..=6, products: 8..=9, dbcs: None, space: None },
+    SetsDbcs { names: LEVELS, bare: false, values: 7..=7, products: EACH, dbcs: Some(2), space: Some(Space::OffByDefault) },
+    SetsDbcs { names: LEVELS, bare: false, values: 8..=u8::MAX, products: EACH, dbcs: Some(3), space: Some(Space::On) },
+    SetsDbcs { names: LEVELS, bare: false, values: 1..=6, products: EACH, dbcs: None, space: Some(Space::OffByDefault) },
+];
+
+/// The line of [`SETS_DBCS`] for a directive, by its name without hyphens in upper case and its arguments. `product`: the level of the product, `None`
+/// for the latest.
+fn sets_dbcs(name: &str, arguments: &[&str], product: Option<u32>) -> Option<&'static SetsDbcs> {
+    let product = product.unwrap_or(u32::MAX);
+    SETS_DBCS.iter().filter(|l| l.names.contains(&name) && l.products.contains(&product)).find(|l| match arguments {
+        [] => l.bare,
+        [value] => value.trim().parse().is_ok_and(|v: u8| l.values.contains(&v)),
+        _ => false,
+    })
+}
+
+/// [MF] The level of DBCS which a directive sets, 0 for NODBCS, "immediately" as another directive's dependency too ([`SETS_DBCS`]).
+pub(crate) fn dbcs_by(name: &str, arguments: &[&str], product: Option<u32>) -> Option<u8> {
+    sets_dbcs(name, arguments, product)?.dbcs
+}
+
+/// [MF] Whether a directive turns DBSPACE on or off ([`SETS_DBCS`]), and DBSPACE"MIXED", which turns it on. `None` if it does not change it.
+/// `is_given`: a directive before has turned it on or off.
+pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool, product: Option<u32>) -> Option<bool> {
+    if name == "DBSPACE" && matches!(arguments, [value] if is_mixed(value)) {
+        return Some(true);
     }
+    match sets_dbcs(name, arguments, product)?.space? {
+        Space::On => Some(true),
+        Space::Off => Some(false),
+        Space::OffByDefault => (!is_given).then_some(false),
+    }
+}
+
+/// [MF] Whether DBSPACE is on before any directive, by the level of the product, `None` for the latest. Up to level 8 it is NODBSPACE (help of
+/// Microsoft COBOL 5.0, "Default: NODBSPACE"). Level 9 is release 3.1: "The default is NCHAR(2) DBSPACE" (changes.1 of COBOL 3.2,
+/// later than B2433-90046 of 1994, which has NODBSPACE). From level 10 on MF"integer" above 7 has it on (cyadir, HRCDRHCDIR2J).
+pub fn dbspace_at_first(product: Option<u32>) -> bool {
+    product.is_none_or(|l| l > 8)
+}
+
+/// [MF] Whether a product has CONVSPACE, by its level, `None` for the latest. The first book with it is that of level 9 (system-reference-2-34 of
+/// B2433-90046, where it is the default, as in each later one: HRCDRHCDIR26); the list of directives of level 8 does not have it (help of Microsoft
+/// COBOL 5.0). So the double-byte spaces of a source stay as they are up to level 8.
+pub fn has_convspace(product: Option<u32>) -> bool {
+    product.is_none_or(|l| l > 8)
 }
 
 /// [MF] The level which MF, MFLEVEL or LANGLEVEL without one is in a version of Micro Focus, as after `MF:`, and whether a page
@@ -491,7 +577,7 @@ pub fn mf_alone(version: Option<&str>) -> (u8, bool) {
 /// where no page tells the level, only if that changes DBSPACE, which `is_on` tells.
 pub fn dbspace_by_mf_alone(version: Option<&str>, is_on: bool, is_given: bool) -> Option<bool> {
     let (level, is_told) = mf_alone(version);
-    dbspace_by("MF", &[&level.to_string()], is_given).filter(|&on| is_told || on != is_on)
+    dbspace_by("MF", &[&level.to_string()], is_given, version.and_then(crate::micro_focus_level)).filter(|&on| is_told || on != is_on)
 }
 
 /// [MF] Whether the value of DBSPACE is MIXED (HRCDRHCDIR2J), with or without its quotes.

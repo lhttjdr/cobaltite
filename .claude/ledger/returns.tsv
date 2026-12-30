@@ -656,3 +656,48 @@ batch	task	first review	cause of each return
 299	T1172	return	unit: a defect row without a test; a row which says more than its program; the log of the table older than the commit
 299	T1172	return	code: a name gets qualifiers it did not have; an option which counts them (EXTEND) not looked at
 299	T1170	return	code: a rule corrected for one word, its neighbours in the same match left
+299	T1108	return	unit: warnings promised by rows compared by no test; an expected value the page leaves open
+299	T1108	return	code: words and rows only; a form of the page without a row
+299	T1174	return	code: a platform default which the change meets was not told; one question answered two ways in one commit
+299	T1174	pass	unit: first review
+299	T0374	pass	design: first review
+299	T1151	return	design: a refusal wider than its question; run and compiled answer it differently
+299	T1174	return	design: one question answered two ways; pages of a level called silent which are not
+299	T1169	return	design round 4: two sentences of the docs which the change made wrong
+299	T1169	return	code round 4: words of EXEC SQL read as COBOL
+299	T0374	return	code: a rule file of the user without the new key not told
+299	T1151	return	code: a rule file without the new key stops every program
+299	T0374	return	unit: graph yes compares nothing without items
+299	T1151	return	unit: graph yes compares nothing; mix of dialects and a refusal without a row
+299	T1170	return	unit: an edition cited which lacks the words
+299	T1173	pass	unit: first review
+299	T1173	return	design: an effect (stops now) not told in the guide
+299	T1173	pass	code: first review
+299	T1172	return	design round 2: a rule of one vendor given to another whose book was not opened
+299	T1172	pass	code: round 2
+299	T1172	return	unit round 2: a sentence of the guide for a dialect without a row
+299	T1108	return	unit round 2: a claim for all dialects tested in one
+299	T1108	pass	code: round 2
+300	T1127	return	design round after the cut: how Java holds an item was taken from memory, not from the Java it writes
+300	T0374	pass	code, unit: round 2
+300	T1151	pass	design, code, unit: round 2
+300	T1172	return	design round 3: a remedy right only in the simplest case
+300	T1172	return	code round 3: a remedy of the guide never run as written
+300	T1172	pass	unit: round 3
+300	T1127	return	design: a new question beside two old ones, not combined with them
+300	T1108	pass	unit: round 3
+300	T1175	return	unit: words of the guide without a program each; graph yes without a graph; a row ok which hides a defect
+300	T1175	return	design: the statement itself (REPLACE) can come from the copybook
+300	T1175	return	code: text which REPLACE takes away: the tag asked by the word it lands on
+300	T1123	pass	unit: first review (slice 1)
+300	T1123	pass	code: first review (slice 1)
+300	T1123	return	design: options beside the one of the rule (SECURE, NO-ECHO), their page not opened (slice 1)
+301	T1175	pass	design, unit: round 2
+301	T1176	return	design: comments of the other language in the text searched; the way without the option
+301	T1176	return	unit: a precompiler claimed without a test; a page cited for what it does not say
+301	T1175	return	code round 2: words of a D line which is a comment
+301	T1176	return	code: a word looked for before the comments are known
+301	T1123	return	unit: a row says the opposite of its page; a branch without a row (slices 2, 3)
+301	T1123	pass	code: slice 2 at the first review
+301	T1123	return	code: slice 3, a redefinition counted from the item before it
+301	T1123	return	design: what is not known for a dialect is taken without a word (slice 3)

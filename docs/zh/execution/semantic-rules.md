@@ -610,7 +610,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `types.initialize-phrases = true`：`INITIALIZE` 接受 `WITH FILLER`、`TO VALUE` 和 `TO DEFAULT`（Micro Focus，HRLHLHPDF90B）。`false`：带有它们时拒绝（其他方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` 接受 `IS EBCDIC` 的字母表（Micro Focus，HRLHLHPDF205）。`false`：拒绝（其他方言）。
 - `types.functions-by-repository = true`：`REPOSITORY` 段中列出的内部函数可以不写 `FUNCTION`，程序自己的名字不能与这些函数同名（Micro Focus，从 Net Express 3.1 和 Server Express 2.0 起，HRLHLHPDF206）。`false`：该段对 `run` 没有影响（其他方言和更早的版本）。
-- `types.optional-procedure-division = true`：没有过程部的程序可以运行，什么也不做（Micro Focus，HRLHLHPDF601）。`false`：拒绝（其他方言）。
+- `types.optional-procedure-division = true`：没有过程部的程序可以运行，什么也不做（Micro Focus，HRLHLHPDF601）。`false`：拒绝（其他方言）。写在另一个源单元的头之前的部，在启动运行的源程序中被拒绝，在其他源程序中对 `CALL` 来说不是程序（HRLHLHPDF101）。如果它们吞没了该单元的 `PROGRAM-ID`，则在任何源程序中都被拒绝。
 - `types.programs-named-by-file = true`：文件中的第一个程序没有 `PROGRAM-ID` 时，以文件名为名（Micro Focus，HRLHLHPDFX01）。`false`：它没有名字，被拒绝（其他方言）。
 - `types.table-values = true`：带 `FROM` 和 `TO` 的 `VALUE` 给表的各元素初值（Micro Focus 级别 12 起，HRLHLHPDF40R）。`false`：拒绝（其他方言）。
 - `types.texts-in-binary-groups = true`：`COMP` 或 `COMP-3` 组中图形不是数字的项是 `DISPLAY`，`COMP-5` 组中的编辑项也是（Micro Focus，HRLHLHPDF40Q）。`false`：它采用组的用法，而其图形与该用法不符（其他方言）。
@@ -626,7 +626,16 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
-- `reports = "ibm"`：打印与 COBOL 85 相同。不带 `UPON` 的 `SUM` 之后的数据项，如果是某些 DETAIL 的 `SOURCE`，就只为这些 DETAIL 累加；用报表名执行的 `GENERATE` 相当于对每个 DETAIL 各执行一次（COBOL Report Writer Precompiler，SC26-4301-03，第 183 和 214 页）。参见[合计](../using/report-totals.md)。
+- `reports = "ibm"`：打印与 COBOL 85 相同。不带 `UPON` 的 `SUM` 之后的数据项，如果是某些 DETAIL 的 `SOURCE`，就只为这些 DETAIL 累加；用报表名执行的 `GENERATE` 相当于对每个 DETAIL 各执行一次（COBOL Report Writer Precompiler，SC26-4301-03，第 183 和 214 页）。带 `SUM` 的数据项只能用报表名限定，不能用它所在的组（第 312 页）。参见[合计](../using/report-totals.md)。
+- `reports = "gnucobol"`：打印与 cobc 3.2 相同。报表名不能限定任何名字，带 `SUM` 的数据项可以用它所在的组限定（实测）。
+- `json-all-suppressed`：`SUPPRESS` 使 `FROM` 的组项什么都不剩时，`JSON GENERATE` 为它写什么（[指南](../using/json-null.md#suppress-使组项什么都不剩micro-focus)）。
+  - `"null"`：写 `null`（Micro Focus 3.0，GUID-EA039140）。
+  - `"empty-object"`：写 `{}`（Micro Focus 4.0 起，GUID-EA039140 和 bo4qNheOXKz7ZQdSPlaI1g；IBM 和 GnuCOBOL）。
+  - 规则文件中没有它时，只拒绝带 `SUPPRESS` 的 `JSON GENERATE`。
+- `external-record-names`：`EXTERNAL` 记录的 `AS` 或 `BY` 之后的文字是否区分大小写（[指南](../using/calls.md#external-as-中的大小写)）。
+  - `"same-case"`：`"rec"` 和 `"REC"` 是两个记录（Micro Focus，HRLHLHCLANU005）。
+  - `"any-case"`：它们是同一个记录（其他方言）。
+  - 规则文件中没有它时，只拒绝带这种文字的 `EXTERNAL` 记录。文件使用 `files.external-names`。
 - `string-operands = "checked"`：以下是错误：以组项作为 `STRING` 的目标，`POINTER` 容纳不下文本的长度，没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`，以数字作为 `REVERSE`、`UPPER-CASE`、`LOWER-CASE` 或 `TRIM` 的参数（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。见[要修改什么](../using/strings-functions.md)。
 - `fractional-position = "cut-or-rounded"`：引用修改的起始位置或长度不是整数时，定点数截断，浮点数四舍五入（HRLHLHCLANU045F005）。为 `"not-supported"` 时运行在此停止。
 - `unstring = "any-usage"`：`UNSTRING` 的各段可以放入除浮点以外任何 `USAGE` 的数字项和编辑项，与 `MOVE` 相同（HRLHLHPDFC0B）。为 `"display-only"` 时，这些项必须是 `USAGE DISPLAY`。

@@ -274,7 +274,7 @@ the file: `program:PAYROLL@src/old/payroll.cbl`. A program that no other file ha
   `@<unit>` tells files apart.
 - The manifest lists them by these ids in `programs`; the summary of such a program has `plain`, its
   id without `@<unit>`.
-- A CALL of the name, and a CICS transaction which names it, go to each of them, `ambiguous`
+- A CALL of the name, where no contained program of that name is nearer, and a CICS transaction which names it, go to each of them, `ambiguous`
   ([Between programs](#between-programs)).
 - Adding a second program of an id changes the unit of the first: its ids get `@<unit>`
   ([The upper layer](units.md#the-upper-layer)). Removing it changes the remaining one back.
@@ -751,10 +751,15 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
-  - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
+  - which program a name stands for follows the scope of names, as in `cobaltite run` (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): first a program
+    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. Where the letters of names count (`CASE`, HRCDRHCDIR1R), the ENTRY stays beside the program, `ambiguous`, unless the program certainly has the name as the CALL writes it. One further
+    out counts only with COMMON, or if it is the caller itself; a contained program and what is in it find that program
+    only if it is recursive for Micro Focus, always for GnuCOBOL (cobc 3.2); Enterprise COBOL allows no recursive contained program (p. 102). A program contained in another file is therefore never called from outside its container, and a
+    separate program of the same name is not `ambiguous` with it. CICS LINK and XCTL reach separate programs only;
+  - a program called that no unit has, or that the caller cannot name, is a `Program` with `found: false`; the CALLS edge is left
     out and the statement has `unknown`: `not-found`;
-  - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
-    project, [Names of programs](#names-of-programs), or an ENTRY name of more than one) gets a CALLS edge to each, with
+  - a name which more than one program of the same scope enters (two programs of one PROGRAM-ID in the files of the
+    project, [Names of programs](#names-of-programs), or an ENTRY name of more than one, or, except for Micro Focus, a program and an ENTRY) gets a CALLS edge to each, with
     `ambiguous: true`, and PASSES to the USING of each: which one the run unit loads depends on how
     it is built and loaded, which the source does not tell.
 - **Files:**
@@ -1000,7 +1005,7 @@ What the analysis cannot know is said so, never guessed.
     (HRLHLHPDFC0C): it has no `declarative` edge to it, and no `REACHES` goes through it;
   - `use-reporting`: a GENERATE or TERMINATE that performs a USE BEFORE REPORTING procedure (HRLHLHRWRI11): it has no edge to it, and no
     `REACHES` goes through it;
-  - `not-found`: a CALL whose program is not in the project;
+  - `not-found`: a CALL whose program is not in the project, or is contained in another one where this CALL cannot name it;
   - `user-function`: a statement that refers to a function of the user (`FUNCTION-ID`, Micro Focus): it has no edge to the function, and
     what the function does with its arguments is not told;
   - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
@@ -1066,6 +1071,9 @@ The number of the format does not rise when a result is corrected ([Units](units
 | an SQLDA in EXEC SQL of Db2 or OpenESQL | `any`, or no `USES` without a colon | `update` for DESCRIBE and PREPARE, `read` and `address` in `unknown` for OPEN, FETCH and EXECUTE, also without a colon |
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
+| `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
+| `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
+| `CALL "INN"` with a separate program INN and an `ENTRY "INN"` in another program (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program INN |
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

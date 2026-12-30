@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 52;
+pub const VERSION: u32 = 54;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -51,6 +51,9 @@ pub struct Meta {
     /// out when the run starts, as `cobaltite run` does.
     #[serde(default)]
     pub mq_refused: Vec<(u32, String, String)>,
+    /// [MF] The CALLs by a literal whose readings with CASE do not agree (`cobaltite_runtime::letters`).
+    #[serde(default)]
+    pub letters: Vec<LettersMeta>,
     /// [MF] Each CALL which can be one of a routine of the library which is executed.
     #[serde(default)]
     pub library: Vec<crate::library::LibraryMeta>,
@@ -103,13 +106,31 @@ impl ExternalStart {
     }
 }
 
+/// What `cbl_letters` has to know of such a CALL.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LettersMeta {
+    pub is_dynamic: bool,
+    /// It has ON EXCEPTION or ON OVERFLOW.
+    pub has_phrase: bool,
+    /// The second name of a program prototype which is called.
+    pub in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
+    /// The call prototype which counts by this reading alone, its name and its second one.
+    pub prototype: Option<(cobaltite_runtime::letters::Reading, String, cobaltite_runtime::letters::InCapitals)>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgramMeta {
     pub name: String,
+    /// See `Program::name_in_capitals` in cobaltite-ir.
+    #[serde(default)]
+    pub name_in_capitals: Option<cobaltite_runtime::letters::InCapitals>,
     pub rules: RunRules,
     /// See `Program::library` in cobaltite-ir.
     #[serde(default)]
     pub library: Option<cobaltite_rules::libraries::Library>,
+    /// It is a program of Pro*COBOL.
+    #[serde(default)]
+    pub is_oracle: bool,
     /// See `Program::name_mapping` in cobaltite-ir.
     #[serde(default)]
     pub name_mapping: Option<cobaltite_runtime::files::Mapping>,

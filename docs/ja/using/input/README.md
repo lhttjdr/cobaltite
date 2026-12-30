@@ -923,7 +923,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | 共有しない `I-O`、`EXTEND`、`OUTPUT` | すべて | 後から開いたほうが 9/065 |
 | 共有しない `INPUT` | `INPUT` | どちらも 00 |
 | 共有しない `INPUT` | `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
-| `LOCK MODE IS EXCLUSIVE`、または `OPEN ... WITH LOCK` | すべて | 後から開いたほうが 9/065 |
+| `LOCK MODE IS EXCLUSIVE`、`OPEN ... WITH LOCK`、または `MS` での `LOCKING IS EXCLUSIVE` か `NO LOCKING` | すべて | 後から開いたほうが 9/065 |
 
 `LINE SEQUENTIAL` のファイルでは `LOCK MODE` も `RM` も何もしません。`AUTOLOCK` と `FILESHARE` だけがファイルを共有にします。レコードがロックされることはないので、`I-O` も共有できます。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
 
@@ -1008,7 +1008,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | 設定 | 2 つ目の `OPEN` | ロックされるレコード |
 | --- | --- | --- |
 | 何もなし | 9/065。両方が `INPUT` の場合を除く | なし |
-| `LOCK MODE IS EXCLUSIVE` | 9/065。`INPUT` でも同じ | なし |
+| `LOCK MODE IS EXCLUSIVE`、または `MS` での [`LOCKING IS EXCLUSIVE` か `NO LOCKING`](../directive-results.md#ms-での-locking-is-exclusive) | 9/065。`INPUT` でも同じ | なし |
 | `AUTOLOCK` または `FILESHARE` | 00 | `I-O` で開いたファイルが最後に読んだもの。そのファイルに対する次の文まで |
 | `LOCK MODE IS AUTOMATIC` | 00 | 同じ。`LOCK ON MULTIPLE RECORDS` があれば読んだものすべて。`UNLOCK`、`COMMIT`、`ROLLBACK`、`CLOSE` まで |
 | `LOCK MODE IS MANUAL` | 00 | `WITH LOCK` か `WITH KEPT LOCK` で読んだものだけ |

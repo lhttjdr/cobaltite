@@ -1,0 +1,11 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+== dialect, MS, pointer AT, bytes, write only: 907 919 920 / 907 / 917 / 910 / 911
+DFL907 reach 2:X<: {"1"}
+DFL910 reach 3:X<1: {"1", "2"}
+DFL910 reach 6:T1<5: {"4", "5"}
+DFL917 reach 3:CS<: {"2"}
+DFL919 reach 2:X<: {"1"}
+DFL920 reach 2:X<: {"1"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 2.78s

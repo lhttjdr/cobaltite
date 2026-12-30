@@ -34,7 +34,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
 /// Which rule on BLANK WHEN ZERO, see [`Rules::page_of_blank_when_zero`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -859,6 +859,13 @@ impl Rules {
         self.read_as.as_deref().or(self.syntax.as_deref()).is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("IBM")))
     }
 
+    /// Whether the source is one of Micro Focus. With `--dialect ACU --rules MF`, or where these rules stand in for a dialect without
+    /// rules, it is not, and what the pages of Micro Focus say of a source is not told of it.
+    pub fn source_is_of_micro_focus(&self) -> bool {
+        let dialect = self.stands_in_for.as_deref().or(self.read_as.as_deref()).or(self.syntax.as_deref());
+        dialect.is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("MF")))
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).
@@ -1102,6 +1109,13 @@ impl Rules {
         let mut rules = Rules { syntax: Some(syntax), own_release, ..(**self).clone() };
         layers::for_release(&mut rules, self.release_in_layers());
         Arc::new(rules)
+    }
+
+    /// Whether they stand in for those of another dialect, which has none, so that what they say of programs is not told of its
+    /// sources. A version of the same dialect whose storage rules are not known has them as its own.
+    pub fn stand_in(&self) -> bool {
+        let family = |name: &str| name.split(':').next().unwrap_or_default().to_ascii_uppercase();
+        self.stands_in_for.as_deref().is_some_and(|name| family(name) != family(self.syntax.as_deref().unwrap_or_default()))
     }
 
     /// The library of run-time routines of the compiler.

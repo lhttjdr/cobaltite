@@ -1,9 +1,10 @@
 //! COPY, REPLACE, conditional compilation and source formats: the programs of `design/cases/copy-replace.tsv`, each with the page it
 //! rests on, run with `run`. All of it is done before run, compiled programs and Java part. Those of `design/cases/mf-oldcopy.tsv`, `OLC-`,
-//! also compiled and in Java; a row with several programs has a letter behind its number for each.
+//! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java; a row with several programs has a letter behind its number for each.
 //!
 //! `source_cases.json` has for each row its files (`a.cbl` is the program), what it shows, or for a program which has to be refused
-//! what is told; both for a message which does not stop it. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
+//! what is told, `told` and further texts in `also`; both for a message which does not stop it. `java`: the words with which the translation
+//! refuses what it does not do yet. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
 //! test, so who corrects the defect writes `holds` here and `ok` or `refused` there.
 
 use std::collections::BTreeSet;
@@ -31,6 +32,17 @@ fn lines(list: &Value) -> String {
     list.as_array().unwrap().iter().map(|l| l.as_str().unwrap()).collect::<Vec<_>>().join("\n")
 }
 
+/// Whether all that a case says is told: `told`, and the texts of `also`.
+fn is_told(case: &Value, told: &str) -> bool {
+    let also = case["also"].as_array().into_iter().flatten().map(|a| a.as_str().unwrap());
+    case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t))
+}
+
+/// Whether the row is of a table whose programs also run compiled and in Java, and can have a letter behind the number.
+fn has_letters(id: &str) -> bool {
+    id.starts_with("OLC-") || id.starts_with("PHC-")
+}
+
 /// The output without the spaces at the end of its lines and without empty lines at its end.
 fn trimmed(output: &str) -> String {
     output.trim_end().lines().map(|l| l.trim_end_matches(' ')).collect::<Vec<_>>().join("\n")
@@ -38,6 +50,14 @@ fn trimmed(output: &str) -> String {
 
 fn options(case: &Value) -> Vec<&str> {
     case["options"].as_array().unwrap().iter().map(|o| o.as_str().unwrap()).collect()
+}
+
+/// The description of the input for a program which was made of the case, if it has one.
+fn with_input<'a>(program: &'a mut Command, folder: &Path) -> &'a mut Command {
+    match folder.join("in.toml").exists() {
+        true => program.env("COBALTITE_INPUT", "in.toml"),
+        false => program.env_remove("COBALTITE_INPUT"),
+    }
 }
 
 /// Its files in this folder.
@@ -74,9 +94,9 @@ fn source_cases() {
         let told = String::from_utf8_lossy(&o.stderr);
         let holds = if case["shows"].is_array() {
             // What is told, too, where the row is about a message.
-            o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && case["told"].as_str().is_none_or(|t| told.contains(t))
+            o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && is_told(case, &told)
         } else {
-            o.status.code().is_some_and(|c| c != 0) && out.is_empty() && told.contains(text(case, "told"))
+            o.status.code().is_some_and(|c| c != 0) && out.is_empty() && case["told"].is_string() && is_told(case, &told)
         };
         match text(case, "state") {
             "holds" if !holds => Some(format!("{id} ({}): {:?}\n{out}{told}", text(case, "page"), o.status.code())),
@@ -90,8 +110,9 @@ fn source_cases() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// The programs of OLDCOPY compiled and in Java do what the row says, as with `run` in [`source_cases`]. Those with SQL statements which
-/// run are not among them, as they need a database or its description at run time: what comes before that is refused in each way.
+/// The programs of OLDCOPY and those about host variables of Pro*COBOL and COPY (GUID-0499C071), compiled and in Java, do what the row
+/// says, as with `run` in [`source_cases`]. Those with SQL statements which run get the description of the input too. What is told of a
+/// program which runs, as the warning of a point, is told when it is compiled or translated, or when it runs.
 #[test]
 fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("old-copy-{}", std::process::id()));
@@ -100,7 +121,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
     if let Err(why) = native {
         eprintln!("Skipped: compiled programs which run: {why}.");
     }
-    let of_directive: Vec<Value> = cases().into_iter().filter(|c| text(c, "id").starts_with("OLC-") && !(c["shows"].is_array() && options(c).contains(&"--sql"))).collect();
+    let of_directive: Vec<Value> = cases().into_iter().filter(|c| has_letters(text(c, "id")) && text(c, "state") == "holds").collect();
     assert!(of_directive.len() > 100, "{}", of_directive.len());
     let faults: Vec<Vec<String>> = parallel::each(&of_directive, || (), |_, case| {
         let folder = work.join(text(case, "id"));
@@ -111,11 +132,11 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
             c.args([name, "a.cbl", "--dialect", "MF", "--preprocess", "-I", "."]).args(options(case)).current_dir(&folder).stdin(Stdio::null());
             c
         };
-        let differs = |way: &str, o: &Output| {
+        let differs = |way: &str, translated: &Output, o: &Output| {
             let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
             let holds = match shows {
-                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])),
-                false => o.status.code() == Some(1) && out.is_empty() && told.contains(text(case, "told")),
+                true => o.status.code() == Some(0) && trimmed(&out) == trimmed(&lines(&case["shows"])) && is_told(case, &(String::from_utf8_lossy(&translated.stderr) + &*told)),
+                false => o.status.code() == Some(1) && out.is_empty() && case["told"].is_string() && is_told(case, &told),
             };
             (!holds).then(|| format!("{} {way}: {:?}\n{out}{told}", text(case, "id"), o.status.code()))
         };
@@ -123,22 +144,31 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
         if !shows || native.is_ok() {
             let made = command("compile").args(native.unwrap_or_default()).args(["-o", "made"]).output().unwrap();
             let is_made = made.status.success() && shows;
-            let o = if is_made { Command::new(folder.join("made")).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made };
-            faults.extend(differs("compiled", &o));
+            let o = if is_made { with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made.clone() };
+            faults.extend(differs("compiled", &made, &o));
             assert!(shows || !folder.join("made").exists(), "{}: a program was made", text(case, "id"));
         }
         let java = folder.join("java");
         fs::create_dir_all(&java).unwrap();
-        let mut o = command("java").args(["-o", "java"]).output().unwrap();
+        let translated = command("java").args(["-o", "java"]).output().unwrap();
+        let mut o = translated.clone();
         let files: Vec<PathBuf> = fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).collect();
         assert!(shows || files.is_empty(), "{}: classes were made", text(case, "id"));
         if o.status.success() && shows {
             o = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
             if o.status.success() {
-                o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", "java", "A"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+                o = with_input(&mut Command::new("java"), &folder).args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", "java", "A"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
             }
         }
-        faults.extend(differs("java", &o));
+        // What Java does not do yet is refused by the translation, with these words.
+        match case["java"].as_str() {
+            Some(why) => {
+                let told = String::from_utf8_lossy(&o.stderr);
+                let holds = o.status.code() == Some(1) && files.is_empty() && told.contains(why);
+                faults.extend((!holds).then(|| format!("{} java: {:?}\n{told}", text(case, "id"), o.status.code())));
+            }
+            None => faults.extend(differs("java", &translated, &o)),
+        }
         faults
     });
     let faults: Vec<String> = faults.into_iter().flatten().collect();
@@ -152,7 +182,7 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
 fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("old-copy-checked-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    let of_directive: Vec<Value> = cases().into_iter().filter(|c| text(c, "id").starts_with("OLC-")).collect();
+    let of_directive: Vec<Value> = cases().into_iter().filter(|c| has_letters(text(c, "id")) && text(c, "state") == "holds").collect();
     let faults: Vec<Vec<String>> = parallel::each(&of_directive, || (), |_, case| {
         let id = text(case, "id");
         let folder = work.join(id);
@@ -175,7 +205,7 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
             let holds = match case["told"].as_str() {
                 Some(t) if t.starts_with("something is missing here") => told.contains("Missing copybook MISSING"),
                 Some(t) if id.starts_with("OLC-057") => told.contains(t) && told.contains(": warning: not supported: COPY RED with OLDCOPY"),
-                Some(t) => told.contains(t) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
+                Some(_) => is_told(case, &told) && (!is_of_stage || told.contains(": warning: not supported: COPY ")),
                 None if known.is_some() => told.contains(known.expect("it is some")) && !told.contains("with OLDCOPY"),
                 None => !told.contains(": problem: ") && !told.contains(": uncertain: ") && !told.contains("with OLDCOPY"),
             };
@@ -206,16 +236,319 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
 fn every_row_has_its_program() {
     let table = |name: &str| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(name)).unwrap();
     let mut rows = BTreeSet::new();
-    for l in table("copy-replace.tsv").lines().skip(1).chain(table("mf-oldcopy.tsv").lines().skip(1)) {
+    for l in table("copy-replace.tsv").lines().skip(1).chain(table("mf-oldcopy.tsv").lines().skip(1)).chain(table("procobol-copybooks.tsv").lines().skip(1)) {
         let r: Vec<&str> = l.split('\t').collect();
-        let is_here = r[8] != "unsettled" && r[4] != "n/a" && (!r[0].starts_with("OLC-") || r[7].contains("source_cases.rs::source_cases"));
+        let is_here = r[8] != "unsettled" && r[4] != "n/a" && (!has_letters(r[0]) || r[7].contains("source_cases.rs::source_cases"));
         if is_here {
             assert!(rows.insert((r[0].to_string(), r[8] == "defect")), "{} twice", r[0]);
         }
     }
-    let row_of = |id: &str| if id.starts_with("OLC-") { id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string() } else { id.to_string() };
+    let row_of = |id: &str| if has_letters(id) { id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string() } else { id.to_string() };
     let ids: Vec<String> = cases().iter().map(|c| text(c, "id").to_string()).collect();
     assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len());
     let programs: BTreeSet<(String, bool)> = cases().iter().map(|c| (row_of(text(c, "id")), text(c, "state") == "wrong")).collect();
     assert_eq!(programs, rows);
+}
+
+/// The words of the refusal are told once by each command, and by `check --json --for` once by the check and once for all the ways
+/// which refuse the program (`refused_by`): the rows PHC- about it (GUID-0499C071).
+#[test]
+fn a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("told-once-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let refused: Vec<Value> = cases().into_iter().filter(|c| text(c, "id").starts_with("PHC-") && c["told"].as_str().is_some_and(|t| t.contains("does not read"))).collect();
+    assert!(refused.len() > 30, "{}", refused.len());
+    let faults: Vec<Vec<String>> = parallel::each(&refused, || (), |_, case| {
+        let folder = work.join(text(case, "id"));
+        write(case, &folder);
+        fs::create_dir_all(folder.join("java")).unwrap();
+        let has_level = options(case).contains(&"--unspecified");
+        let commands: [(&[&str], usize); 6] = [(&["run"], 1), (&["compile", "-o", "made"], 1), (&["java", "-o", "java"], 1), (&["check"], 1), (&["lint"], 1), (&["check", "--json", "--for", "run,compile,java"], 2)];
+        let wrong = |(command, wanted): &(&[&str], usize)| {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(*command).args(["a.cbl", "--dialect", "MF", "--preprocess", "-I", "."]).args(options(case)).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            // A point is one diagnostic there, with its code. `:G.P` names two items, and both are told.
+            let is_point = told.contains("\"id\":\"USQ140\"");
+            let wanted = if is_point { &1 } else { wanted };
+            let names = if text(case, "id") == "PHC-011i" { 2 } else { 1 };
+            let times = told.matches(text(case, "told")).count();
+            let is_of_all = !command.contains(&"--for") || told.contains("\"refused_by\":[\"run\",\"compile\",\"java\"]");
+            (times != *wanted * names || !is_of_all).then(|| format!("{} {command:?}: {times} times\n{told}", text(case, "id")))
+        };
+        // lint has no --unspecified.
+        commands.iter().filter(|(c, _)| c[0] != "lint" || !has_level).filter_map(wrong).collect()
+    });
+    let faults: Vec<String> = faults.into_iter().flatten().collect();
+    assert!(faults.is_empty(), "{} differ:\n{}", faults.len(), faults.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// docs/using/input/procobol-options.md, "A host variable whose entry is only partly in a copybook", in each language: its program is
+/// refused with the words of the page (GUID-0499C071), by each command which it names, and nothing is written; with the entry in the
+/// program, and with the member in its place, it runs in each way.
+#[test]
+fn the_guide_of_entries_partly_in_a_copybook_guid_0499c071() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("partly-in-copy-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let pages = [
+        include_str!("../../../docs/using/input/procobol-options.md"),
+        include_str!("../../../docs/zh/using/input/procobol-options.md"),
+        include_str!("../../../docs/ja/using/input/procobol-options.md"),
+    ];
+    let blocks = |page: &str| -> Vec<String> {
+        let page = page.replace('\r', "");
+        let part = page.split_once("<a id=\"procobol-host-partly-in-copy\"></a>").unwrap().1.split_once("\n| ").unwrap().0;
+        part.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect()
+    };
+    let shown = blocks(pages[0]);
+    assert!(pages.iter().all(|p| blocks(p) == shown), "the pages have other examples");
+    let [program, copybook, refused, entry, include] = &shown[..] else { panic!("{shown:?}") };
+    let partly = "       01 CUST-NAME COPY NAMEPIC.\n";
+    assert!(program.contains(partly));
+    let native = native::options();
+    if let Err(why) = native {
+        eprintln!("Skipped: compiled programs which run: {why}.");
+    }
+    for (name, source, runs) in [("refused", program.clone(), false), ("whole", program.replace(partly, entry), true), ("member", program.replace(partly, include), true)] {
+        let folder = work.join(name);
+        fs::create_dir_all(folder.join("java")).unwrap();
+        for (file, text) in [("CUST.cbl", source.as_str()), ("NAMEPIC.cpy", copybook), ("CUSTNAME.cpy", entry), ("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n")] {
+            fs::write(folder.join(file), text).unwrap();
+        }
+        let ask = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["CUST.cbl", "--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let told = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+        // The page has the files without their folder.
+        let here = format!("{}{}", fs::canonicalize(&folder).unwrap().display(), std::path::MAIN_SEPARATOR);
+        let is_told = |o: &Output| told(o).replace(&here, "").contains(refused.trim_end());
+        let mut ways = vec![("run", ask(&["run", "--input", "in.toml"]))];
+        if !runs || native.is_ok() {
+            let given: Vec<&str> = native.unwrap_or_default().iter().map(String::as_str).collect();
+            let made = ask(&[&["compile", "-o", "made"], &given[..]].concat());
+            let is_made = runs && made.status.success();
+            ways.push(("compiled", if is_made { with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made }));
+        }
+        let mut o = ask(&["java", "-o", "java"]);
+        let files: Vec<PathBuf> = fs::read_dir(folder.join("java")).unwrap().map(|e| e.unwrap().path()).collect();
+        if runs && o.status.success() {
+            o = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
+            if o.status.success() {
+                o = with_input(&mut Command::new("java"), &folder).args(["-XX:-UsePerfData", "-cp", "java", "Cust"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            }
+        }
+        ways.push(("java", o));
+        for (way, o) in &ways {
+            let holds = match runs {
+                true => o.status.success() && trimmed(&String::from_utf8_lossy(&o.stdout)) == "SMITH",
+                false => o.status.code() == Some(1) && o.stdout.is_empty() && is_told(o),
+            };
+            assert!(holds, "{name} {way}: {:?} {}", o.status.code(), told(o));
+        }
+        assert!(runs || files.is_empty() && !folder.join("made").exists(), "{name}: something was written");
+        for command in ["check", "lint"] {
+            let o = ask(&[command]);
+            assert_eq!(is_told(&o), !runs, "{name} {command}: {}", told(&o));
+        }
+    }
+    // The point USQ140, by the settings of each page: its `[unspecified]` in a project, and its option.
+    for (n, page) in pages.iter().enumerate() {
+        let page = page.replace('\r', "").replace("\n  ", "\n");
+        let settings = page.split("```toml\n").map(|t| t.split("```").next().unwrap()).find(|t| t.contains("USQ140")).unwrap().to_string();
+        assert!(page.contains("--unspecified USQ140=unguaranteed") && page.contains("`01 P PIC X(5) COPY VAL.`"));
+        let folder = work.join(format!("point-{n}"));
+        fs::create_dir_all(&folder).unwrap();
+        let program = program.replace(partly, "       01 CUST-NAME PIC X(5) COPY VAL.\n");
+        let project = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\n\n";
+        for (file, text) in [("CUST.cbl", program.as_str()), ("VAL.cpy", "           VALUE \"hello\".\n"), ("in.toml", "format = 1\n[[sql]]\nstatement = \"SELECT NAME ...\"\nrows = [[\"SMITH\"]]\n")] {
+            fs::write(folder.join(file), text).unwrap();
+        }
+        let ask = |more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--input", "in.toml"]).args(more).arg("CUST.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let option = ["--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle", "--unspecified", "USQ140=unguaranteed"];
+        for (settings, more, runs) in [(String::new(), &["--project", "."][..], false), (settings, &["--project", "."], true), (String::new(), &option, true)] {
+            fs::write(folder.join("cobaltite.toml"), format!("{project}{settings}")).unwrap();
+            let o = ask(more);
+            let (out, told) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(o.status.success() == runs && trimmed(&out) == if runs { "SMITH" } else { "" } && told.contains("USQ140"), "page {n} {settings}: {out}{told}");
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// The files of a case, and a command on its program.
+fn told_of(folder: &Path, case: &Value, command: &[&str]) -> (Option<i32>, String) {
+    write(case, folder);
+    fs::create_dir_all(folder.join("java")).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--preprocess", "-I", "."]).args(options(case)).current_dir(folder).stdin(Stdio::null()).output().unwrap();
+    (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr))
+}
+
+const EACH_COMMAND: [&[&str]; 5] = [&["run"], &["compile", "-o", "made"], &["java", "-o", "java"], &["check"], &["lint"]];
+
+/// PHC-090 (GUID-0499C071; bfc1742953038379): of a CONSTANT whose entry is partly in a copybook and which a statement sets each command tells both, each
+/// once; where it is only read nothing is told of CONSTANT.
+#[test]
+fn a_constant_partly_in_a_copybook_is_told_for_both_guid_0499c071_bfc1742953038379() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("constant-partly-{}", std::process::id()));
+    let of = |id: &str| cases().into_iter().find(|c| text(c, "id") == id).unwrap();
+    for command in EACH_COMMAND {
+        let (status, told) = told_of(&work.join("both"), &of("PHC-090a"), command);
+        let times = ["K cannot be given a value, as it is described with CONSTANT", "whose entry is partly in the COPY at "].map(|t| told.matches(t).count());
+        assert!(status == Some(1) && times == [1, 1], "{command:?}: {told}");
+        let (_, told) = told_of(&work.join("read"), &of("PHC-090b"), command);
+        assert!(!told.contains("CONSTANT"), "{command:?}: {told}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PHC-092 (GUID-0499C071): a copybook which is not there is told, and not that Pro*COBOL reads a part of the entry only.
+#[test]
+fn a_missing_copybook_is_no_entry_partly_in_it_guid_0499c071() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("missing-partly-{}", std::process::id()));
+    let case = cases().into_iter().find(|c| text(c, "id") == "PHC-092").unwrap();
+    for command in EACH_COMMAND {
+        let (_, told) = told_of(&work, &case, command);
+        assert!(told.contains("MISSING") && !told.contains("USQ140") && !told.contains("partly in the COPY") && !told.contains("does not read"), "{command:?}: {told}");
+        assert!(!work.join("made").exists() && fs::read_dir(work.join("java")).unwrap().next().is_none(), "{command:?}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PHC-093 (ELF1742952514882 of Enterprise Developer 11.0; GUID-0499C071): the SQLDA of DESCRIBE from a copybook of COPY, with and without a colon.
+#[test]
+fn an_sqlda_from_a_copybook_with_and_without_a_colon_elf1742952514882_guid_0499c071() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sqlda-of-copy-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let copybook = "           .\n           05 SQLDAID PIC X(8).\n           05 SQLDABC PIC S9(9) COMP-5.\n           05 SQLN PIC S9(4) COMP-5.\n           05 SQLD PIC S9(4) COMP-5.\n           05 SQLVAR OCCURS 0 TO 9 DEPENDING ON SQLN.\n              10 SQLTYPE PIC S9(4) COMP-5.\n              10 SQLLEN PIC S9(4) COMP-5.\n              10 SQLDATA POINTER.\n              10 SQLIND POINTER.\n              10 SQLNAME.\n                 49 SQLNAMEL PIC S9(4) COMP-5.\n                 49 SQLNAMEC PIC X(30).\n";
+    let source = |name: &str| format!("      $SET P64\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 Q PIC X(30) VALUE \"SELECT N FROM T\".\n       01 DA COPY SQLDAV.\n       PROCEDURE DIVISION.\n           MOVE 3 TO SQLN.\n           EXEC SQL PREPARE S FROM :Q END-EXEC.\n           EXEC SQL DESCRIBE S INTO {name} END-EXEC.\n           IF SQLD = 1 DISPLAY \"ONE\" END-IF.\n           GOBACK.\n");
+    let description = "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"SELECT N FROM T\"\ncolumns = [{ name = 'N', type = 496, length = 4 }]\nrepeat = true\n";
+    let native = native::options();
+    let mut wrong = Vec::new();
+    for sql in ["db2", "openesql", "oracle"] {
+        for name in ["DA", ":DA", "DX"] {
+            let folder = work.join(format!("{sql}-{}", name.replace(':', "colon-")));
+            fs::create_dir_all(folder.join("java")).unwrap();
+            for (file, text) in [("a.cbl", source(name)), ("SQLDAV.cpy", copybook.to_string()), ("in.toml", description.to_string()), ("unix-mf.toml", "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n".to_string()), ("cobaltite.toml", format!("[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"{sql}\"\nrules = [\"unix-mf.toml\"]\n"))] {
+                fs::write(folder.join(file), text).unwrap();
+            }
+            let ask = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--rules", "unix-mf.toml", "--preprocess", "-I", ".", "--sql", sql]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let all = |o: &Output| String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            let given: Vec<&str> = native.unwrap_or_default().iter().map(String::as_str).collect();
+            let mut ways = vec![("run", ask(&["run", "--input", "in.toml"]))];
+            if native.is_ok() {
+                let made = ask(&[&["compile", "-o", "made"], &given[..]].concat());
+                ways.push(("compiled", if made.status.success() { with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap() } else { made }));
+            }
+            let mut java = ask(&["java", "-o", "java"]);
+            if java.status.success() {
+                let files: Vec<PathBuf> = fs::read_dir(folder.join("java")).unwrap().map(|e| e.unwrap().path()).collect();
+                java = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
+                if java.status.success() {
+                    java = with_input(&mut Command::new("java"), &folder).args(["-XX:-UsePerfData", "-cp", "java", "A"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+                }
+            }
+            ways.push(("java", java));
+            ways.push(("check", ask(&["check"])));
+            for (way, o) in &ways {
+                let told = all(o);
+                let holds = match (sql, name.trim_start_matches(':')) {
+                    (_, "DX") => told.matches("DX is not defined").count() == 1 && !o.status.success(),
+                    ("oracle", _) => (*way == "check" || !o.status.success()) && told.contains("SQLDAV.cpy: line 2), which Pro*COBOL does not read"),
+                    (_, _) if *way == "check" => o.status.success() && !told.contains("SQLDAV") && !told.contains("[DAT001]") && !told.contains("[DAT003]"),
+                    _ => o.status.success() && String::from_utf8_lossy(&o.stdout).replace('\r', "") == "ONE\n" && !told.contains("SQLDAV"),
+                };
+                if !holds {
+                    wrong.push(format!("{sql} {name} {way}: {:?}\n{told}", o.status.code()));
+                }
+            }
+            if sql != "oracle" && name.ends_with("DA") {
+                let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "--compress", "none", "-o", "graph"]).current_dir(&folder).output().unwrap();
+                let graph = fs::read_to_string(folder.join("graph/graph.ndjson")).unwrap_or_default();
+                let uses: Vec<Value> = graph.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:A//#3" && v["end"]["id"] == "data:A/DA").map(|v| v["properties"]["access"].clone()).collect();
+                if uses != ["update"] {
+                    wrong.push(format!("{sql} {name} graph: {uses:?}\n{}", all(&o)));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} differ:\n{}", wrong.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// PHC-091 (Pro*COBOL Programmer's Guide 10.2, 8-12, 8-13; HRCDRHCDIR1R): with CASE the CALL of WHENEVER settles the letters of PROGRAM-ID sub, so CALL "SUB"
+/// finds nothing, and its parameter partly in a copybook is no host variable. ON EXCEPTION is reached where the description tells that SUB is missing; Java,
+/// which takes no such answer, ends there (CALLS-1358).
+#[test]
+fn whenever_do_call_settles_the_letters_8_12_hrcdrhcdir1r() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("whenever-letters-{}", std::process::id()));
+    fs::create_dir_all(folder.join("java")).unwrap();
+    let source = r#"      $SET CASE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. A.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 P COPY PICM.
+       PROCEDURE DIVISION.
+           EXEC SQL WHENEVER SQLERROR DO CALL "sub" USING P
+           END-EXEC.
+           EXEC SQL DELETE FROM NO_SUCH_T END-EXEC.
+           EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+           CALL "SUB" USING P ON EXCEPTION DISPLAY "none" END-CALL.
+           GOBACK.
+       END PROGRAM A.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. sub.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION USING L.
+           DISPLAY L.
+           EXIT PROGRAM.
+       END PROGRAM sub.
+"#;
+    let answer = "format = 1\n[[sql]]\nstatement = \"DELETE ...\"\nsqlcode = -1\n";
+    fs::write(folder.join("a.cbl"), source).unwrap();
+    fs::write(folder.join("PICM.cpy"), "           PIC X(5) VALUE \"hello\".\n").unwrap();
+    fs::write(folder.join("in.toml"), format!("{answer}[[calls]]\nprogram = \"SUB\"\nmissing = true\n")).unwrap();
+    let ask = |command: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let shown = |o: &Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).into_owned());
+    let mut ways = vec![ask(&["run", "--input", "in.toml"])];
+    match native::options() {
+        Ok(native) => {
+            let made = ask(&[&["compile", "-o", "made"], &native.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat());
+            assert!(made.status.success(), "{:?}", shown(&made));
+            ways.push(with_input(&mut Command::new(folder.join("made")), &folder).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+        }
+        Err(why) => eprintln!("Skipped: compiled programs which run: {why}."),
+    }
+    for o in &ways {
+        let (status, out, told) = shown(o);
+        assert_eq!((status, out.as_str()), (Some(0), "hello\nnone\n"), "{told}");
+    }
+    fs::write(folder.join("in.toml"), answer).unwrap();
+    let made = ask(&["java", "-o", "java"]);
+    assert!(made.status.success(), "{:?}", shown(&made));
+    let files: Vec<PathBuf> = fs::read_dir(folder.join("java")).unwrap().map(|e| e.unwrap().path()).collect();
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{:?}", shown(&made));
+    let (_, out, told) = shown(&with_input(&mut Command::new("java"), &folder).args(["-XX:-UsePerfData", "-cp", "java", "A"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+    assert!(out == "hello\n" && told.contains("there is no program \"SUB\""), "{out}{told}");
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+/// PHC-094, a known defect: `DESCRIBE S INTO :DX`, DX not described: `run`, `compile` and `java` tell it twice, at the colon and at the name; `INTO DX` and
+/// `check` tell it once (PHC-093, DFL-877). Who corrects it writes 1 here and `ok` in the table.
+#[test]
+fn an_sqlda_with_a_colon_which_is_not_described_is_told_twice_elf1742952514882() {
+    const TIMES: usize = 2;
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sqlda-twice-{}", std::process::id()));
+    fs::create_dir_all(work.join("java")).unwrap();
+    fs::write(work.join("a.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       01 Q PIC X(30) VALUE \"SELECT N FROM T\".\n       PROCEDURE DIVISION.\n           EXEC SQL PREPARE S FROM :Q END-EXEC.\n           EXEC SQL DESCRIBE S INTO :DX END-EXEC.\n           GOBACK.\n").unwrap();
+    for sql in ["db2", "openesql", "oracle"] {
+        for (command, times) in [(&["run"][..], TIMES), (&["compile", "-o", "made"], TIMES), (&["java", "-o", "java"], TIMES), (&["check"], 1)] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["a.cbl", "--dialect", "MF", "--preprocess", "--sql", sql]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+            assert_eq!(told.matches("DX is not defined").count(), times, "{sql} {command:?}: {told}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
 }

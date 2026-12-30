@@ -434,7 +434,16 @@ fn service_policy<'p>(programs: &'p [cobaltite_ir::Program], s: &Service) -> &'p
 
 /// The program of the run which a service of the description names, in the list `key`.
 fn service_program(programs: &[cobaltite_ir::Program], key: &str, name: &str) -> Result<usize, String> {
-    let found = cobaltite_ir::programs::find_program(programs, 0, name, true)?;
+    use cobaltite_runtime::letters::{Finding, Wanted};
+    use cobaltite_runtime::programs::{several_programs, By};
+    // Found by either reading of a name without quotation marks: no statement of COBOL names it.
+    let mut found = cobaltite_ir::programs::findings(programs, 0, &Wanted { name, in_capitals: None, by: By::Call, is_dynamic: true });
+    found.retain(|f| *f != Finding::Nothing);
+    let found = match found[..] {
+        [] | [Finding::Entry(..) | Finding::SeveralEntries] => None,
+        [Finding::Program(id)] => Some(id),
+        _ => return Err(several_programs(name)),
+    };
     let found = found.filter(|&i| programs[i].parent.is_none() && matches!(programs[i].unit, cobaltite_ir::Unit::Program));
     found.ok_or_else(|| format!("[[opentp1.{key}]] has the program {name}, which is not among the programs of the run; nothing was executed"))
 }
@@ -577,7 +586,8 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
 /// `calls` of the description answers, or which finds a program or an entry point of the run, is
 /// not one of OpenTP1, as at the CALL (`Machine::call`).
 pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, described: &[&str]) -> Option<(usize, cobaltite_ir::Position, String)> {
-    use cobaltite_ir::programs::{find_entry, find_program};
+    use cobaltite_ir::programs::can_find;
+    use cobaltite_runtime::programs::By;
     if programs.first().is_some_and(|p| p.ebcdic) {
         let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
         return Some((0, cobaltite_ir::Position::default(), text.to_string()));
@@ -587,11 +597,11 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, desc
     }
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {
-            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), .. } = &b.end else { continue };
+            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), letters, .. } = &b.end else { continue };
             let Ok(name) = std::str::from_utf8(name) else { continue };
             let Some(text) = opentp1::refused_program(name) else { continue };
             let (name, dynamic) = (name.trim(), !program.calls_statically);
-            let is_program = !matches!(find_program(programs, i, name, dynamic), Ok(None)) || !matches!(find_entry(programs, name, dynamic), Ok(None));
+            let is_program = can_find(programs, i, By::Call, (name, cobaltite_ir::second_name(letters)), dynamic);
             if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
                 continue;
             }

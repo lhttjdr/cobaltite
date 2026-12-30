@@ -1092,6 +1092,32 @@ values = ["each-column"]
 value = "each-column"
 why = "the element of the row is the indicator of each of its columns: with -1 all are sent as NULL, and it has that of the last column at the end; no page says so"
 
+[USQ140]
+name = "unspecified.sql.host-variable-goes-on-in-copy"
+class = "unknown"
+scope = "ORACLE"
+what = "a host variable of Pro*COBOL whose level, name and description are in the program, and of whose entry only the VALUE clause, the period or nothing is in a COPY which stands in it"
+searched = "Pro*COBOL Programmer's Guide 8.0.3 to 26, chapters 2 and 4 and the appendices on operating systems (26, 2.2.8, GUID-0499C071; 10.2, 2-10: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables\", which tells nothing of a copybook without one), and the Japanese editions; README of 1.8 to 8.0.5, 10.1 and 11.1 and release notes of 12.1 to 20 (bugs 447329, 616243 and 9128157; from 8.1.6 on a declaration with an extension or an error is told only if its item is used as a host variable); Database Error Messages, PCB-00223; COBSQL of Micro Focus, Net Express 3.1 and 4.0 dbcsql.htm, Enterprise Developer 2.1 to 2.3 ja BKDBDBCSQL, Visual COBOL 12.0 usv1742952511467 (items which Pro*COBOL rejects are put into copybooks \"which are not opened by Pro*COBOL\"); the web in English, Japanese and Chinese on 2026-12-30, with pages of Rocket Software, Broadcom and IBM (docs/evidence/sql.md, points of EXEC SQL, USQ140)"
+values = ["whole-entry"]
+
+# The precompiler decides, so no value is measured.
+[USQ140.unguaranteed]
+value = "whole-entry"
+why = "the item is the host variable which its whole entry describes, as the compiler sees it; what is in the COPY tells nothing of its type or size"
+
+[USQ141]
+name = "unspecified.sql.comp5-of-entry-partly-in-copy"
+class = "unknown"
+scope = "ORACLE"
+what = "whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PICTURE, as a part is in a COPY; also the length of an item with VARYING"
+searched = "Pro*COBOL Getting Started for Windows 10.2, A96113-04, 2-2 (\"All COMP data items (if they are potential host variables) are converted to COMP-5\"), and 9.2 and 10.1; Visual COBOL 12.0 wsr1742952511382 and Net Express 3.1 and 4.0 dbcsql.htm (\"Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5\"), which disagree with it on items which are no host variables, and tell nothing of an entry which is partly in a COPY; what is searched for USQ140 (docs/evidence/sql.md, points of EXEC SQL, USQ141)"
+values = ["comp-5"]
+
+# The precompiler decides, so no value is measured.
+[USQ141.unguaranteed]
+value = "comp-5"
+why = "the USAGE stands in the text which Pro*COBOL reads, and it takes such an entry without an error (README of 11.1, bug 616243)"
+
 # Two codes of OpenESQL itself, for which no source may be measured.
 [USQ130]
 name = "unspecified.sql.openesql-no-current-connection"

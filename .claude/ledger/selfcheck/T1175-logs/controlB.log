@@ -1,0 +1,135 @@
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+warning: unused variable: `i`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:120:28
+    |
+120 | ...   let is_changed = |(i, t): (usize, &TokenRef)| is_written(t) || t.has_tag(Tag::PARTLY_REPLACED) || t.has_tag(Tag::AFTER_REMOVED);
+    |                          ^ help: if this is intentional, prefix it with an underscore: `_i`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 13s
+  Executable tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+warning: unused variable: `i`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:120:28
+    |
+120 | ...   let is_changed = |(i, t): (usize, &TokenRef)| is_written(t) || t.has_tag(Tag::PARTLY_REPLACED) || t.has_tag(Tag::AFTER_REMOVED);
+    |                          ^ help: if this is intentional, prefix it with an underscore: `_i`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+88 of 685 cases (COBALTITE_CASES)
+test source_cases ... FAILED
+
+failures:
+
+---- source_cases stdout ----
+
+thread 'source_cases' (1691506) panicked at apps/cobaltite-cli/tests/source_cases.rs:109:5:
+2 rows:
+PHC-074d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-083d (GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)): Some(1)
+a.cbl:11:36: not supported: the host variable P, whose entry at /home/ubuntu/t/tmp/source-cases-1691505/PHC-083d/a.cbl: line 8 is changed by REPLACE, and no page tells whether Pro*COBOL reads it before or after that; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF (USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-replace-in-exec-sql: the guide of Pro*COBOL (GUID-0499C071 of 19) tells of COPY alone, which it does not do; its README files and release notes tell of errors in reading the syntax of REPLACE (706521, 903909, 7288085), not whether it is carried out; the CP preprocessor returns information on the effects of REPLACE to the preprocessor above it, as in P(COBSQL) END-COBSQL P(CP), and its page does not tell what Pro*COBOL then reads (HRPPRHPREP0F of Visual COBOL 11.0)); [unspecified] in cobaltite.toml or --unspecified USR013=<level> accepts it with unguaranteed)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    source_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.60s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+warning: unused variable: `i`
+   --> crates/cobaltite-rules/src/pro_cobol_text.rs:120:28
+    |
+120 | ...   let is_changed = |(i, t): (usize, &TokenRef)| is_written(t) || t.has_tag(Tag::PARTLY_REPLACED) || t.has_tag(Tag::AFTER_REMOVED);
+    |                          ^ help: if this is intentional, prefix it with an underscore: `_i`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cobaltite-rules` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-rules` to apply 1 suggestion)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/source_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5db0d0854487ea2/out/source_cases-d5db0d0854487ea2)
+
+running 1 test
+test a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 ... FAILED
+
+failures:
+
+---- a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071 stdout ----
+
+thread 'a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071' (1692015) panicked at apps/cobaltite-cli/tests/source_cases.rs:285:5:
+6 differ:
+PHC-070c ["check", "--json", "--for", "run,compile,java"]: 1 times
+{"command":"check","diagnostics":[{"id":"check.syntax.warning","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"warning","text":"not supported: EXEC SQL in the text of a copybook of COPY (/home/ubuntu/t/tmp/told-once-1692012/PHC-070c/OUTER.cpy: line 2), which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\", neither the copybook nor REPLACING (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole block, from EXEC to END-EXEC, in the program or in a member of EXEC SQL INCLUDE"},{"id":"check.syntax.warning","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"warning","text":"/home/ubuntu/t/tmp/told-once-1692012/PHC-070c/OUTER.cpy: line 2: not supported: EXEC SQL in a copybook of COPY, which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain ... embedded SQL statements. Instead, use the INCLUDE precompiler statement\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10; \"only INCLUDEd files are precompiled\", 8.0.5, 2-12); include the member with EXEC SQL INCLUDE"},{"id":"check.syntax.error","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"severity":"error","text":"not supported: EXEC SQL in the text of a copybook of COPY (/home/ubuntu/t/tmp/told-once-1692012/PHC-070c/OUTER.cpy: line 2), which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\", neither the copybook nor REPLACING (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole block, from EXEC to END-EXEC, in the program or in a member of EXEC SQL INCLUDE"},{"id":"check.syntax.unparsable","kind":"syntax","position":{"copy":[],"file":"a.cbl"},"refused_by":["run","compile","java"],"severity":"error","text":"Could not parse a.cbl"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":1,"withheld":0},"java":{"complete":false,"refused":1,"withheld":0},"run":{"complete":false,"refused":1,"withheld":0}},"summary":{"errors":2,"infos":0,"warnings":2},"version":1}
+
+
+PHC-074d ["run"]: 0 times
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["compile", "-o", "made"]: 0 times
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["java", "-o", "java"]: 0 times
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+a.cbl:9:17: not understood: SQL
+a.cbl:9:12: not supported: EXEC
+
+
+PHC-074d ["check"]: 0 times
+a.cbl: warning: 1:12: REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)
+
+
+PHC-074d ["check", "--json", "--for", "run,compile,java"]: 0 times
+{"command":"check","diagnostics":[{"id":"check.syntax.warning","kind":"syntax","position":{"column":12,"copy":[{"column":12,"file":"a.cbl","line":10}],"end_column":19,"end_line":1,"file":"ENDX.cpy","line":1},"severity":"warning","text":"REPLACE of text in EXEC SQL, at ENDX.cpy:1:12: USR013 unspecified.source.replace-in-exec-sql, unknown: REPLACE of text of the program in EXEC SQL, in an entry which describes a host variable, or with COMP5=YES in one of a binary item, with Pro*COBOL: replaced is used, which no manual guarantees (the text is replaced before Pro*COBOL reads it)"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":17,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not understood: SQL"},{"id":"run.program.not-executable","kind":"not-executable","position":{"column":12,"copy":[],"file":"a.cbl","line":9},"refused_by":["run","compile","java"],"severity":"error","text":"not supported: EXEC"}],"exit":1,"files":["a.cbl"],"for":{"compile":{"complete":false,"refused":2,"withheld":0},"java":{"complete":false,"refused":2,"withheld":0},"run":{"complete":false,"refused":2,"withheld":0}},"summary":{"errors":2,"infos":0,"warnings":1},"version":1}
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_host_variable_partly_in_a_copybook_is_told_once_guid_0499c071
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.87s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test source_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test source_cases`
+pool-run: sccache: Compile requests 21 Cache hits 0 Cache misses 19 Non-cacheable calls 2 

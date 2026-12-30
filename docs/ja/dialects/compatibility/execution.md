@@ -104,7 +104,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 
 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）のあるソースは、実行、コンパイル、Java への変換ができます。プロトタイプは実行されず（HRLHLHPDF601）、実行はプロトタイプでない最初のプログラムから始まります。プロトタイプだけのソースは `run` が拒否します。
 
-プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。
+プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。`CASE` では二つの名前の大文字と小文字を区別します（[小文字](../../using/program-names.md#small-letters-with-case)）。
 
 `CALL` がプロトタイプから取るもの（HRLHLHDPF602）：
 
@@ -431,7 +431,7 @@ GnuCOBOL の場合（cobc 3.2 で実測）：
 | `DISPLAY` | 10 桁；手続きポインタと関数ポインタは不可 | `0x` と 16 進 16 桁 | 認められていない |
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） | IBM と同じ |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
-| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ `ENTRY` 文の入口点も可、入れ子プログラムのものは不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
+| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ `ENTRY` 文の入口点も可、入れ子プログラムのものは不可。Micro Focus では `ADDRESS OF PROGRAM` も可、未知の名前は `NULL` | ✔ 未知の名前は `NULL` になる | IBM と同じ |
 | Java | ◐ [Java への変換](README.md#java-への変換)を参照 | ◐ 同左 | ◐ 同左 |
 
 Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` は拒否されます。`THREAD-POINTER` はアドレスと同じ長さです（注 ⁶）。それ以外の大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要で、`THREAD-POINTER` を使う `START` と `WAIT` も同じです。
@@ -542,7 +542,8 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
   - `MOVE` などほかの文では、`NOODOSLIDE` で表の後に項目がある集団項目はすべての反復を持ちます（[影響を受けるプログラム](../../using/occurs-count.md)）。
   - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあり、表の後に項目が続くと、実行が終わります。`NOODOSLIDE` では集団項目がすべての出現を持ち、重なるためです。
 - `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
-- `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `JSON GENERATE` の `SUPPRESS` が最も外側の集団項目に何も残さないとき、4.0 以降はその値として空のオブジェクト `{"G":{}}` を書き（GUID-EA039140、12.0 の bo4qNheOXKz7ZQdSPlaI1g）、3.0 は `{"G":null}` を書きます（3.0 の GUID-EA039140）。規則は `run.json-all-suppressed` です。その下にあって何も残らない集団項目は、どの版でも省きます。[例](../../using/json-null.md#suppress-が集団項目に何も残さないときmicro-focus)。
+- `JSON GENERATE` はプログラムの実行時に、英数字項目の ASCII 以外の文字を拒否します（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
 - `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
   - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。
@@ -939,9 +940,10 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - 同じパスとは、ディスク上の同じファイルのことです。シンボリック リンク、ハード リンク、パスの別の書き方、名前のない 2 つのプリンターがともに `LPT1` になる場合も含みます。`/dev/null` のようなデバイスはレコードを保存しないので含みません。
 - もう一方のファイルを `CLOSE` した後、またはそのプログラムを `CANCEL` した後は、`OPEN` が成功します。`EXTERNAL` ファイルはすべてのプログラムで 1 つのファイルなので、2 度目の `OPEN` の状態は 41 です。存在しない `OPTIONAL` ファイルは、`INPUT` ではどのファイルも開いていません。`I-O` と `EXTEND` はファイルを作り、その後はほかのファイルと同じく開いています。
 - `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有します。順ファイルも同じです。[レコードのロック](#micro-focus-のレコードのロック)を参照してください。`OUTPUT` と、相対ファイルまたは索引ファイルの `EXTEND` は排他のままで、状態は 9/065 です。
-- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。扱いは同じです。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
+- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。扱いは同じです。この句のない順ファイルでは、上の表のとおりです。
+- 2 つのファイルのどちらかで、`SELECT` に `LOCKING IS EXCLUSIVE`（HRLHLHDMSO01U913）、または `OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING`（HRLHLHDMSO01U914）を書くと、ほかの誰もそのパスを開けません。2 つとも `INPUT` でも、2 つ目の `OPEN` は 9/065 になります（HRLHLHPDF61F）。行順ファイルでは何も変わりません。`INPUT` にそのようなロックはなく（HRLHLHPDF61FU904）、上の表のとおりです。`OPEN` の `LOCKING` は `SELECT` のものより優先します。影響するプログラムは[使い方の説明](../../using/directive-results.md#ms-での-locking-is-exclusive)にあります。
 - `LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK` は上の表を変えます。[下](#micro-focus-の-lock-mode-と-sharing)を参照。
-- 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE`、`SHARING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。それ以外では、ファイルを開きます。
+- 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE`、`SHARING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。そのうち 1 つのプログラムだけがファイルを独占するときは、`CALL` を拒否します（[下](#micro-focus-の-lock-mode-と-sharing)を参照）。それ以外では、ファイルを開きます。
 - 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
 - 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、すべてが `INPUT` なら次の `OPEN` はファイルを読み直し、そうでなければ拒否されます。
 - COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
@@ -961,14 +963,15 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 | `OPEN` の `WITH LOCK` | なし。`LOCK MODE IS EXCLUSIVE` と同じ |
 | `LOCK MODE IS EXCLUSIVE`（HRLHLHPDF209） | なし |
 | `LOCK MODE IS MANUAL` か `AUTOMATIC` | すべて |
-| `MS` の `LOCKING`、`AUTOLOCK`、`FILESHARE` | 上に述べたとおり |
+| `MS` の `LOCKING IS EXCLUSIVE` か `NO LOCKING`。行順ファイルを除く（HRLHLHPDF61F） | なし |
+| `MS` の `LOCKING IS MANUAL` か `AUTOMATIC`、`AUTOLOCK`、`FILESHARE` | 上に述べたとおり |
 | `RM`（HRCDRHCDIR5R）。行順ファイルを除く | すべて。`LOCK MODE IS AUTOMATIC` と同じ |
 | どれもない | 上の表 |
 
 - 両方のファイルが相手を許す必要があります。「なし」は両方が `INPUT` の場合にも当てはまり、2 つ目の `OPEN` の状態は 9/065 です。自分の実行単位のファイルを検査しない COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、両方が開きます。
 - `OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は常に排他です（HRLHLHPDFA07）。ところが `SHARING WITH ALL OTHER` か `READ ONLY` があると、同じページの表はそのようなファイルをほかが開くことを許します。これは点 `UFI025` で、既定では拒否し、`unguaranteed` では 9/065 になります。2 つの実行の間でも同じです。
 - 行順ファイルでは `LOCK MODE` は注記です（HRLHLHPDF209）。指令とモードで決まります。そのため、`LOCK MODE IS AUTOMATIC` を書いてもほかはファイルを開けず、`LOCK MODE IS EXCLUSIVE` と `AUTOLOCK` では開けます。
-- あるプログラムが `EXTERNAL` ファイルを独占し（`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`）、別のプログラムがそうでない場合は、`CALL` で拒否します。どちらが有効かを書いたページがないからです（HRLHLHPDF409）。
+- あるプログラムが `EXTERNAL` ファイルを独占し（`LOCK MODE IS EXCLUSIVE`、`LOCKING IS EXCLUSIVE`、`SHARING WITH NO OTHER`）、別のプログラムがそうでない場合は、`CALL` で拒否します。どちらが有効かを書いたページがないからです（HRLHLHPDF409）。
 - 実行の前に拒否するもの：行順ファイルの `OPEN` の `SHARING`、`LOCK MODE` のないファイルでの `INPUT` 以外の `SHARING WITH ALL OTHER`（HRLHLHPDFA07）、`RETRY`、`MS` の `LOCKING` と `LOCK MODE` の併用。
 
 `READ` の句（Visual COBOL 2.3 Update 2 の HRLHLHPDFB03）。表にないものは実行の前に拒否します：
@@ -1071,7 +1074,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - どの `OPEN` が失敗するかは、[1 つのパスで開いた 2 つの Micro Focus ファイル](#1-つのパスで開いた-2-つの-micro-focus-ファイル)の表で決まります。規則は、どこにあるかを問わず、すべてのファイル結合子に適用されます（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。`USING` のある `SORT` も同じように失敗します。
 - どの版でも同じです。COBOL 3.2、Object COBOL 4.1、レベル 10 以前は、自分の実行単位のファイルは検査しませんが、ほかの実行単位のファイルは検査します（[evidence](../../evidence/README.md#mf-two-runs)）。
 - `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、レコードごとのロックを使って両方の実行がファイルを開けます（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。レコード順ファイル、相対ファイル、索引ファイルのどれでも同じです。一方の実行だけがこれらを使う場合、状態は 9/065 です。`OUTPUT` の場合と、相対ファイルまたは索引ファイルの `EXTEND` の場合も同じですが、`SHARING WITH ALL OTHER` か `READ ONLY` があるときは `UFI025` になります。
-- `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`、`OPEN ... WITH LOCK` では、`INPUT` でも実行がファイルを独占し、もう一方の `OPEN` は 9/065 になります。
+- `LOCK MODE IS EXCLUSIVE`、`MS` の `LOCKING IS EXCLUSIVE` と `NO LOCKING`、`SHARING WITH NO OTHER`、`OPEN ... WITH LOCK` では、`INPUT` でも実行がファイルを独占し、もう一方の `OPEN` は 9/065 になります。
 - 書き込み側の `I-O` または `EXTEND` ファイルの `SHARING WITH READ ONLY` は読み手にだけ書かせ、読み手とだけ共有する読み手は読むだけです。これらは一緒に開けず、どちらもすべてと共有する書き手とは一緒に開けません。それぞれのグループはデータの横に印（`.cobaltite-writes`、`.cobaltite-reads`、`.cobaltite-for-readers`）を置き、一緒に開けないグループの印を見つけた 2 つ目の `OPEN` は 9/065 になります。すべてと共有する読み手は、すべてと共有するどの書き手とも開けます。表は両方を許すが一般規則は許さない場合（`SHARING` のある `OUTPUT`、または相対ファイルか索引ファイルの `EXTEND`）は `UFI025` です。読み手とだけ共有する 3 つ目の実行が読んでいるときは 9/065 です。
 - レコード順ファイル、相対ファイル、索引ファイルは複数の実行が一緒に開けます。レコード順ファイルでは `EXTEND` と `I-O`、相対ファイルと索引ファイルでは `I-O` と、それに並ぶ `INPUT` です。そのため両方の実行に `LOCK MODE IS MANUAL` か `AUTOMATIC`、`RM`、`AUTOLOCK`、`FILESHARE` が必要です。行順ファイルでは `AUTOLOCK` と `FILESHARE` だけが効きます（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
   - 読むだけの実行も、これらのどれかがあれば同時に開けます。何もない読み手は 9/065 になります。
@@ -1326,7 +1329,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では、1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)）と、1 つの実行単位の相対ファイルと索引ファイルの間で（[レコードのロック](#micro-focus-のレコードのロック)） |
 | デバッグ行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ IBM ではそのマニュアルのとおり手続きについてのみ。GnuCOBOL と規格では項目とファイルについても。ただし cobc が項目を除外する場合は除く：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO`、`ADD` または `SUBTRACT CORRESPONDING` が変更するもの（`ALL REFERENCES` の場合を除く）；およびそれがある場合の `INTO`、`FROM`、`RELEASE`、`SORT` のキー、`UNTIL` 以外の `PERFORM` の句。項目の一部、および他の宣言部分の中でも不可 |
 | ファイルのエラーに対する宣言部分：`USE AFTER ERROR` | ✔ `SORT` と `MERGE` の `USING` と `GIVING` のファイルにも使う（HRLHLHPDFC04、HRLHLHPDFA01、Enterprise COBOL 6.4 Language Reference p. 453、X3.23-1985 XI-11 と XI-19）。GnuCOBOL は除く。Micro Focus では、手続きが戻った後、`OPEN` や `CLOSE` の失敗なら `SORT` は先へ進み、`SORT-RETURN` が 16 なら次のレコードまでで終わる（次のレコードがもうないときは既定で拒否、`UFI060`）。`WRITE` がファイルの境界を越えたときはどちらも先へ進む。ほかは既定で拒否する（`UFI043`）。ほかの方言では、そこで実行が終わる。IBM で `SORT-RETURN` が 16 なら、終わるのは `SORT`（[SORT](../../using/sort-files.md)）。開いているファイルを別のモードで `OPEN` し、2 つのモードのそれぞれに `USE` があるときも、既定で拒否する（`UFI044`）。`INPUT`、`OUTPUT`、`I-O`、`EXTEND` に対するものは、そのモードで開いている、または開こうとしているファイルのためのもので、別の `USE` が名指すファイルには使われない（X3.23-1985、VII-51）。GnuCOBOL では `CLOSE` の後も使われる。文のあるプログラムが先で、次にそれを囲む各プログラムの `GLOBAL` のもの（X-34） |
-| 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。[レポート名を書いた `GENERATE`](../../using/report-totals.md) では DETAIL は一つまでです（IBM と GnuCOBOL を除く）。GnuCOBOL ではそれより少ない。上述を参照 |
+| 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。[レポート名を書いた `GENERATE`](../../using/report-totals.md) では DETAIL は一つまでです（IBM と GnuCOBOL を除く）。集団と `SUM` のある項目は[レポート名で修飾できます](../../using/report-totals.md#二つのレポートに同じ名前がある場合)（GnuCOBOL を除く）。GnuCOBOL ではそれより少ない。上述を参照 |
 | その他の宣言部分、宣言部分から外への `GO TO` | ✘ |
 | 標準入力、日付、時刻からの `ACCEPT` | ✔ `--input` の記述どおりにも。IBM と規格では、80 文字を超える項目は 80 文字のレコードとして複数行を受け取る。ただし `FROM CONSOLE` は除く |
 | 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus（ACUCOBOL-GT のウィンドウ構文を含む）と GnuCOBOL について。[Micro Focus](screens.md#micro-focus-の画面) と [GnuCOBOL](screens.md#gnucobol-の画面) を参照 |

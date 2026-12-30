@@ -9,7 +9,7 @@
 
 [retired]
 UXJ007 = "not a point: XML and JSON of dialects other than IBM, Micro Focus and GnuCOBOL have not been researched (docs/unspecified-behaviour.md, What is not in the registry)"
-UXJ026 = "not a point: SUPPRESS which leaves nothing in JSON GENERATE of Micro Focus is null in 3.0 and 4.0 and {} from 5.0 on (GUID-EA039140), a difference of versions for the rule files"
+UXJ026 = "not a point: SUPPRESS which leaves nothing in JSON GENERATE of Micro Focus is null in 3.0 and {} from 4.0 on (GUID-EA039140), which the rule run.json-all-suppressed has by release"
 UXJ031 = "settled for the receiver, the item of COUNT or the text in the room of a table of Micro Focus for occurrences which it does not have: with NOODOSLIDE a group with something behind the table always has the maximum number of occurrences (HRLHLHPDF40F), so such an item overlaps it"
 
 [UXJ001]

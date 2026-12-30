@@ -383,6 +383,8 @@ impl CobaltiteBackend {
                         ..Default::default()
                     }
                 }));
+                // Which of its units are no program, or do nothing though another one is meant.
+                graph.warnings.extend(semantics::told_of_programs(&retained, &model, &job.file));
                 // The problems of preprocessing, such as a missing or refused copybook, at the place of the
                 // statement they are about, as `check --json` names them (`check.preprocessing.problem`).
                 graph.warnings.extend(retained.preprocessing.iter().map(|p| {
@@ -538,22 +540,33 @@ fn notice_warning(n: &cobaltite_rules::unspecified::Notice) -> cobaltite_graph::
     }
 }
 
+/// The line and column of a position.
+fn point(p: &cobaltite_core::data::Position) -> (u32, u32) {
+    (p.linenumber.max(0) as u32, p.position_in_line.max(0) as u32)
+}
+
+/// The COPY statements which a word came through, the outermost first: file, line and column.
+fn copied_through(token: &cobaltite_core::data::TokenRef, main: &convert::MainFile) -> Vec<(String, u32, u32)> {
+    let mut copy = Vec::new();
+    let mut at = token.replaced();
+    while let Some(r) = at {
+        let (line, column) = point(&r.start);
+        copy.push((main.name_at(&r.start).to_string(), line, column));
+        at = r.context.as_ref();
+    }
+    copy.reverse();
+    copy
+}
+
 /// A message of the parser for the graph, with the place which `check --json` gives it: that of its word, with the COPY
 /// statements it came through.
 fn told_warning(m: &parser::Told, main: &convert::MainFile, file: &str) -> cobaltite_graph::Warning {
-    let point = |p: &cobaltite_core::data::Position| (p.linenumber.max(0) as u32, p.position_in_line.max(0) as u32);
     let mut warning = cobaltite_graph::Warning { is_error: m.severity == Severity::Error, file: file.to_string(), id: m.id.to_string(), kind: m.kind.to_string(), text: m.text.clone(), ..Default::default() };
     if let Some(token) = &m.token {
         let (line, column) = point(token.start());
         warning.file = main.name_at(token.start()).to_string();
         (warning.line, warning.column, warning.end) = (Some(line), Some(column), Some(point(token.end())));
-        let mut at = token.replaced();
-        while let Some(r) = at {
-            let (line, column) = point(&r.start);
-            warning.copy.push((main.name_at(&r.start).to_string(), line, column));
-            at = r.context.as_ref();
-        }
-        warning.copy.reverse();
+        warning.copy = copied_through(token, main);
     }
     warning
 }

@@ -83,7 +83,7 @@
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`linkage_memory` は、連絡節の項目を越えることのあるものがプロジェクトにあるために `linkage-memory` が付く頂点のリスト、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`linkage_memory` は、連絡節の項目を越えることのあるものがプロジェクトにあるために `linkage-memory` が付く頂点のリスト、`not_found` は、呼ぶプログラムがプロジェクトにないか、あってもその名前をそこから参照できない文のリストである（[プログラム間](README.md#プログラム間)）。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
@@ -95,9 +95,10 @@
 - パーサーのメッセージ（対応していない行など）：`{"severity", "kind": "syntax", "id", "text", "position"}`。`id` は `check.syntax.warning`、ソースを構文解析できなかったときは `severity` が `error` で `id` が `check.syntax.error`。
 - `strict` のとき、方言にない語：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。プログラムのグラフはそれでも出力する。
 - プログラムの解析中に受け入れた、マニュアルが定めない振る舞いのほかの点：`kind` は `unspecified` で、行の終わりのものと同じ形。`file` だけを持つ。
+- プログラムのないソース、プログラムの前にあって何もしないテキスト、実行されない単位：`{"severity", "kind": "problem" または "uncertain", "id", "text", "position"}`。ID は `check.program.*`（[何も実行しないソース](../../using/source-units.md)）。グラフにはすべての単位がそのままある。単位についてのものでは `position` に終わりもある。ソースが一つもないプロジェクトでは、`analyze` は標準エラーに警告するだけである。
 - `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。語についてのパーサーのメッセージは `end_line` と `end_column` も持ち、`copy` はその語が通ってきた COPY 文を外側から順に挙げる。ほかのものの `copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
 - 構文解析できなかったソースは、`errors` に "could not be parsed"、`warnings` にパーサーのエラーとその位置を持つ。その単位は[不完全](#不完全な単位)である。
-- 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについての指摘もここにはない：`check` を見る。
+- 文字でないバイトは `bad_bytes` にあり、ここにはない。拒否されたオプションと、定義されていない名前などプログラムについてのほかの指摘もここにはない：`check` を見る。
 - 行の終わりのために拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
 - キーと `read.variables` に `PREPROCESSING-PROBLEMS` がない単位は下層からそのまま再利用され、問題があっても manifest の項目は元の警告を保つ。すべての単位の前処理の警告を得るには `analyze -o` で下層を作り直す。
 
@@ -130,7 +131,7 @@
 - 各単位ファイルは、その単位を解析したスレッドが書く。`graph.ndjson` と `upsert.jsonl` は最大 8 スレッドで単位ファイルを読み、単位の順に書く。
 - 単位のキーと要約はマニフェストにある：上層は単位ファイルを開かずに、どれを構文解析するか決める。
 - 各単位ファイルは、それを書くスレッドまたは読むスレッドが圧縮・展開する。マニフェストはその実行の単位ファイルの書き方を記す：`"unit_files": {"form": "cgu", "compression": "gzip"}`、`--units-plain` では `{"form": "jsonl", "compression": "none"}`。各単位の `file` はその単位自身のファイルを指す。
-- 単位ファイルは、解析した後、つなぐ前の単位の行を持つ。CALL するプログラムがどの単位にもない文は、`graph.ndjson` と `upsert.jsonl` を書くときに、マニフェストにあるその単位の `not_found` から `not-found` を持つ。そのために単位ファイルを書き直すことはない。
+- 単位ファイルは、解析した後、つなぐ前の単位の行を持つ。CALL するプログラムがどの単位にも見つからない文は、`graph.ndjson` と `upsert.jsonl` を書くときに、マニフェストにあるその単位の `not_found` から `not-found` を持つ。そのために単位ファイルを書き直すことはない。
 - コード：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上層

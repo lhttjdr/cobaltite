@@ -1,0 +1,121 @@
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.16s
+MF rec2 same |  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: [w0]
+      compiled  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:
+      java      # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one
+IBM rec2 same |  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: [w0]
+      compiled  # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:
+      java      # p/rec2.cbl:26:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one
+MF rec same |  # p/rec.cbl:2:8: not supported: REC is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM rec same |  # p/rec.cbl:15:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/rec.cbl:15:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # Usage: java [options] <mainclass> [args...]
+MF adb same |  # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/adb.cbl:12:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+IBM adb same |  # p/adb.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/adb.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/adb.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF adc same |  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+IBM adc same |  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/adc.cbl:12:12: not supported: MOVE with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF ade same |  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined [w0]
+      compiled  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined
+      java      # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another on
+IBM ade same |  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined [w0]
+      compiled  # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined
+      java      # p/ade.cbl:12:12: not supported: STRING with L and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another on
+MF ls1 same | (CDEFGHGH)|[ABCDEFGH]| #  [w0]
+IBM ls1 same | (CDEFGHGH)|[ABCDEFGH]| #  [w0]
+MF ord same | [12345678][5678ghGH]| #  [w0]
+IBM ord same | [12345678][5678ghGH]| #  [w0]
+MF con same | [CDEFGHGH]| #  [w0]
+IBM con same | [CDEFGHGH]| #  [w0]
+MF glo same |  # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/glo.cbl:16:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+IBM glo same |  # p/glo.cbl:16:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/glo.cbl:16:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/glo.cbl:16:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF ext same |  # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled  # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java      # p/ext.cbl:20:12: not supported: a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+IBM ext same |  # p/ext.cbl:20:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/ext.cbl:20:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/ext.cbl:20:12: not supported: MOVE with P and G, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF adr same | [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t [w0]
+      compiled [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on t
+      java     [ABABEFGH]| # p/adr.cbl:14:12: not supported: a MOVE from L to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system
+IBM adr same | [ABABEFGH]| # p/adr.cbl:14:12: not supported: MOVE with L and M, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled [ABABEFGH]| # p/adr.cbl:14:12: not supported: MOVE with L and M, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java     [ABABEFGH]| # p/adr.cbl:14:12: not supported: MOVE with L and M, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF ari same |  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+IBM ari same |  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/ari.cbl:27:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF stn1 same |  # p/stn1.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn1.cbl:13:12: L is used, but it has no address
+      java      # p/stn1.cbl:13:12: a record is used, but it has no address
+IBM stn1 same |  # p/stn1.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn1.cbl:13:12: L is used, but it has no address
+      java      # p/stn1.cbl:13:12: a record is used, but it has no address
+MF stn2 same |  # p/stn2.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn2.cbl:13:12: L is used, but it has no address
+      java      # a record is used, but it has no address
+IBM stn2 same |  # p/stn2.cbl:13:12: L is used, but it has no address [w0]
+      compiled  # p/stn2.cbl:13:12: L is used, but it has no address
+      java      # a record is used, but it has no address
+MF nuf same |  # p/nuf.cbl:16:12: L is used, but it has no address [w0]
+      compiled  # p/nuf.cbl:16:12: L is used, but it has no address
+      java      # p/nuf.cbl:16:12: a record is used, but it has no address
+IBM nuf same |  # p/nuf.cbl:16:12: L is used, but it has no address [w0]
+      compiled  # p/nuf.cbl:16:12: L is used, but it has no address
+      java      # p/nuf.cbl:16:12: a record is used, but it has no address
+MF nco same |  # p/nco.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/nco.cbl:15:12: M is used, but it has no address
+      java      # p/nco.cbl:15:12: a record is used, but it has no address
+IBM nco same |  # p/nco.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/nco.cbl:15:12: M is used, but it has no address
+      java      # p/nco.cbl:15:12: a record is used, but it has no address
+MF ndi same |  # p/ndi.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/ndi.cbl:15:12: M is used, but it has no address
+      java      # p/ndi.cbl:15:12: a record is used, but it has no address
+IBM ndi same |  # p/ndi.cbl:15:12: M is used, but it has no address [w0]
+      compiled  # p/ndi.cbl:15:12: M is used, but it has no address
+      java      # p/ndi.cbl:15:12: a record is used, but it has no address
+MF rde DIFF |  # p/rde.cbl:21:12: L is used, but it has no address [w0]
+      compiled  # p/rde.cbl:21:12: L is used, but it has no address
+      java     END| # 
+IBM rde same | END| #  [w0]
+MF stk same |  # p/stk.cbl:11:12: a subscript of TE is 0, and has to be from 1 to 4 [w0]
+IBM stk same |  # p/stk.cbl:11:12: a subscript of TE is 0, and has to be from 1 to 4 [w0]
+MF lim DIFF |  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+      compiled  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3
+      java     SIZE|[0007]| # 
+IBM lim DIFF |  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+      compiled  # p/lim.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3
+      java     SIZE|[0007]| # 
+MF lim2 same |  # p/lim2.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+IBM lim2 same |  # p/lim2.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+MF num same | 0013| #  [w0]
+IBM num same | 0013| #  [w0]
+MF packed same |  # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefine [w0]
+      compiled  # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefine
+      java      # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another o
+IBM packed same |  # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefine [w0]
+      compiled  # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefine
+      java      # p/packed.cbl:23:12: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another o
+MF table same | abcd| # p/table.cbl:23:40: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined [w0]
+      compiled abcd| # p/table.cbl:23:40: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined
+      java     abcd| # p/table.cbl:23:40: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another on
+IBM table same | abcd|no| #  [w0]
+MF group same |  # p/group.cbl:23:12: not supported: MOVE with P1 and W1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefin [w0]
+      compiled  # p/group.cbl:23:12: not supported: MOVE with P1 and W1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefin
+      java      # p/group.cbl:23:12: not supported: MOVE with P1 and W1, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another 
+Connection to 172.31.4.84 closed by remote host.
+pool-run: error: the machine i-0bab1282ce7ac648f went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.

@@ -222,7 +222,7 @@ impl Resolver<'_> {
                             let name = n.name.unwrap_or_else(|| name_of(&n.node));
                             // Text in HTML can look like a variable.
                             if !c.is_node_named("execHTMLStatement") || !self.candidates(&name, &[]).is_empty() {
-                                self.in_host_name = c.is_node_named("execSQLStatement");
+                                self.in_host_name = crate::pro_cobol::is_host_variable(&n.node);
                                 self.named(name, &n.node, &n.qualifiers, None);
                                 self.in_host_name = false;
                             }
@@ -259,12 +259,12 @@ impl Resolver<'_> {
                     self.data(&c, &qualifiers, None);
                     continue;
                 }
-                "dataName" if is("valueOfFileId") => {
+                "dataName" if is("valueOfFileId") || is("generateStatement") || is("sumClause") => {
                     let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
                     self.data(&c, &qualifiers, None);
                     continue;
                 }
-                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") || is("valueOfFileId") => continue,
+                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") || is("valueOfFileId") || is("generateStatement") || is("sumClause") => continue,
                 "octalLiteral" => {
                     self.octal_literal(&c);
                     continue;
@@ -700,6 +700,7 @@ impl Resolver<'_> {
             return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
         }
         let (is_address, name) = match node.name().unwrap_or_default() {
+            "addressOf" if crate::syntax::is_program_address(node) => return None,
             "addressOf" if address => (true, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
             "qualifiedDataName" => (false, node.child_named("dataName")?),
             // SET ... TO name
@@ -1196,9 +1197,16 @@ impl Resolver<'_> {
             // All names of the containing items given, which for an item of level
             // 01 is none: that one is meant, even if others have the same names
             // among theirs. "QUALIFY" in the Programming Guide of IBM.
-            let exact: Vec<Target> = found.iter().copied().filter(|t| self.chain(*t).len() == wanted.len()).collect();
+            // A report group and a sum counter need no qualifier: the compiler does not see the REPORT SECTION.
+            let needs_none = |t: &Target| wanted.is_empty() && self.in_report(t).is_some();
+            let exact: Vec<Target> = found.iter().copied().filter(|t| needs_none(t) || self.chain(*t).len() == wanted.len()).collect();
             if exact.len() == 1 {
                 found = exact;
+            }
+        }
+        if found.len() > 1 {
+            if let Some(own) = self.of_own_report(node, &found) {
+                found = vec![own];
             }
         }
         if found.len() > 1 {
@@ -1447,7 +1455,7 @@ impl Resolver<'_> {
     fn generated_qualifiers(&self, t: Target) -> Vec<String> {
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let p = &self.model.programs[t.program];
-        let copied = |i: ItemId| crate::pro_cobol::copied_at(&p.items[i].node).is_some();
+        let copied = |i: ItemId| self.model.copies.begin(&p.items[i].node);
         let declared = |i: ItemId| self.declared.is_none_or(|d| d[t.program].contains(&i));
         std::iter::successors(p.items[item].parent, |&i| p.items[i].parent)
             .filter(|&i| !copied(i) && declared(i))
@@ -1455,13 +1463,31 @@ impl Resolver<'_> {
             .collect()
     }
 
-    /// Whether the entry of the item, or of a group which holds it, is in a copybook of COPY (also one
-    /// of a member of EXEC SQL INCLUDE), not in the program or in a member which a precompiler copies in.
+    /// Whether the entry of the item, or of a group which holds it, begins in a copybook of COPY (also one of a member of EXEC SQL
+    /// INCLUDE) or in the text of its REPLACING, not in the program or in a member which a precompiler copies in. An entry which only
+    /// goes on in a copybook, `01 P COPY M.`, counts as one which Pro*COBOL reads: it takes it without an error (README of 11.1, bug
+    /// 616243), and no page tells what it then knows of P, so another entry of the name does not take its place.
     fn in_copybook_of_copy(&self, t: Target) -> bool {
         let Some(item) = self.item_of(t) else { return false };
         let p = &self.model.programs[t.program];
         std::iter::successors(Some(item), |&i| p.items[i].parent)
-            .any(|i| crate::pro_cobol::copied_at(&p.items[i].node).is_some())
+            .any(|i| self.model.copies.begin(&p.items[i].node))
+    }
+
+    /// Of several entries of one name, whether one begins in the program and goes on in a COPY: where, and the nearest group with a
+    /// name of another one of which Pro*COBOL reads all, if there is such an entry.
+    fn partly_unread(&self, all: &[Target]) -> Option<(String, Option<Option<String>>)> {
+        let unread = |t: &Target| {
+            let entry = &self.model.programs[t.program].items[self.item_of(*t)?].node;
+            self.model.copies.unread(entry).filter(|u| matches!(u.how, crate::pro_cobol::How::Partly | crate::pro_cobol::How::Goes))
+        };
+        let at = all.iter().find_map(unread)?.place();
+        let whole = all.iter().find_map(|t| Some((t.program, self.item_of(*t)?)).filter(|&(p, i)| crate::pro_cobol::unread_of(self.model, p, i).is_empty()));
+        let group = |(p, i): (ProgramId, ItemId)| {
+            let items = &self.model.programs[p].items;
+            std::iter::successors(items[i].parent, |&i| items[i].parent).find_map(|i| items[i].name.clone())
+        };
+        Some((at, whole.map(group)))
     }
 
     /// Definitions with this name and these qualifiers; from the innermost
@@ -1548,7 +1574,8 @@ impl Resolver<'_> {
     fn chain(&self, t: Target) -> Vec<&str> {
         let p = &self.model.programs[t.program];
         if let Definition::Other(i) = t.definition {
-            return p.others[i].switch.iter().map(String::as_str).collect();
+            let of_report = self.containers_in_report(p, i).into_iter().map(|c| p.others[c].name.as_str());
+            return p.others[i].switch.iter().map(String::as_str).chain(of_report).collect();
         }
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let mut out = p.containers(item);
@@ -1558,6 +1585,44 @@ impl Resolver<'_> {
             }
         }
         out
+    }
+
+    /// The entries of the REPORT SECTION which can qualify one of the [`Program::others`], innermost first: for a report group its
+    /// report, for a sum counter the named entries around it and the report.
+    /// - Micro Focus: HRLHLHRWRI17 (GENERATE), HRLHLHRWRI10 (UPON; "the highest permissible qualifier of a sum counter is the
+    ///   report-name"), HRLHLHRWRI0Q (a control footing and a line qualify a sum counter). COBOL 85: X3.23-1985, XIII-14, 22, 52, 66.
+    /// - IBM has only the report-name (SC26-4301-03, p. 312, RW-128-S), and cobc 3.2 only the groups (measured).
+    fn containers_in_report(&self, p: &Program, other: usize) -> Vec<usize> {
+        let Some(at) = p.others[other].in_report.as_ref().filter(|at| at.is_named) else { return Vec::new() };
+        let run = &self.rules.run;
+        let groups = at.groups.iter().copied().filter(|_| run.groups_qualify_sum_counters());
+        groups.chain(run.report_names_qualify().then_some(at.report)).collect()
+    }
+
+    fn in_report(&self, t: &Target) -> Option<&InReport> {
+        let Definition::Other(i) = t.definition else { return None };
+        self.model.programs[t.program].others[i].in_report.as_ref()
+    }
+
+    /// Of names which are all in reports, that of the report in which the clause is: the operand of SUM, UPON and SOURCE can
+    /// be of no other one ([`cobaltite_rules::Run::sums_name_own_report`], [`cobaltite_rules::Run::sources_name_own_report`]). A
+    /// subscript in it is an identifier as any other.
+    fn of_own_report(&self, node: &Rc<Tree>, found: &[Target]) -> Option<Target> {
+        let mut around = std::iter::successors(node.parent(), |n| n.parent());
+        let clause = around.find(|n| matches!(n.name(), Some("subscript" | "referenceModifier" | "sumClause" | "sourceClause" | "statement")))?;
+        let run = &self.rules.run;
+        if !(clause.is_node_named("sumClause") && run.sums_name_own_report() || clause.is_node_named("sourceClause") && run.sources_name_own_report()) {
+            return None;
+        }
+        let entry = clause.parent()?;
+        let entries = entry.parent()?.children();
+        let before = entries.iter().take(entry.child_index() as usize).rev();
+        let name = first_below(before.into_iter().find(|e| e.is_node_named("reportDescriptionEntry"))?, "reportName")?;
+        let own = self.program().others.iter().position(|o| Rc::ptr_eq(&o.name_node, &name))?;
+        let is_of_own = |t: &&Target| t.program == self.id && self.in_report(t).is_some_and(|r| r.report == own && r.is_named);
+        let mut of_own = found.iter().filter(is_of_own);
+        let one = of_own.next()?;
+        (of_own.next().is_none() && found.iter().all(|t| self.in_report(t).is_some())).then_some(*one)
     }
 
     fn is_in_table(&self, t: Target, table: ItemId) -> bool {
@@ -1577,6 +1642,10 @@ impl Resolver<'_> {
     /// which qualifiers name; `None` for a definition of no item, as a switch.
     fn containers(&self, target: Target) -> Option<Vec<Definition>> {
         let p = &self.model.programs[target.program];
+        if let Definition::Other(i) = target.definition {
+            let in_report = self.containers_in_report(p, i);
+            return (!in_report.is_empty()).then(|| in_report.into_iter().map(Definition::Other).collect());
+        }
         let item = self.item_of(target)?;
         let mut containers: Vec<Definition> = Vec::new();
         let mut at = if matches!(target.definition, Definition::Item(_)) { p.items[item].parent } else { Some(item) };
@@ -1594,6 +1663,7 @@ impl Resolver<'_> {
         let named = match d {
             Definition::Item(i) => p.items[i].name.as_deref() == Some(name),
             Definition::File(i) => p.files[i].name == name,
+            Definition::Other(i) => p.others[i].name == name,
             _ => false,
         };
         named && self.written_alike(node, &Target { program, definition: d })
@@ -1715,6 +1785,23 @@ impl Resolver<'_> {
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
             // (Error Messages 9.2 to 11.2).
+            // One of them begins in the program and goes on in a COPY. What is told to write is an entry which is taken then.
+            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name && self.partly_unread(t).is_some() => self.partly_unread(t).map(|(at, whole)| {
+                let way = match whole {
+                    Some(Some(group)) => format!("qualify the one which is whole in the program, as :{group}.{name}"),
+                    Some(None) => "give the one which is whole in the program another name, and use that".into(),
+                    None => format!(
+                        "write the whole of an entry in the program or in a member of EXEC SQL INCLUDE, in a group whose name no other definition \
+                         has, and qualify {name} with it"
+                    ),
+                };
+                format!(
+                    "{full} is ambiguous: it has {} definitions, and the entry of one goes on in {at}, which Pro*COBOL does not read \
+                     (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1, bug 616243), \
+                     and no page tells whether it then knows {name} by it; {way} (10.2, 4-18)",
+                    t.len()
+                )
+            }),
             // One entry which Pro*COBOL takes, which its generated code names by qualifiers that do not tell
             // it apart from the others for the compiler (`Self::host_candidates`).
             Outcome::Ambiguous(t) if self.clash => Some(format!(
@@ -1724,6 +1811,13 @@ impl Resolver<'_> {
                  README bugs 634854 and 631374, E05740-04), and those do not tell it apart from the others for the COBOL \
                  compiler, which needs a unique set of qualifiers (HRLHLHCLANU045F001); put it in a group which Pro*COBOL \
                  reads and whose name no other definition has",
+                t.len()
+            )),
+            // A parameter of WHENEVER ... DO CALL: a name of COBOL, so those in copybooks of COPY count.
+            Outcome::Ambiguous(t) if self.pro_cobol && node.ancestor("doCall").is_some() => Some(format!(
+                "{full} is ambiguous: it has {} definitions, and the CALL of COBOL which WHENEVER ... DO CALL becomes (Pro*COBOL Programmer's Guide \
+                 10.2, 8-12, 8-13) sees those in copybooks of COPY too; give the item a name which no other one has, or move it to an item of \
+                 its own and name that one",
                 t.len()
             )),
             Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(

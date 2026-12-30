@@ -3,7 +3,7 @@
 //! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
 //! which have to have the same bytes in the three ways. The programs of `indexed_cases.txt` are the same for the rows of
 //! `design/cases/indexed-file-format.tsv` which name this test; a letter after the number tells several of one row apart. Those of
-//! `checks_cases.txt` are for `design/cases/checks-of-operations.tsv`.
+//! `checks_cases.txt` are for `design/cases/checks-of-operations.tsv`, those of `one_path_cases.txt` for `design/cases/files-between-runs.tsv`.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
@@ -185,6 +185,7 @@ fn file_cases() {
     let mut cases = cases("file_cases.txt");
     cases.extend(self::cases("indexed_cases.txt"));
     cases.extend(self::cases("checks_cases.txt"));
+    cases.extend(self::cases("one_path_cases.txt"));
     assert!(cases.len() > 300, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
@@ -212,7 +213,7 @@ fn file_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
-    let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt", "checks_cases.txt"]);
+    let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt", "checks_cases.txt", "one_path_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -329,12 +330,22 @@ fn table_and_programs(table: &str, programs: &str) {
 /// programs are marked with. The other rows are tested elsewhere, or tell why not.
 #[test]
 fn rows_of_indexed_files_have_their_programs() {
-    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/indexed-file-format.tsv")).unwrap().replace("\r\n", "\n");
+    rows_with_several_programs("indexed-file-format.tsv", "indexed_cases.txt");
+}
+
+/// The same for two files of one run on one path.
+#[test]
+fn rows_of_one_path_have_their_programs() {
+    rows_with_several_programs("files-between-runs.tsv", "one_path_cases.txt");
+}
+
+fn rows_with_several_programs(table: &str, programs: &str) {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap().replace("\r\n", "\n");
     let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("file_cases.rs::file_cases"));
     let mut told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
     let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let selection = selection::Selection::given();
-    for case in cases("indexed_cases.txt") {
+    for case in cases(programs) {
         let id = case.title.split(' ').next().unwrap();
         if !selection.has(id) {
             continue;
@@ -1138,6 +1149,142 @@ fn totals_of_a_report_as_the_guide_tells_hrlhlhrwri11() {
         assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(message), "{}", shown(&o));
         assert!(!refused.join("sales.txt").exists(), "nothing runs before it is refused");
     }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/report-totals.md`, two reports with the same names: `sale of north-list` in GENERATE, UPON and USE BEFORE REPORTING, and
+/// `sold of south-list` (HRLHLHRWRI17, HRLHLHRWRI10, HRLHLHRWRI1C, HRLHLHRWRI0Q; X3.23-1985, XIII-22, 52 and 66; SC26-4301-03, pp. 51, 168,
+/// 213 and 312), what is refused, and who is affected.
+#[test]
+fn names_of_two_reports_as_the_guide_tells_hrlhlhrwri17() {
+    let (pages, _) = guide("report-totals.md", "cobol");
+    let blocks = pages.each_ref().map(|p| p.split("```cobol\n").nth(3).unwrap().split_once("```").unwrap().0);
+    assert!(blocks.iter().all(|b| *b == blocks[0]));
+    let source = blocks[0];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("report-names-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let rules = rules.to_str().unwrap();
+    let changed = |source: &str, a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let runs_with = |name: &str, args: &[&str], source: &str, copybooks: &[(&str, &[u8])], (first, shown_there): (&str, &str)| {
+        for (o, files) in in_the_ways(&work.join(name), "regions.cbl", source, args, copybooks) {
+            assert!(o.status.success(), "{name}: {}", shown(&o));
+            assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), shown_there, "{name}");
+            let text = |file: &str| String::from_utf8_lossy(&files[file]).replace("\r\n", "\n");
+            assert_eq!([text("north.txt"), text("south.txt")], [format!("{first}    100\ntotal   100\n"), "sale    250\nsale    250\ntotal   500\n".to_string()], "{name}");
+        }
+        let folder = work.join(name);
+        copybooks.iter().for_each(|(n, content)| fs::write(folder.join(n), content).unwrap());
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("check").args(args).args(["--json", "--for", "run"]).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success(), "{name}, check: {}", shown(&o));
+    };
+    let runs = |name: &str, args: &[&str], source: &str, shown_there: &str| runs_with(name, args, source, &[], ("sale", shown_there));
+    let refused = |name: &str, args: &[&str], source: &str, message: &str| {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("regions.cbl"), source).unwrap();
+        for command in ["run", "check", "java"] {
+            let of_check: &[&str] = if command == "check" { &["--json", "--for", "run"] } else { &[] };
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(args).args(of_check).arg("regions.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+            let told = [o.stdout.clone(), o.stderr.clone()].map(|t| String::from_utf8_lossy(&t).to_string()).concat();
+            assert!(!o.status.success() && told.contains(message), "{name}, {command}: {}", shown(&o));
+        }
+        assert!(!folder.join("north.txt").exists(), "{name}: nothing runs before it is refused");
+    };
+    assert!(pages.iter().all(|p| p.contains("`south: 500`") && p.contains("`sold of total of south-list`")));
+    let ways: [(&str, &[&str]); 3] = [("mf", &["--dialect", "MF", "--rules", rules]), ("ibm", &["--dialect", "IBM"]), ("iso", &["--dialect", "ISO:1985"])];
+    let by_group = changed(source, "move sold of south-list", "move sold of total of south-list");
+    // Without a report-name each form is refused.
+    let ambiguous = "SALE is ambiguous: it has 2 definitions";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{ambiguous}`"))));
+    // An item of WORKING-STORAGE with the names of the total.
+    let item = "       01 shown        pic zzz9.\n";
+    let alike = changed(source, item, &format!("{item}       01 total.\n          03 sold      pic 9(4) value 7.\n"));
+    let alike = changed(&alike, "move sold of south-list", "move sold of total");
+    let message = "SOLD OF TOTAL is ambiguous: it has 2 definitions";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))));
+    let renamed = changed(&alike, "          03 sold column", "          03 sold-of-list column");
+    for (name, args) in ways {
+        runs(name, args, source, "south: 500\n");
+        refused(&format!("generate-{name}"), args, &changed(source, "generate sale of north-list", "generate sale"), ambiguous);
+        // In a clause it is that of the own report.
+        let own = changed(&changed(source, "upon sale of north-list", "upon sale"), "upon sale of south-list", "upon sale");
+        runs(&format!("upon-{name}"), args, &own, "south: 500\n");
+        // A total of the other report in SOURCE and CONTROL, and what to write.
+        let kept = changed(&changed(source, item, &format!("{item}       01 carried     pic 9(4) value 0.\n")), "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source sold.\n");
+        let kept = changed(&changed(&kept, "move sold of south-list to shown", "move sold to shown"), "terminate north-list south-list", "terminate south-list north-list");
+        let (of_source, of_control) = ("SOLD is an item with SUM of another report, which SOURCE cannot name", "SOLD is an item with SUM, which cannot be a control");
+        assert!(pages.iter().all(|p| p.contains(&format!("`{of_source}`")) && p.contains(&format!("`{of_control}`")) && p.contains("`move sold to carried`")));
+        let south = |total: u32, source: &str| {
+            for (o, files) in in_the_ways(&work.join(format!("other-{name}")), "regions.cbl", source, args, &[]) {
+                assert!(o.status.success(), "{name}: {}", shown(&o));
+                let text = |file: &str| String::from_utf8_lossy(&files[file]).replace("\r\n", "\n");
+                assert_eq!([text("north.txt"), text("south.txt")], ["sale    100\ntotal   100\n".to_string(), format!("sale    250\nsale    250\ntotal   {total}\n")], "{name}");
+            }
+        };
+        let by_item = changed(&changed(&kept, "source sold", "source carried"), "           terminate", "           move sold to carried\n           terminate");
+        south(100, &by_item);
+        let control = changed(&changed(&by_item, "rd south-list control is final", "rd south-list control is sold"), "01 total type control footing final line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source carried", "01 total type control footing sold line plus 1.\n          03 column 1  pic x(6) value \"total\".\n          03 column 8  pic zzz9 source carried");
+        let by_control = changed(&changed(&control, "control is sold", "control is carried"), "footing sold", "footing carried");
+        // As the page writes it: before each GENERATE of the report.
+        let by_control = by_control.replace("           move sold to carried\n", "").replace("           generate sale of south-list\n", "           move sold to carried\n           generate sale of south-list\n");
+        assert_eq!(by_control.matches("move sold to carried\n           generate").count(), 2);
+        south(100, &by_control);
+        if name == "ibm" {
+            south(100, &kept);
+        } else {
+            refused(&format!("source-{name}"), args, &kept, of_source);
+            refused(&format!("control-{name}"), args, &control, of_control);
+        }
+        if name == "ibm" {
+            refused("group-ibm", args, &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
+            runs("alike-ibm", args, &alike, "south:   7\n");
+        } else {
+            runs(&format!("group-{name}"), args, &by_group, "south: 500\n");
+            // The total has two definitions in the reports and one in WORKING-STORAGE.
+            refused(&format!("alike-{name}"), args, &alike, &message.replace('2', "3"));
+            runs(&format!("renamed-{name}"), args, &renamed, "south:   7\n");
+        }
+    }
+    // A total of what the other report prints: the block of the page, with two groups of south-list, each with its own amounts.
+    let blocks = pages.each_ref().map(|p| p.split("```cobol\n").nth(4).unwrap().split_once("```").unwrap().0);
+    assert!(blocks.iter().all(|b| *b == blocks[0]));
+    let body = |add: &str| format!("       main section.\n       start-it.\n           open output north-file south-file\n           initiate north-list south-list\n           generate sale of north-list{add}\n           generate sale of south-list\n           move 2 to area-code\n           move 250 to amount\n           generate sale of north-list{add}\n           generate sale of south-list\n           terminate north-list south-list\n           close north-file south-file\n           goback.\n");
+    let data = source.split_once("       procedure division.\n").unwrap().0;
+    let data = changed(data, item, "       01 area-code    pic 9 value 1.\n       01 carried      pic 9(4) value 0.\n       01 all-sold     pic 9(4) value 0.\n");
+    let data = changed(&changed(&data, "control is final", "control is area-code"), "control footing final", "control footing area-code");
+    let data = changed(&data, "          03 sold column 8 pic zzz9\n             sum amount upon sale of south-list.\n", "          03 column 8  pic zzz9 source all-sold.\n");
+    let first = blocks[0].find("       add-north section.").unwrap()..blocks[0].find("       south-total section.").unwrap();
+    let without_first = blocks[0].replace(&blocks[0][first], "");
+    for (name, args) in ways {
+        // With UPON the second amount is added before the total of the first group is printed only if its GENERATE comes first.
+        for (form, block, add, totals) in [("rolled", blocks[0], "", [100, 250]), ("upon", without_first.as_str(), "\n           add amount to carried", [350, 0])] {
+            for (o, files) in in_the_ways(&work.join(format!("{form}-{name}")), "regions.cbl", &format!("{data}{block}{}", body(add)), args, &[]) {
+                assert!(o.status.success(), "{form} {name}: {}", shown(&o));
+                assert_eq!(String::from_utf8_lossy(&files["south.txt"]).replace("\r\n", "\n"), format!("sale    100\ntotal  {:>4}\nsale    250\ntotal  {:>4}\n", totals[0], totals[1]), "{form} {name}");
+            }
+        }
+    }
+    // REPORT-063: one copybook has the DETAIL of both reports.
+    let detail = source.split_once("rd north-list control is final.\n").unwrap().1.split_once("       01 total").unwrap().0;
+    assert_eq!(source.matches(detail).count(), 2);
+    let copybook = detail.replace("\"sale\"", ":WORD:");
+    let copy = |word: &str| format!("       copy \"sale.cpy\" replacing ==:WORD:== by ==\"{word}\"==.\n");
+    let copied = source.replacen(detail, &copy("sold"), 1).replacen(detail, &copy("sale"), 1);
+    let args = ["--dialect", "MF", "--rules", rules, "--preprocess", "-I", "."];
+    runs_with("copied", &args, &copied, &[("sale.cpy", copybook.as_bytes())], ("sold", "south: 500\n"));
+    // A copybook has the RD with the item with SUM (as REPORT-068).
+    let north = &source[source.find("       rd north-list").unwrap()..source.find("       rd south-list").unwrap()];
+    let copied = changed(source, north, "       copy \"north.cpy\".\n");
+    runs_with("copied-rd", &args, &copied, &[("north.cpy", north.as_bytes())], ("sale", "south: 500\n"));
+    // The rules for reports decide, and not the dialect.
+    refused("mf-as-ibm", &["--dialect", "MF", "--rules", "IBM"], &by_group, "SOLD OF TOTAL OF SOUTH-LIST is not defined");
+    refused("gc", &["--dialect", "GC"], source, "SALE OF NORTH-LIST is not defined");
     fs::remove_dir_all(&work).unwrap();
 }
 

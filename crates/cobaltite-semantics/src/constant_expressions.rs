@@ -726,6 +726,11 @@ fn tables_of(p: &Program, id: crate::ItemId) -> Vec<crate::ItemId> {
     tables
 }
 
+/// The item of [`named_item`], for who asks where it is written.
+pub(crate) fn item_named(p: &Program, reference: &str) -> Option<crate::ItemId> {
+    named_item(p, reference).map(|n| n.item)
+}
+
 /// The one item which `reference` names, in upper case: a name, its qualifiers (`X OF G IN H`; those between can be left
 /// out) and its subscripts, integers or constants with one. `None` if there is none or more than one, or if the subscripts
 /// are of another kind or not as many as the tables which it is in.

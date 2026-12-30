@@ -1,0 +1,4 @@
+exit Some(3)
+BEFORE
+!NOT HERE
+not supported: whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file F in T and in U

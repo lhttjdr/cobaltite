@@ -56,3 +56,24 @@ fn remarks_with_what_is_not_known() {
         assert_eq!(shown, texts);
     }
 }
+
+/// What is told of source units which do nothing (HRLHLHPDF101), with the words of crates/cobaltite-semantics/src/source_units.rs.
+#[test]
+fn units_which_do_nothing() {
+    let messages = [
+        "there is no program; if this is a copybook, give its folder with -I, or in paths of [copybooks] in cobaltite.toml",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once",
+        "the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); leave it out",
+        "the text before PROGRAM-ID M takes it in, so that the program has no name: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once",
+        "a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)",
+        "E has neither a PROCEDURE DIVISION nor END PROGRAM before PROGRAM-ID M, so it does nothing: a source unit before another one has its end marker (HRLHLHPDF102)",
+        "E has no PROCEDURE DIVISION, so it does nothing, and PROGRAM-ID M in it is not executed: a program contains others only in its Procedure Division (HRLHLHPDF101)",
+        "PROGRAM-ID A takes in PROGRAM-ID B, as it has no END PROGRAM before that: a source unit before another one has its end marker (HRLHLHPDF102); write END PROGRAM A. before PROGRAM-ID B",
+    ];
+    for (language, words) in [("zh", ["用 -I 或", "请把它写到 PROGRAM-ID M 之后", "请删除它", "程序因此没有名字", "什么都不做（HRLHLHPDF601）", "E 在 PROGRAM-ID M 之前既没有", "其中的 PROGRAM-ID M 也不会执行", "PROGRAM-ID A 吞没了 PROGRAM-ID B"]), ("ja", ["そのフォルダーを -I", "PROGRAM-ID M の後ろに、それぞれが属する部に", "消してください", "プログラムに名前がありません", "何もしません（HRLHLHPDF601）", "E には PROGRAM-ID M の前に", "その中の PROGRAM-ID M も実行されません", "PROGRAM-ID A が PROGRAM-ID B を取り込んでいます"])] {
+        let Some(shown) = shown(language, &messages) else { return };
+        for (text, words) in shown.iter().zip(words) {
+            assert!(text.contains(words), "{language}: {text}");
+        }
+    }
+}

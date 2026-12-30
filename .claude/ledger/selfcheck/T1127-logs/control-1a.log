@@ -1,0 +1,95 @@
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+== 0: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 74.77s
+
+== 1: shs-058-ibm  shs-058-mf  shs-060-ibm  shs-060-mf  shs-061-divide-ibm  shs-061-divide-mf  shs-061-ibm  shs-061-mf  shs-065-ibm  shs-065-mf  shs-093-ibm  shs-093-mf  shs-112-ibm  shs-112-mf  shs-113-ibm  shs-113-mf  shs-114-ibm  shs-114-mf  shs-115-ibm  shs-115-mf  shs-119-ibm  shs-119-mf  shs-120-ibm  shs-120-mf  shs-121-mf  
+25 of 72 cases differ:
+shs-058-mf STRING does not come to an item without an address (HRLHLHDPF60RU031)
+run: Some(3)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+/home/ubuntu/t/tmp/shared_storage_cases-1485062/shs-058-mf/m.cbl:14:5: L is used, but it has no address
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 20.94s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+== 2: shs-058-ibm  shs-058-mf  shs-058-reached-ibm  shs-058-reached-mf  shs-060-ibm  shs-060-mf  shs-060-reached-ibm  shs-060-reached-mf  shs-061-divide-ibm  shs-061-divide-mf  shs-061-divide-reached-ibm  shs-061-divide-reached-mf  shs-061-reached-ibm  shs-061-reached-mf  shs-113-ibm  shs-113-mf  shs-114-ibm  shs-114-mf  shs-120-ibm  shs-120-mf  
+20 of 72 cases differ:
+shs-058-mf STRING does not come to an item without an address (HRLHLHDPF60RU031)
+compiled: Some(3)
+/home/ubuntu/t/tmp/shared_storage_cases-1501548/shs-058-mf/m.cbl:14:5: L goes up to byte 8, but there are only 0 bytes from the address of its record on
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 18.35s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+== 3: shs-065-ibm  shs-065-mf  shs-119-ibm  shs-119-mf  shs-121-mf  
+5 of 72 cases differ:
+shs-065-mf STRING does not come to an item whose subscript is out of range (HRLHLHDPF60RU031)
+compiled: Some(3)
+/home/ubuntu/t/tmp/shared_storage_cases-1516078/shs-065-mf/m.cbl:13:5: a subscript of TE is 0, and has to be from 1 to 4
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 16.97s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+== 4: shs-065-ibm  shs-065-mf  shs-093-ibm  shs-093-mf  shs-119-ibm  shs-119-mf  
+6 of 72 cases differ:
+shs-065-mf STRING does not come to an item whose subscript is out of range (HRLHLHDPF60RU031)
+compiled: Some(3)
+/home/ubuntu/t/tmp/shared_storage_cases-1528435/shs-065-mf/m.cbl:13:5: a subscript of TE is 0, and has to be from 1 to 4
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 14.89s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+== 5: shs-061-divide-ibm  shs-061-divide-mf  shs-061-ibm  shs-061-mf  shs-093-ibm  shs-093-mf  
+6 of 72 cases differ:
+shs-061-mf COMPUTE after a division by zero does not come to an item without an address (HRLHLHDPF60RU031)
+java: Some(3)
+/home/ubuntu/t/tmp/shared_storage_cases-1537015/shs-061-mf/m.cbl:13:5: a record is used, but it has no address
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 12.41s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+== 6: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 10.86s
+
+== 7: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 17.22s
+
+pool-run: sccache: Compile requests 26 Cache hits 0 Cache misses 24 Non-cacheable calls 2 
+== after the test of NOT_THERE was taken out and SHS-123 added
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+== 0: 
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 17.18s
+
+== 6: shs-123-ibm  shs-123-mf  
+2 of 76 cases differ:
+shs-123-mf a sender which is not there, and a receiver which an earlier one numbers (HRLHLHDPF60RU031)
+java: Some(3)
+/home/ubuntu/t/tmp/shared_storage_cases-3589730/shs-123-mf/m.cbl:17:5: a subscript of LE or TE is 0, and has to be from 1 to 3
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 15.37s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test call_cases`
+pool-run: sccache: Compile requests 26 Cache hits 22 Cache misses 2 Non-cacheable calls 2 

@@ -115,7 +115,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
@@ -130,9 +130,10 @@ write a new base layer with `analyze -o`.
 - a message of the parser, such as a line which is not supported: `{"severity", "kind": "syntax", "id", "text", "position"}`, with `check.syntax.warning`, or with the severity `error` and `check.syntax.error` where the source could not be parsed;
 - with `strict`, a word which the dialect does not have: `{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`. The graph of the program is there all the same;
 - another point of behaviour no manual settles which was accepted while the program was analysed: kind `unspecified`, as for the line endings, with the `file` only.
+- a source without a program, text before a program which does nothing, and a unit which is not executed: `{"severity", "kind": "problem" or "uncertain", "id", "text", "position"}` with the IDs `check.program.*` ([sources which execute nothing](../../using/source-units.md)). The graph has all units as they are. Where a unit is told of, `position` has its end too. For a project without any source `analyze` only warns on standard error;
 - `position` is `{"file", "line", "column", "copy"}`, the file relative to the project. For a message of the parser about a word it has `end_line` and `end_column` too, and `copy` lists the COPY statements which the word came through, the outermost first; for the others `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
 - A source which could not be parsed has "could not be parsed" in `errors` and the error of the parser with its place in `warnings`; its unit is [incomplete](#incomplete-units).
-- Bytes which are no character are in `bad_bytes`, not here. Options which are refused and findings about the program, such as a name which is not defined, are not here either: see `check`.
+- Bytes which are no character are in `bad_bytes`, not here. Options which are refused and other findings about the program, such as a name which is not defined, are not here either: see `check`.
 - A file refused for its line endings has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
 - A unit whose key and `read.variables` have no `PREPROCESSING-PROBLEMS` is reused from a base as it is, also where it has a problem: its manifest entry keeps the warnings it had. Write a new base layer with `analyze -o` to have the preprocessing warnings of every unit.
 
@@ -183,7 +184,7 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   "gzip"}`, or `{"form": "jsonl", "compression": "none"}` with `--units-plain`; the `file` of each
   unit names its own file.
 - A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
-  names a program which no unit has get `not-found` when `graph.ndjson` and `upsert.jsonl` are
+  finds no program in any unit get `not-found` when `graph.ndjson` and `upsert.jsonl` are
   written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 

@@ -184,7 +184,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         allows_empty_parts checks_part_ends checks_bounds cuts_subscripts init_pointers_given fast_init object_working_storage parameter_types
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
-        comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_folded_by_directive
+        comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_before_folding
         clears_after_write acu mf_dialect displays_on_crt de_edit_ignores_picture host_num_move host_num_compare spaces_zero constants_in_normal_order binary_literals_are_boolean current_date synchronizes_groups perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
         byte_mode_move length_from_catalog record_words synchronizes_up_to native_floats converts_file_status hostfd indd outdd links_untold display_sign_separate traces ignores_exec source_encoding
@@ -243,9 +243,9 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         precision division_by_zero remainder first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves decimal_size_errors binary_size_errors
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
-        has_binary_floats rounds_moved_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
+        has_binary_floats rounds_moved_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol all_suppressed_is_null
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase evaluates_string_once
-        sets_varying_to_index occurs_count negates_relations sets_like_value performs_left initialize_depending accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
+        sets_varying_to_index occurs_count negates_relations sets_like_value performs_left initialize_depending accepts_numbers externals_can_be_shorter external_records_have_case by_value is_little_endian pointers objects
         dbcs_environment recursion finds_like_gnucobol inherits_collation numbers_by_collation numval_f_sign
         fractional_position unstring_items numval_comma
         string_operands debugs_by_cause

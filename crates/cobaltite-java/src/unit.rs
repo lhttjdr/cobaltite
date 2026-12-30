@@ -87,6 +87,7 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
         lines.push("        Cobol.stopsWith163 = true;".into());
     }
     lines.extend(crate::Translator::rules_of_numbers(world, 0));
+    lines.extend(crate::letters::start(world, 0));
     if program.rules.rounds_moved_floats {
         lines.push("        Cobol.nearestFloats = true;".into());
     }
@@ -99,6 +100,10 @@ pub(crate) fn driver(world: &crate::calls::World, uses_files: bool) -> crate::Cl
         lines.push("        CobolSql.rowidUsed = true;".into());
     }
     lines.push(format!("        {class} program = {class}.program;"));
+    // For "active" of an entryCallback with its name (clentr01).
+    if world.calls_back {
+        lines.push("        Cobol.Objects.running(program, 0);".into());
+    }
     let enter = match (program.entries.is_empty(), is_counted) {
         (true, _) => "entry -> { throw new IllegalArgumentException(\"no entry point \" + entry); }".to_string(),
         (false, true) => format!("entry -> Cobol.counted(\"{class}\", () -> program.enterAt(entry))"),

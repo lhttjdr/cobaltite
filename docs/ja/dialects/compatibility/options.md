@@ -166,11 +166,11 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
   - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
 - ソースを読むときにページどおり行うもの：
-  - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。UTF-8 のソースでは、空白の個数が効く場所で拒否します。
+  - `CONVSPACE`（26）はレベル 9 からあり、そこでの既定です（レベル 8 までは拒否し、ソースはそのままです）。`NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。UTF-8 のソースでは、空白の個数が効く場所で拒否します。
     - 2 つにするのは、`NODBSPACE` では 2 バイト空白が「two ASCII space characters (x"2020")」だったからです（2J）。これで行のバイト数と桁は変わりません。
     - UTF-8 では拒否します：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](../../evidence/README.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
-    - `DBSPACE`（`MF"7"` より上の既定）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
-    - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、`VSC2"2"` と `"3"`、`COBOL370`、7 より上の `MF` は `DBSPACE` を設定します（2I、2J）。
+    - `DBSPACE`（`MF"7"` より上の既定。[レベル 8 と 9 の製品](option-effects.md#製品ごとの-dbspace)）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
+    - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、値のない `VSC2` と 1 より大きい `VSC2`、`COBOL370`、7 より上の `MF` と、レベル 12 からの `ENTCOBOL`、`OS390`、`MVS` は `DBSPACE` を設定します（2I、2J、76、8L、9D、91、8Y）。ただし、レベル 8 と 9 の製品では `MF` は設定しません。
     - ページはどのバージョンも同じです：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR26、Object COBOL 4.1、Server Express 2.0、4.0 SP2 の cyadir（テスト `double_byte_spaces_of_the_source`）。
   - `NOCONVSPACE`（26）：2 バイト空白はそのままです。
 - 拒否（ページにある理由付き）：

@@ -13,6 +13,8 @@ omitted-arguments = "micro-focus"
 elements-as-numbers = "fixed-place"
 # lrpdf6 of Object COBOL 4.1, Net Express 3.1 and Server Express 2.2 SP1 does not have them; since level 12.
 omitted-and-instance-conditions = false
+# lrclan of Net Express 3.1 and Server Express 2.2 SP1 does not have it; since level 12.
+address-of-program = false
 # NODPC-IN-SUBSCRIPT is the default (HRCDRHCDIRCG).
 commas-in-subscripts = "separates"
 # HRLHLHCLANU014F006.
@@ -76,9 +78,10 @@ length-of-dbcs = true
 [since."level 11"]
 long-numbers-need-intlevel = true
 
-# Net Express 4.0 and Server Express 4.0 (lrpdf6, lhpdf60l, lhpdf60m).
+# Net Express 4.0 and Server Express 4.0 (lrpdf6, lhpdf60l, lhpdf60m; lrclan for ADDRESS OF PROGRAM).
 [since."level 12"]
 omitted-and-instance-conditions = true
+address-of-program = true
 
 # Visual COBOL takes a quoted literal as alphanumeric (HRLHLHDBCS01S015).
 [since."level 16"]

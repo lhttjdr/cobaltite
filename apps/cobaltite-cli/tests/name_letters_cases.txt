@@ -1,0 +1,2942 @@
+=== calls-1318-capitals the same, CALL "IN1" (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "IN1" on exception display "none" end-call
+stop run.
+program-id. In1.
+procedure division.
+display "in"
+exit program.
+end program In1.
+end program M.
+--- out
+in
+=== calls-1318-same the same, CALL "In1" (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "In1" on exception display "none" end-call
+stop run.
+program-id. In1.
+procedure division.
+display "in"
+exit program.
+end program In1.
+end program M.
+--- out
+in
+=== calls-1318-item names in an item: the letters of a contained program do not count (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "in1" to x
+call x on exception display "none" end-call
+move "IN1" to x
+call x on exception display "none" end-call
+stop run.
+program-id. In1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+in2
+=== calls-1318-cancel CANCEL of a contained program in other letters, by a literal and by an item (HRLHLHPDFX02 of ED 2.1, HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call "In1"
+cancel "in1"
+call "IN1"
+move "iN1" to x
+cancel x
+call "in1"
+stop run.
+program-id. In1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+in1
+in1
+=== calls-1318-recursive a recursive contained program calls itself in other letters (HRLHLHPDFX02 of ED 2.1, HRLHLHCLANU008)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "in1"
+stop run.
+program-id. In1 is recursive.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n
+display "in" n
+if n < 3 call "IN1" end-if
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+in2
+in3
+=== calls-1318-end-program END PROGRAM In1 of PROGRAM-ID "IN1" (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "in1"
+stop run.
+program-id. "IN1".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+=== calls-1318-set SET TO ENTRY of a contained program in other letters: it is found, and has no address (HRLHLHPDFX02 of ED 2.1, HRLHLHPDFC03)
+--- status stops dialect MF compiled yes java no
+--- not yet the address of in1, which is in another program
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+display "a"
+set p to entry "in1"
+stop run.
+program-id. In1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+a
+--- told
+the address of in1, which is in another program
+=== calls-1322-item names in an item: the contained SUB is found first, whatever the letters; from another program the separate one (HRLHLHPDFX02 of ED 2.1, HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "sub" to x
+call x
+move "SUB" to x
+call x
+call "OTHER"
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "outer" n
+exit program.
+end program "sub".
+program-id. OTHER.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+call "SUB" on exception display "none" end-call
+call "sub"
+exit program.
+end program OTHER.
+--- out
+inner1
+inner2
+none
+outer1
+=== calls-1322-entry a contained program IN1 and ENTRY "in1" of a separate one: the contained one is found first (HRLHLHPDFX02 of ED 2.1, HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call "S"
+call "in1"
+move "in1" to x
+call x
+move "e" to x
+call x on exception display "none" end-call
+move "E" to x
+call x on exception display "none" end-call
+stop run.
+program-id. IN1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program IN1.
+end program M.
+program-id. S.
+procedure division.
+display "s"
+goback
+entry "in1"
+display "wrong"
+goback
+entry "e"
+display "e"
+goback.
+end program S.
+--- out
+s
+inner1
+inner2
+e
+none
+=== calls-1323-contained CASE FOLDCALLNAME"UPPER": a contained program In1, by a literal and an item (HRCDRHCDIR3F, HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call "in1"
+move "iN1" to x
+call x
+stop run.
+program-id. In1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+in2
+=== calls-1325-contained CASE FOLDCALLNAME"LOWER": the same (HRCDRHCDIR3F, HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call "in1"
+move "iN1" to x
+call x
+stop run.
+program-id. In1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program In1.
+end program M.
+--- out
+in1
+in2
+=== calls-1326-item SET TO ENTRY of an item: its name is compared as it is with the folded ones (HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+move "SUB" to x
+set p to entry x
+call p
+move "sub" to x
+set p to entry x
+call p on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+--- told
+there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1326-lower CASE FOLDCALLNAME"LOWER": SET TO ENTRY "sub" finds sub, "SUB" does not; so ENTRY "Ent" (HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set case foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+call "sub"
+set p to entry "sub"
+call p
+set p to entry "ent"
+call p
+set p to entry "SUB"
+call p on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+procedure division.
+display "s"
+goback
+entry "Ent"
+display "e"
+goback.
+end program sub.
+--- out
+s
+s
+e
+--- told
+there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1328-item names in an item, and SET TO ENTRY, go by the file with the statement too (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+move "e" to x
+call x on exception display "none" end-call
+move "E" to x
+call x on exception display "none" end-call
+set p to entry "E"
+call p on exception display "none" end-call
+set p to entry "e"
+call p on exception display "none" end-call
+stop run.
+end program M.
+*>file nocase-entries.cbl
+$set nocase
+program-id. SUB.
+data division.
+procedure division.
+display "s"
+goback
+entry "E"
+display "e"
+goback.
+end program SUB.
+--- out
+s
+none
+e
+e
+--- told
+there was no program "e" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1339-constant the name in a constant of level 78 (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a delimited.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+78 c value "F".
+01 b pic x(2) value "ab".
+procedure division.
+call c using b
+display "M " b
+stop run
+end program M.
+program-id. "F".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "F".
+--- out
+M zz
+=== calls-1340-constant the name in a constant of level 78 (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java yet: a copy which the call prototype of a CALL asks for
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using by reference a delimited.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+78 c value "f".
+01 b pic x(2) value "ab".
+procedure division.
+call c using b
+display "M " b
+stop run
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "zz" to a
+goback
+end program "f".
+--- out
+M ab
+=== calls-1326-other-file names in an item: the file with the program has CASE alone, so SET TO ENTRY finds sub and a CALL looks for SUB (HRCDRHCDIR3F of VC 11.0, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+move "sub" to x
+set p to entry x
+call p
+call x on exception display "none" end-call
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+--- out
+sub1
+none
+=== calls-1280-overflow ON OVERFLOW is as ON EXCEPTION (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "sub" on overflow display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+--- told
+CALL of sub, which finds the program sub only if its name is sub and not SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+=== calls-1281-not-exception NOT ON EXCEPTION alone: the run would end without a program, so the CALL settles the name (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB" not on exception display "back" end-call
+call "sub" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+back
+none
+=== calls-1280-constant the name in a constant of level 78, in CALL, CANCEL and SET TO ENTRY (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+78 c value "sub".
+78 d value "SUB".
+procedure division.
+call c
+cancel c
+call c
+set p to entry c
+call p
+call d on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+sub1
+sub2
+none
+=== calls-1284-contained a contained program settles the name for the one around it (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "IN"
+call "SUB" on exception display "none" end-call
+call "sub" on exception display "none" end-call
+stop run.
+program-id. IN.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+call "sub"
+exit program.
+end program IN.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+none
+sub2
+=== calls-1284-second-file the program is in another file, and one in a third file settles its name (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "THIRD"
+call "SUB" on exception display "none" end-call
+call "sub" on exception display "none" end-call
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+*>file third.cbl
+$set case
+program-id. "THIRD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+call "sub"
+exit program.
+end program "THIRD".
+--- out
+sub1
+none
+sub2
+=== calls-1284-capitals settled in capitals: CALL "sub" finds nothing after it (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+call "sub" on exception display "none" end-call
+cancel "sub"
+call "SUB" on exception display "none" end-call
+cancel "SUB"
+call "SUB" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+none
+sub2
+sub1
+=== calls-1284-set settled: SET TO ENTRY and names in an item go by it (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "sub"
+set p to entry "sub"
+call p
+move "SUB" to x
+call x on exception display "none" end-call
+cancel x
+move "sub" to x
+call x on exception display "none" end-call
+cancel x
+call x on exception display "none" end-call
+set p to entry x
+call p
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+sub2
+none
+sub3
+sub1
+sub2
+=== calls-1284-other-open one CALL settles the names of all programs without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+call "other" on exception display "none" end-call
+call "OTHER" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+sub1
+none
+other1
+=== calls-1293-contained a contained SUB beside a separate sub: every letter finds the contained one, without a point (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+move "SUB" to x
+call x on exception display "none" end-call
+move "sub" to x
+call x on exception display "none" end-call
+call "sub" on exception display "none" end-call
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+inner2
+inner3
+=== calls-1293-other an item with the name of another program is not in doubt (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+move "OTHER" to x
+call x on exception display "none" end-call
+move "nope" to x
+call x on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. OTHER.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program OTHER.
+--- out
+other1
+none
+=== calls-1294-item the same by a name in an item, and settled before (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "sub"
+move "SUB" to x
+call x
+move "sub" to x
+call x
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+sub1
+quoted1
+sub2
+=== calls-1294-settled settled in capitals: two programs have the name (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHCLANU008)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "OTHER"
+call "SUB"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+--- told
+there are several programs SUB
+=== calls-1289-entered a program which a CALL entered by both readings is cancelled by a name of one: no reading was settled (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF805)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call pp
+cancel "pp"
+stop run.
+end program M.
+program-id. pp.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "pp" n
+exit program.
+end program pp.
+--- out
+pp1
+--- told
+CANCEL of pp, which finds the program pp only if its name is pp and not PP: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "pp" or PROGRAM-ID "PP" does
+=== calls-1289-entered-item the same by a name in an item (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF805)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call pp
+move "PP" to x
+cancel x
+stop run.
+end program M.
+program-id. pp.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "pp" n
+exit program.
+end program pp.
+--- out
+pp1
+--- told
+CANCEL of PP, which finds the program pp only if its name is PP and not pp: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "pp" or PROGRAM-ID "PP" does
+=== calls-1350-phrase CALL pp ON EXCEPTION of "pp" (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call pp on exception display "none" end-call
+stop run.
+end program M.
+program-id. "pp".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "pp" n
+exit program.
+end program "pp".
+--- out
+--- told
+CALL of pp, which does not find the same if the name of the program prototype pp is pp and if it is PP
+=== calls-1282-callback an entryCallback calls its program as a CALL without a phrase: it settles the name (HRCDRHCDIR1R, clentr08 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+call "SUB" on exception display "none" end-call
+call "sub" on exception display "none" end-call
+invoke c "invoke"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+sub2
+none
+sub3
+=== calls-1294-callback an entryCallback whose name two programs have by two readings (HRCDRHCDIR1R, clentr08 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
+=== calls-1280-remedy remedy: PROGRAM-ID "SUB", as the message has it (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB" on exception display "none" end-call
+call "sub" on exception display "none" end-call
+stop run.
+end program M.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "SUB".
+--- out
+sub1
+none
+=== calls-1289-remedy remedy: the first program and its END PROGRAM in quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "m".
+procedure division.
+call "SUB2"
+stop run.
+end program "m".
+program-id. SUB2.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+cancel "M"
+display "back"
+exit program.
+end program SUB2.
+--- out
+back
+=== calls-1290-remedy remedy: quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+set p to entry "sub"
+call p
+stop run.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+--- out
+sub1
+=== calls-1294-remedy remedy: quotation marks for both (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+call "sub"
+stop run.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+quoted1
+sub1
+=== calls-1299-remedy remedy: quotation marks: the program is certain, and the routine by its own name (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "cbl_or"
+stop run.
+end program M.
+program-id. "cbl_or".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program "cbl_or".
+--- out
+cbl_or1
+=== calls-1305-remedy remedy: PROGRAM-ID. "SUB" in the file with CASE (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+procedure division.
+call "sub" on exception display "none" end-call
+goback.
+end program M.
+*>file sub.cbl
+$set case
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "SUB".
+--- out
+sub1
+=== calls-1338-remedy remedy: quotation marks for both (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+cancel "SUB"
+call "sub"
+call "Sub"
+stop run.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+program-id. "Sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program "Sub".
+--- out
+sub1
+other1
+=== calls-1323-all FOLDCALLNAME"UPPER" in all files: names in CALL, CANCEL, ENTRY and PROGRAM-ID, and SET TO ENTRY in capitals (HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 p procedure-pointer.
+procedure division.
+call "sub" on exception display "none" end-call
+cancel "SUB"
+call "Sub" on exception display "none" end-call
+set p to entry "SUB"
+call p
+stop run.
+end program M.
+*>file sub.cbl
+$set case foldcallname"UPPER"
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+sub1
+sub1
+sub2
+=== calls-1342-by-value a prototype from which the CALL takes BY VALUE (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(4) comp-5 value 7.
+procedure division.
+call "f" using b
+display "M " b
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+--- out
+--- told
+CALL of f, whose call prototype f counts only if its name is f and not F
+=== calls-1345-by-value the same, where the run has settled that names are in capitals (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(4) comp-5 value 7.
+procedure division.
+call "S"
+call "f" using b
+display "M " b
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+program-id. s.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "s" n
+exit program.
+end program s.
+--- out
+s1
+--- told
+not supported: CALL of f, whose call prototype f does not count, as the name of a program without quotation marks is F in this run
+=== calls-1341-by-value where it has settled that they are as they are written, the prototype counts (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(4) comp-5 value 7.
+procedure division.
+call "s"
+call "f" using b
+display "M " b
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+program-id. s.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "s" n
+exit program.
+end program s.
+--- out
+s1
+f 00007
+M 00007
+=== calls-1342-remedy remedy: quotation marks in the prototype (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(4) comp-5 value 7.
+procedure division.
+call "f" using b
+display "M " b
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+--- out
+f 00007
+M 00007
+=== calls-1352-settled a program which only one reading finds and which UCA019 refuses is not refused before the run: a CALL before has settled that nothing has the name (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: the call convention 1024
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "OTHER"
+call "sub" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "sub"
+goback.
+end program sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+none
+=== calls-1352-certain without a phrase no reading lets it go on: refused before the run (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF804)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: the call convention 1024
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+display "no"
+call "sub"
+stop run.
+end program M.
+program-id. sub.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "sub"
+goback.
+end program sub.
+--- out
+--- told
+by which the COBOL system may become corrupt
+=== calls-1356-phrase with ON EXCEPTION, SET TO ENTRY, CANCEL and an item: it is no point, as the name is certain (HRLHLHPDFX01, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB" on exception display "none" end-call
+call "Sub" on exception display "none" end-call
+set p to entry "Sub"
+call p
+move "Sub" to x
+call x on exception display "none" end-call
+cancel "SUB"
+cancel "Sub"
+stop run.
+end program M.
+*>file Sub.cbl
+$set case
+data division.
+procedure division.
+display "s"
+goback.
+--- out
+none
+s
+s
+s
+=== calls-1298-cancel just outside: CANCEL finds no entry point: "SUB" of ENTRY "SUB" is the program by one reading, which was not entered (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF805)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+cancel "SUB"
+call "sub"
+stop run.
+end program M.
+program-id. sub.
+procedure division.
+display "s"
+goback.
+entry "SUB".
+display "entry SUB"
+goback.
+end program sub.
+--- out
+s
+=== calls-1314-word just outside: a program with AS has no other name: its word is not in doubt (HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "X" on exception display "none" end-call
+call "Sub" on exception display "none" end-call
+stop run.
+end program M.
+program-id. x as "Sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "x" n
+exit program.
+end program x.
+--- out
+none
+x1
+=== calls-1318-other-program just outside: only the letters of a contained program do not count: a separate "In1" is not found by "in1" (HRLHLHPDFX02 of ED 2.1, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "in1" on exception display "none" end-call
+call "In1" on exception display "none" end-call
+stop run.
+end program M.
+program-id. "In1".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program "In1".
+--- out
+none
+in1
+=== calls-1330-capitals just outside: the second name of the program is compared too (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR99)
+--- status stops dialect MF compiled yes java yes
+$set case trunccallname"8"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "ABCDEFGHXY" on exception display "none" end-call
+stop run.
+end program M.
+program-id. abcdefghij.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "x" n
+exit program.
+end program abcdefghij.
+--- out
+--- told
+which is the name of ABCDEFGHIJ cut to 8 characters
+=== calls-1330-other just outside: a certain name in other letters is not the cut one (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR99)
+--- status 0 dialect MF compiled yes java yes
+$set case trunccallname"8"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "ABCDEFGHXY" on exception display "none" end-call
+stop run.
+end program M.
+program-id. "abcdefghij".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "x" n
+exit program.
+end program "abcdefghij".
+--- out
+none
+=== calls-1330-contained just outside: a contained program in any letters (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR99, HRLHLHPDFX02)
+--- status stops dialect MF compiled yes java yes
+$set case trunccallname"8"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "ABCDEFGHXY" on exception display "none" end-call
+stop run.
+program-id. "abcdefghij".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "x" n
+exit program.
+end program "abcdefghij".
+end program M.
+--- out
+--- told
+cut to 8 characters
+=== calls-1302-cut just outside: MAPNAME cuts both names to the same one, which is certain (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR8X)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$set case mapname
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUBPROGRAM" on exception display "none" end-call
+call "SUBPROGRam" on exception display "none" end-call
+stop run.
+end program M.
+program-id. SUBPROGRam.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "x" n
+exit program.
+end program SUBPROGRam.
+--- out
+x1
+x2
+=== calls-1299-phrase-free just outside: names of routines which nothing executes here, SQLLIB without Pro*COBOL and MQ without a queue manager: the CALL settles them (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "sqlglm"
+call "mqopen"
+call "MQOPEN" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sqlglm.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "q" n
+exit program.
+end program sqlglm.
+program-id. mqopen.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "m" n
+exit program.
+end program mqopen.
+--- out
+q1
+m1
+none
+=== calls-1341-two just outside: of two prototypes one is of the name by both readings: it counts, and nothing is in doubt (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program f.
+program-id. "f" is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program "f".
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9(4) comp-5 value 7.
+procedure division.
+call "f" using b
+display "M " b
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+--- out
+f 00007
+M 00007
+=== calls-1343-literal just outside: a literal BY VALUE has the size of the parameter without the prototype too (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "f" using by value 5
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+--- out
+f +0000000005
+=== calls-1342-literal a literal BY VALUE which gets another size from the prototype (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. f is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "f" using by value 5
+stop run.
+end program M.
+program-id. "f".
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+display "f " a
+move 1 to a
+goback.
+end program "f".
+--- out
+--- told
+CALL of f, whose call prototype f counts only if its name is f and not F
+=== calls-1342-convention the prototype gives the CALL its call convention (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R, HRLHLHPDF804)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: the call convention 1024
+$set case
+program-id. f is external.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+end program f.
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "f"
+stop run.
+end program M.
+program-id. "f".
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "f"
+goback.
+end program "f".
+--- out
+--- told
+CALL of f, whose call prototype f counts only if its name is f and not F
+=== calls-1354-settled just outside: the other half of the name does not count once the run has settled that names are as they are written (HRCDRHCDIR1R, HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "OTHER"
+set p to entry "sub"
+call p
+stop run.
+end program M.
+*>file two.cbl
+$set case
+program-id. Sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program Sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+--- told
+there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1354-not-settled the same before: the name finds SUB only in capitals (HRCDRHCDIR1R, HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+set p to entry "sub"
+call p
+stop run.
+end program M.
+*>file two.cbl
+$set case
+program-id. Sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program Sub.
+--- out
+--- told
+SET ... TO ENTRY sub with FOLD-CALL-NAME"LOWER" and without CASE
+=== calls-1318-prototype just outside: a contained program is that of a prototype in any letters, and is described otherwise (HRLHLHPDFX02 of ED 2.1, HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "in1" is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program "in1".
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "no"
+stop run.
+program-id. IN1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program IN1.
+end program M.
+--- out
+--- told
+which describes it otherwise
+=== calls-1299-convention just outside: a routine has the name of a program with another call convention: not refused before the run, as by the other reading the routine answers (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF804)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: the call convention 1024
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+display "start"
+call "cbl_or"
+stop run.
+end program M.
+program-id. cbl_or.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "cbl_or"
+goback.
+end program cbl_or.
+--- out
+start
+--- told
+CALL of cbl_or, which finds the program cbl_or only if its name is cbl_or and not CBL_OR: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1349-as just outside: AS in the REPOSITORY has the name of the prototype in capitals, as it can be (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF206)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp as "PP".
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call pp
+stop run.
+end program M.
+program-id. pp.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "pp" n
+exit program.
+end program pp.
+--- out
+pp1
+=== calls-1296-remedy remedy: quotation marks for the one with small letters, beside SUB (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+call "sub"
+stop run.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "capitals" n
+exit program.
+end program SUB.
+--- out
+capitals1
+sub1
+=== calls-1282-active "active" of an entryCallback whose program is executing by one reading alone (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+--- out
+--- told
+"active" of an entryCallback for SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+=== calls-1282-active-same where both readings give the same answer it is no point, and settles nothing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+call "sub"
+invoke c "active" returning f
+display f
+call "SUB" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+000
+sub1
+000
+none
+=== calls-1282-active-settled once a CALL has settled the names the answer is that of its reading (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+call "other"
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+000
+=== calls-1282-active-certain just outside: a name in quotation marks: certain, and executing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "sub".
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "sub".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program "sub".
+--- out
+001
+=== calls-1282-active-two two programs of the name by two readings, one of them executing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+"active" of an entryCallback for SUB, which does not find the same if the name of the program sub is sub and if it is SUB
+=== calls-1282-finalize "finalize" asks the same (HRCDRHCDIR1R, clentr05 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "finalize" returning c
+display "gone"
+stop run.
+end program sub.
+--- out
+--- told
+"finalize" of an entryCallback for SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+=== calls-1323-two just outside the remedy FOLDCALLNAME"UPPER": two names which differ only in their letters are one name then (HRCDRHCDIR3F, HRLHLHCLANU008)
+--- status stops dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "sub"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+there are several programs sub
+=== calls-1282-finalize-certain just outside: a name in quotation marks: certain, and executing, so it is not destroyed (HRCDRHCDIR1R, clentr05 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "sub".
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "sub".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "finalize" returning c
+display "gone"
+stop run.
+end program "sub".
+--- out
+--- told
+"finalize" of an entryCallback for "sub", which is executing
+=== calls-1318-item-nocase a contained SUB by an item in a file with nocase, beside sub of a file with CASE: CALL and CANCEL find the contained one (HRLHLHPDFX02, HRCDRHCDIR1R, HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "SUB" to x
+call x
+move "sub" to x
+cancel x
+call x
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+inner1
+=== calls-1318-item-upper a contained SUB by an item in a file with case foldcallname"UPPER", beside sub of a file with CASE: CALL and CANCEL find the contained one (HRLHLHPDFX02, HRCDRHCDIR1R, HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "SUB" to x
+call x
+move "sub" to x
+cancel x
+call x
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+inner1
+=== calls-1318-item-lower a contained SUB by an item in a file with foldcallname"LOWER", beside sub of a file with CASE: CALL and CANCEL find the contained one (HRLHLHPDFX02, HRCDRHCDIR1R, HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "SUB" to x
+call x
+move "sub" to x
+cancel x
+call x
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+inner1
+=== calls-1318-item-case a contained SUB by an item in a file with case, beside sub of a file with CASE: CALL and CANCEL find the contained one (HRLHLHPDFX02, HRCDRHCDIR1R, HRCDRHCDIR3F)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "SUB" to x
+call x
+move "sub" to x
+cancel x
+call x
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+inner1
+=== calls-1318-callback-nocase the same by an entryCallback (HRLHLHPDFX02, HRCDRHCDIR1R, clentr08 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+stop run.
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program SUB.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+inner1
+=== calls-1299-item the name of a routine in an item, without a phrase: the routine would answer it (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "cbl_or" to x
+call x
+stop run.
+end program M.
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+--- told
+CALL of cbl_or, which finds the program cbl_or only if its name is cbl_or and not CBL_OR: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1300-item the same in capitals (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "CBL_OR" to x
+call x
+stop run.
+end program M.
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+--- told
+CALL of CBL_OR, which finds the program cbl_or only if its name is CBL_OR and not cbl_or: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1300-item-nocase the same from a file with NOCASE (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status stops dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "cbl_or" to x
+call x
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+--- told
+CALL of cbl_or, which finds the program cbl_or only if its name is CBL_OR and not cbl_or: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1299-callback the same by an entryCallback (HRCDRHCDIR1R, clentr08 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "cbl_or".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+stop run.
+end program M.
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+--- told
+CALL of cbl_or, which finds the program cbl_or only if its name is cbl_or and not CBL_OR: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1299-item-contained-case just outside: a contained program with the name of the routine is certain, by an item in a file with case (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "cbl_or" to x
+call x
+stop run.
+program-id. CBL_OR.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program CBL_OR.
+end program M.
+*>file sub.cbl
+$set case
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+inner1
+=== calls-1299-item-contained-nocase just outside: a contained program with the name of the routine is certain, by an item in a file with nocase (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDFX02)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "cbl_or" to x
+call x
+stop run.
+program-id. CBL_OR.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+exit program.
+end program CBL_OR.
+end program M.
+*>file sub.cbl
+$set case
+program-id. cbl_or.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "cbl_or" n
+exit program.
+end program cbl_or.
+--- out
+inner1
+=== calls-1282-repeated a program found in capitals alone which has a name twice after USING (HRCDRHCDIR1R, HRLHLHPDF601)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "given123" to x
+call "SUB" using x x
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+display a
+goback.
+end program sub.
+--- out
+given123
+=== calls-1304-repeated the same from a file with NOCASE (HRCDRHCDIR1R, HRLHLHPDF601)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "given123" to x
+call "sub" using x x
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+display a
+goback.
+end program sub.
+--- out
+given123
+=== calls-1294-repeated two programs by two readings, one of them with a name twice after USING (HRCDRHCDIR1R, HRLHLHPDF601)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "given123" to x
+call "SUB" using x x
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+display a
+goback.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
+=== calls-1350-repeated CALL pp of a program prototype, with a program for each of its two names, both with a name twice after USING (HRCDRHCDIR1R, HRLHLHPDF601, HRLHLHPDFX02)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: a CALL which finds its program when it is executed, where a program has a name more than once after USING
+$set case
+program-id. pp is prototype.
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+move "given123" to x
+call pp using x x
+stop run.
+end program M.
+program-id. "pp".
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+display a
+goback.
+end program "pp".
+program-id. "PP".
+data division.
+linkage section.
+01 a pic x(8).
+procedure division using a a.
+display a
+goback.
+end program "PP".
+--- out
+--- told
+CALL of pp, which does not find the same if the name of the program prototype pp is pp and if it is PP
+=== calls-1400 a contained program In1 of another file is not called from outside, and by its container in other letters (HRLHLHPDFX02, HRLHLHCLANU008)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "in1" on exception display "none" end-call
+call "outer"
+stop run.
+end program M.
+*>file outer.cbl
+$set case
+program-id. "outer".
+procedure division.
+call "in1" on exception display "none o" end-call
+exit program.
+program-id. In1.
+procedure division.
+display "in"
+exit program.
+end program In1.
+end program "outer".
+--- out
+none
+in
+=== calls-1401 CASE: "INN" beside ENTRY "inn": only the ENTRY has the name (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "subp"
+call "inn"
+stop run.
+end program M.
+*>file inn.cbl
+$set case
+program-id. "INN".
+procedure division.
+display "program"
+exit program.
+end program "INN".
+*>file subp.cbl
+$set case
+program-id. "subp".
+procedure division.
+display "subp"
+exit program.
+entry "inn".
+display "entry"
+exit program.
+end program "subp".
+--- out
+subp
+entry
+=== calls-1401-nocase NOCASE: the program comes before the ENTRY (HRCDRHCDIR1R, HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+procedure division.
+call "subp"
+call "inn"
+stop run.
+end program M.
+*>file inn.cbl
+$set nocase
+program-id. "INN".
+procedure division.
+display "program"
+exit program.
+end program "INN".
+*>file subp.cbl
+$set nocase
+program-id. "subp".
+procedure division.
+display "subp"
+exit program.
+entry "inn".
+display "entry"
+exit program.
+end program "subp".
+--- out
+subp
+program
+=== calls-1402 CASE: text before a program is found by no name, and a program without PROGRAM-ID by that of its file as it is written (HRLHLHPDF101, HRLHLHPDFX01, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+procedure division.
+call "sub" on exception display "none" end-call
+call "SUB" on exception display "none" end-call
+call "plain" on exception display "none" end-call
+call "PLAIN" on exception display "none" end-call
+call "s2"
+stop run.
+end program M.
+*>file sub.cbl
+$set case
+environment division.
+program-id. s2.
+procedure division.
+display "s2"
+exit program.
+*>file plain.cbl
+$set case
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+display "plain"
+exit program.
+--- out
+none
+none
+plain
+none
+s2
+=== calls-1402-nocase the same with NOCASE (HRLHLHPDF101, HRLHLHPDFX01, HRCDRHCDIR1R)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+procedure division.
+call "sub" on exception display "none" end-call
+call "SUB" on exception display "none" end-call
+call "plain" on exception display "none" end-call
+call "PLAIN" on exception display "none" end-call
+call "s2"
+stop run.
+end program M.
+*>file sub.cbl
+$set nocase
+environment division.
+program-id. s2.
+procedure division.
+display "s2"
+exit program.
+*>file plain.cbl
+$set nocase
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+display "plain"
+exit program.
+--- out
+none
+none
+plain
+plain
+s2
+=== calls-1403 CASE: sub has two parameters with one storage and "SUB" has not; CALL "SUB" (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java no unspecified UCA082
+--- not yet in Java
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "SUB" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+--- out
+SUB xxxxyyyy
+=== calls-1404 the same with CALL "sub", which only sub can be (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "xxxx".
+01 y pic x(4) value "yyyy".
+procedure division.
+call "sub" using x y
+stop run.
+end program M.
+program-id. sub.
+data division.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+procedure division using a b.
+display "sub " a b
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(4).
+procedure division using a b.
+display "SUB " a b
+exit program.
+end program "SUB".
+--- out
+
+--- told
+(UCA067 

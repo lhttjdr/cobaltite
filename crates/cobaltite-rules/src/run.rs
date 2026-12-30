@@ -596,22 +596,77 @@ pub enum ProgramNames {
     /// of Micro Focus, for the names of CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID (HRCDRHCDIR3F). So a program
     /// with `AnyCase` does not find one with it.
     LowerCase,
+    /// CASE of Micro Focus: the names of programs which are not in others, and of ENTRY, are the same only if their case is (HRCDRHCDIR1R),
+    /// while those of contained programs are "handled in a case-insensitive manner" (HRLHLHPDFX02 of Enterprise Developer 2.1).
+    OuterCase,
+    /// CASE with FOLD-CALL-NAME"UPPER": as `AnyCase`, but the directive does not affect the name in SET ... TO ENTRY, which
+    /// CASE leaves as it is written (HRCDRHCDIR3F of Visual COBOL 11.0).
+    UpperCaseButSet,
+    /// CASE with FOLD-CALL-NAME"LOWER": the same with `LowerCase`.
+    LowerCaseButSet,
+}
+
+/// How the name of a SET ... TO ENTRY is compared with those of programs and entry points, see [`ProgramNames::pointed`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pointed {
+    pub name: String,
+    /// The name of a program or an ENTRY of a file with [`ProgramNames::LowerCase`] is put in capitals before it is compared.
+    pub folds_program: bool,
+}
+
+impl Pointed {
+    /// Whether it is the name `stored`, which [`ProgramNames::defined`] gave by the rules `names`.
+    pub fn is(&self, stored: &str, names: ProgramNames) -> bool {
+        match self.folds_program && names == ProgramNames::LowerCase {
+            true => stored.to_ascii_uppercase() == self.name,
+            false => stored == self.name,
+        }
+    }
 }
 
 impl ProgramNames {
     /// Whether names with different cases can be the same.
     pub fn has_case(self) -> bool {
-        matches!(self, ProgramNames::SameCase | ProgramNames::IbmLongMixed)
+        matches!(self, ProgramNames::SameCase | ProgramNames::IbmLongMixed | ProgramNames::OuterCase)
+    }
+
+    /// The value of the rule `run.program-names`, as TOML has it.
+    pub(crate) fn value(self) -> &'static str {
+        match self {
+            ProgramNames::AnyCase => "\"any-case\"",
+            ProgramNames::SameCase => "\"same-case\"",
+            ProgramNames::IbmCompat => "\"ibm-compat\"",
+            ProgramNames::IbmLongUpper => "\"ibm-long-upper\"",
+            ProgramNames::IbmLongMixed => "\"ibm-long-mixed\"",
+            ProgramNames::LowerCase => "\"lower-case\"",
+            ProgramNames::OuterCase => "\"same-case-outside\"",
+            ProgramNames::UpperCaseButSet => "\"upper-case-but-set\"",
+            ProgramNames::LowerCaseButSet => "\"lower-case-but-set\"",
+        }
+    }
+
+    /// The names with FOLD-CALL-NAME of Micro Focus, `to_lower` or in capitals: a rule which has no value for it stays.
+    pub(crate) fn folded(self, to_lower: bool) -> ProgramNames {
+        match (self, to_lower) {
+            (ProgramNames::AnyCase, true) => ProgramNames::LowerCase,
+            // Of a rule file: it counts as CASE.
+            (ProgramNames::OuterCase | ProgramNames::SameCase, true) => ProgramNames::LowerCaseButSet,
+            (ProgramNames::OuterCase | ProgramNames::SameCase, false) => ProgramNames::UpperCaseButSet,
+            (names, _) => names,
+        }
     }
 
     /// The name by which a program is found. `is_outer`: it is not in another program.
     pub fn defined(self, name: &str, is_outer: bool) -> String {
         match self {
             ProgramNames::SameCase | ProgramNames::IbmLongMixed => name.to_string(),
+            ProgramNames::OuterCase if is_outer => name.to_string(),
             ProgramNames::IbmCompat if is_outer => module_name(name, true),
             ProgramNames::IbmLongUpper if is_outer => module_name(name, false),
-            ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper => name.to_ascii_uppercase(),
-            ProgramNames::LowerCase => name.to_ascii_lowercase(),
+            ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::OuterCase | ProgramNames::UpperCaseButSet => {
+                name.to_ascii_uppercase()
+            }
+            ProgramNames::LowerCase | ProgramNames::LowerCaseButSet => name.to_ascii_lowercase(),
         }
     }
 
@@ -622,6 +677,19 @@ impl ProgramNames {
         match self {
             ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed if is_outer && is_dynamic => module_name(name, true),
             _ => self.defined(name, is_outer),
+        }
+    }
+
+    /// The same for the name in a SET ... TO ENTRY, which FOLD-CALL-NAME does not affect (HRCDRHCDIR3F of Visual COBOL 11.0): the
+    /// name is that of a program if one of these is. Of a contained program the case never counts. With `LowerCase` there are two for
+    /// a program which is not in another one, as no page tells what NOCASE does beside the directive: the name as it is written
+    /// against the folded one of the program, and both in capitals.
+    pub fn pointed(self, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
+        let one = |name: String| Pointed { name, folds_program: false };
+        match self {
+            ProgramNames::UpperCaseButSet | ProgramNames::LowerCaseButSet if is_outer => vec![one(name.to_string())],
+            ProgramNames::LowerCase if is_outer => vec![one(name.to_string()), Pointed { name: name.to_ascii_uppercase(), folds_program: true }],
+            _ => vec![one(self.referenced(name, is_outer, is_dynamic))],
         }
     }
 }
@@ -719,11 +787,14 @@ const SELDOM_NEEDED: Run = Run {
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     markup_is_gnucobol: Some(false),
+    all_suppressed_is_null: Some(false),
     screens: Some(Screens::None),
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
+    // Asked for by a record with a literal after AS or BY.
+    external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
@@ -840,6 +911,29 @@ fn value_of(text: &str) -> Value {
 }
 
 impl Run {
+    /// Whether the report-name qualifies a report group and a sum counter: not for cobc 3.2 (measured), which tells that
+    /// `D1 IN R1` is not defined.
+    pub fn report_names_qualify(&self) -> bool {
+        self.reports != Some(Reports::GnuCobol)
+    }
+
+    /// Whether the group of a sum counter qualifies it: not for IBM, whose Report Writer takes only the report-name (SC26-4301-03,
+    /// p. 312, RW-128-S).
+    pub fn groups_qualify_sum_counters(&self) -> bool {
+        self.reports != Some(Reports::Ibm)
+    }
+
+    /// Whether a name after SUM or UPON which several reports have is that of the report in which the clause is (HRLHLHRWRI10;
+    /// SC26-4301-03, p. 168). For cobc 3.2 it is ambiguous (measured).
+    pub fn sums_name_own_report(&self) -> bool {
+        self.reports != Some(Reports::GnuCobol)
+    }
+
+    /// The same after SOURCE (HRLHLHRWRI0Z). IBM takes there what MOVE takes (SC26-4301-03, p. 158).
+    pub fn sources_name_own_report(&self) -> bool {
+        self.reports != Some(Reports::Ibm)
+    }
+
     /// Enough to execute programs, for the rules of `scope` and with `policy` for the rules which no
     /// manual settles ([`POINTS`]). The result has the keys of those which are still not known:
     /// programs which depend on these have to be refused. The error has all which are not known, if
@@ -1075,6 +1169,8 @@ run_rules! {
     /// JSON GENERATE and XML GENERATE write, and are refused, as with cobc 3.2, which has no JSON PARSE and XML PARSE.
     /// Otherwise all four are as IBM has them; where Micro Focus differs, the lowered statement has it.
     markup_is_gnucobol: bool = "json-and-xml", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    /// JSON GENERATE writes null for the outermost group if SUPPRESS leaves out everything in it. Otherwise an empty object.
+    all_suppressed_is_null: bool = "json-all-suppressed", |v| choice(v, &[("empty-object", false), ("null", true)]);
     /// The figurative constant QUOTE is an apostrophe. Otherwise a quotation mark.
     quote_is_apostrophe: bool = "quote", |v| choice(v, &[("quotation-mark", false), ("apostrophe", true)]);
     /// Day 1 of FUNCTION INTEGER-OF-DATE and others is 15 October 1582. Otherwise 1 January
@@ -1102,6 +1198,9 @@ run_rules! {
             ("ibm-long-upper", ProgramNames::IbmLongUpper),
             ("ibm-long-mixed", ProgramNames::IbmLongMixed),
             ("lower-case", ProgramNames::LowerCase),
+            ("same-case-outside", ProgramNames::OuterCase),
+            ("upper-case-but-set", ProgramNames::UpperCaseButSet),
+            ("lower-case-but-set", ProgramNames::LowerCaseButSet),
         ])
     };
     /// INSPECT looks for what one phrase wants in all of the text, and then
@@ -1144,6 +1243,9 @@ run_rules! {
     /// Programs can describe an EXTERNAL record with fewer bytes than the
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
+    /// EXTERNAL records are the same only if the letters of their external names are: the literal of AS or BY as it is written,
+    /// or the name of the record in capitals. Otherwise capitals and small letters are the same in both.
+    external_records_have_case: bool = "external-record-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     by_value: ByValue = "by-value", |v| {
         choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea), ("giving-by-reference", ByValue::GivingByReference)])
     };
@@ -1296,8 +1398,8 @@ run_rules! {
     /// a program further in. Otherwise the one further in comes first.
     finds_files_before_modes: bool = "files.first-declarative", |v| choice(v, &[("innermost", false), ("for-the-file", true)]);
 
-    /// The names of EXTERNAL files are the same only if their case is. That of
-    /// other EXTERNAL data never matters.
+    /// The names of EXTERNAL files are the same only if their case is. For
+    /// EXTERNAL records there is `external-record-names`.
     external_files_have_case: bool = "files.external-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
     /// CANCEL of a program closes the EXTERNAL files which it describes, as does
     /// the end of an INITIAL one. Otherwise only its own files are closed.
@@ -1381,5 +1483,24 @@ mod tests {
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", false, true), "LONG-PROGRAM-NAME");
         assert_eq!([AnyCase.referenced("ab", true, true), SameCase.referenced("ab", true, true)], ["AB", "ab"]);
         assert_eq!([LowerCase.referenced("Ab", true, true), LowerCase.defined("AB", false)], ["ab", "ab"]);
+    }
+
+    /// CASE counts for programs which are not in others, and not for contained ones (HRLHLHPDFX02 of Enterprise Developer 2.1);
+    /// FOLD-CALL-NAME folds all but the name in SET ... TO ENTRY (HRCDRHCDIR3F of Visual COBOL 11.0).
+    #[test]
+    fn names_of_programs_with_case_hrcdrhcdir1r_hrcdrhcdir3f_hrlhlhpdfx02() {
+        let both = |n: super::ProgramNames| [n.defined("Ab", true), n.defined("Ab", false)];
+        assert_eq!([both(OuterCase), both(UpperCaseButSet), both(LowerCaseButSet)], [["Ab", "AB"], ["AB", "AB"], ["ab", "ab"]]);
+        assert_eq!([OuterCase, UpperCaseButSet, LowerCaseButSet].map(|n| n.has_case()), [true, false, false]);
+        let pointed = |n: super::ProgramNames, is_outer| n.pointed("Ab", is_outer, true).into_iter().map(|p| (p.name, p.folds_program)).collect::<Vec<_>>();
+        let one = |name: &str| vec![(name.to_string(), false)];
+        assert_eq!([pointed(OuterCase, true), pointed(OuterCase, false)], [one("Ab"), one("AB")]);
+        assert_eq!([pointed(UpperCaseButSet, true), pointed(UpperCaseButSet, false)], [one("Ab"), one("AB")]);
+        assert_eq!([pointed(LowerCaseButSet, true), pointed(LowerCaseButSet, false)], [one("Ab"), one("ab")]);
+        assert_eq!([pointed(AnyCase, true), pointed(SameCase, false)], [one("AB"), one("Ab")]);
+        assert_eq!([pointed(LowerCase, true), pointed(LowerCase, false)], [vec![("Ab".into(), false), ("AB".into(), true)], one("ab")]);
+        // Only the name of a file with NOCASE and FOLD-CALL-NAME"LOWER" is put in capitals.
+        let capitals = super::Pointed { name: "AB".into(), folds_program: true };
+        assert_eq!([capitals.is("ab", LowerCase), capitals.is("ab", OuterCase), capitals.is("AB", OuterCase)], [true, false, true]);
     }
 }

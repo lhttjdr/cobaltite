@@ -259,6 +259,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
 | `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
 | `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA082` | `unspecified.calls.unquoted-program-id-with-case-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -305,7 +306,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
-| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
@@ -603,6 +603,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USC048` | `unspecified.screens.two-times` | unknown | MF | refuse |
 | `USC049` | `unspecified.screens.time-out-status` | unknown | MF | refuse |
 | `USC050` | `unspecified.screens.time-out-other-key` | unknown | MF | refuse |
+| `USC051` | `unspecified.screens.group-bell-erase-blank-line` | unknown | MF | refuse, unguaranteed |
+| `USC052` | `unspecified.screens.group-sign` | unknown | MF | refuse, unguaranteed |
 | `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
 | `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
 | `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
@@ -707,6 +709,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -872,6 +876,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA079`：对函数的名字使用 `CALL` 或 `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。用字面量时在运行之前拒绝，用数据项时在该语句处拒绝。没有级别接受它。
   - `UCA080`：同一源文件中的程序和函数同名（HRLHLHPDFX08、HRLHLHPDF206）。在运行之前拒绝。没有级别接受它。
   - `UCA081`：查看函数的返回项，而本次激活中还没有任何语句给它赋值（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数值项为零，其他项为空格。编译的程序也是如此；Java 不支持用户函数。
+- `UCA082`（MF）：使用 `CASE` 时程序名的大小写。处理办法见[含小写字母的名字](using/program-names.md#small-letters-with-case)。检索记录见[证据](../evidence/micro-focus.md#mf-case-default)。
+  - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
+  - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
+  - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -902,6 +910,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。单独的 `MF`、在 `NOMF` 之后或在该版本自身级别之后的 `MF` 不改变任何内容，予以接受。
   - `unguaranteed` 设置该版本的级别及其 `DBCS"3"` 和 `DBSPACE`，并给出警告。
   - 级别 10 和 11 的产品不在此列，在那里它设置 `MF"10"`（cyadir）。
+  - 在级别 8 和 9 的产品中不会因 `DBSPACE` 而询问它，因为 `MF` 在那里不改变 `DBSPACE`（[各产品的 DBSPACE](dialects/compatibility/option-effects.md#各产品的-dbspace)）。
 - `UDI071`（MF）：使用级别 13 和 14 的产品时，`INITIALIZE` 是否设置指针和对象引用。级别 14 的手册不一致：REUZE Developer 6.0d 设置它们（lhpdf90b），Studio Enterprise Edition 6.0 for UNIX 在 MF15 以下保持不变（HRLHLHPDF90B，[证据](evidence/micro-focus.md#mf-level-effects)）。
   - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。数据项本身或含有它的组都在执行任何内容之前被拒绝。`REPLACING` 只针对其他类别时不拒绝。
   - `unguaranteed` 把它们设为 `NULL` 并给出警告，与级别 12 相同。
@@ -1116,7 +1125,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR066`（MF）：`EXHIBIT NAMED` 对带下标的数据项显示的名称，是按所写的还是用下标的值，以及对数据项一部分显示的名称。该页只有 “including any qualifiers and subscripts”（HRLHLHPDF906）。没有哪一级接受（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR067`（MF）：`EXHIBIT CHANGED` 在其程序被 `CANCEL` 之前，或在其 `INITIAL` 程序上次被调用时执行过，之后与什么比较。运行在该语句处结束；`unguaranteed` 保留上次显示的值（[依据](../evidence/micro-focus.md#mf-exhibit)）。
 - `URR069`（MF）：语句改变带 `OCCURS UNBOUNDED` 的整个组项，而 `DEPENDING ON` 后面的项就在其中。HRLHLHPDF40F 规定这样的接收项取最大长度，而无上限的组项没有最大长度。默认在运行之前拒绝。`unguaranteed` 按语句开始前的次数决定长度，并给出警告，与 IBM 相同（Enterprise COBOL 6.5 Language Reference，第 210 页）。以下不是这一点：IBM，它说明了长度；GnuCOBOL，它会写到存储区之后，在每一级都拒绝。检索记录见 [evidence](../evidence/README.md#mf-unbounded-receiver)，受影响的程序见[指南](using/occurs-unbounded.md)。测试：`cobaltite-cli` 的 `unbounded_tables_as_the_guide_tells_hrlhlhpdf40f` 和 `table_cases`，在默认级别和 `unguaranteed` 下，用于 `run`、编译后的程序和 Java。
-- `USC003` 到 `USC046`，以及 `USC048` 到 `USC050`：Micro Focus 的屏幕（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- `USC003` 到 `USC046`，以及 `USC048` 到 `USC052`：Micro Focus 的屏幕（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。除 `USC051` 和 `USC052`（见下）外，都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- `USC051`（MF）：屏幕节组项上的 `BELL`、`ERASE` 或 `BLANK LINE`。它们的页面只允许用于基本项（HRLHLHPDF504、HRLHLHPDF50A、HRLHLHPDF505），而 HRLHLHPDF501 把组项的每个子句都传给其中的项（[证据](../evidence/micro-focus.md#mf-screen-group-clauses)）。默认在程序运行之前拒绝；`unguaranteed` 在显示组项本身时执行一次该子句。改写方法：[用户指南](using/other-results.md#屏幕上组项的子句)。
+- `USC052`（MF）：屏幕节组项上的 `SIGN`，同样是两个页面不一致（HRLHLHPDF50R、HRLHLHPDF501）。默认在程序运行之前拒绝；`unguaranteed` 忽略它，带 `S` 的项仍需自己的 `SIGN`。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
   - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
   - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
@@ -1200,7 +1211,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
     - `UXJ039`、`UXJ040`：对指示项的 `NAME` 和 `SUPPRESS` 没有作用。
     - `UXJ041`、`UXJ042`：文本中指示项的名字视为没有对应数据项的名字，`JSON-STATUS` 为 2。
     - 任何级别都不接受 `UXJ036` 和 `UXJ037`（`JSON PARSE` 中相互矛盾的短语）以及 `UXJ038`（对有名字的表使用下标 `ALL`）。
-  - `UXJ007`、`UXJ026` 和 `UXJ031` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。使用 `NOODOSLIDE` 且表之后还有内容时，表当前没有的出现的空间属于组项（HRLHLHPDF40F），所以位于其中的数据项与组项重叠。
+  - `UXJ007`、`UXJ026` 和 `UXJ031` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），由规则 `run.json-all-suppressed` 给出。使用 `NOODOSLIDE` 且表之后还有内容时，表当前没有的出现的空间属于组项（HRLHLHPDF40F），所以位于其中的数据项与组项重叠。
 
 ## EXEC SQL 的点
 
@@ -1702,6 +1713,21 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 处理办法：使用集团项表，为每个数据项各设一个指示变量（7-15）。
 - 测试：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules），`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
 - 检索记录见 [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for)。
+
+`USQ140`：Pro\*COBOL 的宿主变量，其级号、名字和描述都在程序中，条目中有一个 `COPY`，而条目只有 `VALUE` 子句、句点或没有任何内容来自该 `COPY`，例如 `01 P PIC X(5) COPY VAL.`。Pro\*COBOL 不解析 `COPY`，`COPY` 的文件“should not contain definitions of Host variables”（26，2.2.8，GUID-0499C071）。没有页面说明定义不在副本文件中时它是否接受该条目。
+
+- 默认情况下，在 SQL 语句使用该项的地方拒绝程序，此前不运行任何内容。
+- `unguaranteed`：该项就是整个条目所描述的宿主变量，并给出该点的警告。
+- 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中（[指南](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
+- 不属于该点：副本文件中有描述的词，如 `PICTURE`。那就是写在那里的定义，在任何级别都被拒绝。
+- 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
+
+`USQ141`：在 Pro\*COBOL 的 COMP5=YES 下，预编译器没有完整读取其要修改或需要的内容的 `COMP`、`COMP-4` 或 `BINARY` 项：写有 `USAGE` 的条目或该项自己的条目有一部分在 `COPY` 中，例如 `01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`，或 `01 G COMP.` 下的 `05 N COPY P9.`；或其 `PICTURE` 需要副本文件中的 78 级，例如 `PIC S9(ML)`。即使没有 SQL 语句使用它也一样；还有带 `VARYING` 的项，其长度由预编译器生成。各页面说法不一：转换的是“All COMP data items (if they are potential host variables)”（Getting Started for Windows 10.2，A96113-04，2-2），还是“all COMP, BINARY or COMP-4 data items”（Visual COBOL 12.0，wsr1742952511382）。没有页面说明预编译器是否会修改它没有完整读取的条目。它完整读取的条目会被修改，即使该条目位于副本文件的组之下；副本文件中的项从这样的条目取得 `USAGE`。
+
+- 默认情况下，在运行任何内容之前拒绝程序。
+- `unguaranteed`：该项为 COMP-5，并给出该点的警告。
+- 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中，或把该项声明为 COMP-5（[指南](using/input/procobol-options.md#procobol-comp5)）。
+- 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
 
 `USQ134`：Pro\*COBOL 的 `EXECUTE` 的 `USING` 中宿主表与单个数据项并列，且没有 `ARRAYLEN ... EXECUTE`。它们 "must be either all scalars or all arrays"（Pro\*COBOL Programmer's Guide 10.2，E-30），没有页面说明两者并列时 `EXECUTE` 做什么。
 

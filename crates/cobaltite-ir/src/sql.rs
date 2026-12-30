@@ -1237,7 +1237,7 @@ impl Lowerer<'_> {
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
         let convention = Convention { returning_is_first: self.has_returning_first(None, call)?, end: None };
-        Ok(End::Call { program, arguments, returning: None, convention, then, otherwise: None })
+        Ok(End::Call { program, arguments, returning: None, convention, then, otherwise: None, letters: None })
     }
 
     /// The descriptor of ANSI dynamic SQL which a clause names (Pro*COBOL Programmer's Guide

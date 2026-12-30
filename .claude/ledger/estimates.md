@@ -953,3 +953,37 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 | T1132 | impl | 4.0 | 211 | 0.88 | 4 / 2 / 0 |
 
 Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 of 3, unit 2 of 3. The estimates of these tasks are good; the loss is in the four rounds of design each. What changes: tasks of one rule only (T1161 passed the code at its first review), the review points written before the work, and a reader before the hand-over; to be judged with batch 299. The full test lost nist to want of memory: the lane now stops databases it does not use. A wrong Java result (WHN-320) was found by an integration case, not by the unit test: cases where tasks meet are worth their time.
+
+## Retrospective of batch 299 (2026-12-30 11:07)
+
+| Task | Estimate h | Actual min | Factor | First review: design / code / unit |
+| --- | --- | --- | --- | --- |
+| T0997 | 6 | 195 | 0.54 | return / return / return |
+| T1165 | 2 | 245 | 2.04 | return / return / return |
+| T1169 | 1.5 | 357 | 3.97 | return / return / return |
+| T1170 | 1.5 | 252 | 2.80 | return / return / return |
+| T1161 | 1 | 48 | 0.80 | return / pass / pass |
+| T0651 and T0816 | 0.8 | 98 | 2.04 | pass, return / pass, pass / return, pass |
+| T1174 | 1.5 | 45 | 0.50 | return / return / pass |
+
+- Eight tasks, 28 min from the cut to the end of the full test, 46 min to the push. Full test: three red, all in tests. Integration cases: no wrong result of a program, one fault of the join (T0997 with T1161) found by the review of the cases, before any test.
+- The four tasks which began with points written before the work (T1161, T0651, T0816, T1174) passed the first review in 1 of 4 designs, 3 of 4 codes, 3 of 4 unit tests; the four older ones in none of 12. Small tasks of one rule cost 45 to 100 min, the older ones 195 to 357.
+- What is left are designs: a place beside the rule was not looked at (another level of the product, another clause, a neighbour in the same `match`, a rule file of the user). So the study has a table first: every form of the diagram x every place that asks x dialects or levels (rule in cases.md, asked by the PM in each brief since T1172).
+- Machines now refuse two kinds of return by themselves: a red or old log (gate.py), a column `yes` without a call (precheck).
+
+## Retrospective of batch 300 (2026-12-30 12:05)
+
+| Task | Estimate h | Actual min | Factor | First review: design / code / unit |
+| --- | --- | --- | --- | --- |
+| T0374 | 1 | 83 | 1.38 | pass / return / return |
+| T1151 | 1.5 | 105 | 1.17 | return / return / return |
+| T1108 | 4 | 187 | 0.78 | (night) / return / return |
+| T1172 | 1 | 183 | 3.05 | return / return / return |
+| T1173 | 1.5 | 17 | 0.19 | return / pass / pass |
+
+- Five tasks, 39 min from the cut to the push, 59 min after the push of batch 299. Four of the five were left from 299: cutting the batch at what was ready, and not waiting, brought two pushes in an hour.
+- The tests of the joined tree before the full test (data tables, three_ways of the changed files, unit_test every_jvm) found four of the six red ones for a few cents; the full test had two, both in tests.
+- T1172 took four rounds: its question had four dialects, each with its own book. The estimate was for one. An estimate counts dialects x clauses from now on.
+- Memory: the debug lane had 313 JVMs at once and 1 GB left; it gets 16 GB of swap by itself now.
+
+- 2026-12-30 12:28 user: the 17 old wish tasks (T0014 T0026 T0030 T0045 T0050 T0052 T0053 T0062 T0064 T0067 T0329 T0439 T0584 T0585 T0586 T0699 T0700) are NOT closed; do not ask again.

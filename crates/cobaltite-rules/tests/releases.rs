@@ -95,6 +95,22 @@ fn initialize_of_variable_groups_by_release_hrlhlhpdf90b() {
     }
 }
 
+/// JSON GENERATE whose SUPPRESS leaves nothing: null in 3.0, and an empty object from 4.0 on, which has the same level (GUID-EA039140 of
+/// Visual COBOL and Enterprise Developer 3.0 and 4.0; bo4qNheOXKz7ZQdSPlaI1g of 12.0). The releases before 3.0 do not have the statement
+/// and the value of the first one which has it. IBM: Enterprise COBOL 6.4 Language Reference, p. 377.
+#[test]
+fn json_all_suppressed_by_release_guid_ea039140() {
+    use cobaltite_rules::Dialect;
+    let rule = |dialect: Dialect, syntax: &str| cobaltite_rules::Rules::of(dialect).with_syntax(syntax).run.all_suppressed_is_null;
+    for syntax in ["MF", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF:VC-7.0", "MF:VC-8.0", "MF:VC-9.0", "MF:VC-10.0", "MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-19", "MF:LEVEL-20"] {
+        assert_eq!(rule(Dialect::MicroFocus, syntax), Some(false), "{syntax}");
+    }
+    for syntax in ["MF:VC-3.0", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
+        assert_eq!(rule(Dialect::MicroFocus, syntax), Some(true), "{syntax}");
+    }
+    assert_eq!((rule(Dialect::Ibm, "IBM:6.4"), rule(Dialect::GnuCobol, "GC")), (Some(false), Some(false)));
+}
+
 /// The number of occurrences of a table with OCCURS DEPENDING ON: "must fall within the range of integer-1 through integer-2"
 /// (HRLHLHPDF40F, general rule 4b, the same in every edition; Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985, VI-27; RM/COBOL
 /// LRM p. 121). Micro Focus sets 0 for a table which "occurs 1 to 5" (abk1742952287635, cpb1742952288102). GnuCOBOL does not check it (PROBE68).

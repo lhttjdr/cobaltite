@@ -1,0 +1,14 @@
+pool-run: took i-0381f257f85a7946d (0 other runs there)
+commit   ok        0 s
+text     ok        0 s
+check    ok       15 s
+clippy   ok       20 s
+rules    ok        8 s
+tests    ok       54 s
+
+precheck of 34e44faf0 against afa560d4f: ok (97 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test data_cases: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 959 Cache hits 459 Cache misses 2 Non-cacheable calls 488 

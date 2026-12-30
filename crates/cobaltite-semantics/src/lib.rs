@@ -62,6 +62,7 @@ pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
 mod sort_places;
+pub mod source_units;
 pub mod areas;
 pub mod registers;
 mod report_groups;
@@ -99,7 +100,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
-pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
+pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -178,6 +179,8 @@ pub struct Model {
     pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// See [`Options::source_bytes`].
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// With Pro*COBOL, the COPY statements which were done.
+    pub(crate) copies: pro_cobol::CopyStatements,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -308,6 +311,9 @@ pub struct Program {
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
+    /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
+    /// [`source_units::is_not_the_start`].
+    pub is_text: bool,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
@@ -675,6 +681,20 @@ pub struct OtherName {
     pub switch: Option<String>,
     /// Whether the contained programs can use it.
     pub global: bool,
+    /// For an entry of a report, where it is there.
+    pub in_report: Option<InReport>,
+}
+
+/// Where a named entry of the REPORT SECTION is, by the places in [`Program::others`].
+#[derive(Clone, Debug)]
+pub struct InReport {
+    /// The RD which it follows.
+    pub report: usize,
+    /// The named entries which contain it, innermost first.
+    pub groups: Vec<usize>,
+    /// Whether a statement or clause can name it, and so qualify it: a report group, which is an entry of level 01, or an item
+    /// with SUM. The name of any other entry only qualifies those (HRLHLHRWRI0Q; X3.23-1985, XIII-22).
+    pub is_named: bool,
 }
 
 /// Something with a name; indices into the vectors of [`Program`].
@@ -1129,7 +1149,10 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                // The heading of the unit, which is told with its cause (source_units).
+                if !source_units::is_own_heading(p, &s.text) {
+                    p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                }
                 break;
             }
             up = node.parent();
@@ -1166,6 +1189,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
+        model.copies = pro_cobol::CopyStatements::of(tree);
         pro_cobol::included_areas(&mut model, &options.oracle);
         areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }
@@ -1236,6 +1260,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
             p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
+    source_units::check(&mut model);
     number_signs::check(&mut model, tree);
     model
 }

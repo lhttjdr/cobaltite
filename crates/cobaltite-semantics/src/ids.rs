@@ -27,6 +27,12 @@ ids! {
     DIALECT_COBCPY = "check.dialect.cobcpy-replaced", "COBCPY of the directives from outside the source, which counts in place of the folders given";
     ENCODING_ENVIRONMENT = "check.encoding.environment-disagrees", "COBALTITE_ENCODING is not the encoding which the cobaltite.toml gives a file; the file is read in that of the cobaltite.toml";
 
+    // Which programs a source has.
+    PROGRAM_NONE = "check.program.none", "a source in which no program is found, nor a class or another source unit";
+    PROGRAM_LOST_TEXT = "check.program.lost-text", "divisions of Micro Focus before the header of the program or class they are for, which are a program of their own that does nothing";
+    PROGRAM_NOT_EXECUTED = "check.program.not-executed", "text without a PROGRAM-ID which is no program, or a program of sentences alone, which are not executed";
+    PROGRAM_DOES_NOTHING = "check.program.does-nothing", "a program of Micro Focus without a Procedure Division which has no name, or contains or precedes another one";
+
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";
     NAMES_NO_PROCEDURE = "check.names.no-procedure", "a section or paragraph which is not there";
@@ -75,7 +81,7 @@ ids! {
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
-    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
+    DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
     DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
@@ -180,13 +186,15 @@ ids! {
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";
 
     // Of check --for only.
-    RUN_SHARED_NAME = "run.program.shared-name", "a CALL, CANCEL or SET ... TO ENTRY of a name which several programs or entry points have";
+    RUN_NAME_LETTERS = "run.program.letters", "a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM which finds a program only by one reading of a name without quotation marks, with CASE";
+    RUN_SHARED_NAME = "run.program.shared-name", "a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have";
 
     // Of run and test only.
     RUN_NOT_EXECUTABLE = "run.program.not-executable", "what the sources have which cannot be executed";
     RUN_INHERITED_DATA = "run.program.inherited-data", "data of a class which cannot be inherited";
     RUN_ASSUMED = "run.rules.assumed", "rules which what the program does depends on, and which are only assumed";
-    RUN_LIBRARY = "run.call.library-routine", "a CALL or SET ... TO ENTRY of a routine of the library of the compiler which Cobaltite does not have";
+    RUN_LIBRARY = "run.call.library-routine", "a CALL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a routine of the library of the compiler which Cobaltite does not have";
+    RUN_NOT_GIVEN = "run.program.not-given", "ADDRESS OF PROGRAM of a program which was not given, so that its value is NULL";
     RUN_UNUSED = "run.input.unused", "what the description of the input has, and the program did not need";
     RUN_NOT_DONE = "run.sql.not-done", "what an SQL statement asked for beside its result, and was not done, as a trace";
 }

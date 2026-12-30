@@ -1,17 +1,18 @@
-      $SET MS"2"
-      * The programs T and U have one EXTERNAL file with another LOCKING
-      * of MS. That counts only where another file has its path open:
+      * The programs T and U have one EXTERNAL file, in one of them with
+      * LOCK MODE. That counts only where another file has its path open:
       * F alone is opened, OUTPUT of G has the status 9/065 by both,
       * and I-O of G is refused, as no page tells which program counts
-      * (HRLHLHDMSO01U913; HRLHLHPDFA07).
+      * (HRLHLHPDF209; HRLHLHPDFA07).
        IDENTIFICATION DIVISION.
        PROGRAM-ID. T.
        ENVIRONMENT DIVISION.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
            SELECT F ASSIGN TO "path.dat" ORGANIZATION RELATIVE
+               LOCK MODE IS AUTOMATIC
                FILE STATUS S.
            SELECT G ASSIGN TO "path.dat" ORGANIZATION RELATIVE
+               LOCK MODE IS AUTOMATIC
                FILE STATUS S.
        DATA DIVISION.
        FILE SECTION.
@@ -41,7 +42,6 @@
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
            SELECT F ASSIGN TO "path.dat" ORGANIZATION RELATIVE
-               LOCKING IS EXCLUSIVE
                FILE STATUS S.
        DATA DIVISION.
        FILE SECTION.

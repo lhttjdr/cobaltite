@@ -545,12 +545,16 @@ fn blank_when_zero_of_no_number_hrlhlhpdf404() {
     let on_group = |dialect: Dialect, below: &str| of(dialect, &format!("01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 H.\n        10 LINE 1 COL 1 {below}."));
     let found = on_group(Dialect::GnuCobol, "PIC 99 FROM N");
     assert!(ids_of(&found) == [CLAUSE] && found[0].2.starts_with("S cannot have BLANK WHEN ZERO, as it has items in it"), "{found:?}");
-    let not_yet = "not yet: BLANK WHEN ZERO of the screen group S, which counts for the items in it: write it at each number in the group (HRLHLHPDF501)";
-    for below in ["PIC 99 FROM N", "PIC ZZ9 FROM N"] {
-        assert_eq!(on_group(Dialect::MicroFocus, below), [(Certainty::Sure, CLAUSE, not_yet.to_string(), "BLANK WHEN ZERO".to_string())], "{below}");
-    }
-    for below in ["VALUE \"HELLO\"", "PIC XX FROM N", "PIC 99 FROM N BLANK WHEN ZERO", "PIC S99 SIGN TRAILING SEPARATE FROM N"] {
+    // [MF] It counts for the items in the group which can have it (HRLHLHPDF501, HRLHLHPDF506), and nothing is wrong with it.
+    for below in ["PIC 99 FROM N", "PIC ZZ9 FROM N", "VALUE \"HELLO\"", "PIC XX FROM N", "PIC 99 FROM N BLANK WHEN ZERO", "PIC S99 SIGN TRAILING SEPARATE FROM N"] {
         assert!(on_group(Dialect::MicroFocus, below).is_empty(), "{below}");
+    }
+    // The rules of Micro Focus for a source of another dialect: the pages are not about it, and the clause is not done.
+    let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 LINE 1 COL 1";
+    for (syntax, below, count) in [("ACU", "PIC 99 FROM N", 1), ("RM", "PIC 99 FROM N", 1), ("GC", "PIC 99 FROM N", 1), ("ACU", "PIC XX FROM N", 0), ("ACU", "PIC 99 FROM N BLANK WHEN ZERO", 0), ("MF:LEVEL-12", "PIC 99 FROM N", 0)] {
+        let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let found = parsed(&program("A", &format!("{data} {below}."), "CONTINUE"), Options { rules, ..Options::of(Dialect::MicroFocus) });
+        assert!(found.len() == count && found.iter().all(|f| f.1 == CLAUSE && f.2.starts_with("not yet: BLANK WHEN ZERO of the screen group S")), "{syntax} {below} {found:?}");
     }
     for dialect in [Dialect::MicroFocus, Dialect::GnuCobol] {
         for entry in ["VALUE \"x\" BLANK WHEN ZERO", "BELL BLANK WHEN ZERO", "BLANK WHEN ZERO"] {
@@ -673,11 +677,13 @@ fn external_names_of_a_program_differ_hrlhlhpdf409() {
     assert_eq!(two.len(), 1, "{two:?}");
     assert_eq!((two[0].0, two[0].1.as_str()), (Certainty::Sure, told("R2", "SHARED", "R1").as_str()));
     assert!(two[0].2.contains("SHARED"), "{two:?}");
-    // The literal of one is the name of the other, in whatever letters: the storage would be the same.
-    for literal in ["R1", "r1"] {
-        let two = one(&format!("01 R1 PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS \"{literal}\"."));
-        assert_eq!(two.iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R2", literal, "R1")]);
+    // The literal of one is the name of the other, which is folded to capitals; the letters of the literal count (HRLHLHCLANU005).
+    for (name, literal, external) in [("R1", "\"R1\"", "R1"), ("r1", "\"R1\"", "R1"), ("R1", "X\"5231\"", "R1"), ("R1", "\"R\" & \"1\"", "R1")] {
+        let two = one(&format!("01 {name} PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS {literal}."));
+        assert_eq!(two.iter().map(|i| i.1.clone()).collect::<Vec<_>>(), [told("R2", external, "R1")], "{literal}");
     }
+    assert!(one("01 R1 PIC X EXTERNAL.\n01 R2 PIC X EXTERNAL AS \"r1\".").is_empty());
+    assert!(one("01 R1 PIC X EXTERNAL AS \"rec\".\n01 R2 PIC X EXTERNAL AS \"REC\".").is_empty());
     assert_eq!(one("01 R PIC X EXTERNAL.\n01 R PIC X EXTERNAL.").len(), 1);
     // Not of an item without the clause, nor of two whose external names differ.
     assert!(one("01 R1 PIC X.\n01 R2 PIC X EXTERNAL AS \"R1\".").is_empty());
@@ -737,4 +743,48 @@ fn number_sign_within_a_name_hrlhlhclanu002() {
         assert_eq!((signs("      $SET ACU\n", number), signs("", number)), (0, 1), "{number}");
     }
     assert_eq!(signs("      $SET ACU\n", "a#c"), 1);
+}
+
+/// With QUALIFY(EXTEND) ("QUALIFY" in the Programming Guide of 6.4, p. 400) a report group needs no qualifier beside an item in a group, but
+/// beside one of level 01 or a group of another report it does; `D1 OF R1` (SC26-4301-03, p. 213) is the group with each option.
+#[test]
+fn qualify_beside_a_report_group_sc26_4301_page_213() {
+    let wrong = |option: &str, procedure: &str| -> Vec<String> {
+        let data = "01 D1 PIC X.\nREPORT SECTION.\nRD R1 CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC X VALUE 'A'.";
+        let m = model(Dialect::Ibm, &format!("{option}{}", program("T", data, procedure)));
+        m.programs[0].issues.iter().filter(|i| !i.certainty.is_remark()).map(|i| i.text.clone()).collect()
+    };
+    for option in ["", "       CBL QUALIFY(EXTEND)\n"] {
+        assert_eq!(wrong(option, "GENERATE D1 OF R1"), Vec::<String>::new(), "{option}");
+        assert_eq!(wrong(option, "GENERATE D1 OF R2"), ["D1 OF R2 is not defined"], "{option}");
+    }
+    assert_eq!(wrong("", "MOVE SPACE TO D1"), ["D1 is ambiguous: it has 2 definitions"]);
+    assert_eq!(wrong("       CBL QUALIFY(EXTEND)\n", "MOVE SPACE TO D1"), ["D1 is ambiguous: it has 2 definitions"]);
+    let of = |data: &str| {
+        let m = model(Dialect::Ibm, &format!("       CBL QUALIFY(EXTEND)\n{}", program("T", data, "GENERATE D1")));
+        told(&m.programs[0]).len()
+    };
+    let report = "RD R1 CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC X VALUE 'A'.";
+    assert_eq!(of(&format!("01 G.\n 02 D1 PIC X.\nREPORT SECTION.\n{report}")), 0);
+    assert_eq!(of(&format!("01 G PIC X.\nREPORT SECTION.\n{report}\n{}", report.replace("R1", "R2"))), 1);
+}
+
+/// The names which qualify are references too, each once: `R1` in `D1 OF R1` to the report, `FT` in `S OF FT OF R1` to the group of R1,
+/// though R2 has a group of that name (HRLHLHRWRI17, HRLHLHRWRI10, HRLHLHRWRI0Q).
+#[test]
+fn qualifiers_of_report_names_are_references_hrlhlhrwri17() {
+    let report = |n: u32| {
+        format!("RD R{n} CONTROL IS FINAL.\n01 D1 TYPE DETAIL LINE PLUS 1.\n 02 COLUMN 1 PIC 9 SOURCE A.\n01 FT TYPE CONTROL FOOTING FINAL LINE PLUS 1.\n 02 S COLUMN 1 PIC 9 SUM A UPON D1 OF R{n}.\n")
+    };
+    let data = format!("01 A PIC 9.\nREPORT SECTION.\n{}{}", report(1), report(2));
+    let m = model(Dialect::MicroFocus, &program("T", data.trim_end(), "GENERATE D1 OF R2 MOVE S OF FT OF R1 TO A"));
+    let p = &m.programs[0];
+    assert!(told(p).is_empty(), "{:?}", told(p));
+    let place = |i: usize| (p.others[i].name.as_str(), p.others[i].in_report.as_ref().map(|r| p.others[r.report].name.as_str()));
+    let of = |r: &Reference| if let Outcome::Resolved(Target { definition: Definition::Other(i), .. }) = r.outcome { Some(place(i)) } else { None };
+    let mut found: Vec<_> = p.references.iter().filter_map(of).collect();
+    found.sort();
+    let (r1, r2) = (Some("R1"), Some("R2"));
+    // UPON in each report, GENERATE, and MOVE.
+    assert_eq!(found, [("D1", r1), ("D1", r2), ("D1", r2), ("FT", r1), ("R1", None), ("R1", None), ("R2", None), ("R2", None), ("S", r1)]);
 }

@@ -228,8 +228,8 @@ impl OldCopy {
                 let is_copy = t.is_node_named("copyStatement") && t.is_applied();
                 if is_copy && self.ahead(0).is_some_and(|next| matches!(next.as_custom::<Mark>(), Some(Mark::Start { .. }))) {
                     let start = self.queue.pop_front().expect("it was looked at");
-                    if start.as_custom::<Mark>().is_some_and(|m| self.member(m)) {
-                        t.set_replaces_entry();
+                    if let Some(m) = start.as_custom::<Mark>() {
+                        self.member(m);
                     }
                 }
                 if let Some(directive) = as_directive(t).filter(|_| self.dialect.follows_directives_in_source()) {
@@ -241,10 +241,10 @@ impl OldCopy {
         }
     }
 
-    /// The text of a member begins: if it is in an entry, the first two words of the member go. Whether they went.
-    fn member(&mut self, mark: &Mark) -> bool {
-        let Mark::Start { name: member, place, phrases, begin } = mark else { return false };
-        let Some(level) = self.entry.level().filter(|_| self.entry.section != Section::Other) else { return false };
+    /// The text of a member begins: if it is in an entry, the first two words of the member go.
+    fn member(&mut self, mark: &Mark) {
+        let Mark::Start { name: member, place, phrases, begin } = mark else { return };
+        let Some(level) = self.entry.level().filter(|_| self.entry.section != Section::Other) else { return };
 
         // The start of the member.
         let mut start = Sentence::default();
@@ -281,7 +281,6 @@ impl OldCopy {
         if is_entry {
             words.iter().rev().for_each(|&i| _ = self.queue.remove(i));
         }
-        is_entry
     }
 
     /// Why the COPY in an entry of this level is refused, what to write, and whether it is a point no page settles (R1 to R11

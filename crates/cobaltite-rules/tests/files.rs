@@ -350,7 +350,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, or for options of IBM.
-    let others_have = ["remainder:", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
+    let others_have = ["remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -358,7 +358,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 83);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 85);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -369,7 +369,7 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 83);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 85);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -390,6 +390,18 @@ fn performs_which_were_left() {
     }
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\nperforms-left = 'any-end-comes-back'\n");
     assert_eq!(f.load(&["x.toml"]).unwrap().run.performs_left, Some(PerformsLeft::AnyEndComesBack));
+}
+
+/// Whether the letters of the external name of a record count (`run.external-record-names`): for Micro Focus, in every release
+/// (HRLHLHCLANU005); not for IBM and X3.23-1985, whose clause has no literal, nor for cobc 3.2 (measured).
+#[test]
+fn letters_of_external_names_hrlhlhclanu005() {
+    for (dialect, has_case) in [(Dialect::MicroFocus, true), (Dialect::Ibm, false), (Dialect::GnuCobol, false)] {
+        assert_eq!(Rules::of(dialect).run.external_records_have_case, Some(has_case), "{dialect:?}");
+    }
+    for release in ["MF:OC-4.1", "MF:NE-3.0", "MF:SX-2.0", "MF:VC-2.3-U2", "MF:VC-12.0"] {
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax(release).run.external_records_have_case, Some(true), "{release}");
+    }
 }
 
 /// Whose JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE a dialect has (`run.json-and-xml`): those of IBM for Micro

@@ -1,0 +1,206 @@
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+pool-run: t1177-harness starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling quote v1.0.47
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling equivalent v1.0.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling tinyvec v1.13.3
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling num-traits v0.2.19
+   Compiling smallvec v1.16.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling lock_api v0.4.14
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling unicode-normalization v0.1.26
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling adler2 v2.0.1
+   Compiling generic-array v0.14.7
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
+   Compiling cpufeatures v0.2.17
+   Compiling convert_case v0.10.0
+   Compiling anstyle v1.0.15
+   Compiling indexmap v2.14.2
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling miniz_oxide v0.9.1
+   Compiling document-features v0.2.12
+   Compiling anstyle-parse v1.0.1
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling encoding_rs v0.8.44
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling num-bigint v0.4.8
+   Compiling digest v0.10.7
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling sha2 v0.10.9
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 12.38s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.80s
+three_ways: 2 of 50359 programs of the tests, in 7 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 2 programs: 0 refused by run too, 1 compiled, 1 in Java, 1 differ, in 7 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1143 tests in which no program is found
+three_ways: 2 of 60254 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+
+thread 'three_ways' (2689758) panicked at apps/cobaltite-cli/tests/three_ways.rs:657:5:
+3 are wrong, see /home/ubuntu/t/tmp/three-ways-2689756/found.txt:
+java status+out+errors	apps/cobaltite-cli/tests/library_file_cases.txt::mlf-087-item#bd19af29	MF
+compiled refuses 1 programs, which not_yet.tsv does not have: not supported when compiling: there are several programs S	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-029#905b5c8a
+java refuses 1 programs, which not_yet.tsv does not have: there are several programs S	apps/cobaltite-cli/tests/program_address_cases.txt::PGA-029#905b5c8a
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_ways ... FAILED
+
+failures:
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 11.33s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+@@@@ java status+out+errors	apps/cobaltite-cli/tests/library_file_cases.txt::mlf-087-item#bd19af29	MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(20) value "a.dat".
+01 b pic x(20) value "b.dat".
+01 three pic x comp-x value 3.
+01 z pic x comp-x value 0.
+01 h pic x(4) comp-5 value 0.
+01 off pic x(8) comp-x value 0.
+01 cnt pic x(4) comp-x value 10.
+01 buf pic x(10) value "HELLOWORLD".
+01 rc pic 9(5).
+01 n pic 9(10).
+01 r pic x(20) value "CBL_DELETE_FILE".
+procedure division.
+display "start"
+call r using "none"
+move return-code to rc display rc
+move 0 to return-code stop run.
+
+=== run: status Some(0), files ["cobol", "java"]
+--- out
+start
+14605
+
+--- errors
+
+=== java: status Some(3), files ["cobol", "java"]
+--- out
+start
+
+--- errors
+../m0.cbl:18:1: not supported: CALL "CBL_DELETE_FILE", a routine of the Micro Focus library (HRCLRHCALL1S, Enterprise Developer 11.0), which Cobaltite executes in Java only for a CALL with its name in a literal. A given program of that name takes its place; the answers of [[calls]] are not for Java
+
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

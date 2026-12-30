@@ -118,7 +118,15 @@ impl Folder {
         if command == "run" && self.0.join("in.toml").is_file() {
             c.args(["--input", "in.toml"]);
         }
-        c.current_dir(&self.0).stdin(Stdio::null()).output().unwrap()
+        let o = c.current_dir(&self.0).stdin(Stdio::null()).output().unwrap();
+        fs::write(self.0.join(format!("told-{command}.txt")), &o.stderr).unwrap();
+        o
+    }
+
+    /// What was told on the way to what `way` executes: by `run` itself, or when the program was compiled or translated.
+    fn told_before(&self, way: &str) -> String {
+        let command = if way == "compiled" { "compile" } else { way };
+        text(&fs::read(self.0.join(format!("told-{command}.txt"))).unwrap())
     }
 
     /// What `run`, the compiled program, if programs can be compiled here, and Java do; the output of the translation where it is refused.
@@ -203,10 +211,10 @@ fn wrong_in(case: &Case, dialect: &str) -> Vec<String> {
     }
     let Some((code, out)) = &case.unguaranteed else { return wrong };
     for (way, o) in folder.ways(&case.source, &options(dialect, Some(code))) {
-        // Java tells the warning when it is translated.
-        let is_warned = way != "run" || text(&o.stderr).contains(code.as_str());
+        // A compiled program and Java have the warning from their translation.
+        let is_warned = folder.told_before(way).contains(code.as_str()) || text(&o.stderr).contains(code.as_str());
         if !o.status.success() || text(&o.stdout) != *out || !is_warned {
-            wrong.push(format!("{} {dialect}, {way}, {code}=unguaranteed: {}", case.id, shown(&o)));
+            wrong.push(format!("{} {dialect}, {way}, {code}=unguaranteed: {}, told before: {}", case.id, shown(&o), folder.told_before(way)));
         }
     }
     wrong

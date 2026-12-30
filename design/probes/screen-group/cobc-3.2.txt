@@ -1,0 +1,17 @@
+cobc 3.2, tools/screens/measure.py: the cases, then what it showed (the empty lines below the text are left out)
+## justified
+@code DISPLAY S.
+@data 01 Y PIC X(5) VALUE 'ab'. 01 N PIC S99 VALUE -5.
+@screen 01 S JUSTIFIED. 05 LINE 2 COL 1 PIC X(5) FROM Y. 05 LINE 3 COL 1 PIC X(5) FROM Y JUSTIFIED.
+## sign
+@code DISPLAY S.
+@data 01 Y PIC X(5) VALUE 'ab'. 01 N PIC S99 VALUE -5.
+@screen 01 S SIGN LEADING SEPARATE. 05 LINE 2 COL 1 PIC S99 FROM N. 05 LINE 3 COL 1 PIC S99 FROM N SIGN LEADING SEPARATE.
+----
+## justified
+refused: group item 'S' cannot have JUSTIFIED RIGHT clause
+## sign
+--- 0
+cursor 3,4
+|-05
+|-05

@@ -141,9 +141,20 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
     if rules.programs_named_by_file != Some(true) || !unit.has_child("programDefinition") {
         return None;
     }
+    Some(base_of_file(unit)?.to_uppercase())
+}
+
+/// The basename of the file of a unit, with the letters which the file has.
+fn base_of_file(unit: &Rc<Tree>) -> Option<String> {
     let start = unit.start_position()?;
     let base = std::path::Path::new(start.resource_name()?).file_stem()?;
-    Some(base.to_str()?.to_uppercase())
+    Some(base.to_str()?.to_string())
+}
+
+/// [MF] The name of such a program as the file has it: with CASE names outside are not converted (HRCDRHCDIR1R).
+pub(crate) fn letters_by_file(p: &Program) -> Option<String> {
+    let has_paragraph = part(&p.node, "programIdParagraph").is_some();
+    base_of_file(&p.node).filter(|base| !has_paragraph && base.to_uppercase() == p.name)
 }
 
 /// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).
@@ -185,6 +196,7 @@ fn program(
         parent,
         node: unit.clone(),
         is_object,
+        is_text: false,
         is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.
@@ -314,6 +326,7 @@ fn program(
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
         builder.walk(&d);
+        crate::report_groups::place_names(builder.p, &d);
         builder.p.blank_when_zero_with_star(&d);
         builder.space_before_the_period(&d);
         builder.p.pictures_of_groups();
@@ -458,7 +471,7 @@ impl Program {
 
     /// [MF] "In the same source element, the externalized name of the subject of the entry that includes the EXTERNAL clause must
     /// not be the same as the externalized name of any other entry that includes the EXTERNAL clause" (HRLHLHPDF409 of Enterprise
-    /// Developer 2.1). A contained program is a source element of its own. Capitals do not count, as for the storage.
+    /// Developer 2.1). A contained program is a source element of its own. The letters of a literal count, as for the storage (HRLHLHCLANU005).
     fn external_names_differ(&mut self) {
         if !self.settings.external_names_differ() {
             return;
@@ -470,11 +483,11 @@ impl Program {
         let mut first: HashMap<String, (String, bool, bool)> = HashMap::new();
         let mut twice = Vec::new();
         for (entry, name, name_node) in of_files.chain(of_items) {
-            let Some(external) = crate::calls::external_name(entry, name) else { continue };
+            let Some(external) = crate::calls::external_name(&self.settings, entry, name) else { continue };
             let whole = whole_word_of(name_node);
             let (is_cut, by_literal) = (whole.is_some(), first_below(entry, "externalClause").is_some_and(|c| first_below(&c, "literal").is_some()));
             let name = whole.unwrap_or_else(|| name.to_string());
-            match first.get(&external.to_ascii_uppercase()) {
+            match first.get(&external) {
                 Some((other, other_is_cut, other_by_literal)) => {
                     let by_cut = (is_cut || *other_is_cut) && !by_literal && !other_by_literal && !name.eq_ignore_ascii_case(other);
                     let reason = if by_cut { format!(", as IDENTIFIERLEN\"{}\" cuts their names (GUID-E0DE015B)", self.settings.identifier_length.unwrap_or_default()) } else { String::new() };
@@ -482,7 +495,7 @@ impl Program {
                         "{name} has the external name {external}, as {other} has{reason}, but those of a program have to differ (HRLHLHPDF409)"
                     )));
                 }
-                None => _ = first.insert(external.to_ascii_uppercase(), (name, is_cut, by_literal)),
+                None => _ = first.insert(external, (name, is_cut, by_literal)),
             }
         }
         for (entry, text) in twice {
@@ -497,7 +510,7 @@ impl Program {
 
     pub(crate) fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
         let name = name_of(node);
-        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true });
+        self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true, in_report: None });
         self.define(&name, Definition::Other(self.others.len() - 1));
     }
 
@@ -512,7 +525,7 @@ impl Program {
             for node in [assigned, id].into_iter().flatten() {
                 let name = name_of(&node);
                 if is_word(&name) && !self.names.contains_key(&name) && !is_global_around(self.parent, before, &name) {
-                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false });
+                    self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false, in_report: None });
                     self.define(&name, Definition::Other(self.others.len() - 1));
                 }
             }

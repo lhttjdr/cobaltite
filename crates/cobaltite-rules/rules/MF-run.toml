@@ -128,9 +128,9 @@ floating-point = "binary"
 moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
-# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R), and the names of contained
-# programs have a case everywhere (HRLHLHPDFX02). Server Express 4.0 SP2, which is for UNIX, has
-# NOCASE in all environments (cyadir).
+# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R). Server Express 4.0 SP2, which is for UNIX, has
+# NOCASE in all environments (cyadir). The names of contained programs are "handled in a case-insensitive manner" with
+# CASE too (HRLHLHPDFX02 of Enterprise Developer 2.1).
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"
@@ -234,6 +234,9 @@ on-exception-after-display = "of-call"
 # The pages of JSON GENERATE (GUID-EA039140), JSON PARSE (GUID-B0078DBA) and XML GENERATE (HRLHLHPDFC0G) have
 # the rules of IBM; where they differ, cobaltite-ir asks for Micro Focus.
 json-and-xml = "ibm"
+# SUPPRESS leaves out everything in identifier-2: "identifier-2 is given the JSON value null" (GUID-EA039140 of Visual COBOL and
+# Enterprise Developer 3.0, the first with the statement; its value is that of the levels before too). See `since` at the end.
+json-all-suppressed = "null"
 # Numeric literals and lengths are passed BY VALUE as COMP-5 with a sign, of the size of the
 # system area, which is that of an address (HRLHLHPDF804 for literals, and HRLHLHEXAM02, where 99
 # is passed to 9(4) COMP-5; older manuals, such as that of Net Express 3.0, tell it of integers as
@@ -283,6 +286,11 @@ quote = "quotation-mark"
 integer-dates = "ansi"
 # (HRLHLHPDF409)
 external-records = "same-length"
+# "The content of the literal is the name that is externalized to the operating environment in a case-sensitive manner. If no
+# literal is specified, the externalized name is created by folding the name to upper case" (HRLHLHCLANU005 of Enterprise
+# Developer 2.1, the same up to 11.0; lrclan from Net Express 3.0 and Server Express 1.0 on). Ours for the releases
+# before: Object COBOL 4.1 has AS and is silent, and no page has another rule.
+external-record-names = "same-case"
 # (HRLHLHPDF204)
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
@@ -386,7 +394,8 @@ declaratives-after-close = "no"
 # HRLHLHRWRI1C has the same for USE BEFORE REPORTING.
 first-declarative = "innermost"
 # Without a literal, the name of an EXTERNAL file is made upper case for the operating
-# environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0).
+# environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0). The lowering refuses an EXTERNAL file whose
+# literal has small letters (cobaltite-ir files.rs), so all names here are in capitals. Records: `external-record-names`.
 external-names = "any-case"
 # (HRLHLHPDF805)
 external-after-cancel = "open"
@@ -446,6 +455,10 @@ initialize-depending = "as-receiver"
 [since."NE-5.0".run]
 size-error-bytes = "undefined"
 
+# GUID-EA039140 of Visual COBOL and Enterprise Developer 4.0 to 11.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0: {"identifier-2":{}}.
+[since."VC-4.0".run]
+json-all-suppressed = "empty-object"
+
 # HRLHLHPDF90B of 7.0 and later: the maximum number of occurrences. With ODOSLIDE such an INITIALIZE is forbidden.
 [since."VC-7.0".run]
 initialize-depending = "all"
@@ -489,6 +502,7 @@ initialize-depending = "all"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
 "run.json-and-xml" = "manual"
+"run.json-all-suppressed" = "manual"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"
@@ -499,6 +513,7 @@ initialize-depending = "all"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"
+"run.external-record-names" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"

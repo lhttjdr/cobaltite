@@ -3008,8 +3008,7 @@ END PROGRAM M.
 E
 D
 === STR-165 ADDRESS OF PROGRAM: a literal, and items qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: ADDRESS OF PROGRAM "S"
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3038,8 +3037,7 @@ S
 S
 S
 === STR-166 ADDRESS OF PROGRAM of a program which is not there is NULL (HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: ADDRESS OF PROGRAM "NOWHERE"
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3848,3 +3846,284 @@ GOBACK.
 END PROGRAM S2.
 END PROGRAM S.
 --- out
+=== STR-206 CLASS-CONTROL before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+CLASS-CONTROL.
+K IS CLASS "k".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-207 OBJECT SECTION with CLASS-CONTROL before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+OBJECT SECTION.
+CLASS-CONTROL.
+K IS CLASS "k".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-208 ENVIRONMENT DIVISION before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+ENVIRONMENT DIVISION.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-209 SPECIAL-NAMES before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-210 REPOSITORY before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+REPOSITORY. CLASS K AS "k".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-211 DATA DIVISION before the Identification Division is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-212 the header of the Identification Division twice is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); leave it out
+=== STR-213 CLASS-CONTROL before PROGRAM-ID without the header of the division is refused (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+CLASS-CONTROL.
+K IS CLASS "k".
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID M takes it in, so that the program has no name: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind PROGRAM-ID M, each part in the division it belongs to, which is there once
+=== STR-214 CLASS-CONTROL before CLASS-ID is refused with the cause (HRLHLHPDF101 (ED 2.1 en); HRLHLHOOXT04 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+CLASS-CONTROL.
+K IS CLASS "k".
+CLASS-ID. C INHERITS FROM K.
+END CLASS C.
+--- out
+--- told
+the text before CLASS-ID C is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101), and CLASS-CONTROL belongs to the Environment Division (HRLHLHOOXT04); write it behind CLASS-ID C, each part in the division it belongs to, which is there once
+=== STR-215 ENVIRONMENT DIVISION before FUNCTION-ID is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+ENVIRONMENT DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 X PIC 9.
+PROCEDURE DIVISION RETURNING X.
+MOVE 1 TO X
+GOBACK.
+END FUNCTION F.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before FUNCTION-ID F is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind FUNCTION-ID F, each part in the division it belongs to, which is there once
+=== STR-216 ENVIRONMENT DIVISION before a call prototype is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+ENVIRONMENT DIVISION.
+PROGRAM-ID. P IS EXTERNAL.
+PROCEDURE DIVISION.
+END PROGRAM P.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID P is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID P, each part in the division it belongs to, which is there once
+=== STR-217 ENVIRONMENT DIVISION between two programs is refused (HRLHLHPDF101 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+END PROGRAM M.
+ENVIRONMENT DIVISION.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- told
+the text before PROGRAM-ID N is a program of its own without PROGRAM-ID and PROCEDURE DIVISION, which does nothing: the divisions of a source unit are in the order Identification, Environment, Data and Procedure Division (HRLHLHPDF101); write it behind PROGRAM-ID N, each part in the division it belongs to, which is there once
+=== STR-218 CLASS-CONTROL behind PROGRAM-ID, where the message of STR-206 puts it (opexcl of Server Express 2.0; HRLHLHOOXT04 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+CLASS-CONTROL.
+K IS CLASS "k".
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+A
+--- items
+program:M
+=== STR-219 DATA DIVISION behind PROGRAM-ID, where the message of STR-211 puts it (HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+A
+--- items
+program:M
+=== STR-220 CLASS-CONTROL first, without an Identification Division (HRLHLHPDFX01 (ED 2.1 en); HRLHLHPDF201 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+CLASS-CONTROL.
+K IS CLASS "k".
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+A
+--- items
+program:M
+=== STR-221 a program without PROGRAM-ID with a Procedure Division, and another one behind it: the first one runs (HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROCEDURE DIVISION.
+DISPLAY "FIRST"
+GOBACK.
+END PROGRAM.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+FIRST
+--- items
+program:M
+=== STR-222 a program without a Procedure Division, with END PROGRAM, before another one: it starts and does nothing (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. M.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- items
+program:M
+=== STR-223 the same without END PROGRAM: it does nothing, with a warning (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. M.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- items
+program:M
+=== STR-224 a program without a Procedure Division contains another one: it does nothing, with a warning (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+PROGRAM-ID. M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+END PROGRAM N.
+END PROGRAM M.
+--- out
+--- items
+program:M
+=== STR-225 ENVIRONMENT DIVISION alone is a program which does nothing, with a warning (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDFX01 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+ENVIRONMENT DIVISION.
+--- out
+--- items
+program:M
+=== STR-226 ENVIRONMENT DIVISION with its own END PROGRAM before another program: it does nothing, with a warning (HRLHLHPDF601 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+ENVIRONMENT DIVISION.
+END PROGRAM.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. N.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+--- items
+program:M
+=== STR-227 comments and $SET before the Identification Division (HRLHLHPDF101 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET NOTRUNC
+*> A NOTE
+
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+--- out
+A
+--- items
+program:M
+=== STR-228 sentences behind the last END PROGRAM are refused (HRLHLHPDFX01 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+DISPLAY "A"
+GOBACK.
+END PROGRAM M.
+DISPLAY "B".
+--- out
+--- told
+not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)

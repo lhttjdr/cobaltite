@@ -54,7 +54,7 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
         for r in &p.references {
             let Outcome::Resolved(t) = &r.outcome else { continue };
             let Definition::Item(item) = t.definition else { continue };
-            if r.node.ancestor("execSQLStatement").is_some() && !declared[t.program].contains(&item) {
+            if is_host_variable(&r.node) && !declared[t.program].contains(&item) {
                 wrong.push((r.node.clone(), r.name.clone()));
             }
         }
@@ -94,62 +94,293 @@ fn begins_in_copybook(node: &Tree) -> bool {
     node.start_token().is_some_and(|t| is_copied(&t))
 }
 
+/// Whether a token is of a copybook of COPY, `-INC` or `++INCLUDE`, not of a member of EXEC SQL INCLUDE, or written over such text.
 fn is_copied(t: &TokenRef) -> bool {
+    has_place_in_copybook(t) || t.has_tag(Tag::OVER_COPYBOOK)
+}
+
+/// The same without the words which REPLACE or REPLACING wrote: their place is that of the operand.
+fn has_place_in_copybook(t: &TokenRef) -> bool {
     t.replaced().is_some_and(|r| r.copybook().is_some())
 }
 
-/// Where the entry of a data item comes from a copybook of COPY, which Pro*COBOL does not read: also that of `01 P COPY ELEM.` with
-/// OLDCOPY of Micro Focus, whose level-number and name are of the program and all else of the copybook (HRCDRHCDIR90).
-pub(crate) fn copied_at(entry: &Rc<Tree>) -> Option<Position> {
-    if begins_in_copybook(entry) {
-        return entry.start_position();
+/// The COPY statements of the source which were done, by file: where each begins and ends in the file, and its start. A word which
+/// REPLACING puts into a copybook has its place in the statement and does not count as one of the copybook (`is_copied`).
+///
+/// Pro*COBOL reads neither: "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8, GUID-0499C071).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct CopyStatements(HashMap<Option<Rc<str>>, Vec<(i32, i32, Position)>>);
+
+impl CopyStatements {
+    pub(crate) fn of(tree: &Rc<Tree>) -> CopyStatements {
+        let mut found = CopyStatements::default();
+        for copy in all_below(tree, "copyStatement").into_iter().filter(|c| c.is_applied()) {
+            if let (Some(start), Some(end)) = (copy.start_position(), copy.end_position()) {
+                found.0.entry(start.resource().cloned()).or_default().push((start.position_in_file, end.position_in_file, start));
+            }
+        }
+        found
     }
-    let copy = crate::syntax::all_below(entry, "copyStatement").into_iter().find(|c| c.replaces_entry())?;
-    let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty();
-    let first = entry.tokens().into_iter().find(|t| is_text(t) && is_copied(t));
-    first.map(|t| t.start().clone()).or_else(|| copy.start_position())
+
+    /// The start of the COPY statement in whose text the token has its place: the token is one of REPLACING. The last token of the
+    /// statement is its period, so the end does not count.
+    fn around(&self, t: &TokenRef) -> Option<&Position> {
+        let at = t.start();
+        let of_file = self.0.get(&at.resource().cloned())?;
+        of_file.iter().find(|(start, end, _)| (*start..*end).contains(&at.position_in_file)).map(|c| &c.2)
+    }
+
+    /// Whether an entry or a clause begins with a word of a copybook of COPY or of REPLACING, so that Pro*COBOL reads nothing of its
+    /// beginning.
+    pub(crate) fn begin(&self, node: &Tree) -> bool {
+        begins_in_copybook(node) || node.start_token().is_some_and(|t| self.around(&t).is_some())
+    }
+
+    /// What Pro*COBOL does not read of an entry, if there is anything. A COPY statement between two entries is below neither.
+    pub(crate) fn unread(&self, entry: &Rc<Tree>) -> Option<Unread> {
+        let is_text = |t: &TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty();
+        let words: Vec<TokenRef> = entry.tokens_after_preprocessing().into_iter().filter(is_text).collect();
+        let unread: Vec<&TokenRef> = words.iter().filter(|t| is_copied(t) || self.around(t).is_some()).collect();
+        let Some(&first) = unread.first() else {
+            // An empty copybook, or one with comments only.
+            let statement = all_below(entry, "copyStatement").into_iter().find(|c| c.is_applied())?.start_position()?;
+            return Some(Unread { how: How::Goes, statement: Some(statement), word: None, replace: None });
+        };
+        // The statement in the program or in a member, not one in a copybook.
+        let outermost = |t: &TokenRef| std::iter::successors(t.replaced(), |r| r.context.as_ref()).filter(|r| !r.by_precompiler).last().map(|r| r.start.clone());
+        let below = || all_below(entry, "copyStatement").into_iter().find(|c| c.is_applied())?.start_position();
+        let word = unread.iter().find(|t| has_place_in_copybook(t));
+        let statement = outermost(first).or_else(|| self.around(first).cloned()).or_else(|| outermost(word?)).or_else(below);
+        let word = word.map(|t| t.start().clone());
+        let replace = unread.iter().find(|t| !has_place_in_copybook(t) && self.around(t).is_none()).map(|t| t.start().clone());
+        let values: Vec<TokenRef> = all_below(entry, "valueClause").iter().flat_map(|v| v.tokens_after_preprocessing()).collect();
+        let is_value = |t: &TokenRef| values.iter().any(|v| Rc::ptr_eq(v, t));
+        let is_end = |t: &TokenRef| t.text() == "." && words.last().is_some_and(|l| Rc::ptr_eq(l, t));
+        let how = match (self.begin(entry), has_place_in_copybook(first) || self.around(first).is_none()) {
+            (true, true) => How::Copied,
+            (true, false) => How::Written,
+            _ if unread.iter().all(|t| is_value(t) || is_end(t)) => How::Goes,
+            _ => How::Partly,
+        };
+        Some(Unread { how, statement, word, replace })
+    }
 }
 
-/// Host variables which Pro*COBOL does not see: an item used in an SQL statement (also as an
+/// What Pro*COBOL does not read of an entry ([`CopyStatements::unread`]).
+pub(crate) struct Unread {
+    pub how: How,
+    /// The COPY statement in the program or in a member of EXEC SQL INCLUDE. None if REPLACE wrote the whole entry over a copybook.
+    statement: Option<Position>,
+    /// The first word of the entry which is of a copybook.
+    word: Option<Position>,
+    /// The first word which REPLACE wrote over a copybook: its place in the REPLACE statement.
+    replace: Option<Position>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum How {
+    /// It begins in the copybook.
+    Copied,
+    /// It begins with words of REPLACING.
+    Written,
+    /// It begins in the program, and a word of its description is not there: of PICTURE, USAGE, OCCURS and the like.
+    Partly,
+    /// Level, name and description are in the program. Of the COPY are only its VALUE clause, its period, or nothing at all.
+    Goes,
+}
+
+impl Unread {
+    /// `the COPY at a.cbl: line 6 (M.cpy: line 1)`.
+    pub(crate) fn place(&self) -> String {
+        let word = self.word.as_ref().map(|w| format!(" ({})", line_of(w))).unwrap_or_default();
+        match &self.statement {
+            Some(s) => format!("the COPY at {}{word}", line_of(s)),
+            None => format!("a copybook of COPY ({})", self.copied_word()),
+        }
+    }
+
+    /// `M.cpy: line 1`, or where REPLACE has the word which it wrote over the copybook.
+    fn copied_word(&self) -> String {
+        match (&self.word, &self.replace, &self.statement) {
+            (Some(w), ..) => line_of(w),
+            (None, Some(r), _) => format!("its text is replaced by REPLACE at {}", line_of(r)),
+            (None, None, s) => s.as_ref().map(line_of).unwrap_or_default(),
+        }
+    }
+}
+
+/// `a.cbl: line 6`.
+fn line_of(p: &Position) -> String {
+    format!("{}line {}", p.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), p.linenumber)
+}
+
+/// Whether a name in a statement of SQL is a host variable. A parameter of WHENEVER ... DO CALL is none: the precompiler writes it
+/// into a CALL of COBOL (Programmer's Guide 10.2, 8-12 and 8-13).
+pub(crate) fn is_host_variable(name: &Tree) -> bool {
+    name.ancestor("execSQLStatement").is_some() && name.ancestor("doCall").is_none()
+}
+
+/// Host variables which Pro*COBOL does not see, or not whole: an item used in an SQL statement (also as an
 /// indicator) whose entry, or the entry of an item in it or of a group which holds it, is in a
-/// copybook of COPY, also of one in a member of EXEC SQL INCLUDE. "Copy statements are not parsed by
+/// copybook of COPY or in part, also of one in a member of EXEC SQL INCLUDE. "Copy statements are not parsed by
 /// Pro*COBOL. Therefore, files included with the COPY command should not contain definitions of Host
 /// variables" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 9.0 to 23 the same, 10.2, 2-10); 8.1.5 and
 /// 8.1.6: "Copy statements are not supported by Pro*COBOL" (8.1.6, 2-14); 8.0.5: "only INCLUDEd files
 /// are precompiled" (2-12). That holds with DECLARE_SECTION=YES and NO alike: the precompiler does not
 /// read the entry either way. Items of a copybook which no SQL statement uses stay the compiler's.
+///
+/// Where the whole definition is in the program and only VALUE, the period or nothing is of the COPY, no page tells: the point USQ140.
 pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
-    // Where the entry of an item is in a copybook of COPY: the file and line of the entry.
-    let copied = |p: &Program, id: ItemId| -> Option<String> {
-        let start = copied_at(&p.items[id].node)?;
-        Some(format!("{}line {}", start.resource_name().map(|r| format!("{r}: ")).unwrap_or_default(), start.linenumber))
-    };
     let mut found = Vec::new();
     for (id, p) in model.programs.iter().enumerate() {
         for r in &p.references {
             let Outcome::Resolved(t) = &r.outcome else { continue };
             let Definition::Item(item) = t.definition else { continue };
-            if r.node.ancestor("execSQLStatement").is_none() {
+            if !is_host_variable(&r.node) {
                 continue;
             }
-            // The item, the groups which hold it, then the items in it.
-            let of = &model.programs[t.program];
-            let up = std::iter::successors(Some(item), |&i| of.items[i].parent);
-            let down = (0..of.items.len()).filter(|&i| std::iter::successors(of.items[i].parent, |&j| of.items[j].parent).any(|j| j == item));
-            if let Some(at) = up.chain(down).find_map(|i| copied(of, i)) {
-                found.push((id, r.node.clone(), r.name.clone(), at));
+            let unread = unread_of(model, t.program, item);
+            // What the page forbids goes before what no page tells.
+            let Some((other, unread)) = unread.iter().find(|(_, u)| u.how != How::Goes).or(unread.first()) else { continue };
+            found.push((id, r.node.clone(), said_of_unread(&r.name, other.as_deref(), unread), unread.how));
+        }
+    }
+    for (id, node, why, how) in found {
+        let p = &mut model.programs[id];
+        match how {
+            How::Goes => {
+                if let Err(refusal) = registry().decide("USQ140", &p.settings.rules.unspecified).noted() {
+                    p.refused.push((node, refusal.with(&why)));
+                }
+            }
+            How::Copied | How::Written | How::Partly => p.refused.push((node, why)),
+        }
+    }
+}
+
+/// What Pro*COBOL does not read of all that describes an item, each with the name of the entry if it is not that of the item: the
+/// item, the groups which hold it, the items in it, for a level 66 those which it renames (all from the first to the last), the item
+/// or type of SAME AS, TYPE and USAGE with what is in it, and the level 78 in its PICTURE or OCCURS. A level 66 or 88 below the item
+/// is another name of what is there already or of a value; an item which it redefines describes only its place.
+pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Option<String>, Unread)> {
+    let is_in = |of: &Program, i: ItemId, group: ItemId| std::iter::successors(Some(i), |&j| of.items[j].parent).any(|j| j == group);
+    let mut found = Vec::new();
+    let mut seen: HashSet<(usize, ItemId)> = HashSet::new();
+    let of = &model.programs[program];
+    let mut next: Vec<(usize, ItemId)> = std::iter::successors(Some(item), |&i| of.items[i].parent).map(|i| (program, i)).collect();
+    let below = |program: usize, group: ItemId| {
+        let of = &model.programs[program];
+        (0..of.items.len()).filter(move |&i| i != group && of.items[i].renames.is_none() && is_in(of, i, group)).map(move |i| (program, i))
+    };
+    next.extend(below(program, item));
+    if let Some((from, to)) = of.items[item].renames {
+        next.extend((from..of.items.len()).filter(|&i| i <= to || is_in(of, i, to)).filter(|&i| of.items[i].renames.is_none()).map(|i| (program, i)));
+    }
+    let mut sizes = Vec::new();
+    let mut at = 0;
+    while let Some(&(program, i)) = next.get(at) {
+        at += 1;
+        if !seen.insert((program, i)) {
+            continue;
+        }
+        let of = &model.programs[program];
+        let name = (i != item || program != next[0].0).then(|| of.items[i].name.clone().unwrap_or_else(|| "FILLER".into()));
+        found.extend(model.copies.unread(&of.items[i].node).map(|u| (name, u)));
+        if let Some((of_type, kind)) = of.items[i].type_of {
+            next.push((of_type, kind));
+            next.extend(below(of_type, kind));
+        }
+        sizes.extend(names_of_sizes(model, program, i, true));
+    }
+    found.extend(unread_constants(model, sizes).into_iter().map(|(name, u)| (Some(name), u)));
+    found
+}
+
+/// The names in the PICTURE of an item which can be constants, and with `occurs` those in its OCCURS, with the program.
+fn names_of_sizes(model: &Model, program: usize, item: ItemId, occurs: bool) -> Vec<(usize, String)> {
+    let node = &model.programs[program].items[item].node;
+    let text = |clause: &str| -> String { all_below(node, clause).iter().flat_map(|c| c.tokens_after_preprocessing()).map(|t| t.text().to_uppercase()).collect() };
+    // In a PICTURE a name stands in parentheses, as in `X(MAX-LEN)`: the X before them is a symbol.
+    let picture = text("pictureClause");
+    let mut names: Vec<String> = picture.split('(').skip(1).filter_map(|p| p.split(')').next()).flat_map(words_of).collect();
+    if occurs {
+        names.extend(words_of(&text("occursClause")));
+    }
+    names.into_iter().map(|n| (program, n)).collect()
+}
+
+/// The words of a text in which a name can be.
+fn words_of(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').filter(|w| !w.is_empty()).map(str::to_uppercase).collect()
+}
+
+/// What Pro*COBOL does not read of the level 78 with these names, of the program or GLOBAL of one around it: their entries, those of the
+/// constants which their values name, and so on, each with its name. One walk, in which each constant is looked at once.
+///
+/// Of an item after LENGTH OF, SIZE OF or START OF only its own entry and those of the items in it are asked, not what describes these:
+/// no type, no constant of a PICTURE, no group above. So the walk never comes back to an item.
+fn unread_constants(model: &Model, names: Vec<(usize, String)>) -> Vec<(String, Unread)> {
+    let mut found = Vec::new();
+    let mut seen: HashSet<(usize, String)> = HashSet::new();
+    let mut next = std::collections::VecDeque::from(names);
+    while let Some((program, name)) = next.pop_front() {
+        let around = std::iter::successors(Some(program), |&p| model.programs[p].parent);
+        let Some((at, constant)) = around.flat_map(|p| model.programs[p].constants.iter().map(move |c| (p, c))).find(|(p, c)| c.name.eq_ignore_ascii_case(&name) && (*p == program || c.global)) else {
+            continue;
+        };
+        if !seen.insert((at, name)) {
+            continue;
+        }
+        if let Some(unread) = model.copies.unread(&constant.node) {
+            found.push((constant.name.clone(), unread));
+            continue;
+        }
+        // `78 MAX-LEN VALUE BASE-LEN + 1.`, `78 MAX-LEN VALUE LENGTH OF A OF G.`; a literal is no name.
+        let is_literal = |t: &TokenRef| t.has_tag(Tag::STRING);
+        let text: String = constant.node.tokens_after_preprocessing().iter().filter(|t| !t.has_tag(Tag::COMMENT)).map(|t| if is_literal(t) { "0" } else { t.text() }.to_string()).collect();
+        let mut words = words_of(&text).into_iter().peekable();
+        while let Some(word) = words.next() {
+            if !matches!(word.as_str(), "LENGTH" | "SIZE" | "START") {
+                next.push_back((at, word));
+                continue;
+            }
+            words.next_if(|w| w == "OF");
+            let Some(mut reference) = words.next() else { break };
+            while let Some(of) = words.next_if(|w| w == "OF" || w == "IN") {
+                reference = format!("{reference} {of} {}", words.next().unwrap_or_default());
+            }
+            let of = &model.programs[at];
+            let Some(item) = crate::constant_expressions::item_named(of, &reference) else { continue };
+            let is_in = |i: ItemId| std::iter::successors(Some(i), |&j| of.items[j].parent).any(|j| j == item);
+            for i in (0..of.items.len()).filter(|&i| i == item || of.items[i].renames.is_none() && is_in(i)) {
+                let unread = model.copies.unread(&of.items[i].node).filter(|u| u.how != How::Goes);
+                found.extend(unread.map(|u| (of.items[i].name.clone().unwrap_or_else(|| "FILLER".into()), u)));
             }
         }
     }
-    for (id, node, name, at) in found {
-        let why = format!(
-            "not supported: the host variable {name}, declared in a copybook of COPY ({at}), which Pro*COBOL does not read: \
-             \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain \
-             definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); declare it in the program \
-             or in a member of EXEC SQL INCLUDE"
-        );
-        model.programs[id].refused.push((node, why));
-    }
+    found
+}
+
+/// Why a host variable is refused of which Pro*COBOL does not read all; `other`: the group which holds it or the item in it whose
+/// entry that is, if it is not its own.
+fn said_of_unread(name: &str, other: Option<&str>, unread: &Unread) -> String {
+    let at = unread.place();
+    let entry = other.map_or("whose entry".to_string(), |o| format!("as the entry of {o}"));
+    let word = || unread.copied_word();
+    let how = match unread.how {
+        How::Copied if other.is_none() => format!("declared in a copybook of COPY ({})", word()),
+        How::Copied => format!("{entry} is in a copybook of COPY ({})", word()),
+        How::Written => format!("{entry} is written by {at}"),
+        How::Partly => format!("{entry} is partly in {at}"),
+        How::Goes => format!("{entry} has its definition in the program and goes on in {at}"),
+    };
+    let open = if unread.how == How::Goes { format!(", and no page tells whether it then takes {name}") } else { String::new() };
+    format!(
+        "not supported: the host variable {name}, {how}, which Pro*COBOL does not read{open}: \
+         \"Copy statements are not parsed by Pro*COBOL. Therefore, files included with the COPY command should not contain \
+         definitions of Host variables\" (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); write the whole of it, \
+         with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE"
+    )
 }
 
 /// Why a statement of SQL with `q'...'` or `nq'...'` is refused, with or without strict mode.
@@ -370,14 +601,18 @@ pub(crate) fn included_areas(model: &mut Model, options: &OracleOptions) {
 /// - with DECLARE_SECTION=NO each declaration can be a host variable, with YES only one in a Declare Section (Programmer's
 ///   Guide 26, 14.8.12, 2.3.2; 10.2, 2-14; of this conversion the same: wsr1742952511382);
 /// - the NAME-LEN of VARYING also outside a Declare Section, as the sentence on what the precompiler generates has no limit;
-/// - not an item whose USAGE is written in a copybook of COPY: "Copy statements are not parsed by Pro*COBOL" (26, 2.2.8,
-///   GUID-0499C071);
+/// - not an item whose USAGE is written in a copybook of COPY or in its REPLACING: "Copy statements are not parsed by Pro*COBOL" (26,
+///   2.2.8, GUID-0499C071);
 /// - what SQLLIB writes is the point UDT053: the SQLCA, the ORACA, and outside a Declare Section the SQLCODE which is a status
 ///   variable (10.2, Table 8-5 on 8-28) and the descriptors of dynamic SQL Method 4 (Figure 11-1). "all COMP, BINARY or COMP-4
 ///   data items" (wsr1742952511382) has them, but "If you are using the comp5=yes Oracle directive, you must set the COBSQL
 ///   directive MAKESYN to convert the COMP items in the SQLCA to COMP-5" (cpe1742952510998) leaves them. They are COMP-5 where the
 ///   point is accepted; else they stay COMP, and [`refuse_bytes_of_areas`] refuses a program which uses their bytes. With COBSQL,
 ///   of which that page is, they stay COMP.
+///
+/// The point USQ141: the precompiler changes the entry which it reads. So it is asked where it does not read all of the entry with the
+/// USAGE, of the entry of the item below it, or of a level 78 in its PICTURE; also for VARYING, whose NAME-LEN it makes. An item which
+/// begins in a copybook takes the USAGE of its group. That a group above is not read is no question here, only for a host variable.
 ///
 /// Refused: a scaled item, of which the pages do not say the same, and one which is COMP in the source but has another
 /// USAGE by a directive or a number of bytes.
@@ -388,7 +623,11 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
     if !options.comp5 {
         return open;
     }
-    for (p, open) in model.programs.iter_mut().zip(&mut open) {
+    // What is not read of the level 78 in the PICTURE of each item.
+    let constants: Vec<HashMap<ItemId, (String, Unread)>> = (0..model.programs.len())
+        .map(|p| (0..model.programs[p].items.len()).filter_map(|i| Some((i, unread_constants(model, names_of_sizes(model, p, i, false)).into_iter().next()?))).collect())
+        .collect();
+    for ((p, open), constants) in model.programs.iter_mut().zip(&mut open).zip(&constants) {
         let declared = in_declare_section(p);
         let outside = |id: ItemId| options.declare_section && !declared.contains(&id);
         let is_native = matches!(registry().decide("UDT053", &p.settings.rules.unspecified), Decision::Accept { .. });
@@ -405,21 +644,22 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
         let areas: Vec<ItemId> = [named("SQLCA"), named("ORACA")].into_iter().flatten().collect();
         let of_sqllib: Vec<ItemId> = status.into_iter().chain(descriptors).collect();
         let mut native: Vec<ItemId> = Vec::new();
+        // The items with such a USAGE of which Pro*COBOL does not read what it would change or need, and why.
+        let mut partly: Vec<(ItemId, String)> = Vec::new();
         let (mut scaled, mut other): (Option<ItemId>, Option<ItemId>) = (None, None);
         for (id, item) in p.items.iter().enumerate().filter(|(_, i)| i.renames.is_none()) {
             let up = || std::iter::successors(Some(id), |&i| p.items[i].parent);
             // Where its USAGE is written: at the item, or at the nearest group which has one.
             let clause = match item.is_varying_part() {
-                true => Some(item.node.clone()).filter(|_| item.usage == Usage::Binary),
-                false => up().find_map(|i| p.items[i].node.child_named("usageClause")).filter(|c| {
+                // Its node is the PICTURE clause; the entry is that of the item with VARYING.
+                true => item.parent.map(|v| (v, item.node.clone())).filter(|_| item.usage == Usage::Binary),
+                false => up().find_map(|i| Some((i, p.items[i].node.child_named("usageClause")?))).filter(|(_, c)| {
                     let operand = crate::syntax::first_below(c, "usageOperand").map(|u| crate::syntax::name_of(&u)).unwrap_or_default();
                     let word = operand.split('(').next().unwrap_or_default().trim();
                     matches!(word, "COMP" | "COMPUTATIONAL" | "COMP-4" | "COMPUTATIONAL-4" | "BINARY")
                 }),
             };
-            if clause.is_none_or(|c| begins_in_copybook(&c)) {
-                continue;
-            }
+            let Some((written, _)) = clause.filter(|(_, c)| !model.copies.begin(c)) else { continue };
             // An item in a Declare Section is a host variable, but the SQLCA and the ORACA have their own sentence there too.
             let in_area = !item.is_varying_part() && up().any(|i| areas.contains(&i) || of_sqllib.contains(&i) && !declared.contains(&id));
             if (outside(id) && !item.is_varying_part() && !in_area) || (in_area && p.settings.cobsql.is_some()) {
@@ -434,6 +674,22 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
             } else {
                 if in_area {
                     open.insert(id);
+                }
+                if !in_area {
+                    let of_entry = |i: ItemId| model.copies.unread(&p.items[i].node).map(|u| (i, u));
+                    let own = of_entry(id).filter(|_| !item.is_varying_part());
+                    // An item which begins in a copybook takes the USAGE of its group, whose entry is changed.
+                    let is_of_copybook = own.as_ref().is_some_and(|(_, u)| matches!(u.how, How::Copied | How::Written));
+                    // The PICTURE of a length is that of the item with VARYING.
+                    let described = if item.is_varying_part() { written } else { id };
+                    let constant = constants.get(&described).filter(|_| !is_of_copybook);
+                    let doubt = match of_entry(written).or(own.filter(|_| !is_of_copybook)) {
+                        Some((i, u)) => Some((i, format!("whose entry is partly in {}", u.place()))),
+                        None => constant.map(|(name, u)| (described, format!("whose PICTURE needs {name}, which is in {}", u.place()))),
+                    };
+                    if let Some(doubt) = doubt.filter(|(i, _)| !partly.iter().any(|(j, _)| i == j)) {
+                        partly.push(doubt);
+                    }
                 }
                 if !in_area || is_native {
                     native.push(id);
@@ -461,6 +717,19 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                 name(id)
             )));
         }
+        for (id, why) in partly {
+            let place = format!(
+                "not supported: {}, {} {why}, with COMP5=YES of Pro*COBOL, which converts \"All COMP data items (if they are potential \
+                 host variables)\" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, \
+                 wsr1742952511382): it does not parse COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), and no page tells whether it changes an entry of which it does not read all; \
+                 write the whole of it in the program or in a member of EXEC SQL INCLUDE, or declare the item COMP-5",
+                name(id),
+                if p.items[id].children.iter().any(|&c| p.items[c].is_varying_part()) { "an item with VARYING, which has a binary length, and" } else { "a binary item" }
+            );
+            if let Err(refusal) = registry().decide("USQ141", &p.settings.rules.unspecified).noted() {
+                refused.push((p.items[id].node.clone(), refusal.with(&place)));
+            }
+        }
         p.refused.extend(refused);
     }
     open
@@ -468,7 +737,7 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
 
 /// The point UDT053, where the bytes of the items `open` count, those which [`native_binaries`] gives for each program: a group
 /// which holds one, also in CALL, a redefinition, a reference modification, an argument of CALL and the like, a record of a
-/// file, and an EXTERNAL one. What uses only their values, such as `IF SQLCODE = 0`, gives the same in COMP and in COMP-5.
+/// file, and an EXTERNAL one, and as a parameter of WHENEVER ... DO CALL. What uses only their values, such as `IF SQLCODE = 0`, gives the same in COMP and in COMP-5.
 pub(crate) fn refuse_bytes_of_areas(model: &mut Model, open: &[HashSet<ItemId>]) {
     if open.iter().all(|o| o.is_empty()) {
         return;
@@ -534,8 +803,12 @@ fn first_use_of_bytes(model: &Model, id: usize, open: &[HashSet<ItemId>]) -> Opt
         if overlays(program, item) {
             return used();
         }
-        if !holds(program, item) || r.node.ancestor("execSQLStatement").is_some() {
+        if !holds(program, item) || is_host_variable(&r.node) {
             continue;
+        }
+        // A parameter of WHENEVER ... DO CALL, as an argument of CALL.
+        if r.node.ancestor("doCall").is_some() {
+            return used();
         }
         let modified = r.node.ancestor("identifier_format2").is_some_and(|i| i.has_child("referenceModifier")) && !is_inner_of(&r.node, "identifier_format2");
         let with_group = || sides(&r.node).is_some_and(|(side, _)| beside.contains(&side));

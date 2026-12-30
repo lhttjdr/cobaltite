@@ -1,0 +1,47 @@
+== where items stay: 943; but for the length: 947
+thread 'cases_of_the_table' (1602059) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL936 reach 4:M<: {"1"}
+DFL943 reach 2:N<: {"1"}
+DFL943 reach 4:N<: {"3"}
+DFL947 reach 4:N<: {"1"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 2.62s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+== the count of the table itself: 941
+thread 'cases_of_the_table' (1635799) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL942 reach 6:N<: {"3"}
+DFL938 reach 3:M<: {"1"}
+DFL941 reach 6:N<: {"3"}
+DFL946 reach 4:N<: {"2"}
+DFL946 reach 5:N<: {"2"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 1.23s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+== elements with a table: 945; what a clause names: flow_trace
+thread 'cases_of_the_table' (1713643) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL945 reach 2:M<1: {}
+DFL945 reach 3:M<1: {}
+DFL945 reach 6:M<1: {}
+DFL945 uses 6=r:X w:K r:I ir:M: {"r:I", "r:X", "w:K"}
+DFL946 reach 4:M<1: {}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 1.57s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+not in the graph: file-places-ibm: read	-	CLOSE	-	count	N at 43:12
+not in the graph: file-places-ibm: read	-	CLOSE	-	count	N at 52:12
+not in the graph: file-places-ibm: read	-	CLOSE	-	count	N at 61:12
+not in the graph: file-places-ibm: read	-	CLOSE	-	count	N at 69:12
+not in the graph: file-places-ibm: read	-	OPEN	-	count	N at 34:12
+not in the graph: file-places-ibm: read	-	OPEN	-	count	N at 46:12
+not in the graph: file-places-ibm: read	-	OPEN	-	count	N at 55:12
+not in the graph: file-places-ibm: read	-	OPEN	-	count	N at 63:12
+not in the graph: file-places-ibm: read	-	READ	-	count	N at 64:12
+not in the graph: file-places-ibm: read	-	READ	-	count	N at 67:12
+not in the graph: file-places-ibm: read	-	WRITE	-	count	N at 57:12
+not in the graph: file-places-ibm: read	-	WRITE	-	count	N at 60:12
+not in the graph: file-places-ibm: read	write	READ	-	count	N at 51:12
+not in the graph: odo: read	-	COMPUTE	-	count	M at 25:20
+not in the graph: odo: read	-	MOVE	-	count	M at 23:16
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 47 filtered out; finished in 3.19s
+pool-run: sccache: Compile requests 12 Cache hits 0 Cache misses 9 Non-cacheable calls 3 

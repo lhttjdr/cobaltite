@@ -81,6 +81,8 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         let count = told.take(found, said, &lowering);
         if let Some(all) = &lowered {
             told.warn(found, shared_names(all, sink()));
+            told.warn(found, open_letters(all, sink()));
+            told.warn(found, not_given(all, sink()));
         }
         for &command in &lowering {
             match (command, &lowered) {
@@ -255,7 +257,7 @@ impl<'a> Readers<'a> {
             // Told after lowering, with what that accepts.
             noticed.iter().for_each(|(n, _)| note(n));
             let mut read = Some(read);
-            let each = crate::run::each_lowered(&[file.to_path_buf()], false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
+            let each = crate::run::each_lowered(&[file.to_path_buf()], number, false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
             one.lowered = Some(Of { said: said.values().to_vec(), made: each });
         }
         if translates {
@@ -272,7 +274,7 @@ impl<'a> Readers<'a> {
             if one.needs_earlier {
                 return one;
             }
-            let made = read.map(|source| source.filter(|s| crate::run::has_data_of_classes(&[], &s.tree, file, &mut said)).map(|s| Analysed::new(s, file, false)));
+            let made = read.map(|source| source.filter(|s| crate::run::has_data_of_classes(&[], &s.tree, file, &mut said)).map(|s| Analysed::new(s, file, false, number > 0)));
             one.analysed = Some(Of { said: said.values().to_vec(), made });
         }
         one.encoding = thread_source_encoding();
@@ -334,7 +336,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
 /// not make so. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), nor can two contained ones of
 /// one compilation unit (HRLHLHPDFX02); the page on ENTRY (HRLHLHPDF902) does not tell of entry points with the same name.
 fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
-    for s in cobaltite_ir::shared_names(&all.programs).iter().filter(|s| !s.is_by_as) {
+    for s in cobaltite_ir::shared_names(&all.programs, &cobaltite_interp::can_answer).iter().filter(|s| !s.is_by_as) {
         let file = all.file(s.program);
         let is_micro_focus = all.programs[0].rules.pointers == cobaltite_rules::Pointers::MicroFocus;
         let why = match (s.is_of_entries, is_micro_focus) {
@@ -347,6 +349,28 @@ fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
         let text = format!("{}, so a run which gets to this statement ends there: {why}", s.text);
         let line = format!("{}: {text}", all.file_of(&s.position, &file));
         sink.warning(&line, "not-executable", ids::RUN_SHARED_NAME, &text, |p| json::ir_position(p, Path::new(&file), &s.position));
+    }
+    sink
+}
+
+/// [MF] The statements whose result depends on whether a name without quotation marks is in capitals with CASE (UCA082), which can end a run
+/// that gets there: a CALL before can have settled it.
+fn open_letters(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in cobaltite_ir::open_letters(&all.programs, &cobaltite_interp::can_answer) {
+        let file = all.file(program);
+        let text = format!("{text}, so a run which gets to this statement can end there");
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.warning(&line, "not-executable", ids::RUN_NAME_LETTERS, &text, |p| json::ir_position(p, Path::new(&file), &position));
+    }
+    sink
+}
+
+/// [MF] ADDRESS OF PROGRAM with a literal for which no program was given: NULL, and no refusal (HRLHLHCLANU045F012).
+fn not_given(all: &Lowered, mut sink: Sink) -> Sink {
+    for (program, position, text) in crate::run::not_given(all, &|_, _| false) {
+        let file = all.file(program);
+        let line = format!("{}: {text}", all.file_of(&position, &file));
+        sink.warning(&line, "uncertain", ids::RUN_NOT_GIVEN, &text, |p| json::ir_position(p, Path::new(&file), &position));
     }
     sink
 }

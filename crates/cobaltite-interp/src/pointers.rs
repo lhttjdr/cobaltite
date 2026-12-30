@@ -3,8 +3,10 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
+use cobaltite_ir::{Address, Area, CallLetters, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::pointer as addresses;
+use cobaltite_runtime::letters::Wanted;
+use cobaltite_runtime::programs::By;
 use cobaltite_runtime::{move_to, Decimal, Kind};
 
 use crate::{constant, Machine, Problem, Result1};
@@ -173,6 +175,7 @@ impl<'a> Machine<'a> {
                 }
             }
             Address::Program(name) => self.address_of_program(name)?,
+            Address::Outermost(name) => self.address_of_outermost(name)?,
         })
     }
 
@@ -280,12 +283,13 @@ impl<'a> Machine<'a> {
 
     fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
         let mut name = self.name_of_program(name_operand)?;
-        let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
+        self.settles(&Wanted { name: &name, in_capitals: None, by: By::Entry, is_dynamic: self.is_dynamic(name_operand) }, true)?;
+        let found = self.find(By::Entry, &name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         if found.is_none() {
             name = self.number_for_letter(name_operand, &name, "SET ... TO ENTRY")?.unwrap_or(name);
         }
         // [MF] An entry point of an ENTRY statement, as CALL finds it (HRLHLHPDFC03).
-        let point = if found.is_none() { self.entry_number(&name, self.is_dynamic(name_operand))? } else { None };
+        let point = if found.is_none() { self.entry_number(By::Entry, &name, self.is_dynamic(name_operand))? } else { None };
         let point = point.map(|(id, k)| {
             let program = &self.programs[id];
             addresses::entry_point((id, k), &program.entries[k].name, &program.name, self.has_available_entries(id))
@@ -302,17 +306,43 @@ impl<'a> Machine<'a> {
         Ok(self.addresses.borrow_mut().of_program(callable))
     }
 
+    /// [MF] ADDRESS OF PROGRAM: the address of the outermost program with the name, or NULL (HRLHLHCLANU045F012; the steps R1 to R7 of
+    /// design/mf-program-address.md, as `cbl_outermost_address` of compiled programs).
+    fn address_of_outermost(&self, operand: &Operand) -> Result1<u64> {
+        const STATEMENT: &str = "ADDRESS OF PROGRAM";
+        let written = self.name_of_program(operand)?;
+        let is_dynamic = self.is_dynamic(operand);
+        self.settles(&Wanted { name: &written, in_capitals: None, by: By::Address, is_dynamic }, true)?;
+        if let Some(id) = self.find(By::Address, &written, is_dynamic)? {
+            self.called_as(id, operand)?;
+            return Ok(self.addresses.borrow_mut().of_program(Callable::Program(id)));
+        }
+        let name = self.number_for_letter(operand, &written, STATEMENT)?.unwrap_or_else(|| written.clone());
+        if self.is_described(&name) {
+            return Ok(self.addresses.borrow_mut().of_program(Callable::Described(name)));
+        }
+        if let Some(text) = self.lacks_routine(&name, STATEMENT).or_else(|| crate::description::services::no_address(&name)) {
+            return Err(Problem::Text(text));
+        }
+        // A literal which nothing finds by any reading was told before the run.
+        let item = if let Operand::Item(p) = operand { Some(&*p.name) } else { None };
+        if item.is_some() || cobaltite_ir::programs::can_find(self.programs, self.current.program, By::Address, (&written, None), is_dynamic) {
+            cobaltite_rules::unspecified::tell(cobaltite_runtime::programs::NOT_GIVEN, cobaltite_runtime::programs::not_given(&name, item));
+        }
+        Ok(0)
+    }
+
     /// The program which CALL names.
-    pub(crate) fn callable(&self, program: &Operand) -> Result1<Callable> {
-        let Operand::Item(p) = program else { return self.named_callable(program) };
-        let Kind::Pointer(_) = &*p.kind else { return self.named_callable(program) };
+    pub(crate) fn callable(&self, program: &Operand, letters: Option<&CallLetters>) -> Result1<Callable> {
+        let Operand::Item(p) = program else { return self.named_callable(program, letters) };
+        let Kind::Pointer(_) = &*p.kind else { return self.named_callable(program, letters) };
         let address = address_in(p, &self.memory[self.range(p)?]);
         self.addresses.borrow().called(address, &p.name).cloned().map_err(Problem::Text)
     }
 
-    fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
-        let name = self.name_of_program(operand)?;
-        if let Some(id) = self.find(&name, self.is_dynamic(operand))? {
+    fn named_callable(&self, operand: &Operand, letters: Option<&CallLetters>) -> Result1<Callable> {
+        let name = self.called_by(self.name_of_program(operand)?, letters);
+        if let Some(id) = self.find(By::Call, &name, self.is_dynamic(operand))? {
             return Ok(Callable::Program(id));
         }
         Ok(Callable::Described(self.number_for_letter(operand, &name, "CALL")?.unwrap_or(name)))

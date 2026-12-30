@@ -289,7 +289,7 @@ A program without a dependent operand keeps its operations as they are. The list
 
 - INITIALIZE in GnuCOBOL: section 12, known limits.
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
-- No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
+- A user function which can change what tells where a receiver is, is refused before the run (WHN-168, [functions of the user](mf-user-functions.md)), so nothing counts as changed by a function here.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
 - A copy of a part which is longer than its item in the run, for the argument of a function: WHN-185 and 188.
 - CORRESPONDING with a function in a subscript which gives another value each time, as RANDOM: it is held only if a pair can change its argument, and so evaluated for each pair.
@@ -341,7 +341,7 @@ An INITIALIZE which is one operation with one receiver needs nothing held. Somet
 ### Data
 
 - `wanted(Statement::Initialize, …)`: for both roles `Unasked` where `rules.surroundings` is `GnuCobol`, else `Once` with these pages: `ANSI X3.23-1985, IV-18 and VI-93; Enterprise COBOL 6.4 Language Reference, pp. 67 and 352; HRLHLHPDF90B`. `is_asked` says yes.
-- `operands` has an arm for `Point { to, at }` and one for `SetObject { to, from, .. }`: each receiver is changed. A place in `Address::In` or `Address::Of`, and `from`, is sent, with what tells where it is. `Address::Null` and `Address::Program` send nothing here.
+- `operands` has an arm for `Point { to, at }` and one for `SetObject { to, from, .. }`: each receiver is changed. A place in `Address::In` or `Address::Of`, and `from`, is sent, with what tells where it is. `Address::Null`, `Address::Program` and `Address::Outermost` send nothing here.
 - `Found` takes the start and the length of the reference modification beside the subscripts, and no count of OCCURS DEPENDING ON.
 
 ### Steps of `initialize`

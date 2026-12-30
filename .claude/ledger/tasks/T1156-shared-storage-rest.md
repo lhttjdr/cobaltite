@@ -12,7 +12,7 @@ branch:
 depends: [T1127, T1126]
 claims: []
 progress: 0
-batch: 299
+batch: 301
 ---
 
 ## Brief
@@ -26,3 +26,5 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 ## Result
 
 ## Notes for others
+
+- 2026-12-30 10:48 pm: takes over the rules 2a (INSPECT of MF and IBM), 2b (SET), 2c (INSPECT of GnuCOBOL with LEADING) of design/shared-storage.md from T1127.

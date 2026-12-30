@@ -3396,16 +3396,19 @@ fn two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012() {
 }
 
 /// An EXTERNAL file whose programs differ in how it is shared, in Java as in the interpreter: AUTOLOCK (HRCDRHCDIR1F) and
-/// LOCKING with MS (HRLHLHDMSO01U913) count only at an OPEN whose result depends on it, where it is refused. The second
-/// program is one by itself, and with LOCKING one inside the first.
+/// LOCK MODE (HRLHLHPDF209) count only at an OPEN whose result depends on it, where it is refused. The second
+/// program is one by itself, and with LOCK MODE one inside the first. LOCKING IS EXCLUSIVE of MS in one of them (HRLHLHPDF61F, HRLHLHPDF409) is refused before
+/// the run, as LOCK MODE IS EXCLUSIVE.
 #[test]
 fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let source = |head: &str, name: &str, clauses: &str, procedure: &str| {
         one_path_program(head, name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), procedure).replace("FD F.", "FD F IS EXTERNAL.")
     };
-    let main = |head: &str, name: &str, opens: &str| source(head, name, "", &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens}"));
-    let (autolock, ms) = ("$SET AUTOLOCK", "$SET MS\"2\"");
-    let within = |name: &str, other: &str, opens: &str| format!("{}END PROGRAM {other}.\nEND PROGRAM {name}.\n", main(ms, name, opens) + &source("", other, "LOCKING IS EXCLUSIVE", "GOBACK."));
+    let made = |opens: &str| format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens}");
+    let main = |head: &str, name: &str, opens: &str| source(head, name, "", &made(opens));
+    let autolock = "$SET AUTOLOCK";
+    let around = |name: &str, other: &str, main: String, other_source: String| format!("{main}{other_source}END PROGRAM {other}.\nEND PROGRAM {name}.\n");
+    let within = |name: &str, other: &str, opens: &str| around(name, other, source("", name, "LOCK MODE IS AUTOMATIC", &made(opens)), source("", other, "", "GOBACK."));
     let alone = |other: &str| format!("CALL '{other}' OPEN I-O F PERFORM TELL OPEN OUTPUT G PERFORM TELL CLOSE F OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL");
     let groups = [vec![main(autolock, "PATHS", &alone("PATHT")), source("", "PATHT", "", "GOBACK.")], vec![within("PATHU", "PATHV", &alone("PATHV"))]];
     common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external", &groups, &[], Dialect::MicroFocus));
@@ -3427,6 +3430,16 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
         assert!(ours.contains(expected), "{expected}: {ours}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+    let ms = "$SET MS\"2\"";
+    let locking = |first: &str, second: &str, procedure: &str| around("PATHE1", "PATHE2", source(ms, "PATHE1", first, &made(procedure)), source("", "PATHE2", second, "GOBACK."));
+    const EXCLUSIVE: &str = "LOCKING IS EXCLUSIVE";
+    for (first, second) in [("", EXCLUSIVE), (EXCLUSIVE, "")] {
+        let errors = common::with_rules(unix_rules(None), || translated_together(&[locking(first, second, "CALL 'PATHE2'")], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported in Java: the EXTERNAL file F, as its description is not the same in all programs")), "{errors:?}");
+    }
+    let alike = |second: &str| [vec![locking(EXCLUSIVE, second, "CALL 'PATHE2' OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL")]];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-exclusive", &alike(EXCLUSIVE), &[], Dialect::MicroFocus));
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external-lock-mode", &alike("LOCK MODE IS EXCLUSIVE"), &[], Dialect::MicroFocus));
 }
 
 /// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE a relative file beside a

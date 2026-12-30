@@ -780,7 +780,7 @@ These rules have values which are only for Micro Focus:
 - `types.initialize-phrases = true`: `INITIALIZE` takes `WITH FILLER`, `TO VALUE` and `TO DEFAULT` (Micro Focus, HRLHLHPDF90B). `false`: it is refused with them (the other dialects).
 - `types.sort-by-ebcdic-alphabet = true`: `COLLATING SEQUENCE` of `SORT` and `MERGE` takes an alphabet which `IS EBCDIC` (Micro Focus, HRLHLHPDF205). `false`: it is refused (the other dialects).
 - `types.functions-by-repository = true`: an intrinsic function which the `REPOSITORY` paragraph names is taken without the word `FUNCTION`, and no name of the program can be that of one (Micro Focus from Net Express 3.1 and Server Express 2.0 on, HRLHLHPDF206). `false`: the paragraph changes nothing for `run` (the other dialects and the versions before).
-- `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects).
+- `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects). Divisions before the header of another source unit are refused in the source which starts the run, and no program for a `CALL` in another one (HRLHLHPDF101). Where they take in its `PROGRAM-ID`, they are refused in each.
 - `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
 - `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
 - `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
@@ -804,7 +804,16 @@ These rules have values which are only for Micro Focus:
   feed, and nothing comes before the first one.
 - `reports = "ibm"`: printed as in COBOL 85. An item after `SUM` without `UPON` which is the `SOURCE` of DETAILs is added only for these,
   and `GENERATE` with the name of a report adds as if there were one for each DETAIL (COBOL Report Writer Precompiler, SC26-4301-03,
-  pp. 183 and 214). See [totals](../using/report-totals.md).
+  pp. 183 and 214). Only the report-name qualifies an item with `SUM`, not its group (p. 312). See [totals](../using/report-totals.md).
+- `reports = "gnucobol"`: as cobc 3.2 prints them. The report-name qualifies nothing, and the group of an item with `SUM` does (measured).
+- `json-all-suppressed`: what `JSON GENERATE` writes for the group of `FROM` when `SUPPRESS` leaves nothing of it ([guide](../using/json-null.md#a-group-of-which-suppress-leaves-nothing-micro-focus)).
+  - `"null"`: `null` (Micro Focus 3.0, GUID-EA039140).
+  - `"empty-object"`: `{}` (Micro Focus from 4.0 on, GUID-EA039140 and bo4qNheOXKz7ZQdSPlaI1g; IBM and GnuCOBOL).
+  - A rule file which does not have it is refused only for `JSON GENERATE` with `SUPPRESS`.
+- `external-record-names`: whether the letters of the literal after `AS` or `BY` of an `EXTERNAL` record count ([guide](../using/calls.md#capital-and-small-letters-in-external-as)).
+  - `"same-case"`: `"rec"` and `"REC"` are two records (Micro Focus, HRLHLHCLANU005).
+  - `"any-case"`: they are one (the other dialects).
+  - A rule file which does not have it is refused only for an `EXTERNAL` record with such a literal. Files have `files.external-names`.
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

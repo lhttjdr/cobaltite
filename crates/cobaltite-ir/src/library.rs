@@ -6,7 +6,9 @@ use cobaltite_rules::libraries::{all_executed, below_level_01, executed, is_leng
 use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_runtime::Kind;
 
-use crate::programs::{find_entry, find_program};
+use cobaltite_runtime::programs::By;
+
+use crate::programs::{can_find, can_miss};
 use crate::{is_little, Argument, End, Operand, Operation, Passing, Position, Program, Returning};
 
 /// How the name of a file is mapped which a routine of the library gets: as the value of a data item in ASSIGN (gkf1742952583527 of
@@ -122,10 +124,10 @@ pub fn follow_statuses(programs: &mut [Program]) {
         let mut of_program = Vec::new();
         for (b, block) in p.blocks.iter().enumerate() {
             match &block.end {
-                End::Call { program: Operand::Text(bytes), .. } => {
+                End::Call { program: Operand::Text(bytes), letters, .. } => {
                     let Some(name) = p.called_name(bytes).ok().filter(|n| is_file(p, n)) else { continue };
                     let is_dynamic = !p.calls_statically;
-                    if matches!(find_program(programs, i, &name, is_dynamic), Ok(None)) && matches!(find_entry(programs, &name, is_dynamic), Ok(None)) {
+                    if can_miss(programs, i, By::Call, (&name, crate::second_name(letters)), is_dynamic) {
                         of_program.push(b);
                     }
                 }
@@ -194,11 +196,11 @@ pub fn refused_routines(programs: &[Program]) -> Vec<RefusedRoutine> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         for b in &p.blocks {
-            let End::Call { program: Operand::Text(bytes), arguments, returning, .. } = &b.end else { continue };
+            let End::Call { program: Operand::Text(bytes), arguments, returning, letters, .. } = &b.end else { continue };
             let Ok(name) = p.called_name(bytes) else { continue };
             let Some(e) = executed(p.library, &name) else { continue };
             let is_dynamic = !p.calls_statically;
-            if !matches!(find_program(programs, i, &name, is_dynamic), Ok(None)) || !matches!(find_entry(programs, &name, is_dynamic), Ok(None)) {
+            if can_find(programs, i, By::Call, (&name, crate::second_name(letters)), is_dynamic) {
                 continue;
             }
             if let Some(text) = refused_call(p, e, arguments, returning.as_ref()) {

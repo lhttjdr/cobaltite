@@ -611,6 +611,52 @@ fn sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf
     }
 }
 
+/// EXTERNAL records in a program of GnuCOBOL, P, and one of Micro Focus, Q, for which alone the letters of the literal count
+/// (HRLHLHCLANU005), called in both orders: `run`, the compiled program and Java do the same where both rules have one answer (DAT-771,
+/// 773), and refuse before anything runs where they have two (DAT-772).
+#[test]
+fn external_records_of_two_dialects_hrlhlhclanu005() {
+    let program = |name: &str, other: &str, entry: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 {entry}.\n    05 R PIC X.\nPROCEDURE DIVISION.\n    \
+             IF R = '{other}' DISPLAY '{name} SEES {other}' ELSE DISPLAY '{name} ALONE' END-IF\n    MOVE '{name}' TO R\n    GOBACK.\n"
+        )
+    };
+    let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"gc\"\n[[override]]\nfiles = \"sub/**\"\ndialect = \"mf\"\n";
+    let refusal = "which are one by the rules of one of these programs and two by those of the other, as only one of them tells capital and small letters apart";
+    let (rec, capitals, name, other) = ("G EXTERNAL AS \"rec\"", "G EXTERNAL AS \"REC\"", "REC EXTERNAL", "G EXTERNAL AS \"abc\"");
+    let sources = ["A.cbl", "P.cbl", "sub/Q.cbl"];
+    // Whether the two have one record; `None` where the rules do not agree.
+    let cases = [(rec, rec, Some(true)), (capitals, capitals, Some(true)), (name, name, Some(true)), (capitals, rec, None), (rec, capitals, None), (name, rec, None), (other, rec, Some(false))];
+    for (n, (of_gc, of_mf, is_one)) in cases.into_iter().enumerate() {
+        for [first, second] in [["P", "Q"], ["Q", "P"]] {
+            let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL '{first}'\n    CALL '{second}'\n    GOBACK.\n");
+            let files = [("A.cbl", main.as_str()), ("P.cbl", &program("P", "Q", of_gc)), ("sub/Q.cbl", &program("Q", "P", of_mf)), ("cobaltite.toml", settings)];
+            let f = Folder::new(&format!("external-letters-{n}-{first}"), &files);
+            let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
+            let made = compile_options().map(|options| f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat()));
+            if let Err(why) = &made {
+                eprintln!("Skipped: {why}.");
+            }
+            let Some(is_one) = is_one else {
+                let java = f.cobaltite(&[&["java", "--project", ".", "-o", "java"], &sources[..]].concat());
+                for o in [Some(ran), made.ok(), Some(java)].into_iter().flatten() {
+                    assert!(!o.status.success() && o.stdout.is_empty() && text(&o.stderr).contains(refusal), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+                }
+                continue;
+            };
+            let expected = format!("START\n{first} ALONE\n{second} {}\n", if is_one { format!("SEES {first}") } else { "ALONE".into() });
+            let compiled = made.ok().map(|made| {
+                assert!(made.status.success(), "{of_gc}, {of_mf}: {}", shown(&made));
+                f.output(&mut Command::new(f.0.join("program")))
+            });
+            for o in [Some(ran), compiled, Some(f.java(&sources, "M"))].into_iter().flatten() {
+                assert_eq!((o.status.code(), text(&o.stdout)), (Some(0), expected.clone()), "{of_gc}, {of_mf}, {first}: {}", shown(&o));
+            }
+        }
+    }
+}
+
 /// An EXTERNAL file which programs of Micro Focus and of GnuCOBOL share is one object, made with the rules of the first of them,
 /// and it asks by those: each program decides all that it can ask, by the policy of its own file. A.cbl and what is beside it are
 /// of GnuCOBOL, `sub/**` of Micro Focus. UFI030 at REWRITE in a program of Micro Focus of a file made by GnuCOBOL; UFI020 at CLOSE
@@ -991,4 +1037,102 @@ fn redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k() {
     assert!(made.status.success() && warned(&made) == [1, 0], "{}", shown(&made));
     let java = f.java(&["M.cbl"], "M");
     assert_eq!((java.status.code(), text(&java.stdout).as_str()), (Some(0), shows), "{}", shown(&java));
+}
+
+/// PRT-052: `unguaranteed` as the default of a project with `refuse` for the letters of a name (UCA082, HRCDRHCDIR1R against HRLHLHCLANU005): UDT074 of
+/// the called program (HRLHLHPDF40K) is a warning before the run, and the CALL by a level 78 ends it. With both accepted the program runs, but for Java.
+#[test]
+fn letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074() {
+    let source = r#"$set case
+identification division.
+program-id. M.
+data division.
+working-storage section.
+78 pn value "sub".
+01 x1 pic x value "q".
+01 x2 pic x(4) value "1234".
+procedure division.
+call pn using x1 x2 on exception display "none" end-call
+display x2
+stop run.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 w pic 9(4) value 5678.
+linkage section.
+01 a pic x(4).
+01 m1 pic x.
+01 b redefines a pic 9(4).
+procedure division using m1 a.
+display b
+set address of a to address of w
+display b
+exit program.
+end program sub.
+"#;
+    let f = with_policy("letters-refused", source, "default = \"unguaranteed\"\nrules = { UCA082 = \"refuse\" }");
+    let warned = |o: &Output| ["UDT074", "UCA082"].map(|code| text(&o.stderr).matches(&format!("warning: {code} ")).count());
+    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert!(!ran.status.success() && ran.stdout.is_empty() && warned(&ran) == [1, 0] && text(&ran.stderr).contains("(UCA082 "), "{}", shown(&ran));
+    let o = f.cobaltite(&["check", "--project", ".", "--json", "--for", "run,compile", "M.cbl"]);
+    let all: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", shown(&o)));
+    let of = |has: &dyn Fn(&serde_json::Value) -> bool| all["diagnostics"].as_array().unwrap().iter().filter(|d| has(d)).map(|d| d["severity"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(of(&|d| d["text"].as_str().unwrap().contains("UDT074")), ["warning"], "{all}");
+    assert_eq!(of(&|d| d["id"] == "run.program.letters"), ["warning"], "{all}");
+    let f = with_policy("letters-accepted", source, "default = \"unguaranteed\"");
+    let shows = "1234\n5678\n1234\n";
+    let ran = f.cobaltite(&["run", "--project", ".", "M.cbl"]);
+    assert_eq!((ran.status.code(), text(&ran.stdout).as_str(), warned(&ran)), (Some(0), shows, [1, 1]), "{}", shown(&ran));
+    match compile_options() {
+        Ok(options) => {
+            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program", "M.cbl"], &options[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            let ran = f.output(&mut Command::new(f.0.join("program")));
+            assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), shows), "{}", shown(&ran));
+            assert_eq!([0, 1].map(|i| warned(&made)[i] + warned(&ran)[i]), [1, 1], "{}\n{}", shown(&made), shown(&ran));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    let java = f.cobaltite(&["java", "--project", ".", "-o", "java", "M.cbl"]);
+    assert!(!java.status.success() && text(&java.stderr).contains("UCA082 is accepted, which Java does not follow"), "{}", shown(&java));
+    assert!(std::fs::read_dir(f.0.join("java")).map_or(true, |mut d| d.next().is_none()));
+}
+
+/// PRT-053: a policy can name each new point at `refuse` and `unguaranteed` (docs/unspecified-behaviour.md, "Configuration").
+#[test]
+fn points_which_a_project_can_name() {
+    let source = "identification division.\nprogram-id. M.\nprocedure division.\ndisplay \"ran\"\nstop run.\n";
+    for code in ["UCA082", "USQ140", "USQ141", "USC051", "USC052"] {
+        for level in ["refuse", "unguaranteed"] {
+            let ran = with_policy(&format!("names-{code}-{level}"), source, &format!("rules = {{ {code} = \"{level}\" }}")).cobaltite(&["run", "--project", ".", "M.cbl"]);
+            assert_eq!((ran.status.code(), text(&ran.stdout).as_str()), (Some(0), "ran\n"), "{code} {level}: {}", shown(&ran));
+        }
+    }
+}
+
+/// JNU-127: a program at 3.0 and one at 4.0 in one project (GUID-EA039140 of Visual COBOL 3.0 and 4.0): each writes what its own release writes where SUPPRESS
+/// leaves nothing, and their EXTERNAL records AS "rec" and AS "REC" are two by both (HRLHLHCLANU005).
+#[test]
+fn json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005() {
+    let program = |name: &str, record: &str, first: &str, last: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC X(3) EXTERNAL AS \"{record}\".\n01 G.\n   05 A PIC X(3) VALUE SPACES.\n01 T PIC X(60).\n01 N PIC 99.\nPROCEDURE DIVISION.\n{first}JSON GENERATE T FROM G COUNT IN N SUPPRESS A WHEN SPACES\nDISPLAY T(1:N) \" \" N\n{last}GOBACK.\n");
+    let settings = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\nsyntax = \"MF:VC-3.0\"\nrules = [\"MF\"]\n[[override]]\nfiles = \"sub/**\"\nsyntax = \"MF:VC-4.0\"\n";
+    let main = program("M", "rec", "MOVE \"abc\" TO R\nCALL \"S\"\n", "DISPLAY R\n");
+    let called = program("S", "REC", "MOVE \"xyz\" TO R\n", "");
+    let f = Folder::new("two-releases", &[("M.cbl", &main), ("sub/S.cbl", &called), ("cobaltite.toml", settings)]);
+    let sources = ["M.cbl", "sub/S.cbl"];
+    let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat())];
+    match compile_options() {
+        Ok(options) => {
+            let made = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(f.output(&mut Command::new(f.0.join("program"))));
+        }
+        Err(why) => eprintln!("Skipped: {why}."),
+    }
+    all.push(f.java(&sources, "M"));
+    for o in &all {
+        assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), "{\"G\":{}} 08\n{\"G\":null} 10\nabc\n"), "{}", shown(o));
+    }
 }

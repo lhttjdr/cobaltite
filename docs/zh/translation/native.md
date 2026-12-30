@@ -84,6 +84,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 已经不存在的存储会失去其地址：`cbl_came_back` 释放的调用自有存储、`CANCEL` 和 `FREE`，以及调用之后的 `BY CONTENT` 副本（`cbl_forget_copy`）。原来在那里的参数得到 `@cbl_gone`，代码在使用参数之前会检查它。为此，当程序有指针时，运行时知道每次调用拥有什么（`cbl_frame_enter`）。
   - 与解释器中一样，带指针的程序在返回之前不会被再次调用。
   - 指向程序的指针具有同一 `Addresses` 中的地址：`cbl_program_address` 在执行 `SET … TO ENTRY` 语句时为它找到程序，就像对数据项中名字的 `CALL` 那样，并像解释器一样用 `cobaltite_runtime::pointer::entry` 决定它是什么的地址（也可以是输入描述中说明的程序）。
+  - [MF] `cbl_outermost_address` 用于 `ADDRESS OF PROGRAM`：只查找独立程序，未知名字得到 0，并在程序结束时给出警告。
   - 通过它的 `CALL` 询问 `cbl_called` 那是哪个程序，并像对数据项中的名字那样在各程序上做 switch。
   - 在执行取消的程序的规则这样规定的地方，`CANCEL` 会取走程序的地址（`Addresses::cancelled`）。
 - **控制流。** 每个程序是一个 LLVM 函数 `@p<n>`，其基本块就是中间表示的基本块 `b<id>`。
@@ -256,7 +257,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_returning_from` | 运行时系统的例程的 `CALL` 在 `RETURNING` 之后有数据项时，在例程做任何事之前结束运行（`UCA040`），与解释器一样由 `cobaltite_description::services` 判断。在接受它的级别下程序继续运行，运行结束时给出警告。 |
 | `cbl_activation`、`cbl_local` | 程序每次调用自己拥有的东西：为一次调用将其设为初始状态，以及最后一个尚未返回的调用把它放在哪里。 |
 | `cbl_reverse` | 按相反顺序排列 `BY VALUE` 副本的字节。 |
-| `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | 指针，见上文。 |
+| `cbl_get_address`、`cbl_outermost_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | 指针，见上文。 |
 | `cbl_caller`、`cbl_caller_back` | 在 `CALL` 和外层程序的 `GLOBAL` 说明性过程前后：调用方的栈，与解释器的相同，用于 `MODULE-CALLER-ID`。 |
 | `cbl_described`、`cbl_described_call` | 对不存在、但输入描述中有说明的程序的 `CALL`。`cbl_described` 接受 `CALL` 如何接收返回内容（`RETURNS_NONE` 等），`cbl_described_call` 接受 `RETURNING` 的数据项，没有时为空指针。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：元数据中的第 `n` 条语句，带有找出其位置的函数（`cobaltite_native::sql::SqlLocate`）以及该函数从调用中得到的内容；以及用于 `WHENEVER` 的、上一条语句是否以 `NOT FOUND`（0）、`SQLERROR`（1）或 `SQLWARNING`（2）结束。 |

@@ -206,6 +206,7 @@ of_dialect! {
     omitted_arguments: OmittedArguments = "omitted-arguments", OmittedArguments::read;
     elements_as_numbers: ElementsAsNumbers = "elements-as-numbers", ElementsAsNumbers::read;
     omitted_and_instance_conditions: bool = "omitted-and-instance-conditions", yes_or_no;
+    address_of_program: bool = "address-of-program", yes_or_no;
     commas_in_subscripts: CommasInSubscripts = "commas-in-subscripts", CommasInSubscripts::read;
     concatenation: Concatenation = "concatenation", Concatenation::read;
     z_and_h_literals: bool = "z-and-h-literals", yes_or_no;

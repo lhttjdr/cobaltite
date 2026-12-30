@@ -3953,7 +3953,7 @@ def sourceClause =
 end
 
 def sumClause =
-    (SUM [OF] ((%not UPON) identifier)+ [UPON (dataName)+])+
+    (SUM [OF] ((%not UPON) identifier)+ [UPON (reportGroupName)+])+
     [RESET [ON] (FINAL | dataName)]
     # TODO [roundedPhrase]
 end
@@ -6590,7 +6590,13 @@ end
 ## -----------------------------------------------------------------------------
 
 def generateStatement = %except(STDRPW1)
-    GENERATE (dataName | reportName)
+    GENERATE (reportGroupName | reportName)
+end
+
+# The name of a report group, which the report-name can qualify (HRLHLHRWRI17 and HRLHLHRWRI10 of Micro Focus;
+# ANSI X3.23-1985, XIII-52 and XIII-66). There is no SELF here, as in `qualifier`.
+private def reportGroupName =
+    dataName [%except(STDNUC2) qualifier: ((IN | OF) dataName)+]
 end
 
 ## #############################################################################
@@ -10409,8 +10415,8 @@ def floatingPoint =
 end
 
 def addressOf =
-    # [MF] ADDRESS OF PROGRAM, not PROCEDURE or FUNCTION (HRLHLHCLAN36IMG).
-    ( %only(MF) 'ADDRESS' ['OF'] 'PROGRAM' (literal | identifier)
+    # [MF] ADDRESS OF PROGRAM, not PROCEDURE or FUNCTION (HRLHLHCLAN36IMG), since level 12 (lrclan of Net Express 4.0, not of 3.1).
+    ( %only(MF>=12) 'ADDRESS' ['OF'] 'PROGRAM' (literal | identifier)
     | %except(IBM ILE TANDEM MF ISO<2002) 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
     | %except(ISO<2002) ADDRESS [OF | %only(RM) IN] identifier    # [RM] IN as well (SET, p. 406 of the RM/COBOL Language Reference Manual)
     )

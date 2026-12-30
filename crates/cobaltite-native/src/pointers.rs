@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use cobaltite_runtime::pointer::{self as addresses, Callable, Pointer};
+use cobaltite_runtime::programs::By;
 
 use crate::{bytes, bytes_mut, Ctx};
 
@@ -274,14 +275,15 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
     let raw = bytes(name, len).to_vec();
     let library = ctx.meta.programs[caller as usize].library;
     let mut name = ctx.name_as_in_item(&raw, library, |c| c.text(what).to_string());
-    let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
+    ctx.settles(caller, &cobaltite_runtime::letters::Wanted { name: &name, in_capitals: None, by: By::Entry, is_dynamic }, true);
+    let found = ctx.find_program(caller, By::Entry, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     if found.is_none() && is_item {
         name = ctx.number_for_letter(caller, &raw, &name, "SET ... TO ENTRY").unwrap_or(name);
     }
     // [MF] An entry point of an ENTRY statement, as the interpreter's `address_of_program`.
     let point = match found {
         Some(_) => None,
-        None => cobaltite_runtime::programs::find_entry(&ctx.meta.programs, &name, is_dynamic).unwrap_or_else(|text| ctx.fail(&text)),
+        None => cobaltite_runtime::programs::find_entry(&ctx.meta.programs, cobaltite_runtime::programs::names_for_entries(&ctx.meta.programs[caller as usize].rules), By::Entry, &name, is_dynamic).unwrap_or_else(|text| ctx.fail(&text)),
     };
     let point = point.map(|(id, k)| {
         let program = &ctx.meta.programs[id];
@@ -302,6 +304,41 @@ pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *
         }
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// [MF] ADDRESS OF PROGRAM in program `caller`: the address of the outermost program whose name is at `name`, or 0, as the interpreter's
+/// `address_of_outermost` (HRLHLHCLANU045F012). `item`: the name of the item with the name, if `is_item`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_outermost_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, item: u32, is_item: bool) -> u64 {
+    const STATEMENT: &str = "ADDRESS OF PROGRAM";
+    let raw = bytes(name, len).to_vec();
+    let library = ctx.meta.programs[caller as usize].library;
+    let written = ctx.name_as_in_item(&raw, library, |c| if is_item { format!("the name of the program in {}", c.text(item)) } else { "the name of the program".to_string() });
+    let wanted = cobaltite_runtime::letters::Wanted { name: &written, in_capitals: None, by: By::Address, is_dynamic };
+    ctx.settles(caller, &wanted, true);
+    if let Some(id) = ctx.find_program(caller, By::Address, &written, is_dynamic) {
+        ctx.called_as(id, is_dynamic);
+        return ctx.storage.addresses.of_program(Callable::Program(id));
+    }
+    let number = if is_item { ctx.number_for_letter(caller, &raw, &written, STATEMENT) } else { None };
+    let name = number.unwrap_or_else(|| written.clone());
+    if ctx.is_described(caller, &name) {
+        return ctx.storage.addresses.of_program(Callable::Described(name));
+    }
+    if let Some(text) = ctx.lacks_routine(caller, &name, STATEMENT).or_else(|| cobaltite_description::services::no_address(&name)) {
+        ctx.fail(&text);
+    }
+    // A literal which nothing finds by any reading was told before the run.
+    let finds = || {
+        let programs = &ctx.meta.programs;
+        let all = cobaltite_runtime::letters::findings(programs, &programs[caller as usize].rules, caller as usize, &wanted);
+        all.iter().any(|f| *f != cobaltite_runtime::letters::Finding::Nothing)
+    };
+    if is_item || finds() {
+        let text = cobaltite_runtime::programs::not_given(&name, is_item.then(|| ctx.text(item)));
+        cobaltite_rules::unspecified::tell(cobaltite_runtime::programs::NOT_GIVEN, text);
+    }
+    0
 }
 
 /// CALL through the pointer at `ptr`, which is called `name`: the program which it has the

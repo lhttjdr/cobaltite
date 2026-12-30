@@ -1936,8 +1936,8 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - fhexfh of Object COBOL 4.1, "Opening a File More Than Once": several files can be open on one physical file; fhmusr 6.7.3: a `CLOSE` can lose the locks of the other.
   - No page tells whether one sees what the other wrote, or what the file holds in the end. No manual of a level before 10 has more.
 - `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more.
-- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`.
-- An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it.
+- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`. What `EXCLUSIVE` does to a second `INPUT`: [its own search](micro-focus.md#ms-locking-exclusive-input).
+- An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it, but at the `CALL` where only one of them has the file for itself (`EXCLUSIVE`).
 - The web, 2026-12-26: for `same_proc_excl_detection`, and for a file opened twice in one run unit with 9/065, in English, Japanese and Chinese.
   - Yahoo! JAPAN: the index of Server Express at amc.rocketsoftware.co.jp (mgrunt, above) and KB 14631.
   - Bing: nothing about COBOL in the hits.
@@ -2744,3 +2744,22 @@ In `PIC 99, .`, does the comma belong to the picture? With IBM yes. With ISO fro
 - The draft of 2009 has the rule. The FCD of 2010 adds "without an intervening separator space" (p. 341; 8.3.2, rule 8 d, p. 85).
 - COBOL2002 拡張仕様編 (3021-3-605-60) has the functions of ISO/IEC 1989:2002 and does not tell it.
 - The web: IBM lists the space as implemented (rlstdim); an unofficial copy of a later standard has "immediately (without an intervening separator space)". Neither settles it.
+
+
+<a id="class-control-before-the-program"></a>
+
+## Micro Focus: CLASS-CONTROL before the Identification Division
+
+Can the paragraph, or another part of the Environment or Data Division, stand before the header of the program? No: it is refused.
+
+- HRLHLHPDF101 (Enterprise Developer 2.1): the statements, entries, paragraphs and sections of a source unit "are grouped into four divisions that are sequenced in the following order", the Identification Division first.
+- HRLHLHOOXT04 and HRLHLHCLANU911 (2.1): the names of CLASS-CONTROL hold "throughout the scope of the containing Environment Division", in the paragraph "of a source element".
+- HRLHLHPDF102: a source unit which precedes or contains another one has an end marker, so the text before a program is no unit of its own either.
+- All 159 places with the header `CLASS-CONTROL.` in the manuals of `reference/micro-focus` (Object COBOL 4.1 to Enterprise Developer 12.0, HTML and text) and in the class library source of Personal COBOL 1.1 (1996) were read by a script for the header before it: each one with a whole example has PROGRAM-ID or CLASS-ID before it, as `opexcl` (Server Express 2.0) and `dijadt` (Server Express 4.0 SP2) with PROGRAM-ID directly before it, without a header of the Environment Division. The rest are parts of examples without any header.
+- Of the PDFs there, seven name the paragraph; none was found to show it before a program.
+
+Where does the text go, if the header `ENVIRONMENT DIVISION` is left out? Behind PROGRAM-ID, as the vendor does it, though one page says otherwise.
+
+- HRLHLHPDF201 (2.1): "the Environment Division header is optional only if it is the first division in the program", which it is not behind PROGRAM-ID.
+- The examples of the vendor leave it out there, in 57 places which a script found: `SPECIAL-NAMES` directly behind PROGRAM-ID in 49 (`abk1742952287635`, `omh1742952288002` and `qxb1742952242451` of Enterprise Developer 12.0), `CLASS-CONTROL` in 4 (`opexcl` of Server Express 2.0, `dijadt`, `dijafc` and `opmfdi` of Server Express 4.0 SP2), `REPOSITORY` in 3 (`opinte`, `opmeth` there), `INPUT-OUTPUT SECTION` in one of the community pages.
+- So the remedies of the messages leave it out as the text has it, and add no header.

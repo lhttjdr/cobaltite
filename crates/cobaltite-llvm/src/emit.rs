@@ -8,8 +8,10 @@ use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Half, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
-use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, ExternalStart, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
+use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, ExternalStart, FileMeta, LettersMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
+use cobaltite_runtime::letters::{self, Finding, Wanted};
+use cobaltite_runtime::programs::{several_entries, several_programs, By, Way};
 use cobaltite_runtime::text::Search;
 use cobaltite_rules::Objects;
 use cobaltite_runtime::{Class, Decimal, Kind};
@@ -139,8 +141,10 @@ declare void @cbl_restore_frame(ptr, ptr, i32)
 declare void @cbl_count(ptr, i32, i32)
 declare void @cbl_observe(ptr, i32, i32, i32, i1)
 declare void @cbl_decide(ptr, i32, i32, i1)
-declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i1, i32)
-declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
+declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i1, i32, i1)
+declare i32 @cbl_letters(ptr, i32, ptr, i64, i32)
+declare void @cbl_counts_prototype(ptr, i32, ptr, i64, i32, i1)
+declare i32 @cbl_find_entry(ptr, i32, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_with_1024(ptr, ptr, i64)
 declare void @cbl_number_for_letter(ptr, i32, ptr, i64, ptr, ptr)
@@ -196,6 +200,7 @@ declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
 declare void @cbl_close_files(ptr, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1, i32, i1)
+declare i64 @cbl_outermost_address(ptr, i32, ptr, i64, i1, i32, i1)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare void @cbl_perform_again(ptr, i32, i32, i32)
@@ -415,6 +420,15 @@ fn llvm_bytes(bytes: &[u8]) -> String {
     out
 }
 
+/// The parts of a CALL by a literal.
+struct Named<'a> {
+    arguments: &'a [cobaltite_ir::Argument],
+    returning: Option<&'a Returning>,
+    convention: Convention,
+    then: BlockId,
+    otherwise: Option<BlockId>,
+}
+
 impl<'a> Gen<'a> {
     pub fn new(programs: &'a [Program], sources: &'a [String]) -> Gen<'a> {
         let renewed = (0..programs.len()).map(|i| (0..programs.len()).any(|a| programs[a].is_initial && is_within(programs, i, a))).collect();
@@ -597,14 +611,14 @@ impl<'a> Gen<'a> {
         if self.first_starts && !matches!(programs[0].unit, Unit::Program) {
             self.refuse(format_args!("{} is not a program, and a run starts with the first program", programs[0].name));
         }
-        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)) {
+        for (program, position, text) in cobaltite_ir::undefined::refused_calls(programs).into_iter().chain(cobaltite_ir::untold_arguments(programs)).chain(cobaltite_ir::externals::refused_records(programs)) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name)) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
@@ -687,8 +701,10 @@ impl<'a> Gen<'a> {
                 external_files,
                 external_shares: Vec::new(),
                 name: p.name.clone(),
+                name_in_capitals: p.name_in_capitals.clone(),
                 rules: p.rules,
                 library: p.library,
+                is_oracle: p.oracle.is_some(),
                 unspecified: p.unspecified.clone(),
                 windows: p.windows,
                 native_floating_point: p.native_floating_point,
@@ -809,8 +825,8 @@ impl<'a> Gen<'a> {
         needs[0] = !programs[0].parameters.is_empty();
         for (i, p) in programs.iter().enumerate() {
             let calls_others = p.blocks.iter().any(|b| match &b.end {
-                End::Call { program: Operand::Text(bytes), .. } => match p.called_name(bytes) {
-                    Ok(name) => matches!(cobaltite_ir::programs::find_program(programs, i, &name, !p.calls_statically), Ok(None)),
+                End::Call { program: Operand::Text(bytes), letters, .. } => match p.called_name(bytes) {
+                    Ok(name) => cobaltite_ir::programs::can_miss(programs, i, By::Call, (&name, cobaltite_ir::second_name(letters)), !p.calls_statically),
                     // The CALL ends the run.
                     Err(_) => false,
                 },
@@ -1550,7 +1566,7 @@ impl<'a> Gen<'a> {
                 let current = self.program;
                 self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
             }
-            cobaltite_ir::Address::Program(name) => {
+            cobaltite_ir::Address::Program(name) | cobaltite_ir::Address::Outermost(name) => {
                 // As the interpreter's `address_of_program`: the program is found when the
                 // statement is executed.
                 let program = self.program;
@@ -1568,8 +1584,14 @@ impl<'a> Gen<'a> {
                         return "0".into();
                     }
                 };
+                // For ADDRESS OF PROGRAM the item alone, which its warning names.
+                let (function, what) = match (a, name) {
+                    (cobaltite_ir::Address::Outermost(_), Operand::Item(p)) => ("cbl_outermost_address", p.name.to_string()),
+                    (cobaltite_ir::Address::Outermost(_), _) => ("cbl_outermost_address", String::new()),
+                    _ => ("cbl_program_address", what),
+                };
                 let what = self.text(&what);
-                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
+                self.call("i64", function, &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}, i32 {what}, i1 {}", matches!(name, Operand::Item(_))))
             }
         }
     }
@@ -3491,7 +3513,9 @@ impl<'a> Gen<'a> {
                     self.line("br label %returned");
                 }
             }
-            End::Call { program: called, arguments, returning, convention, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *convention, *then, *otherwise),
+            End::Call { program: called, arguments, returning, convention, then, otherwise, letters } => {
+                self.call_program(called, arguments, returning.as_ref(), *convention, *then, *otherwise, letters.as_deref())
+            }
             End::Activate { function, arguments, result, then } => self.activate(function, arguments, result, *then),
             End::Leave { or, given } => {
                 if let Some(or) = or {
@@ -3670,7 +3694,8 @@ impl<'a> Gen<'a> {
     }
 
     /// `convention`: [MF] see `cobaltite_ir::returning_first`.
-    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>) {
+    #[allow(clippy::too_many_arguments, reason = "they are the parts of the statement")]
+    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>, letters: Option<&cobaltite_ir::CallLetters>) {
         let programs = self.programs;
         let program = self.program;
         if programs.iter().any(|p| p.calls_statically != programs[0].calls_statically) {
@@ -3683,31 +3708,32 @@ impl<'a> Gen<'a> {
                     Err(text) => return self.fail(&text),
                 };
                 let is_dynamic = !programs[program].calls_statically;
-                match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
-                    Ok(Some(id)) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
-                    Ok(None) => {
-                        // [MF] As the interpreter: an entry point, before what else a name which no
-                        // program has can be.
-                        match cobaltite_ir::programs::find_entry(programs, &name, is_dynamic) {
-                            Ok(Some((id, k))) => return self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
-                            Ok(None) => {}
-                            Err(text) => return self.fail(&text),
-                        }
-                        // The characters of the name for the class extension, its bytes in the
-                        // encoding of the source for the rest, as of a name in an item.
-                        let literal = self.bytes_global(name.as_bytes());
-                        self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
-                        let (g, length) = self.name_global(source);
-                        self.described(&g, &length, Some(&name), arguments, returning, then);
-                        match otherwise {
-                            Some(o) => {
-                                let o = self.to(o);
-                                self.line(format!("br label %{o}"))
-                            }
-                            None => self.fail(&cobaltite_runtime::statements::no_program(&name)),
-                        }
-                    }
-                    Err(text) => self.fail(&text),
+                let in_capitals = letters.and_then(|l| l.name_in_capitals.as_ref());
+                let wanted = Wanted { name: &name, in_capitals, by: By::Call, is_dynamic };
+                let prototype = letters.and_then(|l| l.prototype.as_ref());
+                let found = cobaltite_ir::programs::findings(programs, program, &wanted);
+                let call = Named { arguments, returning, convention, then, otherwise };
+                if let ([one], None) = (&found[..], prototype) {
+                    return self.call_finding(one, &name, source, &call, None);
+                }
+                // [MF] The readings of a name without quotation marks do not agree: which one counts, the run tells (UCA082).
+                let which = self.t.meta.letters.len();
+                self.t.meta.letters.push(LettersMeta {
+                    is_dynamic,
+                    has_phrase: otherwise.is_some(),
+                    in_capitals: in_capitals.cloned(),
+                    prototype: prototype.map(|p| (p.counts, p.name.clone(), p.in_capitals.clone())),
+                });
+                let (g, length) = self.name_global(source);
+                let reading = self.call("i32", "cbl_letters", &format!("ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i32 {which}"));
+                let (written, capitals) = (self.label(), self.label());
+                self.line(format!("switch i32 {reading}, label %{written} [ i32 2, label %{capitals} ]"));
+                for (label, reading) in [(written, letters::Reading::AsWritten), (capitals, letters::Reading::InCapitals)] {
+                    self.start(&label);
+                    let finding = letters::find_by(programs, &programs[program].rules, program, &wanted, reading, Way::First);
+                    let own = wanted.name_by(reading);
+                    let source = if own == name { source.to_vec() } else { own.as_bytes().to_vec() };
+                    self.call_finding(&finding, own, &source, &call, prototype.map(|_| (&*g, &*length, which)));
                 }
             }
             Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
@@ -3715,7 +3741,7 @@ impl<'a> Gen<'a> {
                 let name = self.place(p);
                 let id = self.value();
                 let what = self.text(&format!("the name of the program in {}", p.name));
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 false, i32 {what})", name.ptr, name.len));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 false, i32 {what}, i1 {})", name.ptr, name.len, otherwise.is_some()));
                 let none = self.label();
                 let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
                 let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
@@ -3801,6 +3827,40 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// A CALL by a literal with the name `name`, `source` in the bytes of the source, which finds this. `letters`: [MF] the name and the number of
+    /// a CALL whose call prototype counts by one reading alone.
+    fn call_finding(&mut self, finding: &Finding, name: &str, source: &[u8], call: &Named, letters: Option<(&str, &str, usize)>) {
+        let is_dynamic = !self.programs[self.program].calls_statically;
+        let Named { arguments, returning, convention, then, otherwise } = *call;
+        let program = self.program;
+        if let (Some((g, length, which)), true) = (letters, matches!(finding, Finding::Nothing | Finding::Program(_) | Finding::Entry(..))) {
+            let is_found = *finding != Finding::Nothing;
+            self.line(format!("call void @cbl_counts_prototype(ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i32 {which}, i1 {is_found})"));
+        }
+        match *finding {
+            Finding::Program(id) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
+            // [MF] As the interpreter: an entry point, before what else a name which no program has can be.
+            Finding::Entry(id, k) => self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
+            Finding::SeveralPrograms => self.fail(&several_programs(name)),
+            Finding::SeveralEntries => self.fail(&several_entries(name)),
+            Finding::Nothing => {
+                // The characters of the name for the class extension, its bytes in the encoding of the source for the rest, as of a name in
+                // an item.
+                let literal = self.bytes_global(name.as_bytes());
+                self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
+                let (g, length) = self.name_global(source);
+                self.described(&g, &length, Some(name), arguments, returning, then);
+                match otherwise {
+                    Some(o) => {
+                        let o = self.to(o);
+                        self.line(format!("br label %{o}"))
+                    }
+                    None => self.fail(&cobaltite_runtime::statements::no_program(name)),
+                }
+            }
+        }
+    }
+
     /// [MF] Before a CALL of a program which is not there looks further: a CALL of a class
     /// extension registers its methods, as in the interpreter's `call`, and goes on at `then`.
     /// Only for a run with class extensions.
@@ -3820,13 +3880,27 @@ impl<'a> Gen<'a> {
         let program = self.program;
         match name {
             Operand::Text(bytes) => {
-                let found = self.literal_name(bytes).and_then(|(name, _)| cobaltite_ir::programs::find_program(self.programs, program, &name, true));
-                match found {
-                    Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
-                    Ok(None) => {}
-                    Err(text) => {
+                let found = self.literal_name(bytes).map(|(name, source)| {
+                    let wanted = Wanted { name: &name, in_capitals: None, by: By::Cancel, is_dynamic: true };
+                    (cobaltite_ir::programs::findings(self.programs, program, &wanted), name, source)
+                });
+                match found.as_ref().map(|(found, name, source)| (&found[..], name, source)) {
+                    Ok(([Finding::Program(id)], ..)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
+                    Ok(([Finding::Nothing], ..)) => {}
+                    Ok(([Finding::SeveralPrograms | Finding::SeveralEntries | Finding::Entry(..)], name, _)) => {
                         // The run ends there; what comes after it in the block is never reached.
-                        let i = self.text(&text);
+                        let i = self.text(&several_programs(name));
+                        self.line(format!("call void @cbl_fail(ptr %ctx, i32 {i})"));
+                    }
+                    // [MF] The readings of a name without quotation marks do not agree (UCA082): as a name in an item.
+                    Ok((_, _, source)) => {
+                        let (g, length) = self.name_global(source);
+                        let what = self.text("the name of the program");
+                        let id = self.call("i32", "cbl_find_program", &format!("ptr %ctx, i32 {program}, ptr {g}, i64 {length}, i1 true, i1 true, i32 {what}, i1 false"));
+                        self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
+                    }
+                    Err(text) => {
+                        let i = self.text(text);
                         self.line(format!("call void @cbl_fail(ptr %ctx, i32 {i})"));
                     }
                 }
@@ -3835,7 +3909,7 @@ impl<'a> Gen<'a> {
                 let name = self.place(p);
                 let id = self.value();
                 let what = self.text(&format!("the name of the program in {}", p.name));
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 true, i32 {what})", name.ptr, name.len));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 true, i32 {what}, i1 false)", name.ptr, name.len));
                 self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),

@@ -134,6 +134,7 @@ writes LLVM IR as text. What the generated code does itself:
     the program for `SET … TO ENTRY` when the statement is executed, as `CALL` of a name in an
     item does, and decides with `cobaltite_runtime::pointer::entry`, as the interpreter, what it
     has the address of (one which a description of the input tells of as well).
+  - [MF] `cbl_outermost_address` is that of `ADDRESS OF PROGRAM`: it finds separate programs alone, and gives 0 for an unknown name, with a warning when the program ends.
   - A `CALL` through it asks `cbl_called` which program that is, and switches over the programs
     as for a name in an item.
   - `CANCEL` takes the address of a program away (`Addresses::cancelled`) where the rules of the
@@ -505,7 +506,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_returning_from` | Before a routine of the run-time system does anything, where its `CALL` has an item after `RETURNING`: ends the run (`UCA040`), as `cobaltite_description::services` tells the interpreter too. At the level which accepts it the program goes on, and the warning comes when the run ends. |
 | `cbl_activation`, `cbl_local` | What each call of a program has of its own: making it as at first for a call, and where the last call which has not come back has it. |
 | `cbl_reverse` | The bytes of a copy `BY VALUE` in the other order. |
-| `cbl_get_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone`, `cbl_program_address`, `cbl_called` | Pointers, see above. |
+| `cbl_get_address`, `cbl_outermost_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone`, `cbl_program_address`, `cbl_called` | Pointers, see above. |
 | `cbl_caller`, `cbl_caller_back` | Around a `CALL` and a `GLOBAL` declarative of an outer program: the stack of callers, as the interpreter's, for `MODULE-CALLER-ID`. |
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |

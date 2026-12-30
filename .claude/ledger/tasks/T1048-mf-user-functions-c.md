@@ -12,7 +12,7 @@ branch:
 depends: [T1047]
 claims: [function calls in crates/cobaltite-semantics, crates/cobaltite-interp, crates/cobaltite-java]
 progress: 0
-batch: 299
+batch: 301
 ---
 
 ## Brief

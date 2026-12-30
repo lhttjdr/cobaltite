@@ -1,0 +1,80 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+    crates/cobaltite-interp/tests/dynamic_length.rs::hitachi_dynamic_length_items_are_refused_3021_3_605_60_22_5_1 (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/national.rs::cobol2002_national_items_need_uniobjgen (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/pointers.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 7 programs
+    crates/cobaltite-interp/tests/programs.rs::conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l (HITACHI)
+    crates/cobaltite-interp/tests/programs.rs::functions_of_other_dialects (HITACHI), 5 programs
+    crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current (HITACHI), 2 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_between_digits_is_no_separator (HITACHI), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_ends_a_picture_hrlhlhclanu904 (HITACHI), 20 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_concatenation_operator_has_spaces_around_it (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol (HITACHI), 17 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_and_hitachi (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::goback_gives_one_operand (HITACHI), 41 programs
+    crates/cobaltite-parser/tests/dialects.rs::qualified_name_in_assign_hrlhlhpdf209 (HITACHI)
+    crates/cobaltite-parser/tests/dialects.rs::syntax_of_some (HITACHI), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::words_with_numbers (HITACHI)
+    crates/cobaltite-semantics/tests/calls.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 15 programs
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/options.rs::a_space_before_the_period_of_a_picture_udt076 (HITACHI), 31 programs
+    crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (HITACHI), 12 programs
+    crates/cobaltite-semantics/tests/options.rs::what_is_not_supported (HITACHI)
+    crates/cobaltite-semantics/tests/types.rs::pointers (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/understood.rs::hitachi (HITACHI), 109 programs
+  run gives another result, as told: 9 programs of MF (bc5e0c5ef, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-121 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-211 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-212 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-273 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-274 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-356 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-357 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-358 (MF)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/options.rs::external_names_of_a_program_differ_hrlhlhpdf409 (df5548ace, before this branch)
+    crates/cobaltite-semantics/tests/options.rs::external_names_of_a_program_differ_hrlhlhpdf409 (MF)
+  cargo test -p cobaltite-cli --test data_cases --test policy_of_file: 45 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-interp --lib --test micro_focus_prototypes: 46 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-ir --lib: 21 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib: 172 passed, 0 failed, 0 ignored (1 binaries)
+==== MUTANTS A: no entry in SELDOM_NEEDED, run does not refuse, Java looks for no other name
+ crates/cobaltite-interp/src/lib.rs | 1 -
+ crates/cobaltite-rules/src/run.rs  | 1 -
+ 2 files changed, 2 deletions(-)
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... FAILED
+thread 'a_rule_file_without_external_record_names_hrlhlhclanu005' (24919) panicked at apps/cobaltite-cli/tests/data_cases.rs:308:9:
+M.cbl:0:0: it is not known how without executes programs: there is no rule for run.external-record-names, run.sort.sort-return
+  left: (Some(1), "")
+ right: (Some(0), "a\n")
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.58s
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+test external_records_of_two_dialects_hrlhlhclanu005 ... FAILED
+thread 'external_records_of_two_dialects_hrlhlhclanu005' (25178) panicked at apps/cobaltite-cli/tests/policy_of_file.rs:644:21:
+G EXTERNAL AS "REC", G EXTERNAL AS "rec", P: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 63.00s
+error: test failed, to rerun pass `-p cobaltite-cli --test policy_of_file`
+error: 2 targets failed:
+==== MUTANTS B: Java takes capitals for the program which counts no letters
+ crates/cobaltite-ir/src/externals.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test external_records_of_two_dialects_hrlhlhclanu005 ... FAILED
+thread 'external_records_of_two_dialects_hrlhlhclanu005' (186142) panicked at apps/cobaltite-cli/tests/policy_of_file.rs:654:17:
+assertion `left == right` failed: G EXTERNAL AS "rec", G EXTERNAL AS "rec", P: Some(0)
+  left: (Some(0), "START\nP ALONE\nQ ALONE\n")
+ right: (Some(0), "START\nP ALONE\nQ SEES P\n")
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 6.29s
+error: test failed, to rerun pass `-p cobaltite-cli --test policy_of_file`
+error: 1 target failed:
+==== MUTANTS C: each pair of names alike but for the letters or not is refused, as is the same name
+ crates/cobaltite-ir/src/externals.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+test external_records_of_two_dialects_hrlhlhclanu005 ... FAILED
+thread 'external_records_of_two_dialects_hrlhlhclanu005' (258815) panicked at apps/cobaltite-cli/tests/policy_of_file.rs:650:17:
+G EXTERNAL AS "rec", G EXTERNAL AS "rec": Some(1)
+sub/Q.cbl:0:0: not supported when compiling: not supported: the EXTERNAL records rec of P and rec of Q, which are one by the rules of one of these programs and two by those of the other, as only one of them tells capital and small letters apart
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.26s
+error: test failed, to rerun pass `-p cobaltite-cli --test policy_of_file`
+error: 1 target failed:
+pool-run: sccache: Compile requests 117 Cache hits 19 Cache misses 36 Non-cacheable calls 62 

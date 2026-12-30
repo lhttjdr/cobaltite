@@ -82,7 +82,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | UCA072 at `unguaranteed` | told as "reached 1 times" though nothing reads the new memory | integration case 38 | IT B297 | 1 | one warning too many |
 | C | 2026-12-30 | ZONED_MOVED_SOURCE, run with programs of two dialects in one run | the refusal of an invalid sign now says "internal error" (run.zoned-moves is that of the first program, `is_sent_from_copy` asks the program) | by reading | T1126 | 1 | words only; no command reaches it |
 | B | 2026-12-30 | pool image | no npm: cobaltite-cli --test gui_texts always skips there (allowed by pool-skips.txt); run by hand for 297b on the devbox: zh and ja right | - | PM | 1 | next time the image or pool-lane.sh is changed: node from mise and `npm ci` for this test |
-| A | 2026-12-30 | Pro*COBOL, EXEC SQL in the text of REPLACING | runs, though in a copybook it is refused: a wrong acceptance | pages in design/procobol-copybooks.md (T1165) | T1165 | 1 | task of the next batch |
 | B | 2026-12-30 | Pro*COBOL, a host variable whose entry has words written by REPLACE | accepted; pages to be searched, then a point | - | T1165 | 1 | with the one above |
 | B | 2026-12-30 | graph and check, refusals of host variables from copybooks (whole and partly); SQLSTATE from a copybook with MODE=ANSI | the graph does not tell them; check has no word on SQLSTATE | - | T1165 | 1 | the run refuses |
 | B | 2026-12-30 | MF without a version, `01 CONSTANT PIC X` | a statement that names the item is refused as "not defined"; MF:VC-2.1 runs it | - | T1063 | 1 | parser, older than 298 |
@@ -110,3 +109,24 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | MF, MERGE USING two exclusive files of one path | runs; HRLHLHPDFA01 does not say whether both are open at once | HRLHLHPDFA01 | T0651 | 1 | open question |
 | B | 2026-12-30 | MF, EXTERNAL file: a program called after the OPEN still counts for its record locks | research says it should not | FBR-130 study | T0651 | 1 | own rule |
 | C | 2026-12-30 | Microsoft COBOL level 7: double-byte spaces of the source become two spaces | rests on no page; CONVSPACE is first in the book of level 9 | dos-help index | T0816 | 1 | small |
+| B | 2026-12-30 | EXTERNAL files of two dialects in one run (emit.rs:872) | compiled programs refuse every mix, run and Java take it without a word | - | T1151 | 1 | own task; rare |
+| C | 2026-12-30 | lint: EXTERNAL names of a project which differ only in letters | nothing tells them (MF: two records) | HRLHLHCLANU005 | T1151 | 1 | a lint rule |
+| C | 2026-12-30 | Java, error 163 (no valid number) | names no place of the source, run does | - | T1173 | 1 | small |
+| C | 2026-12-30 | Microsoft COBOL up to level 7: DBCS"3" is taken, the 4.5 help has "Either 1 or 2" | our guide tells users there to write it for PIC N and G (T0813) | 4.5 help, DBCS | T1174 | 1 | rare; needs an answer for PIC N there |
+| B | 2026-12-30 | data flow graph: slices 4 to 11 of studies/T1123.md | wrong or missing reads in rarer statements (lines of tests/flow/known.tsv) | study | T1123 | 1 | a task after slices 1 to 3 |
+| B | 2026-12-30 | Java, STRING and UNSTRING | read every sender before the statement begins; run reads each when it comes to it: another result or a stop where a sender changes or has no address (SHS-058 to 060, 065) | HRLHLHPDFD0 pages in design/shared-storage.md | T1127 | 2 | own task after T1127: one rule in Java |
+| C | 2026-12-30 | Pro*COBOL, INTO :DX with DX not defined | run, compile and java tell it twice (columns 38 and 37) | - | B299 case 53 | 1 | cosmetic; T1165 or T1132 |
+| B | 2026-12-30 | compiled programs, COMPUTE (SHS-061) | the same cause as STRING/UNSTRING in Java: operands read at the start | design/shared-storage.md | T1127 | 1 | with the line on STRING and UNSTRING |
+| C | 2026-12-30 | Pro*COBOL, COMP5=YES with a REPLACE which takes a binary USAGE away | not told (known limit in the design) | - | T1175 | 1 | rare |
+| C | 2026-12-30 | PREPROCESS(CP) behind COBSQL | told EXEC_IN_COPYBOOK, whose reason does not hold there | study T1175 | T1175 | 1 | by reading |
+| C | 2026-12-30 | graph, MF ACCEPT ... WITH UPDATE of T(1) or X(1:2) | the read counts for the whole item: one REACHES edge too much | - | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | IBM Report Writer: SUM and UPON of another report, SUM of a printed item | refused as "not supported" with a remedy | SC26-4301-03 pp. 167, 175, 282 | T1172 | 1 | a task to carry them out |
+| C | 2026-12-30 | IBM and GC, SUM of a group or of a name outside the REPORT SECTION | refused rightly, but with the remedy "write its SOURCE", which does not fit | - | T1172 | 1 | words |
+| B | 2026-12-30 | MF, INITIALIZE ... REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S" | valid, not taken by the grammar | HRLHLHPDF90B, HRLHLHCLANU045F012 | B300 itdesign | 1 | small; also PGA-052, 098 |
+| B | 2026-12-30 | OpenESQL and Db2, SKIP1 alone on a line of an EXEC SQL block is lost from the SQL without a word; EJECT as a column refused | listing statements read inside a block | not searched | T1176 | 1 | as T1176, for the words SKIP, EJECT, TITLE |
+| B | 2026-12-30 | graph, IBM: a group with its count in it and an item behind it as a receiver | reads the count (actual length, LR p. 206); the graph lacks it | IBM LR p. 206 | T1123 | 1 | with slices 4 to 11 |
+| B | 2026-12-30 | project with dialect = "rm" and rules = ["MF"] | taken as a Micro Focus source (cobaltite-project); the command line has it right | - | T1123 | 1 | own rule, small |
+| B | 2026-12-30 | MF and IBM, REDEFINES of a group with DEPENDING ON below level 01 | barred by both manuals, check does not refuse it and run executes it until something behind is used | HRLHLHPDF40K; SC27-8713-03 p. 226 | T1123 | 1 | with the forbidden forms (T1158) |
+| B | 2026-12-30 | storage.after-variable-table of Fujitsu, Hitachi and RM/COBOL has no value | the manuals tell it: NetCOBOL V12.2 B1WD-3442-06Z0 p. 44; Hitachi 3021-3-605-50 p. 496; RM/COBOL 12 LR PDF p. 137 | those pages | T1123 | 1 | a value each, then the read of the graph can go for RM |
+| B | 2026-12-30 | graph, OCCURS UNBOUNDED inside another table | no length for the item (TABLE-480, `graph wrong`) | HRLHLHPDF40F | T1177 | 1 | - |
+| B | 2026-12-30 | calls-909, platform unix: 1 BY VALUE to a parameter | java refuses it at translation, run does not stop without a word; without a platform both refuse with UCA066 | - | T1177 | 1 | which is right? |

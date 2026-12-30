@@ -46,7 +46,7 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
 - 入口点を呼び出せるのは、プログラム自体が呼ばれた後だけです。`CANCEL` の後も同じです（HRPGRHPROG03）。それより前の
   呼び出しはプログラムを止めます。このページは MFENTMAP 機能を、古いマニュアルは静的にリンクしたプログラムを例外としています
   （Object COBOL 4.1、Server Express 2.0 と 4.0 SP2 の `prlimi`）。どちらもここでは扱いません。
-- 手続きポインタの `SET ... TO ENTRY` は、`CALL` と同じように入口点を探します（HRLHLHPDFC03）。入口点のあるプログラムがまだ呼ばれていないか、その後 `CANCEL` された場合、ポインタが持つのは "the address of a COBOL system error procedure" です。それによる `CALL` は、後でプログラムを呼んだ場合もプログラムを止めます。
+- 手続きポインタの `SET ... TO ENTRY` は、`CALL` と同じように入口点を探します（HRLHLHPDFC03）。ただし、`FOLD-CALL-NAME` はその名前に影響しません（HRCDRHCDIR3F）。大文字と小文字を区別するかは、文のあるファイルで決まります（[プログラムの名前](../using/program-names.md)）。入口点のあるプログラムがまだ呼ばれていないか、その後 `CANCEL` された場合、ポインタが持つのは "the address of a COBOL system error procedure" です。それによる `CALL` は、後でプログラムを呼んだ場合もプログラムを止めます。
 - ほかのプログラムの中にあるプログラムには `ENTRY` を書けません（HRLHLHPDF902、HRPGRHPROG03）。127 バイトを超える名前は
   拒否します。名前は 127 バイトに切り詰められるとページにありますが、名前全体の `CALL` が何を見つけるかは書かれていないためです
   （HRPGRHPROG03）。MAPNAME は一番外側のプログラムの名前と同じようにこれらの名前を変えます（HRCDRHCDIR8X）。
