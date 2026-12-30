@@ -4,3 +4,4 @@
 | --- | --- | --- | --- | --- |
 | T1070, T1089 | t1070-t1089, koopa-rs-t1070-t1089 | 1ec8cc133 | gc_tabs: -XX:-UsePerfData flags | unit_test 1/1, gc_tabs 9/9 ok |
 | T0377 | t0377-evidence-2, koopa-rs-t0377-evidence | 0579330e7 | rules.rs test compares only the "only assumed" lines | rules 2/2 ok on merged tree |
+| T1215 | t1215-returning, koopa-rs-t1215-returning | b13830636 | flow/known.tsv: the five RETURNING programs on the known-gap line (graph gap is T1187's RIF-074) | reads 1 passed, 1254 programs; precheck ok |
