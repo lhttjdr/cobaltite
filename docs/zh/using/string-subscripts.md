@@ -166,5 +166,5 @@
 - **哪些程序受影响：** 用旧版 `cobaltite java` 翻译的这四种方言的程序。它们在这样的语句处停止，消息如上，或者是 `a record is used, but it has no address`。请重新翻译：程序会继续运行，与 `run` 和编译后的程序相同，下面 Java 中尚未做到的情况除外。为此不需要在语句之前写 `IF K > 0` 这样的判断。
 - **函数在开始时计算**：使用 `IBM`、`ISO:1985` 和 `MF` 时，溢出之后的函数也是如此，所以 `STRING TEXT-IN FUNCTION UPPER-CASE(PART(K)) DELIMITED BY SIZE INTO R` 会停止，除非 `POINTER` 不在目标之内。使用 `GC` 时，函数在轮到它时才计算。
 - **使用 `GC` 时尚未做到**的情况：有些字节的内容未知，例如[输入描述](input/README.md)中有 `rest = "unknown"`。这时 `run` 会停止，因为它在语句之前查看所有操作数。
-- **Java 中尚未做到**的情况：某个数据项的字符未知，例如 `B` 从 `CBL_ALLOC_MEM` 的新内存 `MOVE` 而来。`P` 为 0 时的 `STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`，或溢出之后的 `B DELIMITED BY ","`，`run` 会继续运行，而 Java 停止，消息是 `B is used, but what is in it is not known`。请先给 `B` 赋值，或用 `IF` 检查 `P`。
+- **Java 中尚未做到**的情况：某个数据项的字符未知，例如 `B` 从 `CBL_ALLOC_MEM` 的新内存 `MOVE` 而来。`P` 为 0 时的 `STRING FUNCTION TRIM(B) DELIMITED BY SIZE INTO R POINTER P`，或溢出之后的 `B DELIMITED BY ","`，`run` 会继续运行，而 Java 停止，消息是 `B is used, but what is in it is not known`。请先给 `B` 赋值，或在语句外加 `IF P > 0`。
 - **`STRING` 的目标和 `UNSTRING` 的发送项在任何情况下都必须存在**，即使 `POINTER` 不在文本之内。

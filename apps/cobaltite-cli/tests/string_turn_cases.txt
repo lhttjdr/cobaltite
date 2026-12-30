@@ -3054,6 +3054,85 @@ display '[' a ']'
 goback.
 --- out
 [abc]
+=== calls-1730-remedy-value-mf STRING with POINTER 0: B has a value before the statement (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+move 'zz' to b
+move 0 to ptr
+string function trim(b) delimited by size into a with pointer ptr
+display '[' a ']'
+goback.
+--- out
+[---]
+=== calls-1730-remedy-if-mf STRING with POINTER 0: IF P > 0 around the statement (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+move 0 to ptr
+if ptr > 0 string function trim(b) delimited by size into a with pointer ptr end-if
+display '[' a ']'
+goback.
+--- out
+[---]
+=== calls-1730-remedy-delimited-mf STRING: B has a value before the statement behind an overflow (HRLHLHPDFC07 (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(6) value 'abcdef'.
+01 a pic x(3) value '---'.
+01 b pic x(4) value 'zz'.
+01 k pic 9 value 0. 01 n pic 99 value 09.
+01 ptr pic 99 value 1.
+01 tb value 'pqpqpq'. 05 e pic x(2) occurs 3.
+01 tcs value '0000'. 05 tc pic 99 occurs 2.
+01 p usage pointer. 01 sz pic x(4) comp-5 value 10. 01 fl pic x(4) comp-5 value 0.
+linkage section.
+01 l pic x(4).
+procedure division.
+call 'CBL_ALLOC_MEM' using p by value sz by value fl
+set address of l to p
+move l to b
+move 'zz' to b
+string w delimited by size b delimited by ',' into a
+display '[' a ']'
+goback.
+--- out
+[abc]
 === calls-1731-a-mf a function whose argument is wrong, with POINTER 0 (HRLHLHPDFC07 (ED 2.1 en))
 --- status 0 dialect MF compiled yes java yes
 identification division.
