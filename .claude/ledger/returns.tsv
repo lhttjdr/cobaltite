@@ -922,3 +922,4 @@ batch	task	first review	cause of each return
 304	T1190	return	by the coder after a pass: a list used for another purpose exempts a cursor; typed groups
 304	T1256	pass	design round 3
 304	T1195	return	by the coder after a pass: a field in a record which is compared between programs (RETRYLOCK, now T1282)
+304	T1230	return	code round 1: a remedy in the guide without its dialect

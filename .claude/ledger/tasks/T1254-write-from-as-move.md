@@ -8,11 +8,11 @@ size: S
 estimate_h: 5
 depends: [T0948]
 claims: []
-worktree: /home/demo/Workspaces/koopa-rs-t1254-from
+worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
 progress: 35
-updated: 2026-12-30 20:11
+updated: 2026-12-30 20:28
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 20:11 feasibility-checker, design of T1254 after return 1 and of T1226 after the return of its code, together
 - 2026-12-30 20:12 PM: E3 confirmed: a literal after FROM is marked, refused with --strict only.
+- 2026-12-30 20:28 → (open) runtime-engineer, code of T1254
 
 ## Binding for the code (design review, round 2, 2026-12-30: pass)
 

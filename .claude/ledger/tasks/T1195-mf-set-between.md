@@ -2,7 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: blocked
+state: running
 priority: high
 size: M
 estimate_h: 5
@@ -12,7 +12,7 @@ branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
 progress: 45
-updated: 2026-12-30 20:26
+updated: 2026-12-30 20:27
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:26 engineer: STOPPED at the RETRYLOCK rule of the design (back to loop 1). `RecordLocks` is compared as a whole between the programs which have one EXTERNAL file (`OnePath::also` one_path.rs 971, `is_shared_as` connection.rs 627, `locksRecords.contains` CobolFile.java 843; more than one kind is refused). `lets_retry` set for every file is another value where one program has FILE STATUS (up to 2.3, SX) or FILE STATUS, USE and RM (from 2.3 U1) and the other has not, also without any RETRYLOCK. Those programs run today and would stop. Proof: selfcheck/T1195-logs/code-external-locks.log (v23 and rm run; v23r and rmr, which differ in just this value, are refused).
 - 2026-12-30 20:26 engineer: two gaps of the guide text, selfcheck/T1195-logs/code-late-more.log: METHODDEFAULT"REFERENCE" (P18) is not in the three lists; a late REMAINDER"1" also stops at MF:LEVEL-11, which stands for SX-2.2.
 - 2026-12-30 20:26 engineer: written in t1195-set, NOT committed, NOT compiled, no test yet (copy: ~/.cobaltite/scratch-moved/T1195/code/partial.patch): REMAINDER by statement in ir, interp, llvm, native, java; SWITCH-TYPE by its uses; the 68 entries and REMAINDER of SX in MF.toml; `never` in general. RUNTIME-ENCODING has the plain entry (P21). RETRYLOCK is untouched and refuses as on main. local-run.sh check was queued from 20:21 to 20:26 and never began. Progress 45: 3 of 4 rules written, no rows, no docs.
+- 2026-12-30 20:27 engineer: PM: RETRYLOCK is cut out as T1282 (way A); the other three rules go on.
 
 ## Affected
 
@@ -41,6 +42,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 20:12 → 2026-12-30 20:26 engineer (code) (14 min)
+- 2026-12-30 20:27 → (open) engineer (code)
 
 ## Notes for others
 

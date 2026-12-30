@@ -2,7 +2,7 @@
 id: T1226
 title: "READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right"
 short: "READ INTO：组项目送入 JUSTIFIED 字段对齐方向错"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.25
@@ -11,8 +11,8 @@ claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
 batch: 304
-progress: 35
-updated: 2026-12-30 20:14
+progress: 75
+updated: 2026-12-30 20:28
 ---
 
 ## Brief
@@ -31,6 +31,13 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
   - Missing in the matrix: length of the record (short) x Micro Focus without HOSTFD, also NOIOCONV with a short record, with and without RECORD VARYING; and RETURN INTO of a short record (whole area today, T1263 names IBM and HOSTFD only).
   - Tried and right in the three ways (IBM): T(2:5) `?1234 ??`, an occurrence `    1234` (part.cbl, FILES-1275).
 - 2026-12-30 20:11 feasibility-checker: design after the return of the code: length_read for Micro Focus where INTO is a group move by RECORD VARYING; FILES-262 needed it too; new rows 1330 to 1332; every row run against stand-ins (scratch-moved/T1226/rows/rows.log). RETURN INTO of a short record is left to T1263, same length needed. The coder takes design/ from this commit. c747b027d in t1254-from; local-run docs 11 of 11.
+- 2026-12-30 20:28 runtime-engineer: committed 5a4c471be and submitted. as_group keeps RightText; describe_files makes length_read for RestOfArea::Spaces where is_group_move_by_clause and smallest != size. Check without warnings, docs 11 of 11, precheck commit and text ok. No program of the new code has run.
+- For the pool, in this order (progress 75: all but the unit test):
+  1. the short record in plain Micro Focus, three ways, shown whole (area, INTO, item without JUSTIFIED): `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'COBALTITE_CASES=FILES-1278 cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- --nocapture file_cases'`
+  2. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'COBALTITE_CASES=FILES-262,FILES-303,FILES-325,FILES-326,FILES-329,FILES-332,FILES-335,FILES-1270,FILES-1271,FILES-1272,FILES-1273,FILES-1274,FILES-1275,FILES-1276,FILES-1277,FILES-1278,FILES-1279,FILES-1330,FILES-1331,FILES-1332 cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- --nocapture file_cases every_row_has_its_program'`
+  3. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases -- --nocapture justified_items read_into every_row'`
+  4. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'cargo test --locked --no-fail-fast -p cobaltite-cli --test into_moves && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus noioconv && cargo test --locked --no-fail-fast -p cobaltite-semantics --test types'`
+  5. `tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1226-justified 'tools/dev/precheck.sh 5be86e562'`
 
 ## Time
 
@@ -38,7 +45,7 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 19:48 runtime-engineer (6 min for both), code of T1226 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 20:11 feasibility-checker, design of T1254 after return 1 and of T1226 after the return of its code, together
-- 2026-12-30 20:14 → (open) runtime-engineer, code of T1226
+- 2026-12-30 20:14 → 2026-12-30 20:28 runtime-engineer (14 min), code of T1226
 
 ## Binding for the code (design review, round 1, 2026-12-30: pass)
 
@@ -51,3 +58,8 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - 1273 and 1274, the rule applied by hand: 1273: NOIOCONV makes a group move, no clause, so no `length_read`; the whole area, 4 of 4 characters, goes to `RightText`: `    1234`. Tried: left today with the directive, right without it. 1274: sender `Text`, record `RightText`: "  0123"; REWRITE is the MOVE: the same.
 - **The length alone was never run** (kept.toml also keeps the rest of the area): after `length_read` is made, first a short record in plain Micro Focus in the three ways, shown whole: the area has its spaces, INTO `      12`, and an item without JUSTIFIED as today.
 - "Affected" and the guide: NOIOCONV without the clause, a short record: `12      ` before, `    12  ` now (row 1330). The table names only the short record with the clause.
+
+## Result
+
+- Commit 5a4c471be (t1226-justified). Affected: IBM, ISO:1985 and Micro Focus, INTO a JUSTIFIED item of a file with RECORD VARYING, and READ INTO and WRITE FROM with NOIOCONV: docs/using/read-into.md, "An item or a record with JUSTIFIED" (old, new, what to do; test justified_items_as_the_guide_tells).
+- Not yet: RETURN INTO of a short record (FILES-1332, T1263).
