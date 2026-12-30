@@ -1,769 +1,769 @@
 dialect	organization	first OPEN (F)	second OPEN (G)	keys or length of G	runs	name of G	expected	rows
-GC	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-GC	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	INPUT	INPUT	same	two	same	00, 00	FBR-140
 GC	relative	INPUT	INPUT	same	two	hard link	00, 00	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	INPUT	INPUT	other	two	same	00, 00	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	INPUT	INPUT	other	two	hard link	00, 00	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149
-GC	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	INPUT	I-O	same	two	same	61	FBR-140
 GC	relative	INPUT	I-O	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	INPUT	I-O	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	INPUT	I-O	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-GC	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+GC	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 GC	relative	INPUT	OUTPUT	same	two	same	61	FBR-140
 GC	relative	INPUT	OUTPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	INPUT	OUTPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	INPUT	OUTPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-GC	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	INPUT	EXTEND	same	two	same	61	FBR-140
 GC	relative	INPUT	EXTEND	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	INPUT	EXTEND	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	INPUT	EXTEND	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149
-GC	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	I-O	INPUT	same	two	same	61	FBR-140
 GC	relative	I-O	INPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	I-O	INPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	I-O	INPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149
-GC	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	I-O	I-O	same	two	same	61	FBR-140
 GC	relative	I-O	I-O	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	I-O	I-O	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	I-O	I-O	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-GC	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+GC	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 GC	relative	I-O	OUTPUT	same	two	same	61	FBR-140
 GC	relative	I-O	OUTPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	I-O	OUTPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	I-O	OUTPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149
-GC	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	I-O	EXTEND	same	two	same	61	FBR-140
 GC	relative	I-O	EXTEND	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	I-O	EXTEND	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	I-O	EXTEND	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-GC	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	OUTPUT	INPUT	same	two	same	61	FBR-140
 GC	relative	OUTPUT	INPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	OUTPUT	INPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	OUTPUT	INPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149
-GC	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+GC	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 GC	relative	OUTPUT	I-O	same	two	same	61	FBR-140
 GC	relative	OUTPUT	I-O	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	OUTPUT	I-O	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	OUTPUT	I-O	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-GC	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+GC	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 GC	relative	OUTPUT	OUTPUT	same	two	same	61	FBR-140
 GC	relative	OUTPUT	OUTPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+GC	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 GC	relative	OUTPUT	OUTPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	OUTPUT	OUTPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-GC	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	OUTPUT	EXTEND	same	two	same	61	FBR-140
 GC	relative	OUTPUT	EXTEND	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	OUTPUT	EXTEND	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	OUTPUT	EXTEND	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149
-GC	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	INPUT	same	two	same	61	FBR-140
 GC	relative	EXTEND	INPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	INPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	EXTEND	INPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149
-GC	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	I-O	same	two	same	61	FBR-140
 GC	relative	EXTEND	I-O	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	I-O	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	EXTEND	I-O	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-GC	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	OUTPUT	same	two	same	61	FBR-140
 GC	relative	EXTEND	OUTPUT	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	OUTPUT	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	EXTEND	OUTPUT	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149
-GC	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	EXTEND	same	two	same	61	FBR-140
 GC	relative	EXTEND	EXTEND	same	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-GC	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+GC	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+GC	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	relative	EXTEND	EXTEND	other	two	same	61	FBR-140; the lock comes before keys and length are looked at (page, Steps)
 GC	relative	EXTEND	EXTEND	other	two	hard link	61	FBR-140, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	INPUT	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	INPUT	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	INPUT	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	INPUT	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	INPUT	INPUT	same	two	same	00, 00	FBR-141
 GC	indexed	INPUT	INPUT	same	two	hard link	00, 00	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	INPUT	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	INPUT	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	INPUT	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	INPUT	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	INPUT	INPUT	other	two	same	00, 00	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	INPUT	INPUT	other	two	hard link	00, 00	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	INPUT	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	INPUT	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	INPUT	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	INPUT	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	INPUT	I-O	same	two	same	61	FBR-141
 GC	indexed	INPUT	I-O	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	INPUT	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	INPUT	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	INPUT	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	INPUT	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	INPUT	I-O	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	INPUT	I-O	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	INPUT	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-181
-GC	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-181, 198 (found by the file; the modes by the code of one name)
+GC	indexed	INPUT	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-181, 202
+GC	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-181, 198 (found by the file), 202
 GC	indexed	INPUT	OUTPUT	same	two	same	61	FBR-141
 GC	indexed	INPUT	OUTPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	INPUT	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-181; each has the file for itself, so by its own keys
-GC	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-181, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	INPUT	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-181; each has the file for itself, so by its own keys, 202
+GC	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-181, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	INPUT	OUTPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	INPUT	OUTPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	INPUT	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	INPUT	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	INPUT	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	INPUT	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	INPUT	EXTEND	same	two	same	61	FBR-141
 GC	indexed	INPUT	EXTEND	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	INPUT	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	INPUT	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	INPUT	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	INPUT	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	INPUT	EXTEND	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	INPUT	EXTEND	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	I-O	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	I-O	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	I-O	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	I-O	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	I-O	INPUT	same	two	same	61	FBR-141
 GC	indexed	I-O	INPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	I-O	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	I-O	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	I-O	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	I-O	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	I-O	INPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	I-O	INPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	I-O	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	I-O	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	I-O	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	I-O	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	I-O	I-O	same	two	same	61	FBR-141
 GC	indexed	I-O	I-O	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	I-O	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	I-O	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	I-O	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	I-O	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	I-O	I-O	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	I-O	I-O	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	I-O	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	I-O	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	I-O	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	I-O	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	I-O	OUTPUT	same	two	same	61	FBR-141
 GC	indexed	I-O	OUTPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	I-O	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	I-O	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	I-O	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	I-O	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	I-O	OUTPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	I-O	OUTPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	I-O	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	I-O	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	I-O	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	I-O	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	I-O	EXTEND	same	two	same	61	FBR-141
 GC	indexed	I-O	EXTEND	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	I-O	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	I-O	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	I-O	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	I-O	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	I-O	EXTEND	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	I-O	EXTEND	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	OUTPUT	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	OUTPUT	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	OUTPUT	INPUT	same	two	same	61	FBR-141
 GC	indexed	OUTPUT	INPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	OUTPUT	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	OUTPUT	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	OUTPUT	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	OUTPUT	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	OUTPUT	INPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	OUTPUT	INPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	OUTPUT	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	OUTPUT	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	OUTPUT	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	OUTPUT	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	OUTPUT	I-O	same	two	same	61	FBR-141
 GC	indexed	OUTPUT	I-O	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	OUTPUT	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	OUTPUT	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	OUTPUT	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	OUTPUT	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	OUTPUT	I-O	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	OUTPUT	I-O	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150, 202
+GC	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file), 202
 GC	indexed	OUTPUT	OUTPUT	same	two	same	61	FBR-141
 GC	indexed	OUTPUT	OUTPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	OUTPUT	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	OUTPUT	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys, 202
+GC	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys, 202
 GC	indexed	OUTPUT	OUTPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	OUTPUT	OUTPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	OUTPUT	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	OUTPUT	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	OUTPUT	EXTEND	same	two	same	61	FBR-141
 GC	indexed	OUTPUT	EXTEND	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	OUTPUT	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	OUTPUT	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	OUTPUT	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	OUTPUT	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	OUTPUT	EXTEND	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	OUTPUT	EXTEND	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	EXTEND	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	EXTEND	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	EXTEND	INPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	INPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	INPUT	same	two	same	61	FBR-141
 GC	indexed	EXTEND	INPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	EXTEND	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	EXTEND	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	EXTEND	INPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	INPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	INPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	EXTEND	INPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	EXTEND	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	EXTEND	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	EXTEND	I-O	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	I-O	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	I-O	same	two	same	61	FBR-141
 GC	indexed	EXTEND	I-O	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	EXTEND	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	EXTEND	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	EXTEND	I-O	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	I-O	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	I-O	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	EXTEND	I-O	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	EXTEND	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	EXTEND	OUTPUT	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	OUTPUT	same	two	same	61	FBR-141
 GC	indexed	EXTEND	OUTPUT	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	EXTEND	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	EXTEND	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	EXTEND	OUTPUT	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	OUTPUT	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	OUTPUT	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	EXTEND	OUTPUT	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-GC	indexed	EXTEND	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150
-GC	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name)
+GC	indexed	EXTEND	EXTEND	same	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	EXTEND	same	two	same	61	FBR-141
 GC	indexed	EXTEND	EXTEND	same	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-GC	indexed	EXTEND	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys
-GC	indexed	EXTEND	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file; the modes by the code of one name); each has the file for itself, so by its own keys
+GC	indexed	EXTEND	EXTEND	other	one	same	00, 00, each its own, the last CLOSE wins	FBR-150; each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
+GC	indexed	EXTEND	EXTEND	other	one	hard link	00, 00, each its own, the last CLOSE wins	FBR-150, 198 (found by the file); each has the file for itself, so by its own keys; EXTEND as I-O, by the code (writes)
 GC	indexed	EXTEND	EXTEND	other	two	same	61	FBR-141; the lock comes before keys and length are looked at (page, Steps)
 GC	indexed	EXTEND	EXTEND	other	two	hard link	61	FBR-141, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-IBM	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	INPUT	INPUT	same	two	same	00, 00	FBR-142
 IBM	relative	INPUT	INPUT	same	two	hard link	00, 00	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	INPUT	INPUT	other	two	same	00, 00	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	INPUT	INPUT	other	two	hard link	00, 00	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149
-IBM	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	INPUT	I-O	same	two	same	93	FBR-142
 IBM	relative	INPUT	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	INPUT	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	INPUT	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-IBM	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+IBM	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 IBM	relative	INPUT	OUTPUT	same	two	same	93	FBR-142
 IBM	relative	INPUT	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	INPUT	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	INPUT	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-IBM	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	INPUT	EXTEND	same	two	same	93	FBR-142
 IBM	relative	INPUT	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	INPUT	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	INPUT	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149
-IBM	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	I-O	INPUT	same	two	same	93	FBR-142
 IBM	relative	I-O	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	I-O	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	I-O	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149
-IBM	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	I-O	I-O	same	two	same	93	FBR-142
 IBM	relative	I-O	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	I-O	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	I-O	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-IBM	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+IBM	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 IBM	relative	I-O	OUTPUT	same	two	same	93	FBR-142
 IBM	relative	I-O	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	I-O	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	I-O	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149
-IBM	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	I-O	EXTEND	same	two	same	93	FBR-142
 IBM	relative	I-O	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	I-O	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	I-O	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-IBM	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	OUTPUT	INPUT	same	two	same	93	FBR-142
 IBM	relative	OUTPUT	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	OUTPUT	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	OUTPUT	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149
-IBM	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+IBM	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 IBM	relative	OUTPUT	I-O	same	two	same	93	FBR-142
 IBM	relative	OUTPUT	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	OUTPUT	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	OUTPUT	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-IBM	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+IBM	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 IBM	relative	OUTPUT	OUTPUT	same	two	same	93	FBR-142
 IBM	relative	OUTPUT	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+IBM	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 IBM	relative	OUTPUT	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	OUTPUT	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-IBM	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	OUTPUT	EXTEND	same	two	same	93	FBR-142
 IBM	relative	OUTPUT	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	OUTPUT	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	OUTPUT	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149
-IBM	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	INPUT	same	two	same	93	FBR-142
 IBM	relative	EXTEND	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	EXTEND	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149
-IBM	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	I-O	same	two	same	93	FBR-142
 IBM	relative	EXTEND	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	EXTEND	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-IBM	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	OUTPUT	same	two	same	93	FBR-142
 IBM	relative	EXTEND	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	EXTEND	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149
-IBM	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	EXTEND	same	two	same	93	FBR-142
 IBM	relative	EXTEND	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-IBM	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+IBM	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+IBM	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	relative	EXTEND	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	relative	EXTEND	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	INPUT	INPUT	same	one	same	00, 00	FBR-157, 160
-IBM	indexed	INPUT	INPUT	same	one	hard link	00, 00	FBR-157, 160, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	INPUT	same	one	same	00, 00	FBR-157, 160, 202
+IBM	indexed	INPUT	INPUT	same	one	hard link	00, 00	FBR-157, 160, 198 (found by the file), 202
 IBM	indexed	INPUT	INPUT	same	two	same	00, 00	FBR-142
 IBM	indexed	INPUT	INPUT	same	two	hard link	00, 00	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	INPUT	INPUT	other	one	same	00, 00, each by its own keys	FBR-157
-IBM	indexed	INPUT	INPUT	other	one	hard link	00, 00, each by its own keys	FBR-157, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	INPUT	other	one	same	00, 00, each by its own keys	FBR-157, 202
+IBM	indexed	INPUT	INPUT	other	one	hard link	00, 00, each by its own keys	FBR-157, 198 (found by the file), 202
 IBM	indexed	INPUT	INPUT	other	two	same	00, 00	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	INPUT	INPUT	other	two	hard link	00, 00	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	INPUT	I-O	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-IBM	indexed	INPUT	I-O	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	I-O	same	one	same	00, 00, the reader finds the change	FBR-152, 201, 202
+IBM	indexed	INPUT	I-O	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file), 202
 IBM	indexed	INPUT	I-O	same	two	same	93	FBR-142
 IBM	indexed	INPUT	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	INPUT	I-O	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	INPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	I-O	other	one	same	00, 39	FBR-156, 187, 202
+IBM	indexed	INPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 IBM	indexed	INPUT	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	INPUT	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	INPUT	OUTPUT	same	one	same	00, 00, F keeps its records	FBR-181
-IBM	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, F keeps its records	FBR-181, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	OUTPUT	same	one	same	00, 00, F keeps its records	FBR-181, 202
+IBM	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, F keeps its records	FBR-181, 198 (found by the file), 202
 IBM	indexed	INPUT	OUTPUT	same	two	same	93	FBR-142
 IBM	indexed	INPUT	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	INPUT	OUTPUT	other	one	same	00, 00, F keeps its records	FBR-195
-IBM	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, F keeps its records	FBR-195, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	OUTPUT	other	one	same	00, 00, F keeps its records	FBR-195, 202
+IBM	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, F keeps its records	FBR-195, 198 (found by the file), 202
 IBM	indexed	INPUT	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	INPUT	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	INPUT	EXTEND	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-IBM	indexed	INPUT	EXTEND	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	EXTEND	same	one	same	00, 00, the reader finds the change	FBR-152, 201; EXTEND as I-O, by the code (writes)
+IBM	indexed	INPUT	EXTEND	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	INPUT	EXTEND	same	two	same	93	FBR-142
 IBM	indexed	INPUT	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	INPUT	EXTEND	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	INPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	INPUT	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	INPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	INPUT	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	INPUT	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	I-O	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-IBM	indexed	I-O	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201, 202
+IBM	indexed	I-O	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file), 202
 IBM	indexed	I-O	INPUT	same	two	same	93	FBR-142
 IBM	indexed	I-O	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	I-O	INPUT	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	I-O	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	INPUT	other	one	same	00, 39	FBR-156, 187, 202
+IBM	indexed	I-O	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 IBM	indexed	I-O	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	I-O	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	I-O	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-IBM	indexed	I-O	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158, 202
+IBM	indexed	I-O	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file), 202
 IBM	indexed	I-O	I-O	same	two	same	93	FBR-142
 IBM	indexed	I-O	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	I-O	I-O	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	I-O	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	I-O	other	one	same	00, 39	FBR-156, 187, 202
+IBM	indexed	I-O	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 IBM	indexed	I-O	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	I-O	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-IBM	indexed	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155, 202
+IBM	indexed	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file), 202
 IBM	indexed	I-O	OUTPUT	same	two	same	93	FBR-142
 IBM	indexed	I-O	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	I-O	OUTPUT	other	one	same	00, 39	FBR-191
-IBM	indexed	I-O	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	OUTPUT	other	one	same	00, 39	FBR-191, 202
+IBM	indexed	I-O	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file), 202
 IBM	indexed	I-O	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	I-O	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	I-O	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-IBM	indexed	I-O	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+IBM	indexed	I-O	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	I-O	EXTEND	same	two	same	93	FBR-142
 IBM	indexed	I-O	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	I-O	EXTEND	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	I-O	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	I-O	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	I-O	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	I-O	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	I-O	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	OUTPUT	INPUT	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-IBM	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	INPUT	same	one	same	00, 00, G sees what F wrote	FBR-190, 155, 202
+IBM	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file), 202
 IBM	indexed	OUTPUT	INPUT	same	two	same	93	FBR-142
 IBM	indexed	OUTPUT	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	OUTPUT	INPUT	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	OUTPUT	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	INPUT	other	one	same	00, 39	FBR-156, 187, 202
+IBM	indexed	OUTPUT	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 IBM	indexed	OUTPUT	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	OUTPUT	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	OUTPUT	I-O	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-IBM	indexed	OUTPUT	I-O	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	I-O	same	one	same	00, 00, G sees what F wrote	FBR-190, 155, 202
+IBM	indexed	OUTPUT	I-O	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file), 202
 IBM	indexed	OUTPUT	I-O	same	two	same	93	FBR-142
 IBM	indexed	OUTPUT	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	OUTPUT	I-O	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	OUTPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	I-O	other	one	same	00, 39	FBR-156, 187, 202
+IBM	indexed	OUTPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 IBM	indexed	OUTPUT	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	OUTPUT	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-IBM	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155, 202
+IBM	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file), 202
 IBM	indexed	OUTPUT	OUTPUT	same	two	same	93	FBR-142
 IBM	indexed	OUTPUT	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	OUTPUT	OUTPUT	other	one	same	00, 39	FBR-191
-IBM	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	OUTPUT	other	one	same	00, 39	FBR-191, 202
+IBM	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file), 202
 IBM	indexed	OUTPUT	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	OUTPUT	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	OUTPUT	EXTEND	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-IBM	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	EXTEND	same	one	same	00, 00, G sees what F wrote	FBR-190, 155; EXTEND as I-O, by the code (writes)
+IBM	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	OUTPUT	EXTEND	same	two	same	93	FBR-142
 IBM	indexed	OUTPUT	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	OUTPUT	EXTEND	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	OUTPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	OUTPUT	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	OUTPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	OUTPUT	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	OUTPUT	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	EXTEND	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-IBM	indexed	EXTEND	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	INPUT	same	two	same	93	FBR-142
 IBM	indexed	EXTEND	INPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	EXTEND	INPUT	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	EXTEND	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	INPUT	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	INPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	EXTEND	INPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	EXTEND	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-IBM	indexed	EXTEND	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	I-O	same	two	same	93	FBR-142
 IBM	indexed	EXTEND	I-O	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	EXTEND	I-O	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	EXTEND	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	I-O	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	I-O	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	EXTEND	I-O	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-IBM	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	OUTPUT	same	two	same	93	FBR-142
 IBM	indexed	EXTEND	OUTPUT	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	EXTEND	OUTPUT	other	one	same	00, 39	FBR-191
-IBM	indexed	EXTEND	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	OUTPUT	other	one	same	00, 39	FBR-191; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	OUTPUT	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	EXTEND	OUTPUT	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-IBM	indexed	EXTEND	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-IBM	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	EXTEND	same	two	same	93	FBR-142
 IBM	indexed	EXTEND	EXTEND	same	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-IBM	indexed	EXTEND	EXTEND	other	one	same	00, 39	FBR-156, 187
-IBM	indexed	EXTEND	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+IBM	indexed	EXTEND	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+IBM	indexed	EXTEND	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 IBM	indexed	EXTEND	EXTEND	other	two	same	93	FBR-142; the lock comes before keys and length are looked at (page, Steps)
 IBM	indexed	EXTEND	EXTEND	other	two	hard link	93	FBR-142, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	INPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	INPUT	INPUT	same	two	same	00, 00	FBR-143
 ISO:1985	relative	INPUT	INPUT	same	two	hard link	00, 00	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	INPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	INPUT	INPUT	other	two	same	00, 00	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	INPUT	INPUT	other	two	hard link	00, 00	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	INPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	INPUT	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	relative	INPUT	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	INPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	INPUT	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	INPUT	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-ISO:1985	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+ISO:1985	relative	INPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 ISO:1985	relative	INPUT	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	INPUT	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	INPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	INPUT	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	INPUT	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	INPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	INPUT	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	relative	INPUT	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	INPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	INPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	INPUT	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	INPUT	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	I-O	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	I-O	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	I-O	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	I-O	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	I-O	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	I-O	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	I-O	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	I-O	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	I-O	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	relative	I-O	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	I-O	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	I-O	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	I-O	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-ISO:1985	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+ISO:1985	relative	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 ISO:1985	relative	I-O	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	I-O	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	I-O	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	I-O	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	I-O	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	I-O	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	I-O	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	relative	I-O	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	I-O	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	I-O	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	I-O	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	I-O	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	INPUT	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	OUTPUT	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	OUTPUT	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	INPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	OUTPUT	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	OUTPUT	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	I-O	same	one	same	00, 00, one store	FBR-149, 202
+ISO:1985	relative	OUTPUT	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	relative	OUTPUT	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	I-O	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	OUTPUT	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	OUTPUT	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-ISO:1985	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182, 202
+ISO:1985	relative	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	OUTPUT	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193, 202
+ISO:1985	relative	OUTPUT	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file), 202
 ISO:1985	relative	OUTPUT	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	OUTPUT	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	OUTPUT	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	OUTPUT	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	relative	OUTPUT	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	OUTPUT	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	OUTPUT	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	OUTPUT	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	OUTPUT	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	INPUT	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	INPUT	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	EXTEND	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	INPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	INPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	EXTEND	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	I-O	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	I-O	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	relative	EXTEND	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	I-O	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	I-O	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	EXTEND	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182
-ISO:1985	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-182; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-182, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	relative	EXTEND	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	OUTPUT	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	OUTPUT	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	EXTEND	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149
-ISO:1985	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	EXTEND	same	one	same	00, 00, one store	FBR-149; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	EXTEND	same	one	hard link	00, 00, one store	FBR-149, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	relative	EXTEND	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193
-ISO:1985	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file; the modes by the code of one name)
+ISO:1985	relative	EXTEND	EXTEND	other	one	same	00, 00, no check of the length	FBR-193; EXTEND as I-O, by the code (writes)
+ISO:1985	relative	EXTEND	EXTEND	other	one	hard link	00, 00, no check of the length	FBR-193, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	relative	EXTEND	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	relative	EXTEND	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	INPUT	INPUT	same	one	same	00, 00	FBR-157, 160
-ISO:1985	indexed	INPUT	INPUT	same	one	hard link	00, 00	FBR-157, 160, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	INPUT	same	one	same	00, 00	FBR-157, 160, 202
+ISO:1985	indexed	INPUT	INPUT	same	one	hard link	00, 00	FBR-157, 160, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	INPUT	same	two	same	00, 00	FBR-143
 ISO:1985	indexed	INPUT	INPUT	same	two	hard link	00, 00	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	INPUT	INPUT	other	one	same	00, 00, each by its own keys	FBR-157
-ISO:1985	indexed	INPUT	INPUT	other	one	hard link	00, 00, each by its own keys	FBR-157, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	INPUT	other	one	same	00, 00, each by its own keys	FBR-157, 202
+ISO:1985	indexed	INPUT	INPUT	other	one	hard link	00, 00, each by its own keys	FBR-157, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	INPUT	other	two	same	00, 00	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	INPUT	INPUT	other	two	hard link	00, 00	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	INPUT	I-O	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-ISO:1985	indexed	INPUT	I-O	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	I-O	same	one	same	00, 00, the reader finds the change	FBR-152, 201, 202
+ISO:1985	indexed	INPUT	I-O	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	INPUT	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	INPUT	I-O	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	INPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	I-O	other	one	same	00, 39	FBR-156, 187, 202
+ISO:1985	indexed	INPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	INPUT	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	INPUT	OUTPUT	same	one	same	00, 00, F keeps its records	FBR-181
-ISO:1985	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, F keeps its records	FBR-181, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	OUTPUT	same	one	same	00, 00, F keeps its records	FBR-181, 202
+ISO:1985	indexed	INPUT	OUTPUT	same	one	hard link	00, 00, F keeps its records	FBR-181, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	INPUT	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	INPUT	OUTPUT	other	one	same	00, 00, F keeps its records	FBR-195
-ISO:1985	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, F keeps its records	FBR-195, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	OUTPUT	other	one	same	00, 00, F keeps its records	FBR-195, 202
+ISO:1985	indexed	INPUT	OUTPUT	other	one	hard link	00, 00, F keeps its records	FBR-195, 198 (found by the file), 202
 ISO:1985	indexed	INPUT	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	INPUT	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	INPUT	EXTEND	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-ISO:1985	indexed	INPUT	EXTEND	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	EXTEND	same	one	same	00, 00, the reader finds the change	FBR-152, 201; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	INPUT	EXTEND	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	INPUT	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	INPUT	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	INPUT	EXTEND	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	INPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	INPUT	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	INPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	INPUT	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	INPUT	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	I-O	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-ISO:1985	indexed	I-O	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201, 202
+ISO:1985	indexed	I-O	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file), 202
 ISO:1985	indexed	I-O	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	I-O	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	I-O	INPUT	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	I-O	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	INPUT	other	one	same	00, 39	FBR-156, 187, 202
+ISO:1985	indexed	I-O	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 ISO:1985	indexed	I-O	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	I-O	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	I-O	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-ISO:1985	indexed	I-O	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158, 202
+ISO:1985	indexed	I-O	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file), 202
 ISO:1985	indexed	I-O	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	I-O	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	I-O	I-O	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	I-O	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	I-O	other	one	same	00, 39	FBR-156, 187, 202
+ISO:1985	indexed	I-O	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 ISO:1985	indexed	I-O	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	I-O	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-ISO:1985	indexed	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155, 202
+ISO:1985	indexed	I-O	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file), 202
 ISO:1985	indexed	I-O	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	I-O	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	I-O	OUTPUT	other	one	same	00, 39	FBR-191
-ISO:1985	indexed	I-O	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	OUTPUT	other	one	same	00, 39	FBR-191, 202
+ISO:1985	indexed	I-O	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file), 202
 ISO:1985	indexed	I-O	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	I-O	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	I-O	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-ISO:1985	indexed	I-O	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	I-O	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	I-O	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	I-O	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	I-O	EXTEND	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	I-O	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	I-O	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	I-O	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	I-O	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	I-O	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	OUTPUT	INPUT	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-ISO:1985	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	INPUT	same	one	same	00, 00, G sees what F wrote	FBR-190, 155, 202
+ISO:1985	indexed	OUTPUT	INPUT	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	OUTPUT	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	OUTPUT	INPUT	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	OUTPUT	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	INPUT	other	one	same	00, 39	FBR-156, 187, 202
+ISO:1985	indexed	OUTPUT	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	OUTPUT	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	OUTPUT	I-O	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-ISO:1985	indexed	OUTPUT	I-O	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	I-O	same	one	same	00, 00, G sees what F wrote	FBR-190, 155, 202
+ISO:1985	indexed	OUTPUT	I-O	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	OUTPUT	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	OUTPUT	I-O	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	OUTPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	I-O	other	one	same	00, 39	FBR-156, 187, 202
+ISO:1985	indexed	OUTPUT	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	OUTPUT	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-ISO:1985	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155, 202
+ISO:1985	indexed	OUTPUT	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	OUTPUT	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	OUTPUT	OUTPUT	other	one	same	00, 39	FBR-191
-ISO:1985	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	OUTPUT	other	one	same	00, 39	FBR-191, 202
+ISO:1985	indexed	OUTPUT	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file), 202
 ISO:1985	indexed	OUTPUT	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	OUTPUT	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	OUTPUT	EXTEND	same	one	same	00, 00, G sees what F wrote	FBR-190, 155
-ISO:1985	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	EXTEND	same	one	same	00, 00, G sees what F wrote	FBR-190, 155; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	OUTPUT	EXTEND	same	one	hard link	00, 00, G sees what F wrote	FBR-190, 155, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	OUTPUT	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	OUTPUT	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	OUTPUT	EXTEND	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	OUTPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	OUTPUT	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	OUTPUT	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	OUTPUT	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	OUTPUT	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	EXTEND	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201
-ISO:1985	indexed	EXTEND	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	INPUT	same	one	same	00, 00, the reader finds the change	FBR-152, 201; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	INPUT	same	one	hard link	00, 00, the reader finds the change	FBR-152, 201, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	INPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	EXTEND	INPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	EXTEND	INPUT	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	EXTEND	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	INPUT	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	INPUT	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	INPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	EXTEND	INPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	EXTEND	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-ISO:1985	indexed	EXTEND	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	I-O	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	I-O	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	I-O	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	EXTEND	I-O	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	EXTEND	I-O	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	EXTEND	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	I-O	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	I-O	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	I-O	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	EXTEND	I-O	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155
-ISO:1985	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	OUTPUT	same	one	same	00, 00, emptied for both	FBR-154, 155; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	OUTPUT	same	one	hard link	00, 00, emptied for both	FBR-154, 155, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	OUTPUT	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	EXTEND	OUTPUT	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	EXTEND	OUTPUT	other	one	same	00, 39	FBR-191
-ISO:1985	indexed	EXTEND	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	OUTPUT	other	one	same	00, 39	FBR-191; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	OUTPUT	other	one	hard link	00, 39	FBR-191, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	OUTPUT	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	EXTEND	OUTPUT	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)
-ISO:1985	indexed	EXTEND	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158
-ISO:1985	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	EXTEND	same	one	same	00, 00, both changes kept	FBR-151, 153, 158; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	EXTEND	same	one	hard link	00, 00, both changes kept	FBR-151, 153, 158, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	EXTEND	same	two	same	the run ends	FBR-143
 ISO:1985	indexed	EXTEND	EXTEND	same	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read)
-ISO:1985	indexed	EXTEND	EXTEND	other	one	same	00, 39	FBR-156, 187
-ISO:1985	indexed	EXTEND	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file; the modes by the code of one name)
+ISO:1985	indexed	EXTEND	EXTEND	other	one	same	00, 39	FBR-156, 187; EXTEND as I-O, by the code (writes)
+ISO:1985	indexed	EXTEND	EXTEND	other	one	hard link	00, 39	FBR-156, 187, 198 (found by the file); EXTEND as I-O, by the code (writes)
 ISO:1985	indexed	EXTEND	EXTEND	other	two	same	the run ends	FBR-143; the lock comes before keys and length are looked at (page, Steps)
 ISO:1985	indexed	EXTEND	EXTEND	other	two	hard link	the run ends	FBR-143, 170 (hard link; ISO:1985 by the same code, one_path.rs apart_by_names, read); the lock comes before keys and length are looked at (page, Steps)

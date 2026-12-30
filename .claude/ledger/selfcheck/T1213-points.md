@@ -23,3 +23,9 @@ P18 USE FOR DEBUGGING without the clause stays what it is here; it is not made w
 P19 A copybook with D lines checked alone: no false problem, and not silent.
 P20 Guide in en, zh, ja: who gets new findings or another exit status, and why.
 P21 Sibling contained programs, the first with the clause, the second without (`check/sib.cbl`): comments in the second. Only the contained program has the clause, the outer one with and without D lines (`m_inner`, `inner_only.cbl`): run, compiled and Java execute it; `ir/src/debugging.rs:97` no longer counts lines of contained programs.
+P22 (design review 1) The stage counts words before COPY and REPLACE: END PROGRAM, PROGRAM-ID and WITH DEBUGGING MODE inside pseudo-text of REPLACE or COPY REPLACING, behind the clause, before it, and in the SOURCE-COMPUTER paragraph. `pseudo_end.cbl` runs today in MF and IBM (run, compiled, Java: D, M) and must go on running.
+P23 (design review 1) REPLACE or COPY REPLACING takes the clause away (`rm_clause.cbl`, `repl_copy.cbl`): valid for IBM and ISO; is the message true and does its remedy work? cobc 3.2 shows D, M.
+P24 (design review 1) The token before CLASS-ID, METHOD-ID, FUNCTION-ID: a comment line, an inline comment, $SET, columns 1 to 6 and 73 to 80 between the period and the word.
+P25 (design review 1) The COPY which was not read stands in the program around, or for GnuCOBOL in a program before: are the lines of the contained program told as unknown (`outer_unread.cbl`)?
+P26 (design review 1) The reason of an empty cell holds for its way: "run refuses CALL" and "is not executed" say nothing about check, lint and graph.
+Programs of the review: `~/.cobaltite/scratch-moved/T1213/review`.

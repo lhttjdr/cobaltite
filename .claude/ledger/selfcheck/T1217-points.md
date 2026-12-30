@@ -27,3 +27,9 @@ P22 The bytes behind a short plain record are those of the record area, not spac
 P23 The length of a short record with the phrase is as the PM decided in D7, also where every WRITE has the phrase.
 P24 Variable format keeps today's bytes in every order, also where the phrase is never reached, and reading it back gives 39 as today: it is told in the guide or the evidence that no page tells it.
 P25 The LF at CLOSE after a last plain record is as today, with a row which says that no page tells it.
+P26 (design review 1) EXTERNAL, one program of variable, the other of fixed format, the phrase in either, first or second: UFI052 as today, not written without a word (`review/g4.py`).
+P27 (design review 1) Every maker of variable format: RECMODE"OSVS", "ENTCOBOL", "RMCOBOL" and the others, DIALECT"ENTCOBOL" with several lengths, OCCURS DEPENDING ON without RECORDING MODE (file.1 of COBOL 3.2: variable with NOODOSLIDE).
+P28 (design review 1) Every kind of ASSIGN: item, DYNAMIC, EXTERNAL word, DISK, PRINTER and PRINTER-1 without a name, PRINTER with an item, "LPT1", :CO:, /dev/stdout, a pipe to a command, FILE-ID.
+P29 (design review 1) Two SELECTs of one path, one with the phrase and one without, OUTPUT then EXTEND, both orders.
+P30 (design review 1) CHARSET"EBCDIC" and DIALECT"ENTCOBOL" with a phrase which is never reached: ASCII or EBCDIC; Java refuses.
+Programs of the review: `~/.cobaltite/scratch-moved/T1217/review`.
