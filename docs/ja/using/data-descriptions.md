@@ -34,7 +34,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 - そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`。このとき項目は変わりえます
 - 集団項目の `INITIALIZE`。どの句を付けても、定数は値を保ち、ほかの項目が初期化されます。`MOVE` の受け取り側になれない項目は除かれるからです（HRLHLHPDF90B）。集団項目の別の項目が定数と記憶域を共有するときだけ拒否し、メッセージは上の表のとおりです。集団型の `CONSTANT` は `UDT075` で拒否します
 - 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります。
-- レベル 21 以降の `05 CONSTANT PIC X VALUE "Q"` は名前のない項目で、レベル番号の後ろの語を名前として扱うため `CONSTANT` の規則は適用されず、`INITIALIZE G WITH FILLER` は FILLER として初期化します
+- レベル 21 以降の `05 CONSTANT PIC X VALUE "Q"` は名前のない項目で、`CONSTANT` の規則はレベル番号の後ろの語を名前として扱うため、`CONSTANT` の規則は適用されず、`INITIALIZE G WITH FILLER` は FILLER として初期化します
 
 ## CONSTANT という名前の項目
 

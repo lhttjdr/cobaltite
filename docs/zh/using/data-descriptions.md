@@ -34,7 +34,7 @@ Micro Focus 程序因为 `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL` 或级�
 - `READ` 记录中有这种项的文件，以及向该文件的另一条记录 `MOVE`。这时该项可能改变；
 - 组的 `INITIALIZE`，带任何短语都可以：常量保持其值，其他项被初始化，因为不能作为 `MOVE` 接收项的项会被跳过（HRLHLHPDF90B）。只有当组中另一个项与常量共用存储时才被拒绝，消息见上表；组类型带 `CONSTANT` 时按 `UDT075` 拒绝；
 - 组的一部分，`MOVE … TO V(1:3)`，以及通过指针的改变。该项会改变；
-- 级别 21 起的 `05 CONSTANT PIC X VALUE "Q"`：该描述项没有名字，级别号后面的词被当作名字，因此不适用 `CONSTANT` 规则，`INITIALIZE G WITH FILLER` 把它作为 FILLER 初始化。
+- 级别 21 起的 `05 CONSTANT PIC X VALUE "Q"`：该描述项没有名字，`CONSTANT` 的规则把级别号后面的词当作名字，因此不适用 `CONSTANT` 规则，`INITIALIZE G WITH FILLER` 把它作为 FILLER 初始化。
 
 ## 名为 CONSTANT 的项
 

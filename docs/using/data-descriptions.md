@@ -32,7 +32,7 @@ With an item whose elementary type has `CONSTANT` these run (a group type with `
 - `READ` of a file whose record has such an item, and a `MOVE` to another record of that file. The item can change then;
 - `INITIALIZE` of a group, with every phrase: the constant keeps its value, and the other items are initialized, as what cannot be the receiving item of a `MOVE` is left out (HRLHLHPDF90B). It is refused only where another item of the group shares its storage, with the message in the table above; a group type with `CONSTANT` is refused as `UDT075`;
 - a part of the group, `MOVE … TO V(1:3)`, and a change through a pointer. The item changes;
-- an entry `05 CONSTANT PIC X VALUE "Q"` at level 21 on, which has no name: the word behind the level-number is taken as the name, so no rule for `CONSTANT` applies, and `INITIALIZE G WITH FILLER` initializes it as the FILLER it is.
+- an entry `05 CONSTANT PIC X VALUE "Q"` at level 21 on, which has no name: the rules of `CONSTANT` treat the word behind the level-number as the name, so no rule for `CONSTANT` applies, and `INITIALIZE G WITH FILLER` initializes it as the FILLER it is.
 
 ## An item with the name CONSTANT
 
