@@ -1,0 +1,38 @@
+V	bit.cbl	CALL	refused	refused	refused	same	m.cbl:20:1: not supported: R here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY,	m.cbl:20:1: not supported: R here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY,
+V	deref.cbl	CALL	refused	refused	refused	same	m.cbl:13:72: LG is used, but it has no address	m.cbl:13:72: LG is used, but it has no address
+V	nat.cbl	CALL	refused	refused	refused	same	m.cbl:20:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t	m.cbl:20:1: not supported: R, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how t
+V	numren.cbl	CALL	refused	refused	refused	same	m.cbl:15:36: LR goes up to byte 4, but there are only 1 bytes from the address of its record on	m.cbl:15:36: LR goes up to byte 4, but there are only 1 bytes from the address of its record on
+V	odoinvoke.cbl	CALL	stops before	stops before	refused	refused		m.cbl:18:1: not supported in Java: LG, whose length depends on an item
+V	partorder.cbl	CALL	refused	refused	refused	same	m.cbl:11:1: LG is used, but it has no address	m.cbl:11:1: a record is used, but it has no address
+V	partorder1.cbl	CALL	refused	refused	refused	same	m.cbl:11:1: LH is used, but it has no address	m.cbl:11:1: LH is used, but it has no address
+V	reninvoke.cbl	CALL	stops before	stops before	stops before	same		
+V	renpart.cbl	CALL	stops before	stops before	refused	refused		m.cbl:15:35: not supported in Java: CALL with LR
+V	renunused.cbl	CALL	stops before	stops before	stops before	same		
+V	two2d.cbl	CALL	stops before	stops before	stops before	same		
+V	two2dst.cbl	CALL	stops before	stops before	stops before	same		
+V	u1.cbl	CALL	stops before	stops before	stops before	same		
+V	u2.cbl	CALL	stops before	stops before	stops before	same		
+V	u3.cbl	CALL	stops before	stops before	stops before	same		
+V	u4.cbl	CALL	stops before	stops before	stops before	same		
+V	u5.cbl	CALL	stops before	stops before	stops before	same		
+V	unball.cbl	CALL	refused	refused	refused	same	m.cbl:13:54: not supported: LG after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)	m.cbl:13:54: not supported: LG after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)
+V	unball3.cbl	CALL	refused	refused	refused	same	m.cbl:13:54: not supported: LG after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)	m.cbl:13:54: not supported: LG after RETURNING, as it has OCCURS UNBOUNDED and so no maximum length (HRLHLHPDF620S007)
+V	unbbeyond.cbl	CALL	refused	refused	refused	same	m.cbl:13:35: LA goes up to byte 15, but there are only 12 bytes from the address of its record on	m.cbl:13:35: LA goes up to byte 15, but there are only 12 bytes from the address of its record on
+V	unbpart.cbl	CALL	stops before	stops before	stops before	same		
+V	unbpart2.cbl	CALL	stops before	stops before	stops before	same		
+V	unbpart2st.cbl	CALL	stops before	stops before	stops before	same		
+V	unbst.cbl	CALL	stops before	stops before	stops before	same		
+V	v1.cbl	CALL	stops before	stops before	stops before	same	m.cbl:15:1: LH is used, but it has no address	m.cbl:15:1: a subscript of E is 0, and has to be from 1 to 3
+V	v2.cbl	CALL	stops before	stops before	stops before	same	m.cbl:15:1: LP is used, but it has no address	m.cbl:15:1: a record is used, but it has no address
+V	v3.cbl	CALL	stops before	stops before	stops before	same	m.cbl:15:1: LP(0:2) is not within its 8 characters	m.cbl:15:1: LP(0:2) is not within its 8 characters
+V	v4.cbl	CALL	stops before	stops before	stops before	same		
+V	v5.cbl	CALL	stops before	stops before	stops before	same	m.cbl:15:1: LP is used, but it has no address	m.cbl:15:1: LP is used, but it has no address
+V	v6.cbl	CALL	stops before	stops before	stops before	same	m.cbl:15:1: LP goes up to byte 8, but there are only 2 bytes from the address of its record on	m.cbl:15:1: LP goes up to byte 8, but there are only 2 bytes from the address of its record on
+V	v7.cbl	CALL	stops before	stops before	stops before	DIFFERS	m.cbl:15:1: LP goes up to byte 8, but there are only 2 bytes from the address of its record on	
+V	v8.cbl	CALL	stops before	stops before	stops before	same		
+V	v9.cbl	CALL	stops before	stops before	stops before	DIFFERS	m.cbl:15:1: E goes up to byte 6, but there are only 2 bytes from the address of its record on	
+V	w1.cbl	CALL	goes on	goes on	goes on	same		
+V	w2.cbl	CALL	goes on	goes on	NO JAVAC	DIFFERS		  location: variable s of type S
+V	w3.cbl	CALL	goes on	goes on	goes on	same		
+V	w4.cbl	CALL	goes on	goes on	goes on	same		
+V	w5.cbl	CALL	goes on	goes on	goes on	same		

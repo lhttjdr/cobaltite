@@ -1,0 +1,68 @@
+== TLK-043 N OF G
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== ODOSLIDE N OF G
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== TLK-048 N OF G
+ run: 2ABZ|
+ compile: status 0 
+ java: status 1 m.cbl:2:1: not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+m.cbl:2:1: not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end => 2ABZ|
+== TLK-043 N IN G
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== ODOSLIDE N IN G
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== TLK-048 N IN G
+ run: 2ABZ|
+ compile: status 0 
+ java: status 1 m.cbl:2:1: not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+m.cbl:2:1: not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end => 2ABZ|
+== TLK-043 G::N
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== ODOSLIDE G::N
+ run: A2|
+ compile: status 0 
+ java: status 0  => A2|
+== TLK-048 G::N
+ run: 2ABZ|
+ compile: status 0 
+ java: status 1 m.cbl:2:1: not supported in Java: Z, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+m.cbl:2:1: not supported in Java: G, as its place or length depends on an OCCURS DEPENDING ON which is not at the end => 2ABZ|
+== TLK-046
+ run: A3B|
+ compile: status 0 
+ java: status 0  => A3B|
+== MDR N OF G
+ run: 0007|
+ compile: status 0 
+ java: status 0  => 0007|
+== MDR K OF G(1)
+ run: 0007|
+ compile: status 0 
+ java: status 0  => 0007|
+== MDR G::H(1)::K
+ run: 0007|
+ compile: status 0 
+ java: status 0  => 0007|
+== MDR N OF G(1:4)
+ run: 0000|
+ compile: status 0 /tmp/tmp.BiKWTncbmb/m.cbl:12:6: warning: N gets RETURN-CODE with 9 digits, and with 18 where it has 8 bytes, so that others can be cut off, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with
+ java: status 1 m.cbl:12:1: not supported in Java: setting some of the digits of N => 0000|
+== MDR H OF G(1)
+ run: 
+ compile: status 1 m.cbl:12:6: not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRC
+ java: status 1 m.cbl:12:6: not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRC
+== MDR H OF G(FUNCTION NUMVAL(X(1:1)))
+ run: 
+ compile: status 1 m.cbl:12:6: not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRC
+ java: status 1 m.cbl:12:6: not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRC
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

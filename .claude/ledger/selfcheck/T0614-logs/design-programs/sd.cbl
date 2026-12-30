@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 S PIC S9(5) VALUE -10000.
+       01 A PIC S9(4).
+       01 G. 02 GX PIC X(6).
+       01 T4 PIC X(8).
+       PROCEDURE DIVISION.
+           MOVE S TO A. MOVE "p" TO GX(4:1).
+           STRING A DELIMITED BY SIZE INTO T4. DISPLAY "STR " T4.
+           INITIALIZE G REPLACING ALPHANUMERIC DATA BY A.
+           DISPLAY "INI " G.
+           MOVE A(1:4) TO GX. DISPLAY "RM " G.
+           STOP RUN.

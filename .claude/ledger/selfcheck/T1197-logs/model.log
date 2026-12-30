@@ -93,11 +93,14 @@
 173 ok  SM     abc{Down}Z                                   want A1=abc;B=Z;W=USC053                          got {'A1': 'abc', 'B': 'Z'} ['USC053']
 174 ok  SMx    {Down}Z                                      want A81=Zxxxx                                    got {'A81': 'Zxxxx'} []
 175 ok  SMx    {End}{End}Z                                  want A81=xxxxx;A101=Z;W=USC053                    got {'A81': 'xxxxx', 'A101': 'Z'} ['USC053']
-176 ok  SMx    {End}{Down}Z                                 want A80=Z;A101=;B=                               got {'A80': 'Z', 'A101': '', 'B': ''} []
+176 ok  SMx    {End}{Down}Z                                 want A80=Z;A101=;B=;W=USC053                      got {'A80': 'Z', 'A101': '', 'B': ''} ['USC053']
 177 ok  SMx    {Down}Z{Undo}                                want A81=xxxxx                                    got {'A81': 'xxxxx'} []
 178 ok  S      ab {Left}{Right}c                            want A=ab c;B=;W=USC053                           got {'A': 'ab c', 'B': ''} ['USC053']
 179 ok  S      ab {Backspace}{Left}{Right}c                 want A=abc;B=;W=USC053                            got {'A': 'abc', 'B': ''} ['USC053']
 180 ok  Su     {Right}{Right}{Right}{Right}{Right}-to       want A=Tokyo-to;W=USC053                          got {'A': 'Tokyo-to'} ['USC053']
 187 ok  T      abc{Tab}{Left}{Left}Z{Undo}Y                 want A=abc Y;B=;W=USC054                          got {'A': 'abc Y', 'B': ''} ['USC054']
 188 ok  S      ab{Right}{Left}c                             want A=abc;B=;W=USC053                            got {'A': 'abc', 'B': ''} ['USC053']
-102 rows, 0 against the table
+189 ok  SM1    abc{Down}Z                                   want A1=abcZ                                      got {'A1': 'abcZ'} []
+196 ok  Sc1    {Tab}Z                                       want A=Z;C=0102                                   got {'A': 'Z', 'C': '0102'} []
+197 ok  Sc2    {Right}Z                                     want A=;B=Z;C=0202                                got {'A': '', 'B': 'Z', 'C': '0202'} []
+105 rows, 0 against the table

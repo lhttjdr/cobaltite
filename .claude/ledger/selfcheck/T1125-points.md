@@ -20,3 +20,17 @@ P12 `CALL "NOSUCH" USING E(K) ON EXCEPTION` after CBL_ALLOC_MEM goes to ON EXCEP
 P13 The other sources of unknown bytes have a row: a copied SQLCA without `row-count` (run, compiled), `rest = "unknown"`. A look leaves `random` and `zero_power` as they were.
 P14 Slice 2: `if_there` of T1127 for each place alone; two places, the first missing, the second not known: stops for the second. A function in a subscript stays a defect (SHS-127), told.
 P15 Slice 3: only Micro Focus; `CALL "NOPE" RETURNING LN ON EXCEPTION` with LN without address still goes to ON EXCEPTION; IBM still runs the program called; nothing of the program called is seen before the stop, also with GIVING, LE(I1), a part.
+
+Added by design-reviewer, 2026-12-30 (could have been named before):
+
+P16 GnuCOBOL finds the operands of INSPECT TALLYING, STRING and UNSTRING in turn: a counter, receiver or TALLYING item which an earlier one moves is passed over before the statement and then used without a look. `INSPECT W TALLYING K FOR ALL "b" TN(K) FOR ALL "a"`, K = 0, two b, TN(2) not known: has to stop in run and Java.
+P17 `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, Micro Focus, NM without an address, TN in NM, PT at new memory: the first receiver moves TN(1), but its register is no item, so `can_share` says no. Has to stop for TN in run, compiled and Java; also where NM had an address before.
+
+Added by design-reviewer, round 2 (P18 was visible in round 1: missed before):
+
+P18 UNSTRING stores POINTER before it finds the item of TALLYING: `UNSTRING W DELIMITED BY "a" INTO A C POINTER K TALLYING IN TN(K)`, GnuCOBOL, K = 1, TN(3) not known: run and Java go on and change TN(3). cobc 3.2 finds TN(K) with the old K (UP.cbl): the order is wrong too.
+P19 A statement which keeps the look of today can still move an operand which the look did find: EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1)), K in R (CX.cbl): goes on without a word. Each such statement: a row `defect` and a line under known limits.
+
+Added by design-reviewer, round 3 (new in 4669ba7e7):
+
+P20 A CALL of OpenTP1 without any undefined or unknown byte does what it does today: `CALL "CBLDCRPC" USING UA UB(K) UC`, K = 0, before OPEN (OT.cbl) gives status 00302 and goes on. The question for the place of each argument in `call_mq` and `call_opentp1` is asked only while there are such bytes.

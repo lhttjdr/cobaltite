@@ -2,7 +2,7 @@
 id: T1141
 title: MQI, DL/I and OpenTP1: only the bytes a CALL names have to be known (BufferLength, segment length)
 short: DL/I：只检查实际用到的字节
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2.5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1141-dli-bytes
 branch: t1141-dli-bytes
 depends: [T1009]
 claims: []
-progress: 25
+progress: 100
 batch: 302
 ---
 
@@ -22,6 +22,12 @@ By reading (T1009): MQPUT, MQGET, DL/I and OpenTP1 need their arguments known wh
 Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within the item no longer gives the buffer away.
 
 ## Log
+
+- 2026-12-30 14:38 runtime-engineer: return 1 answered, 7a784c4ea (on af35e0a2a of the designer): U1 to U5, C4, a line each in selfcheck/T1141-code.tsv.
+
+- 2026-12-30 14:34 internal-designer: words of the design corrected after the coder's findings, commit af35e0a2a. DLI-022: 001AAA is right by IMS13 218 and 220 (F and L disregarded at the root level); 002BBB of the program is W6 of studies/T0902.md (T1183), now row DLI-194, defect; the two programs dli-022-*-codes expect 002BBB and should not use L.
+
+- 2026-12-30 14:27 runtime-engineer: code f9e78bfc1 handed over. precheck ok (selfcheck/T1141-logs/precheck.log), 371 programs of 133 rows run and compiled (tests.log), 22 controls. The design is untouched but for state, ways and test of its rows; four of its statements are wrong, see Result.
 
 - 2026-12-30 14:02 runtime-engineer: code begun; main merged into the branch.
 
@@ -42,9 +48,15 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 - 2026-12-30 13:08 → 13:15 task-investigator (correction of the study, 7 min)
 - 2026-12-30 13:19 → 13:45 internal-designer (design of slice A, 26 min)
 - 2026-12-30 13:52 → 13:57 internal-designer (correction after review 1)
-- 2026-12-30 14:02 → (open) runtime-engineer (code of slice A)
+- 2026-12-30 14:28 → 14:34 internal-designer (words corrected)
+- 2026-12-30 14:02 → 14:27 runtime-engineer (code of slice A, 25 min)
+- 2026-12-30 14:32 → 14:38 runtime-engineer (return 1 of the code, 6 min)
 
 ## Result
+
+Slice A: commit f9e78bfc1 on t1141-dli-bytes (main of 13:59 merged, 5a2406db6). Accessor proved in compiled programs by the first build (DLI-008, 010).
+
+Return 1: 7a784c4ea. DLI-022 no longer shows a segment: L is disregarded at the root level (IMS13 220), so the program is wrong there, DLI-194 (finding W6, T1183). The design was right; the engineer had read p. 219 only.
 
 ## Notes for others
 

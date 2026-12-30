@@ -1,0 +1,14 @@
+pool-run: took i-028999688ff54d86c (3 other runs there)
+commit   ok        0 s
+text     ok        0 s
+check    ok       29 s
+clippy   ok       24 s
+rules    ok       14 s
+tests    ok      207 s
+
+precheck of 6de4000f6 against 4f77546d3: ok (275 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test call_cases --test compile: 74 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-java --lib --test micro_focus: 176 passed, 0 failed, 0 ignored (2 binaries)
+pool-run: sccache: Compile requests 962 Cache hits 457 Cache misses 2 Non-cacheable calls 492 

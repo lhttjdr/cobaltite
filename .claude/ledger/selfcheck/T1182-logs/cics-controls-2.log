@@ -1,0 +1,108 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+test points_are_refused_at_each_level ... ok
+thread 'cics_cases' (3382873) panicked at apps/cobaltite-cli/tests/cics_cases.rs:45:5:
+1 of 136 cases differ:
+cdl-150-iso with ISO:1985 (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+test cics_cases ... FAILED
+test examples_of_the_guide ... ok
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.47s
+error: test failed, to rerun pass `-p cobaltite-cli --test cics_cases`
+error: 1 target failed:
+thread 'cics_cases' (3382873) panicked at apps/cobaltite-cli/tests/cics_cases.rs:45:5:
+1 of 136 cases differ:
+cdl-150-iso with ISO:1985 (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 460)
+run: Some(0)
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+STARTBR  16  33
+STARTBR  16  33
+STARTBR  16  33
+STARTBR  16  33
+RESETBR  13  80
+RESETBR  13  80
+RESETBR   0   0
+RESETBR   0   0
+ENDBR     0   0
+READNEXT 16  34
+READNEXT 16  34
+READPREV 16  41
+READPREV 16  41
+READ     13  80
+READ     13  80
+READ     13  80
+READ     13  80
+
+compiled: Some(0)
+STARTBR   0   0
+READNEXT  0   0 A1aaa A1
+READNEXT  0   0 A2bbb A2
+READNEXT  0   0 B1ccc B1
+READNEXT  0   0 B2ddd B2
+READNEXT  0   0 C1eee C1
+READNEXT 20  90
+STARTBR  16  33
+STARTBR  16  33
+STARTBR  16  33
+STARTBR  16  33
+RESETBR  13  80
+RESETBR  13  80
+RESETBR   0   0
+RESETBR   0   0
+ENDBR     0   0
+READNEXT 16  34
+READNEXT 16  34
+READPREV 16  41
+READPREV 16  41
+READ     13  80
+READ     13  80
+READ     13  80
+READ     13  80
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test cics_cases ... FAILED
+test examples_of_the_guide ... ok
+
+failures:
+
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test result_sets_of_open_esql ... ok
+test result: ok. 472 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.17s
+@@@MUT 17
+test browses_after_resetbr_with_notfnd_sc34_7402_p532 ... FAILED
+test browses ... FAILED
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.09s
+@@@MUT 21
+1 of 3 cases differ:
+cdl-167-again a second NOTFND between them (CICS TS 5.3 Application Programming Reference SC34-7402-00, p. 532: no page tells which options hold (UCI056))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.53s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.74s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+--
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+
+--
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+2 of 585 cases (COBALTITE_CASES)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.50s
+pool-run: sccache: Compile requests 21 Cache hits 0 Cache misses 11 Non-cacheable calls 10 
+exit 0
