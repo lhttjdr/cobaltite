@@ -15,3 +15,4 @@ updated: 2026-12-30 18:52
 ## Brief
 
 The real defect behind T1230 (studies/T1230.md).
+- 2026-12-30 20:12 PM: FILES-1332 belongs here: RETURN INTO of a short record sends the whole area in IBM, ISO 1985, Micro Focus and HOSTFD; the length of the record at RETURN is needed.

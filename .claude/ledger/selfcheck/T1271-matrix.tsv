@@ -422,3 +422,10 @@ next call of an INITIAL program	own storage	IBM; MF ODOSLIDE	REACHES	new	by the 
 address of the count: known, not known	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1003, DFL-1062
 three counts in one record: time	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1031
 a sure write in a statement without an order	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1063
+the same item written again after the change, by its own name	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1068, DFL-996
+the item written after what the table got, by another name	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1059
+an item in an element and a redefinition, no change: read	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1069
+the same: what a write ends	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1072
+GLOBAL table, count in LINKAGE, next call	GLOBAL	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1070
+GLOBAL table, address of the count not known	GLOBAL	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1071
+a statement without an order and its own write	own storage	IBM; MF ODOSLIDE	REACHES	new	by the model	DFL-1044
