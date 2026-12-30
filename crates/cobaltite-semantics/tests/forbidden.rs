@@ -470,19 +470,29 @@ fn the_words_for_a_constant_before_its_entry() {
 fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
     const B: &str = "B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out";
     const A: &str = "01 A PIC X(4).\n";
-    for entry in [
-        "01 B REDEFINES A PIC X(4) VALUE \"ABCD\".",
-        "01 B REDEFINES A PIC X(4) VALUE IS SPACES.",
-        "01 B REDEFINES A PIC X(4) VALUE ALL \"*\".",
-        "01 B REDEFINES A VALUE \"ABCD\".",
-        "01 B PIC X(4) REDEFINES A VALUE \"ABCD\".",
-        "01 B REDEFINES A PIC X(4) VALUES ARE \"ABCD\".",
-        "01 B REDEFINES A COMP-1 VALUE ZERO.",
-        "78 K VALUE 5.\n01 B REDEFINES A PIC 9 VALUE K.",
-        "01 B REDEFINES A PIC 9(4) VALUE 1.\n 88 ONE VALUE 1.",
+    const TO_A: &str = ", and give it to A";
+    const MOVE: &str = ", and give the value with a statement, such as MOVE";
+    for (entry, what) in [
+        ("01 B REDEFINES A PIC X(4) VALUE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUE IS SPACES.", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUE ALL \"*\".", TO_A),
+        ("01 B REDEFINES A VALUE \"ABCD\".", TO_A),
+        ("01 B PIC X(4) REDEFINES A VALUE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A PIC X(4) VALUES ARE \"ABCD\".", TO_A),
+        ("01 B REDEFINES A VALUE \"ABCD\".\n 05 PIC XX.\n 05 PIC XX.", TO_A),
+        // Other bytes, or another kind of item.
+        ("01 B REDEFINES A PIC X(3) VALUE \"ABC\".", MOVE),
+        ("01 B REDEFINES A PIC X(5) VALUE \"ABCDE\".", MOVE),
+        ("01 B REDEFINES A COMP-1 VALUE ZERO.", MOVE),
+        ("01 B REDEFINES A PIC 9(8) COMP VALUE ZERO.", MOVE),
+        ("01 B REDEFINES A PIC S9(7) COMP-3 VALUE 1.", MOVE),
+        ("78 K VALUE 5.\n01 B REDEFINES A PIC 9 VALUE K.", MOVE),
+        ("01 B REDEFINES A PIC 9(4) VALUE 1.\n 88 ONE VALUE 1.", MOVE),
+        ("01 B REDEFINES A PIC X OCCURS 4 VALUE \"*\".", MOVE),
     ] {
-        one(&working(&format!("{A}{entry}"), "CONTINUE"), &format!("{B}, and give it to A"));
+        assert_eq!(told(&working(&format!("{A}{entry}"), "CONTINUE")), [format!("{B}{what}")], "{entry}");
     }
+    one(&working("01 A PIC X(4).\n01 REDEFINES A.\n 05 PIC XX VALUE \"BB\".", "CONTINUE"), "leave VALUE out, give the item a name, and the value with a statement, such as MOVE");
     one(&working("77 A PIC X.\n77 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
     one(&program("THREAD-LOCAL-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".", "CONTINUE"), B);
     // A string which Pro*COBOL makes a group of: told once, at its entry.
@@ -490,22 +500,42 @@ fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
     assert!(varying.len() == 1 && varying[0].starts_with("V cannot have VALUE, as B, which it is in, redefines A ("), "{varying:?}");
     // What to do, by the item which has the storage first.
     for (first, what) in [
-        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX.", ", and give it to A or to items in it"),
-        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX VALUE \"A2\".", ", as the storage has the first value of A"),
-        ("01 A POINTER.", ", and give the value with a statement, such as MOVE"),
-        ("01 A INDEX.", ", and give the value with a statement, such as MOVE"),
-        ("01 T TYPEDEF PIC X(4).\n01 A USAGE T.", ", and give the value with a statement, such as MOVE"),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX.", TO_A),
+        ("01 A.\n 05 A1 PIC XX VALUE \"A1\".\n 05 A2 PIC XX VALUE \"A2\".", ", as the storage has the first value of A"),
+        ("01 A VALUE \"A\".\n 05 A1 PIC X(4).", ", as the storage has the first value of A"),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC XX VALUE \"A2\".", MOVE),
+        ("01 A.\n 05 A1 PIC XX.\n 05 A2 PIC 9(4) COMP.", MOVE),
+        ("01 A.\n 05 A1 PIC X(4) JUSTIFIED.", ", and give it to A1"),
+        ("01 A.\n 05 A1 OCCURS 2.\n  10 A2 PIC X VALUE \"*\".\n  10 A3 PIC X.", MOVE),
+        ("01 A PIC 9(4).", MOVE),
+        ("01 T TYPEDEF PIC X(4).\n01 A USAGE T.", MOVE),
     ] {
         let source = working(&format!("{first}\n01 B REDEFINES A PIC X(4) VALUE \"ABCD\"."), "CONTINUE");
         assert_eq!(told(&source), [format!("{B}{what}")], "{first}");
     }
+    // Items of one description, and those which only look so.
+    for (first, second, what) in [
+        ("PIC 9(4) COMP", "PIC 9(4) COMP VALUE 1", TO_A),
+        ("PIC 9999", "PIC 9(4) VALUE 1", TO_A),
+        ("COMP-1", "COMP-1 VALUE ZERO", TO_A),
+        ("POINTER", "POINTER VALUE NULL", TO_A),
+        ("PIC X(8)", "POINTER VALUE NULL", ", and give the value with a statement, such as SET"),
+        ("PIC 9(4) COMP", "PIC S9(4) COMP VALUE 1", MOVE),
+        ("PIC 99V99", "PIC 9(4) VALUE 1", MOVE),
+        ("PIC 9(4) COMP", "PIC 9(4) COMP-5 VALUE 1", MOVE),
+        ("PIC S9(3) SIGN LEADING SEPARATE", "PIC S9(3) SIGN TRAILING SEPARATE VALUE 1", MOVE),
+    ] {
+        assert_eq!(told(&working(&format!("01 A {first}.\n01 B REDEFINES A {second}."), "CONTINUE")), [format!("{B}{what}")], "{first} {second}");
+    }
+    // Within a table: one item for each occurrence.
+    one(&working("01 T.\n 05 E OCCURS 3.\n  10 A PIC XX.\n  10 B REDEFINES A PIC XX VALUE \"BB\".", "CONTINUE"), "leave VALUE out, and give it to A");
     // Each VALUE once, by the nearest redefinition around it.
     let two = working("01 A PIC X(4).\n01 B REDEFINES A.\n 05 C PIC XX VALUE \"CC\".\n 05 D REDEFINES C PIC XX VALUE \"DD\".", "CONTINUE");
     assert_eq!(
         told(&two),
         [
-            "C cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A",
-            "D cannot have VALUE, as it redefines C (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A",
+            "C cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE",
+            "D cannot have VALUE, as it redefines C (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE",
         ]
     );
     // What the types refuse is not told twice: VALUE in a type, and beside one.
@@ -535,7 +565,7 @@ fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
 /// VALUE in a group with VALUE (HRLHLHPDF40R): "cannot be specified at subordinate levels within this group".
 #[test]
 fn a_value_in_a_group_with_value_hrlhlhpdf40r() {
-    let what = |group: &str| format!("which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of {group} and give it to the items in {group}");
+    let what = |group: &str| format!("which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of {group} and give the other items in {group} a VALUE of their own");
     for (data, group) in [
         ("01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "G"),
         ("01 G VALUE SPACES.\n 05 A PIC 9 COMP VALUE 0.", "G"),
@@ -551,7 +581,7 @@ fn a_value_in_a_group_with_value_hrlhlhpdf40r() {
     one(&working("01 T TYPEDEF PIC XX VALUE \"CD\".\n01 G VALUE \"AB\".\n 05 A USAGE T.", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out of its type, or leave it out of G");
     // The nearest group is named, and each VALUE is told once: also where it is in a redefinition too.
     let nested = working("01 G VALUE \"AB\".\n 05 H VALUE \"CD\".\n  10 A PIC XX VALUE \"EF\".", "CONTINUE");
-    assert_eq!(told(&nested), [format!("H cannot have VALUE, as G, {}", what("G")), format!("A cannot have VALUE, as H, {}", what("H"))]);
+    assert_eq!(told(&nested), [format!("H cannot have VALUE, as G, {}", what("G")), format!("A cannot have VALUE, as H, {}", what("H").replace("out of H", "out of H and G").replace("items in H", "items in G"))]);
     let redefined = working("01 X PIC XX.\n01 G REDEFINES X VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE");
     let found = told(&redefined);
     assert!(found.len() == 2 && found.iter().all(|t| t.contains("redefines X (HRLHLHPDF40K")), "{found:?}");
@@ -595,6 +625,7 @@ fn a_value_in_an_external_record_hrlhlhpdf409() {
     // The redefinition of an EXTERNAL record can have none, and neither can the record.
     one(&working("01 E EXTERNAL PIC X.\n01 B REDEFINES E PIC 9 VALUE 1.", "CONTINUE"), "redefines E (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement");
     // Condition-names (HRLHLHPDF409), items behind the record, and another program with the record.
+    one(&working("01 P EXTERNAL POINTER VALUE NULL.", "CONTINUE"), "leave VALUE out, and give the value with a statement, such as SET");
     nothing(&working("01 E EXTERNAL.\n 88 E1 VALUE \"A\".\n 05 A PIC X.\n  88 A1 VALUE \"A\".\n01 B PIC X VALUE \"B\".\n77 C PIC X VALUE \"C\".", "CONTINUE"));
 }
 
@@ -605,11 +636,20 @@ fn an_external_clause_out_of_its_place_hrlhlhpdf402() {
         ("01 G.\n 05 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
         ("77 E PIC X EXTERNAL.", "E cannot be EXTERNAL, as it is of level 77 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
         ("01 E EXTERNAL.\n 05 A PIC X EXTERNAL.", "A cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out"),
-        ("01 EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): give it one, or leave EXTERNAL out"),
-        ("01 FILLER EXTERNAL AS \"name\" PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): give it one, or leave EXTERNAL out"),
+        ("01 EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): describe it with a name, or leave EXTERNAL out"),
+        ("01 FILLER EXTERNAL AS \"name\" PIC X.", "FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): describe it with a name, or leave EXTERNAL out"),
         ("01 A PIC X.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
         ("01 A PIC X EXTERNAL.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, as A has it for the same storage"),
         ("01 E EXTERNAL THREAD-LOCAL PIC X.", "E cannot be EXTERNAL, as it has THREAD-LOCAL (HRLHLHPDF402): leave out one of the two clauses"),
+        // Two faults: what to do has both, or the one is told which nothing else corrects.
+        ("01 G.\n 05 EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01 with a name, or leave EXTERNAL out"),
+        ("77 E EXTERNAL THREAD-LOCAL PIC X.", "E cannot be EXTERNAL, as it is of level 77 and not 01 (HRLHLHPDF402): describe it at level 01 without THREAD-LOCAL, or leave EXTERNAL out"),
+        ("LINKAGE SECTION.\n77 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is not in the WORKING-STORAGE SECTION (HRLHLHPDF402, HRLHLHPDF409): describe it there at level 01, or leave EXTERNAL out"),
+        ("LINKAGE SECTION.\n01 A PIC X.\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X.\n01 REDEFINES A EXTERNAL PIC X.", "FILLER cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
+        ("01 G.\n 05 A PIC X.\n 05 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X VALUE \"A\".\n01 E REDEFINES A EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out"),
+        ("01 A PIC X.\n01 B REDEFINES A PIC X.\n01 E REDEFINES B EXTERNAL PIC X.", "E cannot be EXTERNAL, as it redefines B (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external"),
         ("LOCAL-STORAGE SECTION.\n01 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is in the LOCAL-STORAGE SECTION (HRLHLHPDF306, HRLHLHPDF402): describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out"),
         ("LINKAGE SECTION.\n01 E EXTERNAL PIC X.", "E cannot be EXTERNAL, as it is not in the WORKING-STORAGE SECTION (HRLHLHPDF402, HRLHLHPDF409): describe it there, or leave EXTERNAL out"),
     ] {
@@ -620,6 +660,7 @@ fn an_external_clause_out_of_its_place_hrlhlhpdf402() {
     };
     one(&file("FD", "01 R EXTERNAL PIC X."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): give EXTERNAL to the FD, or leave it out");
     one(&file("FD", "01 R.\n 05 A EXTERNAL PIC X."), "A cannot be EXTERNAL, as it is in a record of the file F (HRLHLHPDF402, HRLHLHPDF409): give EXTERNAL to the FD, or leave it out");
+    one(&file("FD", "01 R EXTERNAL PIC X.\n01 S PIC X VALUE \"S\"."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): leave EXTERNAL out");
     one(&file("SD", "01 R EXTERNAL PIC X."), "R cannot be EXTERNAL, as it is a record of the file F (HRLHLHPDF402, HRLHLHPDF409): leave EXTERNAL out");
     // Told where the item is built, and not again.
     nothing(&working("01 T TYPEDEF EXTERNAL PIC X.", "CONTINUE"));

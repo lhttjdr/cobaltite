@@ -18,9 +18,9 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
 | `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
-| `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item | `C cannot have VALUE, as B, which it is in, redefines A` | [Give it to the redefined item](#value-in-a-redefinition) |
+| `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item. In the `LINKAGE SECTION` only `INITIALIZE … TO VALUE` of the item used it | `C cannot have VALUE, as B, which it is in, redefines A` | [What the message says](#value-in-a-redefinition): `MOVE`, or `VALUE` at the item with the same bytes |
 | `VALUE` at a group, and at an item in it. Not the `VALUE` of a condition-name (level 88) | The storage had the value of the group, and over it that of the item | `A cannot have VALUE, as G, which it is in, has one` | [Keep one of the two](#value-of-a-group-and-of-an-item-in-it) |
-| `VALUE` in an `EXTERNAL` record, or in a record of an `EXTERNAL` file. Not the `VALUE` of a condition-name (level 88) | In a record of the `WORKING-STORAGE SECTION` it had no effect: the item started with spaces | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [Give the value with `MOVE`](#value-in-an-external-record) |
+| `VALUE` in an `EXTERNAL` record, or in a record of an `EXTERNAL` file. Not the `VALUE` of a condition-name (level 88) | The item started with spaces, without the value. Only `INITIALIZE … TO VALUE` used it | `A cannot have VALUE, as E, which it is in, is EXTERNAL` | [Give the value with `MOVE`](#value-in-an-external-record) |
 | `EXTERNAL` at level 77 or below level 01, in the `LINKAGE SECTION`, at a record of a file, at an item without a name, or beside `REDEFINES` or `THREAD-LOCAL` | Below level 01, in the `LINKAGE SECTION` and beside `REDEFINES` it was dropped: other programs did not see the item. At level 77 and beside `THREAD-LOCAL` it worked. The others were refused with `EXTERNAL here` | `E cannot be EXTERNAL, as it is of level 77 and not 01`, or another reason | [Describe it at level 01](#external-below-level-01), or what the message says |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
@@ -134,12 +134,15 @@ The message is `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between th
            STOP RUN.
 ```
 
-The message is `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE`, and one like it for each of the other two.
+The message is `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE`, and one like it for each of the other two.
 
-- Leave the three `VALUE` clauses out, and write `01 ORDER-DATE PIC X(8) VALUE "20261231".` The program shows 20261231.
+- Leave the three `VALUE` clauses out, and write `MOVE 2026 TO ORDER-YEAR` and so on where the program starts. The program shows 20261231.
+- In a program which is called several times the `VALUE` counted once. Do the `MOVE` once too: with `01 STARTED PIC X VALUE "N".`, write `IF STARTED = "N"` around it, and `MOVE "Y" TO STARTED` behind it.
+- Where all items are `DISPLAY` without a sign, as here, one `VALUE` at the redefined item does the same: `01 ORDER-DATE PIC X(8) VALUE "20261231".` The program shows 20261231.
 - If both have the same value, leave out that of the redefinition: nothing changes.
-- If the redefined item has another `VALUE` already, older builds started with that of the redefinition. Leave that out where the program was meant to start with the first one; else put it in place of the first one.
-- If the redefined item can have no `VALUE`, as one with a `TYPEDEF`, give the value with `MOVE` at the start of the program.
+- If the redefined item has another `VALUE` already, older builds started with that of the redefinition. Leave that out where the program was meant to start with the first one; else give its value with `MOVE`.
+- If the items are of different kinds, as `PIC 9(8) COMP` over `PIC X(4)`, do not move the `VALUE` to the other item: it would be other bytes. For a pointer, write `SET … TO NULL`.
+- `INITIALIZE` of such an item `ALL TO VALUE` leaves it as it is once the `VALUE` is gone: write the `MOVE` in its place.
 
 ## VALUE of a group and of an item in it
 
@@ -156,7 +159,7 @@ The message is `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, re
            STOP RUN.
 ```
 
-The message is `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give it to the items in TOTALS`.
+The message is `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give the other items in TOTALS a VALUE of their own`.
 
 - To keep the result of older builds, leave the `VALUE` of the group out, and give each item its own: `05 TITLE-LINE PIC X(5) VALUE SPACES.` The program shows five spaces and 000. Look at every item of the group: one without a `VALUE` had the bytes of the group.
 - If the value of the group is the right one, leave the `VALUE` of the item out.
@@ -178,6 +181,7 @@ The message is `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HR
 The message is `RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE`.
 
 - Leave the `VALUE` out, and write `MOVE 1 TO RUN-NO` where the program which runs first starts. The program shows 0001; older builds showed four spaces.
+- `INITIALIZE COUNTERS ALL TO VALUE` did give the item its `VALUE`. Without the `VALUE` it leaves the item as it is: write `MOVE 1 TO RUN-NO` in its place.
 - Do not write it in the other programs with the record, as they would set the item back.
 
 ## EXTERNAL below level 01

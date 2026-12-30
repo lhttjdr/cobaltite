@@ -3216,7 +3216,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give it to the items in G
+A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give the other items in G a VALUE of their own
 === DAT-139 VALUE of a group with a COMP item: its bytes fill the group (HRLHLHPDF40R (ED 2.1 en) (general rules of format 1))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -14676,7 +14676,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-B cannot have VALUE, as it redefines A
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as SET
 === DAT-825 VALUE of a redefinition in the Local-Storage Section is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -14834,7 +14834,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-N cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give it to the items in G
+N cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give the other items in G a VALUE of their own
 === DAT-835 a VALUE for each item, and none for the group (ours: the remedy of DAT-834)
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -15187,7 +15187,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): give it one, or leave EXTERNAL out
+FILLER cannot be EXTERNAL, as it has no name (HRLHLHPDF402): describe it with a name, or leave EXTERNAL out
 === DAT-855 EXTERNAL at level 01: both programs have the item (ours: the remedy of DAT-240 and DAT-851; HRLHLHPDF409 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -15297,3 +15297,367 @@ END PROGRAM M.
 --- out
 --- told
 E cannot be EXTERNAL, as it is of level 02 and not 01
+=== DAT-860 VALUE ZERO of a COMP item over characters is refused, and is not for the first item, whose VALUE is other bytes (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC 9(8) COMP VALUE ZERO.
+PROCEDURE DIVISION.
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE
+=== DAT-861 VALUE ZERO of a COMP-1 item over characters is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A COMP-1 VALUE ZERO.
+PROCEDURE DIVISION.
+IF A = LOW-VALUES DISPLAY "0" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE
+=== DAT-862 VALUE ZERO of a COMP-3 item over characters is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3).
+01 B REDEFINES A PIC S9(5) COMP-3 VALUE ZERO.
+PROCEDURE DIVISION.
+ADD 1 TO B
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE
+=== DAT-863 MOVE and SET in place of the VALUE of COMP, COMP-1, COMP-3 and pointer items over characters (ours: the remedy of DAT-824, DAT-860, DAT-861 and DAT-862)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC 9(8) COMP.
+01 A1 PIC X(4).
+01 B1 REDEFINES A1 COMP-1.
+01 A3 PIC X(3).
+01 B3 REDEFINES A3 PIC 9(5) COMP-3.
+01 AP PIC X(8).
+01 BP REDEFINES AP POINTER.
+PROCEDURE DIVISION.
+MOVE ZERO TO B
+DISPLAY B
+MOVE ZERO TO B1
+IF A1 = LOW-VALUES DISPLAY "0" END-IF
+MOVE 1 TO B3
+DISPLAY B3
+SET BP TO NULL
+IF BP = NULL DISPLAY "N" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+00000000
+0
+00001
+N
+--- items
+B=4
+B1=4
+B3=3
+=== DAT-864 VALUE of a part of a redefinition over an item without a value, beside one which has one, is refused, and that item is named (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+ 02 A1 PIC XX VALUE "AA".
+ 02 A2 PIC XX.
+01 B REDEFINES A.
+ 02 B1 PIC XX.
+ 02 B2 PIC XX VALUE "BB".
+PROCEDURE DIVISION.
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B2 cannot have VALUE, as B, which it is in, redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A2
+=== DAT-865 the VALUE at the item with the same bytes (ours: the remedy of DAT-864)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+ 02 A1 PIC XX VALUE "AA".
+ 02 A2 PIC XX VALUE "BB".
+01 B REDEFINES A.
+ 02 B1 PIC XX.
+ 02 B2 PIC XX.
+PROCEDURE DIVISION.
+DISPLAY A B2
+STOP RUN.
+END PROGRAM M.
+--- out
+AABBBB
+--- items
+A=4
+B2=2
+=== DAT-866 VALUE of a number over the same number is refused, and is for that (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(4) COMP-3.
+01 B REDEFINES A PIC 9(4) COMP-3 VALUE 7.
+PROCEDURE DIVISION.
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A
+=== DAT-867 the VALUE at the same number (ours: the remedy of DAT-866)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(4) COMP-3 VALUE 7.
+01 B REDEFINES A PIC 9(4) COMP-3.
+PROCEDURE DIVISION.
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+0007
+--- items
+A=3
+B=3
+=== DAT-868 EXTERNAL of a redefinition without a name is refused for the REDEFINES, as a name would not do (HRLHLHPDF402 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 REDEFINES A EXTERNAL.
+ 02 E PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+FILLER cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out, and give it to A if the storage has to be external
+=== DAT-869 EXTERNAL at level 02 with REDEFINES is refused for the REDEFINES, as level 01 would not do (HRLHLHPDF402 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC X.
+ 02 E REDEFINES A EXTERNAL PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+E cannot be EXTERNAL, as it redefines A (HRLHLHPDF402): leave EXTERNAL out
+=== DAT-870 EXTERNAL in the Working-Storage Section of a method (HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET OOCTRL(-W)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+CLASS-CONTROL.
+ C IS CLASS "c".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+MOVE "MAIN" TO E
+INVOKE C "new" RETURNING O
+INVOKE O "m"
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+CLASS-ID. C INHERITS FROM BASE.
+OBJECT SECTION.
+CLASS-CONTROL.
+ C IS CLASS "c"
+ BASE IS CLASS "base".
+OBJECT.
+METHOD-ID. "m".
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+PROCEDURE DIVISION.
+DISPLAY E
+MOVE "METH" TO E
+EXIT METHOD.
+END METHOD "m".
+END OBJECT.
+END CLASS C.
+--- out
+MAIN
+METH
+--- items
+E=4
+=== DAT-871 VALUE of a redefinition in a method is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+$SET OOCTRL(-W)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+CLASS-CONTROL.
+ C IS CLASS "c".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E EXTERNAL PIC X(4).
+01 O OBJECT REFERENCE.
+PROCEDURE DIVISION.
+MOVE "MAIN" TO E
+INVOKE C "new" RETURNING O
+INVOKE O "m"
+DISPLAY E
+STOP RUN.
+END PROGRAM M.
+CLASS-ID. C INHERITS FROM BASE.
+OBJECT SECTION.
+CLASS-CONTROL.
+ C IS CLASS "c"
+ BASE IS CLASS "base".
+OBJECT.
+METHOD-ID. "m".
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4) VALUE "FFFF".
+PROCEDURE DIVISION.
+DISPLAY A
+EXIT METHOD.
+END METHOD "m".
+END OBJECT.
+END CLASS C.
+--- out
+--- told
+B cannot have VALUE, as it redefines A (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to A
+=== DAT-872 VALUE in two groups with VALUE is refused, and both groups are named (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE SPACES.
+ 02 H VALUE "HHHH".
+  03 A PIC XX VALUE "AA".
+  03 B PIC XX.
+ 02 C PIC X.
+PROCEDURE DIVISION.
+DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as H, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of H and G and give the other items in G a VALUE of their own
+=== DAT-873 a VALUE for each item in the two groups (ours: the remedy of DAT-872)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 H.
+  03 A PIC XX VALUE "AA".
+  03 B PIC XX VALUE "HH".
+ 02 C PIC X VALUE SPACE.
+PROCEDURE DIVISION.
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[AAHH ]
+--- items
+G=5
+A=2
+B=2
+=== DAT-874 MOVE where INITIALIZE TO VALUE used the VALUE of a redefinition in the Linkage Section (ours: the remedy of DAT-826)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(4) VALUE "WORK".
+PROCEDURE DIVISION.
+CALL "S" USING W
+DISPLAY W
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC X(4).
+PROCEDURE DIVISION USING A.
+DISPLAY A
+MOVE "LINK" TO B
+GOBACK.
+END PROGRAM S.
+--- out
+WORK
+LINK
+--- items
+W=4
+=== DAT-875 MOVE in place of a VALUE, for the first CALL of a program only (ours: the remedy in a program which is called again; HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9.
+PROCEDURE DIVISION.
+CALL "S"
+CALL "S"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4).
+01 B REDEFINES A PIC 9(8) COMP.
+01 STARTED PIC X VALUE "N".
+PROCEDURE DIVISION.
+IF STARTED = "N"
+MOVE 5 TO B
+MOVE "Y" TO STARTED
+END-IF
+ADD 1 TO B
+DISPLAY B
+GOBACK.
+END PROGRAM S.
+--- out
+00000006
+00000007
+--- items
+I=1

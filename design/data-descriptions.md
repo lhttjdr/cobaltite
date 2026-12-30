@@ -221,9 +221,9 @@ What is given back needs no new code: commas and semicolons are skipped between 
 
 ## Constants, REDEFINES and names of level 78 which the pages forbid
 
-Micro Focus only (`Rules::forbids_constants_which_change`, and not with `settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one file, `crates/cobaltite-semantics/src/forbidden.rs`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Four forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074`, `UDT075` and `UDT077`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
+Micro Focus only (`Rules::forbids_constants_which_change`, and not with `settings.acu`), at every release. The data of a class and of its objects do not count (`Program::is_object`), as CONSTANT is another clause there; the data of a method do (DAT-870, DAT-871). All rules are in one file, `crates/cobaltite-semantics/src/forbidden.rs`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Four forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074`, `UDT075` and `UDT077`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
 
-The programs of the rows are in `apps/cobaltite-cli/tests/data_cases.txt`. What each did without the rules is in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt).
+The programs of the rows are in `apps/cobaltite-cli/tests/data_cases.txt`. What those up to DAT-813 did without the rules is in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt).
 
 ### Where it is called
 
@@ -385,10 +385,10 @@ The first line which holds is told, once for each VALUE:
 
 | Why | Page | What to do |
 | --- | --- | --- |
-| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | By the item which has the storage first, behind all redefinitions around and below (`value_of_first`): `, and give it to A`, with ` or to items in it` for a group; `, as the storage has the first value of A` where that or an item in it has a VALUE, or of the group around A which has one; else, if it has a type, an address or an index, or is external, `, and give the value with a statement, such as MOVE` |
-| The item or a group around it has an `externalClause`: `it is EXTERNAL`, or `E, which it is in, is EXTERNAL` | HRLHLHPDF409 | `, and give the value with a statement, such as MOVE` |
+| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | [Below](#what-to-do-with-the-value-of-a-redefinition) |
+| The item or a group around it has an `externalClause`: `it is EXTERNAL`, or `E, which it is in, is EXTERNAL` | HRLHLHPDF409 | By a statement: [below](#what-to-do-with-the-value-of-a-redefinition) |
 | Its record is one of a file whose FD has the clause: `its file F is EXTERNAL`. Records are "data description entries subordinate to an FD or SD entry" | HRLHLHPDF409, HRLHLHPDF40D | the same |
-| A group around it has a VALUE: `G, which it is in, has one` for the nearest one | HRLHLHPDF40R: "cannot be specified at subordinate levels within this group" | `, or leave it out of G and give it to the items in G` |
+| A group around it has a VALUE: `G, which it is in, has one` for the nearest one | HRLHLHPDF40R: "cannot be specified at subordinate levels within this group" | `, or leave it out of G and give the other items in G a VALUE of their own`; with a VALUE at more groups around it, all are named, `out of H and G`, and the outermost has the items |
 
 - **It asks for the clause, and not for `redefines` alone.** The records of a file share their storage without the clause and can have a VALUE each (DAT-828), and the record behind a CD has `redefines` by its place.
 - Every section counts, also those where VALUE only tells INITIALIZE something: the two pages name none as an exception.
@@ -396,22 +396,38 @@ The first line which holds is told, once for each VALUE:
 - The VALUE of a group with items which are not DISPLAY, or are JUSTIFIED or SYNCHRONIZED, runs, though the page forbids it (DAT-139, DAT-140, DAT-333): the page tells the result, as "the group area is initialized without consideration for the individual elementary or group items".
 - Two faults of one entry are two messages: REDEFINES behind other storage is told at its clause, and VALUE at its own.
 
+#### What to do with the VALUE of a redefinition
+
+`in_place_of_value`, by the item A which has the storage first, behind all redefinitions around and below. The first line which holds:
+
+| Condition | Words behind `leave VALUE out` |
+| --- | --- |
+| All bytes of the item have a first value, by a VALUE of A, of items in it or of a group around it | `, as the storage has the first value of A`, or of that group |
+| A, or a named item in it, has the same bytes and is described alike (`is_alike`), and can have a VALUE: no type (HRLHLHPDF40Q), no INDEX, not EXTERNAL, and no other VALUE around it or in it | `, and give it to A` |
+| The item has no name | `, give the item a name, and the value with a statement, such as MOVE` |
+| Else | `, and give the value with a statement, such as MOVE`, or `SET` for an address or an index |
+
+- `is_alike`: both are characters (alphanumeric items of USAGE DISPLAY, or groups of such items which can have a VALUE), or both are elementary with the same USAGE, SIGN and picture. The VALUE ZERO of a COMP item is binary zeros, and at `PIC X(4)` it is the characters `0000` (DAT-860). Neither has OCCURS nor is in a table.
+- An item whose layout is not certain, or which is only partly covered by first values, gets the statement: it is right for every kind.
+
 ### EXTERNAL where an entry cannot have it
 
 `external_clause`, in `check`, ID `check.data.external-place`, at the `externalClause` of the entry: `E cannot be EXTERNAL, as <why> (<page>): <what to do>`. "The EXTERNAL clause can be specified only in data description entries in the Working-Storage Section whose level-number is 01" (HRLHLHPDF402). The first line which holds is told:
 
 | Why | Page | What to do |
 | --- | --- | --- |
-| `it is a record of the file F`, or `it is in a record of the file F` | HRLHLHPDF402, HRLHLHPDF409 | `give EXTERNAL to the FD, or leave it out`; for a sort file `leave EXTERNAL out` |
-| `it is in the LOCAL-STORAGE SECTION` | HRLHLHPDF306, HRLHLHPDF402 | `describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out` |
-| `it is not in the WORKING-STORAGE SECTION` | HRLHLHPDF402, HRLHLHPDF409 | `describe it there, or leave EXTERNAL out` |
-| `it is of level 02 and not 01`, 77 too: no example of the manuals has the clause there | HRLHLHPDF402 | `describe it at level 01, or leave EXTERNAL out` |
-| `it has no name` | HRLHLHPDF402 | `give it one, or leave EXTERNAL out` |
-| `it redefines A` | HRLHLHPDF402 | `leave EXTERNAL out, and give it to A if the storage has to be external`; `leave EXTERNAL out, as A has it for the same storage` where A is external |
-| `it has THREAD-LOCAL` | HRLHLHPDF402 | `leave out one of the two clauses` |
+| 1. `it is a record of the file F`, or `it is in a record of the file F` | HRLHLHPDF402, HRLHLHPDF409 | `give EXTERNAL to the FD, or leave it out`; for a sort file, or where a record of the file has a VALUE, `leave EXTERNAL out` |
+| 2. `it redefines A` | HRLHLHPDF402 | `leave EXTERNAL out, as A has it for the same storage` where the first item of the storage has it; `leave EXTERNAL out, and give it to A if the storage has to be external` where that can have it and no VALUE is in it; else `leave EXTERNAL out` |
+| 3. `it is in the LOCAL-STORAGE SECTION` | HRLHLHPDF306, HRLHLHPDF402 | `describe it in the WORKING-STORAGE SECTION, or leave EXTERNAL out` |
+| 4. `it is not in the WORKING-STORAGE SECTION` | HRLHLHPDF402, HRLHLHPDF409 | `describe it there, or leave EXTERNAL out` |
+| 5. `it is of level 02 and not 01`, 77 too: no example of the manuals has the clause there | HRLHLHPDF402 | `describe it at level 01, or leave EXTERNAL out` |
+| 6. `it has no name` | HRLHLHPDF402 | `describe it with a name, or leave EXTERNAL out` |
+| 7. `it has THREAD-LOCAL` | HRLHLHPDF402 | `leave out one of the two clauses` |
 
 - Told already, and not here: in the Thread-Local-Storage Section (`Builder::walk`, HRLHLHPDF304), beside TYPEDEF (`check.types.beside-typedef`) and in an XD (`check.data.xd`).
+- The REDEFINES is told before section, level and name, as none of these would do for such an entry (DAT-868, DAT-869). In lines 3 to 6 the words have all that the entry lacks: `describe it there at level 01 with a name without THREAD-LOCAL, or leave EXTERNAL out`.
 - With a VALUE too, both are told, each at its clause.
+- In a method the clause is allowed in the Working-Storage Section (HRLHLHPDF409, DAT-870). Not yet: EXTERNAL of instance data, which that page forbids; it is taken.
 - The other dialects keep `not supported: EXTERNAL here` of `lower.rs` (DAT-858).
 - Not yet: a record without a name of a file with EXTERNAL or GLOBAL, which the same page forbids. It runs.
 
@@ -505,9 +521,9 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | A constant before its entry, with a GLOBAL one of the program around (`UDT077`) | The outer one in PICTURE and OCCURS, the own one in VALUE and a condition-name | Put the entry before, or give one of the two another name, or set the point | DAT-677, DAT-678, DAT-675 |
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
-| VALUE at an item with REDEFINES, or at one in it | The first value of the redefined item was overwritten | Give it to the redefined item, or leave it out | DAT-815, DAT-816, DAT-832 |
-| VALUE at a group and at an item in it | The value of the item, over that of the group | Give each item its VALUE, and the group none; or leave that of the item out | DAT-835, DAT-836 |
-| VALUE in an EXTERNAL record or in a record of an EXTERNAL file | In Working-Storage none: the item started with spaces | Give the value with a statement in the program which runs first | DAT-844 |
+| VALUE at an item with REDEFINES, or at one in it | The first value of the redefined item was overwritten; in the Linkage Section only INITIALIZE TO VALUE used it | A statement, once in a program which is called again; or VALUE at the item with the same bytes; or none, where the storage has a value | DAT-815, DAT-832, DAT-863, DAT-865, DAT-867, DAT-874, DAT-875 |
+| VALUE at a group and at an item in it | The value of the item, over that of the group | Give each item its VALUE, and the groups none; or leave that of the item out | DAT-835, DAT-836, DAT-873 |
+| VALUE in an EXTERNAL record or in a record of an EXTERNAL file | The item started with spaces; only INITIALIZE TO VALUE used it | Give the value with a statement in the program which runs first | DAT-844 |
 | EXTERNAL below level 01, in the Linkage Section, or beside REDEFINES | None: other programs did not see the item | Describe the item at level 01 of Working-Storage, give the clause to the redefined item or to the FD, or leave it out | DAT-855, DAT-856, DAT-857 |
 | EXTERNAL at level 77, or beside THREAD-LOCAL | The item was external | Level 01; one of the two clauses | DAT-855 |
 | Level 78 with LENGTH OF a group which no item follows yet | The length of the whole group, also of the items behind the constant | Put the level 78 behind the next item | DAT-531, DAT-533 |

@@ -723,19 +723,28 @@ fn guide_on_data_descriptions() {
     tells(redefines, "AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT");
     let counter = "       01 COUNTER PIC 9(4).\n";
     shows(&redefines.replace(counter, "").replace("       PROCEDURE", &format!("{counter}       PROCEDURE")), "0042");
-    tells(value, "ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to ORDER-DATE");
+    tells(value, "ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, redefines ORDER-DATE (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as MOVE");
     let entry = "01 ORDER-DATE PIC X(8) VALUE \"20261231\".";
     assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
     let without = value.replace(" VALUE 2026", "").replace(" VALUE 12", "").replace(" VALUE 31", "");
     shows(&without.replace("01 ORDER-DATE PIC X(8).", entry), "20261231");
     shows(&without.replace("           DISPLAY", "           MOVE 2026 TO ORDER-YEAR\n           MOVE 12 TO ORDER-MONTH\n           MOVE 31 TO ORDER-DAY\n           DISPLAY"), "20261231");
-    tells(group, "AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give it to the items in TOTALS");
+    tells(group, "AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give the other items in TOTALS a VALUE of their own");
     let entry = "05 TITLE-LINE PIC X(5) VALUE SPACES.";
     assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
     shows(&group.replace("01 TOTALS VALUE SPACES.", "01 TOTALS.").replace("05 TITLE-LINE PIC X(5).", entry), "     000");
     shows(&group.replace("9(3) VALUE ZERO", "9(3)").replace("VALUE SPACES", "VALUE \"TITLE042\""), "TITLE042");
     tells(external, "RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL (HRLHLHPDF409): leave VALUE out, and give the value with a statement, such as MOVE");
     shows(&external.replace(" VALUE 1", "").replace("           DISPLAY", "           MOVE 1 TO RUN-NO\n           DISPLAY"), "0001");
+    // INITIALIZE TO VALUE in it: refused with the VALUE, and MOVE in its place.
+    let with_initialize = external.replace("           DISPLAY", "           INITIALIZE COUNTERS ALL TO VALUE\n           DISPLAY");
+    for o in ways(&with_initialize, &[]) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("RUN-NO cannot have VALUE, as COUNTERS"), "{}", shown(&o));
+    }
+    shows(&with_initialize.replace(" VALUE 1.", ".").replace("INITIALIZE COUNTERS ALL TO VALUE", "MOVE 1 TO RUN-NO"), "0001");
+    // The MOVE of a program which is called again (DAT-875 calls it twice).
+    let once = value.replace(" VALUE 2026", "").replace(" VALUE 12", "").replace(" VALUE 31", "").replace("       PROCEDURE", "       01 STARTED PIC X VALUE \"N\".\n       PROCEDURE").replace("           DISPLAY", "           IF STARTED = \"N\"\n           MOVE 2026 TO ORDER-YEAR\n           MOVE 12 TO ORDER-MONTH\n           MOVE 31 TO ORDER-DAY\n           MOVE \"Y\" TO STARTED\n           END-IF\n           DISPLAY");
+    shows(&once, "20261231");
     tells(place, "STATE-CODE cannot be EXTERNAL, as it is of level 05 and not 01 (HRLHLHPDF402): describe it at level 01, or leave EXTERNAL out");
     let entry = "01 STATE-CODE EXTERNAL PIC X(4).";
     assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
