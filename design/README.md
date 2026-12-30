@@ -42,9 +42,9 @@ A table can have three more columns behind these, `forms	check	graph`. `check` (
 
 **A case which says `graph yes` names what the graph has to have**, behind `--- items` in `table_cases.txt`, `data_cases.txt`, `structure_cases.txt`, `program_address_cases.txt`, `json_cases.txt` and `report_copy_cases.txt`: programs, sections and paragraphs, and the items with their lengths (`apps/cobaltite-cli/tests/graph_items/mod.rs`).
 
-- A length is worked out from the picture, the usage and the page, never copied from the graph. `=?` is a length which the graph must not tell.
-- Without items nothing would be compared, so `rows_and_programs` and `graph_has_items` refuse the case. `table_cases.txt` has `graph read` for a row about nothing which the graph tells, as the description of the item is what is refused: the graph is made, and has the program.
-- Where the graph has another length or lacks a node, the mark becomes `no` or `wrong` and the items stay: it is a defect.
+- A length is worked out from the picture, the usage and the page, never copied from the graph. `=?` is a length which no page gives: the graph must not tell one, and has to say `unknown`. `=unbounded` is a group with OCCURS UNBOUNDED: no length, and `unbounded`.
+- Without items nothing would be compared, so `rows_and_programs` and `graph_has_items` refuse the case.
+- Where the graph lacks a node or a length, the mark becomes `no`, and where it has another length, `wrong`. The items stay: it is a `defect`, and the row says which length is not there. This holds for a program which is refused too, as its graph is made all the same: a length which the picture or the page gives stays in the case, and only one which neither gives is `=?`.
 
 The expected result is what the page says, and not what the code does. Where the page says "undefined" or nothing, a value of ours is not `ok`: it is a refusal, a point of [unspecified behaviour](../docs/unspecified-behaviour.md), a `measured:` source or a `defect`. The situation has only what the named tests run; the rest is a row of its own with `no-test`.
 

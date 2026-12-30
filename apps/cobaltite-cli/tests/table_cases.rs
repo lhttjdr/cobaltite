@@ -11,12 +11,11 @@
 //! - `stops`, for Java: the program is translated, and its run stops where the others go on, not yet, with the words of `--- not yet`;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
 //!   corrects it writes `yes`;
-//! - `unknown`, for the graph: it tells that it does not know something;
-//! - `read`, for the graph: it has the program and nothing unknown, and the row is about nothing which it tells, as the description of
-//!   the item is what is refused.
+//! - `unknown`, for the graph: it tells that it does not know something.
 //!
-//! `graph yes` is that and the items behind `--- items`, the last part of the case, with their lengths (`graph_items/mod.rs`). Without
-//! them it would not be known whether the graph is right, so `graph_has_items` refuses such a case.
+//! The graph is compared with the items behind `--- items`, the last part of the case, with their lengths (`graph_items/mod.rs`): `no` if it
+//! lacks one or its length, `wrong` if it has another length, both known defects. Without items it would not be known whether the graph is
+//! right, so `graph_has_items` refuses such a case. The table has the same marks (`rows_have_the_marks_of_the_graph`).
 //!
 //! `level UAR001=unguaranteed` at its end gives `--unspecified`: the level of a point which no manual settles.
 
@@ -114,12 +113,11 @@ fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
     c.args(files).current_dir(folder).output().expect("javac has to be on the PATH")
 }
 
-/// Whether the mark for the graph tells which items it is about, or that it is about none.
+/// Whether the mark for the graph tells which items it is about.
 fn has_items(case: &Case) -> bool {
     match case.graph.as_str() {
-        "yes" | "wrong" => !case.items.is_empty(),
-        "read" => case.items.is_empty(),
-        _ => true,
+        "yes" | "no" | "wrong" => !case.items.is_empty(),
+        mark => mark == "unknown",
     }
 }
 
@@ -127,12 +125,37 @@ fn has_items(case: &Case) -> bool {
 fn graph_has_items() {
     let mut cases = cases();
     let without: Vec<&str> = cases.iter().filter(|c| !has_items(c)).map(|c| c.title.as_str()).collect();
-    assert!(without.is_empty(), "`graph yes` without `--- items` compares nothing, or `graph read` has some: {without:#?}");
+    assert!(without.is_empty(), "`graph yes` without `--- items` compares nothing, and there is no other mark than `no`, `wrong` and `unknown`: {without:#?}");
     let case = &mut cases[0];
     (case.graph, case.items) = ("yes".into(), Vec::new());
     assert!(!has_items(case));
-    case.graph = "read".into();
-    assert!(has_items(case));
+    for (mark, holds) in [("no", false), ("wrong", false), ("read", false), ("unknown", true)] {
+        case.graph = mark.into();
+        assert_eq!(has_items(case), holds, "{mark}");
+    }
+}
+
+/// The column `graph` of a row has the mark of its case, where `yes` tells of `wrong` and `unknown` too that a test runs it, and a row whose
+/// graph is not right is a `defect`.
+#[test]
+fn rows_have_the_marks_of_the_graph() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases");
+    let tables = ["tables-sort.tsv", "reports.tsv"].map(|t| fs::read_to_string(folder.join(t)).unwrap().replace("\r\n", "\n"));
+    let rows: Vec<Vec<&str>> = tables.iter().flat_map(|t| t.lines().skip(1)).map(|l| l.split('\t').collect()).collect();
+    let mut wrong = Vec::new();
+    for case in cases() {
+        let id = case.title.split(' ').next().unwrap().to_uppercase();
+        let Some(row) = rows.iter().find(|r| r[0] == id) else {
+            wrong.push(format!("{id} has no row"));
+            continue;
+        };
+        let is_defect = ["no", "wrong"].contains(&case.graph.as_str());
+        let column = if case.graph == "no" { "no" } else { "yes" };
+        if row[11] != column || is_defect && row[8] != "defect" {
+            wrong.push(format!("{id} has {} and {} in the table, and `graph {}` in its case", row[11], row[8], case.graph));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -207,10 +230,10 @@ fn table_cases() {
             refused_otherwise.extend(differs);
             is_right
         };
-        // What it shows before that is right.
+        // What it shows before that is compared too.
         let stops_not_yet = |o: &Output| {
             let differs = not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), "java", o);
-            let is_right = differs.is_none() && !fits(case, o) && case.out.starts_with(String::from_utf8_lossy(&o.stdout).trim_end());
+            let is_right = differs.is_none() && !fits(case, o);
             (is_right, differs)
         };
         let mut tell = |way: &str, known: &str, is_right: bool, o: &Output| {
@@ -277,9 +300,12 @@ fn table_cases() {
         let has_unknown = written.lines().any(|l| l.contains("\"unknown") && !l.contains("\"unknown\":[\"next-call\"]"));
         let is_told = written.contains("\"Program\"") && if case.graph == "unknown" { has_unknown } else { !has_unknown || !case.is_accepted() };
         let (mark, other) = graph_items::mark(&graph_items::nodes(&written), &case.items);
-        tell("graph", &case.graph, analyzed.status.success() && is_told && mark == "yes", &analyzed);
-        if case.graph == "yes" && mark != "yes" {
-            wrong.push(format!("graph, whose items are not those of the case: {other}"));
+        let is_as_marked = match case.graph.as_str() {
+            "no" | "wrong" => written.contains("\"Program\"") && mark == case.graph,
+            _ => is_told && mark == "yes",
+        };
+        if !analyzed.status.success() || !is_as_marked {
+            wrong.push(format!("graph, which is {} in the case, and by its items {mark}: {other}\n{}", case.graph, shown(&analyzed)));
         }
         wrong.extend(refused_otherwise);
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))

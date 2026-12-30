@@ -7725,6 +7725,7 @@ goback.
 --- out
 CCCC
 0020
+--- wrote o varying AAAABBBBCCCCDDDD
 === mdr-451 RDW with a table of tables: an item behind the outermost table (HRCDRHCDIR95 HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set rdw recmode"v"
@@ -10782,6 +10783,7 @@ close f
 goback.
 --- out
 0012
+--- wrote o varying ABCDEFGH
 === mdv-034 IDENTIFIERLEN"30": a use which differs from the definition after 30 characters (GUID-E0DE015B)
 --- status 0 run yes compiled yes java yes
 $set identifierlen"30"
