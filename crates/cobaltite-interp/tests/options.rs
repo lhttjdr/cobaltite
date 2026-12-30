@@ -614,7 +614,7 @@ fn ibm_rest_of_area_carried_by_move() {
 }
 
 /// ACCEPT puts its value into the whole of its item, as MOVE does, so it forgets only the marks of
-/// that item (`cobaltite_ir::undefined::forgotten`), and what a MOVE carried (pp. 174, 403 of the
+/// that item (`cobaltite_ir::undefined::stored_into`), and what a MOVE carried (pp. 174, 403 of the
 /// Language Reference of 6.4) stays undefined after ACCEPT of another item. STRING changes only the
 /// part of its item which it fills ("STRING statement", p. 461), and INSPECT REPLACING and
 /// CONVERTING only some characters, so what they and UNSTRING change is not known: all that they

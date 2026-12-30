@@ -7,11 +7,13 @@ use std::collections::HashSet;
 use cobaltite_ir::programs::findings;
 use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
+use cobaltite_ir::checks::{self, Moment};
 use cobaltite_ir::undefined::{self, At};
 use cobaltite_ir::unknown;
+use cobaltite_ir::when::first_at_turn;
 use cobaltite_ir::{Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
 
-use super::Gen;
+use super::{is_always_there, Address, Gen};
 
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
@@ -51,14 +53,29 @@ impl Gen<'_> {
     /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
     /// the interpreter: a place which is not valid is told by the statement itself, if it gets there.
     fn check_used(&mut self, places: &[&Place]) {
+        self.check_used_places(places, true);
+    }
+
+    /// The same; without `passes_over` a place which cannot be found ends the run (`checks::passes_over`).
+    fn check_used_places(&mut self, places: &[&Place], passes_over: bool) {
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
         let which = self.program as u32;
         self.if_some_undefined(&watched, |g, p| {
-            let a = g.place(p);
-            let name = g.text(&p.name);
-            g.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+            g.look_at(p, passes_over, |g, a| {
+                let name = g.text(&p.name);
+                g.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+            });
         });
+    }
+
+    /// Finds a place for a look. One which cannot be found is passed over, and does not hide the next one: each is asked for alone.
+    fn look_at(&mut self, p: &Place, passes_over: bool, look: impl FnOnce(&mut Self, &Address)) {
+        if passes_over {
+            return self.if_there(&[p], |g, found| look(g, &found[0]));
+        }
+        let a = self.place(p);
+        look(self, &a);
     }
 
     /// Does this for each of the places, if there are bytes which are undefined.
@@ -75,13 +92,13 @@ impl Gen<'_> {
         self.start(&on);
     }
 
-    /// The marks of these places are forgotten.
+    /// The marks of these places are forgotten. One which cannot be found is passed over, and all other marks stay, as in `forget_places` of
+    /// the interpreter.
     fn forget(&mut self, places: &[&Place]) {
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
         self.if_some_undefined(&watched, |g, p| {
-            let a = g.place(p);
-            g.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+            g.look_at(p, true, |g, a| g.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len)));
         });
     }
 
@@ -112,8 +129,9 @@ impl Gen<'_> {
         let reached = self.hostfd_operation(operation, position);
         self.check_hostfd(reached);
         let Some(forgetting) = forgetting else { return };
-        let used = undefined::used(&self.programs[self.program], operation);
-        self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
+        let passes_over = checks::passes_over(operation, self.rules());
+        let used = undefined::used_at(&self.programs[self.program], operation, first_at_turn(operation), Moment::Before);
+        self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), passes_over);
         if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
             self.forget_changed(operation);
             return;
@@ -140,6 +158,23 @@ impl Gen<'_> {
         self.check_known(&unknown::page_places(file));
     }
 
+    /// Where INITIALIZE puts something into the item at `a`. What it puts there can be the subscript of the item, so that is not found again.
+    pub(super) fn fills(&mut self, a: &Address, pieces: &[(usize, Vec<u8>)]) {
+        if !self.program_tracks() {
+            return;
+        }
+        if !cobaltite_ir::hostfd::any(&self.programs[self.program]) {
+            return self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+        }
+        // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
+        self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+        for (offset, bytes) in pieces.iter().filter(|(_, bytes)| !bytes.is_empty()) {
+            let at = self.value();
+            self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
+            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
+        }
+    }
+
     pub(super) fn after_operation(&mut self, operation: &Operation, tracks: bool) {
         // A READ which can leave bytes undefined where they are not followed.
         if let Operation::Read { file, .. } = operation {
@@ -153,24 +188,6 @@ impl Gen<'_> {
             return;
         }
         match operation {
-            Operation::Fill { to, pieces } => {
-                let a = self.place(to);
-                let hostfd = cobaltite_ir::hostfd::any(&self.programs[self.program]);
-                if hostfd {
-                    // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
-                    self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-                    for (offset, bytes) in pieces {
-                        if bytes.is_empty() {
-                            continue;
-                        }
-                        let at = self.value();
-                        self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
-                        self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
-                    }
-                } else {
-                    self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-                }
-            }
             Operation::Read { file, .. } => {
                 let p = &self.programs[self.program];
                 if undefined::tracks(&p.rules, &p.files[*file]) || undefined::rest_in_doubt(&p.files[*file]) {
@@ -208,7 +225,7 @@ impl Gen<'_> {
             self.start(&on);
             return;
         }
-        self.check_used(&undefined::end_uses(&self.programs[self.program], end));
+        self.check_used_places(&undefined::end_uses(&self.programs[self.program], end), checks::end_passes_over(end));
         if undefined::called(end).is_some() {
             self.forget_called(end);
         } else if !undefined::end_is_followed(end) {
@@ -239,8 +256,20 @@ impl Gen<'_> {
             }
             Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Text) => {
                 self.check_used(&unknown::place_uses(p));
-                let at = self.place(p);
-                Some(self.calls_routine(&at.ptr, &at.len, true, has_phrase))
+                if is_always_there(p) {
+                    let at = self.place(p);
+                    return Some(self.calls_routine(&at.ptr, &at.len, true, has_phrase));
+                }
+                // A name which is not there is no routine: the CALL tells what is wrong with it.
+                let is_routine = self.alloca("i1");
+                self.line(format!("store i1 false, ptr {is_routine}"));
+                self.if_there(&[p], |g, at| {
+                    let is = g.calls_routine(&at[0].ptr, &at[0].len, true, has_phrase);
+                    g.line(format!("store i1 {is}, ptr {is_routine}"));
+                });
+                let is = self.value();
+                self.line(format!("{is} = load i1, ptr {is_routine}"));
+                Some(is)
             }
             _ => None,
         }
@@ -263,12 +292,12 @@ impl Gen<'_> {
         }
     }
 
-    /// Before an operation which is not followed: forgets the marks of what it can change, or all
-    /// if that is not known ([`undefined::forgotten`]).
+    /// Before an operation which is not followed: all marks are forgotten if it is not known what it changes
+    /// ([`undefined::stored_into`]). Else the runtime takes them where it stores something.
     fn forget_changed(&mut self, operation: &Operation) {
-        let program = &self.programs[self.program];
-        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
-        self.forget(&places);
+        if undefined::stored_into(&self.programs[self.program], operation).is_none() {
+            self.forget_own();
+        }
     }
 
     /// Before a comparison or a class condition is evaluated.
@@ -290,9 +319,10 @@ impl Gen<'_> {
             match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(program, p)) {
                 Some(p) => {
                     self.check_used(&uses.into_iter().filter(|u| !std::ptr::eq(*u, p)).collect::<Vec<_>>());
-                    let a = self.place(p);
                     let (name, which) = (self.text(&p.name), self.program);
-                    self.line(format!("call void @cbl_used_with_zero(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+                    self.if_some_undefined(&[p], |g, p| {
+                        g.look_at(p, true, |g, a| g.line(format!("call void @cbl_used_with_zero(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len)));
+                    });
                 }
                 None => self.check_used(&uses),
             }
@@ -301,25 +331,44 @@ impl Gen<'_> {
 }
 
 impl Gen<'_> {
-    /// Before an operation: what it uses has to be known.
-    pub(super) fn check_known_in(&mut self, operation: &Operation) {
+    /// At this moment of an operation: what it uses then has to be known.
+    pub(super) fn check_known_in(&mut self, operation: &Operation, moment: Moment) {
         if self.follows_not_known {
             let programs = self.programs;
-            self.check_known(&unknown::checked(operation, &programs[self.program]));
+            let passes_over = checks::passes_over(operation, self.rules());
+            self.check_known_places(&unknown::checked(operation, &programs[self.program], first_at_turn(operation), moment), passes_over);
         }
+    }
+
+    /// Before the receiver `n` of an operation is found, if its looks wait for its turn, as `look_at_turn` of the interpreter.
+    pub(super) fn look_at_turn(&mut self, operation: &Operation, n: usize) {
+        if n < first_at_turn(operation) {
+            return;
+        }
+        if self.program_tracks() {
+            let programs = self.programs;
+            let used = undefined::used_at(&programs[self.program], operation, first_at_turn(operation), Moment::Turn(n));
+            self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
+        }
+        self.check_known_in(operation, Moment::Turn(n));
     }
 
     /// The same before the end of a block.
     pub(super) fn check_known_at_end(&mut self, end: &End) {
         if self.follows_not_known {
             let programs = self.programs;
-            self.check_known(&unknown::end_places(end, &programs[self.program]));
+            self.check_known_places(&unknown::end_places(end, &programs[self.program]), checks::end_passes_over(end));
         }
     }
 
     /// These places have to be known. They are only found if something is not known, as in the interpreter: a subscript
     /// which is not valid is told by the operation itself.
     pub(super) fn check_known(&mut self, places: &[&Place]) {
+        self.check_known_places(places, true);
+    }
+
+    /// The same; without `passes_over` a place which cannot be found ends the run (`checks::passes_over`).
+    fn check_known_places(&mut self, places: &[&Place], passes_over: bool) {
         if !self.follows_not_known || places.is_empty() {
             return;
         }
@@ -328,9 +377,10 @@ impl Gen<'_> {
         self.line(format!("br i1 {some}, label %{look}, label %{on}"));
         self.start(&look);
         for p in places {
-            let a = self.place(p);
-            let name = self.text(&p.name);
-            self.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+            self.look_at(p, passes_over, |g, a| {
+                let name = g.text(&p.name);
+                g.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+            });
         }
         self.line(format!("br label %{on}"));
         self.start(&on);

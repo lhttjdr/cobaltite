@@ -3309,3 +3309,35 @@ fn descriptions_of_dam_and_tam_defi0107_defi0109_oper0423_oper0586_pcbl0046_prog
     let (code, out, messages) = p.run_programs(&[], &(files() + "[files]\n\"ONE.tam\" = \"ONE.tam\"\n"), "    DISPLAY 'BEFORE'\n    CALL 'READS'\n", &[selects]);
     assert!(code != 0 && out == "BEFORE\n" && messages.contains("not supported: opening F (") && messages.contains("which is the TAM table ONE of [[opentp1.tam]]"), "{code} {out}\n{messages}");
 }
+
+/// CHK-136, 137 and 148: before OPEN the CALL does not come to its second argument, whose subscript is 0. While some bytes of new memory are not known,
+/// or of the storage of the argument undefined, each argument has to be there, as an argument which is filled can move another one, and nothing looks at that then.
+#[test]
+fn arguments_are_looked_for_only_while_some_bytes_are_not_known_pcbl0114_hrclrhcall1b() {
+    let p = Place::new("arguments");
+    p.write("in.toml", "format = 1\nenvironment = { \"NOPE_X\" = false }\n[opentp1]\n");
+    let undefined = "    MOVE 'NOPE_X' TO VN\n    ACCEPT UB(3) FROM ENVIRONMENT VN\n";
+    let not_known = "    CALL 'CBL_ALLOC_MEM' USING PT BY VALUE 100 0 RETURNING S4\n";
+    for (before, expected, told) in [("", "BEFORE\n00302\nAFTER\n", ""), (not_known, "BEFORE\n", "a subscript of UB is 0"), (undefined, "BEFORE\n", "a subscript of UB is 0")] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\n01 PT POINTER.\n01 S4 PIC 9(9) COMP-5.\n01 VN PIC X(6).\n\
+             01 UA.\n   03 A1 PIC X(8) VALUE 'CALL'.\n   03 A2 PIC X(5).\n   03 FILLER PIC X(3).\n   03 A3 PIC X(200) VALUE LOW-VALUE.\n01 UBG.\n   03 UB PIC X(40) OCCURS 3.\n01 UC PIC X(40).\n\
+             PROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n{before}    CALL 'CBLDCRPC' USING UA UB(K) UC\n    DISPLAY A2\n    DISPLAY 'AFTER'\n    STOP RUN.\n"
+        );
+        p.write("main.cbl", &fixed(&source));
+        let (code, out, messages) = shown(p.command(&RUN).output().unwrap());
+        assert_eq!((code == 0, out.as_str()), (told.is_empty(), expected), "{messages}");
+        assert!(messages.contains(told), "{messages}");
+    }
+}
+
+/// CHK-095: before a service program puts something into the area for its answer, a subscript which a statement changes is that of its turn.
+#[test]
+fn a_receiver_of_a_service_program_has_its_turn_pcbl0030() {
+    let p = Place::new("turn");
+    let table = "       01 N PIC 9(4) VALUE 0.\n       01 EG.\n          02 E PIC 9 OCCURS 3 VALUE 1.\n";
+    let turn = service("TURNPGM", &format!("    ADD 1 TO N E(N)\n    DISPLAY N ' ' EG\n{OK}")).replace("       01 N PIC 9(4) VALUE 0.\n", table);
+    assert!(turn.contains("OCCURS 3 VALUE 1"), "{turn}");
+    let (code, out, messages) = p.run_programs(&[], &programs(&[("G", "TURN", "TURNPGM")]), &[rpc1("OPEN", "OPEN"), call("G", "TURN", 0, 10, "TURN")].concat(), &[turn]);
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\n0001 211\nTURN 00000\n  0002 [OK        ]\n"), "{messages}");
+}

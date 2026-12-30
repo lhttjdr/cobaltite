@@ -51,7 +51,9 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, MOST_FOR_CALLS, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::checks::{self, Moment};
 use cobaltite_ir::undefined;
+use cobaltite_ir::when::first_at_turn;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
@@ -388,7 +390,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, had_undefined: false, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -509,6 +511,13 @@ enum Outcome {
     Error,
 }
 
+/// The operation which is executed, and the first of its receivers whose looks wait for its turn.
+#[derive(Clone, Copy)]
+struct Turns<'o> {
+    operation: &'o Operation,
+    first: usize,
+}
+
 /// A pair which an operation asks when the turn of a receiver comes: the name of the statement, and where the first operand is, once
 /// it was found.
 type LateShares = (String, cobaltite_ir::shared::Pair, Option<Range<usize>>);
@@ -591,6 +600,8 @@ struct Machine<'a> {
     zero_power: Cell<bool>,
     sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
+    /// Whether some bytes were undefined when the end of the block began.
+    had_undefined: bool,
     /// Whether compiled programs would follow what is not known (`cobaltite_ir::unknown::can_arise`), found when it is asked for.
     follows_not_known: OnceCell<bool>,
     cics: cics::Session<'a>,
@@ -1896,13 +1907,16 @@ impl<'a> Machine<'a> {
         });
         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
         let mut is_routine = false;
-        if !self.undefined.is_empty() {
+        // The marks can be forgotten before the CALL is executed.
+        self.had_undefined = !self.undefined.is_empty();
+        if self.had_undefined {
             let program = &self.programs[self.current.program];
             if let End::Call { program: Operand::Item(name), .. } = end {
                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
             }
             is_routine = self.calls_routine(end);
-            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses(program, end) })?;
+            let used = if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses(program, end) };
+            self.check_places(&used, checks::end_passes_over(end))?;
         }
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() && !is_routine {
@@ -2054,14 +2068,18 @@ impl<'a> Machine<'a> {
             let program = &self.programs[self.current.program];
             [undefined::uses(program, operation), cobaltite_ir::unknown::places(operation, Some(program)).unwrap_or_default()]
         });
+        // None can come up later in the operation: a MOVE only moves on what is there.
+        let has_bytes = !self.undefined.is_empty() || !self.unknown.is_empty();
+        let turns = Turns { operation, first: if has_bytes { first_at_turn(operation) } else { usize::MAX } };
         if !self.undefined.is_empty() {
             let program = &self.programs[self.current.program];
-            self.check_all(&undefined::used(program, operation).iter().map(|p| &**p).collect::<Vec<_>>())?;
+            let used = undefined::used_at(program, operation, turns.first, Moment::Before);
+            self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), checks::passes_over(operation, self.rules()))?;
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 self.forget_changed(operation);
             }
         }
-        self.check_known_in(operation)?;
+        self.check_known_in(turns, Moment::Before)?;
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -2129,6 +2147,7 @@ impl<'a> Machine<'a> {
                 for (i, t) in to.iter().enumerate() {
                     // [MF] Behind one which the characters went to one by one, `moved_over` stops for each.
                     let sent_at = source_at.as_ref().filter(|_| !moved_over).map(|at| (&copy[..], at.start));
+                    self.look_at_turn(turns, i)?;
                     let filled = self.shares_late(&mut late, i, sent_at)?;
                     // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
                     // how long it is and where.
@@ -2224,10 +2243,10 @@ impl<'a> Machine<'a> {
                 let failed = *continues && self.outcome == Outcome::Failed;
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::computed_with(self.rules(), value, stores) {
-                    Numbers::Forty => self.compute::<Forty>(value, stores, *checked, *unchecked)?,
-                    Numbers::Exact => self.compute::<Exact>(value, stores, *checked, *unchecked)?,
-                    Numbers::Float => self.compute::<Float>(value, stores, *checked, *unchecked)?,
-                    Numbers::Decimal => self.compute::<Decimal>(value, stores, *checked, *unchecked)?,
+                    Numbers::Forty => self.compute::<Forty>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Exact => self.compute::<Exact>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Float => self.compute::<Float>(turns, value, stores, *checked, *unchecked)?,
+                    Numbers::Decimal => self.compute::<Decimal>(turns, value, stores, *checked, *unchecked)?,
                 }
                 if failed {
                     self.outcome = Outcome::Failed;
@@ -2236,8 +2255,8 @@ impl<'a> Machine<'a> {
             Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::divided_with(self.rules()) {
-                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked, *unchecked),
-                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked, *unchecked),
+                    Some(Numbers::Forty) => return self.divide::<Forty>(turns, dividend, divisor, quotient, remainder, *checked, *unchecked),
+                    Some(_) => return self.divide::<Exact>(turns, dividend, divisor, quotient, remainder, *checked, *unchecked),
                     None => {}
                 }
                 let mut late = std::mem::take(&mut self.late_shares);
@@ -2250,9 +2269,11 @@ impl<'a> Machine<'a> {
                 let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
                 let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, scale, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
+                self.look_at_turn(turns, 0)?;
                 self.shares_late(&mut late, 0, None)?;
                 self.store(quotient, rounding, *checked, *unchecked)?;
                 if self.outcome == Outcome::Succeeded {
+                    self.look_at_turn(turns, 1)?;
                     self.shares_late(&mut late, 1, None)?;
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
@@ -2275,7 +2296,7 @@ impl<'a> Machine<'a> {
                 let out = if *to_errors { &mut self.errors } else { &mut self.out };
                 out.write_all(&text)?;
             }
-            Operation::Point { to, at } => self.point(to, at)?,
+            Operation::Point { to, at } => self.point(turns, to, at)?,
             Operation::SetObject { to, class: Some(c), returned: true, .. } => {
                 if self.class(c).is_some() {
                     self.check_returned(to, c)?;
@@ -2451,14 +2472,32 @@ impl<'a> Machine<'a> {
         Ok(copy.and_then(|(bytes, _)| cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes, || !is_text || is_changed())))
     }
 
-    /// Where an operand of a pair is, or nothing if it is not there: it has no address, its argument was left out, or a subscript or a part
-    /// is out of range. Such an operand shares nothing, and what uses it tells that, if the statement comes to it.
-    fn range_if_there(&self, place: &Place) -> Result1<Option<Range<usize>>> {
-        match self.range(place) {
+    /// Where a place is, or nothing if it is not there: it has no address, its argument was left out, or a subscript or a part is out of
+    /// range. Such a place shares nothing and has no bytes to look at, and what uses it tells that, if the statement comes to it. Nothing
+    /// stays of looking for it: the statement gets the random numbers which it gets without that.
+    pub(crate) fn range_if_there(&self, place: &Place) -> Result1<Option<Range<usize>>> {
+        let (random, zero_power) = (self.random.get(), self.zero_power.get());
+        let found = self.range(place);
+        self.random.set(random);
+        self.zero_power.set(zero_power);
+        match found {
             Ok(range) => Ok(Some(range)),
             Err(Problem::Text(_) | Problem::Fault(_)) => Ok(None),
             Err(e @ Problem::Output(_)) => Err(e),
         }
+    }
+
+    /// Before the receiver `n` of an operation is found, if its looks wait for its turn (`cobaltite_ir::when::first_at_turn`): none of the
+    /// bytes which it uses may be undefined or not known. An earlier receiver has said by now where it is.
+    pub(crate) fn look_at_turn(&self, turns: Turns, n: usize) -> Result1<()> {
+        if n < turns.first {
+            return Ok(());
+        }
+        if !self.undefined.is_empty() {
+            let used = undefined::used_at(&self.programs[self.current.program], turns.operation, turns.first, Moment::Turn(n));
+            self.check_all(&used.iter().map(|p| &**p).collect::<Vec<_>>())?;
+        }
+        self.check_known_in(turns, Moment::Turn(n))
     }
 
     /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
@@ -2480,10 +2519,11 @@ impl<'a> Machine<'a> {
     }
 
     /// Evaluates the value of an arithmetic statement, and sets the receivers in turn.
-    fn compute<N: Arithmetic>(&mut self, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
+    fn compute<N: Arithmetic>(&mut self, turns: Turns, value: &Expression, stores: &[Store], checked: bool, unchecked: Unchecked) -> Result1<()> {
         let mut late = std::mem::take(&mut self.late_shares);
         let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
         for (n, s) in stores.iter().enumerate() {
+            self.look_at_turn(turns, n)?;
             self.shares_late(&mut late, n, None)?;
             let number = match &s.with {
                 None => Some(value.clone()),
@@ -2497,7 +2537,7 @@ impl<'a> Machine<'a> {
     }
 
     /// DIVIDE with REMAINDER.
-    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
+    fn divide<N: Arithmetic>(&mut self, turns: Turns, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let mut late = std::mem::take(&mut self.late_shares);
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
@@ -2509,11 +2549,13 @@ impl<'a> Machine<'a> {
         let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
+        self.look_at_turn(turns, 0)?;
         self.shares_late(&mut late, 0, None)?;
         self.store(quotient, all, checked, unchecked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
             return Ok(());
         }
+        self.look_at_turn(turns, 1)?;
         self.shares_late(&mut late, 1, None)?;
         self.put_result(rest, remainder, false, checked, unchecked)
     }
@@ -2894,7 +2936,9 @@ impl<'a> Machine<'a> {
                     let uses = undefined::condition_uses(c);
                     self.check_all(&uses.into_iter().filter(|u| !std::ptr::eq(*u, p)).collect::<Vec<_>>())?;
                     let program = &self.programs[self.current.program];
-                    self.undefined.check_as(self.range(p)?, &p.name, &program.unspecified, true).map_err(Problem::Text)?;
+                    if let Some(range) = self.range_if_there(p)? {
+                        self.undefined.check_as(range, &p.name, &program.unspecified, true).map_err(Problem::Text)?;
+                    }
                 }
                 None => self.check_all(&undefined::condition_uses(c))?,
             }

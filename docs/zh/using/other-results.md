@@ -57,6 +57,9 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+| `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同 | 无需处理 |
+| 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
+| IBM 大型机的方言在读入较短记录之后，以及 Micro Focus 在变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[其中一个指针改变另一个指针位置的 `SET`，或 `RETURNING` 的数据项找不到的 `CALL`](#receivers-and-subscripts-while-bytes-are-not-known)，之后又使用这样的字节 | 用字节中已有的内容继续运行 | 在之后使用它的地方停止 | 在使用这些字节之前给它们赋值 |
 
 ## 中间结果超过 30 位
 
@@ -813,3 +816,122 @@ java -cp out LocalDate2
 ```text
 today
 ```
+
+<a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
+## 有字节内容未知时的接收项和下标
+
+**语句使用到这样的字节之前，其行为与没有这样的字节时相同。** 存储中有些字节可能没有已知的值：
+
+- `CBL_ALLOC_MEM` 新分配的内存（Micro Focus），直到全部有值或被释放；
+- 读入较短记录之后记录区的其余部分（IBM 大型机的方言，以及使用 `HOSTFD` 的 Micro Focus）；
+- 变量不存在时 `ACCEPT ... FROM ENVIRONMENT` 的数据项（Micro Focus）；
+- [输入描述](input/README.md)中带有 `rest = "unknown"` 的参数；
+- SQLCA 的副本、以异常结束的 PL/SQL 块的目标，以及 `UNSAFE_NULL=YES` 时的 NULL。
+
+在这样的运行中，`run` 和编译后的程序以前在语句开始之前，就按原来的下标查找它的每个数据项。现在，找不到的数据项只在语句执行到它时才报告；位置会被前一个接收项改变的接收项，轮到它时才检查。除 `SET ADDRESS OF` 之外，Java 以前就是这样。
+
+没有另外说明时 `K` 为 0，`E` 是有值的表，`TN` 是位于这种字节中的表：
+
+| 语句 | 早先的 Cobaltite | 现在 |
+| --- | --- | --- |
+| `ADD 1 TO K E(K)`，`SUBTRACT`、`MULTIPLY` 和 `DIVIDE ... INTO` 也是如此 | `a subscript of E is 0, and has to be from 1 to 3` | 使用 `E(1)` 继续运行 |
+| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 |
+| 同上，没有 `ON SIZE ERROR` | `a subscript of E is 0, and has to be from 1 to 3` | `division by zero` |
+| `CALL "NOSUCH" USING E(K) ON EXCEPTION ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON EXCEPTION` 的语句 |
+| `STRING "abcdef" E(K) DELIMITED BY SIZE INTO A`，`A` 有 3 个字符；GnuCOBOL 除外 | `a subscript of E is 0, and has to be from 1 to 3` | 溢出，继续运行；Java 仍然停止 |
+| `SUBTRACT 1 FROM K TN(K)`，`K` 为 2，只有 `TN(1)` 有值 | `TN is used, but what is in it is not known` | 使用 `TN(1)` 继续运行 |
+| `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 继续运行：查找 `E` 时 `TN(1)` 为 2 |
+| **`ADD 1 TO K TN(K)`，`K` 为 1，`TN(2)` 没有值，二进制** | 用字节中已有的内容继续运行 | `TN is used, but what is in it is not known` |
+| **读入较短记录之后，或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：`CALL "NOSUCH" RETURNING E(K) ON EXCEPTION ...`，或 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`，之后使用其他没有值的字节** | 用字节中已有的内容继续运行 | 在之后使用它的地方：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`，`TN` 在 `NM` 中，`PT` 指向新内存** | 如果 `NM` 以前有地址，则继续运行 | `TN is used, but what is in it is not known` |
+
+读入较短记录之后，消息是 `TN is used, but READ left it undefined`。
+
+**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL` 和 `SET Q1` 在之后使用这些字节的地方给出。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
+
+```cobol
+identification division.
+program-id. TURN.
+data division.
+working-storage section.
+01 p pointer.
+01 rc pic 9(9) comp-5.
+01 k pic 9 value 1.
+linkage section.
+01 t.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0 returning rc
+set address of t to p
+move 5 to tn(1)
+add 1 to k tn(k)
+display k " " tn(2)
+goback.
+```
+
+- **处理方法：** 在该语句之前给数据项赋值：在 `add` 之前写上 `move 0 to tn(2)`，就显示 `2 00001`。
+- **对于 `SET ADDRESS OF NM E(TN(1) + 1) TO PT`，在该语句之前赋值没有用**：值会放入 `NM` 原来所在的存储。下面的程序停在最后一个 `SET`：
+
+```cobol
+identification division.
+program-id. MOVED.
+data division.
+working-storage section.
+01 pt pointer.
+01 rc pic 9(9) comp-5.
+01 old.
+   02 ot pic 9(4) comp-5 occurs 3 value 0.
+01 pg.
+   02 e pointer occurs 3.
+linkage section.
+01 nm.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning rc
+set address of nm to address of old
+set address of nm e(tn(1) + 1) to pt
+display "after"
+goback.
+```
+
+  请改写成三条语句：
+
+```cobol
+set address of nm to pt
+move 0 to tn(1)
+set e(tn(1) + 1) to pt
+```
+- 对 `CBL_ALLOC_MEM` 的内存，`--unspecified UCA072=unguaranteed` 把这些字节当作 x"00"，并给出警告。
+
+**下面的程序现在继续运行**，命令是 `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`。它显示 `size error` 和 `after`，与翻译后的程序相同：
+
+```cobol
+identification division.
+program-id. LOOKS.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 c pic 9(3) value 0.
+01 e-table value "123".
+   02 e pic 9 occurs 3.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+compute c = 1 / k + e(k)
+  on size error display "size error"
+end-compute
+display "after"
+goback.
+```
+
+```toml
+format = 1
+[[parameters]]
+name = "T"
+rest = "unknown"
+[parameters.values]
+"TN(1)" = 1
+```
+
+**尚未如此：** 如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，Java 仍然停止。请在该语句之前用 `IF` 检查下标。另有两种情况仍会用未定义的字节继续运行，且不给出消息：`CALL ... RETURNING E(1)` 把 `E(1)` 当作已有值，即使没有程序给它赋值；在 `SORT`、`MERGE`、`RETURN`、`XML PARSE`、`CANCEL`、`FREE`、报表、消息或屏幕语句，或带参数的节的 `PERFORM` 之后，程序的所有字节都被当作已有值。在这些语句之后请不要使用较短记录的其余部分，或先给它赋值。

@@ -118,7 +118,7 @@ What this table shows:
 
 A without B is wrong: `ADD 1 TO K TN(K)` with K = 0 would pass over TN(0) and then add to TN(1) without asking whether that is known (CHK-032).
 
-**State: Java has A, and B for MOVE and arithmetic, not for SET ADDRESS OF, where it shows a wrong result (CHK-118, 119). `run` and compiled programs have neither rule yet.** Their rows are `defect`. "Order of the work" at the end of this part has the commits.
+**`run`, compiled programs and Java have both rules.** What is not yet so is under "Known limits": the item of RETURNING, and the statements which keep the look of today.
 
 What the rules rest on:
 
@@ -183,19 +183,19 @@ EXEC SQL and the screen have no look before the statement. The item of RETURNING
 pub enum Moment { Before, Turn(usize) }
 
 pub(crate) fn of_operation(operation, program) -> Option<Vec<Check>>          // as now: all of them
-pub(crate) fn at(operation, program: &Program, moment: Moment) -> Vec<Check>  // those of one moment, in the same order
+pub(crate) fn at(operation, program: &Program, first: usize, moment: Moment) -> Vec<Check>  // those of one moment, in the same order
 ```
 
 - Both come from one walk over the operation. `List` has the moment of what is added now; the arms of `Move`, `Compute`, `Divide` and `Point` set it before each receiver: `Turn(n)` if `n >= first_at_turn(operation)`, else `Before`. The list keeps its order. All other arms never set it. So a check cannot be in one list and missing in the other.
-- `undefined::used_at(program, operation, moment)` is `used` over `at`: the same for what a MOVE carries and for the bytes which it cuts off. `number_uses` belongs to `Before`. `used` stays for Java.
-- `unknown::checked(operation, program, moment)` gets the moment; only `run` and compiled programs call it.
+- `undefined::used_at(program, operation, first, moment)` is `used` over `at`: the same for what a MOVE carries and for the bytes which it cuts off. `number_uses` belongs to `Before`. `used` stays for Java.
+- `unknown::checked(operation, program, first, moment)` gets the moment. `first` is the `first_at_turn` of the operation, which who asks has computed once; only `run` and compiled programs call it.
 - The lists which the recorder of `run` compares with (`memory.listed`) stay whole. It asks what was read and not when, so `unlisted.tsv` gets no line. If `flow_trace` wants one, that is a defect of the change.
 
 #### `run`
 
-1. `check_all` and `check_known` find each place with `range_if_there` and go on with the next one if it is not there; for an operation or end which does not pass over, with `range`, as now. `range_if_there` is `pub(crate)`.
+1. `check_all` and `check_known` find each place with `range_if_there` and go on with the next one if it is not there; for an operation or end which does not pass over, `check_places` and `check_known_places` find it with `range`. `range_if_there` is `pub(crate)`.
 2. `operation` asks `used_at(.., Before)` and `checked(.., Before)`, undefined bytes first, as now.
-3. `look_at_turn(operation, n)` is new: nothing if `n < first_at_turn(operation)`; else `check_all(used_at(.., Turn(n)))`, then `check_known(checked(.., Turn(n)))`, each if there are such bytes at all.
+3. `look_at_turn(turns, n)`, where `Turns` has the operation and its `first_at_turn`: nothing if `n` is less than that; else `check_all(used_at(.., Turn(n)))`, then `check_known(checked(.., Turn(n)))`, each if there are such bytes at all.
 4. It stands directly before `shares_late(n)`, at each of its places: the loop of MOVE, `compute`, `divide` and the division with a limited quotient; and where there is no pair at a turn: in `point` before each `put_address`. These functions get the operation for it. **Bytes first, then the pair, then the place itself**: the order of Java's `shares_late`, which calls `look_late` first.
    - The remainder is looked at only where control comes to it, so behind the test of the quotient.
    - Nothing is asked for a receiver after a size error of the value, as `compute` has returned.
@@ -214,14 +214,29 @@ Every caller of the two functions was gone through; none needs its error of find
 | `markup.rs` (`occurrences`, `text`, `number_in`), `screens.rs` (`number_in`, `number`, `characters`), `pointer_in` of `cics.rs` | evaluated in the next line |
 | `known_range_at` | looks only at what is inside, then `range_at` ends the run as now |
 
-`forget_changed` and `forget_places` have the rule already: a place which is not there forgets all marks of the program.
+##### Where marks are taken away
+
+**A mark of undefined bytes is taken away only where and when a value is stored there, never before the statement, but for the rows below which say so.** So what gets nothing keeps its marks, whether it was not there or is there and is passed over, and a later use still stops the run (CHK-141 to 145). `stored_into` of `undefined.rs` tells for an operation what it puts something into. `forget_changed` takes nothing for these.
+
+| Operation or end | Where its marks go |
+| --- | --- |
+| MOVE, arithmetic, INITIALIZE, SET of numbers and indexes, READ INTO, WRITE FROM | at the store, as before |
+| READ, OPEN, CLOSE | where the record area is filled, opened or gone |
+| SET of pointers and of `ADDRESS OF`, also UP BY and DOWN BY, ALLOCATE ... RETURNING | at the store of each pointer, where it was found for that, as the address can change its subscript: `put_address`, `cbl_put_address`, `point_to` of Java (CHK-139, 140, 143, 145, 150, 155) |
+| ACCEPT, from the console, a file, the date and the time, the command line and the environment | at the store. At the end of the file of INDD only the bytes which it filled. Java takes them before the statement: the item is the only one, nothing moves it, and it gets a value or the run ends. **Not yet right in Java at the end of the file of INDD with UDI078 accepted**: the rest of the item keeps what it has and loses its marks (only with `HOSTFD`) |
+| SET of an object reference or to a class | at the store. Java before the statement, for the same reason |
+| STRING, UNSTRING, INSPECT | nothing to take: all of their receiving items are used, so each has to be defined before. The characters which they fill are defined there |
+| EXEC SQL INTO, EXEC CICS INTO and SET, EXEC DLI INTO, JSON GENERATE and PARSE, XML GENERATE | at the store, in the storage of each (`bytes_mut`) |
+| Each `None` of `stored_into`: SORT and MERGE (`SortBegin`, `SortUsing`, `SortRecords`, `SortDeclared`, `SortGiving`, `SortEnd`, `SortTable`), RETURN, FREE, CANCEL, the lines of reports (`Print`, `PrintPage`), PERFORM of a section with parameters (`SaveFrame`, `RestoreFrame`), RECEIVE, SEND, PURGE, ENABLE and DISABLE, ACCEPT MESSAGE COUNT, DISPLAY, ACCEPT and CALL for the screen. Of `end_forgotten`: XML PARSE (`XmlEvent`), STOP of a SORT by SORT-RETURN (`StopSort`) | **all marks of the program go before the statement**: nothing tells what these fill. Not yet: a later use is silent (CHK-152 to 154) |
+| CALL, INVOKE, LINK, XCTL and functions: the arguments BY REFERENCE | before the program is entered: it does not tell the one which called what it fills. Of an argument which is not there none (CHK-138) |
+| CALL ... RETURNING | before the CALL (CHK-146, 147). The cure is in [unknown-contents.md](unknown-contents.md): `call_forgotten_before` leaves the item out, and it is defined where it gets the value. It joins here in `forget_called` of `run` and of compiled programs, in place of `call_forgotten`. It is for a CALL in a program with such a file of IBM: not for INVOKE, nor for the marks of ACCEPT with Micro Focus |
 
 #### Compiled programs
 
 1. `check_used` and `check_known` of `emit/undefined.rs` write **one `if_there` for each place**, and in it the call of `cbl_used` or `cbl_known`. One for the whole list would hide the next place behind the first one which is missing (CHK-062). For an operation or end which does not pass over, `place` as now. The question whether there are such bytes at all stays around the list. A place which is always there has the code of now.
 2. `look_at_turn(operation, n)` of `Gen` is as in `run`, each of its two lists behind `cbl_some_undefined` or `cbl_some_not_known`, and stands directly before each `shares_late(&mut late, n)`: in MOVE, `Compute` and twice in each of the two divisions; and before each `put_address` of `Point`. `cbl_ask` forgets a fault which is pending; there is none at these places, as each is behind `cbl_computed` or before anything is computed.
 3. `Compute` is not written inline if `follows_not_known` and `first_at_turn` is a receiver of it. With undefined bytes nothing is inline already (`inlines`).
-4. `forget` asks with `if_there` too. If a place is not there, it calls `forget_own` and leaves the rest of the list, as `forget_changed` of `run`, for each operation: the look before it has ended the run already where it does not pass over. Without this the statement still ends for the place behind the corrected look (CHK-079, 080). `if_there` gets a second closure for this, what to do if a place is not there; the other callers give an empty one.
+4. `forget`, for the arguments of a CALL, passes over a place which is not there as a look does, and leaves all other marks. The runtime defines what it stores (`defines`, no longer `knows` alone, in ACCEPT, SET of pointers and of objects).
 5. `is_routine_called` finds the name with `if_there`; not there is "no routine" (CHK-075).
 6. `check_known_given` of `emit/library.rs`: the same `if_there` for each argument (CHK-070).
 7. `before_condition` with `cbl_used_with_zero`: `if_there`, behind `cbl_some_undefined`.
@@ -235,6 +250,7 @@ What stays: an item without an address or argument behind a size error ends a co
    - For one operation of MOVE or arithmetic the answers are those of today. In a statement with several, a receiver which only an earlier *operation* moves is looked at before its own operation, which is behind that one: the same storage, the same result.
 2. **SET ADDRESS OF: this corrects a wrong result of Java.** `point_to` calls `look_late` already, and question 2 gives it the turns (CHK-118 to 121, 124).
 3. `passes_over` is not asked by Java. Its looks pass over every place, as today.
+4. `definesIfFound`, for the arguments of a CALL, leaves all marks if the place is not there, and `point_to` defines each pointer where it is stored (CHK-142, 143, 145).
 
 Not of this part: Java stops where `STRING` or `UNSTRING` does not come to an item (CALLS-1221, 1222, CHK-063 to 066), and it does ON SIZE ERROR in `COMPUTE C = E(K) + 1 / K` of Micro Focus, where E(K) is come to first (CHK-059).
 
@@ -254,6 +270,7 @@ Not of this part: Java stops where `STRING` or `UNSTRING` does not come to an it
 | `FUNCTION RANDOM` in a subscript | the sequence has other numbers | the numbers of a run without such bytes |
 | **`ADD 1 TO K TN(K)`, K = 1, TN(2) not known, binary**; SUBTRACT, MULTIPLY, DIVIDE INTO alike | **goes on with what is in the bytes: a wrong result without a word** | **stops**: TN is used, but what is in it is not known (or: READ left it undefined) |
 | **Micro Focus: `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, PT at new memory** | **goes on if NM had an address, in Java always** | **stops** for TN |
+| **IBM behind a shorter record, Micro Focus behind ACCEPT ... FROM ENVIRONMENT without the variable: a CALL whose item of RETURNING is not there, or SET of pointers one of which moves another, and later a use of undefined bytes** | **goes on with what is in the bytes** | **stops** at the later use (CHK-142 to 145) |
 | `COMPUTE K E(TN(K)) = 2`, `MOVE`, REMAINDER, the TN of the new K not known | stops: a subscript of E is 0, or 8224 | stops for TN |
 | `COMPUTE C = 1 / K + E(K)` without ON SIZE ERROR | stops for the subscript | stops for the division by zero |
 
@@ -273,21 +290,10 @@ What turns the looks on, and how far they reach:
 
 #### What the user is told
 
-- [calls.md](../docs/using/calls.md), "Where run stops and Java goes on": the part goes, in en, zh and ja, with the two links to it. What is left of it, that a compiled program refuses `rest = "unknown"`, goes to the paragraph before the table of that page. Its line "the same with 1 in `K`" is wrong for Micro Focus with binary items: they went on.
-- [other-results.md](../docs/using/other-results.md) gets two lines in its table and a part "Receivers and subscripts while bytes are not known" with the table "Old and new" in the words of a user, who is affected, the way out, and the example `LOOKS`, which now shows `size error` and `after` in each way.
-- The tests go with them: `the_guide` of `looks.rs` (CALLS-1249) and the test of `unspecified.rs` for CALLS-1369 read the example from the new place.
-- [design/calls.md](calls.md): the line on `run` under "Not yet" and the one under "At a turn" go. The rows CALLS-1220, 1223, 1227, 1230, 1231, 1364 and 1365 become `ok`; 1221 stays `defect` for Java, and for GnuCOBOL in each way; 1236 loses its line of `differences.tsv` (`looks_at_new_memory`). In `looks.rs` their rows go from `Design` to `Run`, and `Design` goes if none is left.
+- [other-results.md](../docs/using/other-results.md) has two lines in its table and the part "Receivers and subscripts while bytes are not known": the table "Old and new" in the words of a user, who is affected, and the way out.
+- [calls.md](../docs/using/calls.md) tells in the first paragraph of "Translated programs which stop where run stops" that a compiled program refuses `rest = "unknown"`, and points to the page above.
+- `the_guide` of `looks.rs` (CALLS-1249) runs the examples `LOOKS` and `TURN` of that page and the statements of its table, and the test of `unspecified.rs` for CALLS-1369 runs `LOOKS` compiled.
 - No compatibility table names this.
-
-#### Order of the work
-
-The three commits stand on the one which brings `if_there` and `range_if_there` ([shared-storage.md](shared-storage.md)).
-
-1. **`run` and Java**: `first_at_turn`, `passes_over`, `Moment`, `run`, and the part "Java". The cases of CHK-029 to 098 and 118 to 137 come here, with `compiled wrong` where the table has a defect.
-2. **Compiled programs**: these become `yes`.
-3. **The probe**, section 7. Last, or its list of differences is written twice.
-
-`Changed-results:` names `looks.rs::looks_at_new_memory` and what else `results_of_run` tells.
 
 ## 6. How each takes it
 
@@ -310,7 +316,7 @@ The three commits stand on the one which brings `if_there` and `range_if_there` 
 
 ### The probe for places and bytes
 
-**Not yet built.** Each statement of `generated.rs` meets each place which cannot be found, while some bytes are not known; and each statement which moves its own receiver meets known and unknown bytes. A check which one way forgets is a difference between the three. One which the shared list forgets is the same in all three, so `run` is also compared with what is certain without a list.
+Each statement of `generated.rs` meets each place which cannot be found, while some bytes are not known; and each statement which moves its own receiver meets known and unknown bytes. A check which one way forgets is a difference between the three. One which the shared list forgets is the same in all three, so `run` is also compared with what is certain without a list.
 
 **Places.** `Fault` in `generated.rs`:
 
@@ -353,10 +359,8 @@ Each with the old and the new TN given a value or not: 8 x 4 for each dialect, `
 **Three tests:**
 
 1. `three_ways` takes all of them as it takes the others (TWC-046). A known difference gets a line in `differences.tsv` with the whole name and its cause, never one with `*`: a `*` would also hide the next defect of that statement. No snippet of `TURNS` may have one. Expected are lines for STRING and UNSTRING of `LATE` in Java, for `NoAddress` and `NotPassed` behind a size error in compiled programs, and for `CALL ... RETURNING` in Java. The words of Java for a record without an address go into `messages.tsv`, one line.
-2. `marks_change_nothing`, new in `three_ways.rs`, only with `run`: each snippet of `Fault` and `LATE` of Micro Focus and IBM runs also without its marks. Output, status and the message without its position have to be the same (TWC-047). It runs whole each time: about 2200 programs, as `results_of_run` does 42000 in 100 seconds.
-3. `a_turn_asks_for_the_new_place`, new, only with `run`: a snippet of `TURNS` goes on if and only if the new TN was given a value; else the message has `TN is used, but` (TWC-048).
-
-Tried by hand with the build before this change: 2 finds the defect of rule A (`1 / Z0 + {t}` with `Zero`, both dialects), and 3 fails for `old` and `new` of each of the first seven statements, 28 of 56 for Micro Focus and IBM.
+2. `marks_change_nothing`, only with `run`: each snippet of `Fault` and `LATE` of Micro Focus and IBM runs also without its marks. Output, status and the message without its position have to be the same (TWC-047). It runs whole each time: about 2200 programs, as `results_of_run` does 42000 in 100 seconds.
+3. `a_turn_asks_for_the_new_place`, only with `run`: a snippet of `TURNS` goes on if and only if the new TN was given a value; else the message has `TN is used, but` (TWC-048).
 
 ## 8. Decisions
 
@@ -371,6 +375,7 @@ Tried by hand with the build before this change: 2 finds the defect of rule A (`
 - For EXEC SQL, EXEC CICS, EXEC DLI, JSON and XML how much of an item is read is known only when it is read. Their storage checks it there; the list has what finds that storage.
 - Defects, not yet corrected: the count of a table before a FILE STATUS or RELATIVE KEY is read when the statement was done, and the subscripts and lengths of GIVING and RETURNING when the item is looked for. Neither is looked at for undefined or unknown bytes (CHK-026, CHK-027). `unlisted.tsv` has them with the roles `after` and `returning`.
 - The recorder has no list for what a statement does after a program which it called has come back, and none for bytes without a place.
+- The item of RETURNING of a CALL loses its marks before the CALL, also if it gets nothing or the program called moves it (CHK-146, 147); and before the statements which section 5, "Where marks are taken away", names all marks of the program go.
 - Two faults at one turn: Java can name the other one (section 5, "Java").
 - **An operand which the statement moves after the look found it is used without a look.** Defects of today, in statements which keep the look: EXEC CICS (CHK-132), EXEC DLI (CHK-133), a CALL of the MQI or of OpenTP1 in `run` (CHK-134, 135), COUNT IN of XML and JSON GENERATE (CHK-127).
 - STRING, UNSTRING and INSPECT of GnuCOBOL, which finds their operands in turn: the look stands before the statement, with the subscripts of before. So `run` and compiled programs stop for a place which is not there then, and use one which was moved without a look; Java passes over the first too, and goes on.

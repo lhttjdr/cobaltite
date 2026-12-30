@@ -620,3 +620,3924 @@ goback.
 before
 <r2><a>1</a></r2>
 after 00
+=== CHK-029 subscript-of-new-value: ADD 1 TO K E(K), K = 0, while some memory is not known (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+add 1 to k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 1 0007 211    
+=== CHK-030 add-turn-known: ADD 1 TO K TN(K), K = 0, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) add 1 to k tn(k). display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00006
+after 1 0007 111    
+=== CHK-031 add-turn-unknown: ADD 1 TO K TN(K), K = 1, TN(2) has none (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 1 to k add 1 to k tn(k). display tn(2).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-032 add-turn-none: ADD 1 TO K TN(K), K = 0, no TN has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+add 1 to k tn(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-033 add-turn-size-error: the same with ON SIZE ERROR, which is not done (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 1 to k add 1 to k tn(k) on size error display "se" end-add.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-034 subtract-turn-known: SUBTRACT 1 FROM K TN(K), K = 2, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 2 to k subtract 1 from k tn(k). display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00004
+after 1 0007 111    
+=== CHK-035 subtract-turn-unknown: SUBTRACT 1 FROM K TN(K), K = 2, only TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(2) move 2 to k subtract 1 from k tn(k). display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-036 multiply-turn-known: MULTIPLY 2 BY K TN(K), K = 1, TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(2) move 1 to k multiply 2 by k tn(k). display tn(2).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00010
+after 2 0007 111    
+=== CHK-037 multiply-turn-unknown: MULTIPLY 2 BY K TN(K), K = 1, only TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 1 to k multiply 2 by k tn(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-038 divide-turn-known: DIVIDE 2 INTO K TN(K), K = 2, TN(1) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 2 to k divide 2 into k tn(k). display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00002
+after 1 0007 111    
+=== CHK-039 divide-turn-unknown: DIVIDE 2 INTO K TN(K), K = 2, only TN(2) has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(2) move 2 to k divide 2 into k tn(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-040 remainder-turn-known: REMAINDER E(TN(K)), GIVING K, TN of the new K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 3 to tn(2) move 1 to k divide 5 by 2 giving k remainder e(tn(k)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 2 0007 111    
+=== CHK-041 remainder-turn-unknown: REMAINDER E(TN(K)), GIVING K, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 1 to tn(1) move 1 to k divide 5 by 2 giving k remainder e(tn(k)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-042 compute-turn-known: COMPUTE K E(TN(K)) = 2, TN of the new K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 3 to tn(2) move 1 to k compute k e(tn(k)) = 2.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 2 0007 112    
+=== CHK-043 compute-turn-unknown: COMPUTE K E(TN(K)) = 2, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 1 to tn(1) move 1 to k compute k e(tn(k)) = 2.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-044 move-turn-known: MOVE 2 TO K E(TN(K)), TN of the new K has a value (HRLHLHPDFA02, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 3 to tn(2) move 1 to k move 2 to k e(tn(k)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 2 0007 112    
+=== CHK-045 move-turn-unknown: MOVE 2 TO K E(TN(K)), only TN of the old K has a value (HRLHLHPDFA02, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 1 to tn(1) move 1 to k move 2 to k e(tn(k)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-046a first-gives-subscript-move: MOVE 2 TO TN(1) E(TN(1)), the first receiver gives TN(1) its value (HRLHLHPDFA02, HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 2 to tn(1) e(tn(1)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 121    
+=== CHK-046b first-gives-subscript-compute: COMPUTE TN(1) E(TN(1)) = 2 (HRLHLHPDFA02, HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute tn(1) e(tn(1)) = 2.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 121    
+=== CHK-047 third-receiver-turn: ADD 1 TO J TN(1) TN(J), TN(2) has no value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 1 to j add 1 to j tn(1) tn(j).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-048a only-given-add: ADD 1 K GIVING K TN(K): the old bytes of TN are no use (HRLHLHDPF60RU032, HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+add 1 k giving k tn(k). display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00001
+after 1 0007 111    
+=== CHK-048b only-given-compute: COMPUTE K TN(K) = 2, K = 0 before (HRLHLHDPF60RU032, HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute k tn(k) = 2. display tn(2).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00002
+after 2 0007 111    
+=== CHK-048c only-given-remainder: DIVIDE 5 BY 2 GIVING K REMAINDER TN(K) (HRLHLHDPF60RU032, HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+divide 5 by 2 giving k remainder tn(k). display tn(2).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00001
+after 2 0007 111    
+=== CHK-048d only-given-move: MOVE 1 TO K E(K), K = 0 before (HRLHLHDPF60RU032, HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 1 to k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 1 0007 111    
+=== CHK-049 set-each-operation: SET K TN(K) UP BY 1, K = 0, TN(1) has a value (ours: what is elsewhere in storage must not change what a statement does)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) set k tn(k) up by 1. display tn(1).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00006
+after 1 0007 111    
+=== CHK-050a subscript-with-unknown: ADD 1 TO K TN(K + TN(3)), TN(3) has no value (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) add 1 to k tn(k + tn(3)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-050b subscript-with-unknown-beyond: TN(K + J + TN(3)), J = 9 (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 5 to tn(1) move 9 to j add 1 to k tn(k + j + tn(3)).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-051 behind-division-zero: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + e(k) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-052 behind-division-beyond: E(K + 4) behind the division by zero (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + e(k + 4) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-053 behind-division-digits: E(X), X has z, behind the division by zero (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + e(x) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-054 behind-division-part: W(K:1) behind the division by zero (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: a division in fixed point with a FUNCTION
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + function numval(w(k:1)) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-055 behind-division-count: a group with OCCURS DEPENDING ON VN = 9 behind the division by zero (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: a division in fixed point with a FUNCTION
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + function numval(v) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-056 behind-division-address: Q without an address behind the division by zero (HRLHLHPDF60T)
+--- status 0 dialect MF run yes compiled wrong java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+set address of q to null.
+compute c = 1 / k + q on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-058 division-without-phrase: COMPUTE C = 1 / K + E(K) without ON SIZE ERROR stops for the division (HRCDRHCDIR1U)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told division by zero
+=== CHK-059 before-division: COMPUTE C = E(K) + 1 / K, E(K) is come to first (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = e(k) + 1 / k on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-060 found-is-asked: TN(2) without a value behind the division by zero is asked before the statement (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + tn(2) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-061 quotient-with-turn: DIVIDE 5 BY K GIVING C E(TN(2)) ON SIZE ERROR, K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+divide 5 by k giving c e(tn(2)) on size error display "se" end-divide.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+se
+after 0 0007 111    
+=== CHK-062 missing-hides-nothing: E(K) is not there and TN(2) behind it is not known (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = 1 / k + e(k) + tn(2) on size error display "se" end-compute.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-063 string-number: STRING of 6 characters and E(K), K = 0, INTO A of 3 (HRLHLHPDFC07)
+--- status 0 dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+string "abcdef" e(k) delimited by size into a.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 111 abc
+=== CHK-064 string-delimiter: a delimiter E(K), K = 0, behind the overflow (HRLHLHPDFC07)
+--- status 0 dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+string "abcdef" delimited by size w delimited by e(k) into a.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 111 abc
+=== CHK-065 string-characters: STRING of 6 characters and EX(K), K = 0, INTO A of 3 (HRLHLHPDFC07)
+--- status 0 dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+string "abcdef" ex(k) delimited by size into a.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 111 abc
+=== CHK-066 unstring-one-piece: UNSTRING of one piece INTO A EX(K), K = 0 (HRLHLHPDFC0B)
+--- status 0 dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+unstring w delimited by "," into a ex(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 111 abc
+=== CHK-067 string-subscript-unknown: STRING with EX(TN(2)), TN(2) has no value (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+string "abcdef" ex(tn(2)) delimited by size into a.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-070 call-not-there: CALL "NOSUCH" USING E(K) ON EXCEPTION, K = 0 (HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+call "NOSUCH" using e(k) on exception display "exc" end-call.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+exc
+after 0 0007 111    
+=== CHK-071 call-name-not-there: CALL EX(K) ON EXCEPTION, K = 0: the name is used (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+call ex(k) on exception display "exc" end-call.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of EX is 0
+=== CHK-072a condition-in-turn: IF K > 0 AND E(K) = 1, K = 0 (ours: what is elsewhere in storage must not change what a statement does)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+if k > 0 and e(k) = 1 display "y" end-if.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 0 0007 111    
+=== CHK-072b evaluate-in-turn: EVALUATE K WHEN 1 DISPLAY E(K), K = 0 (ours: what is elsewhere in storage must not change what a statement does)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+evaluate k when 1 display e(k) when other display "o" end-evaluate.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+o
+after 0 0007 111    
+=== CHK-073 call-there: CALL "MB2" USING E(K), MB2 is in the run, K = 0 (HRLHLHPDF804)
+--- status stops dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+call "MB2" using e(k).
+display "after " k " " c " " l " " a.
+stop run.
+end program M.
+identification division.
+program-id. MB2.
+data division.
+linkage section.
+01 z pic 9.
+procedure division using z.
+display "mb2".
+goback.
+end program MB2.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074a used-in-move: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move e(k) to c.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074b used-in-display: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+display "a" e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074c used-in-tallying: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+inspect w tallying e(k) for all "a".
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074d used-in-replacing: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+inspect ex(k) replacing all "p" by "b".
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of EX is 0
+=== CHK-074e used-in-initialize: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+initialize k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074f used-in-accept: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+accept e(k) from date.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074g used-in-perform: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+perform e(k) times continue end-perform.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074h used-in-goto: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+go to px py depending on e(k).
+px. py.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-074i used-in-compare: E(K) or EX(K) with K = 0 is used, so the run stops for the subscript (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+if e(k) = 1 display "y" end-if.
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told a subscript of E is 0
+=== CHK-075 name-not-there: CALL PX(K) USING E(2), K = 0, E(2) was left undefined (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+call px(k) using e(2) on exception display "exc" end-call.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told READ left it undefined
+=== CHK-076 two-errors: COMPUTE C = X + E(K): X, which has z, is come to first (ours: what is elsewhere in storage must not change what a statement does)
+--- status stops dialect MF run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+compute c = x + e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+--- told valid number
+=== CHK-077 pointer-turn: SET Q1 TP(TN(N + 1)) TO NULL, N redefines the pointer Q1 (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set nop64
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp-5.
+01 tps. 03 tp pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+set tp(1) tp(2) tp(3) to address of n.
+move 2 to tn(1). move 2 to n.
+set q1 tp(tn(n + 1)) to null.
+if tp(1) = null display "1 null" end-if.
+if tp(2) = null display "2 null" end-if.
+if tp(3) = null display "3 null" end-if.
+stop run.
+--- out
+2 null
+=== CHK-078 short-subscript-of-new-value: ADD 1 TO K E(K), K = 0, behind a shorter record (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to e(1) add 1 to k e(k). display e(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+2
+after 1 0007    
+=== CHK-079 short-unstring: UNSTRING of one piece INTO A EX(K), K = 0 (Language Reference of Enterprise COBOL 6.4, p. 471)
+--- status 0 dialect IBM run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+unstring w delimited by "," into a ex(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+after 0 0007 abc
+=== CHK-080 short-string: STRING of 6 characters and EX(K), K = 0, INTO A of 3 (Language Reference of Enterprise COBOL 6.4, p. 459)
+--- status 0 dialect IBM run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+string "abcdef" ex(k) delimited by size into a.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+after 0 0007 abc
+=== CHK-081 short-add-turn-known: ADD 1 TO K TN(K), K = 0, TN(1) has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(1) add 1 to k tn(k). display tn(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+0006
+after 1 0007    
+=== CHK-082a short-add-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(1) move 1 to k add 1 to k tn(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-082b short-subtract-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(2) move 2 to k subtract 1 from k tn(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-082c short-multiply-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(1) move 1 to k multiply 2 by k tn(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-082d short-divide-turn-undefined: only the TN of the old K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(2) move 2 to k divide 2 into k tn(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-083a short-subtract-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(1) move 2 to k subtract 1 from k tn(k). display tn(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+0004
+after 1 0007    
+=== CHK-083b short-multiply-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(2) move 1 to k multiply 2 by k tn(k). display tn(2).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+0010
+after 2 0007    
+=== CHK-083c short-divide-turn-known: only the TN of the new K has a value (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 5 to tn(1) move 2 to k divide 2 into k tn(k). display tn(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+0002
+after 1 0007    
+=== CHK-084a short-compute-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to tn(1) move 1 to k compute k e(tn(k)) = 2.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-084b short-remainder-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to tn(1) move 1 to k divide 5 by 2 giving k remainder e(tn(k)).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-084c short-move-turn-undefined: only TN(1) has a value, K = 1 and then 2 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to tn(1) move 1 to k move 2 to k e(tn(k)).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-085a short-compute-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 3 to tn(2) move 1 to k compute k e(tn(k)) = 2. display e(3).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+2
+after 2 0007    
+=== CHK-085b short-remainder-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 3 to tn(2) move 1 to k divide 5 by 2 giving k remainder e(tn(k)). display e(3).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+1
+after 2 0007    
+=== CHK-085c short-move-turn-known: only TN(2) has a value, 3 (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 3 to tn(2) move 1 to k move 2 to k e(tn(k)). display e(3).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+2
+after 2 0007    
+=== CHK-086a short-behind-division: COMPUTE C = 1 / K + E(K) ON SIZE ERROR, K = 0 (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+compute c = 1 / k + e(k) on size error display "se" end-compute.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+se
+after 0 0007    
+=== CHK-086b short-division-without-phrase: the same without ON SIZE ERROR (Language Reference of Enterprise COBOL 6.4, pp. 296 and 297)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+compute c = 1 / k + e(k).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told division by zero
+=== CHK-087 look-takes-no-random-number: E(FUNCTION INTEGER(FUNCTION RANDOM * 3) + 1) behind a shorter record (ours: what is elsewhere in storage must not change what a statement does)
+--- status 0 dialect IBM run yes compiled yes java no
+--- not yet (java) not supported in Java: FUNCTION RANDOM in a subscript
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to e(1) move 2 to e(2) move 3 to e(3) compute c = function random(3) * 9.
+move e(function integer(function random * 3) + 1) to c. display c.
+compute c = function random * 9999.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+0001
+after 0 3871    
+=== CHK-088 outside-the-record: ADD 1 TO K WE(K), K = 0, WE is in WORKING-STORAGE (Language Reference of Enterprise COBOL 6.4, p. 298)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+add 1 to k we(k). display wg.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+211
+after 1 0007    
+=== CHK-089 hostfd-subscript-of-new-value: ADD 1 TO K E(K), K = 0, with HOSTFD (HRCDRHCDIR8S, HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to e(1) add 1 to k e(k). display e(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+2
+after 1 0007    
+=== CHK-090 environment-variable-not-there: ACCEPT EX(3) FROM ENVIRONMENT, then ADD 1 TO K E(K), K = 0 (HRLHLHPDF801, HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 vn pic x(6) value "NOPE_X".
+01 eg. 03 e pic 9 occurs 3 value 1.
+01 egx redefines eg. 03 ex pic x occurs 3.
+procedure division.
+accept ex(3) from environment vn.
+display "in".
+add 1 to k e(k).
+display k e(1) e(2).
+stop run.
+--- out
+in
+121
+=== CHK-091a copy-of-sqlca-mf: a copy of the SQLCA without a row count, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\nother-sql = { sqlcode = 0 }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 n pic s9(9) comp-5.
+01 name pic x(5) value "x".
+01 eg. 03 e pic 9 occurs 3 value 1.
+01 saved pic x(200).
+01 sqlca. 05 sqlcode pic s9(9) comp-5. 05 sqlerrm. 49 sqlerrml pic s9(4) comp-5. 49 sqlerrmc pic x(70).
+ 05 sqlerrd occurs 6 times pic s9(9) comp-5. 05 sqlwarn. 10 sqlwarn0 pic x. 05 sqlext. 10 sqlstate pic x(5).
+procedure division.
+exec sql delete from t1 end-exec.
+move sqlca to saved.
+display "in".
+add 1 to k e(k).
+display k eg.
+stop run.
+--- out
+in
+1211
+=== CHK-091b copy-of-sqlca-ibm: a copy of the SQLCA without a row count, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- in in.toml format = 1\nother-sql = { sqlcode = 0 }\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 n pic s9(9) comp-5.
+01 name pic x(5) value "x".
+01 eg. 03 e pic 9 occurs 3 value 1.
+01 saved pic x(200).
+01 sqlca. 05 sqlcode pic s9(9) comp-5. 05 sqlerrm. 49 sqlerrml pic s9(4) comp-5. 49 sqlerrmc pic x(70).
+ 05 sqlerrd occurs 6 times pic s9(9) comp-5. 05 sqlwarn. 10 sqlwarn0 pic x. 05 sqlext. 10 sqlstate pic x(5).
+procedure division.
+exec sql delete from t1 end-exec.
+move sqlca to saved.
+display "in".
+add 1 to k e(k).
+display k eg.
+stop run.
+--- out
+in
+1211
+=== CHK-092 into-of-a-block: SELECT INTO of a PL/SQL block which finds two rows, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java stops
+--- not yet (java) not supported in Java yet: plsql = "interpreter" of [database]
+--- in in.toml format = 1\n[database]\nkind = "oracle:23"\nplsql = "interpreter"\n[[sql]]\nstatement = "SELECT S INTO ... FROM T"\nrows = [["one"], ["two"]]\n
+--- args --format FIXED --preprocess --sql oracle
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 k pic 9 value 0.
+       01 n pic s9(9) comp-5.
+       01 name pic x(5) value "x".
+       01 eg. 03 e pic 9 occurs 3 value 1.
+       exec sql include sqlca end-exec.
+       procedure division.
+       exec sql execute begin select s into :name from t;
+             exception when others then :n := 1; end; end-exec.
+       display "in".
+       add 1 to k e(k).
+       display k eg.
+       stop run.
+--- out
+in
+1211
+=== CHK-093a null-without-indicator-yes: UNSAFE_NULL=YES, a NULL for NAME, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=YES
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 k pic 9 value 0.
+       01 n pic s9(9) comp-5.
+       01 name pic x(5) value "x".
+       01 eg. 03 e pic 9 occurs 3 value 1.
+       exec sql include sqlca end-exec.
+       procedure division.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       add 1 to k e(k).
+       display k eg.
+       stop run.
+--- out
+in
+1211
+=== CHK-093b null-without-indicator-no: UNSAFE_NULL=NO, a NULL for NAME, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in in.toml format = 1\n[[sql]]\nstatement = "SELECT NAME INTO ... FROM CUST"\nrows = [[{ null = true }]]\n
+--- args --format FIXED --preprocess --sql oracle --precompiler-option UNSAFE_NULL=NO
+--- input in.toml
+--- source
+       identification division.
+       program-id. M.
+       data division.
+       working-storage section.
+       01 k pic 9 value 0.
+       01 n pic s9(9) comp-5.
+       01 name pic x(5) value "x".
+       01 eg. 03 e pic 9 occurs 3 value 1.
+       exec sql include sqlca end-exec.
+       procedure division.
+       exec sql select name into :name from cust end-exec.
+       display "in".
+       add 1 to k e(k).
+       display k eg.
+       stop run.
+--- out
+in
+1211
+=== CHK-096a level-place: UCA072=unguaranteed, ADD 1 TO K E(K), K = 0 (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UCA072
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+add 1 to k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 1 0007 211    
+=== CHK-096b level-bytes: UCA072=unguaranteed, ADD 1 TO K TN(K), K = 1: the bytes are x"00" (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UCA072
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+move 1 to k add 1 to k tn(k). display tn(2).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+00001
+after 2 0007 111    
+=== CHK-097a memory-filled: all of the new memory has a value, then ADD 1 TO K E(K), K = 0 (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning s4.
+set address of nm to pt.
+display "in".
+move all x"00" to nm.
+add 1 to k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 1 0007 211    
+=== CHK-097b memory-freed: CBL_FREE_MEM gave the memory back (HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 k pic 9 value 0.
+01 j pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 xt pic x value "z".
+01 x redefines xt pic 9.
+01 l. 03 e pic 9 occurs 3 value 1.
+01 lx value "pqr". 03 ex pic x occurs 3.
+01 v. 03 vn pic 9 value 9. 03 ve occurs 1 to 3 depending on vn. 05 vv pic 9.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 q pic 9(4).
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+display "in".
+call "CBL_FREE_MEM" using by value pt returning s4.
+add 1 to k e(k).
+display "after " k " " c " " l " " a.
+stop run.
+--- out
+in
+after 1 0007 211    
+=== CHK-098 short-call-not-there: CALL "NOSUCH" USING E(K), a CALL passes the whole record (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+call "NOSUCH" using e(k) on exception display "exc" end-call.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told UF is used, but READ left it undefined
+=== CHK-118 address-turn-new: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+display "in".
+set address of nm e(tn(1) + 1) to pt.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-119 address-turn-moved: the same, NM is at OLD before, where each TN is 1 (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nm to address of old.
+display "in".
+set address of nm e(tn(1) + 1) to pt.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-120 address-turn-known: SET ADDRESS OF NM E(TN(1)) TO ADDRESS OF OLD, NM is at the new memory before (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nm to pt.
+display "in".
+set address of nm e(tn(1)) to address of old.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+e1 set
+e2 null
+=== CHK-121 address-turn-first: SET ADDRESS OF ND E(TD(1)) TO ADDRESS OF OLD, ND has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+display "in".
+set address of nd e(td(1)) to address of old.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+e1 set
+e2 null
+=== CHK-122a allocate-returning: ALLOCATE ND RETURNING E(TD(1) + 1), ND has no address before (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status 0 dialect MF run wrong compiled wrong java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nm to pt.
+display "in".
+allocate nd returning e(td(1) + 1).
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+e1 set
+e2 null
+=== CHK-122b allocate-initialized-returning: ALLOCATE ND INITIALIZED RETURNING E(TD(1) + 1), ND is at the new memory before (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nd to pt.
+display "in".
+allocate nd initialized returning e(td(1) + 1).
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+e1 set
+e2 null
+=== CHK-123 address-of-another: SET E(1) ADDRESS OF ND E(TN(1)) TO ADDRESS OF OLD, NM is at the new memory (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nm to pt.
+display "in".
+set e(1) address of nd e(tn(1)) to address of old.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-124 two-addresses: SET ADDRESS OF ND ADDRESS OF NM E(TD(1)) TO PT, ND is at OLD (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nd to address of old.
+display "in".
+set address of nd address of nm e(td(1)) to pt.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+--- told TD is used, but what is in it is not known
+=== CHK-125 same-address: SET ADDRESS OF NM E(TN(1) + 1) TO PT, NM is there already and TN(1) is 0 (HRLHLHPDFC03, HRCLRHCALL1B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 old. 03 oe pic 9(4) comp-5 occurs 3 value 1.
+01 eg. 03 e pointer occurs 3.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+01 nd. 03 td pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set e(1) e(2) e(3) to null.
+set address of nm to pt.
+move 0 to tn(1).
+display "in".
+set address of nm e(tn(1) + 1) to pt.
+if e(1) = null display "e1 null" else display "e1 set" end-if.
+if e(2) = null display "e2 null" else display "e2 set" end-if.
+stop run.
+--- out
+in
+e1 set
+e2 null
+=== CHK-126a returning-held: INVOKE ... USING K RETURNING E(TN(K)), the method changes K to 2, and TN(2) has no value (HRLHLHCLANU045F005)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    Shop is class "shop".
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 o object reference.
+01 k pic 9 value 1.
+01 l. 03 e pic 9 occurs 3 value 1.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+move 1 to tn(1).
+invoke Shop "new" returning o.
+display "in".
+invoke o "fill" using k returning e(tn(k)).
+display k " " l.
+stop run.
+end program M.
+class-id. Shop inherits from Base.
+object section.
+class-control.
+    Shop is class "shop"
+    Base is class "base".
+object.
+method-id. "fill".
+linkage section.
+01 kx pic 9.
+01 r pic 9.
+procedure division using kx returning r.
+display "fill"
+move 2 to kx move 7 to r
+exit method.
+end method "fill".
+end object.
+end class Shop.
+--- out
+in
+fill
+2 711
+=== CHK-126b returning-not-there: the same with K = 0: the method does nothing (HRLHLHCLANU045F005)
+--- status stops dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    Shop is class "shop".
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 o object reference.
+01 k pic 9 value 0.
+01 l. 03 e pic 9 occurs 3 value 1.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+move 1 to tn(1).
+invoke Shop "new" returning o.
+display "in".
+invoke o "fill" using k returning e(tn(k)).
+display k " " l.
+stop run.
+end program M.
+class-id. Shop inherits from Base.
+object section.
+class-control.
+    Shop is class "shop"
+    Base is class "base".
+object.
+method-id. "fill".
+linkage section.
+01 kx pic 9.
+01 r pic 9.
+procedure division using kx returning r.
+display "fill"
+move 2 to kx move 7 to r
+exit method.
+end method "fill".
+end object.
+end class Shop.
+--- out
+in
+--- told a subscript of TN is 0
+=== CHK-132a cics-operand-moved: EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1)), K is in R and gets 2 (HRCLRHCALL1B)
+--- status stops dialect MF run wrong compiled wrong java no
+--- not yet (java) not supported in Java: EXEC CICS
+--- in in.toml format = 1\n[cics]\n[[cics.input]]\naid = 'ENTER'\ntext = '2bcd'\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 r. 03 k pic 9 value 1. 03 filler pic x(9).
+01 lg. 03 l pic s9(4) comp occurs 9 value 10.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+move 1 to tn(1).
+display "in".
+exec cics receive into(r) length(l(tn(k) + 1)) end-exec.
+display "k " k.
+exec cics return end-exec.
+--- out
+in
+--- told TN is used, but what is in it is not known
+=== CHK-132b cics-operand-not-there: the same with K = 0: the look before the command ends the run (HRCLRHCALL1B)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: EXEC CICS
+--- in in.toml format = 1\n[cics]\n[[cics.input]]\naid = 'ENTER'\ntext = '2bcd'\n
+--- input in.toml
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pt pointer.
+01 s4 pic 9(9) comp-5.
+01 r. 03 k pic 9 value 0. 03 filler pic x(9).
+01 lg. 03 l pic s9(4) comp occurs 9 value 10.
+linkage section.
+01 nm. 03 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 100 0 returning s4.
+set address of nm to pt.
+move 1 to tn(1).
+display "in".
+exec cics receive into(r) length(l(tn(k) + 1)) end-exec.
+display "k " k.
+exec cics return end-exec.
+--- out
+in
+--- told a subscript of TN is 0
+=== CHK-138 short-returning-not-there: CALL "NOSUCH" RETURNING E(K) ON EXCEPTION, K = 0 (Language Reference of Enterprise COBOL 6.4, pp. 320 and 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+call "NOSUCH" returning e(k) on exception display "exc" end-call.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+exc
+after 0 0007    
+=== CHK-139 short-pointer-turn-undefined: SET Q1 TP(TN(N + 1)) TO NULL, N redefines Q1 and is 2, only TN(3) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp.
+01 tps. 03 tp pointer occurs 3.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+set tp(1) tp(2) tp(3) to address of w.
+move 1 to tn(3) move 2 to n set q1 tp(tn(n + 1)) to null.
+if tp(1) = null display "1 null" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told TN is used, but READ left it undefined
+=== CHK-140 short-pointer-turn-known: the same, only TN(1) has a value (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp.
+01 tps. 03 tp pointer occurs 3.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+set tp(1) tp(2) tp(3) to address of w.
+move 1 to tn(1) move 2 to n set q1 tp(tn(n + 1)) to null.
+if tp(1) = null display "1 null" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+1 null
+after 0 0007    
+=== CHK-141 short-unstring-keeps-marks: CHK-079, and then DISPLAY TN(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+unstring w delimited by "," into a ex(k). display a. display tn(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+abc
+--- told TN is used, but READ left it undefined
+=== CHK-142 short-returning-keeps-marks: CHK-138, and then DISPLAY TN(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+call "NOSUCH" returning e(k) on exception display "exc" end-call. display tn(1).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+exc
+--- told TN is used, but READ left it undefined
+=== CHK-143a short-pointer-moved: SET Q1 TP(N + 1) TO NULL, N redefines Q1 and is 3: TP(4) is not there before, TP(1) gets the address (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tp pointer occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 3 to n set q1 tp(n + 1) to null.
+if tp(1) = null display "1 null" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+1 null
+after 0 0007    
+=== CHK-143b short-pointer-keeps-marks: the same, and then TP(2), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tp pointer occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 3 to n set q1 tp(n + 1) to null.
+if tp(1) = null display "1 null" end-if.
+if tp(2) = null display "2 null" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+1 null
+--- told TP is used, but READ left it undefined
+=== CHK-144 accepted-returning-keeps-marks: ACCEPT GX FROM ENVIRONMENT without the variable, CALL "NOSUCH" RETURNING EX(K) ON EXCEPTION, K = 0, then DISPLAY GX (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 vn pic x(6) value "NOPE_X".
+01 g. 03 ex pic x(4) comp-5 occurs 3.
+01 gx redefines g pic x(12).
+procedure division.
+accept gx from environment vn.
+call "NOSUCH" returning ex(k) on exception display "exc" end-call.
+display "[" gx "]".
+stop run.
+--- out
+exc
+--- told GX is used, but 
+=== CHK-145 short-pointer-old-place-keeps-marks: SET Q1 TP(N + 1) TO NULL, N = 1: TP(2) is there before and gets nothing (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tp pointer occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 q1 pointer.
+01 n redefines q1 pic s9(9) comp.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to n set q1 tp(n + 1) to null.
+if tp(1) = null display "1 null" end-if.
+if tp(2) = null display "2 null" else display "2 set" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+1 null
+--- told TP is used, but READ left it undefined
+=== CHK-146 short-returning-gets-nothing: CALL "NOSUCH" RETURNING E(1) ON EXCEPTION, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 323 and 429)
+--- status stops dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+call "NOSUCH" returning e(1) on exception display "exc" end-call. display "[" e(1) "]".
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+exc
+--- told E is used, but READ left it undefined
+=== CHK-147 short-returning-moved: CALL "MB2" USING K RETURNING E(K), MB2 changes K from 1 to 2, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, pp. 323 and 429)
+--- status stops dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 1 to k call "MB2" using k returning e(k). display k. display "[" e(1) "]".
+display "after " k " " c " " a.
+stop run.
+end program M.
+identification division.
+program-id. MB2.
+data division.
+linkage section.
+01 z pic 9.
+01 r pic 9.
+procedure division using z returning r.
+move 2 to z move 7 to r
+goback.
+end program MB2.
+--- out
+in
+2
+--- told E is used, but READ left it undefined
+=== CHK-150 short-pointer-own-subscript: SET P(M(2)) TO ADDRESS OF K, M(2) is 2 and redefines P(2) (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 g occurs 3. 05 m pic s9(9) comp. 05 p redefines m pointer.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 2 to m(2) set p(m(2)) to address of k. if p(2) = null display "2 null" else display "2 set" end-if.
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+2 set
+after 0 0007    
+=== CHK-151 short-initialize-own-subscript: INITIALIZE G(M(2)), M(2) is 2 and in G(2) (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 g occurs 3. 05 m pic s9(9) comp. 05 p redefines m pointer.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move 2 to m(2) initialize g(m(2)) display m(2).
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+000000000
+after 0 0007    
+=== CHK-152 short-xml-parse: XML PARSE of another item, and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run wrong compiled wrong java no
+--- not yet (java) not supported in Java: XML PARSE
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+move "<a>b</a>" to w xml parse w processing procedure xh. display "[" e(1) "]".
+display "after " k " " c " " a.
+stop run.
+xh. continue.
+--- out
+in
+--- told E is used, but READ left it undefined
+=== CHK-153 accepted-perform-with-parameters: PERFORM A(3), a section with a parameter, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run wrong compiled wrong java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12).
+01 k pic x(4).
+01 pt pointer.
+procedure division.
+accept g from environment vn.
+perform a(3).
+display "[" g "]".
+goback.
+a section(i1 as binary-long).
+display "p".
+--- out
+p
+--- told G is used, but 
+=== CHK-154 short-cancel: CANCEL "NOSUCH", and then E(1), which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 429)
+--- status stops dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 14 depending on ul.
+01 us pic x(2).
+01 ur. 03 ua pic x(2). 03 tn pic 9(4) comp occurs 3. 03 e pic 9 occurs 3. 03 ex pic x occurs 3.
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 k pic 9 value 0.
+01 c pic 9(4) value 7.
+01 a pic x(3) value spaces.
+01 w pic x(8) value "abcd".
+01 wg. 03 we pic 9 occurs 3 value 1.
+01 pg. 03 px pic x(8) occurs 3 value "NOSUCH".
+procedure division.
+open output uf. move "AB" to us. write us. close uf.
+open input uf. read uf.
+display "in".
+cancel "NOSUCH". display "[" e(1) "]".
+display "after " k " " c " " a.
+stop run.
+--- out
+in
+--- told E is used, but READ left it undefined
+=== CHK-155 accepted-pointer-up: SET PT UP BY 1, and then G, which ACCEPT left undefined (HRLHLHPDF801)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(12).
+01 k pic x(4).
+01 pt pointer.
+procedure division.
+accept g from environment vn.
+set pt to address of k set pt up by 1.
+display "[" g "]".
+goback.
+--- out
+--- told G is used, but 

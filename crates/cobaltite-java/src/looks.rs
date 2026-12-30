@@ -137,17 +137,6 @@ pub(crate) fn has_own_looks(s: &Tree) -> bool {
     )
 }
 
-/// The receivers of an operation in the order in which they are stored, each with what is computed for it alone.
-fn receivers(o: &Operation) -> Vec<(&Place, Option<&Expression>)> {
-    match o {
-        Operation::Move { to, .. } => to.iter().map(|t| (t, None)).collect(),
-        Operation::Compute { stores, .. } => stores.iter().map(|s| (&s.to, s.with.as_ref())).collect(),
-        Operation::Divide { quotient, remainder, .. } => vec![(&quotient.to, None), (remainder, None)],
-        Operation::Point { to, .. } => to.iter().map(|t| (t, None)).collect(),
-        _ => Vec::new(),
-    }
-}
-
 /// Something which is true or ends the run, or with which the rest is not done.
 enum Code {
     Done(String),
@@ -280,14 +269,14 @@ fn asked_if_found(ask: Bytes, form: Form, code: &str, name: &str) -> String {
         Bytes::Defined => format!("Cobol.definedIfFound({code}, {name})"),
         Bytes::DefinedWithZero => format!("Cobol.definedWithZeroIfFound({code}, {name})"),
         Bytes::NotMarked => format!("Cobol.checkUnknownIfFound({code})"),
-        Bytes::Defines => format!("Cobol.definesIfFound({code}, {name})"),
+        Bytes::Defines => format!("Cobol.definesIfFound({code})"),
     };
     if form == Form::Condition { call } else { call + ";" }
 }
 
 impl Translator<'_> {
     /// A look at the bytes of `p`. `code` gives its characters or its area, or nothing if there is nothing to look at; `name` is what the
-    /// messages call it, as a text of Java, and for [`Bytes::Defines`] the program which makes the marks.
+    /// messages call it, as a text of Java; [`Bytes::Defines`] has no message.
     pub(crate) fn look_at_bytes(&mut self, ask: Bytes, form: Form, p: &Place, name: &str, code: impl FnOnce(&mut Self) -> Result<Option<String>>) -> Result<Option<String>> {
         let from = self.method.lines.len();
         let Some(code) = code(self)? else { return Ok(None) };
@@ -736,8 +725,8 @@ impl<'a> Translator<'a> {
         Ok((!out.is_empty()).then(|| out.join(" && ")))
     }
 
-    /// The receivers of a statement which are looked at when their turn comes, as [`when::known`] tells: one behind the first receiver of its
-    /// operation whose place an earlier one changes, or for which GnuCOBOL reads the sender again, and each behind it. The remainder of a
+    /// The receivers of a statement which are looked at when their turn comes: from [`when::first_at_turn`] of their operation on, as `run`
+    /// has it, or from the first one for which GnuCOBOL reads the sender again. The remainder of a
     /// division comes after its divisor is known not to be zero.
     pub(crate) fn turns_of(&self, s: &Rc<Tree>) -> Vec<Turn<'a>> {
         let mut out: Vec<Turn<'a>> = Vec::new();
@@ -749,10 +738,11 @@ impl<'a> Translator<'a> {
         for (i, &o) in all.iter().enumerate() {
             let from = if let Operation::Move { from, to } = o { Some(from).filter(|f| f.is_read_again(&self.ir.rules, to)) } else { None };
             let mut is_behind = false;
-            for (n, (to, with)) in receivers(o).into_iter().enumerate().skip(1) {
+            let first = when::first_at_turn(o);
+            for (n, (to, with)) in when::receivers(o).into_iter().enumerate().skip(1) {
                 let has_turn = |p: &Place, look: when::Look| matches!(when::known(s, &all, i, Which::Receiver(n), p, look), Known::Turn { .. });
                 let sent = from.filter(|from| matches!(from, Operand::Item(p) if has_turn(p, when::Look::Place) || has_turn(p, when::Look::Bytes)));
-                is_behind |= sent.is_some() || has_turn(to, when::Look::Place);
+                is_behind |= sent.is_some() || n >= first;
                 if is_behind || matches!(o, Operation::Divide { .. }) {
                     let mut turn = Turn { operation: o, receiver: n, to, with, sent, bytes: is_behind, has_looks: false };
                     turn.has_looks = self.looks_at_turn(&turn);
