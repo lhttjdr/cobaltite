@@ -327,6 +327,19 @@ fn put(bits: &mut [u64], i: usize) {
     bits[i / 64] |= 1 << (i % 64);
 }
 
+/// Sets `len` bits from `at`, for the consecutive marks of one reader in all counts.
+fn put_range(bits: &mut [u64], at: usize, len: usize) {
+    let end = at + len;
+    let mut i = at;
+    while i < end {
+        let word = i / 64;
+        let bit = i % 64;
+        let n = (64 - bit).min(end - i);
+        bits[word] |= if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
+        i += n;
+    }
+}
+
 fn add(to: &mut [u64], from: &[u64]) {
     to.iter_mut().zip(from).for_each(|(a, b)| *a |= b);
 }
@@ -470,8 +483,19 @@ pub(crate) fn reaches(storage: &Storage, ways: &Ways, most_words: usize) -> BTre
         .map(|(def, spot)| {
             let mut bits = vec![0; mark_words];
             if marks > 0 && (def.kills || def.sets) {
-                for (r, _) in readers.iter().enumerate().filter(|(_, reader)| covers(model, storage.spans, def, spot, reader.at, reader)) {
-                    (0..storage.changes.len()).for_each(|c| put(&mut bits, mark(r, c)));
+                let p = &model.programs[def.owner];
+                let plain = p.items[spot.item].renames.is_none();
+                for (r, _reader) in readers.iter().enumerate().filter(|(_, reader)| {
+                    if plain && p.items[reader.item].renames.is_none() {
+                        let (a, b) = storage.spans[spot.item];
+                        let (c, d) = storage.spans[reader.item];
+                        if b <= c || d <= a {
+                            return false;
+                        }
+                    }
+                    covers(model, storage.spans, def, spot, reader.at, reader)
+                }) {
+                    put_range(&mut bits, mark(r, 0), storage.changes.len());
                 }
             }
             bits

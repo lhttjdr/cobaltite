@@ -195,6 +195,7 @@ pub fn moved(model: &Model) -> Vec<HashMap<ItemId, Moved>> {
             continue;
         }
         let tables_of = all_placing(p, &|i| within.get(&(program, i)).map_or(&[], |t| &t[..]));
+        let offsets = least_offsets(p);
         for item in 0..p.items.len() {
             // Level 66 is where the first item is which it renames.
             let first = p.items[item].renames.map_or(item, |(a, b)| a.min(b));
@@ -203,7 +204,7 @@ pub fn moved(model: &Model) -> Vec<HashMap<ItemId, Moved>> {
             all.sort_unstable();
             all.dedup();
             if !all.is_empty() {
-                out[program].insert(item, Moved { counts: all, room: room(p, item, tables, &tables_of), counted: outside.get(&(program, item)).cloned().unwrap_or_default() });
+                out[program].insert(item, Moved { counts: all, room: room(p, item, &offsets), counted: outside.get(&(program, item)).cloned().unwrap_or_default() });
             }
         }
     }
@@ -246,58 +247,93 @@ fn outermost(p: &Program, item: ItemId) -> Option<ItemId> {
     std::iter::successors(Some(item), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).last()
 }
 
-/// How far a table moves what is behind it when it has its least number of occurrences instead of its greatest: the bytes of
-/// its elements which go, for each occurrence of every table around it. `None` where a count or a size is not known.
-fn shift(p: &Program, table: ItemId) -> Option<u64> {
-    let occ = p.items[table].occurs?;
-    let (min, max) = (occ.min?, occ.max?);
-    if min == max {
-        return Some(0);
+/// The least total length of an item, with every table around it and in it at its least number of occurrences. `None` where
+/// the layout is not known, or the group has REDEFINES or SYNCHRONIZED, whose least is not computed here.
+fn least_total(p: &Program, item: ItemId) -> Option<u64> {
+    let l = p.items[item].layout?;
+    if l.assumed || l.bits.is_some() {
+        return None;
     }
-    let one = p.items[table].layout?.size;
-    let mut factor = 1u64;
-    let mut up = p.items[table].parent;
-    while let Some(par) = up {
-        if let Some(o) = p.items[par].occurs {
-            factor = factor.checked_mul(o.max?)?;
+    let x = &p.items[item];
+    let size = if x.children.is_empty() {
+        l.size
+    } else {
+        if x.children.iter().any(|&c| p.items[c].redefines.is_some()) || x.synchronized || x.synchronized_itself {
+            return None;
         }
-        up = p.items[par].parent;
-    }
-    (max - min).checked_mul(one)?.checked_mul(factor)
+        let mut total = 0u64;
+        for &c in &x.children {
+            total = total.checked_add(least_total(p, c)?)?;
+        }
+        total
+    };
+    let occ = match x.occurs {
+        Some(o) if o.variable => o.min?,
+        Some(o) => o.max?,
+        None => 1,
+    };
+    occ.checked_mul(size)
 }
 
-/// See [`Moved::room`]. `tables`: those which tell the place of the item; `tables_of`: for each item those which tell its place.
-/// The room goes from the item's place with every count at its least to its end with every count at its greatest. An item in a
-/// table has that of the whole outermost table, one occurrence with literal subscripts that from its lowest to its highest place.
-fn room(p: &Program, item: ItemId, tables: &[ItemId], tables_of: &[Vec<ItemId>]) -> (u64, u64) {
-    let layout = |i: ItemId| p.items[i].layout.filter(|l| !l.assumed && l.bits.is_none());
-    let shifted = |outer: ItemId, before: &[ItemId]| -> Option<(u64, u64)> {
-        let l = layout(outer)?;
-        let mut from = l.offset;
-        let mut seen = HashSet::new();
-        for &t in before {
-            if t == outer || is_in(p, t, outer) || !seen.insert(t) {
-                continue;
-            }
-            from = from.checked_sub(shift(p, t)?)?;
+/// The least place of each item, with every table before it at its least number of occurrences: the least place of its group
+/// and the least totals of the items before it there. `None` where the group has REDEFINES or SYNCHRONIZED, or the layout is
+/// not known, so that the room stays what it was.
+fn least_offsets(p: &Program) -> Vec<Option<u64>> {
+    fn walk(p: &Program, item: ItemId, out: &mut [Option<u64>]) {
+        let x = &p.items[item];
+        if x.children.is_empty() {
+            return;
         }
-        Some((from, l.offset.checked_add(l.total())?))
-    };
+        if x.synchronized || x.synchronized_itself || x.children.iter().any(|&c| p.items[c].redefines.is_some()) {
+            return; // the children stay without a least place
+        }
+        let mut at = out[item];
+        for &c in &x.children {
+            out[c] = at;
+            walk(p, c, out);
+            at = match (at, least_total(p, c)) {
+                (Some(a), Some(b)) => a.checked_add(b),
+                _ => None,
+            };
+        }
+    }
+    let layout = |i: ItemId| p.items[i].layout.filter(|l| !l.assumed && l.bits.is_none());
+    let mut out = vec![None; p.items.len()];
+    for root in (0..p.items.len()).filter(|&i| p.items[i].parent.is_none()) {
+        out[root] = layout(root).map(|l| l.offset);
+        walk(p, root, &mut out);
+    }
+    for i in 0..p.items.len() {
+        if let Some((first, _)) = p.items[i].renames {
+            out[i] = out[first];
+        }
+    }
+    out
+}
+
+/// See [`Moved::room`]. `offsets`: the least places of the items. The room goes from the item's least place to its end with
+/// every count at its greatest. An item in a table has that of the whole outermost table from its least place; one occurrence
+/// with literal subscripts has that from its lowest to its highest place.
+fn room(p: &Program, item: ItemId, offsets: &[Option<u64>]) -> (u64, u64) {
+    let layout = |i: ItemId| p.items[i].layout.filter(|l| !l.assumed && l.bits.is_none());
     let in_table = std::iter::successors(Some(item), |&i| p.items[i].parent).any(|i| p.items[i].occurs.is_some());
     let result = if in_table {
-        outermost(p, item).and_then(|outer| shifted(outer, &tables_of[outer]))
-    } else {
-        layout(item).and_then(|l| {
-            let mut from = l.offset;
-            let mut seen = HashSet::new();
-            for &t in tables {
-                if is_in(p, t, item) || !seen.insert(t) {
-                    continue;
-                }
-                from = from.checked_sub(shift(p, t)?)?;
-            }
-            Some((from, l.offset.checked_add(l.total())?))
+        outermost(p, item).and_then(|outer| {
+            let l = layout(outer)?;
+            Some((offsets[outer]?, l.offset.checked_add(l.total())?))
         })
+    } else {
+        (|| {
+            let l = layout(item)?;
+            let end = match p.items[item].renames {
+                Some((_, last)) => {
+                    let b = layout(last)?;
+                    b.offset.checked_add(b.total())?
+                }
+                None => l.offset.checked_add(l.total())?,
+            };
+            Some((offsets[item]?, end))
+        })()
     };
     result.unwrap_or(ANYWHERE)
 }

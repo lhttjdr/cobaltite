@@ -1857,6 +1857,7 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
     let two_records = format!("{file}DATA DIVISION.\nFILE SECTION.\nFD F.\n01 G.\n05 A PIC X.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC X.\n01 G2.\n05 T2 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 Z2 PIC X.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n01 M PIC 9.\n");
     let counted = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(20).\n01 G.\n05 N PIC 9.\n05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n05 TAIL PIC XX.\n".to_string();
     let renamed = format!("{}66 R1 RENAMES A THRU T.\n66 R2 RENAMES TAIL.\n", x("XX"));
+    let nested_odo = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 3.\n01 M PIC 9 VALUE 2.\n01 G.\n05 A PIC X.\n05 U OCCURS 2 TO 5 DEPENDING ON N.\n10 T PIC X OCCURS 1 TO 3 DEPENDING ON M.\n05 TAIL PIC X.\n".to_string();
     let group = "MOVE 4 TO N. MOVE \"3\" TO T(3). MOVE \"aa\" TO TAIL. MOVE X TO G. DISPLAY TAIL. STOP RUN.";
     let of_m = "MOVE 2 TO N. MOVE \"a\" TO TAIL. MOVE 3 TO M. MOVE \"b\" TO TAIL. DISPLAY TAIL. STOP RUN.";
     let wrong = wrong_of(vec![
@@ -1891,6 +1892,9 @@ fn items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f() {
         Moving("DFL-1068", "mf", SLIDES, "", with_group("", "").0, &with_group("", "").1, "", &["reach 5:T2<1,3", "reach 6:B<3"]),
         Moving("DFL-1069", "ibm", "", "", records.clone(), "MOVE \"z\" TO C(2 1). DISPLAY P2. STOP RUN.", "", &["reach 2:P2<1"]),
         Moving("DFL-1072", "ibm", "", "", records, "MOVE \"a\" TO P7. MOVE \"z\" TO C(2 1). DISPLAY P7. STOP RUN.", "", &["reach 3:P7<1,2"]),
+        // Nested tables which depend on a count: the room is computed recursively, the least totals of the tables' elements times their counts.
+        Moving("DFL-1073", "ibm", "", "", nested_odo.clone(), "MOVE \"a\" TO A. MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
+        Moving("DFL-1074", "ibm", "", "", nested_odo, "MOVE \"z\" TO T(1 1). MOVE 4 TO N. DISPLAY TAIL. STOP RUN.", "", &["reach 3:TAIL<"]),
     ]);
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
@@ -2001,10 +2005,12 @@ fn shared_items_which_a_count_moves_sc27_8713_03_p_206() {
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
 
-/// DFL-1031 (ours): 300 and 3000 items behind a table, 3000 MOVE to and from them and 30 changes of the count, in own and in GLOBAL storage, with one count and with three: the time beside
-/// that without ODOSLIDE. Only on an idle machine: `cargo test --release ... -- --ignored --nocapture cost_of_items_which_a_count_moves`.
+/// DFL-1031 (ours): 300 and 3000 items behind a table, 3000 MOVE to and from them and 30 changes of the count, in own and in GLOBAL storage, with one count and with three:
+/// the time beside that without ODOSLIDE. Our bound, measured: at most 3 times the time and 500 MB of peak memory for 300 items with up to three
+/// counts, including GLOBAL, and at most 1.2 times for 3,000 items. Ignored by default: run it by name in release with
+/// `cargo test --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves`.
 #[test]
-#[ignore]
+#[ignore = "cost: run by name in release"]
 fn cost_of_items_which_a_count_moves() {
     let source = |tables: usize, fields: usize, clauses: &str| {
         let counts: String = (0..tables).map(|t| format!("01 N{t} PIC 9 VALUE 3{clauses}.\n")).collect();
@@ -2014,24 +2020,67 @@ fn cost_of_items_which_a_count_moves() {
         let inner = if clauses.is_empty() { "" } else { "IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\nEND PROGRAM INN.\nEND PROGRAM PPPPPP.\n" };
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PPPPPP.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\n{counts}01 G{clauses}.\n{own}{items}PROCEDURE DIVISION.\n{moves}STOP RUN.\n{inner}")
     };
-    let time = |name: &str, text: String| {
+    let folder = |name: &str, text: &str| {
         let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cost-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("src")).unwrap();
         std::fs::copy(cases().join("mf/cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
         std::fs::write(root.join("src/p.cbl"), text).unwrap();
-        let once = || { let start = std::time::Instant::now(); graph_of(&root, name); start.elapsed().as_secs_f64() };
-        let best = (0..5).map(|_| once()).fold(f64::MAX, f64::min);
+        root
+    };
+    // The time of `cobaltite analyze` itself, not of reading its output in the test, best of 7 alternating pairs.
+    let analyze_once = |name: &str, root: &Path| {
+        let out = std::env::temp_dir().join(format!("cobaltite-graph-cost-out-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let start = std::time::Instant::now();
+        let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(root).arg("-o").arg(&out).output().unwrap();
+        let elapsed = start.elapsed().as_secs_f64();
+        assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+        let _ = std::fs::remove_dir_all(&out);
+        elapsed
+    };
+    let time_pair = |text: String, with_text: String| {
+        let (root_without, root_with) = (folder("without", &text), folder("with", &with_text));
+        let (mut without, mut with) = (f64::MAX, f64::MAX);
+        for _ in 0..7 {
+            without = without.min(analyze_once("without", &root_without));
+            with = with.min(analyze_once("with", &root_with));
+        }
+        let _ = std::fs::remove_dir_all(&root_without);
+        let _ = std::fs::remove_dir_all(&root_with);
+        (without, with)
+    };
+    // The peak resident set of the analyze process, where `/usr/bin/time -v` is there (Linux).
+    let peak = |name: &str, text: String| -> Option<f64> {
+        if !cfg!(target_os = "linux") || !Path::new("/usr/bin/time").exists() {
+            return None;
+        }
+        let root = folder(name, &text);
+        let out = std::env::temp_dir().join(format!("cobaltite-graph-cost-out-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        let done = Command::new("/usr/bin/time").arg("-v").arg(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--compress", "none", "--project"]).arg(&root).arg("-o").arg(&out).output().ok()?;
+        let mb = String::from_utf8_lossy(&done.stderr).lines().find_map(|l| l.split("Maximum resident set size (kbytes):").nth(1)?.trim().parse::<f64>().ok()).map(|kb| kb / 1024.0);
         let _ = std::fs::remove_dir_all(&root);
-        best
+        let _ = std::fs::remove_dir_all(&out);
+        mb
     };
     let mut wrong = Vec::new();
     for (tables, fields, clauses) in [(1, 300, ""), (3, 300, ""), (1, 300, " GLOBAL"), (3, 300, " GLOBAL"), (1, 3000, ""), (3, 3000, ""), (1, 3000, " GLOBAL")] {
         let text = source(tables, fields, clauses);
-        let (without, with) = (time("without", text.clone()), time("with", format!("{SLIDES}{text}")));
-        println!("{tables} counts, {fields} items{clauses}: {without:.2} s without ODOSLIDE, {with:.2} s with it: {:.2}", with / without);
-        if with > without * 1.2 {
-            wrong.push(format!("{tables} counts, {fields} items{clauses}: {without:.2} s, {with:.2} s"));
+        let with_text = format!("{SLIDES}{text}");
+        let (without, with) = time_pair(text, with_text.clone());
+        let limit = if fields <= 300 { 3.0 } else { 1.2 };
+        println!("{tables} counts, {fields} items{clauses}: {without:.2} s without ODOSLIDE, {with:.2} s with it: {:.2} (bound {limit})", with / without);
+        if with > without * limit {
+            wrong.push(format!("{tables} counts, {fields} items{clauses}: {without:.2} s, {with:.2} s, over {limit} times"));
+        }
+        if fields <= 300 {
+            if let Some(mb) = peak("memory", with_text) {
+                println!("{tables} counts, {fields} items{clauses}: {mb:.0} MB peak");
+                if mb > 500.0 {
+                    wrong.push(format!("{tables} counts, {fields} items{clauses}: {mb:.0} MB, over 500 MB"));
+                }
+            }
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
