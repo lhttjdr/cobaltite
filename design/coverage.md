@@ -91,6 +91,7 @@ A line of Java is, with the record:
 - 2 holds, as an exception which leaves a method leaves it from a line of it, and that is recorded.
 - A class is **known** if each run of the report has it as loaded, with the hash of the class in `<classes>`, and measured, or does not have it as loaded. A program which no run loaded is so not executed. That a class is loaded is only known of one whose text has the `main` or calls `Cobol.loaded`; another one is not known. A contained program is a class of its own in the text of the outer one.
 - A recorded line of a run in which the class has another hash is passed over: it is a line of another text.
+- The text of a class counts only if its `COBOL_LINES` are the lines which the SMAP of the class has: `cobaltite java -o` without `--classes` writes the text anew and leaves the class.
 - Without the record, or without the text of the class: 1 for what is covered, and all else is not known.
 
 A place in COBOL is executed if one of its lines is, not executed if all are not, else not known. A place which several programs have (a copybook) is not known. One which a program copies several times is executed if a line is, else not known, and tells nothing of a paragraph or an edge.
@@ -106,8 +107,9 @@ What `run` counts, and when the lines tell the same:
 | edge of another statement: loops, AT END, INVALID KEY, SIZE ERROR, OVERFLOW, EXCEPTION | when the phrase is chosen. A READ of a file which is not open chooses none | a statement behind it is, but not with TEST AFTER, whose body comes before the test | the statement is not |
 | edge of GO TO DEPENDING, and of a loop without statements in it | when it is chosen | never told | the statement is not |
 | paragraph | when control comes to its start, by PERFORM, GO TO or from above | a statement in it is | its first statement is not |
-| section | when control comes to **its** start. A PERFORM of a paragraph in it does not count for it, also not of the first one | a statement in it before its first paragraph is; or a `PERFORM` or `GO TO` of the section itself, without TIMES, UNTIL, VARYING and DEPENDING, is | all its paragraphs and all statements before them are not |
+| section | when control comes to **its** start. A PERFORM of a paragraph in it does not count for it, also not of the first one | a statement in it before its first paragraph is; or a `PERFORM` or `GO TO` of the section itself, without TIMES, UNTIL, VARYING and DEPENDING, is, and not a `GO TO` of a paragraph which an ALTER of the program names | it has some, and all its paragraphs and all statements before them are not; an empty section or paragraph is not known |
 
+- Whether a PERFORM or GO TO names the section is asked of the program, which resolves the name: a paragraph in the section around it can have the same one.
 - A paragraph or section with an ENTRY statement is not known: a CALL of the entry point begins in it.
 - A loop with AFTER has an edge `loop` for each condition. A body which was executed tells all of them; one which was not tells none.
 - All else is not known; so is a statement without Java code, as CONTINUE, or an IF whose phrases are empty, which Java does not have.
