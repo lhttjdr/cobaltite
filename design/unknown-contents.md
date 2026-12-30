@@ -146,14 +146,14 @@ No list which Java reads changes, so what Java translates, and what it does, sta
 | Way | A program is called | Something else answers |
 | --- | --- | --- |
 | run | the end of `arguments_for` (`entries.rs`), for both of its results: with the arguments as `taken` and `without_eib` give them, and the ranges it found, which go to the end of the record. So a CALL by literal, item and pointer and a function of the user pass there | `call` (`lib.rs`), in `Callable::Described`, after `counts_prototype`: if `answers` and not `is_routine`, each argument by `argument_range` |
-| compiled | `call_found_to` (`emit.rs`), after the loop over `taken.asks` and before `cbl_eib_arguments`, for `CallArguments::Arguments`, with the pointers and lengths of the loop over the arguments | the start of `described` (`emit.rs`), which literals, items and pointers use |
+| compiled | `call_found_to` (`emit.rs`), after the loop over `taken.asks` and after `cbl_eib_arguments`, for `CallArguments::Arguments`, with the pointers and lengths of the loop over the arguments | the start of `described` (`emit.rs`), which literals, items and pointers use |
 
-- Compiled programs call two functions of the runtime, both behind `cbl_some_undefined`: `cbl_used_behind(ctx, ptr, len, reach, argument, called, parameter)`, with -1 for `ToEnd`, and `cbl_used_by_answer(ctx, program, name, name_len, ptr, len, argument)`, which asks `Ctx::answers` and that it is no routine (`cbl_calls_routine`) itself. A null pointer, for OMITTED, has the length 0.
+- Compiled programs call three functions of the runtime, all behind `cbl_some_undefined`: `cbl_used_behind(ctx, ptr, len, reach, argument, called, parameter)`, with -1 for `ToEnd`; `cbl_answered(ctx, program, name, name_len)`, which asks `Ctx::answers` and that it is no routine (`cbl_calls_routine`); and, only if that is so, `cbl_used_by_answer(ctx, name, name_len, ptr, len, argument)` for each argument. `cbl_answered` comes before the arguments are found, as in run: where nothing answers, an argument which cannot be found, by a subscript which is not valid or as a parameter which is not there, must not end the CALL, whose ON EXCEPTION is done (UKC-132). A null pointer, for OMITTED, has the length 0.
 - LINK and XCTL: `link` and `transfer` of run (`cics.rs`) and of the native runtime (`cics.rs`) check the bytes of the COMMAREA for marks of READ as soon as `commarea_in` has them, exactly as many as LENGTH tells, with the words of `sent`. LENGTH can be more than the parameter has, and the program started does not look for marks. Bytes which are not known (`Unknown`) go on with LINK as they did.
 
 **Order.** All before is as it was: the name of the program, the arguments with their own undefined bytes, the marks which are forgotten, RETURNING and the number of parameters. The question about the rest comes last before the program is entered; nothing of the called program has run and none of its storage is made. What a program displayed before it passes its parameter on has been displayed.
 
-**After the CALL** (`call_forgotten_before`): the marks of the arguments BY REFERENCE go before it, as the program called can change them. Those after an argument stay; if the program could reach them, there were none. The item of RETURNING loses its marks where it gets the value, and keeps them when nothing is called. If it lost them before, the question about the rest would find none in `CALL 'SUB' USING R3 RETURNING R2`.
+**After the CALL** (`call_forgotten_before`): the marks of the arguments BY REFERENCE go before it, as the program called can change them. Those after an argument stay; if the program could reach them, there were none. The item of RETURNING loses its marks where it gets the value, as many bytes as it has then (a group with OCCURS DEPENDING ON not its maximum length, UKC-134), and keeps them when nothing is called. If it lost them before, the question about the rest would find none in `CALL 'SUB' USING R3 RETURNING R2`.
 
 | Where the item gets the value | Its marks go |
 | --- | --- |
@@ -168,7 +168,7 @@ For LINK, XCTL, INVOKE and functions both lists are the same.
 
 A MOVE carries `Marks` only in a program in which every statement tells what it changes (`carries_marks`), and only into its own storage that no other program uses (`carries`). Otherwise the MOVE itself is the use. The reason: where all marks have to be forgotten, a carried one would be lost, and the bytes would be read in silence.
 
-### The programs of the rows UKC-070 to UKC-131
+### The programs of the rows UKC-070 to UKC-134
 
 Each row tells what differs from this pair. `S` is the FILE STATUS, `NM` an item with the name `SUB`. "Full" is the same program with `MOVE 'GHIJKL' TO R WRITE R`: it shows that a program is right apart from the shorter record.
 

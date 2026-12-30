@@ -513,7 +513,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **`[[calls]]` of a description of the input, DL/I or MQ** in the place of the program: the run stops if anything after the argument is undefined, with `which is no program of the run` in the message. Fill the rest after the `READ`.
 - **In Java** none of this holds yet:
   - The run stops at each `CALL` with a part of such a record, also where the lengths agree: `F is used, but READ left it undefined`. Fill the rest after the `READ`.
-  - A program whose `CALL` has a parameter longer than its argument is refused when it is translated: `CALL with K, which is shorter than B`.
+  - The parameter is longer, and a literal names the program: if the program called uses the parameter, the program is refused when it is translated, as `CALL with K, which is shorter than B`. If it does not use it, the `CALL` is as one with equal lengths.
+  - The parameter is longer, and a name in an item or a pointer names the program: the run stops at the `CALL`, as `cannot be called here`, also when the rest is filled. Describe the parameter with the length of the argument.
   - `DISPLAY N` in `ON EXCEPTION` shows what is in the undefined bytes and does not stop.
 
 ## A comma behind a PICTURE

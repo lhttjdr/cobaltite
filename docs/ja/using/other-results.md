@@ -515,7 +515,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **プログラムの代わりに入力の記述の `[[calls]]`、DL/I、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
 - **Java では**、どれもまだこのとおりではありません。
   - 長さが同じでも、そのようなレコードの一部を渡す `CALL` ごとに実行が止まります：`F is used, but READ left it undefined`。`READ` の後で残りを埋めてください。
-  - 仮引数が引数より長い `CALL` のあるプログラムは、変換のときに拒否されます：`CALL with K, which is shorter than B`。
+  - 仮引数のほうが長く、プログラムを定数で指定する場合：呼ばれたプログラムがその仮引数を使うなら、変換のときに拒否されます：`CALL with K, which is shorter than B`。使わないなら、長さが同じ `CALL` と同じです。
+  - 仮引数のほうが長く、プログラムを項目の中の名前やポインターで指定する場合：残りを埋めても `CALL` で実行が止まり、メッセージに `cannot be called here` が入ります。仮引数を引数と同じ長さで記述してください。
   - `ON EXCEPTION` の `DISPLAY N` は未定義のバイトの中身を表示し、止まりません。
 
 ## PICTURE の後のコンマ

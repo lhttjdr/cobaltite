@@ -4483,7 +4483,8 @@ impl<'a> Gen<'a> {
         // [MF] With the call convention 1024 the item of RETURNING of the CALL is the first argument, and nothing is given
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
-        let mut settled: Option<(&Place, String)> = None;
+        // The item, where it is, and how many bytes it has now: with OCCURS DEPENDING ON not all.
+        let mut settled: Option<(&Place, String, String)> = None;
         let mut places = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let omitted_value = cobaltite_ir::omitted_value(values, i, a);
@@ -4509,7 +4510,7 @@ impl<'a> Gen<'a> {
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
             if is_first && i == 0 {
-                settled = Some((&a.place, ptr.clone()));
+                settled = Some((&a.place, ptr.clone(), a.place.size.to_string()));
             }
             places.push((ptr, len));
         }
@@ -4550,7 +4551,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
                 self.line(format!("store i64 {len}, ptr {ls}"));
-                settled = Some((to, ptr));
+                settled = Some((to, ptr, to.size.to_string()));
                 let count = if callee.entry_parameters.is_empty() { n + 1 } else { arguments.len().max(n + 1) };
                 (count.to_string(), Some(&Returning::Nothing))
             }
@@ -4637,7 +4638,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) if is_area => {
                 if callee.follows_statuses {
@@ -4647,14 +4648,14 @@ impl<'a> Gen<'a> {
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Item(to)) => {
                 let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 self.knows(&a.ptr, &a.len);
-                settled = Some((to, a.ptr));
+                settled = Some((to, a.ptr, a.len));
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
@@ -4686,12 +4687,12 @@ impl<'a> Gen<'a> {
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
-        if let Some((to, ptr)) = settled {
+        if let Some((to, ptr, len)) = settled {
             self.returned_to(to, &ptr);
             // [MF] The result of a function of the user keeps the marks of what the function gave no value.
             let is_function = matches!(callee.unit, Unit::Function);
             if !is_function && self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
-                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {len})"));
             }
         }
         self.line(format!("br label %{then}"));
