@@ -404,7 +404,7 @@ Both have `class = "unknown"`, `scope = "HI"`, and `searched` with the pages abo
 
 - Java refuses `DISPLAY` of an item with a sign where `URR070` is accepted, as it has no `sign-in-front` yet (HIT-057, 181), and the characters of a number by reference modification (HIT-174).
 - For GnuCOBOL Java drops the sign of a zero in a `MOVE` between items of `USAGE DISPLAY`, where `run` and compiled programs keep it (HIT-176), and all three drop it where cobc 3.2 keeps it (HIT-177).
-- For Micro Focus Java loses the minus sign of a zero which an item has from the `VALUE` of its group, so it shows `    0` where `run` and compiled programs stop at `UAR022` (HIT-199): `find_filled` does not count that `VALUE`.
+- For Micro Focus Java loses the minus sign of a zero which an item has from the `VALUE` of its group, so it shows `    0` where `run` and compiled programs stop at `UAR022` (HIT-199 to 202): [the field has no sign](shared-storage.md#java-which-numbers-need-the-bytes-of-their-value).
 
 ## 8. Order of building
 

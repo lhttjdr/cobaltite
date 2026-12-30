@@ -202,6 +202,22 @@ How it is done:
   - `checks.rs` of the lowering keeps its line for `Operation::Shares`: it has only the numbers which a place of the pair depends on, which the operation looks at too, and a subscript with undefined bytes has to be told before the pair is asked.
 - **A copy of a MOVE** (`filled`, `sent_at`) whose pair was dropped goes on as for an item which is apart.
 
+### Java: which numbers need the bytes of their VALUE
+
+**A number which gets its first bytes from the `VALUE` of a group is an `int` field only if the field can say all that the bytes say. Else it is a view of a `Cobol.Area`.** `unset_numbers` (`assigned.rs`) finds them, `find_areas` (`areas.rs`) makes the areas. A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Enterprise COBOL 6.4 Language Reference, p. 246). Two cases are not so yet, each a commit of its own, the first one first, as it loses data:
+
+1. **Redefined, and the program names no description** (SHS-141 to 145; every dialect). `find_redefinitions` enters an empty list for the first description, and the loop over `unset` in `find_areas` takes it as the members: an area without a member.
+   - An empty list means: if the item is the first description, the members are the item alone; if it is another one, it is hidden, and nothing is done for it, neither an area nor `tested` nor `unset`.
+   - One function answers it for all of `find_areas`: `members_of(in_use, first, own)`, the list, or `[own]` where it is empty or not there. Each `in_use.get(..)` of `areas.rs` with `unwrap_or` calls it. For the others the list is not empty: `used` has each named item with all groups around it. Only a record with `OCCURS UNBOUNDED` can be one that nobody names, and it gets the area which it has without a REDEFINES. The skip of a hidden one is only in the loop over `unset`.
+2. **A zero with a minus sign** (HIT-199 to 204; where `run.sign-of-zero` is not `dropped`). `by_value` takes an item whose bytes are read as a number, and the field gets `Format::constant`, a zero without a sign. Such an item stays out of `by_value`; the code behind it then takes it as every number whose bytes at the start are none, so it is a view where it can be used before it is set.
+   - The condition stands in the `if` with `only_by_value`: no start of the item, in no occurrence, is a zero with a minus sign. The rule comes from `self.ir.rules.sign_of_zero`, as in `find_filled`.
+   - `Number::is_negative_zero` asks the rule of the program which runs, and nothing runs in a translation. Its part behind that question becomes `Number::is_zero_with_minus(bytes)`, which both use.
+   - A positive zero, or a program under `dropped`, keeps its Java.
+
+`run`, compiled programs, check, lint and the graph have no such field. Seen on main: with one use more, which is not by value, the same items are views, and Java is right in each form of HIT-201 and in SHS-141.
+
+Who is affected: translated programs alone; translate them again. SHS-141: a group which had zeros has its characters. HIT-200: `000000-` in the place of `000000+`, or a stop at `UAR022`, as with `run`.
+
 ### Java, with the pairs of what is given away
 
 Tried on main with every own item taken for given away, MF and IBM. `find_shared` already gives the own item and the parameter an area wherever a call or an INVOKE of the run can make them one storage, so the pair is asked with `Cobol.isUndefined` and stops as `run` does (SHS-001 to 005, 068, 091, 103). Where no call can, `can_touch` says so and nothing is written. For the parameter of a section it answers too little:
