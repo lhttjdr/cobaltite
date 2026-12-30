@@ -247,3 +247,4 @@
 | UAR | 028 (point) | T1155 slice 1 |
 | UAR | 041 to 053 | T1155 slice 1 rows |
 | STF | 397 | T1155 slice 1 |
+| HIT | 171 to 190 | T1251 S1-S3 new rows |
