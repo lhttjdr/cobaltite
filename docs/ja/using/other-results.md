@@ -11,6 +11,7 @@
 | IBM メインフレームの方言：[30 桁を超える途中の結果](#30-桁を超える途中の結果)、`ARITH(EXTEND)` では 31 桁 | `ON SIZE ERROR` を実行するか、実行が止まる。Java はすべての桁で計算 | 先頭の桁が失われ、警告が出て、実行は続く | 演算の順序を変える |
 | IBM メインフレームの方言の Java：[商が 30 桁を超える `DIVIDE … REMAINDER`](#30-桁を超える途中の結果) | `ON SIZE ERROR` を実行 | `run` と同じく商の先頭の桁が失われ、警告が出る | 商が収まるかどうかを先に調べ、変換し直す |
 | GnuCOBOL：ファイルがそのために開かれていないときの、[短すぎるレコードの `WRITE` や `REWRITE`、または長すぎるレコードの `REWRITE`](#短すぎるか長すぎるレコード) | 状態 44 | `WRITE` は 48、`REWRITE` は 49、`READ` のない `REWRITE` は 43 | これらの状態も調べる |
+| GnuCOBOL：[定数の中のタブ](#gnucobol-の定数の中のタブ) | 定数にタブ X"09" が入っていた | cobc 3.2 と同じく次のタブ位置までの空白になる。文字が変わり、長さも変わることが多い | タブが必要なところに `X"09"` と書き、コンパイルと変換をし直す |
 | ほかのすべての方言：同じ場合と、長すぎるレコードの `WRITE` | 状態 44 | そこで `UFI056` により実行が止まる | 先にファイルを開くか、`--unspecified UFI056=unguaranteed` で GnuCOBOL の状態を受け入れる |
 | IBM、ISO 1985、Micro Focus：[自分の作用対象の添字を変える `STRING`、`UNSTRING`、`INSPECT TALLYING`](string-subscripts.md) | 一部の作用対象は変わった後の添字を使う | すべて文の実行前の添字を使う | 変わった後の添字が必要なら、文を 2 つに分ける |
 | すべての方言：送出し側の添字または送出し側そのものを変える、[複数の項目への `MOVE`](move-subscripts.md) | その後の、集団項目など別の種類の受取り側には、変わった後の添字の要素が入った | すべてに文の実行前の送出し側が入る。GnuCOBOL では、添字も部分参照もない送出し側は受取り側ごとに読み直す | 変わった後のものが必要なら、文を 2 つに分ける |
@@ -720,6 +721,42 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - `S` のある基本項目それぞれに `SIGN LEADING SEPARATE` か `SIGN TRAILING SEPARATE` を書きます。`SEPARATE` のない `SIGN` は、そこでも対応していません。
 - `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
 - `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、`CONTROL` の `NO` の行だけが当てはまります。そのほかについては、そのプログラムの表示は以前と同じです。
+
+## GnuCOBOL の定数の中のタブ
+
+**`--dialect GC` では、原始プログラムのタブは次のタブ位置までの空白になります。定数の中でも同じです。** タブ位置は行の 8 桁ごとで、バイトで数えます。cobc 3.2 と同じで（実測）、コピーブック、`REPLACE`、継続した定数、自由形式でも同じです。そのため定数の文字と長さが変わることがあり、本物のタブを持つファイルと比べると等しくなりません。
+
+このプログラムの最初の定数は、`A` と `B` の間の 31 桁目にタブがあります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TABBED.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC X(12) VALUE "A	B".
+       01 T PIC X VALUE X"09".
+       PROCEDURE DIVISION.
+           DISPLAY A "|"
+           MOVE "A" & X"09" & "B" TO A
+           DISPLAY A "|"
+           IF A(2:1) = T
+               DISPLAY "tab"
+           END-IF
+           GOBACK.
+```
+
+次のように表示します。
+
+```text
+A  B        |
+A	B         |
+tab
+```
+
+- 本物のタブが必要なときは、2 番目の定数のように `X"09"` と書きます。
+- `--tab-length n` またはプロジェクトの `tab-length` は、cobc の `-ftab-width=n` と同じく別のタブ位置を指定します。`--tab-stops` ではその位置までタブが進みます。cobc にはこのようなオプションがありません。
+- [`SOURCETABSTOP`](../dialects/compatibility/options.md) のある Micro Focus を除き、ほかの方言はタブを `X"09"` のまま残します。書いてあるマニュアルがありません。
+- Pro\*COBOL の `EXEC SQL` の定数の中の[タブは引き続き拒否します](input/procobol-options.md#procobol-tab)（`USQ052`）。
 
 ## Java のクラスの名前
 

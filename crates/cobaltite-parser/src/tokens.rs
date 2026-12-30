@@ -83,10 +83,10 @@ pub fn cobol_tokens_with_codes(
         None => Box::new(input_stack),
     };
     // What some characters are, as the directives say.
-    let mut first = dialect.map(|d| d.characters_with(project.tab_length(file), project.tab_stops(file))).unwrap_or_default();
+    let mut first = dialect.map(|d| d.characters()).unwrap_or_default();
     first.as_written = reading.as_written;
     let characters = Rc::new(std::cell::Cell::new(first));
-    let read = SourceCharacters::new(input, characters.clone());
+    let read = SourceCharacters::new(input, characters.clone()).with_stops_of_project(project.tab_length(file), project.tab_stops(file).clone());
 
     // Compiler directives, source format and source listing statements.
     let directives =
@@ -181,7 +181,7 @@ pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>, d
     match dialect.map(|d| d.characters().tabs) {
         Some(Tabs::Stops(n)) => column_rule(i32::try_from(n).unwrap_or(i32::MAX), TabStops::new(), bytes),
         Some(Tabs::OneColumn) => column_rule(1, TabStops::new(), bytes),
-        Some(Tabs::AsTheProject) | None => column_rule(project.tab_length(file), project.tab_stops(file).clone(), bytes),
+        Some(Tabs::AsTheProject | Tabs::PaddedAsTheProject) | None => column_rule(project.tab_length(file), project.tab_stops(file).clone(), bytes),
     }
 }
 

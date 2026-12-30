@@ -150,8 +150,8 @@ impl GrammarParser {
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
                 .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
         // What some characters are, as the directives say: see `cobol_tokens` in cobaltite-parser.
-        let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters_with(opts.tab_length, &opts.tab_stops)).unwrap_or_default()));
-        let lines = SourceCharacters::new(Box::new(lines), characters.clone());
+        let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters()).unwrap_or_default()));
+        let lines = SourceCharacters::new(Box::new(lines), characters.clone()).with_stops_of_project(opts.tab_length, opts.tab_stops.clone());
         let directives = CompilerDirectives::new(
             Box::new(lines),
             opts.format,

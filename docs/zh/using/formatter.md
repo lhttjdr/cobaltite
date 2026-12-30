@@ -45,6 +45,7 @@
 - EXEC 块内部的文本（见下文）。
 - 字面量（包括续行的字面量），以及 COPY REPLACING 和 REPLACE 的伪文本。
 - 编译器指令行。
+- Micro Focus 和 GnuCOBOL 的制表符除外：它们的编译器把制表符读作空格，格式化就写出这些空格，字面量和注释中也一样，所以被移动的字面量保持原来的值。对字面量会报告所在的行：`a tab in a literal becomes the spaces which the compiler reads for it`。需要真正的制表符时，请先写成 `X"09"`。
 - 成员的名字，即 `::` 之后的名字，即使它是保留字：`--case` 不改 `S::Close()`。
 - 编译器不当作文本的字符，原样留在文件中：
   - 字面量中被转义字符之前的 x"00"（Micro Focus 的 `NULL-ESCAPE`，GUID-4B78F3D5），以及注释中、第 1 至 7 列和第 73 列之后的 x"00"；

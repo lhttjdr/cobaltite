@@ -133,7 +133,7 @@ fn tab_length(syntax: Dialect, config: &ParserConfig) -> i32 {
         return config.tab_length;
     }
     match syntax.characters().tabs {
-        Tabs::AsTheProject => config.tab_length,
+        Tabs::AsTheProject | Tabs::PaddedAsTheProject => config.tab_length,
         Tabs::Stops(n) => i32::try_from(n).unwrap_or(i32::MAX),
         Tabs::OneColumn => 1,
     }

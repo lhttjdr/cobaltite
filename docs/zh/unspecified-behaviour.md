@@ -1262,7 +1262,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
 - `unguaranteed`：值为 `compiler-tab-stops`。该行按编译器读取任何行的方式读取，程序运行并给出该点的警告：
   - MF：按 SOURCETABSTOP 读取，NOSOURCETABSTOP 时制表符占一列；
-  - GC：用空格填充到下一个 8 列（或 `--tab-length`）的制表位，与 `cobc` 3.2 相同。使用 `--tab-stops` 时制表符保持不变；
+  - GC：用空格填充到下一个 8 列（或 `--tab-length`、`--tab-stops`）的制表位，与 `cobc` 3.2 对其制表位的做法相同；
   - IBM 和默认方言：字面量中的制表符保持为 x"09"。
 - 项目用 `[unspecified]` 给出级别。
 - Java：`cobaltite java` 以同样方式读行，拒绝和警告都相同。

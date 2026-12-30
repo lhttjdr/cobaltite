@@ -1726,6 +1726,9 @@ fn kept_lines_run_the_same() {
         let (formatted, said, [before, after]) = before_and_after(name, &source, &["--dialect", "MF"], None);
         assert!(has(&formatted, kept.as_bytes()), "{name}: {}\n{said}", formatted.escape_ascii());
         assert!(before.1 && !before.0.is_empty(), "{name}: {}", before.0.escape_ascii());
+        // Only of a tab in a literal.
+        let told = "P.cbl: a tab in a literal becomes the spaces which the compiler reads for it, on line 4; write X\"09\" where a tab is meant\n";
+        assert_eq!((said.contains(told), said.contains("a tab in a literal")), (name == "tab", name == "tab"), "{name}: {said}");
         assert!(shown.is_empty() || before.0 == shown.as_bytes(), "{name}: {}", before.0.escape_ascii());
         assert_eq!(after, before, "{name}");
     }

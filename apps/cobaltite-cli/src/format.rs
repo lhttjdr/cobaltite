@@ -112,6 +112,18 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    format_bytes_told(parser, file, bytes, encoding, cuts_ctrl_z, style).map(|(all, _)| all)
+}
+
+/// As [`format_bytes_with`], with what the user is told of the result, if anything ([`tabs_told`]).
+pub fn format_bytes_told(
+    parser: &CobolParser,
+    file: Option<&Path>,
+    bytes: &[u8],
+    encoding: Option<&str>,
+    cuts_ctrl_z: bool,
+    style: &Style,
+) -> Result<(Vec<u8>, Option<String>), Refusal> {
     // A byte order mark of UTF-16 under another encoding is refused, as the parser refuses it.
     if let Some(why) = cobaltite_core::util::byte_order_mark_refused(bytes, encoding) {
         return Err(Refusal::NotEncoded(why));
@@ -140,13 +152,13 @@ pub fn format_bytes_with(
     if encode_keeping(&text, encoding, &kept).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
-    let out = format_text_with(parser, file, &text, style)?;
+    let (out, told) = format_text_told(parser, file, &text, style)?;
     let encoded = encode_keeping(&out, encoding, &kept)?;
     let mut all = Vec::with_capacity(bytes.len());
     all.extend_from_slice(&bytes[..mark]);
     all.extend_from_slice(&encoded);
     all.extend_from_slice(&bytes[end..]);
-    Ok(all)
+    Ok((all, told))
 }
 
 /// A character which the encoding has more than one code for, with the code it has in the file:
@@ -252,6 +264,24 @@ pub fn format_text(parser: &CobolParser, file: Option<&Path>, text: &str) -> Res
 
 /// As [`format_text`], with a style.
 pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<String, Refusal> {
+    format_text_told(parser, file, text, style).map(|(out, _)| out)
+}
+
+/// That tabs in literals become spaces, with their lines: where the compiler reads a tab as spaces up to its stop (SOURCETABSTOP of
+/// Micro Focus, HRCDRHCDIRCE; cobc 3.2, measured), the result has these, as the literal can stand in another column there, with
+/// other stops. The value stays the same, but the characters of the file do not.
+fn tabs_told(tree: &Tree) -> Option<String> {
+    let is_padded = |t: &TokenRef| t.ranges().iter().any(|r| r.start.is_tab()) && !t.text().contains('\t');
+    let is_literal = |t: &TokenRef| t.text().contains(['"', '\'']) && !t.has_tag(Tag::COMMENT);
+    let tabs = |t: &TokenRef| t.ranges().iter().filter(|r| r.start.is_tab()).map(|r| r.start.linenumber).collect::<Vec<_>>();
+    let mut lines: Vec<_> = tree.tokens().iter().filter(|t| is_literal(t) && is_padded(t)).flat_map(tabs).collect();
+    lines.dedup();
+    let list = lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join(", ");
+    (!lines.is_empty()).then(|| format!("a tab in a literal becomes the spaces which the compiler reads for it, on line {list}; write X\"09\" where a tab is meant"))
+}
+
+/// As [`format_text_with`], with what the user is told of the result, if anything.
+fn format_text_told(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<(String, Option<String>), Refusal> {
     let tree = understood(&parser.parse_text(file, text))?;
     // What the reader takes away for a compiler is in the tokens of this tree, and what is behind
     // the end of the source stays behind it.
@@ -287,7 +317,7 @@ pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, s
     if before != after {
         return Err(Refusal::Changed(format!("the file has {} control characters and double-byte spaces, the result {} or others", before.len(), after.len())));
     }
-    Ok(out)
+    Ok((out, tabs_told(&source)))
 }
 
 /// The characters of a line which are layout. A double-byte space or a form feed is none, though Rust counts them
