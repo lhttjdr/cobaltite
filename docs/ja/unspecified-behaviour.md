@@ -1499,7 +1499,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ089`：OpenESQL のホスト テーブルへの `FETCH` が行を取得したが、処理する要素（テーブルの大きさと `FOR` の小さい方）より少ないもの。FETCH（Visual COBOL 11.0 の HRDBRHESQL0I）は「取得できる行がこれ以上ない場合」を 100、`SQLERRD(3)` を「実際に取得した行の数」としていますが、この場合の SQLCODE も、何行か取得した後にエラーで止まったときにテーブルが何を受け取るかも、示すページはありません。
 
 - 出会った所で、テーブルが何かを受け取る前に拒否します。入力の記述の `OPEN` の行からのとき、ODBC 経由で行の終わりやドライバーのエラーによるときです。記述の答えはその `sqlcode` で示し、そのときは必須です。
-- 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、`USQ081`〜`USQ084`、`USQ087`、`USQ088` はどのレベルでも拒否します。`USQ086` は `unguaranteed` で 0 と 00000 を取り、警告はありません。
+- 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`cursors_of_open_esql`（インタープリターと Java）、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（ODBC 経由で PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
@@ -1766,7 +1766,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ090`：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
 
 - プログラムを中間表現にするとき、何かが実行される前に拒否します。ODBC 経由のデータベースがあってもなくても同じです。
-- 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、`USQ081`〜`USQ084`、`USQ087`、`USQ088` はどのレベルでも拒否します。`USQ086` は `unguaranteed` で 0 と 00000 を取り、警告はありません。
+- 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`host_tables_in_open_of_open_esql_usq090`（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 
 `USQ093`：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。ガイドはバイト単位と述べていますが（10.2、10-12）、どの文字セットのバイトかは述べていません。ホスト変数の文字セットは PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR で決まり（26、4.10.7）、この項目にはホスト変数がありません。GET は何かを渡す前に拒否します。

@@ -2581,10 +2581,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if more {
             rows.truncate(n);
         }
-        let fewer = match (rows.len(), n) {
-            (len, n) if len < n && len >= 1 => Some(open_esql_tables_fewer(s, len, n, &text)?),
-            _ => None,
-        };
+        let fewer = if (1..n).contains(&rows.len()) { Some(open_esql_tables_fewer(s, rows.len(), n, &text)?) } else { None };
         let (mut cells, mut cut) = (Vec::new(), false);
         for row in rows {
             let (row, was_cut) = self.cells(s, row)?;

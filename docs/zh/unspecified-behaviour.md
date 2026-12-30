@@ -1498,7 +1498,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 `USQ089`：OpenESQL 放进宿主表的 `FETCH` 取到了行，但少于它处理的元素个数（表的大小和 `FOR` 中较小的一个）。FETCH（Visual COBOL 11.0 的 HRDBRHESQL0I）给出“没有更多可取的行”时为 100，`SQLERRD(3)` 是“实际取得的行数”；没有页面给出这种情况的 SQLCODE，也没有说明取到一些行之后因错误停止时表得到什么。
 
 - 在遇到的地方、在表得到任何值之前拒绝：来自输入描述中 `OPEN` 的行时，以及经 ODBC 时行已取完或驱动程序出错时。描述中的回答用它的 `sqlcode` 给出，这时也必须给出。
-- 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以 `USQ081` 到 `USQ084`、`USQ087` 和 `USQ088` 在每个级别都拒绝。`USQ086` 在 `unguaranteed` 下有 0 和 00000，没有警告。
+- 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以每个级别都拒绝。
 - 测试：`cursors_of_open_esql`（解释器和 Java），`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（经 ODBC 连接 PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 检索记录见 [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
 
@@ -1765,7 +1765,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 `USQ090`：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
 
 - 在程序转换为中间表示时、任何东西运行之前拒绝，经 ODBC 连接数据库时和不连接时都一样。
-- 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以 `USQ081` 到 `USQ084`、`USQ087` 和 `USQ088` 在每个级别都拒绝。`USQ086` 在 `unguaranteed` 下有 0 和 00000，没有警告。
+- 没有值：`measured` 没有来源（范围 `MF`），`unguaranteed` 没有选择，所以每个级别都拒绝。
 - 测试：`host_tables_in_open_of_open_esql_usq090`（crates/cobaltite-interp/tests/sql/cases.rs，默认级别和 `unguaranteed`）；`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 
 `USQ093`：对 NATIONAL_CHARACTER 为 2 且没有 DATA 的 ANSI 项执行 `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。指南说它以字节为单位（10.2，10-12），但没有说是哪种字符集的字节。宿主变量的字符集取决于 PIC X 还是 PIC N、CHARSET_PICX、CHARSET_PICN 和 NLS_NCHAR（26，4.10.7），而这种项没有宿主变量。GET 在给出任何内容之前被拒绝。

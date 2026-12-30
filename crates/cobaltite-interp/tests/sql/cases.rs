@@ -19533,6 +19533,13 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
         odbc_with_data("SQL(NOCHECKSINGLETON)", "", &toml, &cut),
         ("+0000000001 01004 [WW] +0000000002 AA\n".into(), Ok(0))
     );
+    // The rows after the n kept ones are dropped before the cells are fitted: a 4th row which would cut must not refuse.
+    let wide_show = "DISPLAY SQLCODE ' ' SQLSTATE ' ' '[' SQLWARN4 ']' ' ' SQLERRD(3) ' ' W(1) W(2) W(3).";
+    let wide = format!("{table} SQL{{SELECT CAST(NAME AS VARCHAR(6)) INTO :W FROM CBL_ODBC_T UNION ALL SELECT 'ABCDEF' ORDER BY 1}} {wide_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(
+        odbc_with_data("SQL", "01 WIDE. 05 W PIC X(3) OCCURS 3.", &toml, &wide),
+        ("+0000000001 21000 [W] +0000000003 A1 A2 A3 \n".into(), Ok(0))
+    );
     let duplicate = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_U (K INTEGER PRIMARY KEY)}
         MOVE 1 TO NUMS(1) MOVE 1 TO NUMS(2) MOVE 2 TO NUMS(3) SQL{INSERT INTO CBL_ODBC_U VALUES (:NUMS)}.";
     for level in [None, Some("USQ087=unguaranteed")] {
