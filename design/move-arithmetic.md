@@ -83,7 +83,7 @@ Check, lint and graph:
 
 ## Decisions
 
-- **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1. A numeric function result is cut to 39 digits ([strings-functions.md](strings-functions.md)).
+- **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1. A numeric function result of an approximation is cut to 39 digits, and an exact function whose form can have more than 39 digits is the point UAR028 (cut to 39 at `unguaranteed`); see [strings-functions.md](strings-functions.md).
 - **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E). So with `P` in its picture the last digits do not count, in every dialect and with each `ARITHMETIC` of Micro Focus, which tells only of expressions (HRLHLPDF603S005; `statements::quotient_scale`). Where the page does not tell the place of the last digit it is a point, decided when the program is lowered:
   - UAR025, `REMAINDER"2"` with `P`: "enough digits" (HRCDRHCDIR96) can be the last ones too, which the item lacks. Without `P` nothing is open: an item has every digit before its last place, and that place is the one of identifier-3 (HRLHLHPDF80E).
   - UAR026, IBM with `P` and `ROUNDED` or editing: the quotient is in an intermediate field without places (Language Reference of Enterprise COBOL 6.4, p. 338). Without them it is "identifier-3, the quotient". Its sign and first digits count also where identifier-3 has not got them (HRCDRHCDIR96), so the field of X3.23-1985, p. VI-81, with the digits and the sign of identifier-3, is not that of IBM, and its decimal point is no evidence for IBM either.
