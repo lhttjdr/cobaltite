@@ -7587,7 +7587,7 @@ open output f move 12.3 to r write r close f open input f read f next into x dis
 goback.
 --- out
 0123  .
-=== FILES-262 read-into-varying-justified: the same, relative, into a JUSTIFIED item: a group move does not justify (X3.23-1985 HRLHLHPDFA02)
+=== FILES-262 read-into-varying-justified: the same, relative, into a JUSTIFIED item: a group move fills it from the right (HRLHLHPDFA02 HRLHLHPDFB04; X3.23-1985 IV-17, VI-105, VII-45)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7611,7 +7611,7 @@ procedure division.
 open output f move 1 to n move "abcd" to r write r close f open input f read f into x display x "."
 goback.
 --- out
-abcd  .
+  abcd.
 === FILES-263 read-into-varying-ls: READ INTO of a numeric record of a line sequential file with RECORD VARYING: the clause does not count there, MOVE rules (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234\n
@@ -9397,7 +9397,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== FILES-326 into-varying-group-justified-ibm: IBM: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-326 into-varying-group-justified-ibm: IBM: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move, from the right (Enterprise COBOL 6.5 Language Reference, p. 203, 418, 438)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -9426,7 +9426,7 @@ display x-x ".".
 close f.
 stop run.
 --- out
-1234    .
+    1234.
 === FILES-327 into-varying-group-iso-1985: ISO:1985: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
@@ -9487,7 +9487,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== FILES-329 into-varying-group-justified-iso-1985: ISO:1985: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-329 into-varying-group-justified-iso-1985: ISO:1985: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move, from the right (X3.23-1985 IV-17, VI-105, VII-45)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -9516,7 +9516,7 @@ display x-x ".".
 close f.
 stop run.
 --- out
-1234    .
+    1234.
 === FILES-330 into-varying-group-mf: MF: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
@@ -9577,7 +9577,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== FILES-332 into-varying-group-justified-mf: MF: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-332 into-varying-group-justified-mf: MF: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move, from the right (HRLHLHPDFA02; X3.23-1985 IV-17, VI-105, VII-45)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9606,7 +9606,7 @@ display x-x ".".
 close f.
 stop run.
 --- out
-1234    .
+    1234.
 === FILES-333 into-varying-group-gc: GC: READ INTO of a group record into a number with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
@@ -27186,6 +27186,550 @@ close g1
 stop run.
 --- out
 bytes
+=== FILES-1270 into-justified-ibm: IBM: READ INTO of a record 9(3)V9 with RECORD VARYING into X(8), A(8) and X(2), all JUSTIFIED: a group move, from the right (Enterprise COBOL 6.5 Language Reference, p. 203, 418, 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(3)v9.
+working-storage section.
+01 t pic x(8) justified right.
+01 a pic a(8) justified.
+01 x pic xx justified.
+procedure division.
+p1.
+open output f
+move 123.4 to r
+write r
+close f
+open input f
+read f into t
+close f
+open input f
+read f into a
+close f
+open input f
+read f into x
+close f
+display t "."
+display a "."
+display x "."
+stop run.
+--- out
+    1234.
+    1234.
+34.
+=== FILES-1271 into-justified-mf: Micro Focus: the same (HRLHLHPDFA02; X3.23-1985 IV-17, VI-105, VII-45)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(3)v9.
+working-storage section.
+01 t pic x(8) justified right.
+01 a pic a(8) justified.
+01 x pic xx justified.
+procedure division.
+p1.
+open output f
+move 123.4 to r
+write r
+close f
+open input f
+read f into t
+close f
+open input f
+read f into a
+close f
+open input f
+read f into x
+close f
+display t "."
+display a "."
+display x "."
+stop run.
+--- out
+    1234.
+    1234.
+34.
+=== FILES-1272a return-into-justified-mf: Micro Focus: RETURN INTO X(8) JUSTIFIED of a group record of an SD with RECORD VARYING (HRLHLHPDFB04 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "1234" to r release r.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+    1234.
+=== FILES-1272b return-into-justified-ibm: IBM: the same (Enterprise COBOL 6.5 Language Reference, p. 203, 418, 444)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "1234" to r release r.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+    1234.
+=== FILES-1272c return-into-justified-iso: ISO:1985: the same (X3.23-1985 IV-17, VI-105, XI-15)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "1234" to r release r.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+    1234.
+=== FILES-1273 into-justified-noioconv: Micro Focus with NOIOCONV: READ INTO X(8) JUSTIFIED of a record X(4), without RECORD VARYING (HRCDRHCDIR3U HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "1234" to r
+write r
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+    1234.
+=== FILES-1274a write-from-justified-noioconv: Micro Focus with NOIOCONV: WRITE FROM X(4) to a record X(6) JUSTIFIED (HRCDRHCDIR3U HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(6) justified right.
+working-storage section.
+01 s pic x(4) value "0123".
+procedure division.
+p1.
+open output f
+write r from s
+close f
+stop run.
+--- out
+--- file f.dat   0123
+=== FILES-1274b rewrite-from-justified-noioconv: the same with REWRITE, which converts (HRCDRHCDIR3U HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic x(6) justified right.
+working-storage section.
+01 s pic x(4) value "0123".
+procedure division.
+p1.
+open output f
+move "ab" to r
+write r
+close f
+open i-o f
+read f
+rewrite r from s
+close f
+stop run.
+--- out
+--- file f.dat   0123
+=== FILES-1275 into-justified-part: IBM: READ INTO T(2:5), T X(8) JUSTIFIED full of ?, and INTO an occurrence of a table of X(8) JUSTIFIED (Enterprise COBOL 6.5 Language Reference, p. 203, 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 ra pic x(4).
+working-storage section.
+01 t pic x(8) justified right.
+01 tb.
+03 te pic x(8) justified occurs 2.
+procedure division.
+p1.
+open output f
+move "1234" to r
+write r
+close f
+move all "?" to t tb
+open input f
+read f into t(2:5)
+close f
+open input f
+read f into te(2)
+close f
+display t "."
+display te(2) "."
+stop run.
+--- out
+?1234 ??.
+    1234.
+=== FILES-1276 into-justified-short-ibm: IBM: 2 of 4 characters by RECORD VARYING DEPENDING ON, READ INTO X(8) JUSTIFIED (Enterprise COBOL 6.5 Language Reference, p. 203, 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4 depending on len.
+01 r pic x(4).
+working-storage section.
+01 len pic 9.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move 2 to len
+move "1234" to r
+write r
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1277 into-justified-short-hostfd: Micro Focus with HOSTFD: the same with two descriptions of the record; no byte behind the 2 is used (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 r2.
+03 rb pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1278a into-justified-iso: ISO:1985: row 1270 (X3.23-1985 IV-17, VI-105, VII-45)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(3)v9.
+working-storage section.
+01 t pic x(8) justified right.
+01 a pic a(8) justified.
+01 x pic xx justified.
+procedure division.
+p1.
+open output f
+move 123.4 to r
+write r
+close f
+open input f
+read f into t
+close f
+open input f
+read f into a
+close f
+open input f
+read f into x
+close f
+display t "."
+display a "."
+display x "."
+stop run.
+--- out
+    1234.
+    1234.
+34.
+=== FILES-1278b into-justified-short-iso: ISO:1985: row 1276 (X3.23-1985 IV-17, VI-105, VII-45)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4 depending on len.
+01 r pic x(4).
+working-storage section.
+01 len pic 9.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move 2 to len
+move "1234" to r
+write r
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1278c into-justified-short-mf: Micro Focus: row 1276, with the area, which has its spaces, and an item without JUSTIFIED (HRLHLHPDFB04; X3.23-1985 IV-17, VI-105, VII-45)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4 depending on len.
+01 r pic x(4).
+working-storage section.
+01 len pic 9.
+01 t pic x(8) justified right.
+01 u pic x(8).
+procedure division.
+p1.
+open output f
+move 2 to len
+move "1234" to r
+write r
+close f
+open input f
+read f into t
+display r "."
+close f
+open input f
+read f into u
+close f
+display t "."
+display u "."
+stop run.
+--- out
+12  .
+      12.
+12      .
+=== FILES-1278d into-justified-two-mf: Micro Focus: the short record by a second description (HRLHLHPDFB04; X3.23-1985 IV-17, VI-105, VII-45)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 r2.
+03 rb pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1279a into-justified-fixed-ibm: IBM: 2 of 4 characters without RECORD VARYING, READ INTO X(8) JUSTIFIED (Enterprise COBOL 6.5 Language Reference, p. 203, 438)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1279b into-justified-fixed-hostfd: Micro Focus with HOSTFD: the same (HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives HOSTFD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
 === FILES-1290 merge-short: IBM: MERGE of a file with a record of 2 bytes, 56, and one with 9999, SD record 9(9) COMP: filled with spaces (X3.23-1985 XI-9)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
@@ -27539,3 +28083,239 @@ return s into t at end continue end-return
 display t.
 --- out
 0892739616.00
+=== FILES-1330a into-justified-area-mf: Micro Focus: 2 of 4 characters without RECORD VARYING, READ INTO X(8) JUSTIFIED: the area with its spaces, as READ and MOVE (ours; HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+    12  .
+=== FILES-1330b into-justified-area-noioconv: the same with NOIOCONV (ours; HRCDRHCDIR3U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f recording mode v.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+    12  .
+=== FILES-1330c into-justified-short-noioconv: the same with NOIOCONV and RECORD VARYING: what was read (HRCDRHCDIR3U HRLHLHPDFB04)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4 depending on len.
+01 r pic x(4).
+working-storage section.
+01 len pic 9.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move 2 to len
+move "1234" to r
+write r
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+      12.
+=== FILES-1331a into-justified-lines: Micro Focus on UNIX: a line sequential file with RECORD VARYING, which has no effect there (HRLHLHPDF40I)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" line sequential.
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+    12  .
+=== FILES-1331b into-justified-lines-noioconv: the same with NOIOCONV (HRLHLHPDF40I HRCDRHCDIR3U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- args --directives NOIOCONV
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" line sequential.
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 r2 pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+open output f
+move "12" to r2
+write r2
+close f
+open input f
+read f into t
+close f
+display t "."
+stop run.
+--- out
+    12  .
+=== FILES-1332a return-into-justified-short-mf: Micro Focus: RETURN INTO X(8) JUSTIFIED of a record of 2 characters of an SD with RECORD VARYING FROM 2 TO 4 (HRLHLHPDFB04)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "12" to k release k.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+      12.
+=== FILES-1332b return-into-justified-short-ibm: IBM: the same (Enterprise COBOL 6.5 Language Reference, p. 444)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "12" to k release k.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+      12.
+=== FILES-1332c return-into-justified-short-iso: ISO:1985: the same (X3.23-1985 XI-15)
+--- status 0 dialect ISO:1985 run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.wrk".
+data division.
+file section.
+sd s record varying from 2 to 4.
+01 r.
+03 r1 pic xx.
+03 r2 pic xx.
+01 k pic xx.
+working-storage section.
+01 t pic x(8) justified right.
+procedure division.
+p1.
+sort s on ascending key r1 input procedure p2 output procedure p3
+stop run.
+p2.
+move "12" to k release k.
+p3.
+return s into t at end continue end-return
+display t ".".
+--- out
+      12.

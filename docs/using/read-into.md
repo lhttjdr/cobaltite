@@ -1,6 +1,6 @@
 # When `READ INTO` gives another result
 
-What to know when a program gives another result after `READ ... INTO` or `RETURN ... INTO` than with an older version of Cobaltite: files [with `RECORD VARYING`](#with-record-varying), files [with one record description and without it](#one-record-description-without-record-varying), [a short record after `SORT` or `MERGE`](#return-into-of-a-short-record-after-sort-or-merge), and [GnuCOBOL](#gnucobol).
+What to know when a program gives another result after `READ ... INTO` or `RETURN ... INTO` than with an older version of Cobaltite: files [with `RECORD VARYING`](#with-record-varying), files [with one record description and without it](#one-record-description-without-record-varying), [items with `JUSTIFIED`](#an-item-or-a-record-with-justified), [a short record after `SORT` or `MERGE`](#return-into-of-a-short-record-after-sort-or-merge), and [GnuCOBOL](#gnucobol).
 
 Related: [the rule](../execution/semantic-rules.md) · [your own rule files](rule-files.md) · [all docs](../README.md)
 
@@ -13,8 +13,9 @@ Related: [the rule](../execution/semantic-rules.md) · [your own rule files](rul
 - Dialects: `IBM`, `ISO:1985` and `MF`. For GnuCOBOL see [below](#gnucobol).
 - The file has `RECORD VARYING`. For line sequential files of Micro Focus the clause has no effect, so `INTO` converts there.
 - The result can change in two cases:
-  - The item after `INTO` is elementary and numeric, edited or `JUSTIFIED`, whatever the record is: an elementary item, a group, or several descriptions.
+  - The item after `INTO` is elementary and numeric or edited, whatever the record is: an elementary item, a group, or several descriptions.
   - The record is numeric or edited, and the item after `INTO` is not a group.
+- An item with `JUSTIFIED` is filled from the other side: [below](#an-item-or-a-record-with-justified).
 - With Micro Focus a program could also stop with the run-time error 163, if the clause allows longer records than the `FD` describes. Now it goes on.
 
 The manuals ask for it: Enterprise COBOL 4.2 and 6.5 (READ and RETURN) and X3.23-1985 (VII-45). The page of Micro Focus on `RETURN` has it too (HRLHLHPDFB04); its page on `READ` is silent, and the standard counts there.
@@ -219,6 +220,86 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - To have the characters of a number, make the record a group: `01 r.` and `05 r-number pic 9(3)v9.` instead of `01 r pic 9(3)v9.`
 - To have the number in a `PIC A` record, describe the record with `PIC X`.
 - With `MF` and `ISO:1985` the message for decimals begins `T cannot receive a number with decimals`, where T is the item, and `check` does not count it as an error: with `MF` it is a remark (`which not all compilers can move`), with `ISO:1985` it is `uncertain`.
+
+## An item or a record with `JUSTIFIED`
+
+**Where `INTO` or `FROM` moves as a group is moved, a `JUSTIFIED` item is filled from the right, as by a `MOVE` of a group.** Older versions of Cobaltite filled it from the left. The characters of the record do not change, whatever its description is.
+
+The pages: a group move is one of characters to characters (Enterprise COBOL 6.5, p. 418; HRLHLHPDFA02; X3.23-1985, VI-105), and that fills a `JUSTIFIED` item from the right (p. 203; X3.23-1985, IV-17).
+
+| Who is affected | Older versions | Now |
+| --- | --- | --- |
+| `IBM`, `ISO:1985` and `MF`: `READ ... INTO` or `RETURN ... INTO` a `JUSTIFIED` item, and the file has `RECORD VARYING`; `1234` into `PIC X(8)` | `1234    ` | `    1234` |
+| The same into `PIC X(2)`: the item is too short | `12` | `34` |
+| The same with `READ`, and 2 of 4 characters were read | `12      ` | `      12` |
+| `MF` with `NOIOCONV`: `READ ... INTO` a `JUSTIFIED` item, without `RECORD VARYING` too; `1234` into `PIC X(8)` | `1234    ` | `    1234` |
+| The same without `RECORD VARYING`, and 2 of 4 characters were read: the area is moved, with the spaces behind the record | `12      ` | `    12  ` |
+| `MF` with `NOIOCONV`: `WRITE ... FROM` to a `JUSTIFIED` record; `0123` to `PIC X(6)` | `0123  ` | `  0123` |
+
+No program stops for it. To have the left side, use an item or a record without `JUSTIFIED`.
+
+The first program shows `    1234.` and `      12.`; older versions showed `1234    .` and `12      .`
+
+```cobol
+       identification division.
+       program-id. sides.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f record varying from 2 to 4 depending on len.
+       01 r             pic x(4).
+       working-storage section.
+       01 len           pic 99.
+       01 shown         pic x(8) justified right.
+       procedure division.
+       main-paragraph.
+           open output f.
+           move "1234" to r.
+           move 4 to len.
+           write r.
+           move 2 to len.
+           write r.
+           close f.
+           open input f.
+           read f into shown.
+           display shown ".".
+           read f into shown.
+           display shown ".".
+           close f.
+           stop run.
+```
+
+The next one, with `MF` and `--directives NOIOCONV`, shows `  0123.`; older versions showed `0123  .`
+
+```cobol
+       identification division.
+       program-id. sent.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(6) justified right.
+       working-storage section.
+       01 code-x        pic x(4) value "0123".
+       procedure division.
+       main-paragraph.
+           open output f.
+           write r from code-x.
+           close f.
+           open input f.
+           read f.
+           display r ".".
+           close f.
+           stop run.
+```
+
+**Not yet:** `RETURN ... INTO` of a record which is shorter than the longest of the `SD` moves the whole area, so what is behind the record stands at the right end: `    12  ` instead of `      12`. Ask for the length, and move the short record from a description of its own, as [the second program below](#return-into-of-a-short-record-after-sort-or-merge) does.
 
 ## `RETURN INTO` of a short record after `SORT` or `MERGE`
 

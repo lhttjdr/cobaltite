@@ -64,9 +64,18 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
     errors
 }
 
-/// The place as a group, whose characters a MOVE takes as they are.
+/// The place as a group, whose characters a MOVE takes as they are. One with JUSTIFIED stays so: a group move is one of characters to characters, and is
+/// "aligned at the rightmost character position" there (Enterprise COBOL 6.5 Language Reference, pp. 203 and 418; HRLHLHPDFA02; X3.23-1985 IV-17, VI-105).
 fn as_group(place: Place) -> Place {
-    Place { kind: Rc::new(cobaltite_runtime::Kind::Text), ..place }
+    match *place.kind {
+        Kind::RightText => place,
+        _ => Place { kind: Rc::new(Kind::Text), ..place },
+    }
+}
+
+/// Whether the file has lines, which end with spaces instead of having a length.
+fn has_lines(file: &File) -> bool {
+    matches!(file.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing)
 }
 
 /// What INTO sends.
@@ -152,11 +161,16 @@ impl Lowerer<'_> {
             // INTO moves only what was read where the rest is not spaces. Where it is
             // undefined any record can be shorter, also one of a file of records of
             // one length; lines are always followed by spaces. [MF] With HOSTFD it is
-            // undefined too (UFI041).
+            // undefined too (UFI041). With RECORD VARYING the spaces are not a part of
+            // the record either: "The size of the current record is determined by rules
+            // specified for the RECORD clause" (HRLHLHPDFB04; X3.23-1985 VII-45).
             let has_rest = |f: &File| match self.rules.rest_of_area {
-                RestOfArea::Spaces => crate::undefined::rest_in_doubt(f),
+                RestOfArea::Spaces => {
+                    let is_sized = || cobaltite_semantics::into::is_group_move_by_clause(&self.program.files[i], self.rules.into_with_varying, has_lines(f));
+                    crate::undefined::rest_in_doubt(f) || f.smallest != f.record.size && is_sized()
+                }
                 RestOfArea::Kept => f.smallest != f.record.size,
-                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing),
+                RestOfArea::Undefined => !has_lines(f),
             };
             if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
@@ -1816,11 +1830,10 @@ impl Lowerer<'_> {
             return Ok(());
         };
         let (_, description) = self.described(file);
-        let has_lines = matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
         if let Some(clause) = cobaltite_semantics::into::varying_clause(description) {
             self.needs("run.files.into-with-varying", &clause)?;
         }
-        let is_group_move = cobaltite_semantics::into::is_group_move(self.program, description, s, self.rules.into_with_varying, has_lines);
+        let is_group_move = cobaltite_semantics::into::is_group_move(self.program, description, s, self.rules.into_with_varying, has_lines(&f));
         let one = self.only_record(file, &node)?;
         // GnuCOBOL moves the characters of the record, whatever its description is, also a group (measured with cobc 3.2 and -std=default, ibm
         // and mf).

@@ -1,6 +1,6 @@
 # `READ INTO` の結果が変わる場合
 
-`READ ... INTO` や `RETURN ... INTO` の結果が Cobaltite の古い版と違うときに知っておくことです：[`RECORD VARYING` がある](#record-varying-があるとき)ファイル、[レコード記述が一つでその句がない](#レコード記述が一つで-record-varying-がないとき)ファイル、[`SORT` や `MERGE` の後の短いレコード](#sort-や-merge-の後の短いレコードの-return-into)、[GnuCOBOL](#gnucobol)。
+`READ ... INTO` や `RETURN ... INTO` の結果が Cobaltite の古い版と違うときに知っておくことです：[`RECORD VARYING` がある](#record-varying-があるとき)ファイル、[レコード記述が一つでその句がない](#レコード記述が一つで-record-varying-がないとき)ファイル、[`JUSTIFIED` の付いた項目](#justified-の付いた項目やレコード)、[`SORT` や `MERGE` の後の短いレコード](#sort-や-merge-の後の短いレコードの-return-into)、[GnuCOBOL](#gnucobol)。
 
 関連：[この規則](../execution/semantic-rules.md) · [独自の規則ファイル](rule-files.md) · [すべての文書](../README.md)
 
@@ -13,8 +13,9 @@
 - 方言：`IBM`、`ISO:1985`、`MF`。GnuCOBOL は[下](#gnucobol)を参照。
 - ファイルに `RECORD VARYING` があるもの。Micro Focus の行順ファイルではこの句に効果がないので、`INTO` は変換します。
 - 結果が変わる可能性があるのは、次の二つの場合です：
-  - `INTO` の後の項目が基本項目で、数字項目、編集項目、または `JUSTIFIED` 付きのとき。レコードは基本項目でも、集団項目でも、複数の記述があっても同じです。
+  - `INTO` の後の項目が基本項目で、数字項目か編集項目のとき。レコードは基本項目でも、集団項目でも、複数の記述があっても同じです。
   - レコードが数字項目または編集項目で、`INTO` の後の項目が集団項目ではないとき。
+- `JUSTIFIED` の付いた項目は反対の側から埋まります：[下](#justified-の付いた項目やレコード)を参照。
 - Micro Focus の方言では、句の許す長さが `FD` に書かれたレコードより長いと、以前は実行時エラー 163 で止まることもありました。今は処理が続きます。
 
 これはマニュアルの定めです：Enterprise COBOL 4.2 と 6.5（READ と RETURN）と X3.23-1985（VII-45）。Micro Focus では `RETURN` のページに同じ規則があり（HRLHLHPDFB04）、`READ` のページには記述がないので、規格に従います。
@@ -219,6 +220,86 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - 数の文字がほしいときは、レコードを集団項目にします：`01 r pic 9(3)v9.` の代わりに `01 r.` と `05 r-number pic 9(3)v9.`
 - `PIC A` のレコードにある数がほしいときは、レコードを `PIC X` で記述します。
 - `MF` と `ISO:1985` では、小数のメッセージは `T cannot receive a number with decimals` で始まります（T は受取り側の項目）。`check` は誤りとしません：`MF` では注意（`which not all compilers can move`）、`ISO:1985` では `uncertain` です。
+
+## `JUSTIFIED` の付いた項目やレコード
+
+**`INTO` や `FROM` が集団項目として転記するところでは、`JUSTIFIED` の付いた項目は、集団項目の `MOVE` と同じように右から埋まります。** Cobaltite の古い版は左から埋めていました。レコードの記述が何であっても、その文字は変わりません。
+
+根拠：集団項目の転記は文字から文字への転記で（Enterprise COBOL 6.5、418 ページ、HRLHLHPDFA02、X3.23-1985、VI-105）、その転記は `JUSTIFIED` の項目を右から埋めます（203 ページ、X3.23-1985、IV-17）。
+
+| 影響を受けるもの | 古い版 | 今 |
+| --- | --- | --- |
+| `IBM`、`ISO:1985`、`MF`：ファイルに `RECORD VARYING` があり、`READ ... INTO` か `RETURN ... INTO` の項目に `JUSTIFIED` がある。`1234` を `PIC X(8)` へ | `1234    ` | `    1234` |
+| 同じで、`PIC X(2)` へ：項目が短い | `12` | `34` |
+| 同じで `READ`、4 文字のうち 2 文字を読んだとき | `12      ` | `      12` |
+| `MF` と `NOIOCONV`：`READ ... INTO` の項目に `JUSTIFIED` がある。`RECORD VARYING` がなくても同じ。`1234` を `PIC X(8)` へ | `1234    ` | `    1234` |
+| 同じで `RECORD VARYING` がなく、4 文字のうち 2 文字を読んだとき：レコードの後ろの空白も含めて領域を転記する | `12      ` | `    12  ` |
+| `MF` と `NOIOCONV`：`WRITE ... FROM` のレコードに `JUSTIFIED` がある。`0123` を `PIC X(6)` へ | `0123  ` | `  0123` |
+
+このために止まるプログラムはありません。左から埋めるには、`JUSTIFIED` のない項目やレコードを使います。
+
+最初のプログラムは `    1234.` と `      12.` を表示します。古い版は `1234    .` と `12      .` でした。
+
+```cobol
+       identification division.
+       program-id. sides.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f record varying from 2 to 4 depending on len.
+       01 r             pic x(4).
+       working-storage section.
+       01 len           pic 99.
+       01 shown         pic x(8) justified right.
+       procedure division.
+       main-paragraph.
+           open output f.
+           move "1234" to r.
+           move 4 to len.
+           write r.
+           move 2 to len.
+           write r.
+           close f.
+           open input f.
+           read f into shown.
+           display shown ".".
+           read f into shown.
+           display shown ".".
+           close f.
+           stop run.
+```
+
+次のプログラムは、`MF` と `--directives NOIOCONV` で `  0123.` を表示します。古い版は `0123  .` でした。
+
+```cobol
+       identification division.
+       program-id. sent.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(6) justified right.
+       working-storage section.
+       01 code-x        pic x(4) value "0123".
+       procedure division.
+       main-paragraph.
+           open output f.
+           write r from code-x.
+           close f.
+           open input f.
+           read f.
+           display r ".".
+           close f.
+           stop run.
+```
+
+**未対応：** レコードが `SD` の最も長いレコードより短いとき、`RETURN ... INTO` は領域全体を転記するので、右端にはレコードの後ろにあるものが入ります：`      12` ではなく `    12  ` になります。[下の二つ目のプログラム](#sort-や-merge-の後の短いレコードの-return-into)のように長さを調べ、短いレコード自身の記述から転記してください。
 
 ## `SORT` や `MERGE` の後の、短いレコードの `RETURN INTO`
 

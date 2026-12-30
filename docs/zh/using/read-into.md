@@ -1,6 +1,6 @@
 # `READ INTO` 的结果不同时
 
-程序在 `READ ... INTO` 或 `RETURN ... INTO` 之后得到的结果与旧版 Cobaltite 不同时，应了解的内容：[带 `RECORD VARYING`](#带-record-varying) 的文件、[只有一个记录描述且没有该子句](#只有一个记录描述且没有-record-varying)的文件、[`SORT` 或 `MERGE` 之后的短记录](#sort-或-merge-之后对短记录使用-return-into)，以及 [GnuCOBOL](#gnucobol)。
+程序在 `READ ... INTO` 或 `RETURN ... INTO` 之后得到的结果与旧版 Cobaltite 不同时，应了解的内容：[带 `RECORD VARYING`](#带-record-varying) 的文件、[只有一个记录描述且没有该子句](#只有一个记录描述且没有-record-varying)的文件、[带 `JUSTIFIED` 的项](#带-justified-的项或记录)、[`SORT` 或 `MERGE` 之后的短记录](#sort-或-merge-之后对短记录使用-return-into)，以及 [GnuCOBOL](#gnucobol)。
 
 相关：[该规则](../execution/semantic-rules.md) · [自己的规则文件](rule-files.md) · [全部文档](../README.md)
 
@@ -13,8 +13,9 @@
 - 方言：`IBM`、`ISO:1985` 和 `MF`。GnuCOBOL 见[下文](#gnucobol)。
 - 文件有 `RECORD VARYING`。对 Micro Focus 的行顺序文件，该子句不起作用，因此 `INTO` 在那里仍作转换。
 - 结果在两种情况下可能不同：
-  - `INTO` 后面的项是基本项，并且是数字项、编辑项或带 `JUSTIFIED`。这时记录可以是任何形式：基本项、组项或多个记录描述。
+  - `INTO` 后面的项是基本项，并且是数字项或编辑项。这时记录可以是任何形式：基本项、组项或多个记录描述。
   - 记录是数字项或编辑项，而且 `INTO` 后面的项不是组项。
+- 带 `JUSTIFIED` 的项从另一边填充：见[下文](#带-justified-的项或记录)。
 - 使用 Micro Focus 方言时，如果子句允许的记录比 `FD` 描述的更长，程序以前还可能因运行时错误 163 而停止。现在它会继续运行。
 
 这是各手册的要求：Enterprise COBOL 4.2 和 6.5（READ 和 RETURN）以及 X3.23-1985（VII-45）。Micro Focus 关于 `RETURN` 的页面也有这条规则（HRLHLHPDFB04）；其关于 `READ` 的页面没有说明，因此以标准为准。
@@ -219,6 +220,86 @@ R is alphabetic, so it cannot be moved to amount, which is numeric-edited: READ 
 - 要得到数字的字符，请把记录写成组项：用 `01 r.` 和 `05 r-number pic 9(3)v9.` 代替 `01 r pic 9(3)v9.`
 - 要得到 `PIC A` 记录中的数字，请用 `PIC X` 描述该记录。
 - 使用 `MF` 和 `ISO:1985` 时，小数的消息以 `T cannot receive a number with decimals` 开头，其中 T 是接收项；`check` 不把它算作错误：使用 `MF` 时是提示（`which not all compilers can move`），使用 `ISO:1985` 时是 `uncertain`。
+
+## 带 `JUSTIFIED` 的项或记录
+
+**在 `INTO` 或 `FROM` 按组项传送的地方，带 `JUSTIFIED` 的项从右边开始填充，与传送组项的 `MOVE` 相同。** 旧版 Cobaltite 从左边填充。无论记录怎样描述，它的字符都不变。
+
+依据：组项传送是字符到字符的传送（Enterprise COBOL 6.5，第 418 页；HRLHLHPDFA02；X3.23-1985，VI-105），这种传送从右边填充带 `JUSTIFIED` 的项（第 203 页；X3.23-1985，IV-17）。
+
+| 受影响的程序 | 旧版 | 现在 |
+| --- | --- | --- |
+| `IBM`、`ISO:1985` 和 `MF`：文件有 `RECORD VARYING`，`READ ... INTO` 或 `RETURN ... INTO` 的项带 `JUSTIFIED`；`1234` 传送到 `PIC X(8)` | `1234    ` | `    1234` |
+| 同上，传送到 `PIC X(2)`：项太短 | `12` | `34` |
+| 同上，使用 `READ`，4 个字符中只读到 2 个 | `12      ` | `      12` |
+| `MF` 和 `NOIOCONV`：`READ ... INTO` 的项带 `JUSTIFIED`，没有 `RECORD VARYING` 时也一样；`1234` 传送到 `PIC X(8)` | `1234    ` | `    1234` |
+| 同上，没有 `RECORD VARYING`，4 个字符中只读到 2 个：传送的是记录区，包括记录后面的空格 | `12      ` | `    12  ` |
+| `MF` 和 `NOIOCONV`：`WRITE ... FROM` 的记录带 `JUSTIFIED`；`0123` 传送到 `PIC X(6)` | `0123  ` | `  0123` |
+
+程序不会因此停止。要从左边填充，请使用不带 `JUSTIFIED` 的项或记录。
+
+第一个程序显示 `    1234.` 和 `      12.`；旧版显示 `1234    .` 和 `12      .`
+
+```cobol
+       identification division.
+       program-id. sides.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f record varying from 2 to 4 depending on len.
+       01 r             pic x(4).
+       working-storage section.
+       01 len           pic 99.
+       01 shown         pic x(8) justified right.
+       procedure division.
+       main-paragraph.
+           open output f.
+           move "1234" to r.
+           move 4 to len.
+           write r.
+           move 2 to len.
+           write r.
+           close f.
+           open input f.
+           read f into shown.
+           display shown ".".
+           read f into shown.
+           display shown ".".
+           close f.
+           stop run.
+```
+
+下一个程序使用 `MF` 和 `--directives NOIOCONV`，显示 `  0123.`；旧版显示 `0123  .`
+
+```cobol
+       identification division.
+       program-id. sent.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "f.dat".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(6) justified right.
+       working-storage section.
+       01 code-x        pic x(4) value "0123".
+       procedure division.
+       main-paragraph.
+           open output f.
+           write r from code-x.
+           close f.
+           open input f.
+           read f.
+           display r ".".
+           close f.
+           stop run.
+```
+
+**尚未支持：** 记录比 `SD` 中最长的记录短时，`RETURN ... INTO` 传送整个记录区，因此右端是记录后面的内容：得到 `    12  `，而不是 `      12`。请像[下面的第二个程序](#sort-或-merge-之后对短记录使用-return-into)那样检查长度，并从短记录自己的描述传送。
 
 ## `SORT` 或 `MERGE` 之后对短记录使用 `RETURN INTO`
 

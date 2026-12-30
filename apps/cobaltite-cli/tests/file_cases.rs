@@ -1781,6 +1781,69 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/read-into.md`, JUSTIFIED: a group move by INTO, and by FROM with NOIOCONV, fills the item from the right (Enterprise COBOL 6.5 Language
+/// Reference, pp. 203 and 418; HRLHLHPDFA02 and HRLHLHPDFB04 of Enterprise Developer 2.1, HRCDRHCDIR3U; X3.23-1985 IV-17, VI-105). Each line of its
+/// table, and what to do for the left side.
+#[test]
+fn justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u() {
+    let (pages, _) = guide("read-into.md", "cobol");
+    let program = |id: &str| {
+        let of = |p: &String| p.split("```cobol\n").find(|b| b.contains(&format!("program-id. {id}."))).unwrap().split("```").next().unwrap().to_string();
+        let source = of(&pages[0]);
+        assert!(pages.iter().all(|p| of(p) == source), "{id}");
+        source
+    };
+    let replaced = |source: &str, all: &[(&str, &str)]| {
+        all.iter().fold(source.to_string(), |s, (from, to)| {
+            assert!(s.contains(from), "{from}");
+            s.replace(from, to)
+        })
+    };
+    let (sides, sent) = (program("sides"), program("sent"));
+    let narrow = replaced(&sides, &[("pic x(8) justified right", "pic x(2) justified right")]);
+    let left = replaced(&sides, &[("pic x(8) justified right", "pic x(8)")]);
+    let sent_left = replaced(&sent, &[("pic x(6) justified right", "pic x(6)")]);
+    // The records have two lengths by their descriptions, without the clause.
+    let no_clause = replaced(&sides, &[
+        ("record varying from 2 to 4 depending on len", "recording mode v"),
+        ("01 r             pic x(4).", "01 r             pic x(4).\n       01 r-short       pic x(2)."),
+        ("           move 2 to len.\n           write r.\n", "           write r-short.\n"),
+    ]);
+    // Not yet INTO: the short record from its own description.
+    let after_sort = replaced(&program("asked"), &[("01 amount        pic 9(10)v99", "01 amount        pic x(8) justified")]);
+    for shown in ["`    1234`", "`34`", "`      12`", "`    12  `", "`  0123`", "`1234    `", "`0123  `", "`    1234.`", "`      12.`", "`  0123.`"] {
+        assert!(pages.iter().all(|p| p.contains(shown)), "{shown}");
+    }
+    let (ibm, iso, mf, hostfd, noioconv): (&[&str], &[&str], &[&str], &[&str], &[&str]) =
+        (&["--dialect", "IBM"], &["--dialect", "ISO:1985"], &["--dialect", "MF"], &["--dialect", "MF", "--directives", "HOSTFD"], &["--dialect", "MF", "--directives", "NOIOCONV"]);
+    let right = "    1234.\n      12.\n";
+    let runs: Vec<(&str, &str, &[&str], &str)> = vec![
+        ("sides-ibm", &sides, ibm, right),
+        ("sides-iso", &sides, iso, right),
+        ("sides-mf", &sides, mf, right),
+        ("sides-hostfd", &sides, hostfd, right),
+        ("sides-noioconv", &sides, noioconv, right),
+        ("narrow-ibm", &narrow, ibm, "34.\n12.\n"),
+        ("narrow-mf", &narrow, mf, "34.\n12.\n"),
+        ("left-ibm", &left, ibm, "1234    .\n12      .\n"),
+        ("left-mf", &left, mf, "1234    .\n12      .\n"),
+        ("no-clause-noioconv", &no_clause, noioconv, "    1234.\n    12  .\n"),
+        ("sent", &sent, noioconv, "  0123.\n"),
+        ("sent-left", &sent_left, noioconv, "0123  .\n"),
+        ("after-sort-ibm", &after_sort, ibm, "      56\n"),
+        ("after-sort-mf", &after_sort, mf, "      56\n"),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("justified-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    parallel::each(&runs, || (), |_, &(name, source, args, shows)| {
+        let id = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        for (o, _) in in_the_ways(&work.join(name), &format!("{id}.cbl"), source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == shows, "{name}: {}", shown(&o));
+        }
+    });
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`, a short record after SORT: the records of an SD with one length are filled with spaces (HRLHLHPDFC04 of Enterprise
 /// Developer 2.1, HRLHLHPDFA01 for MERGE; X3.23-1985 XI-17, which counts for IBM too), and the two ways to have the number.
 #[test]
