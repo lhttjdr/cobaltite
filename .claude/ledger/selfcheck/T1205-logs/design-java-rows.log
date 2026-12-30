@@ -65,3 +65,192 @@ z43.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
 z43.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
 -- java refuses, status 1
 #### z43j  $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC  $SET ARITHMETIC"VSC2" NOOUTDD 
+== run
+005 013 -005
+-- status 0
+== java
+005 013 -005
+-- status 0
+#### z44  $SET DISPSIGN"SEP" 
+== run
+-005 013
+-- status 0
+== java
+-005 013
+-- status 0
+#### z46  $SET DIALECT"ENTCOBOL" NOOUTDD CHARSET"ASCII" SIGN"EBCDIC" 
+== run
+00N
+-- status 0
+== java
+z46.cbl:2:8: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+z46.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+z46.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### z46j  $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC SIGN"EBCDIC"  $SET ARITHMETIC"VSC2" NOOUTDD 
+== run
+00N
+-- status 0
+== java
+z46j.cbl:3:8: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+-- java refuses, status 1
+#### z47  $SET DIALECT"ENTCOBOL" NOOUTDD 
+== run
+005 013 -005
+-- status 0
+== java
+z47.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+z47.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+z47.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### z4  $SET SIGN"LEADING" 
+== run
+005
+-- status 0
+== java
+z4.cbl:9:12: note: B has no sign, so a negative number loses it here
+005
+-- status 0
+#### z5 
+== run
+[   ]
+-- status 0
+== java
+[   ]
+-- status 0
+#### z6COBOL370  $SET COBOL370 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6DOSVS  $SET DOSVS 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6ENTCOBOL  $SET ENTCOBOL 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6MVS  $SET MVS 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6NOVSC2  $SET NOVSC2 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6OS390  $SET OS390 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6OSVS  $SET OSVS 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6VSC2  $SET VSC2 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6VSC2DIALECTMF  $SET VSC2 DIALECT"MF" 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6VSC2NOVSC2  $SET VSC2 NOVSC2 
+== run
+005- -005 005 013
+-- status 0
+== java
+005- -005 005 013
+-- status 0
+#### z6VSC2SIGNEBCDIC  $SET VSC2 SIGN"EBCDIC" 
+== run
+005- -005 005 013
+-- status 0
+== java
+z6VSC2SIGNEBCDIC.cbl:2:8: not supported in Java: signs in digits other than those of SIGN"ASCII", such as those of IBM (SIGN"EBCDIC")
+-- java refuses, status 1
+#### z7 
+== run
+00000000000000000000000000000000000005
+00000000000000000000000000000000000005
+-- status 0
+== java
+z7.cbl:9:12: note: B has no sign, so a negative number loses it here
+z7.cbl:9:35: note: B has no sign, so a negative number loses it here
+00000000000000000000000000000000000005
+00000000000000000000000000000000000005
+-- status 0
+#### z8 
+== run
+-005
+-- status 0
+== java
+-005
+-- status 0
+#### m024 
+== run
+m024.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- status 1
+== java
+m024.cbl:7:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java refuses, status 1
+#### m045  $SET DIALECT"ENTCOBOL" NOOUTDD 
+== run
+00N
+-- status 0
+== java
+m045.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+m045.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+m045.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### z43 at 2.2
+== run
+005 013 -005
+-- status 0
+== java
+z43.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+z43.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+z43.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### z47 at 2.2
+== run
+005 013 -005
+-- status 0
+== java
+z47.cbl:2:8: not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+z47.cbl:2:8: not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+z47.cbl:2:8: not supported in Java: computing by the rule run.arithmetic = "limited-31"; with ARITHMETIC"VSC2" it is translated
+-- java refuses, status 1
+#### m045 at 2.2
+== run
+m045.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- status 1
+== java
+m045.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java refuses, status 1

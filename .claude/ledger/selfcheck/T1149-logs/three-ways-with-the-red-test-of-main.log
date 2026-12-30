@@ -2,51 +2,51 @@ Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6
 
 running 28 tests
 
-thread 'results::a_program_varies_only_by_hand' (753984) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
+thread 'results::a_program_varies_only_by_hand' (1850299) panicked at apps/cobaltite-cli/tests/three_ways/results.rs:33:35:
 apps/cobaltite-cli/tests/three_ways/results.tsv: 01 varies, and the line has to say why
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-test differences_need_a_line ... ok
 test folders_of_ended_runs_are_removed ... ok
-test results::a_program_which_does_not_run_any_more_is_told ... ok
 test results::a_slow_machine_is_no_change ... ok
-test results::changed_results_are_told ... ok
-test results::a_program_varies_only_by_hand ... ok
-test results::what_is_gone_is_told_by_test ... ok
+test differences_need_a_line ... ok
 test results_of_run ... ok
-test selection::names_of_a_selection ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::changed_results_are_told ... ok
 test selection::a_name_without_a_program_is_an_error ... ok
-test the_program_which_nobody_calls_starts ... ok
+test selection::names_of_a_selection ... ok
+test results::what_is_gone_is_told_by_test ... ok
 test three_ways_worker ... ignored, a process of three_ways
-test ways::tests::a_panic_is_always_a_difference ... ok
+test the_program_which_nobody_calls_starts ... ok
 test ways::tests::a_refused_source_is_split ... ok
 test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
 test ways::tests::a_result_has_all_that_is_seen ... ok
 test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
 test ways::tests::the_real_commands_decide ... ok
 test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
-test a_worker_has_one_processor ... ok
-test ways::tests::each_dialect_which_runs_has_its_rules ... ok
-test ways::tests::no_process_stays_behind ... ok
 test programs_are_found_in_the_text_of_tests ... ok
+test a_worker_has_one_processor ... ok
+test ways::tests::no_process_stays_behind ... ok
 test selection::programs_of_the_case_tables ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
+    Finished `dev` profile [optimized] target(s) in 0.11s
 test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
 
-thread 'no_other_program_of_the_tests_has_text_before_it' (753981) panicked at apps/cobaltite-cli/tests/three_ways.rs:833:5:
+thread 'no_other_program_of_the_tests_has_text_before_it' (1850297) panicked at apps/cobaltite-cli/tests/three_ways.rs:833:5:
 assertion `left == right` failed
   left: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216", "apps/cobaltite-cli/tests/program_address.rs::addresses_of_what_is_hardly_a_program_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf101"}
  right: {"STR-206", "STR-207", "STR-208", "STR-209", "STR-210", "STR-211", "STR-212", "STR-213", "STR-214", "STR-215", "STR-216"}
 test no_other_program_of_the_tests_has_text_before_it ... FAILED
 ids of the graphs of 989 programs
 test ids_of_the_graphs_of_the_case_tables ... ok
-three_ways: 760 of 50488 programs of the tests, in 21 s
+three_ways: 779 of 50507 programs of the tests, in 21 s
 three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
-three_ways: 760 programs: 339 refused by run too, 231 compiled, 207 in Java, 7 differ, in 21 s
+three_ways: 779 programs: 358 refused by run too, 231 compiled, 207 in Java, 7 differ, in 21 s
 three_ways: 184 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
 three_ways: 1 not compared: a version whose storage rules are not known
 three_ways: 36 tests followed only in part, as they have too many steps
 three_ways: 1143 tests in which no program is found
-three_ways: 760 of 60383 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: 779 of 60402 programs, not a whole run (COBALTITE_THREE_WAYS)
 three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
 test three_ways ... ok
 
@@ -55,9 +55,9 @@ failures:
 failures:
     no_other_program_of_the_tests_has_text_before_it
 
-test result: FAILED. 26 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 22.16s
+test result: FAILED. 26 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 21.73s
 
 error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
 error: 1 target failed:
     `-p cobaltite-cli --test three_ways`
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
+pool-run: sccache: Compile requests 1025 Cache hits 461 Cache misses 17 Non-cacheable calls 536 

@@ -16,3 +16,5 @@ P11 The hidden count is one for each call (`Program::local`): recursive program 
 P12 An argument with OCCURS DEPENDING ON, BY REFERENCE and BY CONTENT, by a literal and by a name in an item: refused by name. `Length::Passed` has already taken the count away where the CALL is.
 P13 LENGTH OF P and FUNCTION LENGTH (P) where P was not given, after a CALL which gave it: refused, not the length of the call before.
 P14 check stays silent about P (no "cut to 1 character" for MOVE to or from it), and `78 L VALUE LENGTH OF P` stays refused: the layout in the semantics is still unknown.
+P15 (design review 1) BY CONTENT each form of a part: `A (2:3)`, `A (4:)`, `A (N:)`, `A (2:N)`, `E (2) (1:2)`, `G (1:2)` of an ODO group. The copy of each has the size of the whole item (calls.rs:1264), so for none of them is the length that of `place`: is it that of the sender in each, run and compiled?
+P16 (design review 1) One argument for two such parameters (`CALL "S" USING A A`), and arguments which overlap: each its own length; MOVE P TO Q then is URR061 as for two PIC X(n). ACCEPT P FROM ENVIRONMENT without the variable marks the bytes of the length of now.

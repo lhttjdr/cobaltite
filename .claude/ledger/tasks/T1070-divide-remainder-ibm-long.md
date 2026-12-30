@@ -2,7 +2,7 @@
 id: T1070
 title: IBM: DIVIDE with REMAINDER where the quotient has more than 30 digits - run cuts, Java does not
 short: IBM：超长商的 REMAINDER
-state: review
+state: running
 priority: medium
 size: S
 estimate_h: 1.5
@@ -28,6 +28,7 @@ Found by reading in T0942 (Notes for others). Settle by the IBM page on intermed
 
 ## Time
 - 2026-12-30 13:11 → 2026-12-30 14:00 java-engineer (25 min, half of a session shared with the other of T1070 and T1089)
+- 2026-12-30 14:10 → (open) java-engineer (return 1)
 
 ## Result
 Java cuts quotient, product and difference of DIVIDE with REMAINDER as limited_division does (IBM), only where the numbers can reach 30 digits; warning as run. Rows NUM-710 to 719, a test of the generated text, guide (en, zh, ja) with a tested example. The limit of dmax is written in design/move-arithmetic.md. In NUM-712 the value of the remainder changes too (0 before, .999994 now, as run).

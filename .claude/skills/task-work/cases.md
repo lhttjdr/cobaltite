@@ -260,6 +260,7 @@ Every line comes from a review return. Go through the common part and the part o
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
+- Two SELECTs which begin to share their records: one reads the old file while the other one makes it new (INPUT and OUTPUT); the same keys in another order.
 - Two runs: reader and writer, two writers; the second run starts before or after the open; a run that is killed; a full disk; a lock file that cannot be made.
 - A third run that only reads and leaves while this run has closed one of its two descriptions: who removes a helper file, and does the next OPEN notice?
 - Two descriptions with different record lengths or keys.
@@ -483,3 +484,19 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1197, reader: the table of keystrokes of the terminal has no dialect: a key changed for one dialect changes for all.
 - 2026-12-30 T1205, claim: a point is corrected at every row of its kind, not at the row the review names: list them all in the reply.
 - 2026-12-30 T1182, refusal: a point stops only where the readings differ: for each point the programs whose result every reading gives go on, with a row.
+- 2026-12-30 T0048, reader: a place taken out of a list of `undefined.rs` (`call_forgotten`, `end_uses`): Java also takes from that list which loop variables are fields (`looks.rs`, `read_by_looks`). Try the place with a subscript which PERFORM VARYING counts.
+- 2026-12-30 T0048, valid: a rule ruled out for run ("worked out through all programs") and kept for Java: run the program which was the reason against it in Java too, and a chain which passes another item.
+- 2026-12-30 T1145, reader: a copy BY CONTENT of a part has the size of the whole item, not only where an item tells the length: `A (2:3)`, `A (4:)`, `A (N:)`, `A (2:N)`, `E (2) (1:2)`, each a row where the length of an argument counts; and try the remedy of a refusal in the same phrase (BY CONTENT) as the refused program.
+- 2026-12-30 T0614, reader: how the bytes of an item get out: a MOVE of an elementary number to a GROUP copies them with the sign, unlike one to PIC X. Any analysis "who sees the bytes" has a row for it.
+- 2026-12-30 T0614, question: a page calls a content undefined: "no row reads it" is no answer; the program which reads it is the row (refused, or a point).
+- 2026-12-30 T0614, tests: a design in several commits: for each row, does its program run at THAT commit, and is it still green after the last one ("refused until X has a value")?
+- 2026-12-30 T0614, valid: a dialect gets its first run rules: list the keys which stay without a value too, each with the usual statement that meets it (USE ON INPUT), a row and a reason.
+- 2026-12-30 T1192, reader: a reader of the text of a statement which is also given only a piece of it (what the grammar skipped, a part in a message): send every form of the table through that output; what tells the meaning can stand outside of the piece.
+- 2026-12-30 T1192, valid: a rule decided by the first word of an SQL text: try the text with a second statement behind it (`SELECT 1; CREATE LOGIN ...`), `INSERT ... EXEC`, and the same query within DECLARE CURSOR.
+- 2026-12-30 T1089, claim: "no page tells it" for "the other dialects": search the manual of each dialect the sentence covers.
+- 2026-12-30 T1089, reader: a change in how characters are read: run `format` on a program which a registered point refuses, then run the result.
+- 2026-12-30 T1070, told: a row whose value differs from main is a line of the guide, also without the phrase the task is about.
+- 2026-12-30 T1142, reader: "a program called again changes its own items": the registers which are no items too (LINAGE-COUNTER, JSON-CODE, RETURN-CODE, an index); a test `is_item` leaves them out.
+- 2026-12-30 T1143, valid: a question of the lowering which gets another answer for a hidden item: go through EVERY caller of it with today's program (DBSPACE"MIXED", ZEROLENGTHFALSE), before "one program changes" is written.
+- 2026-12-30 T0739, cause: after a return, list ALL places of the same kind (every way a statement can fail, every row with the same directive) and check each, before the next hand-over; the reply names the list. Correcting only the named place was the cause of most second returns of the day.
+- 2026-12-30 T1197, claim: a model which computes the table: compare its rules with the page line by line; a rule only in the model hides a contradiction.

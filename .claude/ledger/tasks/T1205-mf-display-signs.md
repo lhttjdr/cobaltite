@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 25
 batch: 302
-updated: 2026-12-30 13:40
+updated: 2026-12-30 14:10
 ---
 
 ## Brief
@@ -26,14 +26,14 @@ studies/points-2026-12-30.md, sections 1 and 2 (run.display-numbers) and D1. SIG
 - Release notes 3.0 (2879364): with a dialect of the mainframe USAGE DISPLAY shows an included sign as stored from 3.0 on. Main shows it as a separate one at 3.0: a wrong result, corrected in the same function (MDN-067, 068).
 
 ## For the implementer
-Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.tsv` (MDN-001 to 069).
+Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.tsv` (60 rows, MDN-001 to 069).
 1. `run.rs` (Shown, its choice list, follows_micro_focus, the comment at 479 to 485), `runtime/statements.rs` 723 and `Style`: two new values, `micro-focus-comp-3-compat` and `micro-focus-as-stored`.
 2. `options/settings.rs`, `mf.rs` (751, 835), `dump.rs` (190), `directives/MF.toml` (1451 to 1457): `display_sign_separate: bool` becomes `display_sign: DisplaySign { Compat, Sep, Rocket }`, setting `"display_sign" = "compat" | "sep" | "rocket"`. Form ROCKET: `has = false`, `since."VC-11.0" = { has = true }`, and a `why` of its own, as `rocket-came-with-11.0` speaks of a renamed parameter: "which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP".
 3. `Settings::mainframe_words`, a set of names. At the end of `take`, before `show_signs`: a directive of the seven puts its name in, its NO form takes it out, DOSVS puts OSVS in too, `Effect::Dialect` empties it. The lists of the dialects go through `take` too, so it is emptied after the list, where `mf_dialect` is set.
 4. `show_signs`: `by_directives` in the order of step 1 of the design. The two new values only where the value from before (`shown_before_dialect`, or the rule now) is `micro-focus`. Evidence Assumed for these and for Rocket. Release 3.0: DISPSIGN is missing and the release is VC-3.0 or later.
 5. `can_show`: take out `SignPlace::First` and `Packed` from the last list; `Packed` with a sign and one of the two new values: `decide("UDT078", ..)` as UDT061 does, then the question of UDI076 with the words of the design. COMP-X only with `n.signed`. `is_comp_5` is still needed. UDI076 is not asked for a zoned item with `micro-focus-as-stored`.
 6. `display_as`: `Packed` with a sign and one of the two new values: as `MicroFocusCompat`. Zoned with an included sign and `micro-focus-as-stored`: the bytes. Nothing else: `Packed` with `MicroFocus` has its sign in front already, and so has Java (`shown_by_micro_focus`).
-7. Java, `shown_as_stored`: zoned with an included sign and `micro-focus-as-stored`: `self.bytes_of(p)?.full`; `Packed` with a sign and a new value goes on to `Cobol.displayBinary`, as IBM.
+7. Java, `shown_as_stored`: zoned with an included sign and `micro-focus-as-stored`: `self.bytes_of(p)?.full`. No code for the form of COMPAT of COMP-3: no program gets it out of Java (UDI076 with SIGN"ASCII", `rules.rs` with SIGN"EBCDIC"). A comment says so; no `unreachable!`, as the statements can be translated although the program is refused.
 8. The note in Java: `report_assumed` takes the models and `moves_floats` instead of `&Lowered`; `translated_from` calls it when the translation is made, for `Sink::Text` and not with `unit_test`, as `test` has told it. Tests which compare the error output of `java` whole need the filter which they have for `compile`: `three_ways/ways.rs` 208 to 213 (its comment too), `arithmetic_cases.rs` 355, and of the files with "java" those which a run shows red. `docs/translation/java.md`: a sentence.
 9. UDT078 in `unspecified/data.toml` (`unspecified.data.display-comp-3-sign-mainframe-mf`, unknown, MF, values `as-compat`), `Unspecified.java` by COBALTITE_WRITE_UNSPECIFIED=1, `docs/unspecified-behaviour.md` in three languages, inventory. Row UDT019 of the inventory: only COMP2"DECIMAL" and special registers are left. The options dump by COBALTITE_WRITE_OPTIONS_DUMP=1.
 10. Tests which pin the state of today and turn: `micro_focus.rs` unknown_rules (S, Q, X) and 1268; `micro_focus_dialects.rs` 471 to 475 (2.2 with ENTCOBOL: UDT078 for K; 3.0: Z and V as stored; "MF": -045); `micro_focus_solaris.rs` 92 to 103; `micro_focus_probes.rs` PROBE45 (now `RULE run.display-numbers shown:-15`; `probe.rs` 388 takes `-15` for "digits-and-sign", so look what `cobaltite rules` makes of it); `options.rs` dispsign_guid_d16c5a95 (ENTCOBOL at 2.1, 2.3 U2 and 3.0); `directive_files.rs` (DISPSIGN ROCKET from VC-11.0); Java `micro_focus.rs` "mf-mainframe-dialect-3-0". `moves.rs` 1031 and 1032 stay.
@@ -56,9 +56,11 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 ## Time
 - 2026-12-30 13:15 → 2026-12-30 13:40 internal-designer, design (25 min)
 - 2026-12-30 13:45 → 2026-12-30 13:57 internal-designer, review 1 of the design
+- 2026-12-30 14:10 → (open) coder
 
 ## Log
 - 2026-12-30 13:40 design finished, not submitted yet (gate.py: the study waits for its review): 5a3ed2a81 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11 (selfcheck/T1205-logs/design-docs.log); no code.
 - 2026-12-30 14:00 pm: COMP-3 by default stays, with the note; the design words the evidence as weak as it is (thread 6381: the answer does not say which variable). COMP-X without a point: the design review decides by the pages. DISPSIGN"SEP" with DIALECT"MF": line in found.md.
 - 2026-12-30 14:20 pm: COMP-3: sign in front (comp.lang.cobol 2008, whole program and output); the earlier decision (behind) is withdrawn.
 - 2026-12-30 13:57 design corrected after review 1: 485e4c576 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11; no code.
+- 2026-12-30 14:05 design corrected after review 2 (Java cells): 6a6b36711 in t1205-display-signs; docs tests 11/11; no code. Next: a coder.

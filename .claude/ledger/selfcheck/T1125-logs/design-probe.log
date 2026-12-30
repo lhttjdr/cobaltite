@@ -1,0 +1,1123 @@
+# the snippets of the probe, places (f, f2 N*, S*) and turns (f2)
+## GC-address-m0 GC
+- run
+GC-address-m0.cbl:21:1: TV is used, but it has no address
+st 3
+- comp
+GC-address-m0.cbl:21:1: TV is used, but it has no address
+st 3
+- java
+a record is used, but it has no address
+-- status 3
+## GC-address-s0 GC
+- run
+SIZE
+DONE+00000
+== END
+st 0
+- comp
+GC-address-s0.cbl:21:1: TV is used, but it has no address
+st 3
+- java
+SIZE
+DONE+00000
+== END
+-- status 0
+## GC-count-m0 GC
+- run
+GC-count-m0.cbl:22:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- comp
+GC-count-m0.cbl:22:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- java
+GC-count-m0.cbl:22:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+-- status 3
+## GC-count-s0 GC
+- run
+DONE+00000
+== END
+st 0
+- comp
+DONE+00000
+== END
+st 0
+- java
+DONE+00000
+== END
+-- status 0
+## GC-large-m0 GC
+- run
+GC-large-m0.cbl:22:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- comp
+GC-large-m0.cbl:22:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- java
+GC-large-m0.cbl:22:1: a subscript of TV is 4, and has to be from 1 to 3
+-- status 3
+## GC-large-s0 GC
+- run
+SIZE
+DONE+00000
+== END
+st 0
+- comp
+SIZE
+DONE+00000
+== END
+st 0
+- java
+SIZE
+DONE+00000
+== END
+-- status 0
+## GC-missing-m0 GC
+- run
+GC-missing-m0.cbl:20:1: TV is used, but the program was called without it
+st 3
+- comp
+GC-missing-m0.cbl:20:1: TV is used, but the program was called without it
+st 3
+- java
+GC-missing-m0.cbl:20:1: TV is used, but the program was called without it
+-- status 3
+## GC-missing-s0 GC
+- run
+SIZE
+DONE+00000
+== END
+st 0
+- comp
+GC-missing-s0.cbl:20:1: TV is used, but the program was called without it
+st 3
+- java
+GC-missing-s0.cbl:4:1: not supported in Java: CALL of GXL with 0 of the 1 items which it uses, as TV is used where Java does not find whether control gets to it
+-- java refuses, status 1
+## GC-part-m0 GC
+- run
+GC-part-m0.cbl:20:1: TX(4:3) is not within its 5 characters
+st 3
+- comp
+GC-part-m0.cbl:20:1: TX(4:3) is not within its 5 characters
+st 3
+- java
+GC-part-m0.cbl:20:1: TX(4:3) is not within its 5 characters
+-- status 3
+## GC-part-s0 GC
+- run
+DONE+00000
+== END
+st 0
+- comp
+DONE+00000
+== END
+st 0
+- java
+DONE+00000
+== END
+-- status 0
+## GC-zero-m0 GC
+- run
+GC-zero-m0.cbl:22:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+GC-zero-m0.cbl:22:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+GC-zero-m0.cbl:22:1: a subscript of TV is 0, and has to be from 1 to 3
+-- status 3
+## GC-zero-s0 GC
+- run
+SIZE
+DONE+00000
+== END
+st 0
+- comp
+SIZE
+DONE+00000
+== END
+st 0
+- java
+SIZE
+DONE+00000
+== END
+-- status 0
+## IBM-address-m1 IBM
+- run
+IBM-address-m1.cbl:33:1: TV is used, but it has no address
+st 3
+- comp
+IBM-address-m1.cbl:33:1: TV is used, but it has no address
+st 3
+- java
+a record is used, but it has no address
+-- status 3
+## IBM-address-s1 IBM
+- run
+SIZE
+DONE0000{
+== END
+st 0
+- comp
+IBM-address-s1.cbl:33:1: TV is used, but it has no address
+st 3
+- java
+SIZE
+DONE0000{
+== END
+-- status 0
+## IBM-count-m1 IBM
+- run
+IBM-count-m1.cbl:34:1: the number of occurrences in TW is 9, and has to be from 1 to 3
+st 3
+- comp
+IBM-count-m1.cbl:34:1: the number of occurrences in TW is 9, and has to be from 1 to 3
+st 3
+- java
+IBM-count-m1.cbl:34:1: the number of occurrences in TW is 9, and has to be from 1 to 3
+-- status 3
+## IBM-count-s1 IBM
+- run
+DONE0000{
+== END
+st 0
+- comp
+DONE0000{
+== END
+st 0
+- java
+DONE0000{
+== END
+-- status 0
+## IBM-large-m1 IBM
+- run
+IBM-large-m1.cbl:32:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- comp
+IBM-large-m1.cbl:32:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- java
+IBM-large-m1.cbl:32:1: a subscript of TV is 4, and has to be from 1 to 3
+-- status 3
+## IBM-large-s1 IBM
+- run
+IBM-large-s1.cbl:32:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- comp
+IBM-large-s1.cbl:32:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- java
+SIZE
+DONE0000{
+== END
+-- status 0
+## IBM-missing-m1 IBM
+- run
+IBM-missing-m1.cbl:32:1: TV is used, but the program was called without it
+st 3
+- comp
+IBM-missing-m1.cbl:32:1: TV is used, but the program was called without it
+st 3
+- java
+IBM-missing-m1.cbl:32:1: TV is used, but the program was called without it
+-- status 3
+## IBM-missing-s1 IBM
+- run
+SIZE
+DONE0000{
+== END
+st 0
+- comp
+IBM-missing-s1.cbl:32:1: TV is used, but the program was called without it
+st 3
+- java
+IBM-missing-s1.cbl:4:1: not supported in Java: CALL of GXL with 0 of the 1 items which it uses, as TV is used where Java does not find whether control gets to it
+-- java refuses, status 1
+## IBM-part-m1 IBM
+- run
+IBM-part-m1.cbl:32:1: TX(4:3) is not within its 5 characters
+st 3
+- comp
+IBM-part-m1.cbl:32:1: TX(4:3) is not within its 5 characters
+st 3
+- java
+IBM-part-m1.cbl:32:1: TX(4:3) is not within its 5 characters
+-- status 3
+## IBM-part-s1 IBM
+- run
+DONE0000{
+== END
+st 0
+- comp
+DONE0000{
+== END
+st 0
+- java
+DONE0000{
+== END
+-- status 0
+## IBM-zero-m1 IBM
+- run
+IBM-zero-m1.cbl:32:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+IBM-zero-m1.cbl:32:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+IBM-zero-m1.cbl:32:1: a subscript of TV is 0, and has to be from 1 to 3
+-- status 3
+## IBM-zero-s1 IBM
+- run
+IBM-zero-s1.cbl:32:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+IBM-zero-s1.cbl:32:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+SIZE
+DONE0000{
+== END
+-- status 0
+## MF-address-m1 MF
+- run
+MF-address-m1.cbl:26:1: TV is used, but it has no address
+st 3
+- comp
+MF-address-m1.cbl:26:1: TV is used, but it has no address
+st 3
+- java
+MF-address-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-address-s1 MF
+- run
+MF-address-s1.cbl:26:1: TV is used, but it has no address
+st 3
+- comp
+MF-address-s1.cbl:26:1: TV is used, but it has no address
+st 3
+- java
+MF-address-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-count-m1 MF
+- run
+MF-count-m1.cbl:28:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- comp
+MF-count-m1.cbl:28:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- java
+MF-count-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-count-s1 MF
+- run
+DONE00000+
+== END
+st 0
+- comp
+DONE00000+
+== END
+st 0
+- java
+MF-count-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-large-m1 MF
+- run
+MF-large-m1.cbl:28:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- comp
+MF-large-m1.cbl:28:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- java
+MF-large-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-large-s1 MF
+- run
+MF-large-s1.cbl:28:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- comp
+MF-large-s1.cbl:28:1: a subscript of TV is 4, and has to be from 1 to 3
+st 3
+- java
+MF-large-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-missing-m1 MF
+- run
+MF-missing-m1.cbl:25:1: TV is used, but the program was called without it
+st 3
+- comp
+MF-missing-m1.cbl:25:1: TV is used, but the program was called without it
+st 3
+- java
+MF-missing-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-missing-s1 MF
+- run
+MF-missing-s1.cbl:25:1: TV is used, but the program was called without it
+st 3
+- comp
+MF-missing-s1.cbl:25:1: TV is used, but the program was called without it
+st 3
+- java
+MF-missing-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-part-m1 MF
+- run
+MF-part-m1.cbl:26:1: TX(4:3) is not within its 5 characters
+st 3
+- comp
+MF-part-m1.cbl:26:1: TX(4:3) is not within its 5 characters
+st 3
+- java
+MF-part-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-part-s1 MF
+- run
+DONE00000+
+== END
+st 0
+- comp
+DONE00000+
+== END
+st 0
+- java
+MF-part-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-zero-m1 MF
+- run
+MF-zero-m1.cbl:28:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+MF-zero-m1.cbl:28:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+MF-zero-m1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## MF-zero-s1 MF
+- run
+MF-zero-s1.cbl:28:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+MF-zero-s1.cbl:28:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+MF-zero-s1.cbl:8:1: not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+-- java refuses, status 1
+## IBM-add-00 IBM
+- run
+IBM-add-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+st 3
+- comp
+IBM-add-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+st 3
+- java
+IBM-add-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+-- status 3
+## IBM-add-01 IBM
+- run
+IBM-add-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+st 3
+- comp
+IBM-add-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+st 3
+- java
+2555
+== END
+-- status 0
+## IBM-add-10 IBM
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+IBM-add-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these
+-- status 3
+## IBM-add-11 IBM
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+2555
+== END
+-- status 0
+## IBM-compute-00 IBM
+- run
+IBM-compute-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+st 3
+- comp
+IBM-compute-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+st 3
+- java
+IBM-compute-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+-- status 3
+## IBM-compute-01 IBM
+- run
+IBM-compute-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+st 3
+- comp
+IBM-compute-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+st 3
+- java
+2552
+== END
+-- status 0
+## IBM-compute-10 IBM
+- run
+IBM-compute-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+IBM-compute-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+IBM-compute-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what t
+-- status 3
+## IBM-compute-11 IBM
+- run
+2552
+== END
+st 0
+- comp
+2552
+== END
+st 0
+- java
+2552
+== END
+-- status 0
+## IBM-divide-00 IBM
+- run
+IBM-divide-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+st 3
+- comp
+IBM-divide-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+st 3
+- java
+IBM-divide-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+-- status 3
+## IBM-divide-01 IBM
+- run
+IBM-divide-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+st 3
+- comp
+IBM-divide-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+st 3
+- java
+1555
+== END
+-- status 0
+## IBM-divide-10 IBM
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+IBM-divide-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what th
+-- status 3
+## IBM-divide-11 IBM
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+1555
+== END
+-- status 0
+## IBM-move-00 IBM
+- run
+IBM-move-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+st 3
+- comp
+IBM-move-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+st 3
+- java
+IBM-move-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+-- status 3
+## IBM-move-01 IBM
+- run
+IBM-move-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+st 3
+- comp
+IBM-move-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+st 3
+- java
+2552
+== END
+-- status 0
+## IBM-move-10 IBM
+- run
+IBM-move-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+IBM-move-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+IBM-move-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what thes
+-- status 3
+## IBM-move-11 IBM
+- run
+2552
+== END
+st 0
+- comp
+2552
+== END
+st 0
+- java
+2552
+== END
+-- status 0
+## IBM-multiply-00 IBM
+- run
+IBM-multiply-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- comp
+IBM-multiply-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- java
+IBM-multiply-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+-- status 3
+## IBM-multiply-01 IBM
+- run
+IBM-multiply-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- comp
+IBM-multiply-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- java
+2555
+== END
+-- status 0
+## IBM-multiply-10 IBM
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+IBM-multiply-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+-- status 3
+## IBM-multiply-11 IBM
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+2555
+== END
+-- status 0
+## IBM-remainder-00 IBM
+- run
+IBM-remainder-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+st 3
+- comp
+IBM-remainder-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+st 3
+- java
+IBM-remainder-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+-- status 3
+## IBM-remainder-01 IBM
+- run
+IBM-remainder-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+st 3
+- comp
+IBM-remainder-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+st 3
+- java
+2551
+== END
+-- status 0
+## IBM-remainder-10 IBM
+- run
+IBM-remainder-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- comp
+IBM-remainder-10.cbl:30:1: a subscript of E is 8224, and has to be from 1 to 3
+st 3
+- java
+IBM-remainder-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what
+-- status 3
+## IBM-remainder-11 IBM
+- run
+2551
+== END
+st 0
+- comp
+2551
+== END
+st 0
+- java
+2551
+== END
+-- status 0
+## IBM-subtract-00 IBM
+- run
+IBM-subtract-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- comp
+IBM-subtract-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- java
+IBM-subtract-00.cbl:29:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+-- status 3
+## IBM-subtract-01 IBM
+- run
+IBM-subtract-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- comp
+IBM-subtract-01.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+st 3
+- java
+1555
+== END
+-- status 0
+## IBM-subtract-10 IBM
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+IBM-subtract-10.cbl:30:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what 
+-- status 3
+## IBM-subtract-11 IBM
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+1555
+== END
+-- status 0
+## MF-add-00 MF
+- run
+MF-add-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+st 3
+- comp
+MF-add-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+st 3
+- java
+MF-add-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+-- status 3
+## MF-add-01 MF
+- run
+MF-add-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+st 3
+- comp
+MF-add-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+st 3
+- java
+2555
+== END
+-- status 0
+## MF-add-10 MF
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+MF-add-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents 
+-- status 3
+## MF-add-11 MF
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+2555
+== END
+-- status 0
+## MF-compute-00 MF
+- run
+MF-compute-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+st 3
+- comp
+MF-compute-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+st 3
+- java
+MF-compute-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+-- status 3
+## MF-compute-01 MF
+- run
+MF-compute-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+st 3
+- comp
+MF-compute-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+st 3
+- java
+2552
+== END
+-- status 0
+## MF-compute-10 MF
+- run
+MF-compute-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+MF-compute-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+MF-compute-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conte
+-- status 3
+## MF-compute-11 MF
+- run
+2552
+== END
+st 0
+- comp
+2552
+== END
+st 0
+- java
+2552
+== END
+-- status 0
+## MF-divide-00 MF
+- run
+MF-divide-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+st 3
+- comp
+MF-divide-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+st 3
+- java
+MF-divide-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+-- status 3
+## MF-divide-01 MF
+- run
+MF-divide-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+st 3
+- comp
+MF-divide-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+st 3
+- java
+1555
+== END
+-- status 0
+## MF-divide-10 MF
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+MF-divide-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the conten
+-- status 3
+## MF-divide-11 MF
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+1555
+== END
+-- status 0
+## MF-move-00 MF
+- run
+MF-move-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+st 3
+- comp
+MF-move-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+st 3
+- java
+MF-move-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+-- status 3
+## MF-move-01 MF
+- run
+MF-move-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+st 3
+- comp
+MF-move-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+st 3
+- java
+2552
+== END
+-- status 0
+## MF-move-10 MF
+- run
+MF-move-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+MF-move-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+MF-move-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the contents
+-- status 3
+## MF-move-11 MF
+- run
+2552
+== END
+st 0
+- comp
+2552
+== END
+st 0
+- java
+2552
+== END
+-- status 0
+## MF-multiply-00 MF
+- run
+MF-multiply-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- comp
+MF-multiply-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- java
+MF-multiply-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+-- status 3
+## MF-multiply-01 MF
+- run
+MF-multiply-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- comp
+MF-multiply-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- java
+2555
+== END
+-- status 0
+## MF-multiply-10 MF
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+MF-multiply-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+-- status 3
+## MF-multiply-11 MF
+- run
+2555
+== END
+st 0
+- comp
+2555
+== END
+st 0
+- java
+2555
+== END
+-- status 0
+## MF-remainder-00 MF
+- run
+MF-remainder-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+st 3
+- comp
+MF-remainder-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+st 3
+- java
+MF-remainder-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+-- status 3
+## MF-remainder-01 MF
+- run
+MF-remainder-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+st 3
+- comp
+MF-remainder-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+st 3
+- java
+2551
+== END
+-- status 0
+## MF-remainder-10 MF
+- run
+MF-remainder-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- comp
+MF-remainder-10.cbl:26:1: a subscript of E is 0, and has to be from 1 to 3
+st 3
+- java
+MF-remainder-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the con
+-- status 3
+## MF-remainder-11 MF
+- run
+2551
+== END
+st 0
+- comp
+2551
+== END
+st 0
+- java
+2551
+== END
+-- status 0
+## MF-subtract-00 MF
+- run
+MF-subtract-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- comp
+MF-subtract-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- java
+MF-subtract-00.cbl:25:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+-- status 3
+## MF-subtract-01 MF
+- run
+MF-subtract-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- comp
+MF-subtract-01.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+st 3
+- java
+1555
+== END
+-- status 0
+## MF-subtract-10 MF
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+MF-subtract-10.cbl:26:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, undefined: the cont
+-- status 3
+## MF-subtract-11 MF
+- run
+1555
+== END
+st 0
+- comp
+1555
+== END
+st 0
+- java
+1555
+== END
+-- status 0
+## NMF-count-m1 MF
+- run
+NMF-count-m1.cbl:25:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- comp
+NMF-count-m1.cbl:25:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+st 3
+- java
+NMF-count-m1.cbl:25:1: the number of occurrences in TW is 9, and has to be from 0 to 3
+-- status 3
+## NMF-missing-m1 MF
+- run
+NMF-missing-m1.cbl:23:1: TV is used, but the program was called without it
+st 3
+- comp
+NMF-missing-m1.cbl:23:1: TV is used, but the program was called without it
+st 3
+- java
+NMF-missing-m1.cbl:23:1: TV is used, but the program was called without it
+-- status 3
+## NMF-part-m1 MF
+- run
+NMF-part-m1.cbl:23:1: TX(4:3) is not within its 5 characters
+st 3
+- comp
+NMF-part-m1.cbl:23:1: TX(4:3) is not within its 5 characters
+st 3
+- java
+NMF-part-m1.cbl:23:1: TX(4:3) is not within its 5 characters
+-- status 3
+## NMF-zero-m1 MF
+- run
+NMF-zero-m1.cbl:25:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+NMF-zero-m1.cbl:25:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+NMF-zero-m1.cbl:25:1: a subscript of TV is 0, and has to be from 1 to 3
+-- status 3
+## NMF-zero-s1 MF
+- run
+NMF-zero-s1.cbl:25:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+NMF-zero-s1.cbl:25:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+SIZE
+DONE00000+
+== END
+-- status 0
+## SMF-address-m1 MF
+- run
+SMF-address-m1.cbl:27:1: TV is used, but it has no address
+st 3
+- comp
+SMF-address-m1.cbl:27:1: TV is used, but it has no address
+st 3
+- java
+a record is used, but it has no address
+-- status 3
+## SMF-address-s1 MF
+- run
+SMF-address-s1.cbl:27:1: TV is used, but it has no address
+st 3
+- comp
+SMF-address-s1.cbl:27:1: TV is used, but it has no address
+st 3
+- java
+SIZE
+DONE00000+
+== END
+-- status 0
+## SMF-zero-s1 MF
+- run
+SMF-zero-s1.cbl:29:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- comp
+SMF-zero-s1.cbl:29:1: a subscript of TV is 0, and has to be from 1 to 3
+st 3
+- java
+SIZE
+DONE00000+
+== END
+-- status 0

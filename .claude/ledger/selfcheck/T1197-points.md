@@ -9,3 +9,4 @@ P7 (found in review 1) Which usual ways of editing reach a new stop: Left and Ri
 P8 (found in review 1) A table taken for one key (picture of Map Adis Keys) is taken for all: 0, 11 and 12 have 255.
 P9 (found in review 1) `key_of` is shared by all dialects: what changes for GnuCOBOL?
 P10 (found in review 1) PROMPT with several lines, and with a space typed at the end.
+P11 (review 2) The model or script that proves the table has only rules which stand in the page.

@@ -1,0 +1,128 @@
+Rows of review 1: with PIC X(n) in place of the clause, run and compiled; then as they are, today.
+ANL-026 as expected
+ANL-027 as expected
+ANL-028 as expected
+ANL-029 as expected
+ANL-052 as expected
+ANL-053 as expected
+ANL-054 as expected
+ANL-055 as expected
+ANL-056 no fixed variant
+ANL-057 no fixed variant
+ANL-058 no fixed variant
+ANL-059 as expected
+ANL-066 as expected
+ANL-067 as expected
+differ: 0
+COMPILED
+ANL-026 as expected
+ANL-027 as expected
+ANL-028 as expected
+ANL-029 as expected
+ANL-052 as expected
+ANL-053 as expected
+ANL-054 as expected
+ANL-055 as expected
+ANL-056 no fixed variant
+ANL-057 no fixed variant
+ANL-058 no fixed variant
+ANL-059 as expected
+ANL-066 as expected
+ANL-067 as expected
+differ: 0
+TODAY
+ANL-026 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-027 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-028 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-029 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-052 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-053 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-054 DIFFERS status 1
+today.cbl:22:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:24:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:24:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-055 DIFFERS status 1
+today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:19:1: not supported: Q, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:50: not supported: Q, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:67: not supported: Q, as it does not have storage of its own, nor is it a parameter
+today.cbl:22:6: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-056 DIFFERS status 1
+today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:19:1: not supported: Q, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:33: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:50: not supported: Q, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:67: not supported: Q, as it does not have storage of its own, nor is it a parameter
+today.cbl:22:6: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-057 DIFFERS status 1
+today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:21:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-058 DIFFERS status 1
+today.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:21:13: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:25:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-059 DIFFERS status 1
+today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:22:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:22:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-066 DIFFERS status 1
+today.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:21:8: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:22:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+ANL-067 DIFFERS status 1
+today.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+today.cbl:22:8: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:22:42: not supported: P, as it does not have storage of its own, nor is it a parameter
+today.cbl:23:9: not supported: P, as it does not have storage of its own, nor is it a parameter
+differ: 14
+== rev1/over-f
+0003
+0010
+rev1/over-f.cbl:22:65: not supported: MOVE with P and Q, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that
+== rev1/entry-f3
+SABC
+E1234567
+SABC
+ABC1234567
+== rev1/entryuse-u
+SABC
+E1234567
+rev1/entryuse-u.cbl:27:1: P is used, but the program was called without it
+== rev1/env3-u
+THEN
+rev1/env3-u.cbl:25:16: P is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+== rev1/126r
+A
+ABC1234567
+    I10 (2:3)@43+10 := I10(2:3)@14+10
+    call "S" (I10 (2:3)@43+10), then 2
+    I10 (4:)@43+10 := I10(4:)@14+10
+    call "S" (I10 (4:)@43+10), then 2
+    E (2) (1:2)@43+4 := E(2)(1:2)@25+4
+    call "S" (E (2) (1:2)@43+4), then 2
+    G (1:2)@43+5 := G(1:2)@38+5-(5 - M2#37+1)*1
+    call "S" (G (1:2)@43+5), then 2
+    G (1:N)@43+5 := G(1:N#24+1)@38+5-(5 - M2#37+1)*1
+    call "S" (G (1:N)@43+5), then 2

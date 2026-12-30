@@ -122,3 +122,8 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | MF, $SET VSC2 or OSVS alone, zoned items in DISPLAY | show `123-` from 4.0 on; does DISPSIGN count them as a mainframe dialect? | DISPSIGN | T1205 | 1 | page first |
 | B | 2026-12-30 | MF, DISPLAY of a numeric DISPLAY item that holds spaces | we show the characters; Server Express 4.x stopped with error 163 (published run of 2008) | comp.lang.cobol 2008-05-27 | T1205 | 1 | page on error 163 first |
 | C | 2026-12-30 | GnuCOBOL, REWRITE of a record too short by OCCURS DEPENDING ON | 44 here, 00 in cobc 3.2 | measured, studies/T1070.md section 2 | T1070 | 1 | cobc leaves a mixed record |
+| C | 2026-12-30 | GnuCOBOL, two SELECTs with the alternate keys in another order | READ by the alternate key: cobc 23, ours 00 | measured (ORD.cbl, scratch-moved/T0702/rev/t) | T0702 | 1 | no row |
+| B | 2026-12-30 | run, GnuCOBOL: after `MOVE W((K ** K) + 1:1)` with K = 0 | the next ADD does ON SIZE ERROR; compiled and cobc 3.2 do not | measured | T1125 | 1 | GnuCOBOL |
+| B | 2026-12-30 | Java (MF), `COMPUTE C = E(K) + 1 / K` with a bad subscript | does ON SIZE ERROR, run and compiled stop (CHK-059) | - | T1125 | 1 | defect row |
+| C | 2026-12-30 | Java, `CALL "MB2" USING E(K)`, K = 0 | "Index -1 out of bounds" | - | T1125 | 1 | message |
+| B | 2026-12-30 | MF, UCA082 at unguaranteed: `readings_of` knows only library and SQLLIB routines | a program `mqopen` without quotation marks would still be joined with CALL "MQOPEN" where MQ answers (DL/I, OpenTP1 too); by reading | - | T1149 | 1 | goes away with T1223 |

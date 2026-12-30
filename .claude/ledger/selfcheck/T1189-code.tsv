@@ -1,24 +1,19 @@
-# T1189, one proof for design and code
+# T1189 = SEARCH ALL alone, t1189-search-all 4ae9d4cdb
 reader	G2: every match on the variants of Condition in ir, llvm, interp, java and cli was read (grep "Condition::" with matches!, let, =>): checks.rs of_condition, undefined.rs compared_with_zero, hostfd.rs, programs.rs, conditions.rs has_leaf, llvm emit.rs and interp lib.rs look through Observed; only compared_keys with split did not	crates/cobaltite-ir/src/searching.rs ; crates/cobaltite-ir/src/checks.rs:487 ; crates/cobaltite-ir/src/undefined.rs:316 ; crates/cobaltite-llvm/src/emit.rs:1863
 reader	Compared::of (conditions.rs) also takes a comparison apart, for THRU: it gets the two halves before observed() is put around them	crates/cobaltite-ir/src/conditions.rs:607
 reader	Java translates what is lowered with coverage: false, so its matches on Condition never meet Observed; check, lint and graph do not lower with coverage	crates/cobaltite-java/src/lib.rs:327
-reader	who else says what a place of a copybook tells: Phrases (shared places and copies left out before), the groups, own, the procedures: all in probes and Phrases::of	apps/cobaltite-cli/src/coverage_java.rs
 valid	SEARCH ALL: number, reversed, parentheses, condition-name, text, two keys, IBM, GC, MF, DBSPACE"MIXED"; run and compiled	apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log
-valid	a loop in a copybook copied twice, of which one copy ran, is still told as executed	apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log
 refusal	none new. The refusals of the WHEN keep their words with coverage (COV-004)	apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log
 claim	coverage: SEARCH counts no branch and has no decision	crates/cobaltite-ir/src/searching.rs:127 ; selfcheck/T1189-logs/tests.log
-claim	a STOP RUN at the end of a method has no Java code, and a copy of it elsewhere has: told as not executed on main though it was	selfcheck/T1189-logs/main-false.log
-claim	on main a copybook of two programs, and the paragraph of the first copy, are told as executed when they were not	selfcheck/T1189-logs/main-false.log
 when	with and without --coverage: Observed is made only with it; every dialect alike (IBM, GC, MF tried)	apps/cobaltite-cli/tests/coverage.rs
-told	docs/execution/coverage.md en, zh, ja: SEARCH named, the rule of copies added; searched "SEARCH ALL" and "coverage" in docs and design/cases: no other page told the refusal; the comment "Not SEARCH ALL" in the test is gone	docs/execution/coverage.md ; design/cases/coverage.tsv
 control	split without Observed: search_all_is_counted red (main refuses it)	selfcheck/T1189-logs/main-refused.log
-control	observed without shared: jacoco_report_tells_nothing_false_of_copybooks red at SHARED (main shows the false counts); outside: a copybook of one program is told	selfcheck/T1189-logs/main-false.log
-control	own without the filter: the same test red at STOPS (main: 0 for a STOP RUN which ran); filter without "n == 1": jacoco_report_tells_nothing_false_of_loops_in_copybooks red at COPIED (by reading)	selfcheck/T1189-logs/main-false.log
-control	procedure without is_copied: the same test red at FIRST-COPY (main: 1 for the paragraph never performed); outside: a paragraph with a statement of its own is told	selfcheck/T1189-logs/main-false.log
 question	valid programs next to refused ones: COV-001 beside COV-004; a level 88 of one value beside two values and a range	design/cases/coverage.tsv
-question	two places answer alike: run, compiled and Java, COV-001 to 009; the ids of SEARCH differ from the graph, which was so before: COV-010, T1211	design/cases/coverage.tsv
-reader	P1: ir, llvm, interp, java, cli: the four lines "reader" above; only split was missing	crates/cobaltite-ir/src/searching.rs ; crates/cobaltite-interp/src/lib.rs:2893 ; apps/cobaltite-cli/src/flow_trace.rs:356
+reader	P1: ir, llvm, interp, java, cli: the lines "reader" above; only split was missing	crates/cobaltite-ir/src/searching.rs ; crates/cobaltite-interp/src/lib.rs:2893 ; apps/cobaltite-cli/src/flow_trace.rs:356
 valid	P2: two keys with AND and a 88-name with a key (COV-001), OCCURS DEPENDING ON (COV-011): output of run with and without --coverage and of the compiled program equal, IBM, GC, MF. Several WHEN: SEARCH ALL can have only one (refused before the keys are looked at)	apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log ; crates/cobaltite-ir/src/searching.rs:158
-valid	P3: twice in one program COV-006 to 008, two programs COV-005, COPY REPLACING COV-012, contained program COV-013: nothing told as not executed that ran. One exception, not of copybooks: a PERFORM in which the run ends, COV-014, state defect, told in the guide	apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log
-told	P4: the guide tells what is left out and that a report neither counts nor lists it (COV-015); the file and the report themselves have no line for it	docs/execution/coverage.md ; apps/cobaltite-cli/tests/coverage.rs
-told	P5: docs/execution/coverage.md in en, zh, ja: who runs coverage jacoco sees fewer entries for copybooks copied more than once, percentages of the rest; run --coverage counts all	docs/execution/coverage.md ; docs/zh/execution/coverage.md ; docs/ja/execution/coverage.md
+reader	P3: JaCoCo is not of this task any more: T1221, with the points of review 1. Nothing of coverage_java.rs is changed here	apps/cobaltite-cli/src/coverage_java.rs
+told	P4: the guide says that SEARCH counts no branch and no condition and what tells where control went	docs/execution/coverage.md
+told	P5, review 1: the guide in en, zh, ja has the sentence and an example which was refused before; COV-024 runs it from each page and checks its counts	docs/execution/coverage.md ; apps/cobaltite-cli/tests/coverage.rs ; selfcheck/T1189-logs/tests.log
+told	searched "SEARCH ALL" and "--coverage" in docs and design/cases: no other page told the refusal; the comment in the test of phrases is corrected. COV-010 is a defect until T1211	design/cases/coverage.tsv
+claim	review 1: tests.log is with --nocapture and has no line "Skipped": the compiled half of search_all_is_counted ran	selfcheck/T1189-logs/tests.log
+question	a compiled program and run compared by the whole list "programs" of the file of counts: COV-001	apps/cobaltite-cli/tests/coverage.rs
+question	P6, P7, P8: of JaCoCo; the part is cut from this task by the PM (review 1) and goes to T1221 with these points. coverage_java.rs is as on main here	selfcheck/T1189-review-1.md

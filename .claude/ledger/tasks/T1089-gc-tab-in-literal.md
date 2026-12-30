@@ -2,7 +2,7 @@
 id: T1089
 title: GnuCOBOL: a tab in an ordinary literal is kept, cobc 3.2 pads it
 short: GC：普通字面量里的制表符应补空格
-state: review
+state: running
 priority: medium
 size: S
 estimate_h: 1
@@ -28,8 +28,10 @@ VALUE "A<TAB>B" gives X"41202042" in cobc 3.2 (tab stops of 8, --tab-length); we
 
 ## Time
 - 2026-12-30 13:11 → 2026-12-30 14:00 java-engineer (25 min, half of a session shared with the other of T1070 and T1089)
+- 2026-12-30 14:10 → (open) java-engineer (return 1)
 
 ## Result
 A tab in a source of GC is spaces up to its stop, in literals too, by --tab-length or --tab-stops, with and without Pro*COBOL; the formatter tells the lines of the literals in which it writes spaces, for GC and MF (it changed MF literals without a word). Rows SRL-010 to 021, FML-017; guide, formatter, compatibility (en, zh, ja).
 
 ## Notes for others
+- 2026-12-30 14:14 pm: the five crates whole on 632f64092 (crates.log): green, as the unit review asked; so unit passed (ae371b27aaa2fec2b), to be recorded after the code.

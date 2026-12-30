@@ -67,3 +67,10 @@ the graph for `unknown` or `unbounded`; the call prototype in `ways.rs`. P1 to P
    Cause, the same as that of the empty programs: nobody notices that a case which says `run yes` and does not stop is refused by `run`.
    To do: (a) `needs_more` for `unspecified`, `unguaranteed`, `release` and `platform`; (b) a taken case with `run yes` and without `status stops` which `run` refuses is red, with a unit test, so that the next such word is found at once.
    The self-check needs its line `cause`.
+
+# Fourth review, d9c1e3693 (only its diff against 9e9d19dde): PASS
+
+Point 6 is right: levels, releases, platforms and files beside the source need more, and a case which says that `run` executes it is red where `run` refuses it (unit test at the place). The rules
+copied into `ways.rs` are those of `call_cases.rs`, `file_cases.rs` and `table_cases.rs`. suites.log and precheck.log are of d9c1e3693 and green: 5968 programs, 908 refused as their case has it, 0 differ.
+tests.log (table, data and directive cases) is of 9e9d19dde; the diff does not touch those tests.
+Rest, no reason for a return: the guard does not know the cases of `*_programs.txt` (`of_programs` leaves `runs` false). Tried with `run`: of 533, none with an output is refused, so nothing is hidden today.

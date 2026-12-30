@@ -30,7 +30,7 @@ control	pointed for SET ... TO ENTRY: dropped, no CAL003 beside "cbl_thread_crea
 question	an analysis shared by run, check, graph and lint has a test at each output it changes: check, lint, editor data flow, graph	CALLS-1410, 1427, 1430, GRF-116
 question	each `yes` in the columns of a row has a call of that way in its test: run is run beside check in the tables of CALLS-1410 to 1426	check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f
 reader	slice 2, who reads the entries of a summary: links (calls.rs) and the USING of the program (lib.rs, the first entry of its name, so an ENTRY in other letters behind it does not count)	/home/demo/Workspaces/koopa-rs-t1149-case-linker/crates/cobaltite-graph/src/lib.rs
-reader	C3 old summaries: a base of format 25 is refused, so none without the letters of an ENTRY is read (GRF-124)	/home/demo/Workspaces/koopa-rs-t1149-case-linker/crates/cobaltite-graph/src/lib.rs
+reader	P13 C3 old summaries: a base of format 25 is refused, so none without the letters of an ENTRY is read (GRF-124)	/home/demo/Workspaces/koopa-rs-t1149-case-linker/crates/cobaltite-graph/src/lib.rs
 valid	slice 2: 23 projects with the graph beside run, one table: GRF-116, 117, CALLS-1334; NOCASE, FOLD-CALL-NAME, Z"" and X"", AS; contained programs GRF-112 and IBM, GnuCOBOL GRF-110 stay green	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
 valid	slice 2: the letters of a PROGRAM-ID change alone and back, with --base as without: GRF-121	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
 control	slice 2, Scopes::reached: the filter by a reading; dropped, "SUB" is joined with "sub"	letters_of_separate_programs_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f_hrlhlhpdfx02, first line, by reading
@@ -41,8 +41,8 @@ control	slice 2: by_cics goes before the letters; behind them LINK would still j
 control	slice 2: the first entry is the program (by its place, not by its name) and entries are kept apart by letters; by name, ENTRY "SUB" of "sub" is lost	entry_with_the_name_of_its_program_in_other_letters_hrlhlhclanu005_hrlhlhpdf902
 control	slice 2: linkage-memory asks by the letters of the CALL at the statement; in any letters "cbl_toupper" gets the storage	routine_beside_a_program_in_other_letters_hrcdrhcdir1r_hrlhlhexam04, by reading
 told	slice 2: "ambiguous" and "letters" in docs/ai/graph-export/README.md, design/graph-and-dataflow.md, the guide in three languages, GRF-111, CALLS-1334, DFL-894	/home/demo/Workspaces/koopa-rs-t1149-case-linker/docs/ai/graph-export/README.md
-valid	C1 files of two dialects, ten projects, run beside check and graph: CALLS-1431, GRF-122	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
-valid	C2 UCA082 at unguaranteed and refused, seven projects and a routine: CALLS-1432, GRF-123	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
+valid	P11 C1 files of two dialects, ten projects, run beside check and graph: CALLS-1431, GRF-122	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
+valid	P12 C2 UCA082 at unguaranteed and refused, seven projects and a routine: CALLS-1432, GRF-123	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
 valid	C5 a program before an ENTRY, CASE and NOCASE, two orders: CALLS-1433. NOCASE gets a finding it did not have: the run calls that program	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1149-logs/tests.log
 control	found: Micro Focus on either side; only the caller, IBM calling "sub" of a CASE file "sub" is joined	letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005, line 4, by reading
 control	found: an ENTRY for a caller of another dialect by the rules of its own file; by those of the caller, IBM "e" would look for E	letters_in_files_of_two_dialects_hrcdrhcdir1r_hrlhlhclanu005, last IBM line, by reading

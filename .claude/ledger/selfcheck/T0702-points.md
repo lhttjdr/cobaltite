@@ -13,3 +13,9 @@ P8 EXTERNAL (compiled clears its shares and adds them at the CALL), GLOBAL, SORT
 P9 FILE STATUS, USE procedure, neither: the state and message of each. ISO:1985: the message comes before anything is changed and names the file and what to do.
 P10 Affected in docs/using (en, zh, ja) with a tried example: parallel runs; CALL "SYSTEM" of a second run while the file is open; readers of an indexed GC file beside a writer, which cobc allows. input/README.md:543 and :961, design/files-between-runs.md:7 and execution.md tell the new state.
 P11 Not solved and told: indexed, two SELECTs of one run which each change a record (IBM, ISO); sequential files of GC (slice 2).
+
+Found in the review of the design, could have been named before:
+
+P12 One run, indexed, IBM and ISO:1985: F INPUT, G OUTPUT, F is read and G written (INOUT.cbl in ~/.cobaltite/scratch-moved/T0702/rev/t): today all records are there afterwards. What does a shared store make of it?
+P13 Two SELECTs with the same ALTERNATE RECORD KEYs in another order (ORD.cbl, there): the same file attributes, 00 today, never 39.
+P14 INPUT beside a writer on Windows: `run_lock::take` waits its 20 tries itself for a lock with others; how long is a loop around it?

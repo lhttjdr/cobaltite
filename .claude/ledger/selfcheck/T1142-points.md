@@ -17,3 +17,6 @@ P12 "Can CALL" through another function: F has no CALL but refers to G, which ha
 P13 An item which was passed BY REFERENCE elsewhere in the caller (to a program of another source file, which keeps its address by a pointer or STICKY-LINKAGE) beside F: refused. One which is never passed nor addressed: runs.
 P14 R passed BY REFERENCE before it has a value, and the program called sets it: refused at the CALL with the remedy MOVE to R first, which runs (decided). Never let through with the mark dropped before the CALL (`call_forgotten`): then a program which does not set R gives a result without a word.
 P15 The register of F left over: first activation gets 4 from its CALL with 4 in the caller, then the caller has 0 and the second activation calls nothing: runs. STOP RUN in F without a CALL keeps the status of today, 0.
+P16 (review 1) Registers beside F in a unit which can be called again: LINAGE-COUNTER, JSON-CODE and each other register which can be an operand, not only RETURN-CODE and an index. Refused by rule 4, each a row.
+P17 (review 1) F calls, but passes none of its parameters (own items, or BY CONTENT): is B behind the argument reached? One answer in the page, and a row.
+P18 (review 1) The register of the unit with the reference has a number which is not told (failed CBL_ routine before, UCA053 / UCA051), and F has the mark: what is compared? A row.

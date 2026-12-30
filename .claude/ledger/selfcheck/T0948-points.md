@@ -16,3 +16,4 @@ P11 (review, missed before) The whole Table 51 for INTO, also alphabetic -> numb
 P12 (review, missed before) A short record of a value into a receiver which is no number (group, X): 9(4) and Z,ZZ9.99 with 2 bytes give `56      ` today in run and Java, IBM.
 P13 (review, missed before) RETURN INTO: SORT USING a file with a record shorter than the one numeric description of the SD (p. 444: undefined).
 P14 (review, missed before) UFI041 for the sender of INTO in Java: after READ only `into_checks` of the receiver is written.
+P15 (review 2; for IBM missed before) RECORD CONTAINS 10, record 9(4) or edited, into X and into a group: IBM is cut to the description (p. 439: 0123); MF with and without HOSTFD and ISO:1985 give one result, item or area, and a row says which.

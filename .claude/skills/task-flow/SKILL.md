@@ -31,3 +31,8 @@ Rule and roles: ledger `README.md`, "Stages". Commands run in `.claude/ledger`.
 ## End
 
 `gate.py check <batch>` must exit 0 before the integration test of a batch, `gate.py push <batch>` before its push. A return of the integration test names the task and its loop: `gate.py return B### it <who> "<reason>" "T0001:code join"`.
+
+## Small tasks and slices (2026-12-30)
+
+- Each slice that is handed over on its own is a task of its own: returns are counted for one piece of work.
+- "small:" (design and code by one author, one review) only for words, tests, messages and rules without a silent wrong result. SQL values, files, storage and arithmetic get their design reviewed first, however small.

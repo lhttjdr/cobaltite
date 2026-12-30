@@ -23,6 +23,8 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 
 ## Log
 
+- 2026-12-30 14:02 runtime-engineer: code begun; main merged into the branch.
+
 - 2026-12-30 13:57 internal-designer: design corrected after review 1, commit 0398a602c: DLI-001 to 119 and 180 to 193 (82 defect, 51 no-test), log design-today-6.log.
 
 - 2026-12-30 13:45 internal-designer: design of slice A, commit 7378135ac: design/dli.md, "The bytes which a CALL uses", design/cases/dli.tsv DLI-001 to 114 (69 defect today, 45 hold), selfcheck/T1141-design.tsv, logs selfcheck/T1141-logs/design-today-*.log. The engineer sets the rows to ok or refused and names `dli_cases`.
@@ -40,6 +42,7 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 - 2026-12-30 13:08 → 13:15 task-investigator (correction of the study, 7 min)
 - 2026-12-30 13:19 → 13:45 internal-designer (design of slice A, 26 min)
 - 2026-12-30 13:52 → 13:57 internal-designer (correction after review 1)
+- 2026-12-30 14:02 → (open) runtime-engineer (code of slice A)
 
 ## Result
 
